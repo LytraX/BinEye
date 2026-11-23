@@ -1,0 +1,64 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "math.bits.test",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "math",
+  "aliases": ["bit test", "test bit", "is bit set", "flag"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "a",
+      "type": "number"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bool"
+    }
+  ],
+  "params": [
+    {
+      "id": "operation",
+      "type": "enum",
+      "values": ["bit", "parity"],
+      "default": "bit",
+      "control": "segmented",
+      "picks": {
+        "bit": ["bit test", "test bit", "bt", "get bit", "BIT"],
+        "parity": ["parity", "odd bits", "PARITY"]
+      }
+    },
+    {
+      "id": "bit",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1023,
+      "control": "stepper",
+      "port": {
+        "type": "number"
+      },
+      "visibleWhen": {
+        "param": "operation",
+        "equals": "bit"
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

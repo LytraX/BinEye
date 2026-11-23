@@ -65,8 +65,10 @@ bool GeneratedSource::readAt(uint64_t offset, uint8_t* dst, size_t n) const {
 }
 
 std::shared_ptr<const InputValue> readInputValue(Store& store, const json& v) {
-    ValueType type =
-        v.value("valueType", std::string("bytes")) == "text" ? ValueType::Text : ValueType::Bytes;
+    std::string vt = v.value("valueType", std::string("bytes"));
+    ValueType type = vt == "text"     ? ValueType::Text
+                     : vt == "number" ? ValueType::Number
+                                      : ValueType::Bytes;
     if (v.contains("list")) {
         // A list (task 131): { "list": { "type": "text", "items": [ { "text" | "hex" } ] } }
         const json& l = v["list"];

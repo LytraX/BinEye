@@ -1,0 +1,340 @@
+{
+  "source": "Made for task 133 (scripts/bitsmixer/wired-oracle.py): each wired case is a typed case of this op's own vectors, its expected output from that file's source, with the parameter given as a number on its wire; out of range and a float are refused by the engine's rule (ENGINE.md, \"Wired integer parameters\")",
+  "made": true,
+  "cases": [
+    {
+      "name": "start wired: 0, as made.json's \"[0:] (text)\" types it",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        },
+        "start": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "start wired: -2, as made.json's \"[-2:] (text)\" types it",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        },
+        "start": {
+          "hex": "00010800fe"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "start wired: 16777217 is out of its range",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        },
+        "start": {
+          "hex": "0000200001000001"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredRange",
+        "values": {
+          "name": "start",
+          "value": "16777217",
+          "min": "-16777216",
+          "max": "16777216"
+        }
+      }
+    },
+    {
+      "name": "start wired: the float 0.5 is refused",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        },
+        "start": {
+          "hex": "01014000000000000000e03f"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredFloat",
+        "values": {
+          "name": "start",
+          "value": "0.5"
+        }
+      }
+    },
+    {
+      "name": "end wired: 2, as made.json's \"[0:2] (text)\" types it",
+      "params": {
+        "start": 0,
+        "toEnd": false
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        },
+        "end": {
+          "hex": "0000080002"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "end wired: -1, as made.json's \"[1:-1] (text)\" types it",
+      "params": {
+        "start": 1,
+        "toEnd": false
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        },
+        "end": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "end wired: 16777217 is out of its range",
+      "params": {
+        "start": 0,
+        "toEnd": false
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        },
+        "end": {
+          "hex": "0000200001000001"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredRange",
+        "values": {
+          "name": "end",
+          "value": "16777217",
+          "min": "-16777216",
+          "max": "16777216"
+        }
+      }
+    },
+    {
+      "name": "end wired: the float 2.5 is refused",
+      "params": {
+        "start": 0,
+        "toEnd": false
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        },
+        "end": {
+          "hex": "010140000000000000000440"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredFloat",
+        "values": {
+          "name": "end",
+          "value": "2.5"
+        }
+      }
+    }
+  ]
+}

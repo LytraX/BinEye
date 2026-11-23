@@ -1,0 +1,45 @@
+{
+  "title": "Width and sign",
+  "description": "Changes an integer's width or how its bits are read, as the calculator: SEXT extends by copies of the top bit (signed), ZEXT by zeros (unsigned), TRUNC keeps the low bits, RESIZE grows by the value's own sign and shrinks to the low bits; SIGNED and UNSIGNED read the same bits the other way (FF: −1 or 255). Integers only. On lists, item by item.",
+  "ports": {
+    "a": {
+      "label": "A",
+      "tooltip": "An integer"
+    },
+    "out": {
+      "label": "Result",
+      "tooltip": "The integer at its new width or reading"
+    }
+  },
+  "params": {
+    "operation": {
+      "label": "Operation",
+      "tooltip": "SEXT, ZEXT, TRUNC, RESIZE: to the target width (narrower keeps the low bits in all four). SIGNED, UNSIGNED: the same bits and width, read signed or unsigned",
+      "values": {
+        "signExtend": "SEXT",
+        "zeroExtend": "ZEXT",
+        "truncate": "TRUNC",
+        "resize": "RESIZE",
+        "asSigned": "SIGNED",
+        "asUnsigned": "UNSIGNED"
+      }
+    },
+    "target": {
+      "label": "To",
+      "tooltip": "The result's width",
+      "values": {
+        "w8": "8 bits",
+        "w16": "16 bits",
+        "w32": "32 bits",
+        "w64": "64 bits",
+        "w128": "128 bits",
+        "w256": "256 bits",
+        "w512": "512 bits",
+        "w1024": "1024 bits"
+      }
+    }
+  },
+  "errors": {
+    "notInteger": "{{name}} is a float: bit operations take integers. Convert it first (Float conversions)"
+  }
+}

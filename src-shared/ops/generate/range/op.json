@@ -1,0 +1,52 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "generate.list.range",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "generate",
+  "aliases": [
+    "range",
+    "sequence",
+    "seq",
+    "count",
+    "numbers",
+    "linspace",
+    "from to",
+    "series",
+    "1 to 10"
+  ],
+  "since": "4.3.0",
+  "inputs": [],
+  "outputs": [{ "id": "out", "type": "list", "items": ["number"] }],
+  "params": [
+    {
+      "id": "from",
+      "type": "text",
+      "default": "1",
+      "control": "text",
+      "port": { "type": "number" }
+    },
+    {
+      "id": "to",
+      "type": "text",
+      "default": "10",
+      "control": "text",
+      "port": { "type": "number" }
+    },
+    {
+      "id": "step",
+      "type": "text",
+      "default": "1",
+      "control": "text",
+      "port": { "type": "number" }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

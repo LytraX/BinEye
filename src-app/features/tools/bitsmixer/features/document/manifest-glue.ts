@@ -38,6 +38,20 @@ const KNOWN: Record<string, string[]> = {
   ],
   source: ['id', 'type', 'x', 'y', 'source'],
   input: ['id', 'type', 'x', 'y', 'source', 'width', 'height'],
+  numberInput: ['id', 'type', 'x', 'y', 'text', 'bits', 'signed'],
+  listInput: [
+    'id',
+    'type',
+    'x',
+    'y',
+    'source',
+    'itemType',
+    'mark',
+    'group',
+    'as',
+    'width',
+    'height',
+  ],
   monitor: ['id', 'type', 'monitorType', 'x', 'y', 'width', 'height'],
   monitorText: ['id', 'type', 'monitorType', 'x', 'y', 'width', 'height', 'encoding'],
   monitorTree: ['id', 'type', 'monitorType', 'kindVersion', 'x', 'y', 'width', 'height', 'pins'],
@@ -102,6 +116,36 @@ export function nodeFromDoc(n: NodeDoc): BmUiNode {
         source: s.source,
         ...(s.width !== undefined ? { width: s.width } : {}),
         ...(s.height !== undefined ? { height: s.height } : {}),
+        ...(extra ? { extra } : {}),
+      };
+    }
+    case 'numberInput': {
+      const extra = extraOf(raw, KNOWN.numberInput);
+      return {
+        id: n.id,
+        x: n.x,
+        y: n.y,
+        kind: 'input.number',
+        text: n.text,
+        bits: n.bits,
+        signed: n.signed,
+        ...(extra ? { extra } : {}),
+      };
+    }
+    case 'listInput': {
+      const extra = extraOf(raw, KNOWN.listInput);
+      return {
+        id: n.id,
+        x: n.x,
+        y: n.y,
+        kind: 'input.list',
+        source: n.source,
+        itemType: n.itemType,
+        mark: n.mark ?? 'dot',
+        group: n.group ?? 'none',
+        as: n.as ?? 'automatic',
+        ...(n.width !== undefined ? { width: n.width } : {}),
+        ...(n.height !== undefined ? { height: n.height } : {}),
         ...(extra ? { extra } : {}),
       };
     }
@@ -195,6 +239,33 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         x: n.x,
         y: n.y,
         source: n.source,
+        ...(n.width !== undefined ? { width: n.width } : {}),
+        ...(n.height !== undefined ? { height: n.height } : {}),
+        ...n.extra,
+      };
+    case 'input.number':
+      return {
+        id: n.id,
+        type: 'numberInput',
+        x: n.x,
+        y: n.y,
+        text: n.text,
+        bits: n.bits,
+        signed: n.signed,
+        ...n.extra,
+      };
+    case 'input.list':
+      // The reader's parameters are written only when they aren't the defaults
+      return {
+        id: n.id,
+        type: 'listInput',
+        x: n.x,
+        y: n.y,
+        source: n.source,
+        itemType: n.itemType,
+        ...(n.mark !== 'dot' ? { mark: n.mark } : {}),
+        ...(n.group !== 'none' ? { group: n.group } : {}),
+        ...(n.as !== 'automatic' ? { as: n.as } : {}),
         ...(n.width !== undefined ? { width: n.width } : {}),
         ...(n.height !== undefined ? { height: n.height } : {}),
         ...n.extra,

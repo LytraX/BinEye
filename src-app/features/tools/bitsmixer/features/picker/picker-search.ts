@@ -9,6 +9,8 @@ export interface PickerEntry {
   title: string;
   aliases: readonly string[];
   description: string;
+  /** Listed only while searching: an op's operation, found by its names (task 133) */
+  searchOnly?: boolean;
 }
 
 function words(query: string): string[] {
@@ -41,7 +43,7 @@ function rank(e: PickerEntry, q: string): number {
  */
 export function searchEntries<E extends PickerEntry>(entries: readonly E[], query: string): E[] {
   const ws = words(query);
-  if (ws.length === 0) return [...entries];
+  if (ws.length === 0) return entries.filter(e => !e.searchOnly);
   const q = ws.join(' ');
   const strong: { e: E; rank: number; i: number }[] = [];
   const weak: E[] = [];

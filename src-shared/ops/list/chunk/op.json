@@ -26,7 +26,8 @@
       "default": 16,
       "min": 1,
       "max": 2147483648,
-      "control": "number"
+      "control": "number",
+      "port": { "type": "number" }
     }
   ],
   "shape": "whole",

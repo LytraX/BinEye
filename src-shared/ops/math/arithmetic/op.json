@@ -1,0 +1,58 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "math.arithmetic.two",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "math",
+  "aliases": ["arithmetic", "calculate", "math", "plus", "minus", "times"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "a",
+      "type": "number"
+    },
+    {
+      "id": "b",
+      "type": "number"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "number"
+    }
+  ],
+  "params": [
+    {
+      "id": "operation",
+      "type": "enum",
+      "values": ["add", "sub", "mul", "div", "mod", "min", "max"],
+      "default": "add",
+      "control": "choice",
+      "picks": {
+        "add": ["add", "plus", "sum", "+", "ADD"],
+        "sub": ["subtract", "sub", "minus", "difference", "-", "SUB"],
+        "mul": ["multiply", "mul", "times", "product", "*", "×", "MUL"],
+        "div": ["divide", "div", "quotient", "/", "÷", "DIV"],
+        "mod": ["modulo", "mod", "remainder", "%", "MOD"],
+        "min": ["minimum", "min", "smaller", "MIN"],
+        "max": ["maximum", "max", "larger", "MAX"]
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

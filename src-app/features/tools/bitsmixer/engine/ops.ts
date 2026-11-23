@@ -42,6 +42,7 @@ export const CATEGORY_ORDER: readonly OpCategory[] = [
   'analyse',
   'parse',
   'bridge',
+  'math',
   'list',
   'generate',
 ];

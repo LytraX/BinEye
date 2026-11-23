@@ -40,6 +40,7 @@ import {
   LIST_TARGET,
   REGEX_TARGET,
   TEXT_TARGET,
+  NUMBER_TARGET,
   CSS_TARGET,
   HTML_TARGET,
   JSON5_TARGET,
@@ -80,6 +81,7 @@ function plan() {
     id === LIST_TARGET ||
     id === REGEX_TARGET ||
     id === TEXT_TARGET ||
+    id === NUMBER_TARGET ||
     ops.some(o => o.spec.id === id);
   if (a.op) {
     if (!known(a.op)) throw new Error(`no op ${a.op}`);
@@ -108,6 +110,7 @@ function plan() {
       LIST_TARGET,
       REGEX_TARGET,
       TEXT_TARGET,
+      NUMBER_TARGET,
     ];
     return { mode: 'all', ops: all, seconds, reasons: ['--all'] };
   }
@@ -419,6 +422,37 @@ async function fuzzOne(id) {
         b[1] = seed;
         b[2] = seed * 3;
         for (let i = 3; i < b.length; i++) b[i] = (i * seed * 31) & 255;
+        fs.writeFileSync(path.join(fresh, `seed-${k++}`), b);
+      }
+    }
+    seeds = k;
+  } else if (id === NUMBER_TARGET) {
+    // A mode byte and two parameter bytes, then the rest (tests/fuzz_number.cpp): numbers' texts
+    // for the reader, bytes for Read number, number values for Number to text
+    fs.mkdirSync(fresh, { recursive: true });
+    let k = 0;
+    const texts = [
+      '19.99',
+      '-0x1F',
+      '1,234,567.5',
+      '1e308',
+      '0.1',
+      '-0',
+      '123456789012345678901234567890',
+    ];
+    for (const [i, t] of texts.entries()) {
+      fs.writeFileSync(
+        path.join(fresh, `seed-${k++}`),
+        Buffer.concat([Buffer.from([0, i, i * 7]), Buffer.from(t)])
+      );
+    }
+    for (let mode = 1; mode < 3; mode++) {
+      for (const a of [0, 3, 7, 12, 15]) {
+        const b = Buffer.alloc(3 + 24);
+        b[0] = mode;
+        b[1] = a;
+        b[2] = a * 11;
+        for (let i = 3; i < b.length; i++) b[i] = (i * (a + 3) * 37) & 255;
         fs.writeFileSync(path.join(fresh, `seed-${k++}`), b);
       }
     }

@@ -1,0 +1,81 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "bridge.number.to-text",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "bridge",
+  "aliases": [
+    "number to text",
+    "format number",
+    "to string",
+    "toString",
+    "toFixed",
+    "decimals",
+    "round",
+    "hex",
+    "binary",
+    "octal",
+    "thousands separator"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "number" }],
+  "outputs": [{ "id": "out", "type": "text" }],
+  "params": [
+    {
+      "id": "base",
+      "type": "enum",
+      "values": ["dec", "hex", "bin", "oct"],
+      "default": "dec",
+      "control": "segmented"
+    },
+    {
+      "id": "decimals",
+      "type": "enum",
+      "values": ["shortest", "fixed"],
+      "default": "shortest",
+      "control": "segmented",
+      "visibleWhen": { "param": "base", "equals": "dec" }
+    },
+    {
+      "id": "places",
+      "type": "int",
+      "default": 2,
+      "min": 0,
+      "max": 20,
+      "control": "stepper",
+      "visibleWhen": { "param": "decimals", "equals": "fixed" },
+      "port": { "type": "number" }
+    },
+    {
+      "id": "mark",
+      "type": "enum",
+      "values": ["dot", "comma"],
+      "default": "dot",
+      "control": "segmented",
+      "visibleWhen": { "param": "base", "equals": "dec" }
+    },
+    {
+      "id": "group",
+      "type": "enum",
+      "values": ["none", "comma", "dot", "space", "apostrophe", "underscore"],
+      "default": "none",
+      "control": "choice",
+      "visibleWhen": { "param": "base", "equals": "dec" }
+    },
+    {
+      "id": "prefix",
+      "type": "bool",
+      "default": true,
+      "control": "toggle",
+      "visibleWhen": { "param": "base", "in": ["hex", "bin", "oct"] }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

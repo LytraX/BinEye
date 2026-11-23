@@ -91,6 +91,47 @@ export interface InputNode {
   extra?: Record<string, unknown>;
 }
 
+/**
+ * The Number input (task 133, UI.md "The Number input"): one number typed the calculator's way
+ * (decimal, 0x, 0b, 0o, or a float), and an integer's width and reading. Its value is made from
+ * these (number-input.ts), never saved
+ */
+export interface NumberInputNode {
+  id: string;
+  x: number;
+  y: number;
+  kind: 'input.number';
+  text: string;
+  bits: 8 | 16 | 32 | 64 | 128 | 256 | 512 | 1024;
+  signed: boolean;
+  extra?: Record<string, unknown>;
+}
+
+export type ListItemType = 'text' | 'number' | 'bool' | 'bytes';
+export type ListMark = 'dot' | 'comma';
+export type ListGroup = 'none' | 'comma' | 'dot' | 'space' | 'apostrophe' | 'underscore';
+export type ListAs = 'automatic' | 'integer' | 'floating';
+
+/**
+ * The List input (task 133, UI.md "The List input"): items typed or pasted, one a line, held as an
+ * Input's are (a `data` source's text); the engine reads them as the item type says (the internal
+ * op `list.make.lines`, which is this node in the engine's graph)
+ */
+export interface ListInputNode {
+  id: string;
+  x: number;
+  y: number;
+  kind: 'input.list';
+  source: string;
+  itemType: ListItemType;
+  mark: ListMark;
+  group: ListGroup;
+  as: ListAs;
+  width?: number;
+  height?: number;
+  extra?: Record<string, unknown>;
+}
+
 export interface HexMonitorNode {
   id: string;
   x: number;
@@ -173,6 +214,8 @@ export type BmUiNode =
   | OpNode
   | FileNode
   | InputNode
+  | NumberInputNode
+  | ListInputNode
   | HexMonitorNode
   | TextMonitorNode
   | TreeMonitorNode

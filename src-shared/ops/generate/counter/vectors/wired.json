@@ -1,0 +1,184 @@
+{
+  "source": "Made for task 133 (scripts/bitsmixer/wired-oracle.py): each wired case is a typed case of this op's own vectors, its expected output from that file's source, with the parameter given as a number on its wire; out of range and a float are refused by the engine's rule (ENGINE.md, \"Wired integer parameters\")",
+  "made": true,
+  "cases": [
+    {
+      "name": "start wired: 254, as made.json's \"bytes wrap at 256\" types it",
+      "params": {
+        "count": 4
+      },
+      "in": {
+        "start": {
+          "hex": "00000800fe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "feff0001"
+        }
+      }
+    },
+    {
+      "name": "start wired: 9007199254740992 is out of its range",
+      "params": {
+        "count": 4
+      },
+      "in": {
+        "start": {
+          "hex": "000040000000000000002000"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredRange",
+        "values": {
+          "name": "start",
+          "value": "9007199254740992",
+          "min": "0",
+          "max": "9007199254740991"
+        }
+      }
+    },
+    {
+      "name": "start wired: the float 254.5 is refused",
+      "params": {
+        "count": 4
+      },
+      "in": {
+        "start": {
+          "hex": "010140000000000000d06f40"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredFloat",
+        "values": {
+          "name": "start",
+          "value": "254.5"
+        }
+      }
+    },
+    {
+      "name": "step wired: 257, as made.json's \"16-bit little-endian by 0x101\" types it",
+      "params": {
+        "width": "w16",
+        "count": 3
+      },
+      "in": {
+        "step": {
+          "hex": "000010000101"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000001010202"
+        }
+      }
+    },
+    {
+      "name": "step wired: -1, as made.json's \"32-bit big-endian, counting down\" types it",
+      "params": {
+        "width": "w32",
+        "order": "big",
+        "start": 1,
+        "count": 3
+      },
+      "in": {
+        "step": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000000100000000ffffffff"
+        }
+      }
+    },
+    {
+      "name": "step wired: 9007199254740992 is out of its range",
+      "params": {
+        "width": "w16",
+        "count": 3
+      },
+      "in": {
+        "step": {
+          "hex": "000040000000000000002000"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredRange",
+        "values": {
+          "name": "step",
+          "value": "9007199254740992",
+          "min": "-9007199254740991",
+          "max": "9007199254740991"
+        }
+      }
+    },
+    {
+      "name": "step wired: the float 257.5 is refused",
+      "params": {
+        "width": "w16",
+        "count": 3
+      },
+      "in": {
+        "step": {
+          "hex": "010140000000000000187040"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredFloat",
+        "values": {
+          "name": "step",
+          "value": "257.5"
+        }
+      }
+    },
+    {
+      "name": "count wired: 5, as made.json's \"bytes from 0\" types it",
+      "params": {},
+      "in": {
+        "count": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001020304"
+        }
+      }
+    },
+    {
+      "name": "count wired: 134217729 is out of its range",
+      "params": {},
+      "in": {
+        "count": {
+          "hex": "0000200001000008"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredRange",
+        "values": {
+          "name": "count",
+          "value": "134217729",
+          "min": "0",
+          "max": "134217728"
+        }
+      }
+    },
+    {
+      "name": "count wired: the float 5.5 is refused",
+      "params": {},
+      "in": {
+        "count": {
+          "hex": "010140000000000000001640"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredFloat",
+        "values": {
+          "name": "count",
+          "value": "5.5"
+        }
+      }
+    }
+  ]
+}

@@ -108,6 +108,84 @@ describe('the sheets and their manifest', () => {
     expect(parseManifest(serializeManifest(out)).success).toBe(true);
   });
 
+  it('reads and writes the Number and List inputs, and an older build keeps them opaque (task 133)', () => {
+    const m = parsed(
+      JSON.stringify({
+        ...createManifest('doc-2'),
+        sheets: [
+          {
+            id: 'sheet-1',
+            displayName: 'Sheet 1',
+            zoom: 1,
+            pan: { x: 0, y: 0 },
+            nodes: [
+              { id: 'n1', type: 'numberInput', x: 0, y: 0, text: '-1', bits: 16, signed: true },
+              {
+                id: 'n2',
+                type: 'listInput',
+                x: 0,
+                y: 200,
+                source: 'src-1',
+                itemType: 'number',
+                mark: 'comma',
+                future: 1,
+              },
+            ],
+            edges: [],
+          },
+        ],
+        sources: [
+          {
+            id: 'src-1',
+            kind: 'data',
+            kindVersion: 1,
+            mode: 'inline',
+            form: 'text',
+            value: '1\n2',
+          },
+        ],
+      })
+    );
+    const { sheets, activeSheet, sources } = fromManifest(m);
+    expect(sheets[0].nodes[0]).toMatchObject({
+      kind: 'input.number',
+      text: '-1',
+      bits: 16,
+      signed: true,
+    });
+    expect(sheets[0].nodes[1]).toMatchObject({
+      kind: 'input.list',
+      source: 'src-1',
+      itemType: 'number',
+      mark: 'comma',
+      group: 'none',
+      as: 'automatic',
+    });
+    const again = toManifest(m, sheets, activeSheet, sources);
+    expect(JSON.parse(serializeManifest(again))).toEqual(JSON.parse(serializeManifest(m)));
+    // A width that isn't one is refused, as every invalid field of a known kind
+    expect(
+      parseManifest(
+        JSON.stringify({
+          ...createManifest('doc-3'),
+          sheets: [
+            {
+              id: 'sheet-1',
+              displayName: 'Sheet 1',
+              zoom: 1,
+              pan: { x: 0, y: 0 },
+              nodes: [
+                { id: 'n1', type: 'numberInput', x: 0, y: 0, text: '1', bits: 12, signed: false },
+              ],
+              edges: [],
+            },
+          ],
+          sources: [],
+        })
+      ).success
+    ).toBe(false);
+  });
+
   it('reads and writes a text monitor with its encoding (task 118)', () => {
     const m = manifest();
     m.sheets[0].nodes.push(

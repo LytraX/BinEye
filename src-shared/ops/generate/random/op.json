@@ -15,7 +15,8 @@
       "default": 256,
       "min": 0,
       "max": 1073741824,
-      "control": "number"
+      "control": "number",
+      "port": { "type": "number" }
     },
     {
       "id": "seed",
@@ -23,7 +24,8 @@
       "default": 0,
       "min": 0,
       "max": 9007199254740991,
-      "control": "number"
+      "control": "number",
+      "port": { "type": "number" }
     }
   ],
   "shape": "whole",

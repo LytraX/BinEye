@@ -21,7 +21,13 @@ export function headerTextColor(node: BmUiNode): string {
 }
 
 export function nodeAccent(node: BmUiNode): string {
-  if (node.kind === 'file' || node.kind === 'input') return categoryColor('input');
+  if (
+    node.kind === 'file' ||
+    node.kind === 'input' ||
+    node.kind === 'input.number' ||
+    node.kind === 'input.list'
+  )
+    return categoryColor('input');
   if (node.kind === 'opaque') return themeColor('tools.bitsmixer.nodes.line');
   if (node.kind === 'monitor.hex' || node.kind === 'monitor.text' || node.kind === 'monitor.tree')
     return categoryColor('monitor');
@@ -37,6 +43,8 @@ export function nodeTitle(node: BmUiNode | undefined): string {
     return name ?? i18n.t('tools.bitsmixer.nodes.file.title');
   }
   if (node.kind === 'input') return i18n.t('tools.bitsmixer.nodes.input.title');
+  if (node.kind === 'input.number') return i18n.t('tools.bitsmixer.nodes.numberInput.title');
+  if (node.kind === 'input.list') return i18n.t('tools.bitsmixer.nodes.listInput.title');
   if (node.kind === 'opaque') return node.raw.type;
   if (node.kind === 'monitor.hex') return i18n.t('tools.bitsmixer.nodes.hex.title');
   if (node.kind === 'monitor.text') return i18n.t('tools.bitsmixer.nodes.text.title');

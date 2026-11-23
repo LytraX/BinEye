@@ -1,0 +1,63 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "math.bits.shift",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "math",
+  "aliases": ["shift", "rotate", "bit shift"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "a",
+      "type": "number"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "number"
+    }
+  ],
+  "params": [
+    {
+      "id": "operation",
+      "type": "enum",
+      "values": ["shiftLeft", "shiftRight", "shiftRightUnsigned", "rotateLeft", "rotateRight"],
+      "default": "shiftLeft",
+      "control": "choice",
+      "picks": {
+        "shiftLeft": ["shift left", "shl", "<<", "lsl", "SHL"],
+        "shiftRight": ["shift right", "shr", ">>", "sar", "arithmetic shift right", "SHR"],
+        "shiftRightUnsigned": ["shift right unsigned", ">>>", "lsr", "logical shift right", "ushr"],
+        "rotateLeft": ["rotate left", "rol", "ROL"],
+        "rotateRight": ["rotate right", "ror", "ROR"]
+      }
+    },
+    {
+      "id": "amount",
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 1024,
+      "control": "stepper",
+      "port": {
+        "type": "number"
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

@@ -1,0 +1,48 @@
+{
+  "title": "List input",
+  "description": "The List input's items: its text, one item a line, read as the item type says.",
+  "ports": {
+    "in": { "label": "Lines", "tooltip": "The items, one a line" },
+    "out": { "label": "List", "tooltip": "The list" }
+  },
+  "params": {
+    "itemType": {
+      "label": "Items",
+      "tooltip": "What each line is: a text as it's written; a number, read as Text to number reads one; a bool, true or false; bytes, as hex digits (spaces between them are fine)",
+      "values": { "text": "Text", "number": "Numbers", "bool": "Bools", "bytes": "Bytes (hex)" }
+    },
+    "mark": {
+      "label": "Decimal mark",
+      "tooltip": "The character between a number's whole part and its fraction. Never guessed from a locale",
+      "values": { "dot": "Dot (1.5)", "comma": "Comma (1,5)" }
+    },
+    "group": {
+      "label": "Group separator",
+      "tooltip": "A character allowed between the digits of the whole part (1,000,000), dropped as it's read. It can't be the decimal mark",
+      "values": {
+        "none": "None",
+        "comma": "Comma (1,000)",
+        "dot": "Dot (1.000)",
+        "space": "Space (1 000)",
+        "apostrophe": "Apostrophe (1'000)",
+        "underscore": "Underscore (1_000)"
+      }
+    },
+    "as": {
+      "label": "As",
+      "tooltip": "Auto: an integer when the line has no fraction or exponent, else a float. Integer: a fraction is an error, never rounded. Float: every item a 64-bit float",
+      "values": { "automatic": "Auto", "integer": "Integer", "floating": "Float" }
+    }
+  },
+  "errors": {
+    "sameMarks": "The decimal mark and the group separator are both “{{mark}}”: choose another separator",
+    "empty": "Line {{line}}, “{{text}}”, is empty or white space: a number is needed",
+    "notNumber": "Line {{line}}, “{{text}}”, isn't a number: {{found}} at character {{position}} can't be part of one",
+    "fraction": "Line {{line}}, “{{text}}”, has a fractional part, and As is Integer: nothing is rounded",
+    "tooWide": "Line {{line}}, “{{text}}”, needs {{bits}} bits, and an integer holds at most 1024",
+    "floatRange": "Line {{line}}, “{{text}}”, is past a float's range (up to about 1.8e308)",
+    "notBool": "Line {{line}}, “{{text}}”, isn't true or false",
+    "notHex": "Line {{line}}, “{{text}}”, isn't hex: {{found}} at character {{position}} isn't a hex digit",
+    "oddHex": "Line {{line}}, “{{text}}”, has an odd count of hex digits: two make a byte"
+  }
+}

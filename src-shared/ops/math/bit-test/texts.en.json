@@ -1,0 +1,32 @@
+{
+  "title": "Bit test",
+  "description": "Whether one bit of an integer is set, or whether it has an odd count of set bits (parity): true or false, for Filter. Integers only. On lists, item by item.",
+  "ports": {
+    "a": {
+      "label": "Value",
+      "tooltip": "The integer"
+    },
+    "out": {
+      "label": "Set",
+      "tooltip": "True or false"
+    }
+  },
+  "params": {
+    "operation": {
+      "label": "Test",
+      "tooltip": "BIT: the bit at Bit. PARITY: true when an odd count of bits is set (0 is false)",
+      "values": {
+        "bit": "BIT",
+        "parity": "PARITY"
+      }
+    },
+    "bit": {
+      "label": "Bit",
+      "tooltip": "The bit to read, 0 the lowest; past A's width is an error"
+    }
+  },
+  "errors": {
+    "notInteger": "{{name}} is a float: bit operations take integers. Convert it first (Float conversions)",
+    "bitPastWidth": "Bit {{bit}} is past A's width ({{width}} bits): there's no such bit"
+  }
+}

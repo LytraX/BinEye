@@ -216,7 +216,8 @@ def shape_cases():
                                  "in": {"in": L}, "out": {"out": lst(kind, items[s:e])}})
         out["reverse"].append({"name": "reversed" + k, "params": {}, "in": {"in": L},
                                "out": {"out": lst(kind, items[::-1])}})
-    # Item at's index wired from a number (task 131): an integer, a float with no fraction
+    # Item at's index wired from a number (task 131): an integer; a float is refused, whatever its
+    # fraction (task 133: never rounded), naming the index and the value
     L = lst("text", texts)
     out["item-at"].append({"name": "index wired: the integer 2", "params": {},
                            "in": {"in": L, "index": {"hex": int_value(2).hex()}},
@@ -226,12 +227,19 @@ def shape_cases():
                            "out": {"out": val(texts[-1])}})
     import struct
     f = lambda d: (bytes([1, 1, 64, 0]) + struct.pack("<d", d)).hex()
-    out["item-at"].append({"name": "index wired: the float 1.0", "params": {},
-                           "in": {"in": L, "index": {"hex": f(1.0)}}, "out": {"out": val(texts[1])}})
+    out["item-at"].append({"name": "index wired: the float 1.0 is refused (task 133)", "params": {},
+                           "in": {"in": L, "index": {"hex": f(1.0)}},
+                           "error": {"key": "engine.errors.wiredFloat",
+                                     "values": {"name": "index", "value": "1.0"}}})
     out["item-at"].append({"name": "index wired: the float 1.5 isn't an integer", "params": {},
                            "in": {"in": L, "index": {"hex": f(1.5)}},
-                           "error": {"key": "engine.errors.paramType",
-                                     "values": {"name": "index", "type": "integer"}}})
+                           "error": {"key": "engine.errors.wiredFloat",
+                                     "values": {"name": "index", "value": "1.5"}}})
+    out["item-at"].append({"name": "index wired: past its range (task 133)", "params": {},
+                           "in": {"in": L, "index": {"hex": int_value(1 << 40).hex()}},
+                           "error": {"key": "engine.errors.wiredRange",
+                                     "values": {"name": "index", "value": str(1 << 40),
+                                                "min": "-16777216", "max": "16777215"}}})
     out["item-at"].append({"name": "index wired: a decimal kind is refused", "params": {},
                            "in": {"in": L, "index": {"hex": "020040000000000000000000"}},
                            "error": {"key": "engine.errors.numberKind", "values": {"kind": "2"}}})

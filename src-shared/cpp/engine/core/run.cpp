@@ -108,42 +108,57 @@ PreparedRun prepareRun(const OpSpec& spec, const RawParams& raw, const RunInputs
         std::vector<uint8_t> bytes(static_cast<size_t>(rope.size()));
         rope.read(0, bytes.size(), bytes.data());
         if (p->type == ParamType::Int && p->portType == ValueType::Number) {
-            // A number wired into an int (task 131: Item at's index): an integer that fits, or a
-            // float with no fractional part; the parameter's range is checked as a typed one's
+            // A number wired into an int (task 131: Item at's index; task 133: every size, count,
+            // offset, length, amount and shift): an integer in the parameter's range. A float is
+            // refused, whatever its fraction, and so is a value out of the range: never rounded,
+            // never clamped. Both errors name the parameter and the value
             number::ReadResult r = number::read(bytes);
             if (r.why == "numberKind")
                 throw InputError(engine_errors::numberKind, {{"kind", std::to_string(r.kind)}});
             if (!r.why.empty()) throw InputError(engine_errors::numberInvalid, {});
-            int64_t v = 0;
-            if (r.value.kind == number::Kind::Float) {
-                double d = r.value.f;
-                if (!(d == std::floor(d)) || d < -9.2e18 || d > 9.2e18)
-                    throw InputError(engine_errors::paramType,
-                                     {{"name", name}, {"type", "integer"}});
-                v = static_cast<int64_t>(d);
-            } else {
-                // Two's complement, little-endian: past 64 bits it must be a sign extension
-                const std::vector<uint8_t>& b = r.value.bits;
-                uint64_t u = 0;
-                for (size_t k = 0; k < std::min<size_t>(8, b.size()); ++k)
-                    u |= uint64_t{b[k]} << (8 * k);
-                bool neg = r.value.negative && !b.empty() && (b.back() & 0x80);
-                if (b.size() < 8 && neg) u |= ~uint64_t{0} << (8 * b.size());
-                for (size_t k = 8; k < b.size(); ++k) {
-                    if (b[k] != (neg ? 0xFF : 0x00))
-                        throw InputError(engine_errors::paramRange,
-                                         {{"name", name},
-                                          {"min", std::to_string(static_cast<int64_t>(p->min))},
-                                          {"max", std::to_string(static_cast<int64_t>(p->max))}});
-                }
-                v = static_cast<int64_t>(u);
-                if (!neg && b.size() >= 8 && v < 0)
-                    throw InputError(engine_errors::paramRange,
-                                     {{"name", name},
-                                      {"min", std::to_string(static_cast<int64_t>(p->min))},
-                                      {"max", std::to_string(static_cast<int64_t>(p->max))}});
-            }
+            // The value as the message shows it: a float with ".0" when its digits would read as
+            // an integer, as Format JSON writes one
+            std::string shown = number::text(bytes);
+            if (r.value.kind == number::Kind::Float && std::isfinite(r.value.f) &&
+                shown.find_first_of(".eE") == std::string::npos)
+                shown += ".0";
+            if (r.value.kind == number::Kind::Float)
+                throw InputError(engine_errors::wiredFloat, {{"name", name}, {"value", shown}});
+            auto range = [&] {
+                return InputError(engine_errors::wiredRange,
+                                  {{"name", name},
+                                   {"value", shown},
+                                   {"min", std::to_string(static_cast<int64_t>(p->min))},
+                                   {"max", std::to_string(static_cast<int64_t>(p->max))}});
+            };
+            // Two's complement, little-endian: past 64 bits it must be a sign extension
+            const std::vector<uint8_t>& b = r.value.bits;
+            uint64_t u = 0;
+            for (size_t k = 0; k < std::min<size_t>(8, b.size()); ++k)
+                u |= uint64_t{b[k]} << (8 * k);
+            bool neg = r.value.negative && !b.empty() && (b.back() & 0x80);
+            if (b.size() < 8 && neg) u |= ~uint64_t{0} << (8 * b.size());
+            for (size_t k = 8; k < b.size(); ++k)
+                if (b[k] != (neg ? 0xFF : 0x00)) throw range();
+            int64_t v = static_cast<int64_t>(u);
+            if (!neg && v < 0) throw range();
+            if (static_cast<double>(v) < p->min || static_cast<double>(v) > p->max) throw range();
             merged[name] = RawParam::ofInt(v);
+            continue;
+        }
+        if (p->type == ParamType::Text && p->portType == ValueType::Number) {
+            // A number wired into a number typed as text (task 133: Range's From, To and Step):
+            // its text, the kind kept (a float with ".0" when its digits would read as an
+            // integer), so the op reads it with the one number reader
+            number::ReadResult r = number::read(bytes);
+            if (r.why == "numberKind")
+                throw InputError(engine_errors::numberKind, {{"kind", std::to_string(r.kind)}});
+            if (!r.why.empty()) throw InputError(engine_errors::numberInvalid, {});
+            std::string text = number::text(bytes);
+            if (r.value.kind == number::Kind::Float && std::isfinite(r.value.f) &&
+                text.find_first_of(".eE") == std::string::npos)
+                text += ".0";
+            merged[name] = RawParam::ofString(std::move(text));
             continue;
         }
         if (p->type == ParamType::Bytes) {

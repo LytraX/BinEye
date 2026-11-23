@@ -1,6 +1,6 @@
 import { useSheetStore } from './sheet-store';
 import { useEngineStore } from './engine-store';
-import { dropRefusal, isUtf8Wire, missingInput, wiredSource } from './ports';
+import { dropRefusal, isUtf8Wire, missingInput, outputTypeOf, wiredSource } from './ports';
 import { insertParseJson } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { useSourceStore } from './source-store';
 
@@ -122,6 +122,31 @@ describe('the sheet store', () => {
     // A loop through another node
     s.connect({ node: b, port: 'out' }, { node: dec, port: 'in' });
     expect(why(dec, b)).toEqual({ kind: 'loop' });
+  });
+
+  it("one bool into Filter's Keep says it needs one per item (task 133)", () => {
+    const test = add({ kind: 'op', op: 'text.test.contains' });
+    const filter = add({ kind: 'op', op: 'list.choose.filter' });
+    const why = dropRefusal(
+      useSheetStore.getState(),
+      { node: test, port: 'out' },
+      { node: filter, port: 'keep' }
+    );
+    expect(why).toEqual({ kind: 'perItem', bools: true });
+  });
+
+  it('the Number and List inputs give a number and a list of their item type (task 133)', () => {
+    const num = add({ kind: 'input.number' });
+    const list = add({ kind: 'input.list' });
+    const arith = add({ kind: 'op', op: 'math.arithmetic.two' });
+    const sort = add({ kind: 'op', op: 'list.choose.sort' });
+    const s = useSheetStore.getState();
+    expect(s.connect({ node: num, port: 'out' }, { node: arith, port: 'a' })).toBe(true);
+    expect(s.connect({ node: list, port: 'out' }, { node: sort, port: 'in' })).toBe(true);
+    useSheetStore.getState().setInputFields(list, { itemType: 'number' });
+    expect(outputTypeOf(useSheetStore.getState(), { node: list, port: 'out' })).toBe(
+      'list<number>'
+    );
   });
 
   it('a bytes wire dropped on a Tree view gets Parse JSON between them, clear of the others', () => {

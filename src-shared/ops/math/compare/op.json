@@ -1,0 +1,57 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "math.compare.compare",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "math",
+  "aliases": ["compare", "comparison", "test", "if"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "a",
+      "type": "number"
+    },
+    {
+      "id": "b",
+      "type": "number"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bool"
+    }
+  ],
+  "params": [
+    {
+      "id": "operation",
+      "type": "enum",
+      "values": ["eq", "ne", "lt", "le", "gt", "ge"],
+      "default": "eq",
+      "control": "choice",
+      "picks": {
+        "eq": ["equals", "equal", "eq", "=", "==", "EQ"],
+        "ne": ["not equal", "ne", "!=", "≠", "NE"],
+        "lt": ["less than", "lt", "<", "smaller than", "LT"],
+        "le": ["less or equal", "le", "<=", "≤", "LE"],
+        "gt": ["greater than", "gt", ">", "larger than", "GT"],
+        "ge": ["greater or equal", "ge", ">=", "≥", "GE"]
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

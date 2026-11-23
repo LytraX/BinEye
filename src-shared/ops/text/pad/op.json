@@ -20,7 +20,15 @@
   "inputs": [{ "id": "in", "type": "text" }],
   "outputs": [{ "id": "out", "type": "text" }],
   "params": [
-    { "id": "length", "type": "int", "default": 8, "min": 0, "max": 16777216, "control": "number" },
+    {
+      "id": "length",
+      "type": "int",
+      "default": 8,
+      "min": 0,
+      "max": 16777216,
+      "control": "number",
+      "port": { "type": "number" }
+    },
     {
       "id": "side",
       "type": "enum",

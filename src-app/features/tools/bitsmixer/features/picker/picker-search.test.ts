@@ -129,3 +129,23 @@ describe('the picker groups and their folding (task 128)', () => {
     expect(toggleFolded(['bits', 'hash'], 'bits')).toEqual(['hash']);
   });
 });
+
+describe('operations found by their names (task 133)', () => {
+  const math: PickerEntry[] = [
+    { key: 'math.arithmetic.two', title: 'Arithmetic', aliases: ['plus'], description: '' },
+    {
+      key: 'math.arithmetic.two#add',
+      title: 'ADD · Arithmetic',
+      aliases: ['add', 'plus', '+'],
+      description: '',
+      searchOnly: true,
+    },
+  ];
+  it('lists an operation only while searching', () => {
+    expect(searchEntries(math, '').map(e => e.key)).toEqual(['math.arithmetic.two']);
+  });
+  it('finds it by its name, first', () => {
+    expect(searchEntries(math, 'add').map(e => e.key)).toEqual(['math.arithmetic.two#add']);
+    expect(searchEntries(math, 'plus')[0].key).toBe('math.arithmetic.two');
+  });
+});

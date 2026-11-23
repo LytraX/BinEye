@@ -37,6 +37,7 @@ export const CATEGORIES = [
   'bridge',
   'generate',
   'list',
+  'math',
 ] as const;
 
 /** The item types of a `list<T>` (bitsmixer-lists.md 1): no lists of lists, no lists of records */
@@ -79,7 +80,8 @@ export const PORT_TYPES_FOR_PARAM: Record<(typeof PARAM_TYPES)[number], readonly
   bool: ['bool', 'number'],
   int: ['number'],
   bytes: ['bytes'],
-  text: ['text'],
+  // A number typed as text (task 133: Range's From, To and Step): a wired number arrives as its text
+  text: ['text', 'number'],
   number: ['number'],
   range: [],
   regex: ['text'],
@@ -185,6 +187,11 @@ export const paramSchema = z.strictObject({
   port: z
     .strictObject({ type: z.enum(VALUE_TYPES), constraint: constraintSchema.optional() })
     .optional(),
+  /**
+   * An enum whose values are operations the picker lists one by one (task 133: the Math ops): each
+   * value's names, as the picker finds it ("add", "plus", "+"); picking one adds the op set to it
+   */
+  picks: z.record(z.string().regex(ID), z.array(z.string().min(1)).min(1)).optional(),
 });
 
 const exact = { exact: z.boolean() };
@@ -419,6 +426,12 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
     }
     if (p.visibleWhen && !paramIds.includes(p.visibleWhen.param)) {
       say(`param "${p.id}": visibleWhen names an unknown param`);
+    }
+    if (p.picks) {
+      if (p.type !== 'enum') say(`param "${p.id}": picks are an enum's`);
+      for (const v of Object.keys(p.picks)) {
+        if (!p.values?.includes(v)) say(`param "${p.id}": picks name an unknown value "${v}"`);
+      }
     }
   }
   for (const port of [...spec.inputs, ...spec.outputs]) {

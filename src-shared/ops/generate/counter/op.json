@@ -29,7 +29,8 @@
       "default": 0,
       "min": 0,
       "max": 9007199254740991,
-      "control": "number"
+      "control": "number",
+      "port": { "type": "number" }
     },
     {
       "id": "step",
@@ -37,7 +38,8 @@
       "default": 1,
       "min": -9007199254740991,
       "max": 9007199254740991,
-      "control": "number"
+      "control": "number",
+      "port": { "type": "number" }
     },
     {
       "id": "count",
@@ -45,7 +47,8 @@
       "default": 256,
       "min": 0,
       "max": 134217728,
-      "control": "number"
+      "control": "number",
+      "port": { "type": "number" }
     }
   ],
   "shape": "whole",

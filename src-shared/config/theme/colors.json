@@ -268,6 +268,10 @@
           "dark": "#fca5a5",
           "light": "#fff"
         },
+        "math": {
+          "dark": "#f0abfc",
+          "light": "#fff"
+        },
         "input": {
           "dark": "#e2e8f0",
           "light": "#fff"

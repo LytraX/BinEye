@@ -63,6 +63,15 @@ export const LIST_TARGET = 'list';
 /** The regex engine and the text ops (tests/fuzz_regex.cpp, tests/fuzz_text.cpp, task 132) */
 export const REGEX_TARGET = 'regex';
 export const TEXT_TARGET = 'text';
+/** The number reader, Number to text, Read and Write number (tests/fuzz_number.cpp, task 133) */
+export const NUMBER_TARGET = 'number';
+/** Files only the number target depends on (the core's changes run it with every op) */
+export const FUZZ_NUMBER = [
+  'src-shared/cpp/engine/tests/fuzz_number.cpp',
+  'src-shared/ops/bridge/read-number/',
+  'src-shared/ops/bridge/write-number/',
+  'src-shared/ops/bridge/number-to-text/',
+];
 /** Files the regex and text targets depend on beside the core's (which run them with every op) */
 export const FUZZ_TEXT = [
   'src-shared/cpp/engine/text/',
@@ -136,6 +145,7 @@ export function fuzzPlan(base, ops) {
         LIST_TARGET,
         REGEX_TARGET,
         TEXT_TARGET,
+        NUMBER_TARGET,
       ],
       reasons: core,
     };
@@ -162,6 +172,13 @@ export function fuzzPlan(base, ops) {
   if (text.length) {
     picked.push(REGEX_TARGET, TEXT_TARGET);
     reasons.push(...text);
+  }
+  const num = files.filter(f =>
+    FUZZ_NUMBER.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))
+  );
+  if (num.length) {
+    picked.push(NUMBER_TARGET);
+    reasons.push(...num);
   }
   const rec = files.filter(f =>
     FUZZ_RECORD.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))

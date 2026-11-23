@@ -213,7 +213,8 @@ export const useSheetsStore = create<SheetsState>()((set, get) => ({
 function dropSourcesOf(nodes: readonly BmUiNode[]): void {
   const sources = new Set<string>();
   for (const n of nodes)
-    if ((n.kind === 'file' || n.kind === 'input') && n.source) sources.add(n.source);
+    if ((n.kind === 'file' || n.kind === 'input' || n.kind === 'input.list') && n.source)
+      sources.add(n.source);
   for (const source of sources) {
     if (readsSource(useSheetStore.getState().nodes, source) || heldRead(source)) continue;
     useSourceStore.getState().remove(source);

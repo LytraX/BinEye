@@ -211,6 +211,10 @@ ReadResult read(const uint8_t* p, size_t n) {
 std::vector<uint8_t> writeFloat(double d) {
     uint64_t bits;
     std::memcpy(&bits, &d, 8);
+    return writeFloatBits(bits);
+}
+
+std::vector<uint8_t> writeFloatBits(uint64_t bits) {
     std::vector<uint8_t> v = {1, 1, 64, 0};
     for (int i = 0; i < 8; ++i) v.push_back(static_cast<uint8_t>(bits >> (8 * i)));
     return v;
@@ -256,6 +260,96 @@ unsigned writeInteger(std::vector<uint8_t> mag, bool negative, std::vector<uint8
            static_cast<uint8_t>(width >> 8)};
     out.insert(out.end(), v.begin(), v.end());
     return 0;
+}
+
+std::vector<uint8_t> integerAt(const uint8_t* twos, unsigned width, bool isSigned) {
+    std::vector<uint8_t> out = {0, static_cast<uint8_t>(isSigned ? 1 : 0),
+                                static_cast<uint8_t>(width & 0xFF),
+                                static_cast<uint8_t>(width >> 8)};
+    out.insert(out.end(), twos, twos + width / 8);
+    return out;
+}
+
+uint64_t float32To64(uint32_t f) {
+    uint64_t sign = uint64_t{f >> 31} << 63;
+    uint32_t exp = (f >> 23) & 0xFF, frac = f & 0x7FFFFF;
+    if (exp == 0xFF) return sign | (uint64_t{0x7FF} << 52) | (uint64_t{frac} << 29);
+    if (exp == 0) {
+        if (frac == 0) return sign;
+        // A subnormal: a normal number in binary64
+        int e = -126;
+        while (!(frac & 0x800000)) {
+            frac <<= 1;
+            --e;
+        }
+        frac &= 0x7FFFFF;
+        return sign | (uint64_t(e + 1023) << 52) | (uint64_t{frac} << 29);
+    }
+    return sign | (uint64_t(int(exp) - 127 + 1023) << 52) | (uint64_t{frac} << 29);
+}
+
+uint32_t float64To32(uint64_t bits, bool& overflow) {
+    overflow = false;
+    uint32_t sign = static_cast<uint32_t>(bits >> 63) << 31;
+    if (((bits >> 52) & 0x7FF) == 0x7FF && (bits & ((uint64_t{1} << 52) - 1))) {
+        auto payload = static_cast<uint32_t>((bits >> 29) & 0x7FFFFF);
+        if (!payload) payload = 0x400000;
+        return sign | 0x7F800000u | payload;
+    }
+    double d;
+    std::memcpy(&d, &bits, 8);
+    auto f = static_cast<float>(d);
+    if (std::isinf(f) && !std::isinf(d)) overflow = true;
+    uint32_t out;
+    std::memcpy(&out, &f, 4);
+    return out;
+}
+
+uint64_t integerToBinary(const Value& v, bool single, bool& overflow) {
+    overflow = false;
+    // The magnitude, by the value's own sign
+    std::vector<uint8_t> mag = v.bits;
+    bool negative = v.negative && !mag.empty() && (mag.back() & 0x80);
+    if (negative) {
+        unsigned carry = 1;
+        for (auto& b : mag) {
+            unsigned x = static_cast<uint8_t>(~b) + carry;
+            b = static_cast<uint8_t>(x);
+            carry = x >> 8;
+        }
+    }
+    Limbs n = limbsOf(mag);
+    unsigned len = bitLength(n);
+    const unsigned p = single ? 24 : 53;
+    const int bias = single ? 127 : 1023, maxExp = single ? 127 : 1023;
+    const unsigned fracBits = p - 1, expShift = fracBits;
+    uint64_t sign = negative ? (uint64_t{1} << (single ? 31 : 63)) : 0;
+    if (len == 0) return 0;
+    auto bit = [&](unsigned i) -> uint64_t { return (n[i / 32] >> (i % 32)) & 1u; };
+    uint64_t top = 0;
+    int exp = static_cast<int>(len) - 1; // the value's exponent: 2^exp <= |v| < 2^(exp+1)
+    if (len <= p) {
+        for (unsigned i = len; i-- > 0;) top = (top << 1) | bit(i);
+        top <<= (p - len);
+    } else {
+        for (unsigned i = 0; i < p; ++i) top = (top << 1) | bit(len - 1 - i);
+        uint64_t round = bit(len - 1 - p);
+        bool sticky = false;
+        for (unsigned i = 0; i + p + 1 < len && !sticky; ++i) sticky = bit(i) != 0;
+        if (round && (sticky || (top & 1))) {
+            ++top;
+            if (top >> p) {
+                top >>= 1;
+                ++exp;
+            }
+        }
+    }
+    if (exp > maxExp) {
+        overflow = true;
+        return sign | (uint64_t((1u << (single ? 8 : 11)) - 1) << expShift);
+    }
+    uint64_t frac = top & ((uint64_t{1} << fracBits) - 1);
+    return sign | (uint64_t(exp + bias) << expShift) | frac;
 }
 
 std::string text(const std::vector<uint8_t>& value) {

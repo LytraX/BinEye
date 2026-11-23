@@ -1,6 +1,10 @@
 // The core's own tests: what the vectors can't reach
 #include "check.h"
 #include "core/chunk_sink.h"
+#include "core/number.h"
+#include "core/number_text.h"
+#include "core/numeric.h"
+#include "core/wide.h"
 #include "core/op.h"
 #include "core/params.h"
 #include "core/rope.h"
@@ -8,6 +12,7 @@
 #include "core/store.h"
 #include "core/value_pool.h"
 
+#include <cmath>
 #include <cstring>
 #include <fstream>
 #include <numeric>
@@ -295,6 +300,66 @@ void inputs(Tally& t, const std::string& root) {
 
 } // namespace
 
+// Task 133: the wide integers against 64-bit arithmetic; Number to text's Shortest read back by the
+// one reader (the round trip, every output); a signed value that's positive read as positive
+void numbers(Tally& t) {
+    uint64_t s = 0x9E3779B97F4A7C15ull;
+    auto next = [&] {
+        s ^= s << 13;
+        s ^= s >> 7;
+        s ^= s << 17;
+        return s;
+    };
+    int wideBad = 0;
+    for (int k = 0; k < 20000; ++k) {
+        auto a = static_cast<int64_t>(next() >> (next() % 64));
+        auto b = static_cast<int64_t>(next() >> (next() % 64)) | 1;
+        if (next() & 1) a = -a;
+        if (next() & 1) b = -b;
+        wide::Int wa = wide::fromI64(a), wb = wide::fromI64(b), q, r;
+        wide::divide(wa, wb, q, r);
+        bool ok = wide::compare(wide::sub(wide::add(wa, wb), wb), wa) == 0 &&
+                  wide::compare(wide::add(wide::mul(q, wb), r), wa) == 0;
+        ok = ok && wide::compare(q, wide::fromI64(a / b)) == 0 &&
+             wide::compare(r, wide::fromI64(a % b)) == 0 &&
+             wide::compare(wa, wb) == (a < b   ? -1
+                                       : a > b ? 1
+                                               : 0) &&
+             wide::toDecimal(wa) == std::to_string(a);
+        if (!ok) ++wideBad;
+    }
+    t.check(wideBad == 0, "wide integers: 20000 random pairs equal 64-bit arithmetic (" +
+                              std::to_string(wideBad) + " differ)");
+    int tripBad = 0, trips = 0;
+    number::TextOptions o;
+    for (int k = 0; k < 200000; ++k) {
+        uint64_t bits = next();
+        double d;
+        std::memcpy(&d, &bits, 8);
+        if (!std::isfinite(d)) continue;
+        std::vector<uint8_t> v = number::writeFloat(d);
+        number::ReadResult rr = number::read(v);
+        std::string text;
+        number::toText(rr.value, o, text);
+        number::Options ro;
+        ro.as = number::As::Float;
+        number::TextResult back = number::fromText(text, ro);
+        ++trips;
+        if (back.value != v) ++tripBad;
+    }
+    t.check(tripBad == 0,
+            "Number to text's Shortest reads back to the same float: " + std::to_string(trips) +
+                " random floats (" + std::to_string(tripBad) + " differ)");
+    // A signed 16-bit 5 (byte 1 set, top bit clear): every reader reads 5
+    uint8_t five[2] = {5, 0};
+    std::vector<uint8_t> sv = number::integerAt(five, 16, true);
+    numeric::Num n;
+    unsigned kind = 0;
+    numeric::read(sv.data(), sv.size(), n, kind);
+    t.check(number::text(sv) == "5" && wide::toDecimal(n.i) == "5" && n.isSigned,
+            "a signed value that's positive reads positive (task 133)");
+}
+
 void runCoreTests(Tally& t, const std::string& spillRoot) {
     // Each group on its own: an unexpected exception fails that group, not the run
     auto group = [&](const char* name, auto&& f) {
@@ -311,6 +376,7 @@ void runCoreTests(Tally& t, const std::string& spillRoot) {
     group("params", [&] { params(t); });
     group("cancel", [&] { cancel(t, spillRoot); });
     group("inputs", [&] { inputs(t, spillRoot); });
+    group("numbers", [&] { numbers(t); });
 }
 
 } // namespace bm::test

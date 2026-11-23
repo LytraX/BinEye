@@ -37,6 +37,11 @@ export function portsOf(node: BmUiNode): BmPort[] {
     case 'file':
     case 'input':
       return [{ id: FILE_OUT, direction: 'out', type: 'bytes' }];
+    // The Number and List inputs (task 133): a number, a list of their item type
+    case 'input.number':
+      return [{ id: FILE_OUT, direction: 'out', type: 'number' }];
+    case 'input.list':
+      return [{ id: FILE_OUT, direction: 'out', type: `list<${node.itemType}>` }];
     case 'opaque':
       return [];
     case 'monitor.hex':
@@ -249,6 +254,11 @@ export type DropRefusal =
    * between them (not a refusal: the sheet does it, as with Parse JSON)
    */
   | { kind: 'toNumber' }
+  /**
+   * Task 133: one value on a list port that takes one per item (Filter's Keep: one true or false
+   * per item); `bools` when it takes bools
+   */
+  | { kind: 'perItem'; bools: boolean }
   /** Task 131: a list would reach an op that gives a list (Split) or a record (a parser) per item */
   | { kind: 'listOfLists' | 'listOfRecords'; op: string };
 
@@ -268,6 +278,8 @@ export function dropRefusal(sheet: BmSheet, from: PortRef, to: PortRef): DropRef
         : { kind: 'tree', carries: carried };
     }
     const item = itemOf(carried) ?? carried;
+    if (inp.type === 'list' && !itemOf(carried) && (inp.items ?? []).includes(carried))
+      return { kind: 'perItem', bools: (inp.items ?? []).every(i => i === 'bool') };
     if (inp.type === 'text' && item === 'bytes') return { kind: 'decode' };
     if (inp.type === 'number' && item === 'text') return { kind: 'toNumber' };
     const takes = [inp.type, ...(inp.type === 'bytes' ? ['text'] : []), ...(inp.accepts ?? [])];
@@ -360,7 +372,9 @@ export function missingInput(
   seen.add(nodeId);
   const node = sheet.nodes.find(n => n.id === nodeId);
   if (!node) return null;
-  if (node.kind === 'file' || node.kind === 'input') return hasValue(node.source) ? null : FILE_OUT;
+  if (node.kind === 'file' || node.kind === 'input' || node.kind === 'input.list')
+    return hasValue(node.source) ? null : FILE_OUT;
+  if (node.kind === 'input.number') return null;
   if (node.kind === 'opaque') return FILE_OUT;
   // Bypassed (task 122): only the input it passes on
   const pair = passingPair(node);

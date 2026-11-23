@@ -223,20 +223,51 @@ def make_cases():
     return out
 
 
+IS_FILE = "src-shared/ops/bridge/is-number/vectors/made.json"
+IS_OP = "bridge.number.is"
+IS_SOURCE = ("Made for task 133 from the same cases as Text to number's (task 131): true where "
+             "this script's reader reads the text, false where it gives any error but sameMarks, "
+             "which is Is number's error too (scripts/bitsmixer/number-oracle.py)")
+
+
+def is_cases():
+    """Is number (task 133): Text to number's cases, true or false"""
+    out = []
+    for c in CASES:
+        name, text, params = c[0], c[1], {k: v for k, v in c[2].items() if k != "misfit"}
+        value, why = read(text, params.get("mark", "dot"), params.get("group", "none"),
+                          params.get("as", "automatic"))
+        case = {"name": name, "params": params, "in": {"in": {"text": text}}}
+        if why == "sameMarks":
+            case["error"] = f"{IS_OP}.errors.sameMarks"
+        else:
+            case["out"] = {"out": {"hex": "01" if why is None else "00"}}
+        out.append(case)
+    out.append({"name": "past 64 KiB is false", "params": {},
+                "in": {"in": {"text": "1" * 65537}}, "out": {"out": {"hex": "00"}}})
+    out.append({"name": "300 digits as a float is a number", "params": {"as": "floating"},
+                "in": {"in": {"text": "1" * 300}}, "out": {"out": {"hex": "01"}}})
+    return out
+
+
 def main():
-    doc = {"source": SOURCE, "made": True, "cases": make_cases()}
-    path = os.path.join(REPO, FILE)
-    if "--write" in sys.argv[1:]:
-        with open(path, "w", encoding="utf-8", newline="\n") as f:
-            f.write(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
-        print(f"wrote {FILE}")
-        problems = 0
-    else:
-        with open(path, encoding="utf-8") as f:
-            problems = 0 if json.load(f) == doc else 1
-        if problems:
-            print(f"{FILE} isn't what number-oracle.py writes (--write)")
-    print(f"number-oracle: {len(doc['cases'])} cases, {problems} problems")
+    problems = 0
+    total = 0
+    for file, source, make in ((FILE, SOURCE, make_cases), (IS_FILE, IS_SOURCE, is_cases)):
+        doc = {"source": source, "made": True, "cases": make()}
+        total += len(doc["cases"])
+        path = os.path.join(REPO, file)
+        if "--write" in sys.argv[1:]:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+            print(f"wrote {file}")
+        else:
+            with open(path, encoding="utf-8") as f:
+                bad = 0 if json.load(f) == doc else 1
+            if bad:
+                print(f"{file} isn't what number-oracle.py writes (--write)")
+            problems += bad
+    print(f"number-oracle: {total} cases, {problems} problems")
     return problems
 
 

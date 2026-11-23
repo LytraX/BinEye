@@ -21,6 +21,10 @@ export function estimatedSize(node: BmUiNode | NewNode): { width: number; height
       return { width: 300, height: 130 };
     case 'input':
       return { width: 300, height: 150 };
+    case 'input.number':
+      return { width: 300, height: 110 };
+    case 'input.list':
+      return { width: 300, height: 220 };
     case 'opaque':
       return { width: 220, height: 80 };
     case 'monitor.text':

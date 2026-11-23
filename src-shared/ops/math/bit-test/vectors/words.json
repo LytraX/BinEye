@@ -1,0 +1,7458 @@
+{
+  "source": "Made for task 133: every expected value is Words' own calculation code's, run under Jest (src-app/features/tools/bitsmixer/oracle/math-oracle.test.ts): operations.ts at Wrap and float-operations.ts at binary64, nearest; an integer meeting a float through its ITOF first",
+  "made": true,
+  "cases": [
+    {
+      "name": "bit 0 of u8 0",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u8 0",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u8 0",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 8 of u8 0",
+      "params": {
+        "operation": "bit",
+        "bit": 8
+      },
+      "in": {
+        "a": {
+          "hex": "0000080000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u8 0",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u8 1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0000080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u8 1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0000080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u8 1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0000080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 8 of u8 1",
+      "params": {
+        "operation": "bit",
+        "bit": 8
+      },
+      "in": {
+        "a": {
+          "hex": "0000080001"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u8 1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u8 90",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000008005a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u8 90",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000008005a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u8 90",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000008005a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 8 of u8 90",
+      "params": {
+        "operation": "bit",
+        "bit": 8
+      },
+      "in": {
+        "a": {
+          "hex": "000008005a"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u8 90",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000008005a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u8 128",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0000080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u8 128",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0000080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u8 128",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0000080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 8 of u8 128",
+      "params": {
+        "operation": "bit",
+        "bit": 8
+      },
+      "in": {
+        "a": {
+          "hex": "0000080080"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u8 128",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0000080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u8 254",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00000800fe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u8 254",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00000800fe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u8 254",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00000800fe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 8 of u8 254",
+      "params": {
+        "operation": "bit",
+        "bit": 8
+      },
+      "in": {
+        "a": {
+          "hex": "00000800fe"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u8 254",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00000800fe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u8 255",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u8 255",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u8 255",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 8 of u8 255",
+      "params": {
+        "operation": "bit",
+        "bit": 8
+      },
+      "in": {
+        "a": {
+          "hex": "00000800ff"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u8 255",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s8 0",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0001080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s8 0",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0001080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s8 0",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0001080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 8 of s8 0",
+      "params": {
+        "operation": "bit",
+        "bit": 8
+      },
+      "in": {
+        "a": {
+          "hex": "0001080000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s8 0",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0001080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s8 1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0001080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s8 1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0001080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s8 1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0001080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 8 of s8 1",
+      "params": {
+        "operation": "bit",
+        "bit": 8
+      },
+      "in": {
+        "a": {
+          "hex": "0001080001"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s8 1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0001080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s8 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s8 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s8 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 8 of s8 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 8
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s8 -1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s8 -128",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0001080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s8 -128",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0001080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s8 -128",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0001080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 8 of s8 -128",
+      "params": {
+        "operation": "bit",
+        "bit": 8
+      },
+      "in": {
+        "a": {
+          "hex": "0001080080"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s8 -128",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0001080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s8 127",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000108007f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s8 127",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000108007f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s8 127",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000108007f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 8 of s8 127",
+      "params": {
+        "operation": "bit",
+        "bit": 8
+      },
+      "in": {
+        "a": {
+          "hex": "000108007f"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s8 127",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000108007f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s8 -90",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00010800a6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s8 -90",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00010800a6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s8 -90",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00010800a6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 8 of s8 -90",
+      "params": {
+        "operation": "bit",
+        "bit": 8
+      },
+      "in": {
+        "a": {
+          "hex": "00010800a6"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s8 -90",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00010800a6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u16 0",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000010000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u16 0",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000010000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u16 0",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000010000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 15 of u16 0",
+      "params": {
+        "operation": "bit",
+        "bit": 15
+      },
+      "in": {
+        "a": {
+          "hex": "000010000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 16 of u16 0",
+      "params": {
+        "operation": "bit",
+        "bit": 16
+      },
+      "in": {
+        "a": {
+          "hex": "000010000000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u16 0",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000010000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u16 1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000010000100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u16 1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000010000100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u16 1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000010000100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 15 of u16 1",
+      "params": {
+        "operation": "bit",
+        "bit": 15
+      },
+      "in": {
+        "a": {
+          "hex": "000010000100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 16 of u16 1",
+      "params": {
+        "operation": "bit",
+        "bit": 16
+      },
+      "in": {
+        "a": {
+          "hex": "000010000100"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u16 1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000010000100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u16 23130",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000010005a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u16 23130",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000010005a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u16 23130",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000010005a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 15 of u16 23130",
+      "params": {
+        "operation": "bit",
+        "bit": 15
+      },
+      "in": {
+        "a": {
+          "hex": "000010005a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 16 of u16 23130",
+      "params": {
+        "operation": "bit",
+        "bit": 16
+      },
+      "in": {
+        "a": {
+          "hex": "000010005a5a"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u16 23130",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000010005a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u16 32768",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000010000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u16 32768",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000010000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u16 32768",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000010000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 15 of u16 32768",
+      "params": {
+        "operation": "bit",
+        "bit": 15
+      },
+      "in": {
+        "a": {
+          "hex": "000010000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 16 of u16 32768",
+      "params": {
+        "operation": "bit",
+        "bit": 16
+      },
+      "in": {
+        "a": {
+          "hex": "000010000080"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u16 32768",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000010000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u16 65534",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00001000feff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u16 65534",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00001000feff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u16 65534",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00001000feff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 15 of u16 65534",
+      "params": {
+        "operation": "bit",
+        "bit": 15
+      },
+      "in": {
+        "a": {
+          "hex": "00001000feff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 16 of u16 65534",
+      "params": {
+        "operation": "bit",
+        "bit": 16
+      },
+      "in": {
+        "a": {
+          "hex": "00001000feff"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u16 65534",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00001000feff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u16 65535",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00001000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u16 65535",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00001000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u16 65535",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00001000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 15 of u16 65535",
+      "params": {
+        "operation": "bit",
+        "bit": 15
+      },
+      "in": {
+        "a": {
+          "hex": "00001000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 16 of u16 65535",
+      "params": {
+        "operation": "bit",
+        "bit": 16
+      },
+      "in": {
+        "a": {
+          "hex": "00001000ffff"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u16 65535",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00001000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s16 0",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000110000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s16 0",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000110000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s16 0",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000110000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 15 of s16 0",
+      "params": {
+        "operation": "bit",
+        "bit": 15
+      },
+      "in": {
+        "a": {
+          "hex": "000110000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 16 of s16 0",
+      "params": {
+        "operation": "bit",
+        "bit": 16
+      },
+      "in": {
+        "a": {
+          "hex": "000110000000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s16 0",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000110000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s16 1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000110000100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s16 1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000110000100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s16 1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000110000100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 15 of s16 1",
+      "params": {
+        "operation": "bit",
+        "bit": 15
+      },
+      "in": {
+        "a": {
+          "hex": "000110000100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 16 of s16 1",
+      "params": {
+        "operation": "bit",
+        "bit": 16
+      },
+      "in": {
+        "a": {
+          "hex": "000110000100"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s16 1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000110000100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s16 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00011000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s16 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00011000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s16 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00011000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 15 of s16 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 15
+      },
+      "in": {
+        "a": {
+          "hex": "00011000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 16 of s16 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 16
+      },
+      "in": {
+        "a": {
+          "hex": "00011000ffff"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s16 -1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00011000ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s16 -32768",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000110000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s16 -32768",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000110000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s16 -32768",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000110000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 15 of s16 -32768",
+      "params": {
+        "operation": "bit",
+        "bit": 15
+      },
+      "in": {
+        "a": {
+          "hex": "000110000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 16 of s16 -32768",
+      "params": {
+        "operation": "bit",
+        "bit": 16
+      },
+      "in": {
+        "a": {
+          "hex": "000110000080"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s16 -32768",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000110000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s16 32767",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00011000ff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s16 32767",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00011000ff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s16 32767",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00011000ff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 15 of s16 32767",
+      "params": {
+        "operation": "bit",
+        "bit": 15
+      },
+      "in": {
+        "a": {
+          "hex": "00011000ff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 16 of s16 32767",
+      "params": {
+        "operation": "bit",
+        "bit": 16
+      },
+      "in": {
+        "a": {
+          "hex": "00011000ff7f"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s16 32767",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00011000ff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s16 -23130",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00011000a6a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s16 -23130",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00011000a6a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s16 -23130",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00011000a6a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 15 of s16 -23130",
+      "params": {
+        "operation": "bit",
+        "bit": 15
+      },
+      "in": {
+        "a": {
+          "hex": "00011000a6a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 16 of s16 -23130",
+      "params": {
+        "operation": "bit",
+        "bit": 16
+      },
+      "in": {
+        "a": {
+          "hex": "00011000a6a5"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s16 -23130",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00011000a6a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u32 0",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0000200000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u32 0",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0000200000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u32 0",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0000200000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 31 of u32 0",
+      "params": {
+        "operation": "bit",
+        "bit": 31
+      },
+      "in": {
+        "a": {
+          "hex": "0000200000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 32 of u32 0",
+      "params": {
+        "operation": "bit",
+        "bit": 32
+      },
+      "in": {
+        "a": {
+          "hex": "0000200000000000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u32 0",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0000200000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u32 1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0000200001000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u32 1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0000200001000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u32 1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0000200001000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 31 of u32 1",
+      "params": {
+        "operation": "bit",
+        "bit": 31
+      },
+      "in": {
+        "a": {
+          "hex": "0000200001000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 32 of u32 1",
+      "params": {
+        "operation": "bit",
+        "bit": 32
+      },
+      "in": {
+        "a": {
+          "hex": "0000200001000000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u32 1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0000200001000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u32 1515870810",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000020005a5a5a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u32 1515870810",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000020005a5a5a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u32 1515870810",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000020005a5a5a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 31 of u32 1515870810",
+      "params": {
+        "operation": "bit",
+        "bit": 31
+      },
+      "in": {
+        "a": {
+          "hex": "000020005a5a5a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 32 of u32 1515870810",
+      "params": {
+        "operation": "bit",
+        "bit": 32
+      },
+      "in": {
+        "a": {
+          "hex": "000020005a5a5a5a"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u32 1515870810",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000020005a5a5a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u32 2147483648",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0000200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u32 2147483648",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0000200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u32 2147483648",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0000200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 31 of u32 2147483648",
+      "params": {
+        "operation": "bit",
+        "bit": 31
+      },
+      "in": {
+        "a": {
+          "hex": "0000200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 32 of u32 2147483648",
+      "params": {
+        "operation": "bit",
+        "bit": 32
+      },
+      "in": {
+        "a": {
+          "hex": "0000200000000080"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u32 2147483648",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0000200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u32 4294967294",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00002000feffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u32 4294967294",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00002000feffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u32 4294967294",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00002000feffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 31 of u32 4294967294",
+      "params": {
+        "operation": "bit",
+        "bit": 31
+      },
+      "in": {
+        "a": {
+          "hex": "00002000feffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 32 of u32 4294967294",
+      "params": {
+        "operation": "bit",
+        "bit": 32
+      },
+      "in": {
+        "a": {
+          "hex": "00002000feffffff"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u32 4294967294",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00002000feffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u32 4294967295",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00002000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u32 4294967295",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00002000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u32 4294967295",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00002000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 31 of u32 4294967295",
+      "params": {
+        "operation": "bit",
+        "bit": 31
+      },
+      "in": {
+        "a": {
+          "hex": "00002000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 32 of u32 4294967295",
+      "params": {
+        "operation": "bit",
+        "bit": 32
+      },
+      "in": {
+        "a": {
+          "hex": "00002000ffffffff"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u32 4294967295",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00002000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s32 0",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0001200000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s32 0",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0001200000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s32 0",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0001200000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 31 of s32 0",
+      "params": {
+        "operation": "bit",
+        "bit": 31
+      },
+      "in": {
+        "a": {
+          "hex": "0001200000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 32 of s32 0",
+      "params": {
+        "operation": "bit",
+        "bit": 32
+      },
+      "in": {
+        "a": {
+          "hex": "0001200000000000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s32 0",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0001200000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s32 1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0001200001000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s32 1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0001200001000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s32 1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0001200001000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 31 of s32 1",
+      "params": {
+        "operation": "bit",
+        "bit": 31
+      },
+      "in": {
+        "a": {
+          "hex": "0001200001000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 32 of s32 1",
+      "params": {
+        "operation": "bit",
+        "bit": 32
+      },
+      "in": {
+        "a": {
+          "hex": "0001200001000000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s32 1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0001200001000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s32 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00012000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s32 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00012000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s32 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00012000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 31 of s32 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 31
+      },
+      "in": {
+        "a": {
+          "hex": "00012000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 32 of s32 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 32
+      },
+      "in": {
+        "a": {
+          "hex": "00012000ffffffff"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s32 -1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00012000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s32 -2147483648",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0001200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s32 -2147483648",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0001200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s32 -2147483648",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0001200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 31 of s32 -2147483648",
+      "params": {
+        "operation": "bit",
+        "bit": 31
+      },
+      "in": {
+        "a": {
+          "hex": "0001200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 32 of s32 -2147483648",
+      "params": {
+        "operation": "bit",
+        "bit": 32
+      },
+      "in": {
+        "a": {
+          "hex": "0001200000000080"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s32 -2147483648",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0001200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s32 2147483647",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00012000ffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s32 2147483647",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00012000ffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s32 2147483647",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00012000ffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 31 of s32 2147483647",
+      "params": {
+        "operation": "bit",
+        "bit": 31
+      },
+      "in": {
+        "a": {
+          "hex": "00012000ffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 32 of s32 2147483647",
+      "params": {
+        "operation": "bit",
+        "bit": 32
+      },
+      "in": {
+        "a": {
+          "hex": "00012000ffffff7f"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s32 2147483647",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00012000ffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s32 -1515870810",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00012000a6a5a5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s32 -1515870810",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00012000a6a5a5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s32 -1515870810",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00012000a6a5a5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 31 of s32 -1515870810",
+      "params": {
+        "operation": "bit",
+        "bit": 31
+      },
+      "in": {
+        "a": {
+          "hex": "00012000a6a5a5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 32 of s32 -1515870810",
+      "params": {
+        "operation": "bit",
+        "bit": 32
+      },
+      "in": {
+        "a": {
+          "hex": "00012000a6a5a5a5"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s32 -1515870810",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00012000a6a5a5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u64 0",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000040000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u64 0",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000040000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u64 0",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000040000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 63 of u64 0",
+      "params": {
+        "operation": "bit",
+        "bit": 63
+      },
+      "in": {
+        "a": {
+          "hex": "000040000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 64 of u64 0",
+      "params": {
+        "operation": "bit",
+        "bit": 64
+      },
+      "in": {
+        "a": {
+          "hex": "000040000000000000000000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u64 0",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000040000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u64 1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000040000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u64 1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000040000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u64 1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000040000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 63 of u64 1",
+      "params": {
+        "operation": "bit",
+        "bit": 63
+      },
+      "in": {
+        "a": {
+          "hex": "000040000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 64 of u64 1",
+      "params": {
+        "operation": "bit",
+        "bit": 64
+      },
+      "in": {
+        "a": {
+          "hex": "000040000100000000000000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u64 1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000040000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u64 6510615555426900570",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000040005a5a5a5a5a5a5a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u64 6510615555426900570",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000040005a5a5a5a5a5a5a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u64 6510615555426900570",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000040005a5a5a5a5a5a5a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 63 of u64 6510615555426900570",
+      "params": {
+        "operation": "bit",
+        "bit": 63
+      },
+      "in": {
+        "a": {
+          "hex": "000040005a5a5a5a5a5a5a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 64 of u64 6510615555426900570",
+      "params": {
+        "operation": "bit",
+        "bit": 64
+      },
+      "in": {
+        "a": {
+          "hex": "000040005a5a5a5a5a5a5a5a"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u64 6510615555426900570",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000040005a5a5a5a5a5a5a5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u64 9223372036854775808",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000040000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u64 9223372036854775808",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000040000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u64 9223372036854775808",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000040000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 63 of u64 9223372036854775808",
+      "params": {
+        "operation": "bit",
+        "bit": 63
+      },
+      "in": {
+        "a": {
+          "hex": "000040000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 64 of u64 9223372036854775808",
+      "params": {
+        "operation": "bit",
+        "bit": 64
+      },
+      "in": {
+        "a": {
+          "hex": "000040000000000000000080"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u64 9223372036854775808",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000040000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u64 18446744073709551614",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00004000feffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u64 18446744073709551614",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00004000feffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u64 18446744073709551614",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00004000feffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 63 of u64 18446744073709551614",
+      "params": {
+        "operation": "bit",
+        "bit": 63
+      },
+      "in": {
+        "a": {
+          "hex": "00004000feffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 64 of u64 18446744073709551614",
+      "params": {
+        "operation": "bit",
+        "bit": 64
+      },
+      "in": {
+        "a": {
+          "hex": "00004000feffffffffffffff"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u64 18446744073709551614",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00004000feffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u64 18446744073709551615",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u64 18446744073709551615",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u64 18446744073709551615",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 63 of u64 18446744073709551615",
+      "params": {
+        "operation": "bit",
+        "bit": 63
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 64 of u64 18446744073709551615",
+      "params": {
+        "operation": "bit",
+        "bit": 64
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u64 18446744073709551615",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s64 0",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000140000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s64 0",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000140000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s64 0",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000140000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 63 of s64 0",
+      "params": {
+        "operation": "bit",
+        "bit": 63
+      },
+      "in": {
+        "a": {
+          "hex": "000140000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 64 of s64 0",
+      "params": {
+        "operation": "bit",
+        "bit": 64
+      },
+      "in": {
+        "a": {
+          "hex": "000140000000000000000000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s64 0",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000140000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s64 1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000140000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s64 1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000140000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s64 1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000140000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 63 of s64 1",
+      "params": {
+        "operation": "bit",
+        "bit": 63
+      },
+      "in": {
+        "a": {
+          "hex": "000140000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 64 of s64 1",
+      "params": {
+        "operation": "bit",
+        "bit": 64
+      },
+      "in": {
+        "a": {
+          "hex": "000140000100000000000000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s64 1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000140000100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s64 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00014000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s64 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00014000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s64 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00014000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 63 of s64 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 63
+      },
+      "in": {
+        "a": {
+          "hex": "00014000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 64 of s64 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 64
+      },
+      "in": {
+        "a": {
+          "hex": "00014000ffffffffffffffff"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s64 -1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00014000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s64 -9223372036854775808",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s64 -9223372036854775808",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s64 -9223372036854775808",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 63 of s64 -9223372036854775808",
+      "params": {
+        "operation": "bit",
+        "bit": 63
+      },
+      "in": {
+        "a": {
+          "hex": "000140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 64 of s64 -9223372036854775808",
+      "params": {
+        "operation": "bit",
+        "bit": 64
+      },
+      "in": {
+        "a": {
+          "hex": "000140000000000000000080"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s64 -9223372036854775808",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s64 9223372036854775807",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00014000ffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s64 9223372036854775807",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00014000ffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s64 9223372036854775807",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00014000ffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 63 of s64 9223372036854775807",
+      "params": {
+        "operation": "bit",
+        "bit": 63
+      },
+      "in": {
+        "a": {
+          "hex": "00014000ffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 64 of s64 9223372036854775807",
+      "params": {
+        "operation": "bit",
+        "bit": 64
+      },
+      "in": {
+        "a": {
+          "hex": "00014000ffffffffffffff7f"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s64 9223372036854775807",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00014000ffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s64 -6510615555426900570",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00014000a6a5a5a5a5a5a5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s64 -6510615555426900570",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00014000a6a5a5a5a5a5a5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s64 -6510615555426900570",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00014000a6a5a5a5a5a5a5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 63 of s64 -6510615555426900570",
+      "params": {
+        "operation": "bit",
+        "bit": 63
+      },
+      "in": {
+        "a": {
+          "hex": "00014000a6a5a5a5a5a5a5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 64 of s64 -6510615555426900570",
+      "params": {
+        "operation": "bit",
+        "bit": 64
+      },
+      "in": {
+        "a": {
+          "hex": "00014000a6a5a5a5a5a5a5a5"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s64 -6510615555426900570",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00014000a6a5a5a5a5a5a5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u128 0",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0000800000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u128 0",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0000800000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u128 0",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0000800000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 127 of u128 0",
+      "params": {
+        "operation": "bit",
+        "bit": 127
+      },
+      "in": {
+        "a": {
+          "hex": "0000800000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 128 of u128 0",
+      "params": {
+        "operation": "bit",
+        "bit": 128
+      },
+      "in": {
+        "a": {
+          "hex": "0000800000000000000000000000000000000000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u128 0",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0000800000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u128 1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0000800001000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u128 1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0000800001000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u128 1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0000800001000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 127 of u128 1",
+      "params": {
+        "operation": "bit",
+        "bit": 127
+      },
+      "in": {
+        "a": {
+          "hex": "0000800001000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 128 of u128 1",
+      "params": {
+        "operation": "bit",
+        "bit": 128
+      },
+      "in": {
+        "a": {
+          "hex": "0000800001000000000000000000000000000000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u128 1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0000800001000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u128 170141183460469231731687303715884105728",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0000800000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u128 170141183460469231731687303715884105728",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0000800000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u128 170141183460469231731687303715884105728",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0000800000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 127 of u128 170141183460469231731687303715884105728",
+      "params": {
+        "operation": "bit",
+        "bit": 127
+      },
+      "in": {
+        "a": {
+          "hex": "0000800000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 128 of u128 170141183460469231731687303715884105728",
+      "params": {
+        "operation": "bit",
+        "bit": 128
+      },
+      "in": {
+        "a": {
+          "hex": "0000800000000000000000000000000000000080"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u128 170141183460469231731687303715884105728",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0000800000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u128 340282366920938463463374607431768211455",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00008000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u128 340282366920938463463374607431768211455",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00008000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u128 340282366920938463463374607431768211455",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00008000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 127 of u128 340282366920938463463374607431768211455",
+      "params": {
+        "operation": "bit",
+        "bit": 127
+      },
+      "in": {
+        "a": {
+          "hex": "00008000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 128 of u128 340282366920938463463374607431768211455",
+      "params": {
+        "operation": "bit",
+        "bit": 128
+      },
+      "in": {
+        "a": {
+          "hex": "00008000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u128 340282366920938463463374607431768211455",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00008000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s128 1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0001800001000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s128 1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0001800001000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s128 1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0001800001000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 127 of s128 1",
+      "params": {
+        "operation": "bit",
+        "bit": 127
+      },
+      "in": {
+        "a": {
+          "hex": "0001800001000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 128 of s128 1",
+      "params": {
+        "operation": "bit",
+        "bit": 128
+      },
+      "in": {
+        "a": {
+          "hex": "0001800001000000000000000000000000000000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s128 1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0001800001000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s128 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00018000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s128 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00018000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s128 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00018000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 127 of s128 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 127
+      },
+      "in": {
+        "a": {
+          "hex": "00018000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 128 of s128 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 128
+      },
+      "in": {
+        "a": {
+          "hex": "00018000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s128 -1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00018000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s128 -170141183460469231731687303715884105728",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0001800000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s128 -170141183460469231731687303715884105728",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0001800000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s128 -170141183460469231731687303715884105728",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0001800000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 127 of s128 -170141183460469231731687303715884105728",
+      "params": {
+        "operation": "bit",
+        "bit": 127
+      },
+      "in": {
+        "a": {
+          "hex": "0001800000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 128 of s128 -170141183460469231731687303715884105728",
+      "params": {
+        "operation": "bit",
+        "bit": 128
+      },
+      "in": {
+        "a": {
+          "hex": "0001800000000000000000000000000000000080"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s128 -170141183460469231731687303715884105728",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0001800000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s128 170141183460469231731687303715884105727",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00018000ffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s128 170141183460469231731687303715884105727",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00018000ffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s128 170141183460469231731687303715884105727",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00018000ffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 127 of s128 170141183460469231731687303715884105727",
+      "params": {
+        "operation": "bit",
+        "bit": 127
+      },
+      "in": {
+        "a": {
+          "hex": "00018000ffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 128 of s128 170141183460469231731687303715884105727",
+      "params": {
+        "operation": "bit",
+        "bit": 128
+      },
+      "in": {
+        "a": {
+          "hex": "00018000ffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s128 170141183460469231731687303715884105727",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00018000ffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u256 0",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000000010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u256 0",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000000010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u256 0",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000000010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 255 of u256 0",
+      "params": {
+        "operation": "bit",
+        "bit": 255
+      },
+      "in": {
+        "a": {
+          "hex": "000000010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 256 of u256 0",
+      "params": {
+        "operation": "bit",
+        "bit": 256
+      },
+      "in": {
+        "a": {
+          "hex": "000000010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u256 0",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000000010000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u256 1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000000010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u256 1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000000010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u256 1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000000010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 255 of u256 1",
+      "params": {
+        "operation": "bit",
+        "bit": 255
+      },
+      "in": {
+        "a": {
+          "hex": "000000010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 256 of u256 1",
+      "params": {
+        "operation": "bit",
+        "bit": 256
+      },
+      "in": {
+        "a": {
+          "hex": "000000010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u256 1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000000010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u256 57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000000010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u256 57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000000010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u256 57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000000010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 255 of u256 57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "bit",
+        "bit": 255
+      },
+      "in": {
+        "a": {
+          "hex": "000000010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 256 of u256 57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "bit",
+        "bit": 256
+      },
+      "in": {
+        "a": {
+          "hex": "000000010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u256 57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000000010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u256 115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00000001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u256 115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00000001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u256 115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00000001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 255 of u256 115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "params": {
+        "operation": "bit",
+        "bit": 255
+      },
+      "in": {
+        "a": {
+          "hex": "00000001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 256 of u256 115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "params": {
+        "operation": "bit",
+        "bit": 256
+      },
+      "in": {
+        "a": {
+          "hex": "00000001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u256 115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00000001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s256 1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000100010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s256 1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000100010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s256 1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000100010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 255 of s256 1",
+      "params": {
+        "operation": "bit",
+        "bit": 255
+      },
+      "in": {
+        "a": {
+          "hex": "000100010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 256 of s256 1",
+      "params": {
+        "operation": "bit",
+        "bit": 256
+      },
+      "in": {
+        "a": {
+          "hex": "000100010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s256 1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000100010100000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s256 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00010001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s256 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00010001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s256 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00010001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 255 of s256 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 255
+      },
+      "in": {
+        "a": {
+          "hex": "00010001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 256 of s256 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 256
+      },
+      "in": {
+        "a": {
+          "hex": "00010001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s256 -1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00010001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s256 -57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000100010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s256 -57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000100010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s256 -57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000100010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 255 of s256 -57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "bit",
+        "bit": 255
+      },
+      "in": {
+        "a": {
+          "hex": "000100010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 256 of s256 -57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "bit",
+        "bit": 256
+      },
+      "in": {
+        "a": {
+          "hex": "000100010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s256 -57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000100010000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s256 57896044618658097711785492504343953926634992332820282019728792003956564819967",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00010001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s256 57896044618658097711785492504343953926634992332820282019728792003956564819967",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00010001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s256 57896044618658097711785492504343953926634992332820282019728792003956564819967",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00010001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 255 of s256 57896044618658097711785492504343953926634992332820282019728792003956564819967",
+      "params": {
+        "operation": "bit",
+        "bit": 255
+      },
+      "in": {
+        "a": {
+          "hex": "00010001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 256 of s256 57896044618658097711785492504343953926634992332820282019728792003956564819967",
+      "params": {
+        "operation": "bit",
+        "bit": 256
+      },
+      "in": {
+        "a": {
+          "hex": "00010001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s256 57896044618658097711785492504343953926634992332820282019728792003956564819967",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00010001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u512 0",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u512 0",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u512 0",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 511 of u512 0",
+      "params": {
+        "operation": "bit",
+        "bit": 511
+      },
+      "in": {
+        "a": {
+          "hex": "0000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 512 of u512 0",
+      "params": {
+        "operation": "bit",
+        "bit": 512
+      },
+      "in": {
+        "a": {
+          "hex": "0000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u512 0",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u512 1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0000000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u512 1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0000000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u512 1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0000000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 511 of u512 1",
+      "params": {
+        "operation": "bit",
+        "bit": 511
+      },
+      "in": {
+        "a": {
+          "hex": "0000000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 512 of u512 1",
+      "params": {
+        "operation": "bit",
+        "bit": 512
+      },
+      "in": {
+        "a": {
+          "hex": "0000000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u512 1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0000000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 511 of u512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "bit",
+        "bit": 511
+      },
+      "in": {
+        "a": {
+          "hex": "0000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 512 of u512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "bit",
+        "bit": 512
+      },
+      "in": {
+        "a": {
+          "hex": "0000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u512 13407807929942597099574024998205846127479365820592393377723561443721764030073546976801874298166903427690031858186486050853753882811946569946433649006084095",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00000002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u512 13407807929942597099574024998205846127479365820592393377723561443721764030073546976801874298166903427690031858186486050853753882811946569946433649006084095",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00000002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u512 13407807929942597099574024998205846127479365820592393377723561443721764030073546976801874298166903427690031858186486050853753882811946569946433649006084095",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00000002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 511 of u512 13407807929942597099574024998205846127479365820592393377723561443721764030073546976801874298166903427690031858186486050853753882811946569946433649006084095",
+      "params": {
+        "operation": "bit",
+        "bit": 511
+      },
+      "in": {
+        "a": {
+          "hex": "00000002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 512 of u512 13407807929942597099574024998205846127479365820592393377723561443721764030073546976801874298166903427690031858186486050853753882811946569946433649006084095",
+      "params": {
+        "operation": "bit",
+        "bit": 512
+      },
+      "in": {
+        "a": {
+          "hex": "00000002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of u512 13407807929942597099574024998205846127479365820592393377723561443721764030073546976801874298166903427690031858186486050853753882811946569946433649006084095",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00000002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s512 1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0001000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s512 1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0001000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s512 1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0001000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 511 of s512 1",
+      "params": {
+        "operation": "bit",
+        "bit": 511
+      },
+      "in": {
+        "a": {
+          "hex": "0001000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 512 of s512 1",
+      "params": {
+        "operation": "bit",
+        "bit": 512
+      },
+      "in": {
+        "a": {
+          "hex": "0001000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s512 1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0001000201000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s512 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00010002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s512 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00010002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s512 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00010002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 511 of s512 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 511
+      },
+      "in": {
+        "a": {
+          "hex": "00010002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 512 of s512 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 512
+      },
+      "in": {
+        "a": {
+          "hex": "00010002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s512 -1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00010002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s512 -6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "0001000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s512 -6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "0001000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s512 -6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "0001000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 511 of s512 -6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "bit",
+        "bit": 511
+      },
+      "in": {
+        "a": {
+          "hex": "0001000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 512 of s512 -6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "bit",
+        "bit": 512
+      },
+      "in": {
+        "a": {
+          "hex": "0001000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s512 -6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042048",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "0001000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042047",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00010002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042047",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00010002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042047",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00010002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 511 of s512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042047",
+      "params": {
+        "operation": "bit",
+        "bit": 511
+      },
+      "in": {
+        "a": {
+          "hex": "00010002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 512 of s512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042047",
+      "params": {
+        "operation": "bit",
+        "bit": 512
+      },
+      "in": {
+        "a": {
+          "hex": "00010002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "error": "math.bits.test.errors.bitPastWidth"
+    },
+    {
+      "name": "parity of s512 6703903964971298549787012499102923063739682910296196688861780721860882015036773488400937149083451713845015929093243025426876941405973284973216824503042047",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00010002ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u1024 0",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u1024 0",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u1024 0",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1023 of u1024 0",
+      "params": {
+        "operation": "bit",
+        "bit": 1023
+      },
+      "in": {
+        "a": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "parity of u1024 0",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u1024 1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000000040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u1024 1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000000040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u1024 1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000000040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1023 of u1024 1",
+      "params": {
+        "operation": "bit",
+        "bit": 1023
+      },
+      "in": {
+        "a": {
+          "hex": "000000040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "parity of u1024 1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000000040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u1024 89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u1024 89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u1024 89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1023 of u1024 89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608",
+      "params": {
+        "operation": "bit",
+        "bit": 1023
+      },
+      "in": {
+        "a": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "parity of u1024 89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of u1024 179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of u1024 179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of u1024 179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1023 of u1024 179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215",
+      "params": {
+        "operation": "bit",
+        "bit": 1023
+      },
+      "in": {
+        "a": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "parity of u1024 179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137215",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s1024 1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000100040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s1024 1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000100040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s1024 1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000100040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1023 of s1024 1",
+      "params": {
+        "operation": "bit",
+        "bit": 1023
+      },
+      "in": {
+        "a": {
+          "hex": "000100040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "parity of s1024 1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000100040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s1024 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00010004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s1024 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00010004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s1024 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00010004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1023 of s1024 -1",
+      "params": {
+        "operation": "bit",
+        "bit": 1023
+      },
+      "in": {
+        "a": {
+          "hex": "00010004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "parity of s1024 -1",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00010004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s1024 -89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "000100040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s1024 -89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "000100040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s1024 -89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "000100040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "bit 1023 of s1024 -89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608",
+      "params": {
+        "operation": "bit",
+        "bit": 1023
+      },
+      "in": {
+        "a": {
+          "hex": "000100040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "parity of s1024 -89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068608",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "000100040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 0 of s1024 89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068607",
+      "params": {
+        "operation": "bit",
+        "bit": 0
+      },
+      "in": {
+        "a": {
+          "hex": "00010004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1 of s1024 89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068607",
+      "params": {
+        "operation": "bit",
+        "bit": 1
+      },
+      "in": {
+        "a": {
+          "hex": "00010004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 7 of s1024 89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068607",
+      "params": {
+        "operation": "bit",
+        "bit": 7
+      },
+      "in": {
+        "a": {
+          "hex": "00010004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "bit 1023 of s1024 89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068607",
+      "params": {
+        "operation": "bit",
+        "bit": 1023
+      },
+      "in": {
+        "a": {
+          "hex": "00010004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "parity of s1024 89884656743115795386465259539451236680898848947115328636715040578866337902750481566354238661203768010560056939935696678829394884407208311246423715319737062188883946712432742638151109800623047059726541476042502884419075341171231440736956555270413618581675255342293149119973622969239858152417678164812112068607",
+      "params": {
+        "operation": "parity"
+      },
+      "in": {
+        "a": {
+          "hex": "00010004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    }
+  ]
+}

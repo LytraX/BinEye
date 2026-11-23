@@ -24,7 +24,8 @@
         "parse",
         "bridge",
         "generate",
-        "list"
+        "list",
+        "math"
       ]
     },
     "internal": { "type": "boolean" },
@@ -377,6 +378,15 @@
             },
             "required": ["type"],
             "additionalProperties": false
+          },
+          "picks": {
+            "type": "object",
+            "propertyNames": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+            "additionalProperties": {
+              "minItems": 1,
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            }
           }
         },
         "required": ["id", "type", "default", "control"],

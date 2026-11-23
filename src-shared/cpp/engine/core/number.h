@@ -31,7 +31,8 @@ inline constexpr uint8_t kKnownKinds = 2; // 0 and 1; 2 (decimal) is reserved
 
 struct Value {
     Kind kind = Kind::Integer;
-    bool negative = false;     // an integer below zero
+    bool negative = false;     // an integer read signed (byte 1); below zero only when its top bit
+                               // is set too (task 133: a signed value may be positive)
     unsigned width = 8;        // an integer's width in bits (8, 16, ... 1024); 64 for a float
     std::vector<uint8_t> bits; // an integer's two's complement, little-endian, width / 8 bytes
     double f = 0;              // a float's value
@@ -50,9 +51,31 @@ inline ReadResult read(const std::vector<uint8_t>& v) {
 }
 
 std::vector<uint8_t> writeFloat(double d);
+// The same from the binary64's bits (a NaN's payload never passes through a double)
+std::vector<uint8_t> writeFloatBits(uint64_t bits);
 // An integer from its magnitude (little-endian bytes) and sign at the narrowest width that holds
 // it; the bits it needs when that's more than 1024 (out empty)
 unsigned writeInteger(std::vector<uint8_t> magnitude, bool negative, std::vector<uint8_t>& out);
+
+// An integer value of a width (8, 16, ... 1024) from its two's complement, little-endian, width / 8
+// bytes; `isSigned` is its reading (byte 1): a signed value may be positive (task 133, Words'
+// signedness: a signed 16-bit read of 0x0005 is a signed 5)
+std::vector<uint8_t> integerAt(const uint8_t* twos, unsigned width, bool isSigned);
+
+// binary32 <-> binary64 by their bits (task 133: Read number and Write number), the same on every
+// platform: a NaN keeps its sign and its payload's top bits, by hand, never through the
+// platform's conversion (WebAssembly's NaN payloads aren't specified).
+// - to64: exact; a NaN's payload shifted up 29 bits, signaling or quiet as it was.
+// - to32: rounded to nearest, ties to even (the C++ conversion of a finite value, IEEE's rule
+//   everywhere); a NaN keeps its payload's top 23 bits, made quiet when they're all zero (so it
+//   stays a NaN). `overflow` when a finite value rounds past binary32's largest (to ±∞)
+uint64_t float32To64(uint32_t f);
+uint32_t float64To32(uint64_t d, bool& overflow);
+
+// An integer value (read by its own sign) rounded once to binary32 (`single`) or binary64, to
+// nearest, ties to even, as IEEE bits; `overflow` when it rounds past the format's largest (the
+// bits are then ±∞). Zero is +0. Words' ITOF at nearest
+uint64_t integerToBinary(const Value& v, bool single, bool& overflow);
 
 // A number value as text: the integer in decimal, the float as std::to_chars writes it shortest;
 // "?" when it can't be read

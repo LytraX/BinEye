@@ -23,7 +23,8 @@
 #                     node, lists and the run per item;
 #                     bm-fuzz-yaml, -toml, -json5, -xml, -xpath, -html, -css: the record's parsers;
 #                     bm-fuzz-convert: Format YAML, Format TOML and XML to JSON;
-#                     bm-fuzz-regex, bm-fuzz-text: the regex engine and the text ops, task 132)
+#                     bm-fuzz-regex, bm-fuzz-text: the regex engine and the text ops, task 132;
+#                     bm-fuzz-number: the number reader and the number bridges, task 133)
 # With BM_SANITIZE=thread (or address), the engine and its runner are built under that sanitizer.
 #
 # Generated code (the op table, from every op.json) goes to the build folder, never into git. The
@@ -162,8 +163,8 @@ endfunction()
 
 set(BM_CORE_SOURCES
   core/cache.cpp core/chunk_sink.cpp core/container.cpp core/crc32.cpp core/errors.cpp core/evaluator.cpp core/executor.cpp
-  core/graph.cpp core/hash.cpp core/list.cpp core/number.cpp core/params.cpp core/patch.cpp core/platform_posix.cpp
-  core/platform_web.cpp core/platform_win.cpp core/rope.cpp core/run.cpp core/store.cpp
+  core/graph.cpp core/hash.cpp core/item_order.cpp core/list.cpp core/number.cpp core/number_text.cpp core/numeric.cpp core/params.cpp core/patch.cpp core/platform_posix.cpp
+  core/platform_web.cpp core/platform_win.cpp core/rope.cpp core/run.cpp core/store.cpp core/wide.cpp
   core/value_pool.cpp record/comments.cpp record/convert.cpp record/convert_toml.cpp record/convert_yaml.cpp record/css_select.cpp record/format.cpp record/html_index.cpp record/html_text.cpp record/html_tokenizer.cpp record/json_index.cpp record/jsonpath.cpp record/match_record.cpp record/query.cpp record/record.cpp record/scalar_text.cpp record/select.cpp record/values.cpp
   record/toml_index.cpp record/xml_index.cpp record/xml_json.cpp record/xml_text.cpp record/xpath.cpp record/yaml_index.cpp text/encodings.cpp text/regex.cpp text/unicode.cpp)
 
@@ -394,6 +395,13 @@ if(BM_ENGINE_FUZZ)
   target_link_libraries(bm-fuzz-text PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-text PRIVATE -fsanitize=fuzzer)
+  endif()
+  # The number reader, Number to text, Read and Write number (tests/fuzz_number.cpp, task 133)
+  add_executable(bm-fuzz-number tests/fuzz_number.cpp)
+  bm_settings(bm-fuzz-number)
+  target_link_libraries(bm-fuzz-number PRIVATE bm_engine)
+  if(NOT MSVC)
+    target_link_options(bm-fuzz-number PRIVATE -fsanitize=fuzzer)
   endif()
   # A repeating node in the evaluator (tests/fuzz_repeat.cpp, task 123): an op, its mode, an input
   add_executable(bm-fuzz-repeat tests/fuzz_repeat.cpp)

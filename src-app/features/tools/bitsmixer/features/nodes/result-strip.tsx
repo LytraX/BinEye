@@ -39,6 +39,8 @@ interface ResultStripProps {
    * their count, task 121); its states (no input, an error, waiting) stay the strip's
    */
   summary?: React.ReactNode;
+  /** The output's type, for a node that isn't an op (task 133: the Number and List inputs) */
+  type?: string;
 }
 
 /**
@@ -53,7 +55,7 @@ function textLine(head: Uint8Array, size: number | null, facts: RecordFacts | nu
 }
 
 const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(function ResultStrip(
-  { nodeId, opId, port, idleText, summary },
+  { nodeId, opId, port, idleText, summary, type },
   ref
 ) {
   const { t } = useTranslation();
@@ -65,7 +67,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   const listType = useSheetStore(s =>
     shownPort ? outputTypeOf(s, { node: nodeId, port: shownPort }) : 'bytes'
   );
-  const listOut = isList(listType);
+  const listOut = isList(type ?? listType);
   const otherPort = port !== undefined && port !== firstPort;
   const status = useEngineStore(s => s.status[nodeId]);
   const cancelled = useEngineStore(s => s.cancelled[nodeId] === true);
@@ -84,7 +86,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   // The sheet's type (task 131): an output that follows its input (Item at, Join) is text when
   // that's text
   // Another output's own type (task 132: Find all's Count, Find bytes' Matches), not the first's
-  const outType = opId ? listType : undefined;
+  const outType = type ?? (opId ? listType : undefined);
   const isText = outType === 'text' || outType === 'record';
   // A record's size is its format and items, the sizes on hover (task 124 fix 1)
   const facts = useRecordFacts(

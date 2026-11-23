@@ -41,6 +41,8 @@ interface Entry extends PickerEntry {
   /** The note's longer words, in the entry's hover (the note's own when not given) */
   noteHint?: string;
   node: NewNode;
+  /** Shown only while searching (an operation's own entry, task 133) */
+  searchOnly?: boolean;
   group: Group;
   color: string;
   inputs: string[];
@@ -80,6 +82,28 @@ function useEntries(): Entry[] {
         color: categoryColor('input'),
         inputs: [],
         outputs: ['bytes'],
+      },
+      {
+        key: 'input.number',
+        title: t('tools.bitsmixer.nodes.numberInput.title'),
+        aliases: ['number', 'integer', 'float', 'constant', 'value', 'typed number', 'int'],
+        description: t('tools.bitsmixer.nodes.numberInput.description'),
+        node: { kind: 'input.number' },
+        group: 'inputs',
+        color: categoryColor('input'),
+        inputs: [],
+        outputs: ['number'],
+      },
+      {
+        key: 'input.list',
+        title: t('tools.bitsmixer.nodes.listInput.title'),
+        aliases: ['list', 'items', 'array', 'lines', 'values', 'paste list'],
+        description: t('tools.bitsmixer.nodes.listInput.description'),
+        node: { kind: 'input.list' },
+        group: 'inputs',
+        color: categoryColor('input'),
+        inputs: [],
+        outputs: ['list<text>'],
       },
       {
         key: 'monitor.hex',
@@ -133,7 +157,33 @@ function useEntries(): Entry[] {
         inputs: spec.inputs.map(p => p.type),
         outputs: spec.outputs.map(p => p.type),
       }));
-    return [...sources, ...ops];
+    // An op whose operation is a choice (task 133: the Math ops, Reduce): an entry per operation,
+    // found by its own names ("add", "xor", "shl") and shown while searching; picking one adds the
+    // op set to it
+    const picks: Entry[] = allOps()
+      .filter(spec => !spec.internal)
+      .flatMap(spec =>
+        spec.params
+          .filter(p => p.picks)
+          .flatMap(p =>
+            Object.entries(p.picks ?? {}).map(([value, names]) => ({
+              key: `${spec.id}#${value}`,
+              title: t('tools.bitsmixer.picker.pick', {
+                operation: opText(spec.id, `params.${p.id}.values.${value}`),
+                op: opTitle(spec.id),
+              }),
+              aliases: names,
+              description: opText(spec.id, `params.${p.id}.tooltip`),
+              node: { kind: 'op' as const, op: spec.id, params: { [p.id]: value } },
+              group: spec.category,
+              color: categoryColor(spec.category),
+              inputs: spec.inputs.map(q => q.type),
+              outputs: spec.outputs.map(q => q.type),
+              searchOnly: true,
+            }))
+          )
+      );
+    return [...sources, ...ops, ...picks];
   }, [t]);
 }
 

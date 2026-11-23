@@ -172,7 +172,20 @@ StoreConfig storeConfig(uint64_t budget, size_t chunk, const std::string& spillR
     return c;
 }
 
-json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::string& spillRoot) {
+// An op's stores, kept from case to case (task 133): making a store makes its spill folder, which
+// cost most of a small case's time (the Math ops' tens of thousands of cases). A case with its own
+// budget gets fresh stores, so its peak is its own
+struct StoreCache {
+    std::unique_ptr<Store> main, small;
+    Store& get(std::unique_ptr<Store>& slot, uint64_t budget, size_t chunk,
+               const std::string& spillRoot) {
+        if (!slot) slot = std::make_unique<Store>(storeConfig(budget, chunk, spillRoot));
+        return *slot;
+    }
+};
+
+json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::string& spillRoot,
+             StoreCache* cache = nullptr) {
     std::string label = spec.id + " / " + vc.file + " / " + vc.name;
     CaseRun cr{spec, vc, t, label};
     json checks = json::object();
@@ -189,8 +202,13 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
 #endif
     Outcome first;
     uint64_t peak = 0;
+    bool shared = cache && !vc.budget;
     {
-        Store store(storeConfig(budget, kDefaultChunkSize, spillRoot));
+        std::unique_ptr<Store> own;
+        if (!shared)
+            own = std::make_unique<Store>(storeConfig(budget, kDefaultChunkSize, spillRoot));
+        Store& store =
+            shared ? cache->get(cache->main, budget, kDefaultChunkSize, spillRoot) : *own;
         first = runWith(cr, store, FeedPlan{}, {});
         peak = store.stats().peak;
         // vector: the expected result
@@ -303,7 +321,13 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
                 detail += how + ": " + o.describe() + "; ";
             }
         };
-        Store store(storeConfig(budget, kDefaultChunkSize, spillRoot));
+        std::unique_ptr<Store> own, ownSmall;
+        if (!shared) {
+            own = std::make_unique<Store>(storeConfig(budget, kDefaultChunkSize, spillRoot));
+            ownSmall = std::make_unique<Store>(storeConfig(budget, 4096, spillRoot));
+        }
+        Store& store =
+            shared ? cache->get(cache->main, budget, kDefaultChunkSize, spillRoot) : *own;
         if (spec.shape == Shape::Streaming) {
             for (size_t size : {size_t{1}, size_t{7}, size_t{4096}}) {
                 compare(runWith(cr, store, FeedPlan{FeedPlan::Kind::Fixed, size, 0}, {}),
@@ -314,7 +338,7 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
         }
         compare(runWith(cr, store, FeedPlan{}, {1, 7, 4096, 65537, 3, size_t{1} << 20}),
                 "uneven rope");
-        Store small(storeConfig(budget, 4096, spillRoot));
+        Store& small = shared ? cache->get(cache->small, budget, 4096, spillRoot) : *ownSmall;
         compare(runWith(cr, small, FeedPlan{}, {}), "4 KiB chunks");
         record("chunks", chunksOk, detail);
     }
@@ -372,8 +396,9 @@ void runVectors(const std::string& opsDir, const std::string& only, const std::s
         t.check(shapeOk, ov.opId + ": its class has its shape");
         auto t0 = std::chrono::steady_clock::now();
         int before = t.failed;
+        StoreCache stores;
         for (auto& vc : ov.cases) {
-            json line = runCase(*spec, vc, t, spillRoot);
+            json line = runCase(*spec, vc, t, spillRoot, &stores);
             if (report) report << line.dump() << "\n";
         }
         double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();

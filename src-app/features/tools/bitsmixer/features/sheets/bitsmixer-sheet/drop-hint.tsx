@@ -30,6 +30,8 @@ export function dropHintText(t: T, refusal: DropRefusal, target: string): string
       return t(`${base}.decode`);
     case 'toNumber':
       return t(`${base}.toNumber`);
+    case 'perItem':
+      return t(`${base}.${refusal.bools ? 'perItemBool' : 'perItem'}`, { target });
     case 'listOfLists':
     case 'listOfRecords':
       return t(`${base}.${refusal.kind}`, { op: refusal.op ? opTitle(refusal.op) : '' });

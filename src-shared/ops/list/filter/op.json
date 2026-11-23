@@ -1,0 +1,31 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "list.choose.filter",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "list",
+  "aliases": ["filter", "where", "keep", "select", "grep", "only", "remove items", "drop items"],
+  "since": "4.3.0",
+  "inputs": [
+    { "id": "in", "type": "list" },
+    { "id": "keep", "type": "list", "items": ["bool"] }
+  ],
+  "outputs": [{ "id": "out", "type": "list", "typeOf": "in" }],
+  "params": [
+    {
+      "id": "which",
+      "type": "enum",
+      "values": ["matching", "notMatching"],
+      "default": "matching",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

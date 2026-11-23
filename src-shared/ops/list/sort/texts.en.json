@@ -1,0 +1,16 @@
+{
+  "title": "Sort",
+  "description": "Sorts a list, keeping equal items in their order (a stable sort). Texts by their characters' code points, numbers by value (an integer and a float compared exactly; NaN last), false before true, bytes byte by byte. No natural order (item10 comes before item9) and no locale (accents sort by code point). Takes the list whole.",
+  "ports": {
+    "in": { "label": "Items", "tooltip": "The list to sort" },
+    "out": { "label": "Sorted", "tooltip": "The same items, in order" }
+  },
+  "params": {
+    "order": {
+      "label": "Order",
+      "tooltip": "Ascending: the smallest first (A before B, 1 before 2, false before true). Descending: the largest first. Equal items keep their order either way",
+      "values": { "ascending": "Ascending", "descending": "Descending" }
+    }
+  },
+  "errors": {}
+}

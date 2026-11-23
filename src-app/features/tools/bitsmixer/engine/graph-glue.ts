@@ -47,7 +47,16 @@ import {
 
 export { checkNodeId, pinNodeId };
 import { sourceValue } from '@/bitsmixer/stores/source-store';
+import { numberInputHex } from '@/bitsmixer/stores/number-input';
 import { listIndexOf } from '@/bitsmixer/features/tree/pin-model';
+
+/** The List input's items (task 133): the internal op that reads its lines */
+export const LIST_LINES_OP = 'list.make.lines';
+
+/** The engine's id of a List input's text (a sheet's ids never have a `~`) */
+export function listTextId(node: string): string {
+  return `${node}~text`;
+}
 
 /** Item at: a Text view's item of a list (task 131), a pin on a list's row (task 131 fix 1) */
 export const ITEM_AT_OP = 'list.shape.item-at';
@@ -77,9 +86,28 @@ export function projectGraph(
     } else if (n.kind === 'file' || n.kind === 'input') {
       const value = valueOf(n.source);
       if (value) nodes[n.id] = { type: 'input', value };
+    } else if (n.kind === 'input.number') {
+      // The Number input (task 133): its number value, typed
+      nodes[n.id] = { type: 'input', value: { hex: numberInputHex(n), valueType: 'number' } };
     }
   }
   const wires: BmWire[] = [];
+  // The List input (task 133): its text a hidden input, read by the internal op list.make.lines,
+  // which is the node itself in the engine's graph (so a wire from it is that op's)
+  for (const n of sheet.nodes) {
+    if (n.kind !== 'input.list') continue;
+    const value = valueOf(n.source);
+    if (!value) continue;
+    const spec = specOf(LIST_LINES_OP);
+    nodes[listTextId(n.id)] = { type: 'input', value: { ...value, valueType: 'text' } };
+    nodes[n.id] = {
+      type: 'op',
+      op: LIST_LINES_OP,
+      ...(spec ? { opVersion: spec.version } : {}),
+      params: { itemType: n.itemType, mark: n.mark, group: n.group, as: n.as },
+    };
+    wires.push({ from: `${listTextId(n.id)}.out`, to: `${n.id}.in` });
+  }
   // Where a sheet's output port is in the engine: its node's, or a pin's hidden op (null while
   // it isn't in the graph)
   const endOf = (from: { node: string; port: string }): string | null => {

@@ -1,0 +1,69 @@
+{
+  "source": "Made for task 133 (scripts/bitsmixer/wired-oracle.py): each wired case is a typed case of this op's own vectors, its expected output from that file's source, with the parameter given as a number on its wire; out of range and a float are refused by the engine's rule (ENGINE.md, \"Wired integer parameters\")",
+  "made": true,
+  "cases": [
+    {
+      "name": "block wired: 8, as made.json's \"PKCS #7, 8-byte blocks\" types it",
+      "params": {
+        "scheme": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "222222222222222222222222222222222222222222030303"
+        },
+        "block": {
+          "hex": "0000080008"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "222222222222222222222222222222222222222222"
+        }
+      }
+    },
+    {
+      "name": "block wired: 256 is out of its range",
+      "params": {
+        "scheme": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "222222222222222222222222222222222222222222030303"
+        },
+        "block": {
+          "hex": "000010000001"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredRange",
+        "values": {
+          "name": "block",
+          "value": "256",
+          "min": "1",
+          "max": "255"
+        }
+      }
+    },
+    {
+      "name": "block wired: the float 8.5 is refused",
+      "params": {
+        "scheme": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "222222222222222222222222222222222222222222030303"
+        },
+        "block": {
+          "hex": "010140000000000000002140"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredFloat",
+        "values": {
+          "name": "block",
+          "value": "8.5"
+        }
+      }
+    }
+  ]
+}

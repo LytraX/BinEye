@@ -349,6 +349,64 @@
   }
 }
 
+// The Number input (task 133): the calculator's field, under the kind's switch
+.numberInputField {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 0 6px;
+}
+
+// The List input (task 133): a field of lines; under it the same lines again, invisible but for
+// the refused line's mark, so the mark sits under its line
+.listField {
+  position: relative;
+  margin: 4px 0 6px;
+}
+
+.listFieldText,
+.listFieldMarks {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 6px 8px;
+  font-family: monospace;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.listFieldText {
+  position: relative;
+  display: block;
+  resize: vertical;
+  min-height: 60px;
+  border: 1px solid var(--bm-node-line, #3f4a5c);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  outline: none;
+
+  &:focus {
+    border-color: #64748b;
+  }
+}
+
+.listFieldMarks {
+  position: absolute;
+  inset: 0;
+  border: 1px solid transparent;
+  color: transparent;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.listFieldBad {
+  text-decoration: underline wavy #f87171;
+  text-underline-offset: 3px;
+  text-decoration-skip-ink: none;
+}
+
 // The file node
 .fileRow {
   display: flex;

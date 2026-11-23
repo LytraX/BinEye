@@ -1,0 +1,64 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "math.width.change",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "math",
+  "aliases": ["width", "sign", "cast", "reinterpret"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "a",
+      "type": "number"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "number"
+    }
+  ],
+  "params": [
+    {
+      "id": "operation",
+      "type": "enum",
+      "values": ["signExtend", "zeroExtend", "truncate", "resize", "asSigned", "asUnsigned"],
+      "default": "signExtend",
+      "control": "choice",
+      "picks": {
+        "signExtend": ["sign extend", "sext", "movsx", "SEXT"],
+        "zeroExtend": ["zero extend", "zext", "movzx", "ZEXT"],
+        "truncate": ["truncate", "trunc", "low bits", "TRUNC"],
+        "resize": ["resize", "widen", "narrow", "RESIZE"],
+        "asSigned": ["as signed", "signed", "reinterpret signed", "SIGNED"],
+        "asUnsigned": ["as unsigned", "unsigned", "reinterpret unsigned", "UNSIGNED"]
+      }
+    },
+    {
+      "id": "target",
+      "type": "enum",
+      "values": ["w8", "w16", "w32", "w64", "w128", "w256", "w512", "w1024"],
+      "default": "w16",
+      "control": "choice",
+      "visibleWhen": {
+        "param": "operation",
+        "in": ["signExtend", "zeroExtend", "truncate", "resize"]
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

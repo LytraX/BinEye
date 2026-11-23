@@ -799,7 +799,7 @@
       }
     },
     {
-      "name": "index wired: the float 1.0",
+      "name": "index wired: the float 1.0 is refused (task 133)",
       "params": {},
       "in": {
         "in": {
@@ -825,9 +825,11 @@
           "hex": "01014000000000000000f03f"
         }
       },
-      "out": {
-        "out": {
-          "text": "one"
+      "error": {
+        "key": "engine.errors.wiredFloat",
+        "values": {
+          "name": "index",
+          "value": "1.0"
         }
       }
     },
@@ -859,10 +861,47 @@
         }
       },
       "error": {
-        "key": "engine.errors.paramType",
+        "key": "engine.errors.wiredFloat",
         "values": {
           "name": "index",
-          "type": "integer"
+          "value": "1.5"
+        }
+      }
+    },
+    {
+      "name": "index wired: past its range (task 133)",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              },
+              {
+                "text": "three"
+              }
+            ]
+          }
+        },
+        "index": {
+          "hex": "000040000000000000010000"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredRange",
+        "values": {
+          "name": "index",
+          "value": "1099511627776",
+          "min": "-16777216",
+          "max": "16777215"
         }
       }
     },

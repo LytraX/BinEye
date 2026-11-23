@@ -1,0 +1,49 @@
+{
+  "title": "Number to text",
+  "description": "Writes a number as text: in base 10, 16, 2 or 8; a float with the shortest digits that read back to the same number, or with a fixed count of decimals. The decimal mark and the group separator are chosen, never taken from a locale. On a list of numbers, writes each.",
+  "ports": {
+    "in": { "label": "Number", "tooltip": "The number to write" },
+    "out": { "label": "Text", "tooltip": "The number's text" }
+  },
+  "params": {
+    "base": {
+      "label": "Base",
+      "tooltip": "10, 16, 2 or 8. In 16, 2 and 8 an integer is written as its bits at its width, as the calculator writes it: -1 at 8 bits is FF. A float is written in base 10 only",
+      "values": { "dec": "10", "hex": "16", "bin": "2", "oct": "8" }
+    },
+    "decimals": {
+      "label": "Decimals",
+      "tooltip": "A float's decimals. Shortest: the fewest digits that read back to the same 64-bit float (0.1 stays 0.1), with an exponent from 1e16 up and under 1e-4. Fixed: a count of decimals, rounding the float's exact value half to even, so 2.675 to 2 decimals is 2.67 (the float is 2.67499999…). An integer is written exactly, without decimals",
+      "values": { "shortest": "Shortest", "fixed": "Fixed" }
+    },
+    "places": {
+      "label": "Count",
+      "tooltip": "How many decimals, 0 to 20"
+    },
+    "mark": {
+      "label": "Decimal mark",
+      "tooltip": "The character before the decimals: a dot (19.99) or a comma (19,99). Never taken from a locale",
+      "values": { "dot": "Dot", "comma": "Comma" }
+    },
+    "group": {
+      "label": "Group separator",
+      "tooltip": "Between each three digits of the whole part: 1,234,567. None, or a comma, a dot, a space, an apostrophe or an underscore; not the decimal mark's character",
+      "values": {
+        "none": "None",
+        "comma": "Comma",
+        "dot": "Dot",
+        "space": "Space",
+        "apostrophe": "Apostrophe",
+        "underscore": "Underscore"
+      }
+    },
+    "prefix": {
+      "label": "Prefix",
+      "tooltip": "0x in base 16, 0b in base 2, 0o in base 8"
+    }
+  },
+  "errors": {
+    "sameMarks": "The decimal mark and the group separator are the same character: choose another separator",
+    "floatBase": "{{value}} is a float: it's written in base 10 only. For its bits, use Write number"
+  }
+}

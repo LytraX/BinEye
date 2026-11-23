@@ -1,0 +1,29 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "list.reduce.bools",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "list",
+  "aliases": ["all", "any", "every", "some", "none", "all true", "any true"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "list", "items": ["bool"] }],
+  "outputs": [{ "id": "out", "type": "bool" }],
+  "params": [
+    {
+      "id": "by",
+      "type": "enum",
+      "values": ["all", "any"],
+      "default": "all",
+      "control": "segmented",
+      "picks": { "all": ["all", "every", "all true"], "any": ["any", "some", "any true"] }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

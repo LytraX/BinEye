@@ -37,7 +37,8 @@ export type BmInputValue =
       valueType?: 'bytes' | 'text';
     }
   | { text: string; valueType?: 'bytes' | 'text' }
-  | { hex: string; valueType?: 'bytes' | 'text' };
+  // A Number input's value (task 133): its number value as hex, valueType number
+  | { hex: string; valueType?: 'bytes' | 'text' | 'number' };
 
 /**
  * Repeat (task 123; ENGINE.md, "Repeat"): the op runs again on its own output. Each field is

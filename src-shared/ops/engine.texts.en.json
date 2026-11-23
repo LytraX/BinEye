@@ -14,6 +14,8 @@
     "paramType": "{{name}} must be a {{type}}",
     "paramValue": "{{name}} can't be {{value}}",
     "paramRange": "{{name}} must be from {{min}} to {{max}}",
+    "wiredFloat": "{{name}} is a float, {{value}}: it takes a whole number, never rounded",
+    "wiredRange": "{{name}} is {{value}}: it must be from {{min}} to {{max}}",
     "inputMissing": "Nothing is connected to {{name}}",
     "limitTime": "Exceeds the limit: it ran longer than {{limit}} ms",
     "graphCycle": "This wire would make a loop: {{node}} would depend on itself",

@@ -1,0 +1,142 @@
+/**
+ * The Number input (task 133; UI.md, "The Number input"; bitsmixer-lists.md 5.4): one number typed
+ * the calculator's way, in the calculator's own field (Words' CompactNumberInput): an integer with
+ * its width chip, its sign chip and its base chip (decimal or hex; 0x, 0b and 0o typed are read
+ * too), or a float (a 64-bit one). Its value is made from the node's text, width and reading
+ * (stores/number-input.ts) and given on its port as a `number`; nothing but those is saved.
+ */
+import React, { memo, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { TranslationKey } from '@i18n';
+import { CompactNumberInput } from '@ui/controls/compact-number/compact-number-input';
+import { Segmented } from '@ui/controls/segmented/segmented';
+import type { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import {
+  floatPattern,
+  floatText,
+  integerPattern,
+  integerText,
+  INPUT_BITS,
+  isFloatText,
+  type InputBits,
+} from '@/bitsmixer/stores/number-input';
+import { FILE_OUT, type NumberInputNode as NumberInputModel } from '@/bitsmixer/stores/types';
+import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
+import { categoryColor } from './node-look';
+import { glyphOf } from './op-node';
+import { ResultStrip } from './result-strip';
+import styles from './bm-node.module.scss';
+
+const WIDTH = 300;
+const FIELD_WIDTH = 260;
+
+function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
+  const { node } = props;
+  const { t } = useTranslation();
+  const outRef = useRef<HTMLDivElement>(null);
+  const [base, setBase] = useState(10);
+  const float = isFloatText(node.text);
+  const set = (fields: Partial<Pick<NumberInputModel, 'text' | 'bits' | 'signed'>>) =>
+    useSheetStore.getState().setInputFields(node.id, fields);
+
+  const anchorRefs = useMemo(
+    () => new Map<string, React.RefObject<HTMLElement | null>>([[FILE_OUT, outRef]]),
+    []
+  );
+  const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(
+    () => [
+      {
+        id: FILE_OUT,
+        type: 'transmitter',
+        x: 1,
+        y: 0.8,
+        dataType: 'number',
+        glyph: glyphOf('number'),
+        description: { key: 'tools.bitsmixer.nodes.numberInput.output' as TranslationKey },
+        positionMode: 'anchor',
+        anchorId: FILE_OUT,
+        anchorVerticalAlign: 'center',
+      },
+    ],
+    []
+  );
+
+  return (
+    <BmNodeFrame
+      {...props}
+      title={t('tools.bitsmixer.nodes.numberInput.title')}
+      accent={categoryColor('input')}
+      width={WIDTH}
+      connectionDefinitions={connectionDefinitions}
+      anchorRefs={anchorRefs}
+    >
+      <div className={styles.inputWrap} data-bm-number-input={node.id}>
+        <div className={styles.inputBody} onMouseDown={e => e.stopPropagation()}>
+          <div className={styles.row}>
+            <span className={styles.paramLabel}>{t('tools.bitsmixer.nodes.numberInput.kind')}</span>
+            <span className={styles.control}>
+              <Segmented
+                options={[
+                  { value: 'integer', label: t('tools.bitsmixer.nodes.numberInput.integer') },
+                  { value: 'float', label: t('tools.bitsmixer.nodes.numberInput.float') },
+                ]}
+                value={float ? 'float' : 'integer'}
+                label={t('tools.bitsmixer.nodes.numberInput.kind')}
+                onChange={v => {
+                  // The number kept as near as the other kind holds it
+                  if (v === 'float' && !float) set({ text: `${node.text}.0` });
+                  if (v === 'integer' && float) {
+                    const d = Number(node.text);
+                    set({ text: Number.isFinite(d) ? BigInt(Math.trunc(d)).toString() : '0' });
+                  }
+                }}
+              />
+            </span>
+          </div>
+          <div className={styles.numberInputField} data-bm-number-input-field>
+            {float ? (
+              <CompactNumberInput
+                type="float"
+                base={10}
+                intValue={floatPattern(node.text)}
+                bits={64}
+                showBits={false}
+                showBase
+                fixedWidth={FIELD_WIDTH}
+                noWrap
+                onChange={pattern => set({ text: floatText(pattern) })}
+              />
+            ) : (
+              <CompactNumberInput
+                type="integer"
+                base={base}
+                intValue={integerPattern(node)}
+                bits={node.bits as BitIntResolution}
+                signed={node.signed}
+                showBase
+                fixedWidth={FIELD_WIDTH}
+                noWrap
+                onBaseChange={setBase}
+                onSignChange={signed =>
+                  set({ signed, text: integerText(integerPattern(node), node.bits, signed) })
+                }
+                onChange={(pattern, meta) => {
+                  const bits = (
+                    meta && INPUT_BITS.includes(meta.bits as InputBits) ? meta.bits : node.bits
+                  ) as InputBits;
+                  const signed = meta?.signed ?? node.signed;
+                  set({ bits, signed, text: integerText(pattern, bits, signed) });
+                }}
+              />
+            )}
+          </div>
+        </div>
+        <ResultStrip ref={outRef} nodeId={node.id} type="number" />
+      </div>
+    </BmNodeFrame>
+  );
+}
+
+export const NumberInputNode = memo(NumberInputNodeComponent);

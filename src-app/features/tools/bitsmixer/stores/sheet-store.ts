@@ -33,6 +33,8 @@ import {
   TREE_MONITOR_DEFAULT_SIZE,
   TREE_MONITOR_MIN_SIZE,
   INPUT_MIN_SIZE,
+  type ListInputNode,
+  type NumberInputNode,
   type RepeatMode,
   type TreePin,
 } from './types';
@@ -46,9 +48,13 @@ export interface Viewport {
 
 /** What a new node is: an op by its id, a file, an input (typed bytes), or the hex monitor */
 export type NewNode =
-  | { kind: 'op'; op: string }
+  // `params`: set over the op's defaults (task 133: the picker's Math entries, ADD for Arithmetic)
+  | { kind: 'op'; op: string; params?: Record<string, BmParam> }
   | { kind: 'file' }
   | { kind: 'input' }
+  // The Number and List inputs (task 133)
+  | { kind: 'input.number' }
+  | { kind: 'input.list' }
   | { kind: 'monitor.hex' }
   | { kind: 'monitor.text' }
   | { kind: 'monitor.tree' };
@@ -96,6 +102,12 @@ export interface SheetState extends BmSheet {
   resizeNode(id: string, width: number, height: number): void;
   bringToFront(id: string): void;
   setParam(id: string, param: string, value: BmParam): void;
+  /** A Number input's or a List input's own fields (task 133) */
+  setInputFields(
+    id: string,
+    fields: Partial<Pick<NumberInputNode, 'text' | 'bits' | 'signed'>> &
+      Partial<Pick<ListInputNode, 'itemType' | 'mark' | 'group' | 'as'>>
+  ): void;
   setBytesForm(id: string, param: string, form: BytesForm): void;
   /** A text monitor's decoding (an encoding's id): what it shows, never the value */
   setMonitorEncoding(id: string, encoding: string): void;
@@ -176,7 +188,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
         y: at.y,
         kind: 'op',
         op: node.op,
-        params: spec ? defaultParams(spec) : {},
+        params: { ...(spec ? defaultParams(spec) : {}), ...(node.params ?? {}) },
       };
     } else if (node.kind === 'file') {
       created = { id, x: at.x, y: at.y, kind: 'file', source: null };
@@ -191,6 +203,36 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
         size: 0,
       });
       created = { id, x: at.x, y: at.y, kind: 'input', source };
+    } else if (node.kind === 'input.number') {
+      created = { id, x: at.x, y: at.y, kind: 'input.number', text: '0', bits: 8, signed: false };
+    } else if (node.kind === 'input.list') {
+      // Its items: an inline data source's text, empty, as an Input's
+      const sources = useSourceStore.getState();
+      const source = sources.newId();
+      sources.put(source, {
+        ref: {
+          id: source,
+          kind: 'data',
+          kindVersion: 1,
+          mode: 'inline',
+          form: 'text',
+          value: '',
+        },
+        state: 'ready',
+        value: { hex: '' },
+        size: 0,
+      });
+      created = {
+        id,
+        x: at.x,
+        y: at.y,
+        kind: 'input.list',
+        source,
+        itemType: 'text',
+        mark: 'dot',
+        group: 'none',
+        as: 'automatic',
+      };
     } else if (node.kind === 'monitor.text') {
       created = {
         id,
@@ -228,7 +270,8 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
       zStack: s.zStack.filter(z => z !== id),
       selected: s.selected.includes(id) ? s.selected.filter(z => z !== id) : s.selected,
     }));
-    if (gone && (gone.kind === 'file' || gone.kind === 'input')) dropUnread(gone.source);
+    if (gone && (gone.kind === 'file' || gone.kind === 'input' || gone.kind === 'input.list'))
+      dropUnread(gone.source);
   },
 
   moveNode(id, x, y) {
@@ -256,7 +299,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
                   width: Math.max(TREE_MONITOR_MIN_SIZE.width, Math.round(width)),
                   height: Math.max(TREE_MONITOR_MIN_SIZE.height, Math.round(height)),
                 }
-              : n.kind === 'input'
+              : n.kind === 'input' || n.kind === 'input.list'
                 ? {
                     ...n,
                     width: Math.max(INPUT_MIN_SIZE.width, Math.round(width)),
@@ -277,6 +320,14 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
         n.kind === 'op' ? { ...n, params: withParam(specOf(n.op), n.params, param, value) } : n
+      ),
+    }));
+  },
+
+  setInputFields(id, fields) {
+    set(s => ({
+      nodes: mapNode(s.nodes, id, n =>
+        n.kind === 'input.number' || n.kind === 'input.list' ? ({ ...n, ...fields } as BmUiNode) : n
       ),
     }));
   },
@@ -470,7 +521,9 @@ export function nextNodeId(nodes: readonly BmUiNode[]): number {
 
 /** Whether a node of these reads the source */
 export function readsSource(nodes: readonly BmUiNode[], source: string): boolean {
-  return nodes.some(n => (n.kind === 'file' || n.kind === 'input') && n.source === source);
+  return nodes.some(
+    n => (n.kind === 'file' || n.kind === 'input' || n.kind === 'input.list') && n.source === source
+  );
 }
 
 /** Run before a sheet replaces the one shown (the canvas commits its viewport) */

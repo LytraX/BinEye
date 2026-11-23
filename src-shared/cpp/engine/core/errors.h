@@ -35,6 +35,9 @@ inline constexpr ErrorId paramUnknown{"paramUnknown", true};
 inline constexpr ErrorId paramType{"paramType", true};
 inline constexpr ErrorId paramValue{"paramValue", true};
 inline constexpr ErrorId paramRange{"paramRange", true};
+// A number wired into an int parameter (task 133): a float, or out of the range, with its value
+inline constexpr ErrorId wiredFloat{"wiredFloat", true};
+inline constexpr ErrorId wiredRange{"wiredRange", true};
 inline constexpr ErrorId inputMissing{"inputMissing", true};
 inline constexpr ErrorId limitTime{"limitTime", true};
 // The graph (graph.h): refused on load or on an edit, or a node that gives no value
@@ -75,7 +78,7 @@ inline constexpr ErrorId all[] = {
     graphUnknownPort, graphPortTaken, bypassNoPair,      bypassChip,       bypassNoValue,
     opUnknown,        limitUnknown,   repeatNoPair,      repeatChip,       repeatNeverFails,
     limitVisits,      listInvalid,    limitItems,        listLengths,      listOfLists,
-    listOfRecords,    numberKind,     numberInvalid};
+    listOfRecords,    numberKind,     numberInvalid,     wiredFloat,       wiredRange};
 } // namespace engine_errors
 
 struct ErrorValue {

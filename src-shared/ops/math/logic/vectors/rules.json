@@ -1,0 +1,234 @@
+{
+  "source": "Made for task 133: the Math ops' cases Words has no operation for, by rule (scripts/bitsmixer/math-rules-oracle.py): an integer and a float compared exactly with Python's fractions.Fraction; a float refused where integers are taken; Float conversions' pass-through and clamp; Logic and Not by Python's own operators",
+  "made": true,
+  "cases": [
+    {
+      "name": "False and False",
+      "params": {
+        "operation": "and"
+      },
+      "in": {
+        "a": {
+          "hex": "00"
+        },
+        "b": {
+          "hex": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "False and True",
+      "params": {
+        "operation": "and"
+      },
+      "in": {
+        "a": {
+          "hex": "00"
+        },
+        "b": {
+          "hex": "01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "True and False",
+      "params": {
+        "operation": "and"
+      },
+      "in": {
+        "a": {
+          "hex": "01"
+        },
+        "b": {
+          "hex": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "True and True",
+      "params": {
+        "operation": "and"
+      },
+      "in": {
+        "a": {
+          "hex": "01"
+        },
+        "b": {
+          "hex": "01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "False or False",
+      "params": {
+        "operation": "or"
+      },
+      "in": {
+        "a": {
+          "hex": "00"
+        },
+        "b": {
+          "hex": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "False or True",
+      "params": {
+        "operation": "or"
+      },
+      "in": {
+        "a": {
+          "hex": "00"
+        },
+        "b": {
+          "hex": "01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "True or False",
+      "params": {
+        "operation": "or"
+      },
+      "in": {
+        "a": {
+          "hex": "01"
+        },
+        "b": {
+          "hex": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "True or True",
+      "params": {
+        "operation": "or"
+      },
+      "in": {
+        "a": {
+          "hex": "01"
+        },
+        "b": {
+          "hex": "01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "False xor False",
+      "params": {
+        "operation": "xor"
+      },
+      "in": {
+        "a": {
+          "hex": "00"
+        },
+        "b": {
+          "hex": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "False xor True",
+      "params": {
+        "operation": "xor"
+      },
+      "in": {
+        "a": {
+          "hex": "00"
+        },
+        "b": {
+          "hex": "01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "True xor False",
+      "params": {
+        "operation": "xor"
+      },
+      "in": {
+        "a": {
+          "hex": "01"
+        },
+        "b": {
+          "hex": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "True xor True",
+      "params": {
+        "operation": "xor"
+      },
+      "in": {
+        "a": {
+          "hex": "01"
+        },
+        "b": {
+          "hex": "01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    }
+  ]
+}

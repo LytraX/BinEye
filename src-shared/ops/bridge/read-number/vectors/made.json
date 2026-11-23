@@ -1,0 +1,3646 @@
+{
+  "source": "Made for task 133: every expected number is from Python's struct.unpack (8 to 64 bits, the floats) and int.from_bytes (24 and 128 bits), written as a number value by scripts/bitsmixer/bytes-number-oracle.py; the NaNs by hand (its header says why)",
+  "made": true,
+  "cases": [
+    {
+      "name": "int8 unsigned little: 00",
+      "params": {
+        "type": "int8",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "int8 unsigned little: 01",
+      "params": {
+        "type": "int8",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "int8 unsigned little: 7f",
+      "params": {
+        "type": "int8",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000008007f"
+        }
+      }
+    },
+    {
+      "name": "int8 unsigned little: 80",
+      "params": {
+        "type": "int8",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "80"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080080"
+        }
+      }
+    },
+    {
+      "name": "int8 unsigned little: ff",
+      "params": {
+        "type": "int8",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800ff"
+        }
+      }
+    },
+    {
+      "name": "int8 unsigned big: 00",
+      "params": {
+        "type": "int8",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "int8 unsigned big: 01",
+      "params": {
+        "type": "int8",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "int8 unsigned big: 7f",
+      "params": {
+        "type": "int8",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000008007f"
+        }
+      }
+    },
+    {
+      "name": "int8 unsigned big: 80",
+      "params": {
+        "type": "int8",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "80"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080080"
+        }
+      }
+    },
+    {
+      "name": "int8 unsigned big: ff",
+      "params": {
+        "type": "int8",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800ff"
+        }
+      }
+    },
+    {
+      "name": "int8 signed little: 00",
+      "params": {
+        "type": "int8",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001080000"
+        }
+      }
+    },
+    {
+      "name": "int8 signed little: 01",
+      "params": {
+        "type": "int8",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001080001"
+        }
+      }
+    },
+    {
+      "name": "int8 signed little: 7f",
+      "params": {
+        "type": "int8",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000108007f"
+        }
+      }
+    },
+    {
+      "name": "int8 signed little: 80",
+      "params": {
+        "type": "int8",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "80"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001080080"
+        }
+      }
+    },
+    {
+      "name": "int8 signed little: ff",
+      "params": {
+        "type": "int8",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010800ff"
+        }
+      }
+    },
+    {
+      "name": "int8 signed big: 00",
+      "params": {
+        "type": "int8",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001080000"
+        }
+      }
+    },
+    {
+      "name": "int8 signed big: 01",
+      "params": {
+        "type": "int8",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001080001"
+        }
+      }
+    },
+    {
+      "name": "int8 signed big: 7f",
+      "params": {
+        "type": "int8",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000108007f"
+        }
+      }
+    },
+    {
+      "name": "int8 signed big: 80",
+      "params": {
+        "type": "int8",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "80"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001080080"
+        }
+      }
+    },
+    {
+      "name": "int8 signed big: ff",
+      "params": {
+        "type": "int8",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010800ff"
+        }
+      }
+    },
+    {
+      "name": "int16 unsigned little: 0000",
+      "params": {
+        "type": "int16",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "0000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000000"
+        }
+      }
+    },
+    {
+      "name": "int16 unsigned little: 0100",
+      "params": {
+        "type": "int16",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "0100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000100"
+        }
+      }
+    },
+    {
+      "name": "int16 unsigned little: ff7f",
+      "params": {
+        "type": "int16",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000ff7f"
+        }
+      }
+    },
+    {
+      "name": "int16 unsigned little: 0080",
+      "params": {
+        "type": "int16",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "0080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000080"
+        }
+      }
+    },
+    {
+      "name": "int16 unsigned little: ffff",
+      "params": {
+        "type": "int16",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000ffff"
+        }
+      }
+    },
+    {
+      "name": "int16 unsigned little: 3412",
+      "params": {
+        "type": "int16",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "3412"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010003412"
+        }
+      }
+    },
+    {
+      "name": "int16 unsigned big: 0000",
+      "params": {
+        "type": "int16",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "0000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000000"
+        }
+      }
+    },
+    {
+      "name": "int16 unsigned big: 0100",
+      "params": {
+        "type": "int16",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "0100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000001"
+        }
+      }
+    },
+    {
+      "name": "int16 unsigned big: ff7f",
+      "params": {
+        "type": "int16",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010007fff"
+        }
+      }
+    },
+    {
+      "name": "int16 unsigned big: 0080",
+      "params": {
+        "type": "int16",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "0080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010008000"
+        }
+      }
+    },
+    {
+      "name": "int16 unsigned big: ffff",
+      "params": {
+        "type": "int16",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000ffff"
+        }
+      }
+    },
+    {
+      "name": "int16 unsigned big: 3412",
+      "params": {
+        "type": "int16",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "3412"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010001234"
+        }
+      }
+    },
+    {
+      "name": "int16 signed little: 0000",
+      "params": {
+        "type": "int16",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "0000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000110000000"
+        }
+      }
+    },
+    {
+      "name": "int16 signed little: 0100",
+      "params": {
+        "type": "int16",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "0100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000110000100"
+        }
+      }
+    },
+    {
+      "name": "int16 signed little: ff7f",
+      "params": {
+        "type": "int16",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00011000ff7f"
+        }
+      }
+    },
+    {
+      "name": "int16 signed little: 0080",
+      "params": {
+        "type": "int16",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "0080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000110000080"
+        }
+      }
+    },
+    {
+      "name": "int16 signed little: ffff",
+      "params": {
+        "type": "int16",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00011000ffff"
+        }
+      }
+    },
+    {
+      "name": "int16 signed little: 3412",
+      "params": {
+        "type": "int16",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "3412"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000110003412"
+        }
+      }
+    },
+    {
+      "name": "int16 signed big: 0000",
+      "params": {
+        "type": "int16",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "0000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000110000000"
+        }
+      }
+    },
+    {
+      "name": "int16 signed big: 0100",
+      "params": {
+        "type": "int16",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "0100"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000110000001"
+        }
+      }
+    },
+    {
+      "name": "int16 signed big: ff7f",
+      "params": {
+        "type": "int16",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000110007fff"
+        }
+      }
+    },
+    {
+      "name": "int16 signed big: 0080",
+      "params": {
+        "type": "int16",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "0080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000110008000"
+        }
+      }
+    },
+    {
+      "name": "int16 signed big: ffff",
+      "params": {
+        "type": "int16",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00011000ffff"
+        }
+      }
+    },
+    {
+      "name": "int16 signed big: 3412",
+      "params": {
+        "type": "int16",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "3412"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000110001234"
+        }
+      }
+    },
+    {
+      "name": "int24 unsigned little: 000000",
+      "params": {
+        "type": "int24",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200000000000"
+        }
+      }
+    },
+    {
+      "name": "int24 unsigned little: 010000",
+      "params": {
+        "type": "int24",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200001000000"
+        }
+      }
+    },
+    {
+      "name": "int24 unsigned little: ffff7f",
+      "params": {
+        "type": "int24",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000ffff7f00"
+        }
+      }
+    },
+    {
+      "name": "int24 unsigned little: 000080",
+      "params": {
+        "type": "int24",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200000008000"
+        }
+      }
+    },
+    {
+      "name": "int24 unsigned little: ffffff",
+      "params": {
+        "type": "int24",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000ffffff00"
+        }
+      }
+    },
+    {
+      "name": "int24 unsigned little: 563412",
+      "params": {
+        "type": "int24",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "563412"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200056341200"
+        }
+      }
+    },
+    {
+      "name": "int24 unsigned big: 000000",
+      "params": {
+        "type": "int24",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200000000000"
+        }
+      }
+    },
+    {
+      "name": "int24 unsigned big: 010000",
+      "params": {
+        "type": "int24",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200000000100"
+        }
+      }
+    },
+    {
+      "name": "int24 unsigned big: ffff7f",
+      "params": {
+        "type": "int24",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000020007fffff00"
+        }
+      }
+    },
+    {
+      "name": "int24 unsigned big: 000080",
+      "params": {
+        "type": "int24",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200080000000"
+        }
+      }
+    },
+    {
+      "name": "int24 unsigned big: ffffff",
+      "params": {
+        "type": "int24",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000ffffff00"
+        }
+      }
+    },
+    {
+      "name": "int24 unsigned big: 563412",
+      "params": {
+        "type": "int24",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "563412"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200012345600"
+        }
+      }
+    },
+    {
+      "name": "int24 signed little: 000000",
+      "params": {
+        "type": "int24",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001200000000000"
+        }
+      }
+    },
+    {
+      "name": "int24 signed little: 010000",
+      "params": {
+        "type": "int24",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001200001000000"
+        }
+      }
+    },
+    {
+      "name": "int24 signed little: ffff7f",
+      "params": {
+        "type": "int24",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00012000ffff7f00"
+        }
+      }
+    },
+    {
+      "name": "int24 signed little: 000080",
+      "params": {
+        "type": "int24",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00012000000080ff"
+        }
+      }
+    },
+    {
+      "name": "int24 signed little: ffffff",
+      "params": {
+        "type": "int24",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00012000ffffffff"
+        }
+      }
+    },
+    {
+      "name": "int24 signed little: 563412",
+      "params": {
+        "type": "int24",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "563412"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001200056341200"
+        }
+      }
+    },
+    {
+      "name": "int24 signed big: 000000",
+      "params": {
+        "type": "int24",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001200000000000"
+        }
+      }
+    },
+    {
+      "name": "int24 signed big: 010000",
+      "params": {
+        "type": "int24",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001200000000100"
+        }
+      }
+    },
+    {
+      "name": "int24 signed big: ffff7f",
+      "params": {
+        "type": "int24",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000120007fffffff"
+        }
+      }
+    },
+    {
+      "name": "int24 signed big: 000080",
+      "params": {
+        "type": "int24",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001200080000000"
+        }
+      }
+    },
+    {
+      "name": "int24 signed big: ffffff",
+      "params": {
+        "type": "int24",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00012000ffffffff"
+        }
+      }
+    },
+    {
+      "name": "int24 signed big: 563412",
+      "params": {
+        "type": "int24",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "563412"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001200012345600"
+        }
+      }
+    },
+    {
+      "name": "int32 unsigned little: 00000000",
+      "params": {
+        "type": "int32",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "00000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200000000000"
+        }
+      }
+    },
+    {
+      "name": "int32 unsigned little: 01000000",
+      "params": {
+        "type": "int32",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "01000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200001000000"
+        }
+      }
+    },
+    {
+      "name": "int32 unsigned little: ffffff7f",
+      "params": {
+        "type": "int32",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000ffffff7f"
+        }
+      }
+    },
+    {
+      "name": "int32 unsigned little: 00000080",
+      "params": {
+        "type": "int32",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "00000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200000000080"
+        }
+      }
+    },
+    {
+      "name": "int32 unsigned little: ffffffff",
+      "params": {
+        "type": "int32",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000ffffffff"
+        }
+      }
+    },
+    {
+      "name": "int32 unsigned little: 78563412",
+      "params": {
+        "type": "int32",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "78563412"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200078563412"
+        }
+      }
+    },
+    {
+      "name": "int32 unsigned big: 00000000",
+      "params": {
+        "type": "int32",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "00000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200000000000"
+        }
+      }
+    },
+    {
+      "name": "int32 unsigned big: 01000000",
+      "params": {
+        "type": "int32",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "01000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200000000001"
+        }
+      }
+    },
+    {
+      "name": "int32 unsigned big: ffffff7f",
+      "params": {
+        "type": "int32",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000020007fffffff"
+        }
+      }
+    },
+    {
+      "name": "int32 unsigned big: 00000080",
+      "params": {
+        "type": "int32",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "00000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200080000000"
+        }
+      }
+    },
+    {
+      "name": "int32 unsigned big: ffffffff",
+      "params": {
+        "type": "int32",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000ffffffff"
+        }
+      }
+    },
+    {
+      "name": "int32 unsigned big: 78563412",
+      "params": {
+        "type": "int32",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "78563412"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200012345678"
+        }
+      }
+    },
+    {
+      "name": "int32 signed little: 00000000",
+      "params": {
+        "type": "int32",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "00000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001200000000000"
+        }
+      }
+    },
+    {
+      "name": "int32 signed little: 01000000",
+      "params": {
+        "type": "int32",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "01000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001200001000000"
+        }
+      }
+    },
+    {
+      "name": "int32 signed little: ffffff7f",
+      "params": {
+        "type": "int32",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00012000ffffff7f"
+        }
+      }
+    },
+    {
+      "name": "int32 signed little: 00000080",
+      "params": {
+        "type": "int32",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "00000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001200000000080"
+        }
+      }
+    },
+    {
+      "name": "int32 signed little: ffffffff",
+      "params": {
+        "type": "int32",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00012000ffffffff"
+        }
+      }
+    },
+    {
+      "name": "int32 signed little: 78563412",
+      "params": {
+        "type": "int32",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "78563412"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001200078563412"
+        }
+      }
+    },
+    {
+      "name": "int32 signed big: 00000000",
+      "params": {
+        "type": "int32",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "00000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001200000000000"
+        }
+      }
+    },
+    {
+      "name": "int32 signed big: 01000000",
+      "params": {
+        "type": "int32",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "01000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001200000000001"
+        }
+      }
+    },
+    {
+      "name": "int32 signed big: ffffff7f",
+      "params": {
+        "type": "int32",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000120007fffffff"
+        }
+      }
+    },
+    {
+      "name": "int32 signed big: 00000080",
+      "params": {
+        "type": "int32",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "00000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001200080000000"
+        }
+      }
+    },
+    {
+      "name": "int32 signed big: ffffffff",
+      "params": {
+        "type": "int32",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00012000ffffffff"
+        }
+      }
+    },
+    {
+      "name": "int32 signed big: 78563412",
+      "params": {
+        "type": "int32",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "78563412"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001200012345678"
+        }
+      }
+    },
+    {
+      "name": "int64 unsigned little: 0000000000000000",
+      "params": {
+        "type": "int64",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "int64 unsigned little: 0100000000000000",
+      "params": {
+        "type": "int64",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "0100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040000100000000000000"
+        }
+      }
+    },
+    {
+      "name": "int64 unsigned little: ffffffffffffff7f",
+      "params": {
+        "type": "int64",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00004000ffffffffffffff7f"
+        }
+      }
+    },
+    {
+      "name": "int64 unsigned little: 0000000000000080",
+      "params": {
+        "type": "int64",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040000000000000000080"
+        }
+      }
+    },
+    {
+      "name": "int64 unsigned little: ffffffffffffffff",
+      "params": {
+        "type": "int64",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "int64 unsigned little: efcdab8967452301",
+      "params": {
+        "type": "int64",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "efcdab8967452301"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00004000efcdab8967452301"
+        }
+      }
+    },
+    {
+      "name": "int64 unsigned big: 0000000000000000",
+      "params": {
+        "type": "int64",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "int64 unsigned big: 0100000000000000",
+      "params": {
+        "type": "int64",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "0100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040000000000000000001"
+        }
+      }
+    },
+    {
+      "name": "int64 unsigned big: ffffffffffffff7f",
+      "params": {
+        "type": "int64",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040007fffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "int64 unsigned big: 0000000000000080",
+      "params": {
+        "type": "int64",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040008000000000000000"
+        }
+      }
+    },
+    {
+      "name": "int64 unsigned big: ffffffffffffffff",
+      "params": {
+        "type": "int64",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "int64 unsigned big: efcdab8967452301",
+      "params": {
+        "type": "int64",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "efcdab8967452301"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040000123456789abcdef"
+        }
+      }
+    },
+    {
+      "name": "int64 signed little: 0000000000000000",
+      "params": {
+        "type": "int64",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000140000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "int64 signed little: 0100000000000000",
+      "params": {
+        "type": "int64",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "0100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000140000100000000000000"
+        }
+      }
+    },
+    {
+      "name": "int64 signed little: ffffffffffffff7f",
+      "params": {
+        "type": "int64",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00014000ffffffffffffff7f"
+        }
+      }
+    },
+    {
+      "name": "int64 signed little: 0000000000000080",
+      "params": {
+        "type": "int64",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000140000000000000000080"
+        }
+      }
+    },
+    {
+      "name": "int64 signed little: ffffffffffffffff",
+      "params": {
+        "type": "int64",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00014000ffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "int64 signed little: efcdab8967452301",
+      "params": {
+        "type": "int64",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "efcdab8967452301"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00014000efcdab8967452301"
+        }
+      }
+    },
+    {
+      "name": "int64 signed big: 0000000000000000",
+      "params": {
+        "type": "int64",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000140000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "int64 signed big: 0100000000000000",
+      "params": {
+        "type": "int64",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "0100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000140000000000000000001"
+        }
+      }
+    },
+    {
+      "name": "int64 signed big: ffffffffffffff7f",
+      "params": {
+        "type": "int64",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000140007fffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "int64 signed big: 0000000000000080",
+      "params": {
+        "type": "int64",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000140008000000000000000"
+        }
+      }
+    },
+    {
+      "name": "int64 signed big: ffffffffffffffff",
+      "params": {
+        "type": "int64",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00014000ffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "int64 signed big: efcdab8967452301",
+      "params": {
+        "type": "int64",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "efcdab8967452301"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000140000123456789abcdef"
+        }
+      }
+    },
+    {
+      "name": "int128 unsigned little: 00000000000000000000000000000000",
+      "params": {
+        "type": "int128",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000800000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "int128 unsigned little: 01000000000000000000000000000000",
+      "params": {
+        "type": "int128",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "01000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000800001000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "int128 unsigned little: ffffffffffffffffffffffffffffff7f",
+      "params": {
+        "type": "int128",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00008000ffffffffffffffffffffffffffffff7f"
+        }
+      }
+    },
+    {
+      "name": "int128 unsigned little: 00000000000000000000000000000080",
+      "params": {
+        "type": "int128",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000800000000000000000000000000000000080"
+        }
+      }
+    },
+    {
+      "name": "int128 unsigned little: ffffffffffffffffffffffffffffffff",
+      "params": {
+        "type": "int128",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00008000ffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "int128 unsigned little: 7766554433221100efcdab8967452301",
+      "params": {
+        "type": "int128",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "7766554433221100efcdab8967452301"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000080007766554433221100efcdab8967452301"
+        }
+      }
+    },
+    {
+      "name": "int128 unsigned big: 00000000000000000000000000000000",
+      "params": {
+        "type": "int128",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000800000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "int128 unsigned big: 01000000000000000000000000000000",
+      "params": {
+        "type": "int128",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "01000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000800000000000000000000000000000000001"
+        }
+      }
+    },
+    {
+      "name": "int128 unsigned big: ffffffffffffffffffffffffffffff7f",
+      "params": {
+        "type": "int128",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000080007fffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "int128 unsigned big: 00000000000000000000000000000080",
+      "params": {
+        "type": "int128",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000800080000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "int128 unsigned big: ffffffffffffffffffffffffffffffff",
+      "params": {
+        "type": "int128",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00008000ffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "int128 unsigned big: 7766554433221100efcdab8967452301",
+      "params": {
+        "type": "int128",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "7766554433221100efcdab8967452301"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000080000123456789abcdef0011223344556677"
+        }
+      }
+    },
+    {
+      "name": "int128 signed little: 00000000000000000000000000000000",
+      "params": {
+        "type": "int128",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001800000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "int128 signed little: 01000000000000000000000000000000",
+      "params": {
+        "type": "int128",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "01000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001800001000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "int128 signed little: ffffffffffffffffffffffffffffff7f",
+      "params": {
+        "type": "int128",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00018000ffffffffffffffffffffffffffffff7f"
+        }
+      }
+    },
+    {
+      "name": "int128 signed little: 00000000000000000000000000000080",
+      "params": {
+        "type": "int128",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001800000000000000000000000000000000080"
+        }
+      }
+    },
+    {
+      "name": "int128 signed little: ffffffffffffffffffffffffffffffff",
+      "params": {
+        "type": "int128",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00018000ffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "int128 signed little: 7766554433221100efcdab8967452301",
+      "params": {
+        "type": "int128",
+        "order": "little",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "7766554433221100efcdab8967452301"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000180007766554433221100efcdab8967452301"
+        }
+      }
+    },
+    {
+      "name": "int128 signed big: 00000000000000000000000000000000",
+      "params": {
+        "type": "int128",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001800000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "int128 signed big: 01000000000000000000000000000000",
+      "params": {
+        "type": "int128",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "01000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001800000000000000000000000000000000001"
+        }
+      }
+    },
+    {
+      "name": "int128 signed big: ffffffffffffffffffffffffffffff7f",
+      "params": {
+        "type": "int128",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffffffffffffffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000180007fffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "int128 signed big: 00000000000000000000000000000080",
+      "params": {
+        "type": "int128",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001800080000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "int128 signed big: ffffffffffffffffffffffffffffffff",
+      "params": {
+        "type": "int128",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00018000ffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "int128 signed big: 7766554433221100efcdab8967452301",
+      "params": {
+        "type": "int128",
+        "order": "big",
+        "isSigned": true
+      },
+      "in": {
+        "in": {
+          "hex": "7766554433221100efcdab8967452301"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000180000123456789abcdef0011223344556677"
+        }
+      }
+    },
+    {
+      "name": "float32 little: 0.0",
+      "params": {
+        "type": "float32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "float32 little: -0.0",
+      "params": {
+        "type": "float32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "00000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000000080"
+        }
+      }
+    },
+    {
+      "name": "float32 little: 1.0",
+      "params": {
+        "type": "float32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "0000803f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f03f"
+        }
+      }
+    },
+    {
+      "name": "float32 little: -1.5",
+      "params": {
+        "type": "float32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "0000c0bf"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f8bf"
+        }
+      }
+    },
+    {
+      "name": "float32 little: 0.1",
+      "params": {
+        "type": "float32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "cdcccc3d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000a09999b93f"
+        }
+      }
+    },
+    {
+      "name": "float32 little: 3.4028234663852886e+38",
+      "params": {
+        "type": "float32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "ffff7f7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000e0ffffef47"
+        }
+      }
+    },
+    {
+      "name": "float32 little: 1.401298464324817e-45",
+      "params": {
+        "type": "float32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "01000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000a036"
+        }
+      }
+    },
+    {
+      "name": "float32 little: 1.1754943508222875e-38",
+      "params": {
+        "type": "float32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "00008000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000001038"
+        }
+      }
+    },
+    {
+      "name": "float32 little: inf",
+      "params": {
+        "type": "float32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "0000807f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f07f"
+        }
+      }
+    },
+    {
+      "name": "float32 little: -inf",
+      "params": {
+        "type": "float32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "000080ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f0ff"
+        }
+      }
+    },
+    {
+      "name": "float32 little: 5e-324",
+      "params": {
+        "type": "float32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "float32 little: 123456.789",
+      "params": {
+        "type": "float32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "6520f147"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000a00c24fe40"
+        }
+      }
+    },
+    {
+      "name": "float32 big: 0.0",
+      "params": {
+        "type": "float32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "float32 big: -0.0",
+      "params": {
+        "type": "float32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "80000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000000080"
+        }
+      }
+    },
+    {
+      "name": "float32 big: 1.0",
+      "params": {
+        "type": "float32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "3f800000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f03f"
+        }
+      }
+    },
+    {
+      "name": "float32 big: -1.5",
+      "params": {
+        "type": "float32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "bfc00000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f8bf"
+        }
+      }
+    },
+    {
+      "name": "float32 big: 0.1",
+      "params": {
+        "type": "float32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "3dcccccd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000a09999b93f"
+        }
+      }
+    },
+    {
+      "name": "float32 big: 3.4028234663852886e+38",
+      "params": {
+        "type": "float32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "7f7fffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000e0ffffef47"
+        }
+      }
+    },
+    {
+      "name": "float32 big: 1.401298464324817e-45",
+      "params": {
+        "type": "float32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "00000001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000a036"
+        }
+      }
+    },
+    {
+      "name": "float32 big: 1.1754943508222875e-38",
+      "params": {
+        "type": "float32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "00800000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000001038"
+        }
+      }
+    },
+    {
+      "name": "float32 big: inf",
+      "params": {
+        "type": "float32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "7f800000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f07f"
+        }
+      }
+    },
+    {
+      "name": "float32 big: -inf",
+      "params": {
+        "type": "float32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "ff800000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f0ff"
+        }
+      }
+    },
+    {
+      "name": "float32 big: 5e-324",
+      "params": {
+        "type": "float32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "00000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "float32 big: 123456.789",
+      "params": {
+        "type": "float32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "47f12065"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000a00c24fe40"
+        }
+      }
+    },
+    {
+      "name": "float64 little: 0.0",
+      "params": {
+        "type": "float64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "float64 little: -0.0",
+      "params": {
+        "type": "float64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000000080"
+        }
+      }
+    },
+    {
+      "name": "float64 little: 1.0",
+      "params": {
+        "type": "float64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f03f"
+        }
+      }
+    },
+    {
+      "name": "float64 little: -1.5",
+      "params": {
+        "type": "float64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000f8bf"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f8bf"
+        }
+      }
+    },
+    {
+      "name": "float64 little: 0.1",
+      "params": {
+        "type": "float64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "9a9999999999b93f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140009a9999999999b93f"
+        }
+      }
+    },
+    {
+      "name": "float64 little: 3.4028234663852886e+38",
+      "params": {
+        "type": "float64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "000000e0ffffef47"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000e0ffffef47"
+        }
+      }
+    },
+    {
+      "name": "float64 little: 1.401298464324817e-45",
+      "params": {
+        "type": "float64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000a036"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000a036"
+        }
+      }
+    },
+    {
+      "name": "float64 little: 1.1754943508222875e-38",
+      "params": {
+        "type": "float64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000001038"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000001038"
+        }
+      }
+    },
+    {
+      "name": "float64 little: inf",
+      "params": {
+        "type": "float64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000f07f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f07f"
+        }
+      }
+    },
+    {
+      "name": "float64 little: -inf",
+      "params": {
+        "type": "float64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000f0ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f0ff"
+        }
+      }
+    },
+    {
+      "name": "float64 little: 1e+300",
+      "params": {
+        "type": "float64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "9c7500883ce4377e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140009c7500883ce4377e"
+        }
+      }
+    },
+    {
+      "name": "float64 little: 5e-324",
+      "params": {
+        "type": "float64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "0100000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000100000000000000"
+        }
+      }
+    },
+    {
+      "name": "float64 little: 123456.789",
+      "params": {
+        "type": "float64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "c976be9f0c24fe40"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000c976be9f0c24fe40"
+        }
+      }
+    },
+    {
+      "name": "float64 big: 0.0",
+      "params": {
+        "type": "float64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "float64 big: -0.0",
+      "params": {
+        "type": "float64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "8000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000000080"
+        }
+      }
+    },
+    {
+      "name": "float64 big: 1.0",
+      "params": {
+        "type": "float64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "3ff0000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f03f"
+        }
+      }
+    },
+    {
+      "name": "float64 big: -1.5",
+      "params": {
+        "type": "float64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "bff8000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f8bf"
+        }
+      }
+    },
+    {
+      "name": "float64 big: 0.1",
+      "params": {
+        "type": "float64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "3fb999999999999a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140009a9999999999b93f"
+        }
+      }
+    },
+    {
+      "name": "float64 big: 3.4028234663852886e+38",
+      "params": {
+        "type": "float64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "47efffffe0000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000e0ffffef47"
+        }
+      }
+    },
+    {
+      "name": "float64 big: 1.401298464324817e-45",
+      "params": {
+        "type": "float64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "36a0000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000a036"
+        }
+      }
+    },
+    {
+      "name": "float64 big: 1.1754943508222875e-38",
+      "params": {
+        "type": "float64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "3810000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000001038"
+        }
+      }
+    },
+    {
+      "name": "float64 big: inf",
+      "params": {
+        "type": "float64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "7ff0000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f07f"
+        }
+      }
+    },
+    {
+      "name": "float64 big: -inf",
+      "params": {
+        "type": "float64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "fff0000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f0ff"
+        }
+      }
+    },
+    {
+      "name": "float64 big: 1e+300",
+      "params": {
+        "type": "float64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "7e37e43c8800759c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140009c7500883ce4377e"
+        }
+      }
+    },
+    {
+      "name": "float64 big: 5e-324",
+      "params": {
+        "type": "float64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000100000000000000"
+        }
+      }
+    },
+    {
+      "name": "float64 big: 123456.789",
+      "params": {
+        "type": "float64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "40fe240c9fbe76c9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000c976be9f0c24fe40"
+        }
+      }
+    },
+    {
+      "name": "int16 at offset 1",
+      "params": {
+        "type": "int16",
+        "order": "little",
+        "isSigned": true,
+        "offset": 1
+      },
+      "in": {
+        "in": {
+          "hex": "00102030405060708090a0b0c0d0e0ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000110001020"
+        }
+      }
+    },
+    {
+      "name": "int32 at offset 3",
+      "params": {
+        "type": "int32",
+        "order": "little",
+        "isSigned": true,
+        "offset": 3
+      },
+      "in": {
+        "in": {
+          "hex": "00102030405060708090a0b0c0d0e0ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001200030405060"
+        }
+      }
+    },
+    {
+      "name": "int24 at offset 13",
+      "params": {
+        "type": "int24",
+        "order": "little",
+        "isSigned": true,
+        "offset": 13
+      },
+      "in": {
+        "in": {
+          "hex": "00102030405060708090a0b0c0d0e0ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00012000d0e0ffff"
+        }
+      }
+    },
+    {
+      "name": "int64 at offset 8",
+      "params": {
+        "type": "int64",
+        "order": "little",
+        "isSigned": true,
+        "offset": 8
+      },
+      "in": {
+        "in": {
+          "hex": "00102030405060708090a0b0c0d0e0ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000140008090a0b0c0d0e0ff"
+        }
+      }
+    },
+    {
+      "name": "float32 at offset 12",
+      "params": {
+        "type": "float32",
+        "order": "little",
+        "offset": 12
+      },
+      "in": {
+        "in": {
+          "hex": "00102030405060708090a0b0c0d0e0ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0101400000000000181afcff"
+        }
+      }
+    },
+    {
+      "name": "a 2-byte big-endian length header",
+      "params": {
+        "type": "int16",
+        "order": "big",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "000568656c6c6f72657374"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000500"
+        }
+      }
+    },
+    {
+      "name": "too few: 3 of 4",
+      "params": {
+        "type": "int32",
+        "order": "little",
+        "isSigned": false
+      },
+      "in": {
+        "in": {
+          "hex": "000000"
+        }
+      },
+      "error": {
+        "key": "bridge.number.read.errors.tooFew",
+        "values": {
+          "need": "4",
+          "offset": "0",
+          "have": "3"
+        }
+      }
+    },
+    {
+      "name": "too few: an offset past the end",
+      "params": {
+        "type": "int8",
+        "order": "little",
+        "isSigned": false,
+        "offset": 9
+      },
+      "in": {
+        "in": {
+          "hex": "00000000"
+        }
+      },
+      "error": {
+        "key": "bridge.number.read.errors.tooFew",
+        "values": {
+          "need": "1",
+          "offset": "9",
+          "have": "0"
+        }
+      }
+    },
+    {
+      "name": "too few: an offset at the end",
+      "params": {
+        "type": "int16",
+        "order": "little",
+        "isSigned": false,
+        "offset": 4
+      },
+      "in": {
+        "in": {
+          "hex": "00000000"
+        }
+      },
+      "error": {
+        "key": "bridge.number.read.errors.tooFew",
+        "values": {
+          "need": "2",
+          "offset": "4",
+          "have": "0"
+        }
+      }
+    },
+    {
+      "name": "too few: empty",
+      "params": {
+        "type": "float64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": {
+        "key": "bridge.number.read.errors.tooFew",
+        "values": {
+          "need": "8",
+          "offset": "0",
+          "have": "0"
+        }
+      }
+    },
+    {
+      "name": "too few: 15 of 16",
+      "params": {
+        "type": "int128",
+        "order": "big",
+        "isSigned": false,
+        "offset": 5
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "bridge.number.read.errors.tooFew",
+        "values": {
+          "need": "16",
+          "offset": "5",
+          "have": "15"
+        }
+      }
+    },
+    {
+      "name": "a quiet float32 NaN",
+      "params": {
+        "type": "float32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "0100c07f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000200000f87f"
+        }
+      }
+    },
+    {
+      "name": "a signaling float32 NaN, kept signaling",
+      "params": {
+        "type": "float32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "0100807f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000200000f07f"
+        }
+      }
+    },
+    {
+      "name": "a negative quiet float32 NaN",
+      "params": {
+        "type": "float32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "0000c0ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f8ff"
+        }
+      }
+    }
+  ]
+}

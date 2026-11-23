@@ -1,0 +1,2246 @@
+{
+  "source": "Made for task 133: the Math ops' cases Words has no operation for, by rule (scripts/bitsmixer/math-rules-oracle.py): an integer and a float compared exactly with Python's fractions.Fraction; a float refused where integers are taken; Float conversions' pass-through and clamp; Logic and Not by Python's own operators",
+  "made": true,
+  "cases": [
+    {
+      "name": "to float: the float 0.0 as it is",
+      "params": {
+        "operation": "toFloat"
+      },
+      "in": {
+        "a": {
+          "hex": "010140000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to float: the float -0.0 as it is",
+      "params": {
+        "operation": "toFloat"
+      },
+      "in": {
+        "a": {
+          "hex": "010140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000000080"
+        }
+      }
+    },
+    {
+      "name": "to float: the float 0.5 as it is",
+      "params": {
+        "operation": "toFloat"
+      },
+      "in": {
+        "a": {
+          "hex": "01014000000000000000e03f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000e03f"
+        }
+      }
+    },
+    {
+      "name": "to float: the float -0.5 as it is",
+      "params": {
+        "operation": "toFloat"
+      },
+      "in": {
+        "a": {
+          "hex": "01014000000000000000e0bf"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000e0bf"
+        }
+      }
+    },
+    {
+      "name": "to float: the float 1.0 as it is",
+      "params": {
+        "operation": "toFloat"
+      },
+      "in": {
+        "a": {
+          "hex": "01014000000000000000f03f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f03f"
+        }
+      }
+    },
+    {
+      "name": "to float: the float 5.0 as it is",
+      "params": {
+        "operation": "toFloat"
+      },
+      "in": {
+        "a": {
+          "hex": "010140000000000000001440"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000001440"
+        }
+      }
+    },
+    {
+      "name": "to float: the float 4.999999999999999 as it is",
+      "params": {
+        "operation": "toFloat"
+      },
+      "in": {
+        "a": {
+          "hex": "01014000ffffffffffff1340"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000ffffffffffff1340"
+        }
+      }
+    },
+    {
+      "name": "to float: the float 9007199254740992.0 as it is",
+      "params": {
+        "operation": "toFloat"
+      },
+      "in": {
+        "a": {
+          "hex": "010140000000000000004043"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000000000000004043"
+        }
+      }
+    },
+    {
+      "name": "to float: the float 9007199254740994.0 as it is",
+      "params": {
+        "operation": "toFloat"
+      },
+      "in": {
+        "a": {
+          "hex": "010140000100000000004043"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140000100000000004043"
+        }
+      }
+    },
+    {
+      "name": "to float: the float 1e+300 as it is",
+      "params": {
+        "operation": "toFloat"
+      },
+      "in": {
+        "a": {
+          "hex": "010140009c7500883ce4377e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140009c7500883ce4377e"
+        }
+      }
+    },
+    {
+      "name": "to float: the float -1e+300 as it is",
+      "params": {
+        "operation": "toFloat"
+      },
+      "in": {
+        "a": {
+          "hex": "010140009c7500883ce437fe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "010140009c7500883ce437fe"
+        }
+      }
+    },
+    {
+      "name": "to float: the float inf as it is",
+      "params": {
+        "operation": "toFloat"
+      },
+      "in": {
+        "a": {
+          "hex": "01014000000000000000f07f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f07f"
+        }
+      }
+    },
+    {
+      "name": "to float: the float -inf as it is",
+      "params": {
+        "operation": "toFloat"
+      },
+      "in": {
+        "a": {
+          "hex": "01014000000000000000f0ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f0ff"
+        }
+      }
+    },
+    {
+      "name": "to float: the float nan as it is",
+      "params": {
+        "operation": "toFloat"
+      },
+      "in": {
+        "a": {
+          "hex": "01014000000000000000f87f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01014000000000000000f87f"
+        }
+      }
+    },
+    {
+      "name": "to s8: the integer 0, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001080000"
+        }
+      }
+    },
+    {
+      "name": "to u8: the integer 0, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "to s16: the integer 0, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000110000000"
+        }
+      }
+    },
+    {
+      "name": "to u16: the integer 0, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000000"
+        }
+      }
+    },
+    {
+      "name": "to s64: the integer 0, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000140000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to u64: the integer 0, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s1024: the integer 0, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000100040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to u1024: the integer 0, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s8: the integer 1, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "0000080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001080001"
+        }
+      }
+    },
+    {
+      "name": "to u8: the integer 1, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "0000080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "to s16: the integer 1, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "0000080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000110000100"
+        }
+      }
+    },
+    {
+      "name": "to u16: the integer 1, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "0000080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000100"
+        }
+      }
+    },
+    {
+      "name": "to s64: the integer 1, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "0000080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000140000100000000000000"
+        }
+      }
+    },
+    {
+      "name": "to u64: the integer 1, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "0000080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040000100000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s1024: the integer 1, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "0000080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000100040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to u1024: the integer 1, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "0000080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000000040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s8: the integer -1, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010800ff"
+        }
+      }
+    },
+    {
+      "name": "to u8: the integer -1, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "to s16: the integer -1, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00011000ffff"
+        }
+      }
+    },
+    {
+      "name": "to u16: the integer -1, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000000"
+        }
+      }
+    },
+    {
+      "name": "to s64: the integer -1, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00014000ffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "to u64: the integer -1, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s1024: the integer -1, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "to u1024: the integer -1, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s8: the integer 5, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001080005"
+        }
+      }
+    },
+    {
+      "name": "to u8: the integer 5, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080005"
+        }
+      }
+    },
+    {
+      "name": "to s16: the integer 5, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000110000500"
+        }
+      }
+    },
+    {
+      "name": "to u16: the integer 5, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000500"
+        }
+      }
+    },
+    {
+      "name": "to s64: the integer 5, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000140000500000000000000"
+        }
+      }
+    },
+    {
+      "name": "to u64: the integer 5, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040000500000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s1024: the integer 5, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000100040500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to u1024: the integer 5, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "0000080005"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000000040500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s8: the integer 9007199254740993, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000040000100000000002000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000108007f"
+        }
+      }
+    },
+    {
+      "name": "to u8: the integer 9007199254740993, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000040000100000000002000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800ff"
+        }
+      }
+    },
+    {
+      "name": "to s16: the integer 9007199254740993, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000040000100000000002000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00011000ff7f"
+        }
+      }
+    },
+    {
+      "name": "to u16: the integer 9007199254740993, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000040000100000000002000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000ffff"
+        }
+      }
+    },
+    {
+      "name": "to s64: the integer 9007199254740993, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000040000100000000002000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000140000100000000002000"
+        }
+      }
+    },
+    {
+      "name": "to u64: the integer 9007199254740993, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000040000100000000002000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040000100000000002000"
+        }
+      }
+    },
+    {
+      "name": "to s1024: the integer 9007199254740993, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000040000100000000002000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000100040100000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to u1024: the integer 9007199254740993, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000040000100000000002000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000000040100000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s8: the integer 9007199254740992, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000040000000000000002000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000108007f"
+        }
+      }
+    },
+    {
+      "name": "to u8: the integer 9007199254740992, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000040000000000000002000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800ff"
+        }
+      }
+    },
+    {
+      "name": "to s16: the integer 9007199254740992, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000040000000000000002000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00011000ff7f"
+        }
+      }
+    },
+    {
+      "name": "to u16: the integer 9007199254740992, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000040000000000000002000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000ffff"
+        }
+      }
+    },
+    {
+      "name": "to s64: the integer 9007199254740992, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000040000000000000002000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000140000000000000002000"
+        }
+      }
+    },
+    {
+      "name": "to u64: the integer 9007199254740992, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000040000000000000002000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040000000000000002000"
+        }
+      }
+    },
+    {
+      "name": "to s1024: the integer 9007199254740992, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000040000000000000002000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000100040000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to u1024: the integer 9007199254740992, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000040000000000000002000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000000040000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s8: the integer 9007199254740991, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffff1f00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000108007f"
+        }
+      }
+    },
+    {
+      "name": "to u8: the integer 9007199254740991, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffff1f00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800ff"
+        }
+      }
+    },
+    {
+      "name": "to s16: the integer 9007199254740991, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffff1f00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00011000ff7f"
+        }
+      }
+    },
+    {
+      "name": "to u16: the integer 9007199254740991, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffff1f00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000ffff"
+        }
+      }
+    },
+    {
+      "name": "to s64: the integer 9007199254740991, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffff1f00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00014000ffffffffffff1f00"
+        }
+      }
+    },
+    {
+      "name": "to u64: the integer 9007199254740991, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffff1f00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00004000ffffffffffff1f00"
+        }
+      }
+    },
+    {
+      "name": "to s1024: the integer 9007199254740991, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffff1f00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010004ffffffffffff1f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to u1024: the integer 9007199254740991, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffff1f00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000004ffffffffffff1f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s8: the integer -9223372036854775808, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001080080"
+        }
+      }
+    },
+    {
+      "name": "to u8: the integer -9223372036854775808, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "to s16: the integer -9223372036854775808, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000110000080"
+        }
+      }
+    },
+    {
+      "name": "to u16: the integer -9223372036854775808, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000000"
+        }
+      }
+    },
+    {
+      "name": "to s64: the integer -9223372036854775808, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000140000000000000000080"
+        }
+      }
+    },
+    {
+      "name": "to u64: the integer -9223372036854775808, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s1024: the integer -9223372036854775808, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000100040000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "to u1024: the integer -9223372036854775808, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000140000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s8: the integer 18446744073709551615, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000108007f"
+        }
+      }
+    },
+    {
+      "name": "to u8: the integer 18446744073709551615, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800ff"
+        }
+      }
+    },
+    {
+      "name": "to s16: the integer 18446744073709551615, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00011000ff7f"
+        }
+      }
+    },
+    {
+      "name": "to u16: the integer 18446744073709551615, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000ffff"
+        }
+      }
+    },
+    {
+      "name": "to s64: the integer 18446744073709551615, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00014000ffffffffffffff7f"
+        }
+      }
+    },
+    {
+      "name": "to u64: the integer 18446744073709551615, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "to s1024: the integer 18446744073709551615, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010004ffffffffffffffff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to u1024: the integer 18446744073709551615, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000004ffffffffffffffff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s8: the integer 10715086071862673209484250490600018105614048117055336074437503883703510511249361224931983788156958581275946729175531468251871452856923140435984577574698574803934567774824230985421074605062371141877954182153046474983581941267398767559165543946077062914571196477686542167660429831652624386837205668069376, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000108007f"
+        }
+      }
+    },
+    {
+      "name": "to u8: the integer 10715086071862673209484250490600018105614048117055336074437503883703510511249361224931983788156958581275946729175531468251871452856923140435984577574698574803934567774824230985421074605062371141877954182153046474983581941267398767559165543946077062914571196477686542167660429831652624386837205668069376, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800ff"
+        }
+      }
+    },
+    {
+      "name": "to s16: the integer 10715086071862673209484250490600018105614048117055336074437503883703510511249361224931983788156958581275946729175531468251871452856923140435984577574698574803934567774824230985421074605062371141877954182153046474983581941267398767559165543946077062914571196477686542167660429831652624386837205668069376, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00011000ff7f"
+        }
+      }
+    },
+    {
+      "name": "to u16: the integer 10715086071862673209484250490600018105614048117055336074437503883703510511249361224931983788156958581275946729175531468251871452856923140435984577574698574803934567774824230985421074605062371141877954182153046474983581941267398767559165543946077062914571196477686542167660429831652624386837205668069376, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000ffff"
+        }
+      }
+    },
+    {
+      "name": "to s64: the integer 10715086071862673209484250490600018105614048117055336074437503883703510511249361224931983788156958581275946729175531468251871452856923140435984577574698574803934567774824230985421074605062371141877954182153046474983581941267398767559165543946077062914571196477686542167660429831652624386837205668069376, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00014000ffffffffffffff7f"
+        }
+      }
+    },
+    {
+      "name": "to u64: the integer 10715086071862673209484250490600018105614048117055336074437503883703510511249361224931983788156958581275946729175531468251871452856923140435984577574698574803934567774824230985421074605062371141877954182153046474983581941267398767559165543946077062914571196477686542167660429831652624386837205668069376, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "to s1024: the integer 10715086071862673209484250490600018105614048117055336074437503883703510511249361224931983788156958581275946729175531468251871452856923140435984577574698574803934567774824230985421074605062371141877954182153046474983581941267398767559165543946077062914571196477686542167660429831652624386837205668069376, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000100040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000"
+        }
+      }
+    },
+    {
+      "name": "to u1024: the integer 10715086071862673209484250490600018105614048117055336074437503883703510511249361224931983788156958581275946729175531468251871452856923140435984577574698574803934567774824230985421074605062371141877954182153046474983581941267398767559165543946077062914571196477686542167660429831652624386837205668069376, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000"
+        }
+      }
+    },
+    {
+      "name": "to s8: the integer -10715086071862673209484250490600018105614048117055336074437503883703510511249361224931983788156958581275946729175531468251871452856923140435984577574698574803934567774824230985421074605062371141877954182153046474983581941267398767559165543946077062914571196477686542167660429831652624386837205668069376, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000100040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001080080"
+        }
+      }
+    },
+    {
+      "name": "to u8: the integer -10715086071862673209484250490600018105614048117055336074437503883703510511249361224931983788156958581275946729175531468251871452856923140435984577574698574803934567774824230985421074605062371141877954182153046474983581941267398767559165543946077062914571196477686542167660429831652624386837205668069376, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000100040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "to s16: the integer -10715086071862673209484250490600018105614048117055336074437503883703510511249361224931983788156958581275946729175531468251871452856923140435984577574698574803934567774824230985421074605062371141877954182153046474983581941267398767559165543946077062914571196477686542167660429831652624386837205668069376, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000100040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000110000080"
+        }
+      }
+    },
+    {
+      "name": "to u16: the integer -10715086071862673209484250490600018105614048117055336074437503883703510511249361224931983788156958581275946729175531468251871452856923140435984577574698574803934567774824230985421074605062371141877954182153046474983581941267398767559165543946077062914571196477686542167660429831652624386837205668069376, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000100040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000000"
+        }
+      }
+    },
+    {
+      "name": "to s64: the integer -10715086071862673209484250490600018105614048117055336074437503883703510511249361224931983788156958581275946729175531468251871452856923140435984577574698574803934567774824230985421074605062371141877954182153046474983581941267398767559165543946077062914571196477686542167660429831652624386837205668069376, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000100040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000140000000000000000080"
+        }
+      }
+    },
+    {
+      "name": "to u64: the integer -10715086071862673209484250490600018105614048117055336074437503883703510511249361224931983788156958581275946729175531468251871452856923140435984577574698574803934567774824230985421074605062371141877954182153046474983581941267398767559165543946077062914571196477686542167660429831652624386837205668069376, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000100040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s1024: the integer -10715086071862673209484250490600018105614048117055336074437503883703510511249361224931983788156958581275946729175531468251871452856923140435984577574698574803934567774824230985421074605062371141877954182153046474983581941267398767559165543946077062914571196477686542167660429831652624386837205668069376, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000100040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000100040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffff"
+        }
+      }
+    },
+    {
+      "name": "to u1024: the integer -10715086071862673209484250490600018105614048117055336074437503883703510511249361224931983788156958581275946729175531468251871452856923140435984577574698574803934567774824230985421074605062371141877954182153046474983581941267398767559165543946077062914571196477686542167660429831652624386837205668069376, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000100040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s8: the integer 300, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000010002c01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000108007f"
+        }
+      }
+    },
+    {
+      "name": "to u8: the integer 300, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000010002c01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800ff"
+        }
+      }
+    },
+    {
+      "name": "to s16: the integer 300, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000010002c01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000110002c01"
+        }
+      }
+    },
+    {
+      "name": "to u16: the integer 300, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000010002c01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010002c01"
+        }
+      }
+    },
+    {
+      "name": "to s64: the integer 300, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000010002c01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000140002c01000000000000"
+        }
+      }
+    },
+    {
+      "name": "to u64: the integer 300, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000010002c01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040002c01000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s1024: the integer 300, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000010002c01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000100042c01000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to u1024: the integer 300, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000010002c01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000000042c01000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s8: the integer -129, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000110007fff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0001080080"
+        }
+      }
+    },
+    {
+      "name": "to u8: the integer -129, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000110007fff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "to s16: the integer -129, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000110007fff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000110007fff"
+        }
+      }
+    },
+    {
+      "name": "to u16: the integer -129, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000110007fff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000000"
+        }
+      }
+    },
+    {
+      "name": "to s64: the integer -129, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000110007fff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000140007fffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "to u64: the integer -129, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000110007fff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s1024: the integer -129, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "000110007fff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000100047fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "to u1024: the integer -129, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "000110007fff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s8: the integer 255, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000108007f"
+        }
+      }
+    },
+    {
+      "name": "to u8: the integer 255, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w8",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800ff"
+        }
+      }
+    },
+    {
+      "name": "to s16: the integer 255, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00011000ff00"
+        }
+      }
+    },
+    {
+      "name": "to u16: the integer 255, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w16",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000ff00"
+        }
+      }
+    },
+    {
+      "name": "to s64: the integer 255, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00014000ff00000000000000"
+        }
+      }
+    },
+    {
+      "name": "to u64: the integer 255, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w64",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00004000ff00000000000000"
+        }
+      }
+    },
+    {
+      "name": "to s1024: the integer 255, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": true
+      },
+      "in": {
+        "a": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010004ff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to u1024: the integer 255, clamped",
+      "params": {
+        "operation": "toInteger",
+        "target": "w1024",
+        "isSigned": false
+      },
+      "in": {
+        "a": {
+          "hex": "00000800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000004ff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    }
+  ]
+}

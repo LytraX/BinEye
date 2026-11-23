@@ -9,7 +9,15 @@
   "inputs": [{ "id": "in", "type": "bytes" }],
   "outputs": [{ "id": "out", "type": "bytes" }],
   "params": [
-    { "id": "unit", "type": "int", "default": 1, "min": 1, "max": 64, "control": "stepper" }
+    {
+      "id": "unit",
+      "type": "int",
+      "default": 1,
+      "min": 1,
+      "max": 64,
+      "control": "stepper",
+      "port": { "type": "number" }
+    }
   ],
   "shape": "whole",
   "seekable": true,

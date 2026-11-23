@@ -1,0 +1,39 @@
+{
+  "title": "Write number",
+  "description": "Writes a number as bytes: an integer of 8, 16, 24, 32, 64 or 128 bits, signed or not, or a float of 32 or 64 bits, little or big endian. A value that doesn't fit the type is an error, never cut. A float isn't written as an integer: convert it first (Float to integer, in Math). An integer written as a float: exact in 64 bits up to 2^53; past it, and in 32 bits past 2^24, rounded to the nearest float (ties to even).",
+  "ports": {
+    "in": { "label": "Number", "tooltip": "The number to write" },
+    "out": { "label": "Bytes", "tooltip": "The number's bytes: 1, 2, 3, 4, 8 or 16 of them" }
+  },
+  "params": {
+    "type": {
+      "label": "Type",
+      "tooltip": "How many bytes, and what they hold: an integer (two's complement when signed) or an IEEE 754 float",
+      "values": {
+        "int8": "Integer, 8 bits",
+        "int16": "Integer, 16 bits",
+        "int24": "Integer, 24 bits",
+        "int32": "Integer, 32 bits",
+        "int64": "Integer, 64 bits",
+        "int128": "Integer, 128 bits",
+        "float32": "Float, 32 bits",
+        "float64": "Float, 64 bits"
+      }
+    },
+    "isSigned": {
+      "label": "Signed",
+      "tooltip": "On: from -2^(bits-1) to 2^(bits-1) - 1, in two's complement (-1 is FF). Off: from 0 to 2^bits - 1"
+    },
+    "order": {
+      "label": "Byte order",
+      "tooltip": "Little endian: the lowest byte first (x86, ARM, most file formats). Big endian: the highest byte first (network order, Java, PNG)",
+      "values": { "little": "Little", "big": "Big" }
+    }
+  },
+  "errors": {
+    "notFitSigned": "{{value}} doesn't fit a signed {{bits}}-bit integer (from {{min}} to {{max}})",
+    "notFitUnsigned": "{{value}} doesn't fit an unsigned {{bits}}-bit integer (from 0 to {{max}})",
+    "floatAsInteger": "{{value}} is a float: it isn't written as an integer. Convert it first (Float to integer, in Math: it truncates toward zero)",
+    "floatRange": "{{value}} doesn't fit a {{bits}}-bit float: it rounds past the largest one (about 3.4028235e38 in 32 bits, 1.7976931348623157e308 in 64)"
+  }
+}

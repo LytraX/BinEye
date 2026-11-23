@@ -73,6 +73,18 @@ const fail = msg => {
 const IDENT = /^[a-z][a-zA-Z0-9]*$/;
 // An enum value that's a C++ keyword gets an underscore (Query's itemType `bool`: ItemType::bool_)
 const KEYWORDS = new Set([
+  // C++'s alternative tokens (task 133: the Math ops' AND, OR, XOR, NOT)
+  'and',
+  'and_eq',
+  'bitand',
+  'bitor',
+  'compl',
+  'not',
+  'not_eq',
+  'or',
+  'or_eq',
+  'xor',
+  'xor_eq',
   'auto',
   'bool',
   'char',

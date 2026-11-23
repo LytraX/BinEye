@@ -1,0 +1,39 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "list.reduce.numbers",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "list",
+  "aliases": ["reduce", "aggregate", "fold", "total", "statistics", "summary"],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "list", "items": ["number"] }],
+  "outputs": [{ "id": "out", "type": "number" }],
+  "params": [
+    {
+      "id": "by",
+      "type": "enum",
+      "values": ["sum", "product", "min", "max", "average", "median", "and", "or", "xor"],
+      "default": "sum",
+      "control": "choice",
+      "picks": {
+        "sum": ["sum", "total", "add all", "Σ"],
+        "product": ["product", "multiply all", "Π"],
+        "min": ["min of", "minimum of", "smallest", "lowest"],
+        "max": ["max of", "maximum of", "largest", "highest"],
+        "average": ["average", "mean", "avg"],
+        "median": ["median", "middle"],
+        "and": ["and of all", "and all"],
+        "or": ["or of all", "or all"],
+        "xor": ["xor of all", "xor all", "checksum xor"]
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

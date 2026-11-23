@@ -27,6 +27,8 @@ import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import type { BmUiNode } from '@/bitsmixer/stores/types';
 import { OpNode } from '@/bitsmixer/features/nodes/op-node';
 import { FileNode } from '@/bitsmixer/features/nodes/file-node';
+import { NumberInputNode } from '@/bitsmixer/features/nodes/number-input-node';
+import { ListInputNode } from '@/bitsmixer/features/nodes/list-input-node';
 import { InputNode } from '@/bitsmixer/features/nodes/input-node';
 import { OpaqueFrame } from '@/bitsmixer/features/nodes/opaque-node';
 import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
@@ -282,6 +284,10 @@ export function BitsMixerSheet() {
         return <FileNode key={key} {...common} node={node} />;
       case 'input':
         return <InputNode key={key} {...common} node={node} />;
+      case 'input.number':
+        return <NumberInputNode key={key} {...common} node={node} />;
+      case 'input.list':
+        return <ListInputNode key={key} {...common} node={node} />;
       case 'opaque':
         return <OpaqueFrame key={key} {...common} node={node} />;
       case 'monitor.hex':

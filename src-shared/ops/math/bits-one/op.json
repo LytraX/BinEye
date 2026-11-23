@@ -1,0 +1,52 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "math.bits.one",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "math",
+  "aliases": ["count bits", "bit count", "invert bits"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "a",
+      "type": "number"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "number"
+    }
+  ],
+  "params": [
+    {
+      "id": "operation",
+      "type": "enum",
+      "values": ["not", "popcount", "leadingZeros", "trailingZeros", "highestBit"],
+      "default": "not",
+      "control": "choice",
+      "picks": {
+        "not": ["not", "bitwise not", "invert bits", "complement", "~", "NOT"],
+        "popcount": ["popcount", "popcnt", "count ones", "bit count", "hamming weight", "POPCNT"],
+        "leadingZeros": ["leading zeros", "clz", "count leading zeros", "CLZ"],
+        "trailingZeros": ["trailing zeros", "ctz", "count trailing zeros", "CTZ"],
+        "highestBit": ["highest bit", "msb", "bit length", "log2", "MSB"]
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

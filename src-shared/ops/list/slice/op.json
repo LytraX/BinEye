@@ -26,7 +26,8 @@
       "default": 0,
       "min": -16777216,
       "max": 16777216,
-      "control": "number"
+      "control": "number",
+      "port": { "type": "number" }
     },
     {
       "id": "toEnd",
@@ -44,7 +45,8 @@
       "visibleWhen": {
         "param": "toEnd",
         "equals": false
-      }
+      },
+      "port": { "type": "number" }
     }
   ],
   "shape": "whole",

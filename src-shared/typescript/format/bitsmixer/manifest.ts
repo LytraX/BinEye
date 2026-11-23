@@ -92,6 +92,49 @@ export const InputNodeSchema = looseObject({
   height: optional(number()),
 });
 
+/**
+ * The Number input (task 133): one number as typed (`text`: decimal, 0x, 0b, 0o or a float), an
+ * integer's width in bits (`bits`: 8 to 1024) and reading (`signed`). The value isn't saved: the
+ * page makes it from these. A build before 133 keeps the node as an opaque frame
+ */
+export const NumberInputNodeSchema = looseObject({
+  id: Id,
+  type: literal('numberInput'),
+  x: number(),
+  y: number(),
+  text: string(),
+  bits: union([
+    literal(8),
+    literal(16),
+    literal(32),
+    literal(64),
+    literal(128),
+    literal(256),
+    literal(512),
+    literal(1024),
+  ]),
+  signed: boolean(),
+});
+
+/**
+ * The List input (task 133): its items, one a line, are a `data` source's text (inline, or an
+ * entry when large, as an Input's), read as `itemType`; a number by the reader's `mark`, `group`
+ * and `as` (absent: dot, none, automatic). `width` and `height` as an Input's
+ */
+export const ListInputNodeSchema = looseObject({
+  id: Id,
+  type: literal('listInput'),
+  x: number(),
+  y: number(),
+  source: Id,
+  itemType: zEnum(['text', 'number', 'bool', 'bytes']),
+  mark: optional(zEnum(['dot', 'comma'])),
+  group: optional(zEnum(['none', 'comma', 'dot', 'space', 'apostrophe', 'underscore'])),
+  as: optional(zEnum(['automatic', 'integer', 'floating'])),
+  width: optional(number()),
+  height: optional(number()),
+});
+
 export const HexMonitorNodeSchema = looseObject({
   id: Id,
   type: literal('monitor'),
@@ -168,6 +211,8 @@ export const OpaqueNodeSchema = looseObject({
 export type OpNodeDoc = zInfer<typeof OpNodeSchema>;
 export type SourceNodeDoc = zInfer<typeof SourceNodeSchema>;
 export type InputNodeDoc = zInfer<typeof InputNodeSchema>;
+export type NumberInputNodeDoc = zInfer<typeof NumberInputNodeSchema>;
+export type ListInputNodeDoc = zInfer<typeof ListInputNodeSchema>;
 export type HexMonitorNodeDoc = zInfer<typeof HexMonitorNodeSchema>;
 export type TextMonitorNodeDoc = zInfer<typeof TextMonitorNodeSchema>;
 export type TreeMonitorNodeDoc = zInfer<typeof TreeMonitorNodeSchema>;
@@ -177,6 +222,8 @@ export type KnownNodeDoc =
   | OpNodeDoc
   | SourceNodeDoc
   | InputNodeDoc
+  | NumberInputNodeDoc
+  | ListInputNodeDoc
   | HexMonitorNodeDoc
   | TextMonitorNodeDoc
   | TreeMonitorNodeDoc;
@@ -191,6 +238,10 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
       return SourceNodeSchema;
     case 'input':
       return InputNodeSchema;
+    case 'numberInput':
+      return NumberInputNodeSchema;
+    case 'listInput':
+      return ListInputNodeSchema;
     case 'monitor':
       if (node.monitorType === 'hex') return HexMonitorNodeSchema;
       if (node.monitorType === 'text') return TextMonitorNodeSchema;

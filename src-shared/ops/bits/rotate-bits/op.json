@@ -16,7 +16,15 @@
       "default": "left",
       "control": "segmented"
     },
-    { "id": "amount", "type": "int", "default": 1, "min": 0, "max": 63, "control": "stepper" },
+    {
+      "id": "amount",
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 63,
+      "control": "stepper",
+      "port": { "type": "number" }
+    },
     {
       "id": "width",
       "type": "enum",

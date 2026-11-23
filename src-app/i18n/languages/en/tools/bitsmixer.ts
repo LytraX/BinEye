@@ -8,6 +8,8 @@ export default {
     clear: 'Clear the search',
     noMatch: 'Nothing matches “{{query}}”',
     addHint: 'Click to add, or drag onto the sheet',
+    // An op's operation, found by its names while searching (task 133): ADD · Arithmetic
+    pick: '{{operation}} · {{op}}',
     // The panel (task 128): its edge resizes it, a button closes it to a rail, its groups fold
     close: 'Close the panel',
     open: 'Open the panel',
@@ -35,6 +37,7 @@ export default {
       bridge: 'Bridge',
       generate: 'Generate',
       list: 'Lists',
+      math: 'Math',
     },
   },
   // The encoding control (bitsmixer-nodes.md 4.2): the Input's encoding chip and an op's encoding
@@ -169,6 +172,25 @@ export default {
       failed: 'The file couldn’t be opened: {{message}}',
       embedded: 'in the sheet',
       linked: 'linked',
+    },
+    // The Number and List inputs (task 133)
+    numberInput: {
+      title: 'Number',
+      description:
+        'One number you type, as the calculator does: an integer of a width (8 to 1024 bits), signed or not, in decimal or hex (0x, 0b, 0o typed are read too), or a 64-bit float',
+      output: 'The number',
+      kind: 'Kind',
+      integer: 'Integer',
+      float: 'Float',
+    },
+    listInput: {
+      title: 'List',
+      description:
+        'Items you type or paste, one a line: texts, numbers, bools (true or false) or bytes as hex. A large paste is kept in the document',
+      output: 'The list of the items',
+      placeholder: 'One item a line',
+      newlineHint:
+        'Each line is an item, so a text with a line break in it can’t be typed here: type it as one text in an Input and Split it',
     },
     input: {
       title: 'Input',
@@ -900,6 +922,10 @@ export default {
       listOfRecords:
         '{{op}} gives a record for each item, and a list of records doesn’t exist yet: parsers don’t take lists',
       loop: 'This wire would make a loop: this node already feeds the wire’s start',
+      // Task 133: one value on a list port that takes one per item
+      perItemBool:
+        '{{target}} needs one true or false per item, and this wire carries one: wire a test run on the same list (Contains text, Matches regex, Is number, Compare)',
+      perItem: '{{target}} takes a list, one value per item, and this wire carries one value',
       or: '{{a}} or {{b}}',
     },
     // A type as a wire carries it, in a sentence

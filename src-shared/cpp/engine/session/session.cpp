@@ -1,6 +1,7 @@
 #include "session.h"
 
 #include "core/errors.h"
+#include "core/number.h"
 
 #include <algorithm>
 #include <thread>
@@ -95,10 +96,15 @@ std::shared_ptr<const InputValue> Session::resolveInput(const json& v) {
         auto t = v["valueType"].get<std::string>();
         if (t == "text") {
             type = ValueType::Text;
+        } else if (t == "number") {
+            // The Number input (task 133): its value as the page wrote it, checked below
+            type = ValueType::Number;
         } else if (t != "bytes") {
-            throw FormError("an input's valueType is bytes or text");
+            throw FormError("an input's valueType is bytes, text or number");
         }
     }
+    if (type == ValueType::Number && (v.contains("file") || v.contains("entry")))
+        throw FormError("a number input is typed, as hex");
     if (v.contains("file") || v.contains("entry")) {
         std::string identity;
         auto base = baseSource(v, identity);
@@ -120,6 +126,12 @@ std::shared_ptr<const InputValue> Session::resolveInput(const json& v) {
         bytes = hexValue(v["hex"].get<std::string>());
     } else {
         throw FormError("an input value is { file }, { text } or { hex }");
+    }
+    if (type == ValueType::Number) {
+        // A number value this build reads (a decimal kind or a later one refused, as every reader
+        // refuses it): typed by the page, never from a file
+        number::ReadResult r = number::read(bytes);
+        if (!r.why.empty()) throw FormError("an input number isn't a number value (" + r.why + ")");
     }
     return InputValue::bytes(*store_, bytes.data(), bytes.size(), type);
 }

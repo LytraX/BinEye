@@ -123,6 +123,23 @@ describe('BitsMixer ops', () => {
       'text.regex.test': 'text in, bool out',
       // Task 133: Contains text, a text into a bool
       'text.test.contains': 'text in, bool out',
+      // Task 133: the number bridges, the list ops on numbers and bools, the Math ops with two
+      // inputs or another type out
+      'bridge.number.is': 'text in, bool out',
+      'bridge.number.read': 'bytes in, number out',
+      'bridge.number.to-text': 'number in, text out',
+      'bridge.number.write': 'number in, bytes out',
+      'generate.list.range': 'no input',
+      'list.choose.filter': 'several ports, no passThrough',
+      'list.make.lines': 'text in, list out',
+      'list.reduce.bools': 'list in, bool out',
+      'list.reduce.numbers': 'list in, number out',
+      'math.arithmetic.fma': 'several ports, no passThrough',
+      'math.arithmetic.two': 'several ports, no passThrough',
+      'math.bits.bitwise': 'several ports, no passThrough',
+      'math.bits.test': 'number in, bool out',
+      'math.compare.compare': 'several ports, no passThrough',
+      'math.logic.two': 'several ports, no passThrough',
       'bytes.find.find': 'several ports, no passThrough',
       // Lists (task 131): a list in or out of a single value, or a record in
       'bridge.text.to-number': 'text in, number out',
@@ -171,6 +188,10 @@ describe('BitsMixer ops', () => {
       'encode.qp.decode',
       'encode.url.decode',
       'parse.path.record',
+      // Task 133: a float where integers are taken, the highest bit of 0
+      'math.bits.one',
+      'math.bits.shift',
+      'math.width.change',
     ];
     const found = ops
       .filter(({ spec }) => isBypassPair(repeatPair(spec)) && spec.failsOnInput)
