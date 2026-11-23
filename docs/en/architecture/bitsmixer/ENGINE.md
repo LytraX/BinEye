@@ -1108,12 +1108,20 @@ the value, little-endian.
 | Bytes | Integer | Float |
 | --- | --- | --- |
 | 0 | 0 | 1 |
-| 1 | 1 when signed (negative) | 1 (binary64) |
-| 2..3 | the width in bits: 8, 16, 32, ... 1024, the narrowest that holds it | 64 |
+| 1 | 1 when read signed | 1 (binary64) |
+| 2..3 | the width in bits: 8, 16, 32, ... 1024 | 64 |
 | 4.. | two's complement, `width / 8` bytes | IEEE 754 binary64 |
 
 Byte 0 is the kind: 0 an integer, 1 a float; **2 is reserved for a decimal** (task 131, "Lists"
 below), and every reader refuses a kind it doesn't know.
+
+**Byte 1 is the integer's reading** (task 133), as the calculator's `ComputedValue` has `signed`:
+1 reads the pattern as two's complement, 0 as unsigned. A negative integer is always signed; a
+signed one may be positive (a signed 16-bit 5: `00 01 10 00 05 00`), and every reader reads it as
+5 (`number::read`, `number::text`, the page's `number-value.ts`; tested in `core_tests.cpp`). The
+readers of texts (the reader, JSON's numbers, the pins) write the narrowest width and set byte 1
+only for a negative; Read number, the Number input and the Math ops keep the width and the reading
+they compute (OPERATION.md's sign rule).
 
 A JSON number with no fraction and no exponent is an integer, exactly, up to 1024 bits (Words'
 widest); anything else is binary64 (correctly rounded, `std::from_chars`). An integer past 1024 bits
@@ -1831,6 +1839,232 @@ under way, `memchr` skips to the pattern's first byte). An empty pattern is refu
   order, the templates' parser, I-Regexp's translation) and `text` (`tests/fuzz_text.cpp`: Trim,
   Pad text, Change case and Replace on random UTF-8, every output valid UTF-8, each op's own rule).
 
+## Numbers (task 133)
+
+The numbers task (`bitsmixer-lists.md` 5, 7.3): wired integer parameters, Read and Write number,
+the Number and List inputs (UI.md), Number to text, Is number, Filter, Sort, Unique, Range, the
+*Math* ops, Compare and the reducers; with them Change case's Upper first and Lower first and
+Contains text (part 0). Every op is a single-value op where it can be, so lists run item by item by
+the lifting rule; Filter, Sort, Unique and the reducers take their lists whole.
+
+### Wired integer parameters
+
+Every integer parameter that is a size, a count, an offset, a length, an amount, a shift or an
+index takes a `number` wire (`"port": { "type": "number" }`), as Item at's index did since task
+131: Slice's Offset and Length, Pad's and Unpad's Block, Reverse's Unit, Caesar's Shift, RC4's Drop,
+Rotate bits' and Rotate bytes' Amount, Counter's Start, Step and Count, Pattern's, Random's and
+Zeros' Size, Random's Seed, Chunk's Size, Split's Most items, Slice list's Start and End, Pad text's
+Length; the new ones (Read number's Offset, Number to text's Count, Shift's Amount, Bit test's Bit)
+too. Left out: the parsers' depth and item limits and the regex ops', Query's and Find bytes' *Most
+matches* (limits that guard a run, not a quantity of the data).
+
+- **The rule** (`run.cpp`, `prepareRun`): a wired integer must be in the parameter's range; a float,
+  whatever its fraction, is the node's `engine.errors.wiredFloat` ("Length is a float, 3.5: it takes
+  a whole number, never rounded"), and a value out of the range `engine.errors.wiredRange` ("Length
+  is 70000: it must be from 0 to 65535"), both naming the parameter and the value. Never clamped,
+  never rounded. An op's own range errors stay its own (Slice past its input's end).
+- Item at's float with no fraction (`1.0`) was taken since task 131; it's refused now with the
+  rest, so Item at is version 2.
+- **A list of numbers wired in** follows the lifting rule: paired by position with the other lists,
+  lengths matching (`graphs/wired-number.json`: a list of sizes into Pattern gives a pattern a size).
+- **A text parameter with a number port** (Range's From, To and Step): a wired number arrives as its
+  text, its kind kept (a float with `.0` when its digits would read as an integer), and the op reads
+  it with the one reader.
+- **The vectors** (`scripts/bitsmixer/wired-oracle.py`, each op's `vectors/wired.json`, 66 cases):
+  for each parameter a typed case of the op's own vectors with the parameter wired instead (its
+  expected output that case's), a signed parameter's negative value too, one past the range and one
+  float, refused naming the parameter.
+
+### The number value's reading, and the wide integers (`core/wide.h`)
+
+- **Byte 1** is the integer's reading ("The number value" above): the Math ops follow the
+  calculator's sign rule, so a signed result may be positive.
+- **Wide integers:** own code, no dependency. An `Int` is an exact signed integer in two's
+  complement over 1152 bits (36 32-bit limbs): every value a number holds (1024 bits, signed or
+  not) and every exact intermediate the ops need (a sum, a difference, a quotient, Range's
+  `from + i × step` with i below 2^24) fits; a product is exact modulo 2^1152, which a wrapping
+  multiply at a width of 1024 or less needs. Add, subtract, multiply (schoolbook, the limbs in use),
+  divide (shift and subtract, truncated, the remainder with the dividend's sign), the logic and
+  shifts, compare, `wrap(v, width, signed)`, `fits`, `narrowest`, decimal and base 2, 8, 16 text,
+  and the correctly rounded conversion to binary64 and back. 20,000 random pairs equal 64-bit
+  arithmetic (`core_tests.cpp`, "numbers").
+- **Size** (WebAssembly): see task 133's report.
+
+### The kind table (`core/numeric.h`)
+
+An op chooses its behaviour by its operands' kinds through one table (`kindsOf`), never by
+branches of its own (`bitsmixer-lists.md` 5.1b):
+
+| A \ B | integer | float | decimal |
+| --- | --- | --- | --- |
+| integer | integers | floats | not yet |
+| float | floats | floats | not yet |
+| decimal | not yet | not yet | not yet |
+
+- **Integers** follow OPERATION.md in Wrap mode (the calculator's *Wrap at input width*, decided
+  in 8.3): the result is the exact result wrapped to the widest data operand's width, signed when
+  any data operand is; logic widens by zeros and is unsigned; amounts are clamped as its "Amounts"
+  says. Flags (carry, borrow, overflow) aren't outputs.
+- **Floats** follow FLOAT_OPERATION.md at binary64, rounded to nearest, ties to even. The NaNs are
+  made by hand, so native code and WebAssembly agree with Words: a NaN input propagates (the first
+  signaling one in port order, else the first quiet one), made quiet, its sign and payload kept;
+  an invalid operation with no NaN input gives `0x7FF8000000000000`. FNEG and FABS change the sign
+  bit only.
+- **An integer meeting a float** is converted to binary64 (exact up to 2^53, rounded to nearest
+  past it, Words' ITOF) and the float operation runs (decided, 8.5). Each such op's hover says so.
+- **A decimal** (kind 2): "not yet", refused as `engine.errors.numberKind` (no reader makes one).
+- **Compare** is the one exception to the conversion: an integer and a float are compared exactly
+  (2^53 + 1 is above the float 2^53), so Compare, Sort and Unique share one "=".
+
+### The Math ops (category `math`)
+
+One op per family of operations that share their ports, the operation a parameter whose values
+the picker lists one by one (`picks`: "add", "xor", "shl" find their operation and add the op set
+to it):
+
+| Op | Ports | Operations |
+| --- | --- | --- |
+| **Arithmetic** (`math.arithmetic.two`) | A, B → number | ADD, SUB, MUL, DIV (truncated), MOD (A's sign; integers only), MIN, MAX |
+| **Negate, absolute, root** (`math.arithmetic.one`) | A → number | NEG, ABS, √ (a float's: an integer is converted first) |
+| **Fused multiply-add** (`math.arithmetic.fma`) | A, B, Addend → number | A × B + C, one rounding (binary64) |
+| **Bitwise** (`math.bits.bitwise`) | A, B → number | AND, OR, XOR (integers) |
+| **Bits of one integer** (`math.bits.one`) | A → number | NOT, POPCNT, CLZ, CTZ, MSB (0 has no highest bit: an error) |
+| **Shift** (`math.bits.shift`) | Value, *Amount* (0–1024, wireable) → number | <<, >> (the sign bit in when signed), >>>, ROL, ROR |
+| **Bit test** (`math.bits.test`) | Value, *Bit* (wireable) → bool | BIT (past the width: an error), PARITY |
+| **Compare** (`math.compare.compare`) | A, B → bool | =, ≠, <, ≤, >, ≥ |
+| **Width and sign** (`math.width.change`) | A, *To* (8–1024) → number | SEXT, ZEXT, TRUNC, RESIZE, SIGNED, UNSIGNED |
+| **Float conversions** (`math.float.convert`) | A → number | ITOF; FTOI to a width, signed or not (truncated, clamped, NaN 0) |
+| **Logic** (`math.logic.two`) | bool A, B → bool | AND, OR, XOR |
+| **Not** (`math.logic.not`) | bool A → bool | NOT |
+
+- An operation that takes integers given a float (MOD, the bit ops, Width and sign) is the node's
+  error naming the port, never a silent conversion. ITOF of a float and FTOI of an integer go
+  through as that conversion would leave them (FTOI clamps an integer to the width's range).
+- Words' AND, OR, XOR, NOT and Rotate on bytes (the *Bits* category, task 116) stay; the new ones
+  work on numbers, and the hovers tell them apart.
+- Compare's outputs and Bit test's are bools (BitsMixer's 1-bit value), so Filter takes them.
+
+### Read number and Write number (`bridge.number.read`, `bridge.number.write`)
+
+- **Read number:** at an *Offset* (wireable), an integer of 8, 16, 24, 32, 64 or 128 bits, signed
+  or not, or a float of 32 or 64 bits, little or big endian. Windowed: it reads only the bytes it
+  needs. An integer is a number at the type's width (24 bits at 32, sign-extended when signed),
+  read signed when *Signed* is on. A float32 becomes the binary64 of the same value, its bits
+  widened by hand (`number::float32To64`: a NaN's sign and payload kept). Too few bytes is the
+  node's error, naming how many were there. On a list of chunks (Chunk by 4) it runs per item.
+- **Write number:** the same types. A value that doesn't fit is the node's error, naming the range
+  ("300 doesn't fit an unsigned 8-bit integer (from 0 to 255)"), never cut. A float written as an
+  integer type is refused (Float conversions first). An integer written as a float is rounded once
+  (`number::integerToBinary`: exact in binary64 up to 2^53, in binary32 up to 2^24); a finite value
+  that rounds past the format's largest is the node's error. A float64 written as float32 rounds to
+  nearest; a NaN keeps its sign and its payload's top 23 bits (made quiet when they're zero).
+- **The vectors** (`scripts/bitsmixer/bytes-number-oracle.py`): Python's `struct` for 8 to 64 bits
+  and the floats, `int.from_bytes` and `int.to_bytes` for 24 and 128 (204 and 871 cases); the NaNs
+  by hand (struct's float32 to float64 quiets a signaling NaN through the C cast).
+
+### Number to text and Is number (`core/number_text.h`)
+
+- **Number to text** (`bridge.number.to-text`): the one place a number's decimals and their
+  rounding live (5.1b).
+  - Integers: base 10 exactly; base 16, 2 or 8 as Words writes them (`printToBase`): the pattern at
+    the value's width, upper case, so −1 at 8 bits is `FF` (with *Prefix* `0x`, `0b`, `0o`).
+  - Floats, base 10 only (a float in another base is refused): *Shortest*, the shortest digits that
+    read back to the same binary64, laid out as Python's `repr()` (fixed from 1e-4 up to under
+    1e16, `.0` for a whole number; else `d.ddde+XX`); or a fixed count of decimals (0–20), the
+    binary64's exact value rounded half to even (wide integers: `mant × 10^n` shifted by the
+    exponent, the rest compared with half), so 2.675 to 2 decimals is 2.67. An integer is written
+    exactly, without decimals.
+  - The decimal mark and the group separator are the reader's choices; groups of three in the whole
+    part, base 10 only; the same character for both is refused.
+  - The round trip: every Shortest text reads back to the same float (200,000 random floats in
+    `core_tests.cpp`, and the `number` fuzz target).
+- **Is number** (`bridge.number.is`): whether Text to number would read a text with the same
+  parameters, true or false, never an error but the marks' (a text past 64 KiB is false).
+
+### Filter, Sort, Unique, Range
+
+- **Filter** (`list.choose.filter`): a list and a `list<bool>` (*Keep*), both whole, the same
+  length (else the error naming both counts); *Keep* Matching or Not matching. A single bool wired
+  into Keep is refused at the wire (Keep is a list port). Zero copy: the input's payload with a new
+  index.
+- **Sort** (`list.choose.sort`) and **Unique** (`list.choose.unique`) share one order
+  (`core/item_order.h`): texts by code points (their UTF-8 bytes compared as bytes), bytes byte by
+  byte, false before true, numbers by value (an integer and a float exactly, with an int64 and
+  double fast path; -0 equal to 0; every NaN equal and after every number, in either order). Sort is
+  stable (`std::stable_sort`). Its keys are read in steps (a step's bytes at a time), then sorted
+  in one step, as pairs of a 64-bit key and the item (a text's first 8 bytes big-endian, a
+  number's value rounded to a double made orderable; rounding keeps the order, so different keys
+  decide and equal ones ask the full order), so most comparisons stay in the cache. Unique keeps
+  the first of each by a key that's equal for equal items (a whole float is the integer it
+  equals). Zero copy.
+- **Range** (`generate.list.range`): *From*, *To* (included) and *Step*, texts read by the one
+  reader, each wireable. Items are `from + i × step` (wide integers; in binary64 the product then
+  the sum, two roundings, never fused), at the narrowest width. A float among the three gives
+  floats. Step 0 is the node's error; a step pointing away from To gives an empty list; the count
+  is known before anything is made, and past 16 M it's the node's error.
+- **The List input's items** (`list.make.lines`, internal): its text, one item a line (LF, CRLF,
+  CR; a final break makes no empty item), as texts, numbers (the reader, with the node's
+  parameters), bools (`true`, `false`) or bytes (hex, white space between). A line that doesn't fit
+  is the node's error naming the line. The page puts it after the List input's text (UI.md).
+- **The vectors** (`scripts/bitsmixer/choose-oracle.py`): a comprehension, `sorted()` with
+  `fractions.Fraction` keys, the first of each, Python's own `from + i * step`, `splitlines` on LF,
+  CRLF and CR.
+
+### The reducers
+
+- **Reduce** (`list.reduce.numbers`) on a `list<number>`, *By*:
+  - Sum, Product: ADD and MUL folded from the first item, the kind table at each step (a chain of
+    Arithmetic nodes): integers at the widest width so far, wrapping (8.3); from the first float on,
+    binary64. While every item is an integer of 64 bits or less, the fold runs on 64-bit patterns
+    (a sum or a product modulo 2^64 is right modulo the width), the same rule without wide
+    arithmetic;
+  - Min, Max: the item itself, its kind and width kept; the first of equal ones; a NaN wins
+    (IEEE's minimum and maximum), the first, as it is;
+  - Average, Median: binary64, the exact mean rounded once (the finite values summed in fixed
+    point, 2^-1074 a unit, 2304 bits; divided by the count; rounded to nearest, ties to even);
+    a Median of an even count is the exact mean of the middle two; a NaN gives the quiet NaN; +∞
+    with −∞ in the average gives the positive NaN;
+  - AND, OR, XOR of all: integers only, the calculator's gate over all of them (widest width, zero
+    widening, unsigned); a list of one gives its bits, unsigned;
+  - **An empty list:** Sum 0, Product 1, AND 255 (all ones at 8 bits), OR and XOR 0, each an
+    unsigned 8-bit integer; Min, Max, Average and Median the node's error "no items".
+- **All / Any** (`list.reduce.bools`) on a `list<bool>`: All of an empty list is true, Any false.
+- *Count* exists (131).
+
+### Contains text and the new case choices (part 0)
+
+- **Contains text** (`text.test.contains`): *Find* anywhere (Knuth-Morris-Pratt, ending at the first
+  match), at the start, or at the end (UTF-8 read backwards); *Ignore case* by simple case folding,
+  as Replace's. An empty Find is the node's error. A bool, so Filter keeps the lines that contain a
+  text, whole.
+- **Change case:** *Upper first* (the text's first letter, the first code point of category L*, to
+  its full titlecase mapping, ǆ to ǅ, ß to Ss; everything else lowered, with final sigma) and *Lower
+  first* (that letter to its full lowercase, everything else uppered). The first letter of the
+  text, not of each line. A text with no letter is all lowered or all uppered. `kLetter` in
+  `unicode_tables.inc` (`gen-unicode.py`). The version stays 1: the old choices give the same
+  outputs, and an older build refuses the new values as unknown parameters.
+
+### The proofs
+
+- **The calculator is the oracle** (5.2): `src-app/features/tools/bitsmixer/oracle/math-oracle.test.ts`
+  runs Words' own calculation code under Jest (operations.ts at Wrap, float-operations.ts at
+  binary64 and nearest, its ITOF for an integer meeting a float; imported, never changed) over
+  widths 8 to 1024, signed and unsigned, the edges (0, 1, -1, the extremes, wrap) and the floats'
+  (±0, ±∞, subnormals, quiet and signaling NaNs with payloads, a rounding tie), and writes each Math
+  op's `vectors/words.json` and Reduce's folds (`BM_WRITE_VECTORS=1`), or checks them. What Words
+  has no operation for is `scripts/bitsmixer/math-rules-oracle.py`'s (`vectors/rules.json`):
+  Compare of an integer and a float (`Fraction`), the refusals, the conversions' pass-through,
+  Logic and Not, Min, Max, Average and Median (`Fraction`), the empty lists, All and Any.
+- **The lifting rule:** each single-value op's vectors as lists of three (`lift_tests.cpp`).
+- **Fuzz:** `number` (`tests/fuzz_number.cpp`, `bm-fuzz-number`): the reader on random texts with
+  random marks, a group and As, and every number it reads written by Number to text and read back
+  the same; Read number then Write number on random bytes giving the bytes read; Number to text on
+  random number values (UTF-8, never empty). The `text` target covers Contains text and the new
+  case choices. They run when their files change, and with every op when the core does.
+- **The runner** keeps an op's stores from case to case when a case sets no budget of its own:
+  making a store makes its spill folder, which cost most of a small case's time (Shift's 2,720
+  cases took 95 s, now 0.2 s).
+
 ## The graph
 
 `graph.h`. A host builds a `Graph` through the C++ API; the tests load one from a JSON form
@@ -2376,6 +2610,10 @@ changes, and alone when its harness changes; `--op list` runs it.
 132; above in "The text ops' proofs"). They run with every op when the core changes, and alone
 when `text/` or their harnesses change; `--op regex` and `--op text` run them. Their seeds are the
 templates on their own texts, and made texts of each op.
+
+**The numbers** are a target beside the ops, `number` (`tests/fuzz_number.cpp`, `bm-fuzz-number`,
+task 133; above in "Numbers"). It runs with every op when the core changes, and alone when its
+harness or the number bridges change; `--op number` runs it.
 
 **The conversions** are a target beside the ops, `convert` (`tests/fuzz_convert.cpp`,
 `bm-fuzz-convert`, task 130; above in "The conversions' proofs"). It runs as `xml` does; `--op

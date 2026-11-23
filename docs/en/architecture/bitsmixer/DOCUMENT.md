@@ -257,6 +257,40 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
   - **Bypass wins:** a node with both is bypassed; its repeat is kept for when it's turned on.
   - **An older reader** (before 123) keeps it as an unknown field and writes it back; it runs the
     node once.
+- **The Number input** (task 133), `numberInput`: one number as the user typed it, kept as text,
+  and an integer's width and reading. The value isn't saved: the page makes it from these.
+
+  ```jsonc
+  { "id": "n7", "type": "numberInput", "x": 20, "y": 40, "text": "200", "bits": 8, "signed": false }
+  ```
+
+  - `text`: an integer in decimal by its reading (`-1`, `255`), or a float as JavaScript writes it
+    shortest, a whole one with `.0` (`0.1`, `2.0`, `1e+300`), so it reads back to the same float;
+  - `bits`: 8, 16, 32, 64, 128, 256, 512 or 1024 (an integer's width; a float's is 64 whatever it
+    says); `signed`: the integer's reading;
+  - **an older reader** (before 133) doesn't know `numberInput`: an opaque frame, kept and written
+    back as it is (below, "Versioning"), its wires kept.
+- **The List input** (task 133), `listInput`: items typed or pasted, one a line, in a `data`
+  source's text (as an Input's bytes: in the manifest up to 4 KiB, an entry above, masked), and how
+  they're read.
+
+  ```jsonc
+  { "id": "n8", "type": "listInput", "x": 20, "y": 200, "source": "src-9", "itemType": "number",
+    "mark": "comma", "group": "dot" }
+  ```
+
+  - `itemType`: `text`, `number`, `bool` or `bytes` (hex);
+  - `mark`, `group`, `as`: the number reader's parameters, written only when they aren't the
+    defaults (`dot`, `none`, `automatic`);
+  - `width`, `height`: as an Input's;
+  - an older reader keeps it as an opaque frame, as above; its source is kept with the document's.
+- **Change case's new choices** (task 133): `to` takes `upperFirst` and `lowerFirst`, and the op's
+  version stays 1 (the old choices give the same outputs). A build before 133 reading a document
+  with one: the node is kept, and the engine refuses the value as an unknown parameter value, the
+  node's error, until it's set to one that build knows.
+- **Item at** is version 2 (task 133: a wired float is refused, whatever its fraction). A document
+  saved with version 1 opens as before; one saved with 2 in a build before 133 is an op of a newer
+  version there (opaque, D7).
 - **The Tree monitor** (task 120), `monitor` with `monitorType: "tree"`, its size and its pins in
   their order:
 

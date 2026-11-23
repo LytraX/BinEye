@@ -1515,6 +1515,46 @@ says what each does. Their hovers say a character is a code point and that no lo
   *Replace with*) are text fields; *Characters* shows only for *These characters*
   (`visibleWhen`).
 
+## Numbers (task 133)
+
+- **The Number input** (`features/nodes/number-input-node.tsx`, kind `input.number`, in the
+  picker's *Inputs*): one number typed the calculator's way, in the calculator's own field (Words'
+  `CompactNumberInput`): *Kind* Integer or Float (a segmented control); an integer with its width
+  chip (8 to 1024 bits; typing adapts it), its sign chip (a toggle) and its base chip (10 or 16;
+  `0x`, `0b`, `0o` typed are read too); a float as a 64-bit one. The node keeps the number as text,
+  its width and its reading (`stores/number-input.ts` makes the engine's value; DOCUMENT.md). Its
+  strip shows the value as a number's strip does.
+- **The List input** (`features/nodes/list-input-node.tsx`, kind `input.list`): *Items* (a select:
+  Text, Numbers, Bools, Bytes (hex)); for numbers the reader's *Decimal mark*, *Group separator* and
+  *As*; then a field of lines, one item a line. The lines are a `data` source's text, written as an
+  Input's bytes are (`setTyped`), so a large paste becomes an embedded entry on save. In the
+  engine's graph the node is the internal op `list.make.lines`, its text a hidden input
+  `<id>~text` (`engine/graph-glue.ts`), so its strip and its errors are an op's. A line the engine
+  refuses is underlined in the field (a copy of the lines under the transparent field, only that
+  line's mark visible), and the strip gives the reason ("Line 4, “three”, isn't a number: …"). The
+  *Items* hover says a text with a line break can't be typed here (Split one instead).
+- **Wired integer parameters** (ENGINE.md, "Wired integer parameters"): every size, count, offset,
+  length, amount and shift has a port, hollow until wired, as Item at's index has since 131; a wired
+  one shows the wire's number in place of the field. Out of range or a float is the node's error
+  naming the parameter and the value.
+- **The Math ops' operation** is a select (five or more) or a segmented control (four or fewer), as
+  every enum parameter. **The picker finds each operation by its own names** (`picks` in op.json:
+  `add`, `plus`, `+`; `xor`; `shl`, `<<`): while searching, an operation is an entry of its own,
+  titled "ADD · Arithmetic", ranked as any entry (a title that starts with the words first), and
+  picking it adds the op set to that operation (`NewNode`'s `params`). Without a search the list
+  shows the ops only. Reduce's and All / Any's *By* have their picks too ("sum", "average", "all").
+- **One value on a list port that takes one per item** (Filter's Keep) is refused at the drop with
+  its own words: "Keep needs one true or false per item, and this wire carries one: wire a test run
+  on the same list" (`perItem` in `stores/ports.ts`).
+- **The counter's delay** (part 0, `utils/use-steady-text.ts`): the Text view's line count is for
+  large values. While a new value's lines are counted, the bar keeps what it showed (the last
+  count, or nothing for a new source) and says "Counting lines…" only once counting has gone on for
+  500 ms; between two chunks of a large value's count it doesn't blank (`use-line-index.ts` keeps
+  `counting` while more is asked). Stepping a list of short items shows no "Counting" at all (task
+  133's frame samples). The Hex view's bar and the strips were sampled the same way and don't flash.
+- **Change case's To** has five choices (Upper, Lower, Title, Upper first, Lower first): a select,
+  as UI.md's segmented control takes two to four.
+
 ## The status icon and progress
 
 `features/nodes/status/`: the model (`status-model.ts`, pure and tested), the glyphs and the
