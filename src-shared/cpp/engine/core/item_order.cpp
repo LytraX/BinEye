@@ -27,21 +27,44 @@ int sign(double x, double y) {
 
 } // namespace
 
-void ItemKeys::add(const std::vector<uint8_t>& item) {
+bool ItemKeys::read(uint64_t bytes) {
+    uint64_t spent = 0;
+    while (keys_.size() < list_.count()) {
+        if (spent >= bytes) return false;
+        list::Item it = list_.item(keys_.size());
+        add(it.offset, it.length);
+        spent += it.length + 32;
+    }
+    return true;
+}
+
+void ItemKeys::add(uint64_t offset, uint64_t length) {
     Key k;
     if (type_ != ValueType::Number) {
+        // The bytes straight into the keys' text, no copy of their own
         k.at = data_.size();
-        k.length = item.size();
-        data_.append(reinterpret_cast<const char*>(item.data()), item.size());
+        k.length = length;
+        data_.resize(data_.size() + static_cast<size_t>(length));
+        if (length)
+            list_.value().read(offset, length, reinterpret_cast<uint8_t*>(data_.data() + k.at));
+        for (uint64_t j = 0; j < 8; ++j) {
+            k.prefix <<= 8;
+            if (j < length) k.prefix |= static_cast<uint8_t>(data_[static_cast<size_t>(k.at + j)]);
+        }
         keys_.push_back(k);
         return;
     }
+    buf_.resize(static_cast<size_t>(length));
+    if (length) list_.value().read(offset, length, buf_.data());
     numeric::Num n;
     unsigned kind = 0;
-    std::string why = numeric::read(item.data(), item.size(), n, kind);
+    std::string why = numeric::read(buf_.data(), buf_.size(), n, kind);
     if (why == "numberKind")
         throw InputError(engine_errors::numberKind, {{"kind", std::to_string(kind)}});
     if (!why.empty()) throw InputError(engine_errors::numberInvalid, {});
+    bool overflow = false;
+    k.approx =
+        n.kind == number::Kind::Float ? numeric::asDouble(n.f) : wide::toDouble(n.i, overflow);
     if (n.kind == number::Kind::Float) {
         k.kind = 2;
         k.f = n.f;
@@ -78,6 +101,7 @@ int ItemKeys::compare(size_t a, size_t b) const {
     const Key& x = keys_[a];
     const Key& y = keys_[b];
     if (type_ != ValueType::Number) {
+        if (x.prefix != y.prefix) return x.prefix < y.prefix ? -1 : 1;
         size_t n = static_cast<size_t>(x.length < y.length ? x.length : y.length);
         int c = n ? std::memcmp(data_.data() + x.at, data_.data() + y.at, n) : 0;
         if (c) return c < 0 ? -1 : 1;
@@ -85,11 +109,23 @@ int ItemKeys::compare(size_t a, size_t b) const {
     }
     bool nx = x.kind == 2 && numeric::isNaN(x.f), ny = y.kind == 2 && numeric::isNaN(y.f);
     if (nx || ny) return nx == ny ? 0 : nx ? 1 : -1;
+    if (x.approx != y.approx) return x.approx < y.approx ? -1 : 1;
     if (x.kind == 1 && y.kind == 1) return x.i < y.i ? -1 : x.i > y.i ? 1 : 0;
     if (x.kind == 2 && y.kind == 2) return sign(numeric::asDouble(x.f), numeric::asDouble(y.f));
     if (x.kind == 1 && y.kind == 2) return compareIntFloat(x.i, numeric::asDouble(y.f));
     if (x.kind == 2 && y.kind == 1) return -compareIntFloat(y.i, numeric::asDouble(x.f));
     return numeric::sortOrder(numOf(x), numOf(y));
+}
+
+uint64_t ItemKeys::orderKey(size_t i) const {
+    const Key& k = keys_[i];
+    if (type_ != ValueType::Number) return k.prefix;
+    // A double's bits made to sort as unsigned integers: negatives flipped, positives' sign set;
+    // -0 and +0 alike (they're equal)
+    double d = k.approx == 0 ? 0.0 : k.approx;
+    uint64_t b;
+    std::memcpy(&b, &d, 8);
+    return (b >> 63) ? ~b : b | 0x8000000000000000ull;
 }
 
 std::string ItemKeys::identity(size_t i) const {

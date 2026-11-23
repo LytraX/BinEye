@@ -153,6 +153,7 @@ public:
             if (it.length > sizeof buf) throw InputError(engine_errors::numberInvalid, {});
             list_->value().read(it.offset, it.length, buf);
             spent += it.length + 16;
+            if (fast(buf, static_cast<size_t>(it.length))) continue;
             Num n;
             unsigned kind = 0;
             std::string why = read(buf, static_cast<size_t>(it.length), n, kind);
@@ -166,6 +167,51 @@ public:
     }
 
 private:
+    // Sum and Product while every item is an integer of 64 bits or less (task 133's speed): the
+    // same rule as integerOp's (the widest width so far, signed when any is, the exact result
+    // wrapped), on 64-bit patterns: a sum or product modulo 2^64 is right modulo 2^width. The
+    // first item that isn't such an integer hands the state to the general path
+    bool fast(const uint8_t* p, size_t n) {
+        if (by_ != spec::By::sum && by_ != spec::By::product) return false;
+        if (!fastOn_ || n < 5 || p[0] != 0 || p[1] > 1) return leaveFast();
+        unsigned w = p[2] | (unsigned{p[3]} << 8);
+        if (w > 64 || n != 4 + w / 8) return leaveFast();
+        uint64_t v = 0;
+        for (unsigned i = 0; i < w / 8; ++i) v |= uint64_t{p[4 + i]} << (8 * i);
+        bool isSigned = p[1] == 1;
+        // By its own reading, to 64 bits
+        if (isSigned && w < 64 && (v >> (w - 1)) & 1) v |= ~uint64_t{0} << w;
+        if (at_ == 0) {
+            fastW_ = w;
+            fastS_ = isSigned;
+            fastP_ = v;
+        } else {
+            fastW_ = std::max(fastW_, w);
+            fastS_ = fastS_ || isSigned;
+            fastP_ = by_ == spec::By::sum ? fastP_ + v : fastP_ * v;
+        }
+        // Kept as the value it stands for at the width, sign-extended when signed
+        uint64_t mask = fastW_ == 64 ? ~uint64_t{0} : (uint64_t{1} << fastW_) - 1;
+        fastP_ &= mask;
+        if (fastS_ && fastW_ < 64 && (fastP_ >> (fastW_ - 1)) & 1) fastP_ |= ~mask;
+        return true;
+    }
+
+    bool leaveFast() {
+        if (fastOn_ && at_ > 0) acc_ = fastNum();
+        fastOn_ = false;
+        return false;
+    }
+
+    Num fastNum() const {
+        Num n;
+        n.width = fastW_;
+        n.isSigned = fastS_;
+        n.i = fastS_ ? wide::fromI64(static_cast<int64_t>(fastP_)) : wide::fromU64(fastP_);
+        n.i = wide::wrap(n.i, fastW_, fastS_);
+        return n;
+    }
+
     bool isNaNNum(const Num& n) const { return n.kind == number::Kind::Float && isNaN(n.f); }
 
     void add(const Num& n) {
@@ -246,7 +292,7 @@ private:
         case spec::By::sum:
         case spec::By::product:
             if (!count) return integerNum(by_ == spec::By::sum ? 0 : 1);
-            return acc_;
+            return fastOn_ ? fastNum() : acc_;
         case spec::By::min:
         case spec::By::max:
             if (!count) throw InputError(spec::errors::noItems);
@@ -293,6 +339,9 @@ private:
     std::vector<Num> items_;
     bool hasNaN_ = false, posInf_ = false, negInf_ = false;
     uint64_t nan_ = 0;
+    bool fastOn_ = true, fastS_ = false;
+    unsigned fastW_ = 8;
+    uint64_t fastP_ = 0;
 };
 
 } // namespace

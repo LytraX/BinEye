@@ -26,11 +26,15 @@ public:
     bool step(OpContext& ctx, uint64_t bytes) override {
         if (!list_) {
             list_ = std::make_unique<list::Reader>(ctx.input(spec::inputs::in).rope());
-            keys_ = std::make_unique<order::ItemKeys>(*list_, [&] { ctx.checkCancel(); });
+            keys_ = std::make_unique<order::ItemKeys>(*list_);
             ChunkSink& out = ctx.out(spec::outputs::out);
             out.appendShared(list_->value().slice(0, list_->info().indexOffset));
             builder_ = std::make_unique<list::Builder>(ctx.store(), out, list_->itemType(),
                                                        list_->info().flags);
+        }
+        if (!keys_->read(bytes)) {
+            ctx.checkCancel();
+            return false;
         }
         for (uint64_t spent = 0; at_ < keys_->size(); ++at_) {
             if (spent >= bytes) return false;

@@ -22,19 +22,17 @@ namespace bm::order {
 
 class ItemKeys {
 public:
-    // Reads every item's key; `progress` is called every 64 Ki items (the op's cancel check)
-    template <typename Check>
-    ItemKeys(const list::Reader& list, Check&& check) : type_(list.itemType()) {
-        uint64_t n = list.count();
-        keys_.reserve(static_cast<size_t>(n));
-        for (uint64_t i = 0; i < n; ++i) {
-            if ((i & 65535) == 65535) check();
-            add(list.itemBytes(i));
-        }
+    explicit ItemKeys(const list::Reader& list) : list_(list), type_(list.itemType()) {
+        keys_.reserve(static_cast<size_t>(list.count()));
     }
+    // Reads the next items' keys, about `bytes` of them (an op's step); true when every one is read
+    bool read(uint64_t bytes);
     size_t size() const { return keys_.size(); }
     // -1, 0, 1: item a before, with, after item b
     int compare(size_t a, size_t b) const;
+    // A 64-bit key whose order agrees with compare() where the keys differ (a text's first 8
+    // bytes; a number's rounded value, made orderable); equal keys say nothing
+    uint64_t orderKey(size_t i) const;
     // Whether the item is a NaN (Sort puts every NaN last, either way)
     bool isNaN(size_t i) const { return keys_[i].kind == 2 && numeric::isNaN(keys_[i].f); }
     // A text that's equal for equal items (Unique's set)
@@ -46,11 +44,17 @@ private:
         int64_t i = 0;
         uint64_t f = 0;
         uint64_t at = 0, length = 0; // bytes in data_, or a wide integer's index in wide_
+        // What decides most comparisons at once: a text's first 8 bytes, big-endian; a number's
+        // value rounded to a double (rounding keeps the order, so different ones decide)
+        uint64_t prefix = 0;
+        double approx = 0;
     };
-    void add(const std::vector<uint8_t>& item);
+    void add(uint64_t offset, uint64_t length);
     numeric::Num numOf(const Key& k) const;
 
+    const list::Reader& list_;
     ValueType type_;
+    std::vector<uint8_t> buf_;
     std::vector<Key> keys_;
     std::string data_;
     std::vector<numeric::Num> wide_;
