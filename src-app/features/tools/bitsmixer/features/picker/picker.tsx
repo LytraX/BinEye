@@ -143,6 +143,18 @@ function useEntries(): Entry[] {
         inputs: ['record'],
         outputs: [],
       },
+      {
+        // The Check monitor (task 134)
+        key: 'monitor.check',
+        title: t('tools.bitsmixer.nodes.check.title'),
+        aliases: ['check', 'assert', 'validate', 'test', 'verify', 'expect', 'rules', 'passed'],
+        description: t('tools.bitsmixer.nodes.check.description'),
+        node: { kind: 'monitor.check' },
+        group: 'monitors',
+        color: categoryColor('monitor'),
+        inputs: ['any'],
+        outputs: ['bool', 'number'],
+      },
     ];
     const ops: Entry[] = allOps()
       .filter(spec => !spec.internal)

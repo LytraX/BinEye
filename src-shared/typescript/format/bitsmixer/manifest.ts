@@ -201,6 +201,106 @@ export const TreeMonitorNodeSchema = looseObject({
   pins: optional(array(TreePinSchema)),
 });
 
+const CheckItemType = union([
+  literal('text'),
+  literal('number'),
+  literal('bool'),
+  literal('bytes'),
+]);
+
+/** What a Check row checks of an input (task 134): the input's letter and a property of it */
+export const CheckOperandSchema = looseObject({
+  input: string(),
+  prop: zEnum([
+    'value',
+    'size',
+    'length',
+    'count',
+    'first',
+    'last',
+    'item',
+    'items',
+    'path',
+    'matches',
+  ]),
+  index: optional(int()),
+  path: optional(string()),
+  itemType: optional(CheckItemType),
+});
+
+/**
+ * A Check monitor's row (task 134, `checkVersion` 1): `[what] [is] [against]`, its quantifier and
+ * its options; its name and whether it's disabled. Its result is never saved
+ */
+export const CheckRowSchema = looseObject({
+  id: Id,
+  name: optional(string()),
+  disabled: optional(boolean()),
+  what: CheckOperandSchema,
+  test: zEnum([
+    'eq',
+    'ne',
+    'lt',
+    'le',
+    'gt',
+    'ge',
+    'within',
+    'contains',
+    'starts',
+    'ends',
+    'matches',
+    'isNumber',
+    'empty',
+    'exists',
+    'missing',
+    'ofType',
+    'utf8',
+  ]),
+  against: optional(
+    union([
+      looseObject({
+        kind: literal('typed'),
+        text: string(),
+        form: optional(union([literal('hex'), literal('text')])),
+        bool: optional(boolean()),
+      }),
+      looseObject({ kind: literal('input'), operand: CheckOperandSchema }),
+    ])
+  ),
+  quant: optional(zEnum(['all', 'any', 'none', 'exactly'])),
+  n: optional(int()),
+  ignoreCase: optional(boolean()),
+  multiLine: optional(boolean()),
+  dotAll: optional(boolean()),
+  reader: optional(
+    looseObject({
+      mark: optional(zEnum(['dot', 'comma'])),
+      group: optional(zEnum(['none', 'comma', 'dot', 'space', 'apostrophe', 'underscore'])),
+      as: optional(zEnum(['automatic', 'integer', 'floating'])),
+    })
+  ),
+  tolerance: optional(string()),
+});
+
+/**
+ * The Check monitor (task 134): its size, the letters of its inputs (in the order they came) and
+ * its rows, in their order. `kindVersion` 1; `checkVersion` 1 is the rows' shape: a later one (a
+ * test this build doesn't know) keeps the node opaque, as a newer kind would be
+ */
+export const CheckMonitorNodeSchema = looseObject({
+  id: Id,
+  type: literal('monitor'),
+  monitorType: literal('check'),
+  kindVersion: literal(1),
+  checkVersion: literal(1),
+  x: number(),
+  y: number(),
+  width: number(),
+  height: number(),
+  inputs: optional(array(string())),
+  rows: optional(array(CheckRowSchema)),
+});
+
 export const OpaqueNodeSchema = looseObject({
   id: string(),
   type: string(),
@@ -217,6 +317,8 @@ export type HexMonitorNodeDoc = zInfer<typeof HexMonitorNodeSchema>;
 export type TextMonitorNodeDoc = zInfer<typeof TextMonitorNodeSchema>;
 export type TreeMonitorNodeDoc = zInfer<typeof TreeMonitorNodeSchema>;
 export type TreePinDoc = zInfer<typeof TreePinSchema>;
+export type CheckMonitorNodeDoc = zInfer<typeof CheckMonitorNodeSchema>;
+export type CheckRowDoc = zInfer<typeof CheckRowSchema>;
 export type OpaqueNodeDoc = zInfer<typeof OpaqueNodeSchema> & { opaque?: never };
 export type KnownNodeDoc =
   | OpNodeDoc
@@ -226,7 +328,8 @@ export type KnownNodeDoc =
   | ListInputNodeDoc
   | HexMonitorNodeDoc
   | TextMonitorNodeDoc
-  | TreeMonitorNodeDoc;
+  | TreeMonitorNodeDoc
+  | CheckMonitorNodeDoc;
 export type NodeDoc = KnownNodeDoc | OpaqueNodeDoc;
 
 /** The node kinds this build knows: a type, and for monitors their monitorType */
@@ -248,6 +351,9 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
       // A Tree monitor of another kindVersion is a newer BinEye's: opaque, kept as it is
       if (node.monitorType === 'tree')
         return node.kindVersion === 1 || node.kindVersion === 2 ? TreeMonitorNodeSchema : null;
+      // The Check monitor (task 134): a newer kindVersion or checkVersion is opaque, kept as it is
+      if (node.monitorType === 'check')
+        return node.kindVersion === 1 && node.checkVersion === 1 ? CheckMonitorNodeSchema : null;
       return null;
     default:
       return null;

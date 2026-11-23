@@ -20,6 +20,7 @@ import * as links from '@/bitsmixer/features/document/links';
 import { pickVscodeFile } from '@/bitsmixer/features/document/vscode-pick';
 import * as webStorage from '@/bitsmixer/features/document/web-storage';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
+import { useCheckResults } from '@/bitsmixer/stores/check-results';
 
 function wanted(): boolean {
   if (import.meta.env.DEV) return true;
@@ -50,5 +51,7 @@ export function installE2eHandle(): void {
     pickVscodeFile,
     webStorage,
     useHighlight,
+    // The Check monitor's results (task 134)
+    useCheckResults,
   };
 }

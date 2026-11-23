@@ -9,6 +9,7 @@ import type { BmParam } from '@shared/bitsmixer/client/types';
 import type { OpaqueNodeDoc } from '@shared/format/bitsmixer/manifest';
 import type { Edge } from '@features/node-canvas/graph/edges';
 import type { SizeForm } from './repeat';
+import type { CheckRow } from './check';
 
 /** How a bytes parameter is typed in its field: as hex digits or as UTF-8 text */
 export type BytesForm = 'hex' | 'text';
@@ -201,6 +202,25 @@ export interface TreeMonitorNode {
   extra?: Record<string, unknown>;
 }
 
+/**
+ * The Check monitor (task 134; UI.md, "The Check monitor"): checks on the values wired into it,
+ * each row green or red, and two outputs, *passed* and *failures*. Its inputs are letters (`a`,
+ * `b`, ...), one more empty port at the end; a letter stays while a row uses it, wired or not. The
+ * rows are `stores/check.ts`'s; their results are never saved
+ */
+export interface CheckMonitorNode {
+  id: string;
+  x: number;
+  y: number;
+  kind: 'monitor.check';
+  width: number;
+  height: number;
+  /** The letters it keeps, in the order they came */
+  inputs: string[];
+  rows: CheckRow[];
+  extra?: Record<string, unknown>;
+}
+
 /** A node of a kind this build doesn't know (DOCUMENT_V2's D7): moved and deleted, never changed */
 export interface OpaqueNode {
   id: string;
@@ -219,6 +239,7 @@ export type BmUiNode =
   | HexMonitorNode
   | TextMonitorNode
   | TreeMonitorNode
+  | CheckMonitorNode
   | OpaqueNode;
 export type BmNodeKind = BmUiNode['kind'];
 
@@ -237,6 +258,8 @@ export const TEXT_MONITOR_DEFAULT_SIZE = { width: 560, height: 320 };
 export const TEXT_MONITOR_MIN_SIZE = { width: 320, height: 160 };
 export const TREE_MONITOR_DEFAULT_SIZE = { width: 460, height: 360 };
 export const TREE_MONITOR_MIN_SIZE = { width: 340, height: 200 };
+export const CHECK_MONITOR_DEFAULT_SIZE = { width: 520, height: 300 };
+export const CHECK_MONITOR_MIN_SIZE = { width: 400, height: 160 };
 /**
  * The Input node: its width, and its field's greatest height (task 114). 600 px holds a row of
  * 16 bytes; under it a row holds 8. The field's height is a maximum: a short value takes less

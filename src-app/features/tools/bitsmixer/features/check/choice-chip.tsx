@@ -1,0 +1,218 @@
+/**
+ * A chip that opens a menu above the canvas (task 134: the Check monitor's pickers): the Tree view's
+ * pin type chip's mechanics and look (pins.module.scss), made generic. A Popper at the page's root,
+ * placed by the chip and flipped when there's no room, so a node's edge never cuts it; the current
+ * choice is marked; Up and Down, Home and End, Enter, Escape (the focus back on the chip); a press
+ * outside closes it. Extra content (a field, a toggle) can sit under the choices.
+ */
+import React, { useEffect, useRef, useState, type ReactNode } from 'react';
+import cc from 'classcat';
+import { Popper } from '@mui/base/Popper';
+import { LuCheck } from 'react-icons/lu';
+import { HoverHint } from '@ui/controls/hint-tooltip';
+import pinStyles from '@/bitsmixer/features/tree/pins.module.scss';
+import styles from './check.module.scss';
+
+export interface Choice<V extends string> {
+  value: V;
+  label: string;
+  /** A quieter second column (an input's type, a test's meaning) */
+  detail?: string;
+  hint?: string;
+  /** A heading before this choice (a group: an input's letter) */
+  group?: string;
+}
+
+export interface ChoiceChipProps<V extends string> {
+  /** What the chip shows */
+  label: ReactNode;
+  choices: readonly Choice<V>[];
+  current: V | null;
+  onPick: (value: V) => void;
+  /** The chip's hover */
+  hint?: string;
+  /** Under the choices, in the same popover (a path's field, a typed value's editor) */
+  children?: ReactNode;
+  /** The chip's own look: a test, a value, a quiet one */
+  tone?: 'what' | 'test' | 'value' | 'quiet' | 'bad';
+  /** A data attribute's value, for the tests */
+  data?: string;
+  /** Opened from outside (a new row: its *is* opens) */
+  openRequest?: number;
+  disabled?: boolean;
+  /** Keeps the popover open after a pick (an editor under the choices) */
+  stayOpen?: boolean;
+}
+
+export function ChoiceChip<V extends string>({
+  label,
+  choices,
+  current,
+  onPick,
+  hint,
+  children,
+  tone = 'value',
+  data,
+  openRequest,
+  disabled,
+  stayOpen,
+}: ChoiceChipProps<V>) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const chipRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  const close = (refocus: boolean) => {
+    setOpen(false);
+    if (refocus) chipRef.current?.focus();
+  };
+  const pick = (v: V) => {
+    onPick(v);
+    if (!stayOpen) close(true);
+  };
+
+  useEffect(() => {
+    if (openRequest) setOpen(true);
+  }, [openRequest]);
+
+  useEffect(() => {
+    if (!open) return;
+    setActive(
+      Math.max(
+        0,
+        choices.findIndex(c => c.value === current)
+      )
+    );
+    // Only on opening
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  // A press outside the menu and its chip closes it (a popper of its own, a field's completion or
+  // a select's list, counts as inside: it's marked)
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      if (
+        !target ||
+        menuRef.current?.contains(target) ||
+        chipRef.current?.contains(target) ||
+        target.closest?.(
+          '[data-bm-popover-keep], [role="listbox"], .MuiOption-root, [data-bm-completion]'
+        )
+      ) {
+        return;
+      }
+      close(false);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    return () => document.removeEventListener('pointerdown', onDown, true);
+  }, [open]);
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    e.stopPropagation();
+    // A field inside keeps its keys
+    if ((e.target as HTMLElement).closest('input, textarea')) {
+      if (e.key === 'Escape') close(true);
+      return;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close(true);
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!choices.length) return;
+      const by = e.key === 'ArrowDown' ? 1 : -1;
+      setActive(i => (i + by + choices.length) % choices.length);
+    } else if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      setActive(e.key === 'Home' ? 0 : choices.length - 1);
+    } else if ((e.key === 'Enter' || e.key === ' ') && choices[active]) {
+      e.preventDefault();
+      pick(choices[active].value);
+    }
+  };
+
+  return (
+    <span className={styles.chipWrap} onMouseDown={e => e.stopPropagation()}>
+      <button
+        ref={chipRef}
+        type="button"
+        disabled={disabled}
+        className={cc([styles.chip, styles[`chip_${tone}`], open && styles.chipOpen])}
+        data-bm-check-chip={data}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => (open ? close(false) : setOpen(true))}
+        onKeyDown={e => {
+          if (!open && (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            e.stopPropagation();
+            setOpen(true);
+          }
+        }}
+      >
+        <span className={styles.chipText}>{label}</span>
+        {!open && hint && <HoverHint hint={() => hint} />}
+      </button>
+      <Popper
+        open={open}
+        anchorEl={chipRef.current}
+        placement="bottom-start"
+        className={pinStyles.menuPopper}
+        modifiers={[
+          { name: 'offset', options: { offset: [0, 4] } },
+          {
+            name: 'flip',
+            options: { fallbackPlacements: ['top-start', 'bottom-end', 'top-end'] },
+          },
+        ]}
+      >
+        <div
+          ref={el => {
+            // The portal mounts after the effects run: the menu takes the focus as it appears
+            if (el && menuRef.current !== el && !el.contains(document.activeElement)) {
+              el.focus({ preventScroll: true });
+            }
+            menuRef.current = el;
+          }}
+          className={cc([pinStyles.menu, styles.menu])}
+          role="listbox"
+          tabIndex={-1}
+          data-bm-check-menu={data}
+          data-bm-popover-keep
+          onKeyDown={onKeyDown}
+          onMouseDown={e => e.stopPropagation()}
+          onWheel={e => e.stopPropagation()}
+        >
+          {choices.map((c, i) => (
+            <React.Fragment key={c.value}>
+              {c.group && <div className={styles.menuGroup}>{c.group}</div>}
+              <div
+                role="option"
+                aria-selected={c.value === current}
+                className={cc([
+                  pinStyles.menuItem,
+                  styles.menuItem,
+                  i === active && pinStyles.menuItemActive,
+                  c.value === current && pinStyles.menuItemOn,
+                ])}
+                data-bm-check-choice={c.value}
+                title={c.hint}
+                onPointerMove={() => i !== active && setActive(i)}
+                onClick={() => pick(c.value)}
+              >
+                <span className={pinStyles.menuCheck} aria-hidden>
+                  {c.value === current ? <LuCheck /> : null}
+                </span>
+                <span className={styles.menuLabel}>{c.label}</span>
+                {c.detail && <span className={styles.menuDetail}>{c.detail}</span>}
+              </div>
+            </React.Fragment>
+          ))}
+          {children && <div className={styles.menuEditor}>{children}</div>}
+        </div>
+      </Popper>
+    </span>
+  );
+}

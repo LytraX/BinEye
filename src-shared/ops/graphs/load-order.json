@@ -1,0 +1,23 @@
+{
+  "source": "made for task 134: a graph whose wires are listed downstream first loads, as the page sends them sorted by their target (a Check row's All after its test, a user's Join after a node run per item). Split gives a list of texts, URL decode runs per item and gives a list, and Join takes that list; listed as Join's wire, then URL decode's, then Split's. Expected by hand: 'a%20b' and 'c%2Bd' decoded, joined with a line break",
+  "graph": {
+    "nodes": {
+      "text": { "type": "input", "value": { "text": "a%20b\nc%2Bd", "valueType": "text" } },
+      "split": { "type": "op", "op": "list.split.split", "opVersion": 2, "params": {} },
+      "decode": { "type": "op", "op": "encode.url.decode", "opVersion": 1, "params": {} },
+      "join": { "type": "op", "op": "list.join.join", "opVersion": 1, "params": {} }
+    },
+    "wires": [
+      { "from": "decode.out", "to": "join.in" },
+      { "from": "split.out", "to": "decode.in" },
+      { "from": "text.out", "to": "split.in" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "it loads, and the chain gives the items decoded and joined",
+      "request": { "node": "join" },
+      "expect": { "outcome": "value", "out": { "text": "a b\nc+d" } }
+    }
+  ]
+}

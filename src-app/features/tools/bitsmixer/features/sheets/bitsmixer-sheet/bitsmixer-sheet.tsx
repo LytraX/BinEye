@@ -34,6 +34,7 @@ import { OpaqueFrame } from '@/bitsmixer/features/nodes/opaque-node';
 import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
 import { TextMonitorNode } from '@/bitsmixer/features/nodes/text-monitor-node';
 import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node';
+import { CheckMonitorNode } from '@/bitsmixer/features/check/check-monitor-node';
 import { nodeAccent } from '@/bitsmixer/features/nodes/node-look';
 import { dropRefusal, inputByKey, isUtf8Wire } from '@/bitsmixer/stores/ports';
 import { insertParseJson, insertTextToNumber, parserFromEngine, parserNow } from './insert-parse';
@@ -296,6 +297,8 @@ export function BitsMixerSheet() {
         return <TextMonitorNode key={key} {...common} node={node} />;
       case 'monitor.tree':
         return <TreeMonitorNode key={key} {...common} node={node} />;
+      case 'monitor.check':
+        return <CheckMonitorNode key={key} {...common} node={node} />;
     }
   };
 

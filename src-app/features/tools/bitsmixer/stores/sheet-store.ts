@@ -20,6 +20,7 @@ import {
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import { defaultParams, specOf } from '@/bitsmixer/engine/ops';
 import { withParam } from './custom-alphabet';
+import { MAX_ROWS, tidyInputs, type CheckRow } from './check';
 import { canConnect } from './ports';
 import { useSourceStore } from './source-store';
 import {
@@ -32,7 +33,10 @@ import {
   TEXT_MONITOR_MIN_SIZE,
   TREE_MONITOR_DEFAULT_SIZE,
   TREE_MONITOR_MIN_SIZE,
+  CHECK_MONITOR_DEFAULT_SIZE,
+  CHECK_MONITOR_MIN_SIZE,
   INPUT_MIN_SIZE,
+  type CheckMonitorNode,
   type ListInputNode,
   type NumberInputNode,
   type RepeatMode,
@@ -57,7 +61,9 @@ export type NewNode =
   | { kind: 'input.list' }
   | { kind: 'monitor.hex' }
   | { kind: 'monitor.text' }
-  | { kind: 'monitor.tree' };
+  | { kind: 'monitor.tree' }
+  // The Check monitor (task 134)
+  | { kind: 'monitor.check' };
 
 /** A sheet as a document gives it (features/document/manifest-glue.ts) */
 export interface LoadedSheet extends BmSheet {
@@ -119,6 +125,16 @@ export interface SheetState extends BmSheet {
   addPin(tree: string, pin: Omit<TreePin, 'id'>): string;
   updatePin(tree: string, pin: string, patch: Partial<Omit<TreePin, 'id'>>): void;
   removePin(tree: string, pin: string): void;
+  /**
+   * A Check monitor's rows (task 134): add one (its id made here, `r1`, `r2`, ... never reused in
+   * the node; null past 64 rows), change one, remove one, put one at another place, copy one under
+   * itself. A row's letters are kept as inputs while it uses them
+   */
+  addCheckRow(check: string, row: Omit<CheckRow, 'id'>, at?: number): string | null;
+  updateCheckRow(check: string, row: string, patch: Partial<Omit<CheckRow, 'id'>>): void;
+  removeCheckRow(check: string, row: string): void;
+  moveCheckRow(check: string, row: string, to: number): void;
+  duplicateCheckRow(check: string, row: string): string | null;
   /** A number parameter's base, kept in the node's forms: "hex" for 16, nothing for 10 */
   setNumberBase(id: string, param: string, base: 10 | 16): void;
   setAdvanced(id: string, shown: boolean): void;
@@ -251,6 +267,16 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
         ...TREE_MONITOR_DEFAULT_SIZE,
         pins: [],
       };
+    } else if (node.kind === 'monitor.check') {
+      created = {
+        id,
+        x: at.x,
+        y: at.y,
+        kind: 'monitor.check',
+        ...CHECK_MONITOR_DEFAULT_SIZE,
+        inputs: [],
+        rows: [],
+      };
     } else {
       created = { id, x: at.x, y: at.y, kind: 'monitor.hex', ...HEX_MONITOR_DEFAULT_SIZE };
     }
@@ -264,12 +290,18 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
 
   removeNode(id) {
     const gone = get().nodes.find(n => n.id === id);
-    set(s => ({
-      nodes: s.nodes.filter(n => n.id !== id),
-      edges: removeNodeEdges(s.edges, id),
-      zStack: s.zStack.filter(z => z !== id),
-      selected: s.selected.includes(id) ? s.selected.filter(z => z !== id) : s.selected,
-    }));
+    set(s => {
+      const edges = removeNodeEdges(s.edges, id);
+      return {
+        nodes: tidyChecks(
+          s.nodes.filter(n => n.id !== id),
+          edges
+        ),
+        edges,
+        zStack: s.zStack.filter(z => z !== id),
+        selected: s.selected.includes(id) ? s.selected.filter(z => z !== id) : s.selected,
+      };
+    });
     if (gone && (gone.kind === 'file' || gone.kind === 'input' || gone.kind === 'input.list'))
       dropUnread(gone.source);
   },
@@ -299,13 +331,19 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
                   width: Math.max(TREE_MONITOR_MIN_SIZE.width, Math.round(width)),
                   height: Math.max(TREE_MONITOR_MIN_SIZE.height, Math.round(height)),
                 }
-              : n.kind === 'input' || n.kind === 'input.list'
+              : n.kind === 'monitor.check'
                 ? {
                     ...n,
-                    width: Math.max(INPUT_MIN_SIZE.width, Math.round(width)),
-                    height: Math.max(INPUT_MIN_SIZE.height, Math.round(height)),
+                    width: Math.max(CHECK_MONITOR_MIN_SIZE.width, Math.round(width)),
+                    height: Math.max(CHECK_MONITOR_MIN_SIZE.height, Math.round(height)),
                   }
-                : n
+                : n.kind === 'input' || n.kind === 'input.list'
+                  ? {
+                      ...n,
+                      width: Math.max(INPUT_MIN_SIZE.width, Math.round(width)),
+                      height: Math.max(INPUT_MIN_SIZE.height, Math.round(height)),
+                    }
+                  : n
       ),
     }));
   },
@@ -364,6 +402,74 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
       ),
       edges: s.edges.filter(e => !(e.from.node === tree && e.from.port === pin)),
     }));
+  },
+
+  addCheckRow(check, row, at) {
+    const node = get().nodes.find(n => n.id === check);
+    if (node?.kind !== 'monitor.check' || node.rows.length >= MAX_ROWS) return null;
+    const used = new Set(node.rows.map(r => r.id));
+    let k = node.rows.length + 1;
+    while (used.has(`r${k}`)) k++;
+    const id = `r${k}`;
+    set(s => {
+      const nodes = mapNode(s.nodes, check, n => {
+        if (n.kind !== 'monitor.check') return n;
+        const rows = [...n.rows];
+        rows.splice(at ?? rows.length, 0, { id, ...row });
+        return { ...n, rows };
+      });
+      return { nodes: tidyChecks(nodes, s.edges) };
+    });
+    return id;
+  },
+
+  updateCheckRow(check, row, patch) {
+    set(s => ({
+      nodes: tidyChecks(
+        mapNode(s.nodes, check, n =>
+          n.kind === 'monitor.check'
+            ? { ...n, rows: n.rows.map(r => (r.id === row ? { ...r, ...patch } : r)) }
+            : n
+        ),
+        s.edges
+      ),
+    }));
+  },
+
+  removeCheckRow(check, row) {
+    set(s => ({
+      nodes: tidyChecks(
+        mapNode(s.nodes, check, n =>
+          n.kind === 'monitor.check' ? { ...n, rows: n.rows.filter(r => r.id !== row) } : n
+        ),
+        s.edges
+      ),
+    }));
+  },
+
+  moveCheckRow(check, row, to) {
+    set(s => ({
+      nodes: mapNode(s.nodes, check, n => {
+        if (n.kind !== 'monitor.check') return n;
+        const from = n.rows.findIndex(r => r.id === row);
+        if (from < 0) return n;
+        const rows = [...n.rows];
+        const [moved] = rows.splice(from, 1);
+        rows.splice(Math.max(0, Math.min(rows.length, to)), 0, moved);
+        return { ...n, rows };
+      }),
+    }));
+  },
+
+  duplicateCheckRow(check, row) {
+    const node = get().nodes.find(n => n.id === check);
+    if (node?.kind !== 'monitor.check') return null;
+    const at = node.rows.findIndex(r => r.id === row);
+    if (at < 0) return null;
+    const { id: _id, ...copy } = node.rows[at];
+    void _id;
+    // A row is plain JSON: its copy shares nothing with it
+    return get().addCheckRow(check, JSON.parse(JSON.stringify(copy)) as typeof copy, at + 1);
   },
 
   setMonitorEncoding(id, encoding) {
@@ -481,12 +587,18 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
 
   connect(from, to) {
     if (!canConnect(get(), from, to)) return false;
-    set(s => ({ edges: connectEdge(s.edges, from, to) }));
+    set(s => {
+      const edges = connectEdge(s.edges, from, to);
+      return { edges, nodes: tidyChecks(s.nodes, edges) };
+    });
     return true;
   },
 
   disconnect(to) {
-    set(s => ({ edges: disconnectReceiver(s.edges, to) }));
+    set(s => {
+      const edges = disconnectReceiver(s.edges, to);
+      return { edges, nodes: tidyChecks(s.nodes, edges) };
+    });
   },
 
   setViewport(viewport) {
@@ -508,6 +620,22 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
     set({ ...EMPTY });
   },
 }));
+
+/**
+ * The Check monitors' letters after a change (task 134): wired or used by a row, in the order they
+ * came; the nodes array is kept when nothing changed
+ */
+function tidyChecks(nodes: BmUiNode[], edges: BmSheet['edges']): BmUiNode[] {
+  let changed = false;
+  const next = nodes.map(n => {
+    if (n.kind !== 'monitor.check') return n;
+    const inputs = tidyInputs(n, edges);
+    if (inputs.length === n.inputs.length && inputs.every((l, i) => l === n.inputs[i])) return n;
+    changed = true;
+    return { ...n, inputs } as CheckMonitorNode;
+  });
+  return changed ? next : nodes;
+}
 
 /** The next node id of a sheet: past every `n<k>` it has */
 export function nextNodeId(nodes: readonly BmUiNode[]): number {

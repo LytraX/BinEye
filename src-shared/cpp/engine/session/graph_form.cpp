@@ -3,6 +3,9 @@
 #include "core/errors.h"
 #include "core/op_spec.h"
 
+#include <functional>
+#include <map>
+#include <set>
 #include <vector>
 
 namespace bm {
@@ -229,7 +232,20 @@ Graph readGraph(const json& g, const InputResolver& inputs) {
         if (!nodes.is_object()) throw FormError("nodes must be an object");
         for (auto& [id, n] : nodes.items()) graph.addNode(readNode(id, n, inputs));
         for (auto& c : chips) graph.addNode(std::move(c));
-        for (auto& w : wires) graph.connect(w);
+        // Upstream first (task 134): a wire's types are checked against what its source gives
+        // now, so a node's own inputs are connected before the wires out of it (a node run per item
+        // gives a list only once its list is wired in, and what reads that list takes a list)
+        std::map<std::string, std::vector<const Wire*>> into;
+        for (auto& w : wires) into[w.to.node].push_back(&w);
+        std::set<std::string> done;
+        std::function<void(const std::string&)> visit = [&](const std::string& node) {
+            if (!done.insert(node).second) return;
+            auto it = into.find(node);
+            if (it == into.end()) return;
+            for (const Wire* w : it->second) visit(w->from.node);
+            for (const Wire* w : it->second) graph.connect(*w);
+        };
+        for (auto& w : wires) visit(w.to.node);
         graph.validate();
         return graph;
     });

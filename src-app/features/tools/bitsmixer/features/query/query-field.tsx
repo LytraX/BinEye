@@ -122,9 +122,28 @@ export interface QueryFieldProps {
   active: boolean;
   /** The label's element: the port's anchor, on the label's line (task 133 fix 1) */
   labelRef?: React.Ref<HTMLSpanElement>;
+  /**
+   * An expression that isn't a Query node's parameter (task 134: a Check row's path): the record
+   * it runs on, and how a text is put where it's kept. `nodeId` is then the row's hidden Query
+   */
+  bind?: QueryBinding;
 }
 
-export function QueryField({ nodeId, value: param, wiredText, active, labelRef }: QueryFieldProps) {
+export interface QueryBinding {
+  input: RecordEnd | null;
+  commit(text: string): void;
+  /** The label, when it isn't the Query's *Expression* */
+  label?: string;
+}
+
+export function QueryField({
+  nodeId,
+  value: param,
+  wiredText,
+  active,
+  labelRef,
+  bind,
+}: QueryFieldProps) {
   const { t } = useTranslation();
   const wired = wiredText !== null;
   const [text, setText] = useState(param);
@@ -147,10 +166,26 @@ export function QueryField({ nodeId, value: param, wiredText, active, labelRef }
     const e = s.edges.find(x => x.to.node === nodeId && x.to.port === 'in');
     return e ? engineEndOf(s, { node: e.from.node, port: e.from.port }).port : undefined;
   });
+  const boundNode = bind?.input?.node ?? null;
+  const boundPort = bind?.input?.port;
   const inputEnd = useMemo<RecordEnd | null>(
-    () => (inNode ? { node: inNode, port: inPort } : null),
-    [inNode, inPort]
+    () =>
+      bind
+        ? boundNode
+          ? { node: boundNode, port: boundPort }
+          : null
+        : inNode
+          ? { node: inNode, port: inPort }
+          : null,
+    // bind: only whether there's one, and its record
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [inNode, inPort, !!bind, boundNode, boundPort]
   );
+  const setExpression = (next: string) => {
+    if (bind) bind.commit(next);
+    else if (next === '') resetQuery(nodeId);
+    else useSheetStore.getState().setParam(nodeId, PARAM, next);
+  };
   // null until the trailer comes (129 fix 1): the field then shows no root, not JSON's
   const knownFormat = useRecord(inputEnd).trailer?.format ?? null;
   const format = knownFormat ?? FORMAT.json;
@@ -199,19 +234,20 @@ export function QueryField({ nodeId, value: param, wiredText, active, labelRef }
   // An empty field is the default (task 127): the parameter '' a moment after the last key
   useEffect(() => {
     if (wired || committedText(text, edited) !== '' || param === '') return;
-    const timer = setTimeout(() => resetQuery(nodeId), COMMIT_MS);
+    const timer = setTimeout(() => setExpression(''), COMMIT_MS);
     return () => clearTimeout(timer);
+    // setExpression: the binding's own
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, edited, param, nodeId, wired]);
 
   // A valid text becomes the parameter a moment after the last key
   const validDraft = check.state === 'valid' && check.text === text && text !== value;
   useEffect(() => {
     if (!edited || !validDraft) return;
-    const timer = setTimeout(
-      () => useSheetStore.getState().setParam(nodeId, PARAM, text),
-      COMMIT_MS
-    );
+    const timer = setTimeout(() => setExpression(text), COMMIT_MS);
     return () => clearTimeout(timer);
+    // setExpression: the binding's own
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [validDraft, edited, text, nodeId]);
 
   /** Enter or a blur: what the user changed becomes the parameter now (nothing they didn't) */
@@ -219,9 +255,9 @@ export function QueryField({ nodeId, value: param, wiredText, active, labelRef }
     const c = committedText(text, edited);
     if (wired || c === null) return;
     if (c === '') {
-      if (param !== '') resetQuery(nodeId);
+      if (param !== '') setExpression('');
     } else if (validDraft) {
-      useSheetStore.getState().setParam(nodeId, PARAM, text);
+      setExpression(text);
     }
   };
 
@@ -327,7 +363,7 @@ export function QueryField({ nodeId, value: param, wiredText, active, labelRef }
     <div className={styles.root} data-bm-query-field={nodeId}>
       <div className={styles.head}>
         <span ref={labelRef} className={styles.label} data-bm-param-label>
-          {t('tools.bitsmixer.nodes.query.label')}
+          {bind?.label ?? t('tools.bitsmixer.nodes.query.label')}
           <HoverHint hint={() => t('tools.bitsmixer.nodes.query.hint')} placement="left" />
         </span>
         {countLine}
@@ -423,7 +459,7 @@ export function QueryField({ nodeId, value: param, wiredText, active, labelRef }
             className={styles.statusAction}
             data-bm-query-reset
             onMouseDown={e => e.stopPropagation()}
-            onClick={() => resetQuery(nodeId)}
+            onClick={() => setExpression('')}
           >
             {t('tools.bitsmixer.nodes.query.jsonRootReset')}
           </button>

@@ -26,6 +26,7 @@ import { inRun, useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { liftedPorts, missingInput } from '@/bitsmixer/stores/ports';
+import { useCheckResults } from '@/bitsmixer/stores/check-results';
 import { passingPair } from '@/bitsmixer/stores/bypass';
 import { REPEAT_MAX_LIMIT, REPEAT_SIZE_LIMIT, repeating } from '@/bitsmixer/stores/repeat';
 import type { BmRepeatFacts } from '@shared/bitsmixer/client/types';
@@ -86,6 +87,8 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   const bypassed = useSheetStore(s => passingPair(s.nodes.find(n => n.id === nodeId)) !== null);
   const repeats = useSheetStore(s => repeating(s.nodes.find(n => n.id === nodeId)));
   const drafts = useParamDraftsOf(nodeId, spec);
+  // A Check monitor's checks that didn't pass (task 134)
+  const failingChecks = useCheckResults(s => s.failing[nodeId]);
   const now = useRunClock(since);
   // A fused run's nodes take turns at "running": the node stays in its run between its turns
   const running = since !== undefined && inRun(useEngineStore.getState(), nodeId, now);
@@ -111,6 +114,7 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
         drafts,
         bypassed,
         repeats,
+        failingChecks,
       }),
     [
       nodeId,
@@ -123,6 +127,7 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
       drafts,
       bypassed,
       repeats,
+      failingChecks,
     ]
   );
   const runningShown = since !== undefined && now - since >= RUNNING_DELAY_MS;
@@ -255,6 +260,11 @@ export function stateLine(
         });
       }
       return state.error ? errorText({ ...state.error, node: nodeId }, opId) : '';
+    case 'checksFailed':
+      // A plural (checksFailed_one, _other): its base key isn't one of the typed keys
+      return t('tools.bitsmixer.status.checksFailed' as never, {
+        count: state.checks?.length ?? 0,
+      });
     case 'repeat':
       return state.repeat ? stopLine(t, state.repeat, nodeId, opId) : '';
     case 'noInput':
@@ -471,7 +481,9 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
   }
 
   const tone =
-    icon?.kind === 'inputError' || icon?.kind === 'limitError' ? styles.alert : styles.quiet;
+    icon?.kind === 'inputError' || icon?.kind === 'limitError' || icon?.kind === 'checksFailed'
+      ? styles.alert
+      : styles.quiet;
   const shownStates = states.filter(s => s.kind !== 'repeat' || s.repeat);
 
   return (
@@ -524,6 +536,26 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
                   {stateLine(tt, state, nodeId, opId, opId ? opTitle(opId) : title, elapsed)}
                   {state.kind === 'repeat' && state.repeat && mode && (
                     <RepeatPasses nodeId={nodeId} facts={state.repeat} mode={mode} />
+                  )}
+                  {/* A Check monitor's rows that didn't pass (task 134): a click selects one */}
+                  {state.kind === 'checksFailed' && (
+                    <span className={styles.checkRows} data-bm-status-checks={nodeId}>
+                      {(state.checks ?? []).map(r => (
+                        <button
+                          key={r.id}
+                          type="button"
+                          className={cc([styles.checkRow, r.notChecked && styles.checkRowGrey])}
+                          data-bm-status-check={r.id}
+                          title={t('tools.bitsmixer.status.checksFailedHint')}
+                          onClick={() => {
+                            useCheckResults.getState().selectRow(nodeId, r.id);
+                            setOpen(false);
+                          }}
+                        >
+                          {r.label}
+                        </button>
+                      ))}
+                    </span>
                   )}
                   {why === state.kind && (
                     <span className={styles.why}>

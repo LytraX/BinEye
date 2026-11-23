@@ -68,18 +68,31 @@ function usePatternError(nodeId: string, opId: string, param: string) {
   };
 }
 
+/**
+ * A pattern that isn't an op node's parameter (task 134: a Check row's *matches regex*): where it's
+ * stored, how a text and a template's flags are put there, and the hidden op whose error it shows
+ */
+export interface RegexBinding {
+  commit(text: string): void;
+  flags(flags: Record<string, boolean>): void;
+  /** The engine node that runs the pattern (its error marks the field) */
+  errorNode: string;
+}
+
 export function RegexField({
   nodeId,
   opId,
   param,
   value,
   label,
+  bind,
 }: {
   nodeId: string;
   opId: string;
   param: string;
   value: string;
   label: string;
+  bind?: RegexBinding;
 }) {
   const { t } = useTranslation();
   const [text, setText] = useState(value);
@@ -89,7 +102,7 @@ export function RegexField({
   const mirrorRef = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const escaping = useRef(false);
-  const error = usePatternError(nodeId, opId, param);
+  const error = usePatternError(bind?.errorNode ?? nodeId, opId, param);
 
   // The parameter changed elsewhere (a template, undo, another view): the field follows it
   useEffect(() => {
@@ -99,6 +112,10 @@ export function RegexField({
   const commit = (next: string) => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
+    if (bind) {
+      if (next !== value) bind.commit(next);
+      return;
+    }
     if (next !== storedParam(nodeId, param)) useSheetStore.getState().setParam(nodeId, param, next);
   };
   useEffect(
@@ -116,6 +133,13 @@ export function RegexField({
   useLayoutEffect(syncScroll);
 
   const pick = (tp: RegexTemplate) => {
+    if (bind) {
+      bind.flags(Object.fromEntries(REGEX_FLAGS.map(f => [f, !!tp.flags[f]])));
+      setEdited(false);
+      setText(tp.pattern);
+      bind.commit(tp.pattern);
+      return;
+    }
     const store = useSheetStore.getState();
     // The op's own flags: each one the template's, or off
     const spec = specOf(opId);

@@ -21,6 +21,7 @@ import type { DocSheet } from '@/bitsmixer/stores/sheets-store';
 import type { BmUiNode, BytesForm } from '@/bitsmixer/stores/types';
 import { specOf } from '@/bitsmixer/engine/ops';
 import { manifestRepeat, readRepeat } from '@/bitsmixer/stores/repeat';
+import { CHECK_VERSION, lettersUsed, type CheckRow } from '@/bitsmixer/stores/check';
 
 const KNOWN: Record<string, string[]> = {
   op: [
@@ -55,6 +56,19 @@ const KNOWN: Record<string, string[]> = {
   monitor: ['id', 'type', 'monitorType', 'x', 'y', 'width', 'height'],
   monitorText: ['id', 'type', 'monitorType', 'x', 'y', 'width', 'height', 'encoding'],
   monitorTree: ['id', 'type', 'monitorType', 'kindVersion', 'x', 'y', 'width', 'height', 'pins'],
+  monitorCheck: [
+    'id',
+    'type',
+    'monitorType',
+    'kindVersion',
+    'checkVersion',
+    'x',
+    'y',
+    'width',
+    'height',
+    'inputs',
+    'rows',
+  ],
 };
 
 function extraOf(
@@ -151,6 +165,24 @@ export function nodeFromDoc(n: NodeDoc): BmUiNode {
     }
     default: {
       const m = n;
+      if (m.monitorType === 'check') {
+        // The Check monitor (task 134): its rows as saved, their letters kept as inputs
+        const extra = extraOf(raw, KNOWN.monitorCheck);
+        const rows = (m.rows ?? []).map(r => ({ ...r }) as CheckRow);
+        const inputs = [...(m.inputs ?? [])];
+        for (const l of lettersUsed(rows)) if (!inputs.includes(l)) inputs.push(l);
+        return {
+          id: m.id,
+          x: m.x,
+          y: m.y,
+          kind: 'monitor.check',
+          width: m.width,
+          height: m.height,
+          inputs,
+          rows,
+          ...(extra ? { extra } : {}),
+        };
+      }
       if (m.monitorType === 'tree') {
         const extra = extraOf(raw, KNOWN.monitorTree);
         return {
@@ -304,6 +336,21 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
               })),
             }
           : {}),
+        ...n.extra,
+      };
+    case 'monitor.check':
+      return {
+        id: n.id,
+        type: 'monitor',
+        monitorType: 'check',
+        kindVersion: 1,
+        checkVersion: CHECK_VERSION,
+        x: n.x,
+        y: n.y,
+        width: n.width,
+        height: n.height,
+        ...(n.inputs.length ? { inputs: n.inputs } : {}),
+        ...(n.rows.length ? { rows: n.rows.map(r => ({ ...r })) } : {}),
         ...n.extra,
       };
     case 'monitor.hex':

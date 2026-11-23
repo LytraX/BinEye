@@ -1,0 +1,246 @@
+/**
+ * The Check monitor's words (task 134; design section 5): what a row says, and what a failing row
+ * found, in our words ("4.95 is not > 5", "starts with 89 50 4E 46, not 89 50 4E 47", "differ at
+ * byte 0x1F4: 3A, not 3B"). Pure: the node gives it the values it read from the row's hidden ops.
+ */
+import type { CheckOperand, CheckRow, CheckTest } from '@/bitsmixer/stores/check';
+import { boolShown, numberValueShown } from '@/bitsmixer/utils/value-text';
+
+export type T = (key: string, values?: Record<string, unknown>) => string;
+
+const K = 'tools.bitsmixer.nodes.check';
+
+/** How many characters of a text, or bytes of a value, the words show */
+const TEXT_SHOWN = 40;
+const BYTES_SHOWN = 8;
+
+/** Bytes as the words show them: upper-case hex pairs, spaced (`89 50 4E 47`) */
+export function hexWords(b: Uint8Array, max = BYTES_SHOWN): string {
+  const shown = [...b.slice(0, max)].map(x => x.toString(16).toUpperCase().padStart(2, '0'));
+  return shown.join(' ') + (b.byteLength > max ? ' …' : '');
+}
+
+/** A text as the words show it: quoted, its line breaks and tabs drawn, cut */
+export function textWords(s: string, max = TEXT_SHOWN): string {
+  const chars = [...s];
+  const cut = chars.length > max;
+  const shown = chars
+    .slice(0, max)
+    .join('')
+    .replace(/\r\n|\n|\r/g, '⏎')
+    .replace(/\t/g, '→');
+  return `“${shown}${cut ? '…' : ''}”`;
+}
+
+/** A value read from the engine (its first bytes and its size when known) */
+export interface ReadValue {
+  type: string;
+  head: Uint8Array;
+  size: number | null;
+}
+
+/** A value as the words show it, by its type */
+export function valueWords(v: ReadValue): string {
+  switch (v.type) {
+    case 'number':
+      return numberValueShown(v.head) ?? '?';
+    case 'bool':
+      return boolShown(v.head) ?? '?';
+    case 'text': {
+      const text = new TextDecoder('utf-8', { fatal: false }).decode(v.head);
+      // A head cut in a character: drop the partial one
+      const clean = v.size !== null && v.head.byteLength < v.size ? text.replace(/�$/, '') : text;
+      const shown = textWords(clean);
+      return v.size !== null && v.head.byteLength < v.size && !shown.endsWith('…”')
+        ? `${shown.slice(0, -1)}…”`
+        : shown;
+    }
+    default:
+      return v.head.byteLength === 0 && v.size === 0 ? '—' : hexWords(v.head);
+  }
+}
+
+/** A test's words in a sentence ("> 5", "contains “x”") */
+export function testWords(t: T, test: CheckTest): string {
+  return t(`${K}.tests.${test}`);
+}
+
+/** A test with its value, as a phrase ("is > 5", "contains “x”", "matches ^\d+$") */
+export function testPhrase(t: T, test: CheckTest, right: string): string {
+  const relation = ['eq', 'ne', 'lt', 'le', 'gt', 'ge'].includes(test);
+  return `${relation ? `${t(`${K}.words.is`)} ` : ''}${testWords(t, test)} ${right}`.trim();
+}
+
+/** What an operand is in a row's words: `a`, `a size`, `a item 3`, `a $.price` */
+export function operandWords(t: T, op: CheckOperand): string {
+  switch (op.prop) {
+    case 'value':
+    case 'items':
+      return op.input;
+    case 'path':
+      return `${op.input} ${op.path || '$'}`;
+    case 'matches':
+      return `${op.input} ${op.path || '$'} ${t(`${K}.props.matches`)}`;
+    case 'item':
+      return `${op.input} ${t(`${K}.props.item`, { n: op.index ?? 0 })}`;
+    default:
+      return `${op.input} ${t(`${K}.props.${op.prop}`)}`;
+  }
+}
+
+/** A typed value as the row shows it */
+export function typedWords(row: CheckRow, subject: string): string {
+  const a = row.against;
+  if (!a || a.kind !== 'typed') return '';
+  if (subject === 'bool') return a.bool === false ? 'false' : 'true';
+  if (subject === 'text' || row.test === 'matches' || row.test === 'ofType') return a.text;
+  if (subject === 'bytes') {
+    if ((a.form ?? 'hex') === 'text') return textWords(a.text);
+    const digits = a.text.replace(/0x/gi, '').replace(/[\s,]/g, '').toUpperCase();
+    return (digits.match(/../g) ?? []).join(' ');
+  }
+  return a.text.trim();
+}
+
+/** The facts a failing row's words need, read from its hidden ops */
+export interface RowFacts {
+  /** The left value (the item that decided, for a list's items) */
+  left?: ReadValue;
+  right?: ReadValue;
+  /** For a list's items: the item that decided (1-based in the words), and the items */
+  item?: { index: number; count: number };
+  /** For `none`: there was no item; for `exactly`: how many passed */
+  passing?: number;
+  /** For = and ≠ on bytes and text: Equal's Same for (where they differ) */
+  same?: number;
+  /** For starts with and ends with on bytes: the left's bytes at that edge */
+  edge?: Uint8Array;
+  /** For is of type: the decisive match's kind */
+  kind?: string;
+  /** For exists and is missing: the match count */
+  matches?: number;
+}
+
+/**
+ * A failing row's line under it: what was expected and what was found. `subject` is the type the
+ * test sees (an item's, for a list's items); `typed` the typed value's words
+ */
+export function failureWords(t: T, row: CheckRow, subject: string, facts: RowFacts): string {
+  const quant = row.quant ?? 'all';
+  const left = facts.left ? valueWords(facts.left) : '…';
+  const typed = typedWords(row, subject);
+  const right = facts.right
+    ? valueWords(facts.right)
+    : subject === 'text' && row.test !== 'matches' && row.test !== 'ofType'
+      ? textWords(typed)
+      : typed;
+  const one = oneWords(t, row, subject, left, right, facts);
+  if (facts.item) {
+    const { index, count } = facts.item;
+    if (quant === 'any') {
+      return t(`${K}.words.noneOf`, {
+        count: count.toLocaleString('en-US'),
+        test: testPhrase(t, row.test, right),
+      });
+    }
+    if (quant === 'none') {
+      return t(`${K}.words.someOf`, {
+        n: (index + 1).toLocaleString('en-US'),
+        count: count.toLocaleString('en-US'),
+        test: testPhrase(t, row.test, right),
+      });
+    }
+    if (quant === 'exactly') {
+      return t(`${K}.words.exactly`, {
+        found: (facts.passing ?? 0).toLocaleString('en-US'),
+        count: count.toLocaleString('en-US'),
+        n: (row.n ?? 0).toLocaleString('en-US'),
+      });
+    }
+    return t(`${K}.words.item`, {
+      n: (index + 1).toLocaleString('en-US'),
+      count: count.toLocaleString('en-US'),
+      words: one,
+    });
+  }
+  if (quant === 'any' && row.what.prop === 'items')
+    return t(`${K}.words.noneOfEmpty`, { test: testPhrase(t, row.test, right) });
+  return one;
+}
+
+function oneWords(
+  t: T,
+  row: CheckRow,
+  subject: string,
+  left: string,
+  right: string,
+  facts: RowFacts
+): string {
+  switch (row.test) {
+    case 'exists':
+      return t(`${K}.words.missingPath`);
+    case 'missing':
+      return t(`${K}.words.foundPath`, { count: facts.matches ?? 0 });
+    case 'empty':
+      return t(`${K}.words.notEmpty`, { left });
+    case 'utf8':
+      return t(`${K}.words.notUtf8`);
+    case 'isNumber':
+      return t(`${K}.words.notNumber`, { left });
+    case 'matches':
+      return t(`${K}.words.matchesNot`, { left });
+    case 'ofType':
+      return t(`${K}.words.ofTypeNot`, {
+        left: facts.left ? left : '',
+        found: facts.kind ?? '?',
+        want: right,
+      }).trim();
+    case 'within':
+      return t(`${K}.words.notWithin`, { left, right, tolerance: row.tolerance?.trim() || '0' });
+    case 'starts':
+    case 'ends':
+      if (subject === 'bytes' && facts.edge) {
+        return t(`${K}.words.${row.test === 'starts' ? 'startsNot' : 'endsNot'}`, {
+          found: hexWords(facts.edge, 16),
+          want: right,
+        });
+      }
+      return t(`${K}.words.${row.test === 'starts' ? 'startsNotText' : 'endsNotText'}`, {
+        left,
+        right,
+      });
+    case 'contains':
+      return t(`${K}.words.containsNot`, { want: right });
+    case 'eq':
+      if ((subject === 'bytes' || subject === 'text') && facts.same !== undefined)
+        return differWords(t, subject, facts);
+      return t(`${K}.words.not`, { left, test: testWords(t, row.test), right });
+    default:
+      if (subject === 'bool') return t(`${K}.words.bool`, { left: row.what.input, value: left });
+      return t(`${K}.words.not`, { left, test: testWords(t, row.test), right });
+  }
+}
+
+/**
+ * Where two values differ (Equal's Same for): `left` and `right` are read from that offset, so the
+ * words show what each has there; one that is the start of the other says the sizes
+ */
+function differWords(t: T, subject: string, facts: RowFacts): string {
+  const same = facts.same ?? 0;
+  const a = facts.left;
+  const b = facts.right;
+  if (a && b && a.size !== null && b.size !== null && (same >= a.size || same >= b.size)) {
+    return t(`${K}.words.shorter`, {
+      a: a.size.toLocaleString('en-US'),
+      b: b.size.toLocaleString('en-US'),
+      same: same.toLocaleString('en-US'),
+    });
+  }
+  const at = (v: ReadValue | undefined) => {
+    if (!v || v.head.byteLength === 0) return '?';
+    return subject === 'text'
+      ? textWords(new TextDecoder().decode(v.head).replace(/�+$/, ''), 8)
+      : hexWords(v.head.slice(0, 1));
+  };
+  return t(`${K}.words.differ`, { at: same.toString(16).toUpperCase(), a: at(a), b: at(b) });
+}

@@ -17,6 +17,7 @@ import { howTaken, isList, itemOf, typing, type Typing } from '@shared/bitsmixer
 import { sourceValue } from './source-store';
 import { useEngineStore } from './engine-store';
 import { pinNodeId } from './pin-drafts';
+import { CHECK_FAILURES, CHECK_PASSED, nextLetter, summaryId } from './check';
 import { BmSheet, BmUiNode, FILE_OUT, MONITOR_IN } from './types';
 
 export interface BmPort {
@@ -53,6 +54,20 @@ export function portsOf(node: BmUiNode): BmPort[] {
         { id: MONITOR_IN, direction: 'in', type: 'record' },
         ...node.pins.map(p => ({ id: p.id, direction: 'out' as const, type: p.type })),
       ];
+    case 'monitor.check': {
+      // Its letters (wired, or kept while a row uses them) and one empty port at the end; its two
+      // outputs (task 134)
+      const next = nextLetter(node.inputs);
+      return [
+        ...[...node.inputs, ...(next ? [next] : [])].map(l => ({
+          id: l,
+          direction: 'in' as const,
+          type: 'any',
+        })),
+        { id: CHECK_PASSED, direction: 'out', type: 'bool' },
+        { id: CHECK_FAILURES, direction: 'out', type: 'number' },
+      ];
+    }
     case 'op': {
       const spec = specOf(node.op);
       if (!spec) return [];
@@ -333,6 +348,16 @@ export function wiredSource(
   if (!edge) return null;
   const from = sheet.nodes.find(n => n.id === edge.from.node);
   const type = from ? outputTypeOf(sheet, edge.from) : 'bytes';
+  if (from?.kind === 'monitor.check') {
+    // The Check monitor's outputs are its summary's (task 134)
+    return {
+      resultId: summaryId(from.id),
+      port: edge.from.port,
+      first: edge.from.port === CHECK_PASSED,
+      type,
+      pin: null,
+    };
+  }
   if (from?.kind === 'monitor.tree') {
     return {
       resultId: pinNodeId(from.id, edge.from.port),
@@ -379,6 +404,8 @@ export function missingInput(
     return hasValue(node.source) ? null : FILE_OUT;
   if (node.kind === 'input.number') return null;
   if (node.kind === 'opaque') return FILE_OUT;
+  // The Check monitor's outputs always have a value: a row without one counts as not passed
+  if (node.kind === 'monitor.check') return null;
   // Bypassed (task 122): only the input it passes on
   const pair = passingPair(node);
   const inputs =

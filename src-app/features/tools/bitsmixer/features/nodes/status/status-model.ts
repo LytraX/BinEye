@@ -19,6 +19,11 @@ export type StatusKind =
   /** Reached: a memory, output, input-size or time limit stopped it */
   | 'limitError'
   /**
+   * Reached (task 134): a Check monitor ran fine, and some of its checks didn't pass (failed, or
+   * not checked). Red, apart from an error; its line lists the rows, a click selects one
+   */
+  | 'checksFailed'
+  /**
    * Reached (task 118 fix 1): a parameter's field holds a text its check refuses, so the output
    * still comes from the parameter's last good value (a custom alphabet being fixed)
    */
@@ -53,6 +58,7 @@ export type StatusKind =
 export const STATUS_PRIORITY: readonly StatusKind[] = [
   'running',
   'inputError',
+  'checksFailed',
   'limitError',
   'draft',
   'sourceError',
@@ -95,6 +101,8 @@ export interface StatusFacts {
   bypassed?: boolean;
   /** The sheet repeats the node, and it can (task 123) */
   repeats?: boolean;
+  /** A Check monitor's rows that didn't pass (task 134) */
+  failingChecks?: readonly { id: string; label: string; notChecked: boolean }[];
 }
 
 /** A parameter's refused text: its problem, and the value the engine still has */
@@ -125,6 +133,8 @@ export interface StatusState {
   repeat?: BmRepeatFacts;
   /** For running on a node run per item (task 131): `done` and `total` are items */
   items?: boolean;
+  /** For checksFailed: the rows that didn't pass */
+  checks?: readonly { id: string; label: string; notChecked: boolean }[];
 }
 
 /** Every state that holds for the node, in priority order */
@@ -173,6 +183,8 @@ export function statusStates(f: StatusFacts): StatusState[] {
   }
 
   for (const draft of f.drafts ?? []) states.push({ kind: 'draft', draft });
+
+  if (f.failingChecks?.length) states.push({ kind: 'checksFailed', checks: f.failingChecks });
 
   if (f.missingInput) states.push({ kind: 'noInput', port: f.missingInput });
 

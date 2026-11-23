@@ -35,6 +35,7 @@ import { missingInput } from '@/bitsmixer/stores/ports';
 import { engineClient } from './engine-client';
 import { GraphSync } from './graph-sync';
 import { isHiddenNode, isPinNode, projectGraph } from './graph-glue';
+import { isCheckStripNode, ROW_ROLES, rowNodeId, summaryId } from '@/bitsmixer/stores/check';
 import { pinNodeId, textItemId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { valueKeys } from './value-keys';
 
@@ -120,6 +121,12 @@ class Runtime {
         if (n.kind === 'monitor.tree') for (const p of n.pins) kept.add(pinNodeId(n.id, p.id));
         // A Text view's item of a list (task 131)
         if (n.kind === 'monitor.text') kept.add(textItemId(n.id));
+        // A Check monitor's summary and its rows' ops (task 134)
+        if (n.kind === 'monitor.check') {
+          kept.add(summaryId(n.id));
+          for (const r of n.rows)
+            for (const role of ROW_ROLES) kept.add(rowNodeId(n.id, r.id, role));
+        }
       }
       useEngineStore.getState().prune(kept);
       changed();
@@ -271,7 +278,9 @@ class Runtime {
     // A hidden node (a text monitor's line index) has no strip: its monitor asks what it needs.
     // A pin's has one (task 120): its row shows it, and downstream waits on it. So does a Text
     // view's item of a list (task 131): the view learns the item's size from it
-    if (isHiddenNode(id) && !isPinNode(id) && !id.endsWith('~item')) return;
+    // A Check monitor's rows (task 134): the ops whose values its words read, and its summary
+    if (isHiddenNode(id) && !isPinNode(id) && !id.endsWith('~item') && !isCheckStripNode(id))
+      return;
     // An input without a value: the strip says so, and nothing is asked (the engine would give
     // an empty value)
     if (missingInput(currentSheet(), id) !== null) {

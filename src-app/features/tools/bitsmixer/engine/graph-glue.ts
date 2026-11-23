@@ -49,6 +49,14 @@ export { checkNodeId, pinNodeId };
 import { sourceValue } from '@/bitsmixer/stores/source-store';
 import { numberInputHex } from '@/bitsmixer/stores/number-input';
 import { listIndexOf } from '@/bitsmixer/features/tree/pin-model';
+import {
+  checkGraph,
+  checkOutputEnd,
+  isCheckQuery,
+  type CheckGraph,
+} from '@/bitsmixer/stores/check';
+import type { Edge } from '@features/node-canvas/graph/edges';
+import { missingInput } from '@/bitsmixer/stores/ports';
 
 /** The List input's items (task 133): the internal op that reads its lines */
 export const LIST_LINES_OP = 'list.make.lines';
@@ -69,7 +77,9 @@ export function projectGraph(
   probes: Record<string, CopyProbe> = usePinDrafts.getState().probes,
   queries: Record<string, readonly string[]> = usePinDrafts.getState().queries,
   completes: Record<string, string> = usePinDrafts.getState().completes,
-  steps: Record<string, number> = usePinDrafts.getState().steps
+  steps: Record<string, number> = usePinDrafts.getState().steps,
+  /** Filled with each Check monitor's hidden graph (task 134), when given */
+  checks?: Map<string, CheckGraph>
 ): BmGraph {
   const nodes: Record<string, BmNode> = {};
   for (const n of sheet.nodes) {
@@ -192,19 +202,55 @@ export function projectGraph(
       });
     }
   }
-  // A path being typed (a pin's, or a Query node's expression, task 121): the engine's parser
-  // checks it (no input)
-  for (const t of sheet.nodes) {
-    const d = drafts[t.id];
-    if (!d || (t.kind !== 'monitor.tree' && t.kind !== 'op')) continue;
+  // The Check monitors (task 134): each checkable row a chain of hidden ops, and the summary
+  // whose outputs are the node's; rows that can't be checked are counted, with no ops
+  for (const c of sheet.nodes) {
+    if (c.kind !== 'monitor.check') continue;
+    const edgeOf = (letter: string) =>
+      sheet.edges.find(x => x.to.node === c.id && x.to.port === letter);
+    const g = checkGraph(
+      c,
+      {
+        type: letter => {
+          const e = edgeOf(letter);
+          return e ? outputTypeOf(sheet, e.from) : undefined;
+        },
+        noValue: letter => {
+          const e = edgeOf(letter);
+          return (
+            !!e && missingInput(sheet, e.from.node, new Set(), s => valueOf(s) !== null) !== null
+          );
+        },
+      },
+      {
+        endOf: letter => {
+          const e = edgeOf(letter);
+          return e ? endOf(e.from) : null;
+        },
+        versionOf: op => specOf(op)?.version,
+      }
+    );
+    Object.assign(nodes, g.nodes);
+    wires.push(...g.wires);
+    checks?.set(c.id, g);
+  }
+  // A path being typed (a pin's, a Query node's expression, task 121, or a Check row's, task
+  // 134): the engine's parser checks it (no input)
+  const pathCheck = (id: string, d: PinDraft) => {
     const spec = specOf('parse.path.check');
-    nodes[checkNodeId(t.id)] = {
+    nodes[checkNodeId(id)] = {
       type: 'op',
       op: 'parse.path.check',
       ...(spec ? { opVersion: spec.version } : {}),
       params: { path: d.text, language: d.language ?? 'jsonpath' },
     };
+  };
+  for (const t of sheet.nodes) {
+    const d = drafts[t.id];
+    if (!d || (t.kind !== 'monitor.tree' && t.kind !== 'op')) continue;
+    pathCheck(t.id, d);
   }
+  for (const [id, d] of Object.entries(drafts)) if (isCheckQuery(id)) pathCheck(id, d);
   for (const e of sheet.edges) {
     const from = endOf(e.from);
     if (!from || !nodes[e.to.node]) continue;
@@ -220,7 +266,12 @@ export function projectGraph(
   // A Query field completing (task 121): the prefix's query, from the Query's own record
   for (const [query, expression] of Object.entries(completes)) {
     const e = sheet.edges.find(x => x.to.node === query && x.to.port === 'in');
-    const from = e && nodes[query] ? endOf(e.from) : null;
+    // A Check row's path (task 134): its hidden Query's record
+    const from = isCheckQuery(query)
+      ? (wires.find(w => w.to === `${query}.in`)?.from ?? null)
+      : e && nodes[query]
+        ? endOf(e.from)
+        : null;
     if (!from) continue;
     const spec = specOf('parse.record.query');
     const id = completeNodeId(query);
@@ -278,6 +329,39 @@ export function projectGraph(
   return { nodes, wires };
 }
 
+const checksMemo = new WeakMap<
+  readonly BmSheet['nodes'][number][],
+  WeakMap<readonly Edge[], Map<string, CheckGraph>>
+>();
+
+/**
+ * Each Check monitor's hidden graph, as projectGraph makes it for the sheet (task 134): which
+ * hidden op is a row's result, its left and right values, its bools. Memoised per sheet
+ */
+export function checkGraphsOf(
+  sheet: BmSheet,
+  valueOf?: (source: string | null) => BmInputValue | null
+): Map<string, CheckGraph> {
+  // Another source of values (the tests'): not memoised
+  if (valueOf) {
+    const m = new Map<string, CheckGraph>();
+    projectGraph(sheet, valueOf, {}, {}, {}, {}, {}, m);
+    return m;
+  }
+  let byEdges = checksMemo.get(sheet.nodes);
+  if (!byEdges) {
+    byEdges = new WeakMap();
+    checksMemo.set(sheet.nodes, byEdges);
+  }
+  let m = byEdges.get(sheet.edges);
+  if (!m) {
+    m = new Map();
+    projectGraph(sheet, sourceValue, {}, {}, {}, {}, {}, m);
+    byEdges.set(sheet.edges, m);
+  }
+  return m;
+}
+
 /**
  * Where the value on a sheet's output port is in the engine: the node's own port, or for a Tree
  * monitor's pin, its hidden op's
@@ -288,6 +372,8 @@ export function engineEndOf(
 ): { node: string; port: string } {
   const n = sheet.nodes.find(x => x.id === from.node);
   if (n?.kind === 'monitor.tree') return { node: pinNodeId(n.id, from.port), port: 'out' };
+  // The Check monitor's outputs are its summary's (task 134)
+  if (n?.kind === 'monitor.check') return checkOutputEnd(n.id, from.port);
   return from;
 }
 
@@ -385,6 +471,7 @@ export function diffGraphs(prev: BmGraph, next: BmGraph): BmEdit[] {
     }
   }
   // Wires in: new or changed, and every wire of a node that was added again
+  const connects: BmWire[] = [];
   for (const [to, w] of nextWires) {
     const p = prevWires.get(to);
     if (
@@ -394,9 +481,27 @@ export function diffGraphs(prev: BmGraph, next: BmGraph): BmEdit[] {
       added.has(nodeOf(w.from)) ||
       added.has(nodeOf(to))
     ) {
-      edits.push({ connect: { from: w.from, to } });
+      connects.push(w);
     }
   }
+  // Upstream first (task 134): a wire's type is checked against what its source gives now, so a
+  // node's inputs are wired before what reads it (a test run per item on a Query's Values gives a
+  // list only once its input is wired, and All after it takes a list)
+  const into = new Map<string, BmWire[]>();
+  for (const w of connects) {
+    const n = nodeOf(w.to);
+    const list = into.get(n);
+    if (list) list.push(w);
+    else into.set(n, [w]);
+  }
+  const done = new Set<string>();
+  const visit = (node: string) => {
+    if (done.has(node)) return;
+    done.add(node);
+    for (const w of into.get(node) ?? []) visit(nodeOf(w.from));
+    for (const w of into.get(node) ?? []) edits.push({ connect: { from: w.from, to: w.to } });
+  };
+  for (const w of connects) visit(nodeOf(w.to));
   return edits;
 }
 

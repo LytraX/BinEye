@@ -96,6 +96,15 @@ export function StatusGlyph({
           <path d="M2.6 4.5 V10 M9.4 4.5 V10" strokeOpacity={0.45} strokeDasharray="1.2 1.4" />
         </Svg>
       );
+    case 'checksFailed':
+      // A Check monitor's checks didn't pass (task 134): a red ring with a cross, not the
+      // warning's triangle, since the node itself ran fine
+      return (
+        <Svg>
+          <circle cx={6} cy={6} r={4.6} stroke={colors.error} strokeWidth={1.4} />
+          <path d="M4.3 4.3 L7.7 7.7 M7.7 4.3 L4.3 7.7" stroke={colors.error} strokeWidth={1.4} />
+        </Svg>
+      );
     case 'bypassed':
       // An arrow around the node
       return (

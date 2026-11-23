@@ -183,8 +183,9 @@ describe('diffGraphs', () => {
           params: { unit: 1 },
         },
       },
-      { connect: { from: 'a.out', to: 'r.in' } },
+      // Upstream first (task 134): a's input before what reads a
       { connect: { from: 'f.out', to: 'a.in' } },
+      { connect: { from: 'a.out', to: 'r.in' } },
     ]);
   });
 

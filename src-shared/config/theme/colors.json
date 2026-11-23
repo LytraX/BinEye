@@ -320,6 +320,20 @@
           "dark": "#fbbf24",
           "light": "#fff"
         }
+      },
+      "check": {
+        "passed": {
+          "dark": "#4ade80",
+          "light": "#fff"
+        },
+        "failed": {
+          "dark": "#f87171",
+          "light": "#fff"
+        },
+        "notChecked": {
+          "dark": "#94a3b8",
+          "light": "#fff"
+        }
       }
     }
   }
