@@ -97,7 +97,7 @@ export interface CheckReader {
 export interface CheckRow {
   /** `r1`, `r2`, ... never reused in the node */
   id: string;
-  /** Shown instead of the generated words, when given */
+  /** A label on its own line above the row's chips (task 134 fix 1: never in their place) */
   name?: string;
   /** Kept, greyed, not counted */
   disabled?: boolean;

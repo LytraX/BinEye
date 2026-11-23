@@ -111,20 +111,31 @@
   scrollbar-width: thin;
 }
 
-.row {
+// A row's block (task 134 fix 1): its name's line, its chips, its failure line; hovered and selected
+// as one. The tone is drawn by ::before, a little wider than the grid's columns (a subgrid's padding
+// would come out of the 16 px icon's track), behind the block's content (isolation)
+.item {
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: subgrid;
   align-items: center;
-  row-gap: 0;
-  min-height: 24px;
-  box-sizing: border-box;
+  position: relative;
+  isolation: isolate;
   font-size: 0.75rem;
   color: var(--joy-palette-neutral-200);
-  border-radius: 4px;
 
-  &:hover {
-    background-color: rgb(255 255 255 / 0.03);
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 -4px 0 -6px;
+    z-index: -1;
+    border-radius: 4px;
+    pointer-events: none;
+  }
+
+  // The rows' tones, as the Tree view's and the list tree's
+  &:hover::before {
+    background-color: rgba(148, 163, 184, 0.08);
   }
 
   &:hover .more {
@@ -132,9 +143,19 @@
   }
 }
 
-.rowSelected {
-  background-color: rgb(255 255 255 / 0.05);
-  box-shadow: inset 2px 0 0 var(--joy-palette-primary-400);
+.rowSelected::before,
+.rowSelected:hover::before {
+  background-color: rgba(96, 165, 250, 0.16);
+}
+
+// The chips' line: a subgrid of the block, so the columns line up in every row
+.row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 24px;
+  box-sizing: border-box;
 }
 
 .row_off {
@@ -148,8 +169,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  // The rows' text size
-  font-size: 0.875rem;
+  // 16 px at 100 % (task 134 fix 1), centred on the chips; the status popover's list has its own
+  font-size: 1rem;
 }
 
 .state_passed {
@@ -176,24 +197,35 @@
   }
 }
 
-// A named row: the name over what, the quantifier, the test and against
+// A named row (task 134 fix 1): the name is a label on its own small line above the chips, quiet as a
+// pin's name; the chips stay under it, shown and editable
 .name {
-  grid-column: 2 / 6;
-  position: relative;
+  grid-column: 2 / -2;
+  justify-self: start;
+  max-width: 100%;
+  padding-top: 3px;
+  line-height: 14px;
+  font-size: 0.6875rem;
   font-weight: 600;
+  color: var(--joy-palette-neutral-400);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .nameInput {
-  grid-column: 2 / 6;
+  grid-column: 2 / -2;
+  margin-top: 2px;
+  height: 18px;
+  box-sizing: border-box;
   font: inherit;
-  color: inherit;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--joy-palette-neutral-100);
   background: var(--joy-palette-neutral-900);
   border: 1px solid #60a5fa;
   border-radius: 4px;
-  padding: 1px 6px;
+  padding: 0 6px;
   outline: none;
   min-width: 0;
 }
@@ -216,10 +248,6 @@
 
 .line_failed {
   color: color-mix(in srgb, var(--bm-check-failed) 80%, var(--joy-palette-neutral-200));
-}
-
-.lineSelected {
-  background-color: rgb(255 255 255 / 0.05);
 }
 
 .more {
@@ -423,10 +451,13 @@
 }
 
 // ---- outputs ----
+// A strip, as the result strip (task 116 fix 2, made general in task 134 fix 1): 10 px above
+// *passed* and below *failures*, so the last port stands 22 px above the node's bottom edge, clear
+// of the corner handle
 .outputs {
   flex: none;
   border-top: 1px solid var(--joy-palette-neutral-800);
-  padding: 2px 0 4px;
+  padding: 10px 0;
 }
 
 .outputRow {

@@ -134,7 +134,7 @@ export interface StatusState {
   /** For running on a node run per item (task 131): `done` and `total` are items */
   items?: boolean;
   /** For checksFailed: the rows that didn't pass */
-  checks?: readonly { id: string; label: string; notChecked: boolean }[];
+  checks?: readonly { id: string; label: string; expression?: string; notChecked: boolean }[];
 }
 
 /** Every state that holds for the node, in priority order */

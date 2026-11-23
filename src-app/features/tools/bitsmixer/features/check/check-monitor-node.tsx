@@ -218,6 +218,30 @@ function typeWords(t: T, type: string): string {
 
 // ---- the node ------------------------------------------------------------------------------------
 
+/**
+ * The letters' ports: one shape for all (a square), filled when wired, hollow when free or kept for
+ * its rows after its wire was removed: the canvas's rule for a port that may be wired and isn't
+ * (an op's parameter, UI.md "Ports"; task 134 fix 1)
+ */
+export function letterPorts(
+  letters: readonly string[],
+  wired: ReadonlySet<string>
+): ConnectionPointDefinition[] {
+  return letters.map(l => ({
+    id: l,
+    type: 'receiver' as const,
+    x: 0,
+    y: 0.1,
+    dataType: 'any',
+    glyph: 'square' as const,
+    hollow: !wired.has(l),
+    description: { key: `${K}.inputs.port` as TranslationKey },
+    positionMode: 'anchor' as const,
+    anchorId: l,
+    anchorVerticalAlign: 'center' as const,
+  }));
+}
+
 function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
   const { node } = props;
   const { t: tr } = useTranslation();
@@ -289,20 +313,14 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
     // letterKey: the letters
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [letterKey]);
+  // The letters wired now: their ports fill, as a parameter's does once wired (the canvas's
+  // `hollow` rule, UI.md "Ports"); the free port and a letter kept for its rows stay hollow
+  const wiredKey = letters
+    .filter(l => edges.some(e => e.to.node === node.id && e.to.port === l))
+    .join(',');
   const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(
     () => [
-      ...letters.map(l => ({
-        id: l,
-        type: 'receiver' as const,
-        x: 0,
-        y: 0.1,
-        dataType: 'any',
-        glyph: 'hollowSquare' as const,
-        description: { key: `${K}.inputs.port` as TranslationKey },
-        positionMode: 'anchor' as const,
-        anchorId: l,
-        anchorVerticalAlign: 'center' as const,
-      })),
+      ...letterPorts(letters, new Set(wiredKey.split(','))),
       {
         id: CHECK_PASSED,
         type: 'transmitter',
@@ -328,9 +346,9 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
         anchorVerticalAlign: 'center',
       },
     ],
-    // letterKey: the letters
+    // letterKey: the letters; wiredKey: the ones wired
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [letterKey]
+    [letterKey, wiredKey]
   );
 
   // ---- results, for the header and the status icon: each row's state as one letter (passed,
@@ -366,7 +384,13 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
     node.rows.forEach((r, i) => {
       const c = states[i];
       if (c !== 'f' && c !== 'n') return;
-      failing.push({ id: r.id, label: r.name || rowLine(t, r, typing), notChecked: c === 'n' });
+      const words = rowLine(t, r, typing);
+      failing.push({
+        id: r.id,
+        label: r.name || words,
+        ...(r.name ? { expression: words } : {}),
+        notChecked: c === 'n',
+      });
     });
     useCheckResults.getState().setFailing(node.id, failing);
   }, [node.rows, node.id, states, t, typing]);
@@ -786,29 +810,53 @@ function CheckRowComponent({
       pathCount.count === 1
     );
 
+  // One block (fix 1): the name's line, the chips and the failure line, selected as one, a click
+  // anywhere on it selecting the row
   return (
-    <>
-      <div
-        className={cc([styles.row, styles[`row_${result.state}`], selected && styles.rowSelected])}
-        data-bm-check-row={row.id}
-        data-bm-check-state={result.state}
-        onMouseDown={e => {
-          // A row is clicked, not dragged: the node doesn't move under it
-          e.stopPropagation();
-          onSelect(row.id);
-          highlight();
-        }}
-        onContextMenu={e => {
-          e.preventDefault();
-          e.stopPropagation();
-          setMenuAt({ x: e.clientX, y: e.clientY });
-        }}
-      >
-        <span className={cc([styles.state, styles[`state_${result.state}`]])} data-bm-check-icon>
-          <Icon aria-hidden />
-          <HoverHint hint={() => t(`${K}.states.${result.state}`)} />
-        </span>
-        {row.name && !renaming ? (
+    <div
+      className={cc([
+        styles.item,
+        result.state === 'off' && styles.row_off,
+        selected && styles.rowSelected,
+      ])}
+      data-bm-check-row={row.id}
+      data-bm-check-state={result.state}
+      data-bm-check-selected={selected || undefined}
+      // Any press in the block selects its row, its chips' too (they keep the press to themselves)
+      onMouseDownCapture={() => onSelect(row.id)}
+      onMouseDown={e => {
+        // A row is clicked, not dragged: the node doesn't move under it
+        e.stopPropagation();
+        highlight();
+      }}
+      onContextMenu={e => {
+        e.preventDefault();
+        e.stopPropagation();
+        setMenuAt({ x: e.clientX, y: e.clientY });
+      }}
+    >
+      {/* A name is a label on its own line above the chips, never in place of them (fix 1) */}
+      {renaming ? (
+        <input
+          className={styles.nameInput}
+          defaultValue={row.name ?? ''}
+          placeholder={rowLine(t, row, typing)}
+          aria-label={t(`${K}.menu.rename`)}
+          autoFocus
+          onMouseDown={e => e.stopPropagation()}
+          onKeyDown={e => {
+            e.stopPropagation();
+            if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+            if (e.key === 'Escape') setRenaming(false);
+          }}
+          onBlur={e => {
+            const v = e.target.value.trim();
+            update({ name: v || undefined });
+            setRenaming(false);
+          }}
+        />
+      ) : (
+        row.name && (
           <span
             className={styles.name}
             data-bm-check-name={row.id}
@@ -818,57 +866,41 @@ function CheckRowComponent({
             }}
           >
             {row.name}
-            <HoverHint hint={() => rowLine(t, row, typing)} />
           </span>
-        ) : renaming ? (
-          <input
-            className={styles.nameInput}
-            defaultValue={row.name ?? ''}
-            placeholder={rowLine(t, row, typing)}
-            autoFocus
-            onMouseDown={e => e.stopPropagation()}
-            onKeyDown={e => {
-              e.stopPropagation();
-              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-              if (e.key === 'Escape') setRenaming(false);
-            }}
-            onBlur={e => {
-              const v = e.target.value.trim();
-              update({ name: v || undefined });
-              setRenaming(false);
-            }}
+        )
+      )}
+      <div className={styles.row} data-bm-check-chips={row.id}>
+        <span className={cc([styles.state, styles[`state_${result.state}`]])} data-bm-check-icon>
+          <Icon aria-hidden />
+          <HoverHint hint={() => t(`${K}.states.${result.state}`)} />
+        </span>
+        <WhatChip
+          check={check}
+          row={row}
+          typing={typing}
+          letters={letters}
+          openRequest={open?.chip === 'what' ? open.seq : undefined}
+          onRename={() => setRenaming(true)}
+        />
+        {showQuant ? <QuantChip row={row} update={update} /> : <span />}
+        <IsChip
+          row={row}
+          typing={typing}
+          update={update}
+          openRequest={open?.chip === 'is' ? open.seq : undefined}
+        />
+        {needsAgainst(row.test) ? (
+          <AgainstChip
+            check={check}
+            row={row}
+            subject={subject}
+            leftType={leftType}
+            typing={typing}
+            letters={letters}
+            update={update}
           />
         ) : (
-          <>
-            <WhatChip
-              check={check}
-              row={row}
-              typing={typing}
-              letters={letters}
-              openRequest={open?.chip === 'what' ? open.seq : undefined}
-              onRename={() => setRenaming(true)}
-            />
-            {showQuant ? <QuantChip row={row} update={update} /> : <span />}
-            <IsChip
-              row={row}
-              typing={typing}
-              update={update}
-              openRequest={open?.chip === 'is' ? open.seq : undefined}
-            />
-            {needsAgainst(row.test) ? (
-              <AgainstChip
-                check={check}
-                row={row}
-                subject={subject}
-                leftType={leftType}
-                typing={typing}
-                letters={letters}
-                update={update}
-              />
-            ) : (
-              <span />
-            )}
-          </>
+          <span />
         )}
         <button
           type="button"
@@ -937,31 +969,24 @@ function CheckRowComponent({
           </ContextMenu>
         )}
       </div>
-      {/* The line under a failing or not-checked row: an item of the rows' grid of its own, so its
-        track takes its height (inside the row's subgrid, Chrome sized the row by its first line) */}
+      {/* The line under a failing or not-checked row: an item of the block's grid of its own, so
+        its track takes its height (inside the chips' subgrid, Chrome sized the row by its first
+        line) */}
       {line && (
         <span
-          className={cc([
-            styles.line,
-            styles[`line_${result.state}`],
-            selected && styles.lineSelected,
-          ])}
+          className={cc([styles.line, styles[`line_${result.state}`]])}
           data-bm-check-line={row.id}
           title={line}
-          onMouseDown={e => {
-            e.stopPropagation();
-            onSelect(row.id);
-            highlight();
-          }}
         >
           {line}
         </span>
       )}
-    </>
+    </div>
   );
 }
 
-const CheckRowView = memo(CheckRowComponent);
+/** A row (exported for its tests) */
+export const CheckRowView = memo(CheckRowComponent);
 
 function virtualAt(at: { x: number; y: number }) {
   return {

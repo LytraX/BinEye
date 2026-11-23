@@ -546,7 +546,12 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
                           type="button"
                           className={cc([styles.checkRow, r.notChecked && styles.checkRowGrey])}
                           data-bm-status-check={r.id}
-                          title={t('tools.bitsmixer.status.checksFailedHint')}
+                          // A name stands for its row here: its words on hover (task 134 fix 1)
+                          title={
+                            r.expression
+                              ? `${r.expression}\n${t('tools.bitsmixer.status.checksFailedHint')}`
+                              : t('tools.bitsmixer.status.checksFailedHint')
+                          }
                           onClick={() => {
                             useCheckResults.getState().selectRow(nodeId, r.id);
                             setOpen(false);

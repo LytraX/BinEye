@@ -42,6 +42,13 @@
   padding: 2px 16px;
   box-sizing: border-box;
   border-top: 1px solid var(--joy-palette-neutral-800);
+
+  // The node's last row (a parser's Comments): a strip's height, so its port stands 22 px above the
+  // bottom edge as the result strip's does (task 116 fix 2, made general in task 134 fix 1)
+  &:last-child {
+    min-height: 42px;
+    padding-block: 10px;
+  }
 }
 
 .inputLabel,

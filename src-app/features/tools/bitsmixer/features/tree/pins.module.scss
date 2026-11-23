@@ -2,7 +2,8 @@
 // tones; the path in the hex view's monospace, edited in place in the same box
 .section {
   border-top: 1px solid var(--joy-palette-neutral-800);
-  padding: 2px 0 6px;
+  // 7 px below: the last pin's port 22 px above the node's bottom edge (task 134 fix 1)
+  padding: 2px 0 7px;
   cursor: default;
   // One set of columns for every pin (task 132): each row is a subgrid of these, so a longer
   // name ("item 10" against "item 9") moves every row's path and value alike, never one row's.
