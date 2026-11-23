@@ -342,7 +342,11 @@ op-specific. Top to bottom:
   several (`in`, task 132: `paramShown` in `op-spec.ts`; the engine drops a hidden one from the
   cache key the same way). A parameter with a `port` has a hollow dot at the row's left edge
   (the library's `hollow`); wired, the dot fills and the control shows the wired value, disabled
-  (a bytes parameter shows the source's first bytes and its size).
+  (a bytes parameter shows the source's first bytes and its size). **This is the canvas's one rule
+  for a port that may be wired and isn't:** the Check monitor's letters follow it too (task 134
+  fix 1: a square, filled while wired, hollow when free or kept for its rows). A port whose glyph
+  says its type (an op's input, the Hex, Text and Tree views' inputs) keeps that glyph wired or not:
+  there the wire shows it's wired, and a filled or hollow square already means bytes or text.
 - **A port follows its row** (task 133 fix 1; `stores/param-rows.ts`):
   - **Level with its label:** a parameter's port is anchored to the row's label
     (`data-bm-param-label`, the ref `ParamRow` forwards; Query's *Expression* label through
@@ -375,6 +379,14 @@ op-specific. Top to bottom:
   middle of its right edge. It has 10 px above and below its text (42 px at least, task 116 fix 2),
   so the port stands 22 px above the node's bottom edge, clear of the corner and of a resizable
   node's handle (an op's, a File's and an Input's output alike).
+- **The bottom edge, every node** (task 134 fix 1, the rule above made general): a node's last
+  row keeps its port at least 22 px above the bottom edge, whatever that row is: a result strip,
+  a parser's *Comments* row (`.outputRow:last-child` takes the strip's 42 px; it was 15 px), the
+  Check monitor's outputs (a strip: 10 px above *passed* and below *failures*; *failures* was
+  17 px, 8 px at the minimum size, inside the handle), a Tree view's last pin (the Pins section 7
+  px under it; it was 21 px). Checked on the File, Input, an op, Parse JSON, Query, the Hex, Text,
+  Tree and Check views, at their minimum size and larger, at 100 % and 200 %: no port meets the
+  handle (`s-fix1.mjs`, `portsOf`).
 
 A node's width comes from its parameter rows (and its minimum, 300 px): the strip and the input
 rows take the node's width without setting it (`width: 0; min-width: 100%`, the header's rule), so
@@ -1595,10 +1607,13 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
 - **Inputs:** letters `a`, `b`, `c`, … in the order they're wired, and one empty port at the end
   ("Wire anything here: it becomes input c"). Any type. The Inputs section shows each letter, its
   source's title, its type and its value's start (a strip: a number, a text in quotes, bytes as
-  hex); the ports sit on these rows. **A wire removed** (or its source deleted) keeps the letter
-  while a row uses it: its port stays (hollow), the row says "b isn't wired", its rows aren't
-  checked, *passed* is false and *failures* counts them; wiring anything there brings them back.
-  A letter no row uses goes with its wire.
+  hex); the ports sit on these rows. **The ports** are one shape, a square: filled while wired,
+  hollow when free (the `+` port) or kept (task 134 fix 1, the canvas's `hollow` rule, as an op's
+  parameter's; `letterPorts`). Before, all were the hollow square, so a wired letter couldn't be
+  told from the free one. **A wire removed** (or its source deleted) keeps the letter while a row
+  uses it: its port stays (hollow), the row says "b isn't wired", its rows aren't checked, *passed*
+  is false and *failures* counts them; wiring anything there brings them back. A letter no row
+  uses goes with its wire.
 - **The bar:** "5 of 6 passed", then quietly "· 1 not checked", "· 2 off", "· checking…".
 - **A row is `[what] [quantifier] [is] [against]`,** one grid: every row is a subgrid of the
   rows' columns (as the Pins section's), so the chips line up at any zoom. Each part is a chip
@@ -1625,29 +1640,46 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
   first").
 - **Results:** a row's icon from Lucide (`LuCircleCheck` passed, `LuCircleX` failed,
   `LuCircleMinus` not checked or off, `LuCircleDashed` while it runs) in the theme's colours
-  (`tools.bitsmixer.check`). A failing row gets one line under it in our words, read from its
+  (`tools.bitsmixer.check`), 16 px at 100 % (1rem, task 134 fix 1; it was 14), centred on the
+  row's chips. A failing row gets one line under it in our words, read from its
   hidden ops (`use-row-facts.ts`, `check-words.ts`): "4.95 is not > 5"; "item 7 of 40: 4.95 is not
   > 5" (the first item that decided, found by reading the test's bools a window at a time); "none
   of 40 items is > 100"; "starts with 89 50 4E 46, not 89 50 4E 47"; "differ at byte 0x1F4: 3A, not
   3B" (Equal's Same for, then each side's byte there); "the path finds nothing". A row whose own
   op fails (a pattern RE2 refuses, a typed value that isn't a number) shows that error; a row whose
-  input's value failed upstream is not checked, saying so. The line is its own item of the rows'
-  grid (inside the row's subgrid Chrome sized the row by its first line).
+  input's value failed upstream is not checked, saying so. The line is its own item of the row's
+  block (inside the chips' subgrid Chrome sized the row by its first line).
+- **A row is one block** (task 134 fix 1): its name's line, its chips and its failure line, a
+  subgrid of the rows' columns with the chips' line a subgrid of it. Hovered and selected as one:
+  one background from the row's left edge to its right (drawn by `::before`, 6 px past the icon
+  and 4 px past the menu, behind the content), the Tree view's and the list tree's tones
+  (`rgba(96, 165, 250, 0.16)` selected, `rgba(148, 163, 184, 0.08)` hovered). No bar at its left
+  edge. Any press in the block selects its row, on a chip too (the block takes the press in its
+  capture phase; the chips keep the press to themselves, so before, a chip never selected its
+  row), on the failure line too.
 - **A click on a failing row** marks what decided it, as a Tree view's row does (`useHighlight`):
   where two values differ in the Hex and Text views of the left value; a list's item in the views of
   its source; a path's match in the Hex and Text views of the record's bytes, and its row selected
   in the Tree views.
 - **The status icon's *checks failed*:** red, a ring with a cross (not the warning's triangle: the
   node ran fine); its popover lists the rows that didn't pass, each in its words (grey when not
-  checked), and a click selects that row and brings it on screen.
+  checked), and a click selects that row and brings it on screen. There, where space is short, a
+  named row reads as its name, its words on hover.
 - **Editing:** *+ Add a check* (a row on the first wired input, its *is* picker open); a row's ⋯
   menu (on hover, or a right-click): *Name…*, *Duplicate*, *Move up*, *Move down*, *Turn off* (kept,
-  greyed, not counted) or *Turn on*, *Remove*. A double-click on a named row renames it; a name
-  shows instead of the generated words, which stay on hover. Keys (the node focused): Up and Down
-  between rows, Enter opens the row's *is*. No Delete key. 64 rows at most: *Add a check* is
-  greyed past it, saying why. The node resizes by its corner; the rows scroll past its height.
-- **The outputs** sit at the bottom, their ports on the right, their values beside them. They're
-  the summary's (`<check>~sum`): a wire from *passed* or *failures* reads it. A Hex or Text view
+  greyed, not counted) or *Turn on*, *Remove*. **A name is a label, added to the row, never in
+  place of it** (task 134 fix 1; 134 showed the name instead of the chips, so a named row's check
+  could be seen only on hover and couldn't be changed): the name on its own small line above the
+  chips, quiet as a pin's name (11 px, semibold, grey), and the chips shown and editable as on
+  any row. A double-click on the name renames it (or on the *what* chip, or the menu's *Name…*);
+  the field takes the name's line, the chips stay under it; an empty name removes it. Keys (the
+  node focused): Up and Down between rows, Enter opens the row's *is*. No Delete key. 64 rows at
+  most: *Add a check* is greyed past it, saying why. The node resizes by its corner (400 × 200
+  at least: one input, the bar, a row and the outputs); the rows scroll past its height.
+- **The outputs** sit at the bottom, their ports on the right, their values beside them: a strip,
+  10 px above *passed* and below *failures*, so *failures*' port stands 22 px above the bottom
+  edge, clear of the handle ("The bottom edge, every node"). They're the summary's
+  (`<check>~sum`): a wire from *passed* or *failures* reads it. A Hex or Text view
   wired to *failures* reads that output's own windows (`wiredPort`): before, the views read their
   node's first output whatever port was wired.
 - **Speed:** one row's edit with 64 rows (201 hidden ops) takes 2.3 ms in the glue and 12 ms to
@@ -1657,7 +1689,11 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
 - **Proved in Chrome Beta** at 100 % and 200 % (task 134's evidence): the design's five examples
   (a PNG, a JSON config, prices, a CTF, two 100 MB values), each passing and then made to fail; the
   status popover; the highlights in a Hex and a Tree view; a wire removed and restored; a row turned
-  off, moved and named; the outputs into Text views; the pickers.
+  off, moved and named; the outputs into Text views; the pickers. Task 134 fix 1's (58 checks at
+  each scale): the user's sheet (a Reduce and a Tree view's pin into a Check, a named row), the
+  icons' size, a row selected by a chip and by its failure line, a named row edited through its
+  chips and renamed, the ports wired, free and kept, every node's bottom edge; side by side with
+  134's build, where only the Check, Parse JSON (+14 px) and the Tree view (+1 px) differ.
 
 ## The status icon and progress
 

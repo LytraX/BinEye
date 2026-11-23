@@ -344,8 +344,8 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
     that a row uses (a wire removed keeps its letter while a row uses it). An input port is the
     letter (`{ "node": "n6", "port": "a" }`); the empty port at the end isn't saved. Left out when
     empty; a reader adds the letters the rows use.
-  - **A row:** `id` (`r1`, `r2`, … never reused in the node), `name` (optional: shown instead of
-    the generated words), `disabled` (optional: kept, not counted), `what` (an operand: `input` a
+  - **A row:** `id` (`r1`, `r2`, … never reused in the node), `name` (optional: a label on its
+    own line above the row's chips, task 134 fix 1), `disabled` (optional: kept, not counted), `what` (an operand: `input` a
     letter, `prop` one of `value`, `size`, `length`, `count`, `first`, `last`, `item` (with
     `index`), `items` (each item), `path` (with `path`, the expression, `''` the record's root, and
     `itemType`: `text`, `number`, `bool` or `bytes`, as Query's Values), `matches` (the match count,
