@@ -2226,13 +2226,35 @@ mode: each byte is one character.
 Text that was bytes in one encoding read with another, read back: the text is encoded with the
 wrong encoding and decoded with the right one. Own code, no library (ftfy's ideas only).
 
+- **Nothing is guessed** (the user's rule, task 135 fix 1): an encoding mistake is undone where
+  the bytes say so; a lost byte is never put back, nor a likely character put in its place. That
+  would be forensic repair, which this op isn't.
 - **Parameters:** *Wrong encoding*, Auto (the default) or one of the table's; *Right encoding*,
   UTF-8 by default. Outputs: the text, fixed or as it came, and what was fixed in words ("UTF-8
-  read as Windows-1252, twice", or "nothing to fix").
-- **A step** is taken only when the wrong encoding holds every character, the right one decodes
-  the result without an error, and the text comes out less mojibake-like (the badness, below).
-  It repeats while it improves, at most 4 steps; when no single step improves, two steps whose
-  second does (UTF-8 read as DOS 866 twice: its middle text looks worse).
+  read as Windows-1252, twice", or "nothing to fix"). Places a step left as they were are said
+  after it: "UTF-8 read as Windows-1252; 1 place left as it was", "…; 2 places left as they
+  were" (the last step's places).
+- **A step fixes the stretches that decode** (fix 1; version 2). The text is encoded with the
+  wrong encoding a character at a time and read back with the right one. **Where a stretch
+  ends** is decided from the bytes:
+  - a character the wrong encoding can't hold is a stretch of its own, left as it was, and the
+    bytes on either side of it are read back apart;
+  - in a run of characters it holds, the stretches are cut where a character's bytes and the right
+    decoder's units end at the same byte; a stretch whose bytes hold an error unit (a sequence the
+    right encoding doesn't decode: `E2 80` with its `9D` lost) is left as it was, character for
+    character; any other is what the right encoding reads.
+  `CafÃ© â€œniceâ€` (its last U+009D lost in a copy from a web page) gives `Café “niceâ€`.
+  Before fix 1 a step needed the whole text to decode, so one broken spot left everything as it
+  was. Where the right encoding's units can't be told from its code points (ISO-2022-JP, a
+  mapping that doesn't encode back), a run is one stretch.
+- **A step is taken** only when the whole text's badness falls (below), and only when what it
+  leaves doesn't outweigh what it fixes: no more characters left as they were than characters read
+  back as another text (a clean French text with one `Ã©` among its accents stays as it was). A
+  step that reads the whole text back cleanly comes first; a step that leaves places is taken only
+  when no clean one (alone, or two together) lowers the badness, so a partial reading never
+  stands in for the clean one a text has. It repeats while it improves, at most 4 steps; when no
+  single step improves, two clean steps whose second does (UTF-8 read as DOS 866 twice: its middle
+  text looks worse).
 - **Auto's list,** in the order tried (the first wins a tie): Windows-1252, ISO-8859-1, the other
   Windows pages, the DOS pages, Shift_JIS, GBK, Big5.
 - **The badness,** what mojibake leaves and clean text rarely has: U+FFFD (4), a C1 control (3),
@@ -2243,14 +2265,29 @@ wrong encoding and decoded with the right one. Own code, no library (ftfy's idea
   (1); a case break, a lower case letter before an upper case one (1: two Cyrillic pages read for
   each other).
 - **A long text:** the steps are chosen on its first 64 K characters (cut after a space or a line
-  break) and taken on the whole; when they don't improve the whole, the whole is searched.
-- **A whole op,** at most 256 MiB (`maxInput`); a cancel lands between candidates.
-- **Speed:** 10 MB of French read as Windows-1252, 289 ms natively, 405 ms in WebAssembly.
-- **Vectors** (`vectors/made.json`, 505 cases, `mojibake-oracle.py`): the corpus's 16 texts (below)
+  break in its second half, else at 64 K) and taken on the whole, kept only when the whole's
+  badness falls. The whole is never searched (fix 1: 30 MB of random bytes read as Windows-1252,
+  searched whole once its start found nothing, took 102 s natively; now 2.5 s).
+- **A whole op in steps** (fix 1; "Slices"), at most 256 MiB (`maxInput`). Each step does about
+  its budget of work: a part of the input read, a part of the fix (`mojibake::Fixer`: the badness
+  before, the search on the start, each step taken in pieces, the badness after), a part of the
+  output written. A step's pieces end right after an ASCII character, where every encoding it
+  cuts writes that byte and reads it as a unit of its own, so the pieces give what one pass gives
+  (the fuzzer checks it); where that doesn't hold (ISO-2022-JP, UTF-16 or UTF-32 wrong, a CJK or
+  UTF-16 right encoding) a step is one piece. Before, the whole ran in one slice: on the web a
+  cancel gets in only between steps, so cancelling a long one passed the page's 1 s deadline and
+  the worker was terminated (UI.md, "A node's busy state ends with its run").
+- **Speed:** 10 MB of French read as Windows-1252, 618 ms natively, 570 ms in WebAssembly (task
+  135's whole step was 289 ms and 405 ms; the stretches' bookkeeping and the steps cost the rest).
+- **Vectors** (`vectors/made.json`, 567 cases, `mojibake-oracle.py`): the corpus's 16 texts (below)
   as Python's `text.encode('utf-8').decode(wrong)`, once and twice, for each of Auto's 20
   encodings; where Python's decode can't be undone (an undefined byte becomes U+FFFD, or a
   character the page lacks), the case expects the text unchanged. Clean texts that use `Ã` and
-  the like rightly (Portuguese, French) come back unchanged.
+  the like rightly (Portuguese, French) come back unchanged. Fix 1's 62 cases: the user's text,
+  and the pieces with four or more non-ASCII characters read as Windows-1252 with a character of
+  their mojibake dropped (as a copy loses a byte's character) at the start, in the middle, at the
+  end, at three places, and at all but one (they outweigh it: unchanged); the oracle reads them by
+  the same rule with Python's codecs (`fix_parts`: UTF-8's error units from Python's decoder).
 
 ### Detect encoding (`text.encoding.detect`, `text/detect.h`)
 
@@ -2320,14 +2357,17 @@ choices it takes besides the table's ids (Fix mojibake's *Wrong encoding*: `auto
 
 - **Fuzz:** `text` gets the CJK decoders and windows-874 (the same text and error units in random
   pieces as whole, ISO-2022-JP's state across them; encoding stable after one round,
-  encode(decode(encode(t))) = encode(t)) and Fix mojibake; `regex` gets bytes input (Ignore case's
+  encode(decode(encode(t))) = encode(t)) and Fix mojibake (fix 1: on text with characters dropped,
+  what a step leaves is the input's own, in order, its places are the runs it left, and the step in
+  tiny pieces gives what it gives whole); `regex` gets bytes input (Ignore case's
   ASCII folding never makes a pattern RE2 refuses; an ASCII pattern on ASCII finds the same matches
   on bytes as on text). 60 s each, no finding.
 - **The lifting rule:** Detect encoding and Fix mojibake's vectors as lists of three.
 - **Speed:** `--bench-text <out.json>` in the runner (`tests/text_bench.cpp`), never in CI.
 - **The wasm:** 4,011,114 bytes (1,455,555 gzipped), +121.5 KB gzipped for the task: the CJK
   indexes and codecs +79.9 KB, regex on bytes +5.3 KB, Fix mojibake and Detect encoding with their
-  lists +36.3 KB. Its compile time 7.1 to 7.5 ms.
+  lists +36.3 KB. Its compile time 7.1 to 7.5 ms. Fix 1: 4,022,969 bytes (1,461,882 gzipped,
+  +6.3 KB: Fix mojibake's stretches and steps).
 
 ## The graph
 

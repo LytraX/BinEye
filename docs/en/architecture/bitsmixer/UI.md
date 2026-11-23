@@ -841,9 +841,34 @@ count them; the engine does, and the page reads a count per block:
   Proved in Chrome Beta on the compose-like file as bytes (113 lines), a typed text (4 lines) and a
   10 MiB text (137,623 lines, counted in the scenario from the text itself).
 
+### A record's preview and a Text view on a record (task 135 fix 1)
+
+A record keeps its input's bytes, so a Tree view's row can mark its range: that's internal. What
+the strip and a Text view show is the record as its JSON, what a Tree view reads
+(`features/nodes/record-json.ts`; `engine/graph-glue.ts`, `recordJsonId`: a hidden Format JSON,
+minified, bytes items as Base64, on each op's record output and on each record a Text view shows;
+the engine runs it only when one of them asks).
+- **The strip's preview:** the JSON's size and its first line (Detect encoding's Candidates:
+  "90 B `[{"encoding":"utf-8","score":100…`"), the record's format and items on the size's hover.
+  Before, it was the record's own bytes, its input followed by its members' block ("353 B
+  GroÃ«ten"encoding":"utf-8","sc…"). A count the strip says (Find all's and Find bytes' Matches,
+  Query) keeps its room as a size does, the JSON after it.
+- **A Text view on a record shows the same JSON text** (UTF-8, locked), with its line index and
+  its tools, as any text. Before, a record's view drew no text (task 124 fix 1, below), and on an
+  output that isn't its node's first (Detect encoding's Candidates; Find bytes' Matches had the
+  same) it stayed on *Reading…* for ever: the record's facts were read from the node's first
+  output (Encoding's 5 bytes), so no trailer came. `useRecordFacts` now reads the record's own
+  port, in the Hex view and the input rows too. Find all's Matches is its node's first output, so
+  its views weren't stuck.
+- **XML and HTML** have no single JSON form: Format JSON refuses them, and the strip and the
+  views say what the record is, as below. No view waits for ever: one that can't show a value says
+  why.
+
 ### A record in a Hex or Text view
 
-`features/nodes/record-in-view.tsx`, `record-facts.ts` (task 124 fix 1). A `record` (a parser's
+`features/nodes/record-in-view.tsx`, `record-facts.ts` (task 124 fix 1). Since task 135 fix 1 a
+Text view shows a record's JSON (above); what follows is the Hex view's, and an XML or HTML
+record's in either view. A `record` (a parser's
 output, a Query's, a record pin's) isn't text: its bytes are the text it was parsed from, then
 its index, and a Query's or a record pin's record carries the whole source. Shown as bytes or
 text, the source would pass for the value, and the index would follow it as noise.
@@ -1776,6 +1801,25 @@ app's menu surface on a popper) lists them all, one line each, with their action
 | 11 | Single-threaded | the web (one thread in WebAssembly, WEB.md) | a single bar |
 | 12 | Stale | later: lazy evaluation | a dot |
 | — | No input | `engine.errors.inputMissing`: no glyph, the strip says "no input" | none |
+
+**A node's busy state ends with its run** (task 135 fix 1; `stores/engine-store.ts`, `endRuns` and
+`engineGone`; `engine-store.test.ts`). A node is busy (the ring, the header's 2 px bar) only while a
+run of it is live. Before, the page left a node busy until the same engine's worker posted a later
+status for it, and two orders of messages never brought one: the worker went while the node ran
+(the transport terminates it when a cancelled request passes its 1 s deadline, as a long Fix
+mojibake's cancel did, and on a crash) and the next engine's run was quick (a run under a pump's
+8 ms posts no status at all); and Cancel, which only cancelled the strips' requests. The user's
+Detect encoding and Fix mojibake kept spinning, and Cancel didn't stop them. The bug was there
+before task 135 (`f963ef7b`'s page, the same steps on Find bytes, logs `repro-gone-f963ef7b.txt`).
+Now, whatever order the messages come in:
+- the engine goes (`engine-gone`): every run it had is over, a running node's status unknown
+  until the next engine says;
+- Cancel ends the node's run and those waiting on it at once: their status *cancelled*, the outputs
+  *Cancelled* with *Run*, nothing spins;
+- a complete value from a strip (its size known, `done` or `cut`) ends that node's run, whatever
+  status came last or never came.
+No timer clears a spinner: a run the engine still has goes on showing (a new running status starts
+it again).
 
 An error that came from upstream is that node's to show: the nodes after it say "no value: …
 failed" in their strips, quietly. The glyphs are 12 px SVG in the header's text colour at 60 %;
