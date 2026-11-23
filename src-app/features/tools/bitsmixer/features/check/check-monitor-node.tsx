@@ -85,6 +85,7 @@ import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { ChoiceChip, type Choice } from './choice-chip';
 import { failureWords, operandWords, typedWords, valueWords, type T } from './check-words';
 import { useRowFacts } from './use-row-facts';
+import { useQueryCount } from '@/bitsmixer/features/query/use-query-count';
 import styles from './check.module.scss';
 
 const K = 'tools.bitsmixer.nodes.check';
@@ -770,6 +771,20 @@ function CheckRowComponent({
   const Icon = STATE_ICON[result.state];
   const highlight = useRowHighlight(check, row, ends, facts, result.state === 'failed');
   const isQuant = quantified(row.what, row.test);
+  // A path that finds one value reads as that value (the design's `a $.version matches …`): its
+  // quantifier shows when it finds more or fewer, or isn't *all*
+  const pathCount = useQueryCount(
+    rowNodeId(check, row.id, 'q'),
+    isQuant && row.what.prop === 'path' && !!ends
+  );
+  const showQuant =
+    isQuant &&
+    !(
+      row.what.prop === 'path' &&
+      (row.quant ?? 'all') === 'all' &&
+      pathCount.state === 'value' &&
+      pathCount.count === 1
+    );
 
   return (
     <>
@@ -833,7 +848,7 @@ function CheckRowComponent({
               openRequest={open?.chip === 'what' ? open.seq : undefined}
               onRename={() => setRenaming(true)}
             />
-            {isQuant ? <QuantChip row={row} update={update} /> : <span />}
+            {showQuant ? <QuantChip row={row} update={update} /> : <span />}
             <IsChip
               row={row}
               typing={typing}
