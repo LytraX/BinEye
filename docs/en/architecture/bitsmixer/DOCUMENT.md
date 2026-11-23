@@ -396,9 +396,10 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
 - **An Input node's value** (`data`, task 114). Its editor's mode (Hex or Text) and its text's
   encoding are the source's:
   - `inline`: `form` says how `value` is written: `"hex"` (hex digits) or `"text"` (the text).
-    `encoding` is the text's encoding, an id of the encodings' table (task 118: 40 of them,
-    `src-shared/encodings/encodings.json`, such as `utf-8`, `utf-16le`, `utf-32be`, `iso-8859-1`,
-    `windows-1253`, `x-mac-greek`, `ibm737`, `koi8-u`); absent, UTF-8. The ids are stored, so they
+    `encoding` is the text's encoding, an id of the encodings' table (task 118: 40 of them, 48
+    since task 135, `src-shared/encodings/encodings.json`, such as `utf-8`, `utf-16le`,
+    `utf-32be`, `iso-8859-1`, `windows-1253`, `x-mac-greek`, `ibm737`, `koi8-u`, `shift_jis`,
+    `gb18030`, `euc-kr`); absent, UTF-8. The ids are stored, so they
     are never renamed. In Text mode the bytes are written as the text when
     they are exactly a text in the encoding (it gives the same bytes back), else as hex with
     `"view": "text"` (the editor still in Text). In Hex mode they're hex, with `encoding` kept
@@ -423,12 +424,16 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
                  { "at": 5218501, "delete": 1, "hex": "a5" },
                  { "at": 10485664, "delete": 0, "hex": "c0ffee" } ] }
     ```
-  - An encoding this build doesn't have (a newer BinEye's code page, such as batch 2c's
-    `shift_jis`) leaves the source `unsupported-here` with the detail `encoding`, written back as
+  - An encoding this build doesn't have (a newer BinEye's code page, as `shift_jis` was before
+    task 135) leaves the source `unsupported-here` with the detail `encoding`, written back as
     it was. Its status says so in words, with the id: "This text is in shift_jis, an encoding this
     BinEye doesn't have: a newer BinEye reads it". An embedded value in such an encoding still
     reads (its bytes are the entry); its editor's chip shows the id as itself. An op's `encoding`
     parameter with such an id is refused by the engine (`engine.errors.paramValue`).
+  - **An op's `encoding` parameter** holds a table id or one of its spec's own `values` (task 135):
+    Decode text's `"detect"` (the encoding from the bytes; Decode text version 2, `paramsVersion`
+    1, so an older document's ids mean what they meant), Fix mojibake's `"auto"` (its *Wrong
+    encoding*'s list). An older BinEye refuses `"detect"` as an id it doesn't have.
 - **Ids** (the document's, sheets', nodes', sources') are 1..64 letters, digits, `.`, `_`, `-`.
 - **Edges** are normalized as Words reads them: an edge to a missing node is dropped, a receiver
   keeps its first edge.

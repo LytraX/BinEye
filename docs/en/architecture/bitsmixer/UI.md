@@ -458,8 +458,15 @@ component). Both open the same panel, on a Popper over the canvas:
 - **the common encodings as chips** (UTF-8, UTF-16LE, Latin-1, Windows-1252, 1253, 1251), while
   nothing is typed;
 - **the list**, every encoding of the table in its group (Unicode, ISO-8859, Windows, Mac, DOS,
-  KOI8): the name, and the short name beside it; the current one marked. The list scrolls itself,
-  never the page.
+  KOI8, and since task 135 Japanese, Chinese, Korean, Thai): the name, and the short name beside
+  it; the current one marked. The list scrolls itself, never the page. The search also reads
+  WHATWG's labels (`sjis`, `csbig5`, `x-euc-jp`, `ks_c_5601-1987`);
+- **a parameter's own choices** (its spec's `values`: Decode text's *Detect*, Fix mojibake's
+  *Auto*) as chips before the common ones, the current one lit.
+
+A CJK encoding's codec is a chunk of its own, loaded on the first pick (`loadEncoding`): the
+picker waits for it before it sets the encoding, and a view or Input reading one shows nothing
+until it's here (`useEncodingReady`), never a wrong decoding.
 
 It closes on a pick, on Escape (the focus back on the trigger) and on a press anywhere outside it
 and its trigger (114 fix 1's rule: the sheet keeps the focus where it was, so a close on blur
@@ -615,7 +622,7 @@ it too (`encoding-chip.test.tsx`).
 - A real textarea (for typing, an IME, the clipboard and the browser's undo of the text area), drawn
   as the hex editor is: its font, its 17 px rows, its padding, the field's frame; no browser look.
   Every change is the bytes of the text in the encoding.
-- **The encoding** is the chip after TEXT: UTF-8 (the default), or any of the table's 40
+- **The encoding** is the chip after TEXT: UTF-8 (the default), or any of the table's 48
   (`src-shared/typescript/bitsmixer/encodings/`, generated with the engine's from the standards'
   files: ENGINE.md, "Text encodings").
 - **Switching:** Text → Hex shows the same bytes. Hex → Text, when the bytes aren't valid in the
@@ -755,7 +762,11 @@ the canvas view (`text-view.tsx`), the first two pure and tested.
   bytes of each neighbour. A character that starts in a block and ends in the next belongs to the
   block it starts in: that block reads the next one's first bytes, and the next block starts after
   them (`carryBytes` in `encodings.ts`: a UTF-8 sequence still incomplete at the edge, a UTF-16 high
-  surrogate as the last unit). So a character split by the windows decodes once, whole. Until a
+  surrogate as the last unit). So a character split by the windows decodes once, whole. **A CJK
+  encoding** (task 135) can't be read from any byte: its block decodes from a context in the
+  previous block (`contextStart`: after its last byte below 0x30, which no trail byte is, or from
+  ISO-2022-JP's last escape sequence), and each character's bytes are kept (`decodeRange`'s starts
+  and ends) for the highlights. Until a
   neighbour's window is here, the block is laid out *provisionally* (drawn, and laid out again when
   it comes).
 - **Rows:** a newline (LF, its CR before it drawn as nothing) ends a row; a row wraps at the view's
@@ -1527,7 +1538,8 @@ says what each does. Their hovers say a character is a code point and that no lo
 
 - **Text in:** each takes a text, so bytes go through Decode text first: dragged over its port,
   bytes are refused with the hint that says so (task 118's `decode`), and the ports' hovers say it
-  too. On a list of texts each runs per item, with the *each* badge (task 131); Find all and Find
+  too. Since task 135 the regex ops (and Split's pattern) take bytes as well ("Encodings 2c"
+  below), their outputs following the input. On a list of texts each runs per item, with the *each* badge (task 131); Find all and Find
   bytes don't take a list (a list and a record for each value).
 - **The pattern** (the `regex` control, `features/nodes/regex-field.tsx`): one line of monospace
   in the edge's frame, as the Query node's field, typed live (the parameter a moment after the last
@@ -1694,6 +1706,49 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
   icons' size, a row selected by a chip and by its failure line, a named row edited through its
   chips and renamed, the ports wired, free and kept, every node's bottom edge; side by side with
   134's build, where only the Check, Parse JSON (+14 px) and the Tree view (+1 px) differ.
+- **Task 135's follow-ups** (134's report):
+  - **A row dragged by its grip:** a grip (`LuGripVertical`) at the row's left edge, shown on
+    hover (and hidden on every row while a drag is under way); the drop place is a line in the gap
+    between two rows; Escape cancels; the list scrolls while the pointer is at its top or bottom
+    edge. It moves the row as *Move up* and *Move down* do (`useRowDrag`, `dropPlace`, tested).
+  - **A *starts with* or *ends with* failure** highlights the compared range at the value's start
+    or end (the typed value's length, or the other input's size: `edgeRange`), in the Hex and Text
+    views of the left value, as a difference is.
+  - **A typed number's editor** has Text to number's *Group separator* and *As* beside the
+    decimal mark (selects, as the List input's reader); the defaults aren't stored, so a row saved
+    before reads as it did.
+
+## Encodings 2c (task 135)
+
+- **The encoding picker's groups:** Japanese (Shift_JIS, EUC-JP, ISO-2022-JP), Chinese (GBK,
+  gb18030, Big5), Korean (EUC-KR), Thai (windows-874), after KOI8 ("The encoding control").
+- **The Text view and the Input** read a CJK encoding as any other, its codec loaded on first use;
+  a Shift_JIS file decodes in the Text view, and a text typed in the Input's Text mode as EUC-KR
+  gives its bytes.
+- **Decode text's *Detect*:** the picker's first chip (the parameter's `values`). The strip then
+  starts with a quiet italic note in the warning colour, "detected: SJIS" (the encoding's short
+  name), from the hidden Detect encoding the page runs on the same input (`detected-note.tsx`;
+  ENGINE.md, "Decode text's Detect"). Its hover lists the candidates, best first, under "Detected
+  from the first 64 KiB, best first": each its name and score on one line and its reason in words
+  under it ("no errors; 90 % letters, all Han; 99 % of the Han common"), the best in bold; 12 at
+  most, the list scrolling itself. A click on one sets it as the encoding, so the node no longer
+  detects (its title says so). The note's hover closes after a moment off it, as the other notes'.
+- **Detect encoding** (`text.encoding.detect`, *Text*): bytes in, *Encoding* (its id, a text) and
+  *Candidates* (a record: a Tree view shows each candidate's encoding, score, errors and why).
+- **Fix mojibake** (`text.encoding.fix-mojibake`, *Text*): a text in; *Wrong encoding* (Auto, the
+  first chip, or any) and *Right encoding* (UTF-8 by default); the text out and, on its own strip,
+  what was fixed ("UTF-8 read as Windows-1252, twice"). Its hover says a text it can't make better
+  comes out as it was.
+- **Regex on bytes:** Find all, Matches regex, Replace by regex and Split's pattern take bytes;
+  the pattern's characters are bytes (`\x89PNG`), a character past U+00FF is the field's error,
+  and the templates are offered on bytes as on text. Find all's *Matches* on bytes highlight the
+  matched bytes in a Hex view.
+- **Proved in Chrome Beta** at 100 % and 200 % (task 135's evidence, 19 checks at each scale and
+  part 0's 11): a row dragged, a *starts with* failure highlighted, a typed number with a group
+  separator; a Shift_JIS file decoded; EUC-KR typed in the Input and read back in the Text view;
+  Detect encoding on a Big5 and a windows-1251 file with the Candidates in a Tree view; Decode text
+  on *Detect*, its strip, its hover and a click fixing the encoding; Fix mojibake once and twice;
+  Find all `\x89PNG` on a file with PNGs inside, the matches in a Hex view.
 
 ## The status icon and progress
 

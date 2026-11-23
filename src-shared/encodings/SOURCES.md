@@ -1,9 +1,9 @@
 # The encodings' data files
 
-BitsMixer's single-byte encoding tables are generated from these files
-(`scripts/bitsmixer/gen-encodings.mjs`, `encodings.json` names which file each encoding takes).
-They are the standards' own data, committed byte for byte as downloaded (`.gitattributes`: never
-converted). Downloaded on **2026-11-20**.
+BitsMixer's encoding tables are generated from these files (`scripts/bitsmixer/gen-encodings.mjs`,
+`encodings.json` names which file each encoding takes). They are the standards' own data,
+committed byte for byte as downloaded (`.gitattributes`: never converted). Downloaded on
+**2026-11-20**; the CJK indexes and windows-874's on **2026-11-23** (task 135).
 
 ## The WHATWG Encoding Standard's index files (`data/whatwg/`)
 
@@ -20,6 +20,20 @@ is a byte the encoding doesn't define.
 | `index-macintosh.txt` | Mac Roman |
 | `index-x-mac-cyrillic.txt` | Mac Cyrillic |
 | `index-ibm866.txt` | DOS Cyrillic (866) |
+| `index-windows-874.txt` | windows-874 (Thai; task 135) |
+
+The CJK indexes (task 135), the same dates. A line is `pointer<TAB>0xCODE<TAB>char`; each
+encoding's handlers turn a byte sequence into a pointer (the standard's algorithms).
+
+| File | Encodings |
+| --- | --- |
+| `index-jis0208.txt` | Shift_JIS, EUC-JP, ISO-2022-JP |
+| `index-jis0212.txt` | EUC-JP (decoding only, as the standard has it) |
+| `index-iso-2022-jp-katakana.txt` | ISO-2022-JP's encoder (half-width katakana to full-width) |
+| `index-gb18030.txt` | GBK, gb18030. The 2024-09-18 file has gb18030-2022's changes (the 18 code points moved out of the private use area) |
+| `index-gb18030-ranges.txt` | gb18030's four-byte ranges |
+| `index-big5.txt` | Big5 (with HKSCS, as the standard's) |
+| `index-euc-kr.txt` | EUC-KR (with Windows' extension, as the standard's). The detector also takes KS X 1001's 2,350 Hangul syllables from it |
 
 ## Unicode.org's mapping files (`data/unicode/`)
 
@@ -50,6 +64,40 @@ the table wins (the vectors use Python's charmap codec with the table), and `vec
   left empty as the C1 controls (1252's 0x81 is U+0081); Python's cp125x leaves them undefined.
   Windows-1255's 0xCA is also U+05BA in WHATWG and undefined in Python.
 - **KOI8-U:** WHATWG's 0xAE and 0xBE are ў and Ў (KOI8-RU); Python's koi8_u has box drawings there.
+- **windows-874** (task 135): as the Windows pages above, the bytes Microsoft left empty (0x81 to 0x84,
+  0x86 to 0x90, 0x98 to 0x9F) are the C1 controls in WHATWG's index; Python's cp874 leaves them undefined.
 
-Every other encoding agrees with Python's codec on every byte. The Jest test also checks the
-WHATWG encodings against Node's `TextDecoder`.
+Every other single-byte encoding agrees with Python's codec on every byte. The Jest test also
+checks the single-byte WHATWG encodings against Node's `TextDecoder`.
+
+**The CJK encodings** (task 135) have their own oracle, `scripts/bitsmixer/whatwg_cjk.py`, written
+from the standard's text and the index files: Python's codecs aren't WHATWG's, and Node's
+`TextDecoder` is ICU's. `encoding-oracle.py` counts where Python's codec differs from it over every
+byte pair (decoding) and every code point (encoding):
+
+| WHATWG | Python codec | Byte pairs that decode differently | Code points that encode differently |
+| --- | --- | --- | --- |
+| Shift_JIS | `shift_jis` | 4,354 | 459 |
+| Shift_JIS | `cp932` | 2,388 | 2,264 (the valid mappings are the same) |
+| EUC-JP | `euc_jp` | 5,288 | 6,244 |
+| ISO-2022-JP | `iso2022_jp` | 0 | 521 |
+| GBK | `gbk` | 2,468 | 2,166 |
+| gb18030 | `gb18030` | 339 | 21 (gb18030-2022's changes and 0xA3A0) |
+| Big5 | `big5` | 10,220 | 1,219 |
+| Big5 | `big5hkscs` | 5,279 | 3,829 |
+| EUC-KR | `euc_kr` | 11,509 | 8,822 |
+| EUC-KR | `cp949` | 2,686 | 0 |
+
+## The detector's corpus (`corpus/`)
+
+Task 135's texts for Detect encoding's and Fix mojibake's measurements: one short text each in
+English, French, German, Portuguese, Polish, Czech, Turkish, Russian, Greek, Hebrew, Arabic, Thai,
+Japanese, Chinese (simplified and traditional) and Korean, written for BinEye (no source, no
+licence of another's). UTF-8, LF.
+
+## Unihan (`../unicode/unihan/`)
+
+Detect encoding's and Fix mojibake's common Han characters (task 135): Unihan 18.0.0 (2026-07-31),
+`https://www.unicode.org/Public/18.0.0/ucd/Unihan.zip`, downloaded 2026-11-23. Only the lines of the
+fields read are kept (kHanyuPinlu; kJoyoKanji and kJinmeiyoKanji; kGradeLevel), each file's header
+saying so. Unicode's terms of use: `../unicode/LICENSE.txt`.

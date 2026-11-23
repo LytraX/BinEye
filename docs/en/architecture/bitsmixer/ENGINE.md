@@ -188,9 +188,10 @@ BM_OP(encode_base64_decode, Base64Decode)
 
 `text` is UTF-8 inside (`bitsmixer-nodes.md` 1.1); every other encoding is at the edges: the
 Decode text and Encode text ops, the Input's Text mode, the text monitor. They share one table of
-40 encodings: UTF-8, UTF-16 LE/BE, UTF-32 LE/BE; ISO-8859-1 to 16 (no 12); Windows-1250 to 1258;
-Mac Roman, Mac Greek, Mac Cyrillic; the DOS pages 437, 737, 850, 852, 866, 869; KOI8-R and KOI8-U.
-The CJK encodings come later (batch 2c).
+48 encodings: UTF-8, UTF-16 LE/BE, UTF-32 LE/BE; ISO-8859-1 to 16 (no 12); Windows-1250 to 1258;
+Mac Roman, Mac Greek, Mac Cyrillic; the DOS pages 437, 737, 850, 852, 866, 869; KOI8-R and KOI8-U;
+since task 135 Shift_JIS, EUC-JP, ISO-2022-JP, GBK, gb18030, Big5, EUC-KR and windows-874 ("The
+CJK encodings" below).
 
 **The table, for both engines.** `src-shared/encodings/encodings.json` lists each encoding: its id
 (stored in documents, never renamed), its names, its group, and the data file a single-byte one
@@ -224,7 +225,8 @@ unit past U+10FFFF or a surrogate, and 1 to 3 bytes left at the end). The page's
 stop at the first error, so replace, escape and pieces of any size would be own code around it
 anyway.
 
-**The shared vectors** (`src-shared/encodings/vectors.json`, 239 cases): for every encoding, every
+**The shared vectors** (`src-shared/encodings/vectors.json`, 375 cases since task 135, the CJK
+encodings' from an own WHATWG implementation, below): for every encoding, every
 byte value decoded, every character it defines encoded, a long mixed text both ways, its undefined
 bytes, and characters it can't hold; for the UTF encodings, the edges of each length, every kind of
 invalid sequence, surrogates, odd lengths and BOMs. `scripts/bitsmixer/encoding-oracle.py` writes
@@ -1731,8 +1733,7 @@ Pratt over code points: linear whatever *Find* is. An empty *Find* is the node's
 - **The empty matches:** matches go left to right, never overlapping; after an empty match the
   next search starts one character on, and an empty match right after a non-empty one counts, as
   JavaScript's and Python's do (`x*` in "abxd": "", "", "x", "", "").
-- **Bytes:** regex on bytes (RE2's Latin-1 mode) isn't here; the report of task 132 says what it
-  would take.
+- **Bytes** (task 135): "Regex on bytes" below.
 
 ### The regex ops
 
@@ -1752,8 +1753,8 @@ Pratt over code points: linear whatever *Find* is. An empty *Find* is the node's
   refused (`replacementDollar`), and a group the pattern hasn't (`replacementGroup`), each
   pointing at it. `$`, not RE2's `\1`: it's what editors and JavaScript write, and a backslash is
   already the pattern's escape. A group that took no part gives nothing.
-- **Split by a pattern:** Split's third *Split at* (`pattern`, Split version 2), a text only
-  (`patternNotText` on bytes): the items between the matches, the empty matches by the rule above,
+- **Split by a pattern:** Split's third *Split at* (`pattern`, Split version 2; on bytes too since
+  version 3, task 135): the items between the matches, the empty matches by the rule above,
   so a pattern that can match nothing splits between characters with an empty item at each end, as
   Python's `re.split()` does.
 
@@ -2145,6 +2146,188 @@ node's inputs before the wires out of it. Graph scenario `graphs/load-order.json
 - speed (task 134's report): Equal on two 100 MB values, one byte different at the end, 15 ms
   natively and 18 ms in WebAssembly; a row *all > 0* on 1 M numbers 2.4 s natively and 1.3 s in
   WebAssembly (the run per item's cost).
+
+## Encodings 2c (task 135)
+
+The CJK encodings and windows-874, regex on raw bytes, Fix mojibake, Detect encoding and Decode
+text's *Detect*.
+
+### The CJK encodings
+
+Shift_JIS, EUC-JP, ISO-2022-JP, GBK, gb18030, Big5 and EUC-KR, as the WHATWG Encoding Standard's
+decoders and encoders, in both engines; windows-874 is one more single-byte page (WHATWG's index).
+
+- **The indexes:** WHATWG's own files (jis0208, jis0212, ISO-2022-JP's katakana, gb18030 and its
+  ranges, big5, euc-kr; the 2024-09-18 snapshot, so gb18030 has its 2022 changes), read by
+  `gen-encodings.mjs` (`gen-tables.ts`: `buildCjk`) into `text/cjk_tables.inc` and
+  `encodings/cjk-tables.gen.ts`. `--check` and `tables.test.ts` fail when either differs from
+  the files.
+- **A compact form:** per pointer, the zigzag varint of the delta from the previous code point
+  plus one (0: no code point). Each engine expands an index on its first use, so a document that
+  never reads a CJK encoding never pays for them. Packed, the five large indexes are 111,483 bytes
+  (67,634 gzipped): jis0208 15,294 (10,174), jis0212 7,313 (3,311), gb18030 29,925 (16,055), big5
+  29,805 (25,509), euc-kr 29,146 (12,585); gb18030's ranges 1,656 bytes.
+- **The encoders' reverse lookups** (WHATWG's "index pointer" and its variants) are built on their
+  first use too: a direct table for the BMP (16-bit pointers) and a sorted list for the rest (Big5's
+  plane 2). The variants are the standard's: Big5's encoder takes the *last* pointer for its six
+  duplicated code points and skips the HKSCS pointers below (0xA1 − 0x81) × 157; Shift_JIS skips
+  the pointers 8272 to 8835; gb18030 encodes its 18 PUA code points by its own table and the rest
+  past the index by the ranges.
+- **The decoders** are WHATWG's handlers, byte by byte (`text/codec.h`'s `Decoder`, the page's
+  `cjk.ts`). An error unit is the bytes the handler took for the error; the bytes it gives back to
+  the stream ("restore": a lead followed by an ASCII byte) are read again after it. ISO-2022-JP's
+  state (ASCII, Roman, katakana, lead, trail, escape) crosses pieces; an ESC after a lead is given
+  back, so it starts its own escape sequence.
+- **`text::Encoder`:** any encoding's encoder, with ISO-2022-JP's state: the escape sequence before
+  each change of set, and the return to ASCII at the end (`finish`). Encode text uses it (version
+  2, its parameters unchanged).
+- **The page:** the CJK codecs are a chunk of their own (`cjk.ts` and `cjk-tables.gen.ts`, 159,460
+  bytes, 79,928 gzipped), loaded on first use (`loadEncoding`: the encoding picker, a document's
+  typed Inputs, the Text view). The page's first load grew 303 bytes (the loader). The Text view's
+  blocks decode from a context: the previous block's last byte below 0x30 (no CJK trail byte is
+  that low), or ISO-2022-JP's last escape sequence.
+- **Speed** (100 MB of Japanese; native, WebAssembly): Shift_JIS decode 763 ms, 956 ms, encode
+  948 ms, 874 ms; gb18030 decode 823 ms, 940 ms, encode 1,046 ms, 890 ms.
+- **The oracles:** Node's `TextDecoder` is ICU's, not WHATWG's (over every byte pair it differs
+  on 1,376 Shift_JIS, 10,841 EUC-JP, 6,889 Big5 and 13,427 EUC-KR inputs; ISO-2022-JP, GBK and
+  gb18030 agree), so the vectors come from an own Python implementation of WHATWG's
+  decoders and encoders (`scripts/bitsmixer/whatwg_cjk.py`), written from the standard's text and
+  the index files, standard library only. Python's own codecs are compared with it and listed where
+  they differ (SOURCES.md). The vectors: every byte pair of each encoding's ranges, EUC-JP's
+  three-byte codes, gb18030's four-byte range, ISO-2022-JP's escapes and states, every code point
+  each encoding holds both ways (round trips but the standard's one-way mappings), the errors with
+  their units, pieces of 1, 3 and 7 bytes. The large sets (over about 1 MB) are generated when the
+  tests run from a spec in `vectors.json` and checked by SHA-256, never committed.
+
+### Regex on bytes
+
+Find all, Matches regex, Replace by regex and Split's *pattern* take bytes too, in RE2's Latin-1
+mode: each byte is one character.
+
+- **The pattern's characters are bytes:** U+0000 to U+00FF is that byte (`\xNN` or the character);
+  anything past it is refused (`byteChar`). `.` is any byte but `\n`; `\d`, `\w`, `\s` and `\b` are
+  ASCII. A replacement's characters are bytes the same way (`replacementByte`).
+- **Ignore case is ASCII only**, as Python's `re` on bytes: the pattern's ASCII letters are given
+  both cases (`foldAsciiLetters`; inside a class the added letters go as escapes before a last
+  `-`), and RE2's own folding, which would fold Latin-1's letters too, stays off.
+- **After an empty match** the next search starts one byte on.
+- **The outputs follow the input:** on bytes, *Values* is a list of bytes, Replace by regex gives
+  bytes, Split a list of bytes; the Matches record's `start` and `end` are in bytes, its `text` the
+  bytes read as Latin-1 (a record member is JSON text).
+- **The type:** an op learns its input's type from the graph (`OpContext::inputType`, from
+  Typing's inputs). The ops are version 2 (Split 3), `paramsVersion` unchanged: a text pattern
+  means what it meant.
+- **Speed:** Find all `\x89PNG` on 100 MB of random bytes, 52 ms natively, 46 ms in WebAssembly.
+- **Vectors** from Python's `re` on `bytes` patterns (`regex-oracle.py`), bytes 0x80 to 0xFF as
+  themselves, a NUL inside a value.
+
+### Fix mojibake (`text.encoding.fix-mojibake`, `text/mojibake.h`)
+
+Text that was bytes in one encoding read with another, read back: the text is encoded with the
+wrong encoding and decoded with the right one. Own code, no library (ftfy's ideas only).
+
+- **Parameters:** *Wrong encoding*, Auto (the default) or one of the table's; *Right encoding*,
+  UTF-8 by default. Outputs: the text, fixed or as it came, and what was fixed in words ("UTF-8
+  read as Windows-1252, twice", or "nothing to fix").
+- **A step** is taken only when the wrong encoding holds every character, the right one decodes
+  the result without an error, and the text comes out less mojibake-like (the badness, below).
+  It repeats while it improves, at most 4 steps; when no single step improves, two steps whose
+  second does (UTF-8 read as DOS 866 twice: its middle text looks worse).
+- **Auto's list,** in the order tried (the first wins a tie): Windows-1252, ISO-8859-1, the other
+  Windows pages, the DOS pages, Shift_JIS, GBK, Big5.
+- **The badness,** what mojibake leaves and clean text rarely has: U+FFFD (4), a C1 control (3),
+  private use or unassigned (2); a character the list's pages give a UTF-8 lead byte right before
+  one they give a continuation byte that isn't a Greek or Cyrillic letter (`Ã©`, `â€`: 2); a box
+  drawing or block character (1, the DOS pages); a letter of another script inside a Latin word
+  (2: `caf茅`, `manhรฃ`); a Han character outside Unihan's common lists (1); half-width katakana
+  (1); a case break, a lower case letter before an upper case one (1: two Cyrillic pages read for
+  each other).
+- **A long text:** the steps are chosen on its first 64 K characters (cut after a space or a line
+  break) and taken on the whole; when they don't improve the whole, the whole is searched.
+- **A whole op,** at most 256 MiB (`maxInput`); a cancel lands between candidates.
+- **Speed:** 10 MB of French read as Windows-1252, 289 ms natively, 405 ms in WebAssembly.
+- **Vectors** (`vectors/made.json`, 505 cases, `mojibake-oracle.py`): the corpus's 16 texts (below)
+  as Python's `text.encode('utf-8').decode(wrong)`, once and twice, for each of Auto's 20
+  encodings; where Python's decode can't be undone (an undefined byte becomes U+FFFD, or a
+  character the page lacks), the case expects the text unchanged. Clean texts that use `Ã` and
+  the like rightly (Portuguese, French) come back unchanged.
+
+### Detect encoding (`text.encoding.detect`, `text/detect.h`)
+
+Which of the table's encodings a value's bytes are in, from at most their first 64 KiB, with every
+candidate's reason in words. Own code, explainable, no trained model (uchardet's and chardetng's
+ideas read, nothing copied).
+
+- **Outputs:** *Encoding*, the best's id; *Candidates*, a record in Find all's Matches shape, each
+  `encoding`, `score` (0 to 100), `errors` and `why`, best first.
+- **The steps:** a BOM decides. Then, when the bytes have zero bytes, UTF-32 and UTF-16 by where the
+  zeros are (nearly all at one place of each unit). Valid UTF-8 with non-ASCII is UTF-8; ASCII only
+  is reported as UTF-8 ("ASCII only: any ASCII-compatible encoding reads it the same"); 7-bit text
+  with ISO-2022-JP's escape sequences that decodes cleanly is ISO-2022-JP.
+- **The rest is scored:** every encoding that decodes the bytes without an error is a candidate,
+  its characters outside ASCII (all of them in UTF-16 and UTF-32) weighed by their bytes:
+  - a letter of the text's main script +1, of another script −0.5; a Han character +1 when
+    Unihan lists it as common, else +0.1; a Hangul syllable +1 when it's one of KS X 1001's 2,350,
+    else +0.1; half-width katakana +0.2;
+  - a mark, a space, common punctuation, a full-width or Arabic-Indic digit +0.5; a currency sign,
+    ©, ®, °, ™ and other punctuation 0; another symbol or number −0.5; a control, private use or
+    unassigned −1 (an ASCII control byte but tab, newlines, form feed and ESC counts too);
+  - a letter of a script other than Latin right next to a Latin letter or a digit −1 (French read
+    as Windows-1256; gb18030's four-byte codes read as Windows-1251);
+  - a case break −1 more;
+  - a Latin reading whose letters are mostly past ASCII (Russian read as Windows-1252): past half,
+    its Latin letters count for less, nothing at three quarters.
+  The score is 50 × (1 + the mean); when most sentences start with a lower case letter (a cased
+  script that isn't the text's: Hebrew read as Windows-1251), 25 less.
+- **Equal texts are one reading:** the first in the preference order leads (UTF-8, Windows-1252,
+  1251, 1250, Shift_JIS, GBK, Big5, EUC-KR, the other Windows pages, windows-874, EUC-JP, gb18030,
+  ISO-2022-JP, KOI8, …), the others named in its reason ("the same text as …"). Candidates are
+  ranked by the unrounded score, the preference order on a tie.
+- **Tie and weak:** the best's reason says "a tie with …" when the next has the same score, and
+  that it's weak when its score is under 60 or the next is within 2.
+- **The data** (`text/stats.h`, generated by `gen-text-stats.py` into `text/text_stats.inc`): each
+  code point's class (UnicodeData's general category, folded), its script by blocks, its case;
+  the common Han characters (Unihan 18.0's kHanyuPinlu, kJoyoKanji, kJinmeiyoKanji and kGradeLevel:
+  the fields' lines are kept in `src-shared/unicode/unihan/`); the KS X 1001 syllables from
+  WHATWG's euc-kr index. 13,813 bytes in the wasm (7,965 gzipped).
+- **Speed:** 64 KiB of Japanese in Shift_JIS, 92 ms natively, 77 ms in WebAssembly (every
+  encoding's reading scored).
+- **Accuracy,** measured on the corpus (`src-shared/encodings/corpus/`: own texts in English,
+  French, German, Portuguese, Polish, Czech, Turkish, Russian, Greek, Hebrew, Arabic, Thai,
+  Japanese, Chinese simplified and traditional, Korean), each encoded with every encoding that can
+  hold it, cut at 20, 100, 1,000 and 10,000 bytes (184 samples a length; `--detect-report`). The
+  best reads the bytes as the true encoding does in 175 of 184 at 20 bytes and 178 of 184 at 100
+  bytes and more. The misses are Latin pages that read a text alike but for a letter or two
+  (Windows-1257, 1254, 1250, ISO-8859-9 and 13 taken for Windows-1252; ISO-8859-3 for 8859-2) and,
+  at 20 bytes, EUC-KR for GBK and EUC-JP for EUC-KR. The exact encoding is the best less often (96
+  to 107 of 184), as a subset reads the same text (GBK for gb18030, Windows-1252 for ISO-8859-1):
+  the hover names them. The hover claims no more than that.
+- **Vectors:** `detect/vectors/made.json` (30 cases, `detect-vectors.py`): BOMs, UTF-16 and UTF-32
+  without one, ASCII only, ISO-2022-JP, a sample of each script in its pages, ties, weak bests,
+  nothing clean; `tests/detect_tests.cpp` the corpus's samples.
+
+### Decode text's *Detect*
+
+Decode text's *Encoding* takes *Detect* (`values: ["detect"]`; version 2, `paramsVersion` 1: the
+stored ids mean what they meant). It holds the first 64 KiB (or the whole input, when shorter),
+takes Detect encoding's best, and decodes with it, the BOM and the invalid bytes as for a set
+encoding. The page shows which on the strip (UI.md) from a hidden Detect encoding of its own on the
+same input (`graph-glue.ts`: `<id>~detect`, and `<id>~detectJson`, Format JSON on its
+Candidates), never sent as nodes of the document. An `encoding` parameter's `values` are the
+choices it takes besides the table's ids (Fix mojibake's *Wrong encoding*: `auto`).
+
+### The proofs
+
+- **Fuzz:** `text` gets the CJK decoders and windows-874 (the same text and error units in random
+  pieces as whole, ISO-2022-JP's state across them; encoding stable after one round,
+  encode(decode(encode(t))) = encode(t)) and Fix mojibake; `regex` gets bytes input (Ignore case's
+  ASCII folding never makes a pattern RE2 refuses; an ASCII pattern on ASCII finds the same matches
+  on bytes as on text). 60 s each, no finding.
+- **The lifting rule:** Detect encoding and Fix mojibake's vectors as lists of three.
+- **Speed:** `--bench-text <out.json>` in the runner (`tests/text_bench.cpp`), never in CI.
+- **The wasm:** 4,011,114 bytes (1,455,555 gzipped), +121.5 KB gzipped for the task: the CJK
+  indexes and codecs +79.9 KB, regex on bytes +5.3 KB, Fix mojibake and Detect encoding with their
+  lists +36.3 KB. Its compile time 7.1 to 7.5 ms.
 
 ## The graph
 
