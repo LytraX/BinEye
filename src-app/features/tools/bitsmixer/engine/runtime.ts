@@ -34,7 +34,7 @@ import type { BmSheet } from '@/bitsmixer/stores/types';
 import { missingInput } from '@/bitsmixer/stores/ports';
 import { engineClient } from './engine-client';
 import { GraphSync } from './graph-sync';
-import { isHiddenNode, isPinNode, projectGraph } from './graph-glue';
+import { isHiddenNode, isPinNode, isRecordJsonNode, projectGraph } from './graph-glue';
 import { isCheckStripNode, ROW_ROLES, rowNodeId, summaryId } from '@/bitsmixer/stores/check';
 import { pinNodeId, textItemId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { valueKeys } from './value-keys';
@@ -221,6 +221,10 @@ class Runtime {
         Object.values(useEngineStore.getState().status).some(s => s.state === 'running')
       );
     } else if (e.type === 'engine-gone') {
+      // Its runs went with it: a node it said was running isn't, and the next engine's quick run
+      // may say nothing at all (task 135 fix 1: a node stuck busy after a cancel past its deadline)
+      store.engineGone();
+      this.watchStats(false);
       this.goneStreak++;
       if (this.goneStreak >= 2) store.setProblem({ kind: 'failing', reason: e.reason });
     }
@@ -279,7 +283,14 @@ class Runtime {
     // A pin's has one (task 120): its row shows it, and downstream waits on it. So does a Text
     // view's item of a list (task 131): the view learns the item's size from it
     // A Check monitor's rows (task 134): the ops whose values its words read, and its summary
-    if (isHiddenNode(id) && !isPinNode(id) && !id.endsWith('~item') && !isCheckStripNode(id))
+    // A record's JSON (task 135 fix 1): a Text view shows it, and learns its size from its strip
+    if (
+      isHiddenNode(id) &&
+      !isPinNode(id) &&
+      !id.endsWith('~item') &&
+      !isCheckStripNode(id) &&
+      !isRecordJsonNode(id)
+    )
       return;
     // An input without a value: the strip says so, and nothing is asked (the engine would give
     // an empty value)
@@ -306,6 +317,11 @@ class Runtime {
         if (w.size === null && store.status[id]?.state === 'done' && !this.sizeAsked.has(id)) {
           this.sizeAsked.add(id);
           setTimeout(() => this.refreshStrip(id), 0);
+        }
+        // A complete value: the node's run is over, whatever status came last or never came
+        // (task 135 fix 1)
+        if (w.size !== null && (w.state === 'done' || w.state === 'cut')) {
+          store.endRuns([id], w.state);
         }
         store.setResult(id, {
           head: w.bytes.slice(0, HEAD_BYTES),
@@ -396,6 +412,9 @@ class Runtime {
   cancel(id: string): void {
     const ids = [id, ...downstreamOf(currentSheet(), id)];
     useEngineStore.getState().setCancelled(ids, true);
+    // Cancel ends the run on the page at once: nothing spins, even when the engine's answer never
+    // comes (its worker terminated, task 135 fix 1)
+    useEngineStore.getState().endRuns(ids, 'cancelled');
     for (const n of ids) this.strips.get(n)?.cancel();
   }
 

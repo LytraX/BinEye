@@ -95,10 +95,21 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
     const base = itemOf(type) ?? type;
     return isScalar(base) ? base : null;
   });
+  // The record's own output (task 135 fix 1): another than its node's first is read by its own
+  // windows (Detect encoding's Candidates), never the first's
+  const recordPort = useSheetStore(s => {
+    const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
+    if (!e || !isRecord) return undefined;
+    const end = engineEndOf(s, e.from);
+    const n = s.nodes.find(x => x.id === end.node);
+    const first = n?.kind === 'op' ? specOf(n.op)?.outputs[0]?.id : undefined;
+    return first && end.port !== first ? end.port : undefined;
+  });
   const facts = useRecordFacts(
     isRecord && !noInput ? engineSource : null,
     isRecord,
-    sourceKind === 'query'
+    sourceKind === 'query',
+    recordPort
   );
   const canvas = useNodeCanvasEngine();
 

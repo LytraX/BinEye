@@ -104,7 +104,13 @@ function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
     const n = source ? s.nodes.find(x => x.id === source.resultId) : undefined;
     return n?.kind === 'op' && n.op === QUERY_OP;
   });
-  const facts = useRecordFacts(isRecord ? source.resultId : null, isRecord, isQuery);
+  const facts = useRecordFacts(
+    isRecord ? source.resultId : null,
+    isRecord,
+    isQuery,
+    // Its own output (task 135 fix 1: Detect encoding's Candidates is its second)
+    source && !source.first ? source.port : undefined
+  );
   if (!source || !result || result.error) return null;
   if (isRecord) {
     return facts ? (

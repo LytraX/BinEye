@@ -310,6 +310,36 @@ export function projectGraph(
     };
     wires.push({ from: `${det}.candidates`, to: `${json}.in` });
   }
+  // A record's JSON (task 135 fix 1): a hidden Format JSON (minified) on each op's record output
+  // and on each record a Text view shows. The strip's preview is its start, a Text view shows it as
+  // text, never the record's own bytes (its input, then its index). The engine runs it only when
+  // one of them asks. XML and HTML have no single JSON form: there it refuses, and the strip and
+  // the view say what the record is instead
+  const recordJson = (from: string): string => {
+    const dot = from.lastIndexOf('.');
+    const id = recordJsonId(from.slice(0, dot), from.slice(dot + 1));
+    if (!nodes[id]) {
+      const fmtSpec = specOf(FORMAT_JSON_OP);
+      nodes[id] = {
+        type: 'op',
+        op: FORMAT_JSON_OP,
+        ...(fmtSpec ? { opVersion: fmtSpec.version } : {}),
+        params: { style: 'minified', bytesItems: 'base64' },
+      };
+      wires.push({ from, to: `${id}.in` });
+    }
+    return id;
+  };
+  for (const n of sheet.nodes) {
+    if (n.kind !== 'op') continue;
+    const spec = specOf(n.op);
+    for (const p of spec?.outputs ?? []) {
+      if (p.internal || p.type !== 'record' || p.id === 'comments') continue;
+      if (outputTypeOf(sheet, { node: n.id, port: p.id }) !== 'record') continue;
+      const from = endOf({ node: n.id, port: p.id });
+      if (from) recordJson(from);
+    }
+  }
   // A text monitor's line index (UI.md, "The text monitor's line index"): a hidden op reading the
   // value wired into the monitor
   for (const n of sheet.nodes) {
@@ -319,10 +349,12 @@ export function projectGraph(
     const from = e ? endOf(e.from) : null;
     if (!e || !fromNode || !from) continue;
     let type = outputTypeOf(sheet, e.from);
-    // A record isn't text: the view draws none, and the index (bytes in) would be refused (task
-    // 124 fix 1)
-    if (type === 'record') continue;
     let indexed = from;
+    // A record isn't text: the view shows its JSON (task 135 fix 1), and indexes that
+    if (type === 'record') {
+      indexed = `${recordJson(from)}.out`;
+      type = 'text';
+    }
     const item = itemOf(type);
     if (item) {
       // A list (task 131): the view shows one item, a hidden Item at on the list, and indexes it
@@ -414,6 +446,19 @@ export function detectId(decode: string): string {
 }
 export function detectJsonId(decode: string): string {
   return `${decode}~detectJson`;
+}
+
+/**
+ * A record's JSON (task 135 fix 1): the hidden Format JSON on the record a node's port gives (its
+ * engine end: an op's port, or a pin's hidden op)
+ */
+export function recordJsonId(node: string, port: string): string {
+  return `${node}~json~${port}`;
+}
+
+/** A record's hidden JSON (task 135 fix 1) */
+export function isRecordJsonNode(id: string): boolean {
+  return id.includes('~json~');
 }
 
 /** The engine's id of a text monitor's line index (a sheet's ids never have a `~`) */

@@ -98,40 +98,51 @@ export function recordFactsOf(tail: Uint8Array, total: number, query: boolean): 
 }
 
 /**
- * The facts of the record a node gives (its first output), read once its size is known and again
- * with each new value; null while they aren't known, or when the value isn't a record
+ * The facts of the record a node gives, read once its size is known and again with each new
+ * value; null while they aren't known, or when the value isn't a record. `port`: another output
+ * than the node's first (task 135 fix 1: Detect encoding's Candidates, Find bytes' Matches), whose
+ * size is its own, learnt by its own window; before, the first output was read whatever port was
+ * wired, so a Text view on Candidates read Encoding's 5 bytes and said "Reading…" for ever
  */
 export function useRecordFacts(
   node: string | null,
   enabled: boolean,
-  query: boolean
+  query: boolean,
+  port?: string
 ): RecordFacts | null {
   const result = useEngineStore(s => (node ? s.results[node] : undefined));
-  const size = enabled && result && !result.error ? result.size : null;
+  const firstSize = enabled && result && !result.error ? result.size : null;
+  const ready = enabled && !!result && !result.error;
   const [facts, setFacts] = useState<{ key: unknown; facts: RecordFacts | null }>({
     key: null,
     facts: null,
   });
 
   useEffect(() => {
-    if (!node || size === null || size < TRAILER_SIZE) return;
+    if (!node || !ready) return;
+    if (port === undefined && (firstSize === null || firstSize < TRAILER_SIZE)) return;
     let gone = false;
-    const from = Math.max(0, size - TRAILER_SIZE - ITEM_SIZE);
-    void runtime.ensureClient().then(client => {
-      if (gone) return;
-      const r = client.request(node, undefined, from, size - from, { priority: PRIORITY });
-      r.result.then(
-        w => {
-          if (!gone) setFacts({ key: result, facts: recordFactsOf(w.bytes, size, query) });
-        },
-        () => undefined
-      );
+    void runtime.ensureClient().then(async client => {
+      try {
+        // The port's own size: a window of its start says it once the value is complete
+        const size =
+          port === undefined
+            ? (firstSize as number)
+            : (await client.request(node, port, 0, 1, { priority: PRIORITY }).result).size;
+        if (gone || size === null || size < TRAILER_SIZE) return;
+        const from = Math.max(0, size - TRAILER_SIZE - ITEM_SIZE);
+        const w = await client.request(node, port, from, size - from, { priority: PRIORITY })
+          .result;
+        if (!gone) setFacts({ key: result, facts: recordFactsOf(w.bytes, size, query) });
+      } catch {
+        // No value (an error, a new one on its way): the strip or the view says why
+      }
     });
     return () => {
       gone = true;
     };
     // result: a new value (a new generation of the same size too)
-  }, [node, size, query, result]);
+  }, [node, port, ready, firstSize, query, result]);
 
-  return facts.key === result && size !== null ? facts.facts : null;
+  return facts.key === result && ready ? facts.facts : null;
 }

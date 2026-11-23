@@ -23,7 +23,9 @@ import { nodeTitle } from './node-look';
 import { ScalarSummary } from './scalar-value';
 import { usePortHead } from './use-wired-source';
 import { useRecordFacts, type RecordFacts } from './record-facts';
-import { RecordChip } from './record-in-view';
+import { RecordChip, recordChipText } from './record-in-view';
+import { useRecordJson } from './record-json';
+import { HoverHint } from '@ui/controls/hint-tooltip';
 import { HtmlErrorsNote } from './html-errors-note';
 import styles from './bm-node.module.scss';
 
@@ -91,12 +93,18 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   const outType = type ?? (opId ? listType : undefined);
   const isText = outType === 'text' || outType === 'record';
   // A record's size is its format and items, the sizes on hover (task 124 fix 1)
+  const valueReady = !!result && !result.error && result.state !== 'error';
+  const isRecordOut = outType === 'record' && !listOut;
+  // Its facts (format, items), for the size's hover, and on the record's own port (task 135 fix 1)
   const facts = useRecordFacts(
     nodeId,
-    outType === 'record' && summary === undefined && !listOut && !otherPort,
-    false
+    isRecordOut && summary === undefined,
+    false,
+    otherPort ? port : undefined
   );
-  const valueReady = !!result && !result.error && result.state !== 'error';
+  // A record's preview is its JSON, with its size (task 135 fix 1): never its own bytes, which
+  // are its input and then its index
+  const json = useRecordJson(isRecordOut && valueReady ? nodeId : null, shownPort ?? null);
   const list = useListFacts(
     nodeId,
     otherPort ? port : undefined,
@@ -147,7 +155,50 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
       </span>
     );
   } else if (result && summary !== undefined) {
-    content = <span className={styles.stripText}>{summary}</span>;
+    const withJson = json.state === 'value' && json.head.length > 0;
+    content = (
+      <>
+        {/* Beside a record's JSON, the count keeps its room, as a size does */}
+        <span className={withJson ? styles.stripSize : styles.stripText}>{summary}</span>
+        {json.state === 'value' && json.head.length > 0 && (
+          <span className={styles.stripText} data-bm-record-json>
+            {textLine(json.head, json.size, null)}
+          </span>
+        )}
+      </>
+    );
+  } else if (isRecordOut && json.state === 'value') {
+    const size =
+      json.size !== null
+        ? formatSize(json.size)
+        : t('tools.bitsmixer.strip.atLeast', { size: formatSize(json.known) });
+    const chip = facts ? recordChipText(facts) : null;
+    const hint = chip
+      ? t('tools.bitsmixer.record.jsonSizeFacts', { size, chip: chip.text, hint: chip.hint })
+      : t('tools.bitsmixer.record.jsonSize', { size });
+    content = (
+      <>
+        <span className={styles.stripSize} style={{ position: 'relative' }} data-bm-size>
+          {size}
+          <HoverHint hint={() => hint} />
+        </span>
+        {note}
+        {facts?.htmlErrors !== undefined && facts.htmlErrors > 0 && (
+          <HtmlErrorsNote nodeId={nodeId} facts={facts} />
+        )}
+        {json.head.length > 0 ? (
+          <span className={styles.stripText} data-bm-record-json>
+            {textLine(json.head, json.size, null)}
+          </span>
+        ) : (
+          <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.empty')}</span>
+        )}
+        <PassNoteText facts={result?.repeat} />
+      </>
+    );
+  } else if (isRecordOut && otherPort && json.state !== 'refused') {
+    // Another output's record while its JSON is on its way: never its own bytes
+    content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.working')}</span>;
   } else if (listOut && (result || otherPort)) {
     content = <ListStripContent list={list} lift={result?.lift} opId={opId} />;
   } else if (shown && isScalar(outType) && shown.head.length > 0) {

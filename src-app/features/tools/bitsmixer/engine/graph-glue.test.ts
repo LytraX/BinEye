@@ -81,14 +81,20 @@ describe("a text monitor's line index (task 118)", () => {
     expect(g.nodes['t~lines']).toMatchObject({ op: 'text.lines.index', params: { unit: 'byte' } });
   });
 
-  it('has none for a record (task 124 fix 1): the view draws no text, and the wire was refused', () => {
+  it("indexes a record's JSON (task 135 fix 1): the view shows the record as JSON text", () => {
     const s = withMonitor('utf-8', 'p');
     s.nodes.push({ id: 'p', x: 0, y: 0, kind: 'op', op: 'parse.yaml.parse', params: {} });
     s.edges.push({ from: { node: 'f', port: 'out' }, to: { node: 'p', port: 'in' } });
     const g = projectGraph(s);
     expect(g.nodes.p).toMatchObject({ op: 'parse.yaml.parse' });
-    expect(g.nodes['t~lines']).toBeUndefined();
-    expect((g.wires ?? []).some(w => w.to.startsWith('t~lines'))).toBe(false);
+    // The record's JSON, minified, from the parser's output; the index reads it as text, in UTF-8
+    expect(g.nodes['p~json~out']).toMatchObject({
+      op: 'parse.json.format',
+      params: { style: 'minified', bytesItems: 'base64' },
+    });
+    expect(g.wires).toContainEqual({ from: 'p.out', to: 'p~json~out.in' });
+    expect(g.nodes['t~lines']).toMatchObject({ op: 'text.lines.index', params: { unit: 'byte' } });
+    expect(g.wires).toContainEqual({ from: 'p~json~out.out', to: 't~lines.in' });
     // The same monitor on the parser's bytes keeps its index
     expect(projectGraph(withMonitor('utf-8', 'b')).nodes['t~lines']).toMatchObject({
       op: 'bytes.lines.index',

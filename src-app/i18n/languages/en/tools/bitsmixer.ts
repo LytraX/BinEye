@@ -873,6 +873,10 @@ export default {
     treeHint: 'Add a Tree view wired from the same output',
     format: 'Format JSON',
     formatHint: 'Add Format JSON wired from the same output, for a Text view',
+    // A record's preview and a Text view on a record (task 135 fix 1): its JSON
+    jsonSize: 'The record as JSON (what a Tree view shows): {{size}}',
+    jsonSizeFacts: 'The record as JSON (what a Tree view shows): {{size}}. {{chip}}: {{hint}}',
+    noJson: 'An {{format}} tree has no single JSON form: see it in a Tree view',
     // Parse XML (task 125): UTF-8 bytes whose declaration names another encoding
     declared: 'Declared {{name}}, read as UTF-8',
     declaredHint:

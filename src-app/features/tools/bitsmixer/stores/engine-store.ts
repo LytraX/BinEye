@@ -74,6 +74,16 @@ export interface EngineState {
   mergeStatus(nodes: Record<string, BmNodeStatus>, generation: number): void;
   setResult(id: string, result: StripResult | null): void;
   setCancelled(ids: string[], cancelled: boolean): void;
+  /**
+   * These nodes' runs are over, whatever the engine said last (task 135 fix 1): their run start
+   * goes, and a status still running or waiting becomes `state` (or goes, when the state isn't
+   * known). The page never waits for a later status to end a run that can't be live: a node is busy
+   * only while a run of it is.
+   */
+  endRuns(ids: Iterable<string>, state?: BmNodeState): void;
+  /** The engine that ran the nodes went (killed, a cancel past its deadline, a crash): every run
+   * it had is over; the next engine says what runs (task 135 fix 1) */
+  engineGone(): void;
   setProblem(problem: EngineProblem | null): void;
   setSpilled(bytes: number): void;
   /** Forgets nodes the sheet no longer has */
@@ -217,6 +227,35 @@ export const useEngineStore = create<EngineState>()((set, get) => ({
       else delete next[id];
     }
     set({ cancelled: next });
+  },
+
+  endRuns(ids, state) {
+    const { status, runningSince } = get();
+    let nextStatus: Record<string, BmNodeStatus> | null = null;
+    let nextSince: Record<string, number> | null = null;
+    for (const id of ids) {
+      if (runningSince[id] !== undefined) {
+        nextSince ??= { ...runningSince };
+        delete nextSince[id];
+      }
+      const s = status[id];
+      if (s && (s.state === 'running' || s.state === 'waiting')) {
+        nextStatus ??= { ...status };
+        if (state) nextStatus[id] = { state };
+        else delete nextStatus[id];
+      }
+    }
+    if (nextStatus || nextSince) {
+      set({
+        ...(nextStatus ? { status: nextStatus } : {}),
+        ...(nextSince ? { runningSince: nextSince } : {}),
+      });
+    }
+  },
+
+  engineGone() {
+    const { status, runningSince } = get();
+    get().endRuns(new Set([...Object.keys(status), ...Object.keys(runningSince)]));
   },
 
   setProblem(problem) {

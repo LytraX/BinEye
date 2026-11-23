@@ -30,7 +30,7 @@ import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/p
 import type { TranslationKey } from '@i18n';
 import { errorText, specOf } from '@/bitsmixer/engine/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
+import { engineEndOf, recordJsonId } from '@/bitsmixer/engine/graph-glue';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
 import { EncodingPicker } from '@/bitsmixer/features/encoding-picker/encoding-picker';
 import { HEX_FONT } from '@/bitsmixer/features/hex/hex-render';
@@ -61,6 +61,7 @@ import { useEncodingReady } from '@/bitsmixer/features/encoding-picker/use-encod
 import { MonitorIcon } from './monitor-icon';
 import { QUERY_OP, useRecordFacts } from './record-facts';
 import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
+import { useRecordJson } from './record-json';
 import { ScalarCopy, ScalarInView } from './scalar-value';
 import { isScalar } from '@/bitsmixer/utils/value-text';
 import styles from './bm-node.module.scss';
@@ -121,17 +122,34 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     return from.kind === 'op' && from.op === QUERY_OP ? 'query' : 'record';
   });
   const isRecord = sourceKind !== 'value';
+  // A record shows its JSON as text (task 135 fix 1): the hidden Format JSON on its engine end
+  // (engine/graph-glue.ts, recordJsonId); where that refuses (an XML or HTML tree), what the record
+  // is, in words (task 124 fix 1)
+  const engineEnd = useSheetStore(s => {
+    if (!edge || !isRecord) return null;
+    const e = engineEndOf(s, { node: edge.from.node, port: edge.from.port });
+    return `${e.node} ${e.port}`;
+  });
+  const [endNode, endPort] = engineEnd ? engineEnd.split(' ') : [null, null];
+  const recordJson = useRecordJson(isRecord && !noInput ? endNode : null, endPort);
+  const jsonText = isRecord && recordJson.state !== 'refused' && !!endNode && !!endPort;
+  const recordMode = isRecord && !jsonText;
+  const endFirstPort = useSheetStore(s => {
+    const n = endNode ? s.nodes.find(x => x.id === endNode) : undefined;
+    return n?.kind === 'op' ? specOf(n.op)?.outputs[0]?.id : undefined;
+  });
   // A number or a bool, or a list's item of one (task 131 fix 1): its value in one line, not the
   // bytes of its internal form
   const scalarBase = itemOf(sourceType) ?? sourceType;
   const scalar = isScalar(scalarBase) ? scalarBase : null;
   const facts = useRecordFacts(
-    isRecord && !noInput ? engineSource : null,
-    isRecord,
-    sourceKind === 'query'
+    recordMode && !noInput ? engineSource : null,
+    recordMode,
+    sourceKind === 'query',
+    endPort && endFirstPort && endPort !== endFirstPort ? endPort : undefined
   );
   const canvas = useNodeCanvasEngine();
-  const enc: TextEncoding = encodingOrDefault(sourceIsText ? 'utf-8' : node.encoding);
+  const enc: TextEncoding = encodingOrDefault(sourceIsText || jsonText ? 'utf-8' : node.encoding);
   // A CJK encoding's codec is a chunk of its own: nothing is laid out until it's here
   const encReady = useEncodingReady(enc);
 
@@ -148,7 +166,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     () => ({ firstRow: anchor.block * ROWS_PER_WINDOW, rows: 2 * ROWS_PER_WINDOW }),
     [anchor.block]
   );
-  const active = source !== null && !noInput && !isRecord;
+  const active = source !== null && !noInput && !recordMode;
   // A list (task 131): one item at a time, from the hidden Item at the glue puts on it, so the
   // view and its line index read just that item
   const listPort = useSheetStore(s => {
@@ -173,11 +191,16 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     }),
     [listInfo, step, node.id]
   );
-  const shownSource = isListValue ? textItemId(node.id) : engineSource;
+  const shownSource = isListValue
+    ? textItemId(node.id)
+    : jsonText
+      ? recordJsonId(endNode, endPort)
+      : engineSource;
   // Another output than its node's first (task 134): its own port's windows
-  const shownPort = useSheetStore(s =>
+  const wired = useSheetStore(s =>
     isListValue ? undefined : wiredPort(s, { node: node.id, port: MONITOR_IN })
   );
+  const shownPort = jsonText ? 'out' : wired;
   const windows = useHexWindows(
     active && !(isListValue && listInfo?.count === 0) ? shownSource : null,
     view,
@@ -412,7 +435,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
 
   // The bar's size and lines
   let sizeText = '';
-  if (isRecord || scalar) sizeText = '';
+  if (recordMode || scalar) sizeText = '';
   else if (source && !sourceCancelled && size !== null) sizeText = formatSize(size);
   else if (source && !sourceCancelled && extent > 0) {
     sizeText = t('tools.bitsmixer.nodes.hex.sizeSoFar', { size: formatSize(extent) });
@@ -441,7 +464,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   else if (windows.error) empty = errorText(windows.error);
   else if (isListValue && listFacts.state === 'error') empty = errorText(listFacts.error);
   else if (isListValue && listInfo?.count === 0) empty = t('tools.bitsmixer.list.noItems');
-  else if (!sourceResult && (isRecord || extent === 0))
+  else if (!sourceResult && (recordMode || extent === 0))
     empty = t('tools.bitsmixer.nodes.text.loading');
   else if (sourceResult?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
 
@@ -471,7 +494,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
         data-bm-text-monitor={node.id}
       >
         <div ref={barRef} className={styles.monitorBar} style={{ height: BAR_HEIGHT }}>
-          {isRecord && facts && source && !sourceCancelled && !sourceResult?.error ? (
+          {recordMode && facts && source && !sourceCancelled && !sourceResult?.error ? (
             <RecordChip facts={facts} className={styles.monitorSize} />
           ) : (
             <span className={styles.monitorSize}>{sizeText}</span>
@@ -489,16 +512,18 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
           {isListValue && <ListStepper view={listView} />}
           {/* A record shows no text (task 124 fix 1), so the tools for bytes are hidden (task 125) */}
           {scalar && <ScalarCopy type={scalar} bytes={windows.shownWindow(0)} />}
-          <span className={styles.monitorTools} hidden={isRecord || scalar !== null}>
+          <span className={styles.monitorTools} hidden={recordMode || scalar !== null}>
             <span
               className={styles.monitorEncoding}
-              title={sourceIsText ? t('tools.bitsmixer.nodes.text.textIsUtf8') : undefined}
+              title={
+                sourceIsText || jsonText ? t('tools.bitsmixer.nodes.text.textIsUtf8') : undefined
+              }
             >
               <EncodingPicker
                 variant="field"
                 value={enc.id}
                 label={t('tools.bitsmixer.nodes.text.encoding')}
-                disabled={sourceIsText}
+                disabled={sourceIsText || jsonText}
                 onPick={id => useSheetStore.getState().setMonitorEncoding(node.id, id)}
               />
             </span>
@@ -573,7 +598,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
             height={viewHeight}
             loading={t('tools.bitsmixer.nodes.text.loading')}
           />
-        ) : isRecord ? (
+        ) : recordMode ? (
           <RecordInView
             facts={facts}
             height={viewHeight}

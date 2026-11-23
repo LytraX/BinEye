@@ -10,7 +10,11 @@ import { valueKeys } from './value-keys';
 
 const VALUES: Record<string, BmInputValue> = { s1: { file: 'f1' }, s2: { file: 'f2' } };
 const projectGraph = (s: BmSheet) => project(s, id => (id ? (VALUES[id] ?? null) : null));
-const keysOf = (s: BmSheet) => valueKeys(projectGraph(s));
+// The sheet's own nodes: a record's hidden JSON (task 135 fix 1) follows its record, tested below
+const keysOf = (s: BmSheet) =>
+  Object.fromEntries(
+    Object.entries(valueKeys(projectGraph(s))).filter(([id]) => !id.includes('~json~'))
+  );
 
 const QUERY = 'parse.record.query';
 const query = (id: string, expression: string): BmUiNode => ({
@@ -110,6 +114,21 @@ describe('value keys', () => {
     const rewired = keysOf(wired);
     expect(rewired.q2).not.toBe(before.q2);
     expect(without(rewired, 'q2')).toEqual(without(before, 'q2'));
+  });
+
+  it("gives a record's hidden JSON a key that follows its record's (task 135 fix 1)", () => {
+    const all = (sh: BmSheet) => valueKeys(projectGraph(sh));
+    const before = all(userSheet());
+    expect(
+      Object.keys(before)
+        .filter(id => id.includes('~json~'))
+        .sort()
+    ).toEqual(['q1~json~out', 'q2~json~out', 'xml~json~out']);
+    const sheet = userSheet();
+    (sheet.nodes[2] as { params: Record<string, unknown> }).params.expression = '/catalog/book[1]';
+    const after = all(sheet);
+    expect(after['q1~json~out']).not.toBe(before['q1~json~out']);
+    expect(after['xml~json~out']).toBe(before['xml~json~out']);
   });
 
   it('tells apart the port a wire comes from and the one it goes to', () => {
