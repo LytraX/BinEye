@@ -45,6 +45,7 @@ import {
   type Selection,
 } from '@/bitsmixer/features/text/text-view';
 import { useLineIndex } from '@/bitsmixer/features/text/use-line-index';
+import { useSteadyText } from '@/bitsmixer/utils/use-steady-text';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { missingInput, outputTypeOf, portOf } from '@/bitsmixer/stores/ports';
@@ -416,6 +417,10 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
       size: size !== null ? formatSize(size) : '…',
     });
   }
+  // Not counted yet: the bar keeps what it showed (the last item's lines, stepping a list) and
+  // says "Counting lines…" only after half a second (task 133: it flashed on every step)
+  const linesPending = active && !scalar && !(index.total !== null && size !== null);
+  const linesShown = useSteadyText(linesText, linesPending, source);
   const offsetsShown = active && !scalar && index.before(anchor.block) === null && extent > 0;
 
   let empty: string | null = null;
@@ -460,9 +465,9 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
           ) : (
             <span className={styles.monitorSize}>{sizeText}</span>
           )}
-          {linesText && (
+          {linesShown && (
             <span className={styles.monitorAt} data-bm-text-lines>
-              {linesText}
+              {linesShown}
             </span>
           )}
           {offsetsShown && (

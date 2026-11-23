@@ -1,5 +1,5 @@
 {
-  "source": "Made for task 132; every expected value is from Python's str.upper() and str.lower() (scripts/bitsmixer/case-oracle.py), on the code points Python's UCD and the engine's agree on, and Title by this script's own rule",
+  "source": "Made for task 132; every expected value is from Python's str.upper() and str.lower() (scripts/bitsmixer/case-oracle.py), on the code points Python's UCD and the engine's agree on, and Title, Upper first and Lower first (task 133) by this script's own rule",
   "made": true,
   "cases": [
     {

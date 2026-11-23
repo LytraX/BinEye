@@ -1,7 +1,8 @@
-// The text ops (task 132): a libFuzzer target for Trim, Pad text, Change case and Replace on
-// random UTF-8. The fuzzer's bytes: an op byte and its parameters' bytes, then the text's: each
-// pair of bytes a code point (from ASCII, Latin, Greek, the case specials, white space, emoji,
-// past U+FFFF), so the text is always valid UTF-8, and each op sees text across its small chunks.
+// The text ops (task 132): a libFuzzer target for Trim, Pad text, Change case, Replace and (task
+// 133) Contains text on random UTF-8. The fuzzer's bytes: an op byte and its parameters' bytes,
+// then the text's: each pair of bytes a code point (from ASCII, Latin, Greek, the case specials,
+// white space, emoji, past U+FFFF), so the text is always valid UTF-8, and each op sees text across
+// its small chunks.
 //
 // The rules: no crash, no leak, no hang (libFuzzer's -timeout), and:
 // - every output is valid UTF-8 (the input and the parameters are);
@@ -10,7 +11,10 @@
 // - Replace without Ignore case is the input's bytes with every non-overlapping match replaced,
 // left
 //   to right (UTF-8 matches only at code point starts), or the first one;
-// - Change case to Upper twice is Upper once.
+// - Change case to Upper twice is Upper once;
+// - Upper first and Lower first (task 133) on a text with no letter are Lower and Upper; with one,
+//   the text before the first letter comes out lowered (uppered) as Lower (Upper) gives it;
+// - Contains text without Ignore case is a byte search: find, starts with, ends with.
 #include "core/list.h"
 #include "core/op_spec.h"
 #include "core/run.h"
@@ -137,7 +141,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     uint8_t which = r.byte(), a = r.byte(), b = r.byte();
     std::string in = text(r, 4096);
     std::string out;
-    switch (which % 4) {
+    switch (which % 5) {
     case 0: {
         static const char* where[] = {"both", "start", "end"};
         RawParams p{{"where", RawParam::ofString(where[a % 3])}};
@@ -180,15 +184,58 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         break;
     }
     case 2: {
-        static const char* to[] = {"upper", "lower", "title"};
-        if (!run("text.case.change", {{"to", RawParam::ofString(to[a % 3])}}, in, out))
+        static const char* to[] = {"upper", "lower", "title", "upperFirst", "lowerFirst"};
+        unsigned k = a % 5;
+        if (!run("text.case.change", {{"to", RawParam::ofString(to[k])}}, in, out))
             fail("Change case refused a text");
         if (!valid(out)) fail("Change case's output isn't UTF-8");
-        if (a % 3 == 0) {
+        if (k == 0) {
             std::string again;
             run("text.case.change", {{"to", RawParam::ofString("upper")}}, out, again);
             if (again != out) fail("Upper twice isn't Upper once");
         }
+        if (k >= 3) {
+            // The text before the first letter (no letter: all of it), as Lower or Upper gives it
+            auto cps = unicode::codePoints(in);
+            std::string before;
+            size_t i = 0;
+            while (i < cps.size() && !unicode::letter(cps[i])) unicode::append(before, cps[i++]);
+            std::string whole;
+            const char* other = k == 3 ? "lower" : "upper";
+            run("text.case.change", {{"to", RawParam::ofString(other)}},
+                i == cps.size() ? in : before, whole);
+            if (i == cps.size() ? out != whole : out.compare(0, whole.size(), whole) != 0)
+                fail("Upper first or Lower first changed the text before the first letter");
+        }
+        break;
+    }
+    case 3: {
+        // Find: a piece of the text itself (or a code point of its own), so it can match
+        std::string find;
+        auto cps = unicode::codePoints(in);
+        if (!cps.empty() && (a & 1)) {
+            size_t from = (b & 8) ? 0 : (b & 16) ? cps.size() - 1 - b % cps.size() : b % cps.size();
+            size_t len = 1 + a % 3;
+            for (size_t i = from; i < cps.size() && i < from + len; ++i)
+                unicode::append(find, cps[i]);
+        } else {
+            unicode::append(find, codePoint(a, b));
+        }
+        static const char* where[] = {"anywhere", "start", "end"};
+        unsigned w = b % 3;
+        bool fold = a & 4;
+        RawParams p{{"find", RawParam::ofString(find)},
+                    {"where", RawParam::ofString(where[w])},
+                    {"ignoreCase", RawParam::ofBool(fold)}};
+        if (!run("text.test.contains", p, in, out)) fail("Contains text refused");
+        if (out.size() != 1 || static_cast<uint8_t>(out[0]) > 1) fail("Contains text isn't a bool");
+        bool hit = out[0] == 1;
+        bool want = w == 0   ? in.find(find) != std::string::npos
+                    : w == 1 ? in.compare(0, find.size(), find) == 0
+                             : in.size() >= find.size() &&
+                                   in.compare(in.size() - find.size(), find.size(), find) == 0;
+        if (!fold && hit != want) fail("Contains text isn't a byte search");
+        if (fold && want && !hit) fail("Contains text with Ignore case missed an exact match");
         break;
     }
     default: {

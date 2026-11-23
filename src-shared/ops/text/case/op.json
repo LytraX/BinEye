@@ -15,7 +15,11 @@
     "capitalise",
     "toUpperCase",
     "toLowerCase",
-    "caps"
+    "caps",
+    "upper first",
+    "lower first",
+    "capitalize first",
+    "sentence case"
   ],
   "since": "4.3.0",
   "inputs": [{ "id": "in", "type": "text" }],
@@ -24,9 +28,9 @@
     {
       "id": "to",
       "type": "enum",
-      "values": ["upper", "lower", "title"],
+      "values": ["upper", "lower", "title", "upperFirst", "lowerFirst"],
       "default": "upper",
-      "control": "segmented"
+      "control": "choice"
     }
   ],
   "shape": "whole",

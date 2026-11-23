@@ -1,0 +1,4748 @@
+{
+  "source": "Made for task 133; every expected value is from Python's str operations (scripts/bitsmixer/text-oracle.py: in, startswith, endswith; Ignore case by CaseFolding.txt's simple folding)",
+  "made": true,
+  "cases": [
+    {
+      "name": "anywhere 'error': an error line",
+      "params": {
+        "find": "error",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'error': a warning line",
+      "params": {
+        "find": "error",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'error': Greek",
+      "params": {
+        "find": "error",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'error': emoji at both ends",
+      "params": {
+        "find": "error",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'error': empty",
+      "params": {
+        "find": "error",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'error': shorter than Find",
+      "params": {
+        "find": "error",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'ERROR': an error line",
+      "params": {
+        "find": "ERROR",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'ERROR': a warning line",
+      "params": {
+        "find": "ERROR",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'ERROR': Greek",
+      "params": {
+        "find": "ERROR",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'ERROR': emoji at both ends",
+      "params": {
+        "find": "ERROR",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'ERROR': empty",
+      "params": {
+        "find": "ERROR",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'ERROR': shorter than Find",
+      "params": {
+        "find": "ERROR",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere '2026': an error line",
+      "params": {
+        "find": "2026",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "anywhere '2026': a warning line",
+      "params": {
+        "find": "2026",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "anywhere '2026': Greek",
+      "params": {
+        "find": "2026",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere '2026': emoji at both ends",
+      "params": {
+        "find": "2026",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere '2026': empty",
+      "params": {
+        "find": "2026",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere '2026': shorter than Find",
+      "params": {
+        "find": "2026",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'full': an error line",
+      "params": {
+        "find": "full",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'full': a warning line",
+      "params": {
+        "find": "full",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'full': Greek",
+      "params": {
+        "find": "full",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'full': emoji at both ends",
+      "params": {
+        "find": "full",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'full': empty",
+      "params": {
+        "find": "full",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'full': shorter than Find",
+      "params": {
+        "find": "full",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'κόσμε': an error line",
+      "params": {
+        "find": "κόσμε",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'κόσμε': a warning line",
+      "params": {
+        "find": "κόσμε",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'κόσμε': Greek",
+      "params": {
+        "find": "κόσμε",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'κόσμε': emoji at both ends",
+      "params": {
+        "find": "κόσμε",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'κόσμε': empty",
+      "params": {
+        "find": "κόσμε",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'κόσμε': shorter than Find",
+      "params": {
+        "find": "κόσμε",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere '😀': an error line",
+      "params": {
+        "find": "😀",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere '😀': a warning line",
+      "params": {
+        "find": "😀",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere '😀': Greek",
+      "params": {
+        "find": "😀",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere '😀': emoji at both ends",
+      "params": {
+        "find": "😀",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "anywhere '😀': empty",
+      "params": {
+        "find": "😀",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere '😀': shorter than Find",
+      "params": {
+        "find": "😀",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'Καλημέρα κόσμε!': an error line",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'Καλημέρα κόσμε!': a warning line",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'Καλημέρα κόσμε!': Greek",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'Καλημέρα κόσμε!': emoji at both ends",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'Καλημέρα κόσμε!': empty",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'Καλημέρα κόσμε!': shorter than Find",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'error': an error line",
+      "params": {
+        "find": "error",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'error': a warning line",
+      "params": {
+        "find": "error",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'error': Greek",
+      "params": {
+        "find": "error",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'error': emoji at both ends",
+      "params": {
+        "find": "error",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'error': empty",
+      "params": {
+        "find": "error",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'error': shorter than Find",
+      "params": {
+        "find": "error",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'ERROR': an error line",
+      "params": {
+        "find": "ERROR",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'ERROR': a warning line",
+      "params": {
+        "find": "ERROR",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'ERROR': Greek",
+      "params": {
+        "find": "ERROR",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'ERROR': emoji at both ends",
+      "params": {
+        "find": "ERROR",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'ERROR': empty",
+      "params": {
+        "find": "ERROR",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'ERROR': shorter than Find",
+      "params": {
+        "find": "ERROR",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case '2026': an error line",
+      "params": {
+        "find": "2026",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case '2026': a warning line",
+      "params": {
+        "find": "2026",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case '2026': Greek",
+      "params": {
+        "find": "2026",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case '2026': emoji at both ends",
+      "params": {
+        "find": "2026",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case '2026': empty",
+      "params": {
+        "find": "2026",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case '2026': shorter than Find",
+      "params": {
+        "find": "2026",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'full': an error line",
+      "params": {
+        "find": "full",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'full': a warning line",
+      "params": {
+        "find": "full",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'full': Greek",
+      "params": {
+        "find": "full",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'full': emoji at both ends",
+      "params": {
+        "find": "full",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'full': empty",
+      "params": {
+        "find": "full",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'full': shorter than Find",
+      "params": {
+        "find": "full",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'κόσμε': an error line",
+      "params": {
+        "find": "κόσμε",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'κόσμε': a warning line",
+      "params": {
+        "find": "κόσμε",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'κόσμε': Greek",
+      "params": {
+        "find": "κόσμε",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'κόσμε': emoji at both ends",
+      "params": {
+        "find": "κόσμε",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'κόσμε': empty",
+      "params": {
+        "find": "κόσμε",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'κόσμε': shorter than Find",
+      "params": {
+        "find": "κόσμε",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case '😀': an error line",
+      "params": {
+        "find": "😀",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case '😀': a warning line",
+      "params": {
+        "find": "😀",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case '😀': Greek",
+      "params": {
+        "find": "😀",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case '😀': emoji at both ends",
+      "params": {
+        "find": "😀",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case '😀': empty",
+      "params": {
+        "find": "😀",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case '😀': shorter than Find",
+      "params": {
+        "find": "😀",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'Καλημέρα κόσμε!': an error line",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'Καλημέρα κόσμε!': a warning line",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'Καλημέρα κόσμε!': Greek",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'Καλημέρα κόσμε!': emoji at both ends",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'Καλημέρα κόσμε!': empty",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere, ignore case 'Καλημέρα κόσμε!': shorter than Find",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'error': an error line",
+      "params": {
+        "find": "error",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'error': a warning line",
+      "params": {
+        "find": "error",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'error': Greek",
+      "params": {
+        "find": "error",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'error': emoji at both ends",
+      "params": {
+        "find": "error",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'error': empty",
+      "params": {
+        "find": "error",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'error': shorter than Find",
+      "params": {
+        "find": "error",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'ERROR': an error line",
+      "params": {
+        "find": "ERROR",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'ERROR': a warning line",
+      "params": {
+        "find": "ERROR",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'ERROR': Greek",
+      "params": {
+        "find": "ERROR",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'ERROR': emoji at both ends",
+      "params": {
+        "find": "ERROR",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'ERROR': empty",
+      "params": {
+        "find": "ERROR",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'ERROR': shorter than Find",
+      "params": {
+        "find": "ERROR",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start '2026': an error line",
+      "params": {
+        "find": "2026",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "start '2026': a warning line",
+      "params": {
+        "find": "2026",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "start '2026': Greek",
+      "params": {
+        "find": "2026",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start '2026': emoji at both ends",
+      "params": {
+        "find": "2026",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start '2026': empty",
+      "params": {
+        "find": "2026",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start '2026': shorter than Find",
+      "params": {
+        "find": "2026",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'full': an error line",
+      "params": {
+        "find": "full",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'full': a warning line",
+      "params": {
+        "find": "full",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'full': Greek",
+      "params": {
+        "find": "full",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'full': emoji at both ends",
+      "params": {
+        "find": "full",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'full': empty",
+      "params": {
+        "find": "full",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'full': shorter than Find",
+      "params": {
+        "find": "full",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'κόσμε': an error line",
+      "params": {
+        "find": "κόσμε",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'κόσμε': a warning line",
+      "params": {
+        "find": "κόσμε",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'κόσμε': Greek",
+      "params": {
+        "find": "κόσμε",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'κόσμε': emoji at both ends",
+      "params": {
+        "find": "κόσμε",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'κόσμε': empty",
+      "params": {
+        "find": "κόσμε",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'κόσμε': shorter than Find",
+      "params": {
+        "find": "κόσμε",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start '😀': an error line",
+      "params": {
+        "find": "😀",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start '😀': a warning line",
+      "params": {
+        "find": "😀",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start '😀': Greek",
+      "params": {
+        "find": "😀",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start '😀': emoji at both ends",
+      "params": {
+        "find": "😀",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "start '😀': empty",
+      "params": {
+        "find": "😀",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start '😀': shorter than Find",
+      "params": {
+        "find": "😀",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'Καλημέρα κόσμε!': an error line",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'Καλημέρα κόσμε!': a warning line",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'Καλημέρα κόσμε!': Greek",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'Καλημέρα κόσμε!': emoji at both ends",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'Καλημέρα κόσμε!': empty",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start 'Καλημέρα κόσμε!': shorter than Find",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'error': an error line",
+      "params": {
+        "find": "error",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'error': a warning line",
+      "params": {
+        "find": "error",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'error': Greek",
+      "params": {
+        "find": "error",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'error': emoji at both ends",
+      "params": {
+        "find": "error",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'error': empty",
+      "params": {
+        "find": "error",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'error': shorter than Find",
+      "params": {
+        "find": "error",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'ERROR': an error line",
+      "params": {
+        "find": "ERROR",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'ERROR': a warning line",
+      "params": {
+        "find": "ERROR",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'ERROR': Greek",
+      "params": {
+        "find": "ERROR",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'ERROR': emoji at both ends",
+      "params": {
+        "find": "ERROR",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'ERROR': empty",
+      "params": {
+        "find": "ERROR",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'ERROR': shorter than Find",
+      "params": {
+        "find": "ERROR",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case '2026': an error line",
+      "params": {
+        "find": "2026",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case '2026': a warning line",
+      "params": {
+        "find": "2026",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case '2026': Greek",
+      "params": {
+        "find": "2026",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case '2026': emoji at both ends",
+      "params": {
+        "find": "2026",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case '2026': empty",
+      "params": {
+        "find": "2026",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case '2026': shorter than Find",
+      "params": {
+        "find": "2026",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'full': an error line",
+      "params": {
+        "find": "full",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'full': a warning line",
+      "params": {
+        "find": "full",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'full': Greek",
+      "params": {
+        "find": "full",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'full': emoji at both ends",
+      "params": {
+        "find": "full",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'full': empty",
+      "params": {
+        "find": "full",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'full': shorter than Find",
+      "params": {
+        "find": "full",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'κόσμε': an error line",
+      "params": {
+        "find": "κόσμε",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'κόσμε': a warning line",
+      "params": {
+        "find": "κόσμε",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'κόσμε': Greek",
+      "params": {
+        "find": "κόσμε",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'κόσμε': emoji at both ends",
+      "params": {
+        "find": "κόσμε",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'κόσμε': empty",
+      "params": {
+        "find": "κόσμε",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'κόσμε': shorter than Find",
+      "params": {
+        "find": "κόσμε",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case '😀': an error line",
+      "params": {
+        "find": "😀",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case '😀': a warning line",
+      "params": {
+        "find": "😀",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case '😀': Greek",
+      "params": {
+        "find": "😀",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case '😀': emoji at both ends",
+      "params": {
+        "find": "😀",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case '😀': empty",
+      "params": {
+        "find": "😀",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case '😀': shorter than Find",
+      "params": {
+        "find": "😀",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'Καλημέρα κόσμε!': an error line",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'Καλημέρα κόσμε!': a warning line",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'Καλημέρα κόσμε!': Greek",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'Καλημέρα κόσμε!': emoji at both ends",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'Καλημέρα κόσμε!': empty",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "start, ignore case 'Καλημέρα κόσμε!': shorter than Find",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'error': an error line",
+      "params": {
+        "find": "error",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'error': a warning line",
+      "params": {
+        "find": "error",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'error': Greek",
+      "params": {
+        "find": "error",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'error': emoji at both ends",
+      "params": {
+        "find": "error",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'error': empty",
+      "params": {
+        "find": "error",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'error': shorter than Find",
+      "params": {
+        "find": "error",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'ERROR': an error line",
+      "params": {
+        "find": "ERROR",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'ERROR': a warning line",
+      "params": {
+        "find": "ERROR",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'ERROR': Greek",
+      "params": {
+        "find": "ERROR",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'ERROR': emoji at both ends",
+      "params": {
+        "find": "ERROR",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'ERROR': empty",
+      "params": {
+        "find": "ERROR",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'ERROR': shorter than Find",
+      "params": {
+        "find": "ERROR",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end '2026': an error line",
+      "params": {
+        "find": "2026",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end '2026': a warning line",
+      "params": {
+        "find": "2026",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end '2026': Greek",
+      "params": {
+        "find": "2026",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end '2026': emoji at both ends",
+      "params": {
+        "find": "2026",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end '2026': empty",
+      "params": {
+        "find": "2026",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end '2026': shorter than Find",
+      "params": {
+        "find": "2026",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'full': an error line",
+      "params": {
+        "find": "full",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "end 'full': a warning line",
+      "params": {
+        "find": "full",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "end 'full': Greek",
+      "params": {
+        "find": "full",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'full': emoji at both ends",
+      "params": {
+        "find": "full",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'full': empty",
+      "params": {
+        "find": "full",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'full': shorter than Find",
+      "params": {
+        "find": "full",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'κόσμε': an error line",
+      "params": {
+        "find": "κόσμε",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'κόσμε': a warning line",
+      "params": {
+        "find": "κόσμε",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'κόσμε': Greek",
+      "params": {
+        "find": "κόσμε",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "end 'κόσμε': emoji at both ends",
+      "params": {
+        "find": "κόσμε",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'κόσμε': empty",
+      "params": {
+        "find": "κόσμε",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'κόσμε': shorter than Find",
+      "params": {
+        "find": "κόσμε",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end '😀': an error line",
+      "params": {
+        "find": "😀",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end '😀': a warning line",
+      "params": {
+        "find": "😀",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end '😀': Greek",
+      "params": {
+        "find": "😀",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end '😀': emoji at both ends",
+      "params": {
+        "find": "😀",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "end '😀': empty",
+      "params": {
+        "find": "😀",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end '😀': shorter than Find",
+      "params": {
+        "find": "😀",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'Καλημέρα κόσμε!': an error line",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'Καλημέρα κόσμε!': a warning line",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'Καλημέρα κόσμε!': Greek",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'Καλημέρα κόσμε!': emoji at both ends",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'Καλημέρα κόσμε!': empty",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end 'Καλημέρα κόσμε!': shorter than Find",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'error': an error line",
+      "params": {
+        "find": "error",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'error': a warning line",
+      "params": {
+        "find": "error",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'error': Greek",
+      "params": {
+        "find": "error",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'error': emoji at both ends",
+      "params": {
+        "find": "error",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'error': empty",
+      "params": {
+        "find": "error",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'error': shorter than Find",
+      "params": {
+        "find": "error",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'ERROR': an error line",
+      "params": {
+        "find": "ERROR",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'ERROR': a warning line",
+      "params": {
+        "find": "ERROR",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'ERROR': Greek",
+      "params": {
+        "find": "ERROR",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'ERROR': emoji at both ends",
+      "params": {
+        "find": "ERROR",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'ERROR': empty",
+      "params": {
+        "find": "ERROR",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'ERROR': shorter than Find",
+      "params": {
+        "find": "ERROR",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case '2026': an error line",
+      "params": {
+        "find": "2026",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case '2026': a warning line",
+      "params": {
+        "find": "2026",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case '2026': Greek",
+      "params": {
+        "find": "2026",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case '2026': emoji at both ends",
+      "params": {
+        "find": "2026",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case '2026': empty",
+      "params": {
+        "find": "2026",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case '2026': shorter than Find",
+      "params": {
+        "find": "2026",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'full': an error line",
+      "params": {
+        "find": "full",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'full': a warning line",
+      "params": {
+        "find": "full",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'full': Greek",
+      "params": {
+        "find": "full",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'full': emoji at both ends",
+      "params": {
+        "find": "full",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'full': empty",
+      "params": {
+        "find": "full",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'full': shorter than Find",
+      "params": {
+        "find": "full",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'κόσμε': an error line",
+      "params": {
+        "find": "κόσμε",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'κόσμε': a warning line",
+      "params": {
+        "find": "κόσμε",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'κόσμε': Greek",
+      "params": {
+        "find": "κόσμε",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'κόσμε': emoji at both ends",
+      "params": {
+        "find": "κόσμε",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'κόσμε': empty",
+      "params": {
+        "find": "κόσμε",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'κόσμε': shorter than Find",
+      "params": {
+        "find": "κόσμε",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case '😀': an error line",
+      "params": {
+        "find": "😀",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case '😀': a warning line",
+      "params": {
+        "find": "😀",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case '😀': Greek",
+      "params": {
+        "find": "😀",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case '😀': emoji at both ends",
+      "params": {
+        "find": "😀",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case '😀': empty",
+      "params": {
+        "find": "😀",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case '😀': shorter than Find",
+      "params": {
+        "find": "😀",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'Καλημέρα κόσμε!': an error line",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 ERROR: disk full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'Καλημέρα κόσμε!': a warning line",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "2026-11-23 warning: almost full"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'Καλημέρα κόσμε!': Greek",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "Καλημέρα κόσμε"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'Καλημέρα κόσμε!': emoji at both ends",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "😀 ok 😀"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'Καλημέρα κόσμε!': empty",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "end, ignore case 'Καλημέρα κόσμε!': shorter than Find",
+      "params": {
+        "find": "Καλημέρα κόσμε!",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "er"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore case, Kelvin sign",
+      "params": {
+        "find": "k",
+        "where": "end",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "273 K"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "ignore case, sigma",
+      "params": {
+        "find": "οδοσ",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "ΟΔΟΣ"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "ignore case, ß isn't SS",
+      "params": {
+        "find": "straße",
+        "where": "anywhere",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "STRASSE"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "ignore case, Cyrillic",
+      "params": {
+        "find": "привет",
+        "where": "start",
+        "ignoreCase": true
+      },
+      "in": {
+        "in": {
+          "text": "ПРИВЕТ мир"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'aabaaab' in 'aabaabaaab'",
+      "params": {
+        "find": "aabaaab"
+      },
+      "in": {
+        "in": {
+          "text": "aabaabaaab"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'ababc' in 'aabaabaaab'",
+      "params": {
+        "find": "ababc"
+      },
+      "in": {
+        "in": {
+          "text": "aabaabaaab"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'aaa' in 'aabaabaaab'",
+      "params": {
+        "find": "aaa"
+      },
+      "in": {
+        "in": {
+          "text": "aabaabaaab"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'aabaaab' in 'abababc'",
+      "params": {
+        "find": "aabaaab"
+      },
+      "in": {
+        "in": {
+          "text": "abababc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'ababc' in 'abababc'",
+      "params": {
+        "find": "ababc"
+      },
+      "in": {
+        "in": {
+          "text": "abababc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'aaa' in 'abababc'",
+      "params": {
+        "find": "aaa"
+      },
+      "in": {
+        "in": {
+          "text": "abababc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'aabaaab' in 'aaaa'",
+      "params": {
+        "find": "aabaaab"
+      },
+      "in": {
+        "in": {
+          "text": "aaaa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'ababc' in 'aaaa'",
+      "params": {
+        "find": "ababc"
+      },
+      "in": {
+        "in": {
+          "text": "aaaa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "anywhere 'aaa' in 'aaaa'",
+      "params": {
+        "find": "aaa"
+      },
+      "in": {
+        "in": {
+          "text": "aaaa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "8 KB: 'error' anywhere",
+      "params": {
+        "find": "error",
+        "where": "anywhere"
+      },
+      "in": {
+        "in": {
+          "text": "..............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................error................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................end"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "8 KB: 'end' end",
+      "params": {
+        "find": "end",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "..............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................error................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................end"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "8 KB: '....' start",
+      "params": {
+        "find": "....",
+        "where": "start"
+      },
+      "in": {
+        "in": {
+          "text": "..............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................error................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................end"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "8 KB: 'rror' end",
+      "params": {
+        "find": "rror",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "text": "..............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................error................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................end"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "a byte that isn't UTF-8 at the end",
+      "params": {
+        "find": "b",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "hex": "61ff62"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "a byte that isn't UTF-8 before the end",
+      "params": {
+        "find": "ab",
+        "where": "end"
+      },
+      "in": {
+        "in": {
+          "hex": "61ff62"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "an empty Find is refused",
+      "params": {
+        "find": ""
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "error": {
+        "key": "text.test.contains.errors.findEmpty"
+      }
+    }
+  ]
+}

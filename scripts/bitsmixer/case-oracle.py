@@ -20,6 +20,13 @@
   is a run of L*, M*, Nd and the apostrophes ' and ’; its first cased code point to its titlecase
   mapping (Python's str.title() of that one character), the rest lowered as str.lower() lowers the
   whole text (final sigma in context). Made texts only, of code points both versions agree on.
+- **Upper first and Lower first** (task 133): this script's own rule, the op's. The first letter
+  is the text's first code point of general category L* (unicodedata.category). Upper first: that
+  letter to its titlecase (str.title() of the one character), everything else lowered as
+  str.lower() lowers the whole text (final sigma in context). Lower first: that letter lowered as
+  str.lower() lowers it in the whole text (final sigma's test), everything else str.upper() of
+  each character. No letter: str.lower() or str.upper() of the whole. Python's str.capitalize()
+  isn't the rule: it takes the first character, letter or not.
 """
 import json
 import os
@@ -154,6 +161,37 @@ def title(s):
     return "".join(out)
 
 
+def lowered_at(s, low, i):
+    """s[i] lowered as str.lower() lowers it in the whole text s (final sigma in context)"""
+    c = s[i]
+    if c == "Σ":
+        return low[len(s[:i].lower())]
+    return c.lower()
+
+
+def first_letter(s):
+    for i, c in enumerate(s):
+        if unicodedata.category(c)[0] == "L":
+            return i
+    return None
+
+
+def upper_first(s):
+    i = first_letter(s)
+    if i is None:
+        return s.lower()
+    low = s.lower()
+    return "".join(c.title() if j == i else lowered_at(s, low, j) for j, c in enumerate(s))
+
+
+def lower_first(s):
+    i = first_letter(s)
+    if i is None:
+        return s.upper()
+    low = s.lower()
+    return "".join(lowered_at(s, low, j) if j == i else c.upper() for j, c in enumerate(s))
+
+
 TEXTS = [
     ("Greek with final sigma", "ΟΔΥΣΣΕΥΣ ΚΑΙ Ο ΚΥΚΛΩΠΑΣ, ΣΟΦΟΣ."),
     ("German ß and ẞ", "Die Straße, der Fuß, GROẞ und groß"),
@@ -170,6 +208,25 @@ TEXTS = [
     ("empty", ""),
 ]
 
+# Upper first's and Lower first's own texts (task 133), with the brief's examples
+FIRST_TEXTS = [
+    ("the brief's hELLO wORLD", "hELLO wORLD"),
+    ("a quote before the first letter", '"hello'),
+    ("the brief's Hello", "Hello"),
+    ("a titlecase digraph first", "ǆungla ǄUNGLA"),
+    ("ß first", "ßtraße"),
+    ("Greek, final sigma after the first letter", "ΣΟΦΟΣ ΚΑΙ ΣΟΦΟΣ"),
+    ("Greek in lower case", "οδυσσευς και ο σοφος"),
+    ("a lone sigma first", "Σ"),
+    ("digits and spaces before it", "  123 abc DEF"),
+    ("no letter, cased symbols", "123 ⒶⒷ ⓐⓑ"),
+    ("no letter at all", "12-34 !?"),
+    ("the first of the text, not of each line", "first line\nsecond line"),
+    ("a mark is not a letter", "́abc"),
+    ("Cyrillic", "мАшИнА"),
+    ("dotted capital I first", "İstanbul"),
+]
+
 
 def made_cases():
     cases = []
@@ -178,9 +235,20 @@ def made_cases():
             want = {"upper": t.upper, "lower": t.lower, "title": lambda: title(t)}[to]()
             cases.append({"name": "%s: %s" % (to, name), "params": {"to": to},
                           "in": {"in": val(t)}, "out": {"out": val(want)}})
+    for to, rule in (("upperFirst", upper_first), ("lowerFirst", lower_first)):
+        for name, t in FIRST_TEXTS + TEXTS:
+            cases.append({"name": "%s: %s" % (to, name), "params": {"to": to},
+                          "in": {"in": val(t)}, "out": {"out": val(rule(t))}})
     # A byte that isn't UTF-8 is kept (made by hand: Python's str can't hold it)
     cases.append({"name": "upper: a byte that isn't UTF-8 is kept", "params": {"to": "upper"},
                   "in": {"in": {"hex": "61ff62"}}, "out": {"out": {"hex": "41ff42"}}})
+    # ... and isn't a letter: the first letter is the one after it
+    cases.append({"name": "upperFirst: a byte that isn't UTF-8 is kept and isn't a letter",
+                  "params": {"to": "upperFirst"}, "in": {"in": {"hex": "ff61ff42"}},
+                  "out": {"out": {"hex": "ff41ff62"}}})
+    cases.append({"name": "lowerFirst: a byte that isn't UTF-8 is kept and isn't a letter",
+                  "params": {"to": "lowerFirst"}, "in": {"in": {"hex": "ff41ff62"}},
+                  "out": {"out": {"hex": "ff61ff42"}}})
     return cases
 
 
@@ -201,7 +269,7 @@ def table_cases(keep):
 
 SOURCE = ("Made for task 132; every expected value is from Python's str.upper() and str.lower() "
           "(scripts/bitsmixer/case-oracle.py), on the code points Python's UCD and the engine's "
-          "agree on, and Title by this script's own rule")
+          "agree on, and Title, Upper first and Lower first (task 133) by this script's own rule")
 
 
 def main():

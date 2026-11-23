@@ -26,6 +26,8 @@ bool caseIgnorable(uint32_t cp); // Case_Ignorable
 // Title's word characters: letters (L*), marks (M*), decimal digits (Nd) and the apostrophes
 // U+0027 and U+2019
 bool wordChar(uint32_t cp);
+// A letter: general category L* (Change case's Upper first and Lower first, task 133)
+bool letter(uint32_t cp);
 
 enum class Case : uint8_t { Lower = 0, Title = 1, Upper = 2 };
 // The full mapping of one code point (UnicodeData's simple one, or SpecialCasing's unconditional

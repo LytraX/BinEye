@@ -102,9 +102,12 @@ export function useLineIndex(
         w => {
           if (pending.current !== r) return;
           pending.current = null;
-          setCounting(false);
           const view = new DataView(w.bytes.buffer, w.bytes.byteOffset, w.bytes.byteLength);
           const got = Math.floor(w.bytes.byteLength / 4);
+          // More to count: the next request follows at once, and the bar keeps saying so (task
+          // 133: it went blank between two chunks of a large value)
+          const more = got >= blocks && have + got < wanted;
+          if (!more) setCounting(false);
           if (answerEnds(have, blocks, got, exact, wanted) === 'short') {
             // Counted later, or never: no total meanwhile, never a wrong one
             if (shortTries.current++ < SHORT_RETRIES) {

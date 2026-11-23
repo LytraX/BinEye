@@ -4,7 +4,7 @@
     python -I scripts/bitsmixer/text-oracle.py            # checks the vectors files below
     python -I scripts/bitsmixer/text-oracle.py --write    # writes them
 
-Trim, Pad text and Replace (ENGINE.md, "The text ops"). Every expected text comes from Python's
+Trim, Pad text, Replace and Contains text (ENGINE.md, "The text ops"). Every expected text comes from Python's
 own str operations, with the two sets the engine reads from the UCD read here from the same files
 (src-shared/unicode/ucd), by this script's own parser:
 
@@ -15,7 +15,9 @@ own str operations, with the two sets the engine reads from the UCD read here fr
   one character; for a longer fill, the fill repeated and cut at the length, this script's own;
 - **Replace:** str.replace(find, with) for all, str.replace(find, with, 1) for the first; Ignore
   case is this script's own search over code points folded by CaseFolding.txt's C and S rows
-  (Python's casefold() is the full folding, where ß is ss: the op's is the simple one).
+  (Python's casefold() is the full folding, where ß is ss: the op's is the simple one);
+- **Contains text** (task 133): `find in t`, str.startswith() and str.endswith(); Ignore case on
+  both sides folded by the same simple folding.
 
 Characters are code points, as in Python's str. Each op gets groups of three or more cases with
 the same parameters, so the lifting rule's check (lift_tests.cpp) makes lists of them.
@@ -224,6 +226,74 @@ def replace_cases():
     return cases
 
 
+# ---- Contains text (task 133) --------------------------------------------------------------------
+
+CONTAINS_TEXTS = [
+    ("an error line", "2026-11-23 ERROR: disk full"),
+    ("a warning line", "2026-11-23 warning: almost full"),
+    ("Greek", "Καλημέρα κόσμε"),
+    ("emoji at both ends", "😀 ok 😀"),
+    ("empty", ""),
+    ("shorter than Find", "er"),
+]
+
+
+def folded(t):
+    return "".join(FOLD.get(c, c) for c in t)
+
+
+def contains(t, find, where, ignore):
+    if ignore:
+        t, find = folded(t), folded(find)
+    if where == "start":
+        return t.startswith(find)
+    if where == "end":
+        return t.endswith(find)
+    return find in t
+
+
+def contains_cases():
+    cases = []
+    finds = ["error", "ERROR", "2026", "full", "κόσμε", "😀", "Καλημέρα κόσμε!"]
+    for where in ("anywhere", "start", "end"):
+        for ignore in (False, True):
+            for find in finds:
+                for name, t in CONTAINS_TEXTS:
+                    params = {"find": find, "where": where}
+                    if ignore:
+                        params["ignoreCase"] = True
+                    hit = contains(t, find, where, ignore)
+                    cases.append({"name": "%s%s %r: %s" % (where, ", ignore case" if ignore else "", find, name),
+                                  "params": params, "in": {"in": val(t)},
+                                  "out": {"out": {"hex": "01" if hit else "00"}}})
+    # The simple folding: K, k and the Kelvin sign; final and medial sigma; ß isn't SS
+    ic = [("Kelvin sign", "273 K", "k", "end"), ("sigma", "ΟΔΟΣ", "οδοσ", "anywhere"),
+          ("ß isn't SS", "STRASSE", "straße", "anywhere"), ("Cyrillic", "ПРИВЕТ мир", "привет", "start")]
+    for name, t, find, where in ic:
+        cases.append({"name": "ignore case, %s" % name,
+                      "params": {"find": find, "where": where, "ignoreCase": True}, "in": {"in": val(t)},
+                      "out": {"out": {"hex": "01" if contains(t, find, where, True) else "00"}}})
+    # KMP's fall back: a partial match that restarts inside itself
+    for t in ("aabaabaaab", "abababc", "aaaa"):
+        for find in ("aabaaab", "ababc", "aaa"):
+            cases.append({"name": "anywhere %r in %r" % (find, t), "params": {"find": find},
+                          "in": {"in": val(t)}, "out": {"out": {"hex": "01" if find in t else "00"}}})
+    # Past the runner's pieces and the store's 4 KiB chunks: a match across 4,096 bytes, at the end
+    big = "." * 4094 + "error" + "." * 4000 + "end"
+    for find, where in (("error", "anywhere"), ("end", "end"), ("....", "start"), ("rror", "end")):
+        cases.append({"name": "8 KB: %r %s" % (find, where), "params": {"find": find, "where": where},
+                      "in": {"in": val(big)},
+                      "out": {"out": {"hex": "01" if contains(big, find, where, False) else "00"}}})
+    # A byte that isn't UTF-8 matches only itself (made by hand: Python's str can't hold one)
+    cases.append({"name": "a byte that isn't UTF-8 at the end", "params": {"find": "b", "where": "end"},
+                  "in": {"in": {"hex": "61ff62"}}, "out": {"out": {"hex": "01"}}})
+    cases.append({"name": "a byte that isn't UTF-8 before the end", "params": {"find": "ab", "where": "end"},
+                  "in": {"in": {"hex": "61ff62"}}, "out": {"out": {"hex": "00"}}})
+    cases.append({"name": "an empty Find is refused", "params": {"find": ""}, "in": {"in": val("abc")},
+                  "error": {"key": "text.test.contains.errors.findEmpty"}})
+    return cases
+
+
 # ---- Find bytes -----------------------------------------------------------------------------------
 
 def find_all(data, pat, overlapping):
@@ -286,6 +356,12 @@ FILES = {
     os.path.join(OPS, "trim", "vectors", "made.json"): trim_cases,
     os.path.join(OPS, "pad", "vectors", "made.json"): pad_cases,
     os.path.join(OPS, "replace", "vectors", "made.json"): replace_cases,
+    os.path.join(OPS, "contains", "vectors", "made.json"): contains_cases,
+}
+SOURCES = {
+    contains_cases: ("Made for task 133; every expected value is from Python's str operations "
+                     "(scripts/bitsmixer/text-oracle.py: in, startswith, endswith; Ignore case by "
+                     "CaseFolding.txt's simple folding)"),
 }
 SOURCE = ("Made for task 132; every expected value is from Python's str operations "
           "(scripts/bitsmixer/text-oracle.py: strip, lstrip, rstrip with the UCD's White_Space, "
@@ -297,7 +373,7 @@ def main():
     write = "--write" in sys.argv
     problems = 0
     for path, make in FILES.items():
-        doc = {"source": SOURCE, "made": True, "cases": make()}
+        doc = {"source": SOURCES.get(make, SOURCE), "made": True, "cases": make()}
         names = [c["name"] for c in doc["cases"]]
         assert len(names) == len(set(names)), "duplicate case names in " + path
         if write:

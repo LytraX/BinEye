@@ -1,5 +1,6 @@
-// Change case (task 132; ENGINE.md, "Case mapping"): Upper, Lower or Title by Unicode's full
-// default mappings (unicode_tables.inc, the UCD's version there), with no locale.
+// Change case (task 132; ENGINE.md, "Case mapping"): Upper, Lower, Title, Upper first or Lower
+// first by Unicode's full default mappings (unicode_tables.inc, the UCD's version there), with no
+// locale.
 //
 // - Upper and Lower: each code point's full mapping (SpecialCasing's unconditional rows first, then
 //   UnicodeData's simple ones), so ß is SS and the text may get longer.
@@ -11,6 +12,11 @@
 //   and ’. A word's first Cased code point takes its titlecase mapping, the rest of the word is
 //   lowered (final sigma too). Anything else isn't changed and ends the word. Simpler than UAX
 //   #29's word boundaries on purpose: don't stays one word.
+// - Upper first and Lower first (task 133): the text's first letter (the first code point of
+//   general category L*) to its full titlecase mapping, everything else lowered (final sigma too);
+//   or the first letter to its full lowercase mapping (final sigma's test too), everything else
+//   uppered. The first letter of the whole text: a list of lines does it per line by the lifting
+//   rule. A text with no letter is all lowered or all uppered.
 // - A byte that isn't UTF-8 is kept as it is.
 //
 // A whole op in steps, about `bytes` of the input a step.
@@ -88,6 +94,15 @@ public:
                     continue;
                 }
                 n = lower(in, cp, at + static_cast<uint64_t>(d.len), m);
+            } else if (to_ == spec::To::upperFirst || to_ == spec::To::lowerFirst) {
+                uint64_t after = at + static_cast<uint64_t>(d.len);
+                bool up = to_ == spec::To::upperFirst;
+                if (!first_ && unicode::letter(cp)) {
+                    first_ = true;
+                    n = up ? unicode::map(cp, Case::Title, m) : lower(in, cp, after, m);
+                } else {
+                    n = up ? lower(in, cp, after, m) : unicode::map(cp, Case::Upper, m);
+                }
             } else if (!unicode::wordChar(cp)) {
                 inWord_ = false;
                 m[0] = cp;
@@ -145,7 +160,7 @@ private:
 
     spec::To to_ = spec::To::upper;
     std::unique_ptr<unicode::Reader> reader_;
-    bool lastCased_ = false, seen_ = false, inWord_ = false, titled_ = false;
+    bool lastCased_ = false, seen_ = false, inWord_ = false, titled_ = false, first_ = false;
 };
 
 } // namespace

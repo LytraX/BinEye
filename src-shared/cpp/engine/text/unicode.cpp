@@ -68,7 +68,14 @@ uint32_t searchedMap(uint32_t cp, uint8_t which) {
 
 // The Basic Multilingual Plane's facts in flat tables, made from the sorted ones on first use
 // (about 1 MiB): a lookup a code point there, no search. Past it, the sorted tables are searched
-enum : uint8_t { kFCased = 1, kFIgnorable = 2, kFWord = 4, kFWhite = 8, kFSpecial = 16 };
+enum : uint8_t {
+    kFCased = 1,
+    kFIgnorable = 2,
+    kFWord = 4,
+    kFWhite = 8,
+    kFSpecial = 16,
+    kFLetter = 32
+};
 struct Bmp {
     std::vector<uint8_t> flags;
     std::vector<int32_t> delta[4]; // lower, title, upper, fold
@@ -82,6 +89,7 @@ struct Bmp {
         mark(std::begin(kCaseIgnorable), std::end(kCaseIgnorable), kFIgnorable);
         mark(std::begin(kWordChar), std::end(kWordChar), kFWord);
         mark(std::begin(kWhiteSpace), std::end(kWhiteSpace), kFWhite);
+        mark(std::begin(kLetter), std::end(kLetter), kFLetter);
         for (const CaseSpecial& s : kCaseSpecial)
             if (s.cp < 0x10000) flags[s.cp] |= kFSpecial;
         auto runs = [&](const CaseRun* b, const CaseRun* e, std::vector<int32_t>& d) {
@@ -129,6 +137,12 @@ bool wordChar(uint32_t cp) {
     if (cp < 0x80) return (cp >= '0' && cp <= '9') || ((cp | 0x20) >= 'a' && (cp | 0x20) <= 'z');
     if (cp < 0x10000) return (bmp().flags[cp] & kFWord) != 0;
     return inRanges(kWordChar, cp);
+}
+
+bool letter(uint32_t cp) {
+    if (cp < 0x80) return (cp | 0x20) >= 'a' && (cp | 0x20) <= 'z';
+    if (cp < 0x10000) return (bmp().flags[cp] & kFLetter) != 0;
+    return inRanges(kLetter, cp);
 }
 
 int map(uint32_t cp, Case to, uint32_t out[3]) {

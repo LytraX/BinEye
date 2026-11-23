@@ -394,10 +394,25 @@ async function fuzzOne(id) {
     }
     seeds = k;
   } else if (id === TEXT_TARGET) {
-    // An op byte and two parameter bytes, then a text as pairs of bytes (tests/fuzz_text.cpp)
+    // An op byte and two parameter bytes, then a text as pairs of bytes (tests/fuzz_text.cpp):
+    // Trim, Pad text, Change case (its five choices: the second byte), Contains text (task 133)
+    // and Replace
     fs.mkdirSync(fresh, { recursive: true });
     let k = 0;
-    for (let op = 0; op < 4; op++) {
+    for (const [op, a] of [
+      [2, 3],
+      [2, 4],
+      [3, 1],
+      [3, 5],
+    ]) {
+      const b = Buffer.alloc(3 + 64);
+      b[0] = op;
+      b[1] = a;
+      b[2] = 9 * a;
+      for (let i = 3; i < b.length; i++) b[i] = (i * a * 29) & 255;
+      fs.writeFileSync(path.join(fresh, `seed-${k++}`), b);
+    }
+    for (let op = 0; op < 5; op++) {
       for (const seed of [1, 7, 42]) {
         const b = Buffer.alloc(3 + 64);
         b[0] = op;
