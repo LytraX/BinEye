@@ -4,7 +4,7 @@
 // Streaming, with the key's position as its only state, so a key wraps across pieces anywhere.
 // Seekable: a window at offset X starts with the key's byte X mod its length.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 #include <vector>
 

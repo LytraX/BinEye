@@ -16,8 +16,8 @@
 // A whole op in steps: about `bytes` of the text a step, and a cancel lands between matches. The
 // text is read in one piece (regex::Contiguous): RE2 matches a contiguous string.
 #include "bm_ops_gen.h"
-#include "core/list.h"
-#include "core/op.h"
+#include "engine/list.h"
+#include "engine/op.h"
 #include "record/match_record.h"
 #include "record/record.h"
 #include "text/regex.h"

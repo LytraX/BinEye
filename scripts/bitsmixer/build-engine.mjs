@@ -80,7 +80,7 @@ if (ninja) defines.push(`-DCMAKE_MAKE_PROGRAM=${ninja}`);
 
 const t0 = Date.now();
 if (!fs.existsSync(path.join(build, 'CMakeCache.txt')) || a.reconfigure) {
-  const source = path.join(REPO, 'src-shared', 'cpp', 'engine');
+  const source = path.join(REPO, 'src-shared', 'cpp');
   const status = run(
     'cmake',
     ['-S', source, '-B', build, '-G', ninja ? 'Ninja' : 'Unix Makefiles', ...defines],

@@ -1,4 +1,4 @@
-import vectors from '@root/src-shared/cpp/engine/tests/patch-vectors.json';
+import vectors from '@root/src-shared/cpp/bitsmixer/tests/patch-vectors.json';
 import {
   applyPatch,
   baseSizeOf,

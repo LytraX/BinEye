@@ -9,7 +9,7 @@
 // Streaming: the bytes pass through, and the padding goes out at the end, from the count alone.
 // Seekable: the output's bytes are the input's at the same offsets until the padding.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 namespace {
 

@@ -12,7 +12,7 @@
 // written. Before, the whole ran in one slice, and a cancel of a long one passed the page's 1 s
 // deadline, which terminates the worker. At most 256 MiB (maxInput).
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "text/codec.h"
 #include "text/mojibake.h"
 

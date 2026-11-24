@@ -3,7 +3,7 @@
 // 32-bit integer number value, (s2 << 16) | s1.
 #include "bm_ops_gen.h"
 #include "core/number.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 #include <algorithm>
 

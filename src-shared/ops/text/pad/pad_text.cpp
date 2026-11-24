@@ -7,7 +7,7 @@
 // The text itself is shared, beside the fill, when it's large (unicode::emitRange). A whole op in
 // steps: the count takes about `bytes` a step.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "text/unicode.h"
 
 #include <memory>

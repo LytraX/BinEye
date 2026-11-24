@@ -7,8 +7,8 @@
 // anchor's kind (Reader::item follows it). Read in steps; the vectors are made by
 // scripts/bitsmixer/check-oracle.py (Python's json types of the same matches).
 #include "bm_ops_gen.h"
-#include "core/list.h"
-#include "core/op.h"
+#include "engine/list.h"
+#include "engine/op.h"
 #include "record/record.h"
 
 #include <cstring>

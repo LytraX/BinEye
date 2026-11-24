@@ -3,9 +3,9 @@
 // copied: the list shares its input's payload, and only the index is new. The vectors are made by
 // scripts/bitsmixer/choose-oracle.py.
 #include "bm_ops_gen.h"
-#include "core/item_order.h"
-#include "core/list.h"
-#include "core/op.h"
+#include "engine/item_order.h"
+#include "engine/list.h"
+#include "engine/op.h"
 
 #include <memory>
 #include <string>

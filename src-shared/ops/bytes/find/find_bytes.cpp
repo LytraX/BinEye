@@ -13,8 +13,8 @@
 // linear whatever the pattern; while no match is under way, memchr skips to the pattern's first
 // byte). A whole op in steps: about `bytes` of the input a step.
 #include "bm_ops_gen.h"
-#include "core/list.h"
-#include "core/op.h"
+#include "engine/list.h"
+#include "engine/op.h"
 #include "record/match_record.h"
 #include "record/record.h"
 

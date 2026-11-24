@@ -16,7 +16,7 @@
 //   errors (the standard's guard against escape injection): escape writes &#65533; for them, as
 //   WHATWG's encoder reports U+FFFD; error names the character.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "text/codec.h"
 
 #include <cstdio>

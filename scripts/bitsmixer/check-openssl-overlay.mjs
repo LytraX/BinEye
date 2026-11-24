@@ -26,7 +26,7 @@ if (!vcpkg) {
 }
 const config = JSON.parse(fs.readFileSync(path.join(REPO, 'vcpkg-configuration.json'), 'utf8'));
 const baseline = config['default-registry'].baseline;
-const overlayRoot = 'src-shared/cpp/engine/vcpkg-ports';
+const overlayRoot = 'src-shared/cpp/vcpkg-ports';
 const overlay = path.resolve(a.overlay ?? path.join(REPO, overlayRoot, 'openssl'));
 const problems = [];
 

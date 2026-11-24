@@ -20,8 +20,8 @@
 //
 // A whole op in steps (WholeOp::step): about `bytes` of the input a step.
 #include "bm_ops_gen.h"
-#include "core/list.h"
-#include "core/op.h"
+#include "engine/list.h"
+#include "engine/op.h"
 #include "text/regex.h"
 
 #include <algorithm>

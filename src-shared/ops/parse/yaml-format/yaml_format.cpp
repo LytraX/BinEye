@@ -7,7 +7,7 @@
 // records with their expected texts written by hand from YAML 1.2.2 (convert-oracle.py); the
 // round trips over the suites (suite_tests.cpp, "convert-suite").
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "record/convert.h"
 
 #include <algorithm>

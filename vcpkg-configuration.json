@@ -5,5 +5,5 @@
     "repository": "https://github.com/microsoft/vcpkg"
   },
   "overlay-triplets": ["./triplets"],
-  "overlay-ports": ["./src-shared/cpp/engine/vcpkg-ports"]
+  "overlay-ports": ["./src-shared/cpp/vcpkg-ports"]
 }

@@ -6,7 +6,7 @@
 // Streaming: the last block is held back until the end, so memory stays at one block (at most
 // 255 bytes) whatever the size. Not seekable: the output's size is only known at the end.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 #include <cstring>
 

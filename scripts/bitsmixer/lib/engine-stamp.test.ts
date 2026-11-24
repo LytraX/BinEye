@@ -18,8 +18,8 @@ beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'bm-stamp-'));
   repo = path.join(root, 'repo');
   engine = path.join(root, 'bm-wasm');
-  put(repo, 'src-shared/cpp/engine/core/rope.cpp', 'int rope() { return 1; }\n');
-  put(repo, 'src-shared/cpp/engine/CMakeLists.txt', 'project(bm)\n');
+  put(repo, 'src-shared/cpp/bineye/core/rope.cpp', 'int rope() { return 1; }\n');
+  put(repo, 'src-shared/cpp/CMakeLists.txt', 'project(bm)\n');
   put(repo, 'src-shared/ops/bytes/reverse/op.json', '{"id":"reverse"}\n');
   put(repo, 'scripts/bitsmixer/gen-op-table.mjs', '// generator\n');
   put(repo, 'scripts/bitsmixer/lib/ops.mjs', '// ops\n');
@@ -37,8 +37,8 @@ it('lists the engine, the ops and the generator, sorted', () => {
   expect(sourceFiles(repo)).toEqual([
     'scripts/bitsmixer/gen-op-table.mjs',
     'scripts/bitsmixer/lib/ops.mjs',
-    'src-shared/cpp/engine/CMakeLists.txt',
-    'src-shared/cpp/engine/core/rope.cpp',
+    'src-shared/cpp/CMakeLists.txt',
+    'src-shared/cpp/bineye/core/rope.cpp',
     'src-shared/ops/bytes/reverse/op.json',
   ]);
 });
@@ -60,15 +60,15 @@ it('ships an engine built from the current sources', () => {
 it.each([
   [
     'an engine source changed',
-    () => put(repo, 'src-shared/cpp/engine/core/rope.cpp', 'int rope() { return 2; }\n'),
+    () => put(repo, 'src-shared/cpp/bineye/core/rope.cpp', 'int rope() { return 2; }\n'),
   ],
   [
     'an engine source added',
-    () => put(repo, 'src-shared/cpp/engine/session/doc.cpp', '// docCreate\n'),
+    () => put(repo, 'src-shared/cpp/bitsmixer/session/doc.cpp', '// docCreate\n'),
   ],
   [
     'an engine source removed',
-    () => fs.rmSync(path.join(repo, 'src-shared/cpp/engine/CMakeLists.txt')),
+    () => fs.rmSync(path.join(repo, 'src-shared/cpp/CMakeLists.txt')),
   ],
   ['an op added', () => put(repo, 'src-shared/ops/bytes/xor/op.json', '{"id":"xor"}\n')],
   ['the generator changed', () => put(repo, 'scripts/bitsmixer/lib/ops.mjs', '// ops 2\n')],
@@ -99,14 +99,14 @@ it('says the engine is stale when its .wasm or glue was replaced after the stamp
 it('says a stamp from an engine build that started before a change is stale', () => {
   // build-engine.mjs hashes before the build: a source saved during the build isn't in it
   const before = sourcesHash(repo);
-  put(repo, 'src-shared/cpp/engine/core/rope.cpp', 'int rope() { return 3; }\n');
+  put(repo, 'src-shared/cpp/bineye/core/rope.cpp', 'int rope() { return 3; }\n');
   writeStamp(engine, before);
   expect(staleReason(engine, repo)).not.toBeNull();
 });
 
 it('hashes a checkout with CRLF line endings as one with LF', () => {
   const lf = sourcesHash(repo);
-  put(repo, 'src-shared/cpp/engine/core/rope.cpp', 'int rope() { return 1; }\r\n');
+  put(repo, 'src-shared/cpp/bineye/core/rope.cpp', 'int rope() { return 1; }\r\n');
   expect(sourcesHash(repo)).toBe(lf);
 });
 

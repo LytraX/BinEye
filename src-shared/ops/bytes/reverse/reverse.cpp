@@ -5,7 +5,7 @@
 // can't keep). Seekable: a window of the output maps straight to a range of the input, with no
 // pass (readWindow).
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 #include <algorithm>
 #include <cstring>

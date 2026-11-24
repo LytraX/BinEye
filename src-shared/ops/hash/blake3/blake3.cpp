@@ -2,7 +2,7 @@
 // three modes (the BLAKE3 paper, section 2.3): hash, keyed_hash with a 32-byte key, and derive_key
 // with a context string; the output any length (its XOF), squeezed when the input ends.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 #include <blake3.h>
 #include <openssl/crypto.h>

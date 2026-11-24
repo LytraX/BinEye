@@ -8,7 +8,7 @@
 // bytes are a function of its parameters alone (no clock, no system randomness). Not seekable: the
 // output at offset X needs the generator stepped X / 8 times.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 namespace {
 

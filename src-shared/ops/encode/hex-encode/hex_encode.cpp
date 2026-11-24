@@ -5,7 +5,7 @@
 // but the value's first). Seekable: without a separator byte i is output [2i, 2i + 2); with one,
 // byte 0 is [0, 2) and byte i > 0 is [3i - 1, 3i + 2), its separator first.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 namespace {
 

@@ -5,7 +5,7 @@
 // bytes [5g, 5g + 5), so a window at offset X starts at the input's byte 5 * (X / 8).
 #include "bm_ops_gen.h"
 #include "core/alphabet.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 #include <string>
 

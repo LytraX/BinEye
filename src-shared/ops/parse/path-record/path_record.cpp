@@ -2,7 +2,7 @@
 // A Tree monitor's pin (task 120; UI.md, "Pins"): internal, the page adds it per pin. Its path must
 // find one item of the record (record/select.h); `first` takes the first of several.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "record/select.h"
 
 #include <map>

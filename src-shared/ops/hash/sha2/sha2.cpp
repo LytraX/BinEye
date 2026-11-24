@@ -2,7 +2,7 @@
 // are FIPS 180-4's own (section 5.3.6: their initial values), not a cut SHA-512. Natively OpenSSL
 // uses the CPU's SHA extensions where it has them (x86's SHA-NI for SHA-1 and SHA-256, ARMv8's).
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "hash/digest.h"
 
 #include <optional>

@@ -2,7 +2,7 @@
 //
 // Streaming with no state; seekable, byte for byte.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 namespace {
 

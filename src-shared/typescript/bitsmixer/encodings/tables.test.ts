@@ -33,13 +33,13 @@ describe('the generated encoding tables', () => {
   });
 
   it('encoding_tables.inc is what the data files give', () => {
-    const file = path.join(REPO, 'src-shared/cpp/engine/text/encoding_tables.inc');
+    const file = path.join(REPO, 'src-shared/cpp/bineye/text/encoding_tables.inc');
     expect(fs.readFileSync(file, 'utf8')).toBe(tablesCpp(built));
   });
 
   it('cjk_tables.inc and cjk-tables.gen.ts are what the WHATWG indexes give (task 135)', () => {
     const cjk = buildCjk(REPO);
-    const file = path.join(REPO, 'src-shared/cpp/engine/text/cjk_tables.inc');
+    const file = path.join(REPO, 'src-shared/cpp/bineye/text/cjk_tables.inc');
     expect(fs.readFileSync(file, 'utf8')).toBe(cjkCpp(cjk));
     for (const ix of cjk.indexes) {
       const page = CJK_INDEXES[ix.name];

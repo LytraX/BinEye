@@ -1,7 +1,7 @@
 // SHA-3 (FIPS 202): OpenSSL's, streaming, the variant a parameter. FIPS 202's domain padding
 // (0x06), not the original Keccak submission's (0x01).
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "hash/digest.h"
 
 #include <optional>

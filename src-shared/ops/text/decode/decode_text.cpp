@@ -10,7 +10,7 @@
 //   all as for a set encoding. The page shows which on the strip from a Detect encoding of its own
 //   on the same input: the same bytes, the same pick.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "text/codec.h"
 #include "text/detect.h"
 

@@ -14,7 +14,7 @@
 // Streaming with no state: each byte is written on its own. Not seekable: an output offset
 // depends on how many bytes before it were encoded.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 #include <array>
 #include <cstring>

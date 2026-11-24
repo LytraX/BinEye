@@ -33,7 +33,7 @@ export function opFolder(op) {
 export const CONTAINER_TARGET = 'container';
 
 /** Files only the container's target depends on (the core's changes run it with every op) */
-export const FUZZ_CONTAINER = ['src-shared/cpp/engine/tests/fuzz_container.cpp'];
+export const FUZZ_CONTAINER = ['src-shared/cpp/bitsmixer/tests/fuzz_container.cpp'];
 
 /** JSONPath and the record (tests/fuzz_jsonpath.cpp), fuzzed beside the ops (task 120) */
 export const JSONPATH_TARGET = 'jsonpath';
@@ -67,7 +67,7 @@ export const TEXT_TARGET = 'text';
 export const NUMBER_TARGET = 'number';
 /** Files only the number target depends on (the core's changes run it with every op) */
 export const FUZZ_NUMBER = [
-  'src-shared/cpp/engine/tests/fuzz_number.cpp',
+  'src-shared/cpp/bitsmixer/tests/fuzz_number.cpp',
   'src-shared/ops/bridge/read-number/',
   'src-shared/ops/bridge/write-number/',
   'src-shared/ops/bridge/number-to-text/',
@@ -76,7 +76,7 @@ export const FUZZ_NUMBER = [
 export const CHECK_TARGET = 'check';
 /** Files only the check target depends on (the core's changes run it with every op) */
 export const FUZZ_CHECK = [
-  'src-shared/cpp/engine/tests/fuzz_check.cpp',
+  'src-shared/cpp/bitsmixer/tests/fuzz_check.cpp',
   'src-shared/ops/bytes/equal/',
   'src-shared/ops/bytes/contains/',
   'src-shared/ops/text/valid-utf8/',
@@ -85,33 +85,33 @@ export const FUZZ_CHECK = [
 export const HASH_TARGET = 'hash';
 /** Files only the hash target depends on (the core's changes run it with every op) */
 export const FUZZ_HASH = [
-  'src-shared/cpp/engine/tests/fuzz_hash.cpp',
-  'src-shared/cpp/engine/hash/',
+  'src-shared/cpp/bitsmixer/tests/fuzz_hash.cpp',
+  'src-shared/cpp/bineye/hash/',
   'src-shared/ops/hash/',
 ];
 /** Files the regex and text targets depend on beside the core's (which run them with every op) */
 export const FUZZ_TEXT = [
-  'src-shared/cpp/engine/text/',
-  'src-shared/cpp/engine/tests/fuzz_regex.cpp',
-  'src-shared/cpp/engine/tests/fuzz_text.cpp',
+  'src-shared/cpp/bineye/text/',
+  'src-shared/cpp/bitsmixer/tests/fuzz_regex.cpp',
+  'src-shared/cpp/bitsmixer/tests/fuzz_text.cpp',
 ];
 /** Files only the list target depends on (the core's changes run it with every op) */
-export const FUZZ_LIST = ['src-shared/cpp/engine/tests/fuzz_list.cpp'];
+export const FUZZ_LIST = ['src-shared/cpp/bitsmixer/tests/fuzz_list.cpp'];
 
 /** Files only the repeat target depends on (the core's changes run it with every op) */
-export const FUZZ_REPEAT = ['src-shared/cpp/engine/tests/fuzz_repeat.cpp'];
+export const FUZZ_REPEAT = ['src-shared/cpp/bitsmixer/tests/fuzz_repeat.cpp'];
 
 /**
  * The record's library (record/): the jsonpath target and the ops built on it (Parse JSON and the
  * pins, `parse.*`) when it changes
  */
 export const FUZZ_RECORD = [
-  'src-shared/cpp/engine/record/',
-  'src-shared/cpp/engine/tests/fuzz_jsonpath.cpp',
-  'src-shared/cpp/engine/tests/fuzz_structured.cpp',
-  'src-shared/cpp/engine/tests/fuzz_xml.cpp',
-  'src-shared/cpp/engine/tests/fuzz_html.cpp',
-  'src-shared/cpp/engine/tests/fuzz_convert.cpp',
+  'src-shared/cpp/bineye/record/',
+  'src-shared/cpp/bitsmixer/tests/fuzz_jsonpath.cpp',
+  'src-shared/cpp/bitsmixer/tests/fuzz_structured.cpp',
+  'src-shared/cpp/bitsmixer/tests/fuzz_xml.cpp',
+  'src-shared/cpp/bitsmixer/tests/fuzz_html.cpp',
+  'src-shared/cpp/bitsmixer/tests/fuzz_convert.cpp',
 ];
 
 /**
@@ -122,11 +122,13 @@ export const FUZZ_RECORD = [
  * - anything else: nothing.
  */
 export const FUZZ_CORE = [
-  'src-shared/cpp/engine/core/',
-  'src-shared/cpp/engine/vcpkg-ports/',
-  'src-shared/cpp/engine/triplets/',
-  'src-shared/cpp/engine/CMakeLists.txt',
-  'src-shared/cpp/engine/tests/fuzz_op.cpp',
+  'src-shared/cpp/bineye/core/',
+  'src-shared/cpp/bitsmixer/engine/',
+  'src-shared/cpp/vcpkg-ports/',
+  'src-shared/cpp/triplets/',
+  'src-shared/cpp/CMakeLists.txt',
+  'src-shared/cpp/bitsmixer/CMakeLists.txt',
+  'src-shared/cpp/bitsmixer/tests/fuzz_op.cpp',
   'src-shared/ops/op.schema.json',
   'src-shared/ops/engine.texts.en.json',
   'scripts/bitsmixer/fuzz.mjs',

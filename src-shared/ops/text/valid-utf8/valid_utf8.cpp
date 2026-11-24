@@ -6,7 +6,7 @@
 // stopping at the first invalid byte. The vectors are made by scripts/bitsmixer/check-oracle.py
 // (Python's bytes.decode('utf-8', 'strict'), which refuses the same sequences).
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 #include <algorithm>
 

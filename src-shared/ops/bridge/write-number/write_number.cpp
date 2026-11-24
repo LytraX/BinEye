@@ -15,7 +15,7 @@
 // int.to_bytes).
 #include "bm_ops_gen.h"
 #include "core/number.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 #include <string>
 #include <vector>

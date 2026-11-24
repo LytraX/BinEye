@@ -4,7 +4,7 @@
 // A whole op with no input, in steps (WholeOp::step). Seekable: number i is computed from i alone,
 // so a window needs no pass; its size is count words (windowSize).
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 namespace {
 

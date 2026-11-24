@@ -4,7 +4,7 @@
 // (WholeOp::step). Seekable: a window of the output reads a's bytes and then b's, with no pass;
 // its size is the two sizes' sum (windowSize).
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 #include <algorithm>
 

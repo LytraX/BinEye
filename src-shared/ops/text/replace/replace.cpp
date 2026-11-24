@@ -8,7 +8,7 @@
 // Knuth-Morris-Pratt over code points, so the time is linear whatever Find is. A whole op in steps,
 // about `bytes` of the input a step; the text between matches is copied as it is.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "text/unicode.h"
 
 #include <memory>

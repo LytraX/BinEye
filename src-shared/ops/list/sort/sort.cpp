@@ -7,9 +7,9 @@
 // The keys are read in steps; the sort is one step (a sort can't stop half way); the index is
 // written in steps.
 #include "bm_ops_gen.h"
-#include "core/item_order.h"
-#include "core/list.h"
-#include "core/op.h"
+#include "engine/item_order.h"
+#include "engine/list.h"
+#include "engine/op.h"
 
 #include <algorithm>
 #include <memory>

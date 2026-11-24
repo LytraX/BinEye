@@ -8,7 +8,7 @@
 // text written by hand from its description and checked by convert-oracle.py's own converter
 // (xml.etree) for xmltodict-style and JsonML.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "record/convert.h"
 
 #include <algorithm>

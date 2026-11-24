@@ -5,7 +5,7 @@
 // Streaming: up to 7 bytes of a word wait between pieces. Seekable: output word i is input word
 // i, so a window starts at its word.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 namespace {
 

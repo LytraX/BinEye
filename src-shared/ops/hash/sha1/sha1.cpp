@@ -1,7 +1,7 @@
 // SHA-1 (FIPS 180-4): OpenSSL's, streaming. The digest is written when the input ends; the input
 // arrives in pieces, so a long one runs in the evaluator's slices and a cancel lands between them.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "hash/digest.h"
 
 #include <optional>

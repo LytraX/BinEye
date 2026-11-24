@@ -5,7 +5,7 @@
 // input through the rope, a pinned piece at a time, in steps (WholeOp::step). Seekable: a window
 // of the output is at most two ranges of the input, read with no pass.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 #include <algorithm>
 

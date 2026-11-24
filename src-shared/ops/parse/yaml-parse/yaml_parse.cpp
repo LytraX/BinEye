@@ -7,7 +7,7 @@
 // container closes; a cancel lands every few thousand events. Vectors: the YAML test suite's
 // cases that have a JSON form, compared with that JSON, and made cases.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "record/yaml_index.h"
 
 #include <map>

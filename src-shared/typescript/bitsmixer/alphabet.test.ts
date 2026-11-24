@@ -89,7 +89,7 @@ describe("the encoders' version 2", () => {
 // fix 1) is the engine's: read from core/alphabet.h, by the constant each op maps its value to
 describe('the standard alphabets', () => {
   const header = fs.readFileSync(
-    path.resolve(__dirname, '../../cpp/engine/core/alphabet.h'),
+    path.resolve(__dirname, '../../cpp/bineye/core/alphabet.h'),
     'utf8'
   );
   const engine = new Map<string, string>();

@@ -30,7 +30,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 UCD = os.path.join(REPO, "src-shared", "unicode", "ucd")
 UNIHAN = os.path.join(REPO, "src-shared", "unicode", "unihan")
 WHATWG = os.path.join(REPO, "src-shared", "encodings", "data", "whatwg")
-OUT = os.path.join(REPO, "src-shared", "cpp", "engine", "text", "text_stats.inc")
+OUT = os.path.join(REPO, "src-shared", "cpp", "bineye", "text", "text_stats.inc")
 
 # The classes, in text/stats.h's order
 CLASSES = ["Unassigned", "Letter", "Mark", "Number", "Space", "Punct", "Symbol", "Control",

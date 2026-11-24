@@ -5,7 +5,7 @@
 // matter. Not seekable: skipped characters make an output offset unknowable without the prefix.
 #include "bm_ops_gen.h"
 #include "core/alphabet.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 #include <string>
 

@@ -10,10 +10,10 @@
 //   known before anything is made, and past the list's 16 M items it's the node's error.
 // - A whole op with no input, in steps: about `bytes` of the output a step.
 #include "bm_ops_gen.h"
-#include "core/list.h"
+#include "engine/list.h"
 #include "core/number.h"
 #include "core/numeric.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "core/wide.h"
 
 #include <cmath>

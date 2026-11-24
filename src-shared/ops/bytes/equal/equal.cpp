@@ -13,7 +13,7 @@
 // scripts/bitsmixer/check-oracle.py (Python's == on bytes and its own loop for the common start).
 #include "bm_ops_gen.h"
 #include "core/number.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 #include <algorithm>
 #include <cstring>

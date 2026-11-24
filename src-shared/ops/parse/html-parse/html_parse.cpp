@@ -9,7 +9,7 @@
 // kept in the record. Vectors: html5lib-tests' tokenizer and the tree construction suite (the
 // engine's runner, tests/html_tests.cpp), and made cases (scripts/bitsmixer/html-records.py).
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "record/html_index.h"
 
 #include <map>

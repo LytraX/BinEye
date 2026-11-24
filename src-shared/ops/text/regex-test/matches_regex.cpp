@@ -3,7 +3,7 @@
 // text (or a whole line, with Multi-line). On bytes (task 135), each byte a character (RE2's
 // Latin-1 mode, regex.h).
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "text/regex.h"
 
 #include <re2/re2.h>

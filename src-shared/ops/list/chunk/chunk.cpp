@@ -5,8 +5,8 @@
 // The list shares its input as its payload (list::kSource) and needs no index: its items are a
 // stride (list.h), so a 2 GB input in chunks of 1 byte is the input and 64 bytes of trailer.
 #include "bm_ops_gen.h"
-#include "core/list.h"
-#include "core/op.h"
+#include "engine/list.h"
+#include "engine/op.h"
 
 namespace {
 

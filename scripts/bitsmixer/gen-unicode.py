@@ -27,7 +27,7 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 UCD = os.path.join(REPO, "src-shared", "unicode", "ucd")
-OUT = os.path.join(REPO, "src-shared", "cpp", "engine", "text", "unicode_tables.inc")
+OUT = os.path.join(REPO, "src-shared", "cpp", "bineye", "text", "unicode_tables.inc")
 
 
 def lines(name):

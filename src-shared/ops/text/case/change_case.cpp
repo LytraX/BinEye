@@ -21,7 +21,7 @@
 //
 // A whole op in steps, about `bytes` of the input a step.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "text/unicode.h"
 
 #include <memory>

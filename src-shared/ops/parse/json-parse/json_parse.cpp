@@ -8,7 +8,7 @@
 // JSONTestSuite's files as inputs, the expected records from Python's json module
 // (scripts/bitsmixer/json-oracle.py), run apart.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "record/json_index.h"
 
 #include <map>

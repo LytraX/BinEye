@@ -19,7 +19,7 @@ import os
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUT = os.path.join(REPO, "src-shared", "cpp", "engine", "record", "json5_ident.inc")
+OUT = os.path.join(REPO, "src-shared", "cpp", "bineye", "record", "json5_ident.inc")
 START = {"Lu", "Ll", "Lt", "Lm", "Lo", "Nl"}
 PART = {"Mn", "Mc", "Nd", "Pc"}
 

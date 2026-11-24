@@ -8,7 +8,7 @@
 // steps: the scan from the start takes about `bytes` a step (a text of white space alone is read
 // once).
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "text/unicode.h"
 
 #include <algorithm>

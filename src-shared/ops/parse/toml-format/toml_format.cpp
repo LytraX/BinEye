@@ -7,7 +7,7 @@
 // with their expected texts written by hand from TOML 1.0, each read back by Python's tomllib
 // (convert-oracle.py); the round trips over the suites (suite_tests.cpp, "convert-suite").
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "record/convert.h"
 
 #include <algorithm>

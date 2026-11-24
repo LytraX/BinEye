@@ -6,7 +6,7 @@
 // Streaming: a "%" and up to one digit wait between pieces. Not seekable: an output offset
 // depends on how many escapes come before it.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 namespace {
 

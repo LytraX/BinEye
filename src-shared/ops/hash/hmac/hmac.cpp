@@ -2,7 +2,7 @@
 // streaming. A key longer than the hash's block is hashed first (RFC 2104 section 2); SHA-3's block
 // is its rate (FIPS 202's HMAC, as OpenSSL gives the block size). The key never reaches an error.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "hash/digest.h"
 
 #include <optional>

@@ -119,7 +119,7 @@ find_package(CMakeRC CONFIG REQUIRED)
 find_package(argparse CONFIG REQUIRED)
 
 if(BINEYE_ENGINE)
-  add_subdirectory(src-shared/cpp/engine)
+  add_subdirectory(src-shared/cpp)
 endif()
 
 include(FetchContent)

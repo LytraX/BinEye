@@ -10,7 +10,7 @@
 // Streaming: a few scalars of state (the group's form, a pending nibble), so pieces can be cut
 // anywhere. Not seekable: separators make an output offset unknowable without the prefix.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 namespace {
 

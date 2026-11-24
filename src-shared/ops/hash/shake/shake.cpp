@@ -1,7 +1,7 @@
 // SHAKE128 and SHAKE256 (FIPS 202): OpenSSL's, streaming; the output, Length bytes (at most 1 MiB,
 // the spec's range), squeezed when the input ends straight into the output's chunks.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "hash/digest.h"
 
 #include <optional>

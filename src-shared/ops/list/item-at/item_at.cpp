@@ -2,8 +2,8 @@
 // (Python's list[i]); past either end is an error with the numbers. The item is shared from the
 // list's payload, not copied, and has the list's item type (a number item is a number value).
 #include "bm_ops_gen.h"
-#include "core/list.h"
-#include "core/op.h"
+#include "engine/list.h"
+#include "engine/op.h"
 
 namespace {
 

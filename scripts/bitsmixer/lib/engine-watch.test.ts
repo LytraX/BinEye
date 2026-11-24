@@ -80,7 +80,7 @@ it('a rebuilt engine that is still stale says why, and reloads', () => {
 it('a source change says the engine is stale once, until the engine changes', () => {
   const { log, emit, setStale, stop } = setup();
   setStale('stale: sources changed');
-  emit('change', path.join(repo, 'src-shared/cpp/engine/core/rope.cpp'));
+  emit('change', path.join(repo, 'src-shared/cpp/bineye/core/rope.cpp'));
   jest.advanceTimersByTime(60);
   emit('change', path.join(repo, 'src-shared/ops/bytes/reverse/op.json'));
   jest.advanceTimersByTime(60);
@@ -104,7 +104,7 @@ it('a source change says the engine is stale once, until the engine changes', ()
 
 it('a source change while the engine is current says nothing', () => {
   const { log, emit, stop } = setup();
-  emit('change', path.join(repo, 'src-shared/cpp/engine/core/rope.cpp'));
+  emit('change', path.join(repo, 'src-shared/cpp/bineye/core/rope.cpp'));
   jest.advanceTimersByTime(60);
   expect(log).toEqual([]);
   stop();
@@ -113,7 +113,7 @@ it('a source change while the engine is current says nothing', () => {
 it('a stale engine said at start is not said again on a source change', () => {
   const { log, emit, setStale, stop } = setup(true);
   setStale('stale: no stamp');
-  emit('change', path.join(repo, 'src-shared/cpp/engine/core/rope.cpp'));
+  emit('change', path.join(repo, 'src-shared/cpp/bineye/core/rope.cpp'));
   jest.advanceTimersByTime(60);
   expect(log).toEqual([]);
   stop();

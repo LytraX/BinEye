@@ -21,7 +21,7 @@ on:
       - 'vcpkg-configuration.json'
       - 'triplets/**'
       # BitsMixer: the engine and its ops link into the app, and its self-test page is built in
-      - 'src-shared/cpp/engine/**'
+      - 'src-shared/cpp/**'
       - 'src-shared/ops/**'
       - 'src-shared/typescript/bitsmixer/**'
       - 'scripts/bitsmixer/**'

@@ -15,9 +15,9 @@
 // Sum, Product, AND, OR and XOR are checked against Words' code (math-oracle.test.ts); Min, Max,
 // Average and Median against Python's fractions (math-rules-oracle.py).
 #include "bm_ops_gen.h"
-#include "core/list.h"
+#include "engine/list.h"
 #include "core/numeric_op.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 #include <algorithm>
 #include <cmath>

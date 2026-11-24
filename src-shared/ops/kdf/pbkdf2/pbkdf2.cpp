@@ -4,7 +4,7 @@
 // progress the iterations done of all; so 10^8 iterations show their progress and a cancel lands
 // between steps (ENGINE.md, "Slices"). OpenSSL's own PBKDF2 runs in one call, which neither can.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "hash/digest.h"
 
 #include <algorithm>

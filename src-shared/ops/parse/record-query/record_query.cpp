@@ -9,10 +9,10 @@
 // format: XPath 1.0 on XML (task 125); CSS selectors on HTML, or XPath when the expression starts
 // with `/`, `(` or a function call (task 129); JSONPath (RFC 9535) on the others.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "record/query.h"
 #include "record/select.h"
-#include "record/values.h"
+#include "engine/record_values.h"
 
 #include <algorithm>
 #include <map>

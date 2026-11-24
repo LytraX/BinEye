@@ -3,7 +3,7 @@
 //
 // Streaming with no state: a 256-byte table, byte for byte. Seekable, byte for byte.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 namespace {
 

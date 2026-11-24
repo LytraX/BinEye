@@ -10,9 +10,9 @@
 // for long. Vectors: records from Python's json module (json-oracle.py), the expected text from
 // json-oracle.py's own layout of json's tokens by their spans.
 #include "bm_ops_gen.h"
-#include "core/list.h"
+#include "engine/list.h"
 #include "core/number.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "record/format.h"
 
 #include <algorithm>

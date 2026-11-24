@@ -4,7 +4,7 @@
 // A whole op with no input, in steps (WholeOp::step). Seekable: a window is computed from its
 // offset alone; its size is the size parameter (windowSize).
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 #include <vector>
 

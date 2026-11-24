@@ -7,7 +7,7 @@
 // Vectors: the W3C XML Conformance Test Suite's valid and not-well-formed cases for XML 1.0 (fifth
 // edition), compared with its canonical output, and made cases (scripts/bitsmixer/xml-oracle.py).
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "record/xml_index.h"
 
 #include <map>

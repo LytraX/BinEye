@@ -9,7 +9,7 @@
 // An empty pattern is the node's error, as Find bytes' is. The vectors are made by
 // scripts/bitsmixer/check-oracle.py (Python's `in`, bytes.startswith and bytes.endswith).
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 #include <algorithm>
 #include <cstring>

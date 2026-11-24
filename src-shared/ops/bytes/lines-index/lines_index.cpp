@@ -5,7 +5,7 @@
 // Streaming and seekable: output bytes [4b, 4b + 4) are block b, input [65536b, 65536b + 65536),
 // so a window of counts starts at its first block's input.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "text/line_index.h"
 
 namespace {

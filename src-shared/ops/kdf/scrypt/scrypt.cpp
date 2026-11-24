@@ -8,7 +8,7 @@
 // then its memory, V's 128 × N × r bytes, against the run's memory budget: refused before it
 // starts, never clamped. The words are little-endian, as section 4 reads them.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "core/store.h"
 #include "hash/digest.h"
 

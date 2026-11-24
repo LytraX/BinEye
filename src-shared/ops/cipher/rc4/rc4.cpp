@@ -8,7 +8,7 @@
 //
 // The key never reaches an error or a log; the state is wiped when the op goes.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 #include <cstring>
 

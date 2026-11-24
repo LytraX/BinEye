@@ -6,7 +6,7 @@
 //   so a Tree view's row marks them in the input's views.
 // Only the window is read: a value of any size costs its first 64 KiB.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "record/match_record.h"
 #include "text/detect.h"
 

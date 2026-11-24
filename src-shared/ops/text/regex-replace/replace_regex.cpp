@@ -9,7 +9,7 @@
 //
 // A whole op in steps: about `bytes` of the text a step, a cancel between matches.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "text/regex.h"
 
 #include <memory>

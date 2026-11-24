@@ -3,7 +3,7 @@
 // With a key, OpenSSL's BLAKE2BMAC, which also takes the salt and the personalisation (its "salt"
 // and "custom"); OpenSSL's digest doesn't take them, so without a key they're refused.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "hash/blake2.h"
 
 namespace {

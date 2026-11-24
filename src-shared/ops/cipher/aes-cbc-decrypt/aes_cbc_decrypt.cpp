@@ -9,7 +9,7 @@
 //
 // The key never reaches an error or a log: errors name lengths, never bytes.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 #include <openssl/crypto.h>
 #include <openssl/evp.h>

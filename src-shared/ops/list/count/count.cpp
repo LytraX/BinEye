@@ -1,9 +1,9 @@
 // Count (task 131; bitsmixer-lists.md 4): a list's items, as an integer number value at the
 // narrowest width that holds it (ENGINE.md, "The number value"). Read from the list's trailer.
 #include "bm_ops_gen.h"
-#include "core/list.h"
+#include "engine/list.h"
 #include "core/number.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 namespace {
 

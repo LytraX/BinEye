@@ -17,7 +17,7 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(REPO, "src-shared", "html", "entities.json")
-OUT_CPP = os.path.join(REPO, "src-shared", "cpp", "engine", "record", "html_entities.inc")
+OUT_CPP = os.path.join(REPO, "src-shared", "cpp", "bineye", "record", "html_entities.inc")
 OUT_TS = os.path.join(REPO, "src-shared", "typescript", "bitsmixer", "record", "html-entities.ts")
 
 

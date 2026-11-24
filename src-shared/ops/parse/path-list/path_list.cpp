@@ -5,9 +5,9 @@
 // array of a JSON, YAML or TOML record; an XML or HTML record has no arrays (Query's Values lists
 // its nodes). An item that doesn't fit stops the pin, naming it, unless Skip leaves it out.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "record/select.h"
-#include "record/values.h"
+#include "engine/record_values.h"
 
 #include <map>
 #include <string>

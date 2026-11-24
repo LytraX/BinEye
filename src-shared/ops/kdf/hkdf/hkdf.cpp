@@ -3,7 +3,7 @@
 // 2.3: T(i) = HMAC(PRK, T(i-1) | info | i), at most 255 blocks), or both. A whole op in one step:
 // at most 255 HMACs of short messages.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "hash/digest.h"
 
 #include <algorithm>

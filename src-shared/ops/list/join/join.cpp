@@ -6,8 +6,8 @@
 // shared (its pieces, not a copy); a smaller one is copied, so a list of a million short lines
 // doesn't make a value of two million pieces. A whole op in steps: about `bytes` a step.
 #include "bm_ops_gen.h"
-#include "core/list.h"
-#include "core/op.h"
+#include "engine/list.h"
+#include "engine/op.h"
 
 #include <memory>
 

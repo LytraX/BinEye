@@ -3,8 +3,8 @@
 // that decides. The vectors are made by scripts/bitsmixer/math-rules-oracle.py (Python's all() and
 // any()).
 #include "bm_ops_gen.h"
-#include "core/list.h"
-#include "core/op.h"
+#include "engine/list.h"
+#include "engine/op.h"
 
 #include <memory>
 

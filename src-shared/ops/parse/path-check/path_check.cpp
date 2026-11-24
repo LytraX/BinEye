@@ -3,7 +3,7 @@
 // on what's valid. No input; gives nothing, or the path's error with its position. Internal: the
 // page adds one per Tree monitor while a path is being edited.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 #include "record/select.h"
 
 #include <map>

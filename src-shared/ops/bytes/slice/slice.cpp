@@ -6,7 +6,7 @@
 // budget. Seekable: a window of the output is the same window of the input, read with no pass;
 // its size is the range's (windowSize).
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 #include <algorithm>
 

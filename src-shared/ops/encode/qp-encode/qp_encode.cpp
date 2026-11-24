@@ -12,7 +12,7 @@
 // (a space's form and whether the line can reach 76 depend on that), and a CR waits for an LF.
 // Not seekable: an output offset depends on everything before it.
 #include "bm_ops_gen.h"
-#include "core/op.h"
+#include "engine/op.h"
 
 namespace {
 
