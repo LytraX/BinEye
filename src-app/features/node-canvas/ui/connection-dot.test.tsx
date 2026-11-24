@@ -8,7 +8,13 @@
 import { render } from '@testing-library/react';
 import { i18n } from '@i18n';
 import type { PortGlyph } from '../geometry/ports';
-import { ConnectionDot, LIST_OUTLINE, listOutlineShadow } from './connection-dot';
+import {
+  ConnectionDot,
+  FREE_STRENGTH,
+  LIST_OUTLINE,
+  listOutlineShadow,
+  mixWithGround,
+} from './connection-dot';
 
 void i18n;
 
@@ -21,7 +27,7 @@ const GLYPHS: (PortGlyph | undefined)[] = [
   'diamond',
 ];
 
-function dotOf(props: { glyph?: PortGlyph; hollow?: boolean; stacked?: boolean }) {
+function dotOf(props: { glyph?: PortGlyph; wired?: boolean; ground?: string; stacked?: boolean }) {
   const { container } = render(
     <ConnectionDot
       id="p"
@@ -55,8 +61,8 @@ function shadows(value: string) {
 describe('the list glyph', () => {
   it('is the glyph with its outline around it, centred: no offset, whole pixels', () => {
     for (const glyph of GLYPHS) {
-      for (const hollow of [false, true]) {
-        const { root, dot } = dotOf({ glyph, hollow, stacked: true });
+      for (const wired of [false, true]) {
+        const { root, dot } = dotOf({ glyph, wired, ground: '#1e293b', stacked: true });
         // The anchor: the root at (left, top), the dot at the root's centre
         expect(root.style.left).toBe('40px');
         expect(root.style.top).toBe('30px');
@@ -96,5 +102,52 @@ describe('the list glyph', () => {
     expect(listOutlineShadow('rgb(1, 2, 3)')).toBe(
       '0 0 0 1px var(--node-background-color), 0 0 0 2px rgb(1, 2, 3)'
     );
+  });
+});
+
+describe('a free port (task 138)', () => {
+  const GROUND = '#1e293b';
+
+  it('is its colour mixed with the node’s ground: opaque, never opacity', () => {
+    for (const glyph of GLYPHS) {
+      const free = dotOf({ glyph, wired: false, ground: GROUND, stacked: true }).dot;
+      const wired = dotOf({ glyph, wired: true, ground: GROUND, stacked: true }).dot;
+      expect(free.style.opacity).toBe('');
+      expect(wired.style.opacity).toBe('');
+      expect(free.dataset.portColor).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
+      expect(free.dataset.portColor).not.toBe(wired.dataset.portColor);
+      // The list outline fades with it: drawn in the same mixed colour
+      expect(free.style.boxShadow).toContain(free.dataset.portColor);
+      // The same shape, free or wired
+      expect(free.className).toBe(wired.className);
+      expect(free.dataset.portGlyph).toBe(wired.dataset.portGlyph);
+    }
+  });
+
+  it('keeps the node’s ground inside text’s and a record’s ring', () => {
+    for (const glyph of ['hollowSquare', 'framedSquare'] as const) {
+      const free = dotOf({ glyph, wired: false, ground: GROUND }).dot;
+      expect(free.style.background || free.style.backgroundColor).toContain(
+        'var(--node-background-color)'
+      );
+      expect(free.style.borderColor).toBe(free.dataset.portColor);
+    }
+  });
+
+  it('mixes by FREE_STRENGTH, in JS for plain colours, else by CSS color-mix', () => {
+    expect(FREE_STRENGTH).toBeGreaterThanOrEqual(0.5);
+    expect(FREE_STRENGTH).toBeLessThanOrEqual(0.6);
+    expect(mixWithGround('#ffffff', '#000000', 0.5)).toBe('rgb(128, 128, 128)');
+    expect(mixWithGround('#E977C3', '#1e293b', 0.55)).toBe('rgb(142, 84, 134)');
+    expect(mixWithGround('rgb(10, 20, 30)', '#000', 1)).toBe('rgb(10, 20, 30)');
+    expect(mixWithGround('var(--x)', '#000', 0.55)).toBe('color-mix(in srgb, var(--x) 55%, #000)');
+    expect(mixWithGround('#fff', undefined, 0.55)).toBe(
+      'color-mix(in srgb, #fff 55%, var(--node-background-color))'
+    );
+  });
+
+  it('is full strength when a tool doesn’t say (Words’ ports)', () => {
+    const { dot } = dotOf({ glyph: 'square' });
+    expect(dot.dataset.portWired).toBe('');
   });
 });

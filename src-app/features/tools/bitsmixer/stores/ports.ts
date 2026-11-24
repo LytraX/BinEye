@@ -37,7 +37,7 @@ export interface BmPort {
   direction: 'in' | 'out';
   /** The value type (`bytes`, `text`, ...); `any` for a monitor's input */
   type: string;
-  /** A parameter's port: hollow until wired, anchored to the parameter's row */
+  /** A parameter's port, anchored to the parameter's row */
   param?: boolean;
   /** Other types an input takes as they are (its spec's `accepts`), besides `portTakes` */
   accepts?: readonly string[];
@@ -122,6 +122,37 @@ export function inputTakes(inp: BmPort, type: string): boolean {
   if (inp.type === 'any') return true;
   if (inp.type === 'record' && inp.id === MONITOR_IN && isList(type)) return true;
   return howTaken(inp, type) !== null;
+}
+
+/**
+ * The types an input takes, for words (a hover, a refusal): its own, text too where it takes bytes
+ * (`portTakes`), and its spec's `accepts`; `any` for a view's or the Check's input
+ */
+export function typesTaken(inp: Pick<BmPort, 'type' | 'accepts'>): string[] {
+  if (inp.type === 'any') return ['any'];
+  return [
+    ...new Set([inp.type, ...(inp.type === 'bytes' ? ['text'] : []), ...(inp.accepts ?? [])]),
+  ];
+}
+
+/**
+ * The ports of a node that have a wire (task 138): an input or a parameter with a wire in, an
+ * output with at least one wire out; a wire with a converter on it (task 136) is a wire at both
+ * ends. A Check letter kept for its rows has none. The ids sorted and joined by `,`, so a selector
+ * can return it as a stable string (`wiredPortsOf` reads it back)
+ */
+export function wiredPortsKey(edges: readonly Edge[], nodeId: string): string {
+  const ids = new Set<string>();
+  for (const e of edges) {
+    if (e.to.node === nodeId) ids.add(e.to.port);
+    if (e.from.node === nodeId) ids.add(e.from.port);
+  }
+  return [...ids].sort().join(',');
+}
+
+/** The wired ports `wiredPortsKey` gave, as a set */
+export function wiredPortsOf(key: string): ReadonlySet<string> {
+  return new Set(key ? key.split(',') : []);
 }
 
 // ---- the types the sheet's wires carry (task 131) ------------------------------------------------
@@ -340,8 +371,7 @@ export function dropRefusal(sheet: BmSheet, from: PortRef, to: PortRef): DropRef
       return { kind: 'perItem', bools: (inp.items ?? []).every(i => i === 'bool') };
     if (inp.type === 'text' && item === 'bytes') return { kind: 'decode' };
     if (inp.type === 'number' && item === 'text') return { kind: 'toNumber' };
-    const takes = [inp.type, ...(inp.type === 'bytes' ? ['text'] : []), ...(inp.accepts ?? [])];
-    return { kind: 'types', takes: [...new Set(takes)], carries: carried };
+    return { kind: 'types', takes: typesTaken(inp), carries: carried };
   }
   const broken = brokenFrom(withWire(sheet, from, to), to.node);
   if (broken && !broken.typing.ok && broken.typing.error !== 'types') {

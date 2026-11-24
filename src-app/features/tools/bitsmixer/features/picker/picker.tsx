@@ -29,7 +29,15 @@ import {
 import { useSheetStore, type NewNode } from '@/bitsmixer/stores/sheet-store';
 import { PICKER_WIDTH, useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { categoryColor } from '@/bitsmixer/features/nodes/node-look';
-import { glyphOf } from '@/bitsmixer/features/nodes/op-node';
+import { portGlyph } from '@/bitsmixer/features/nodes/op-node';
+import {
+  checkOutputName,
+  kindSignature,
+  opSignature,
+  type SignaturePort,
+} from '@/bitsmixer/features/nodes/port-hover';
+import { PortShape } from '@features/node-canvas/ui/connection-dot';
+import { CHECK_FAILURES, CHECK_PASSED } from '@/bitsmixer/stores/check';
 import { isMonitorKind, MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
 import { estimatedSize, freeSpot } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
 import { pickerGroups, searchEntries, toggleFolded, type PickerEntry } from './picker-search';
@@ -45,8 +53,9 @@ interface Entry extends PickerEntry {
   searchOnly?: boolean;
   group: Group;
   color: string;
-  inputs: string[];
-  outputs: string[];
+  /** Its signature (task 138): the inputs' and outputs' glyphs, each with its hover */
+  inputs: SignaturePort[];
+  outputs: SignaturePort[];
 }
 
 type Group = OpCategory | 'inputs' | 'monitors';
@@ -70,7 +79,7 @@ function useEntries(): Entry[] {
         group: 'inputs',
         color: categoryColor('input'),
         inputs: [],
-        outputs: ['bytes'],
+        outputs: [kindSignature('out', 'bytes')],
       },
       {
         key: 'input',
@@ -81,7 +90,7 @@ function useEntries(): Entry[] {
         group: 'inputs',
         color: categoryColor('input'),
         inputs: [],
-        outputs: ['bytes'],
+        outputs: [kindSignature('out', 'bytes')],
       },
       {
         key: 'input.number',
@@ -92,7 +101,7 @@ function useEntries(): Entry[] {
         group: 'inputs',
         color: categoryColor('input'),
         inputs: [],
-        outputs: ['number'],
+        outputs: [kindSignature('out', 'number')],
       },
       {
         key: 'input.list',
@@ -103,7 +112,7 @@ function useEntries(): Entry[] {
         group: 'inputs',
         color: categoryColor('input'),
         inputs: [],
-        outputs: ['list<text>'],
+        outputs: [kindSignature('out', 'list<text>')],
       },
       {
         key: 'monitor.hex',
@@ -113,7 +122,8 @@ function useEntries(): Entry[] {
         node: { kind: 'monitor.hex' },
         group: 'monitors',
         color: categoryColor('monitor'),
-        inputs: ['bytes'],
+        // A view takes any value; its port's shape is what it shows, as on its node
+        inputs: [kindSignature('in', 'bytes', ['any'])],
         outputs: [],
       },
       {
@@ -124,7 +134,7 @@ function useEntries(): Entry[] {
         node: { kind: 'monitor.text' },
         group: 'monitors',
         color: categoryColor('monitor'),
-        inputs: ['text'],
+        inputs: [kindSignature('in', 'text', ['any'])],
         outputs: [],
       },
       {
@@ -140,7 +150,7 @@ function useEntries(): Entry[] {
         node: { kind: 'monitor.tree' },
         group: 'monitors',
         color: categoryColor('monitor'),
-        inputs: ['record'],
+        inputs: [kindSignature('in', 'record', ['record', 'list'])],
         outputs: [],
       },
       {
@@ -152,8 +162,11 @@ function useEntries(): Entry[] {
         node: { kind: 'monitor.check' },
         group: 'monitors',
         color: categoryColor('monitor'),
-        inputs: ['any'],
-        outputs: ['bool', 'number'],
+        inputs: [kindSignature('in', 'any')],
+        outputs: [
+          kindSignature('out', 'bool', ['bool'], checkOutputName(CHECK_PASSED)),
+          kindSignature('out', 'number', ['number'], checkOutputName(CHECK_FAILURES)),
+        ],
       },
     ];
     const ops: Entry[] = allOps()
@@ -166,8 +179,7 @@ function useEntries(): Entry[] {
         node: { kind: 'op', op: spec.id },
         group: spec.category,
         color: categoryColor(spec.category),
-        inputs: spec.inputs.map(p => p.type),
-        outputs: spec.outputs.filter(p => !p.internal).map(p => p.type),
+        ...opSignature(spec),
       }));
     // An op whose operation is a choice (task 133: the Math ops, Reduce): an entry per operation,
     // found by its own names ("add", "xor", "shl") and shown while searching; picking one adds the
@@ -189,8 +201,7 @@ function useEntries(): Entry[] {
               node: { kind: 'op' as const, op: spec.id, params: { [p.id]: value } },
               group: spec.category,
               color: categoryColor(spec.category),
-              inputs: spec.inputs.map(q => q.type),
-              outputs: spec.outputs.filter(q => !q.internal).map(q => q.type),
+              ...opSignature(spec),
               searchOnly: true,
             }))
           )
@@ -199,10 +210,32 @@ function useEntries(): Entry[] {
   }, [t]);
 }
 
-function Glyph({ type }: { type: string }) {
-  const glyph = glyphOf(type);
-  return <span className={cc([styles.glyph, glyph && styles[glyph]])} />;
+/**
+ * One glyph of an entry's signature (task 138): the canvas's port component at the picker's size,
+ * in its side's colour, always at full strength (an entry has no wires), with its hover in the
+ * port's own words
+ */
+function Glyph({ port }: { port: SignaturePort }) {
+  const { glyph, stacked } = portGlyph(port.type, port.wholeList, port.items);
+  return (
+    <span
+      className={cc([styles.glyph, stacked && styles.glyphList])}
+      title={port.hover}
+      data-picker-glyph={port.side}
+    >
+      <PortShape
+        type={port.side === 'in' ? 'receiver' : 'transmitter'}
+        glyph={glyph}
+        stacked={stacked}
+        radius={GLYPH_RADIUS}
+        ring={1}
+      />
+    </span>
+  );
 }
+
+/** The glyphs' radius: 8 px across, beside the entry's 13 px text */
+const GLYPH_RADIUS = 4;
 
 export function Picker() {
   const { t } = useTranslation();
@@ -489,14 +522,14 @@ export function Picker() {
                           {entry.note && <span className={styles.note}>{entry.note}</span>}
                         </span>
                         <span className={styles.ports}>
-                          {entry.inputs.map((type, i) => (
-                            <Glyph key={`i${i}`} type={type} />
+                          {entry.inputs.map((port, i) => (
+                            <Glyph key={`i${i}`} port={port} />
                           ))}
                           {(entry.inputs.length > 0 || entry.outputs.length > 0) && (
                             <span className={styles.arrow}>→</span>
                           )}
-                          {entry.outputs.map((type, i) => (
-                            <Glyph key={`o${i}`} type={type} />
+                          {entry.outputs.map((port, i) => (
+                            <Glyph key={`o${i}`} port={port} />
                           ))}
                         </span>
                       </div>

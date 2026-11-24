@@ -32,8 +32,6 @@ export interface ConnectionPointDefinition extends AnchorPositioning {
   subType?: PortSubtype;
   /** The dot's shape (a circle when absent; a mapper's is a diamond) */
   glyph?: PortGlyph;
-  /** Drawn as an outline: a port that may be wired and isn't (BitsMixer's parameter ports) */
-  hollow?: boolean;
   /** An outline of the glyph's shape around it, centred on the anchor: a list of the glyph's type
    * (BitsMixer's `list<T>`, task 131; centred since task 131 fix 1) */
   stacked?: boolean;

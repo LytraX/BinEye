@@ -40,6 +40,15 @@ export function chipLabel(c: Pick<ActiveConverter, 'op' | 'params'>): string {
   return c.op !== DECODE_TEXT && c.params.bom === true ? `${name} +BOM` : name;
 }
 
+/** The chip's look: on a wire, and in the canvas's legend (task 138) */
+export function wireChipClass(state: { error?: boolean; open?: boolean } = {}): string {
+  return cc([
+    styles.wireChip,
+    state.error && styles.wireChipError,
+    state.open && styles.wireChipOpen,
+  ]);
+}
+
 export function WireChip({ edge }: { edge: BmEdge }) {
   const { t } = useTranslation();
   const engine = useNodeCanvasEngine();
@@ -93,11 +102,7 @@ export function WireChip({ edge }: { edge: BmEdge }) {
     <>
       <button
         type="button"
-        className={cc([
-          styles.wireChip,
-          error && styles.wireChipError,
-          open && styles.wireChipOpen,
-        ])}
+        className={wireChipClass({ error: !!error, open })}
         data-bm-wire-chip={conv.op === DECODE_TEXT ? 'decode' : 'encode'}
         data-bm-wire-chip-error={error ? error.key : undefined}
         aria-label={title}

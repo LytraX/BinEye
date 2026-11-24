@@ -4,7 +4,7 @@
  *
  * - **Inputs:** letters `a`, `b`, ... in the order they're wired, one empty port at the end. Each
  *   row of the Inputs section shows the letter, its source's title and its value's start; a letter
- *   stays while a row uses it, its port hollow when its wire is gone.
+ *   stays while a row uses it, its port faded when its wire is gone (task 138).
  * - **Rows:** `[what] [is] [against]`, each a picker (`ChoiceChip`, the pin type chip's look):
  *   *what* an input or a property of it (a path in a tree in Query's own field), *is* the tests
  *   its type has, *against* a value typed (a number by the reader, text, bytes as hex or text, a
@@ -225,22 +225,18 @@ function typeWords(t: T, type: string): string {
 // ---- the node ------------------------------------------------------------------------------------
 
 /**
- * The letters' ports: one shape for all (a square), filled when wired, hollow when free or kept for
- * its rows after its wire was removed: the canvas's rule for a port that may be wired and isn't
- * (an op's parameter, UI.md "Ports"; task 134 fix 1)
+ * The letters' ports: circles, the shape of a port that takes any type (task 138, UI.md "Ports");
+ * the frame draws them full when wired, faded when free or kept for their rows after their wire
+ * was removed, as every port
  */
-export function letterPorts(
-  letters: readonly string[],
-  wired: ReadonlySet<string>
-): ConnectionPointDefinition[] {
+export function letterPorts(letters: readonly string[]): ConnectionPointDefinition[] {
   return letters.map(l => ({
     id: l,
     type: 'receiver' as const,
     x: 0,
     y: 0.1,
     dataType: 'any',
-    glyph: 'square' as const,
-    hollow: !wired.has(l),
+    glyph: 'circle' as const,
     description: { key: `${K}.inputs.port` as TranslationKey },
     positionMode: 'anchor' as const,
     anchorId: l,
@@ -320,14 +316,9 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
     // letterKey: the letters
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [letterKey]);
-  // The letters wired now: their ports fill, as a parameter's does once wired (the canvas's
-  // `hollow` rule, UI.md "Ports"); the free port and a letter kept for its rows stay hollow
-  const wiredKey = letters
-    .filter(l => edges.some(e => e.to.node === node.id && e.to.port === l))
-    .join(',');
   const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(
     () => [
-      ...letterPorts(letters, new Set(wiredKey.split(','))),
+      ...letterPorts(letters),
       {
         id: CHECK_PASSED,
         type: 'transmitter',
@@ -353,9 +344,9 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
         anchorVerticalAlign: 'center',
       },
     ],
-    // letterKey: the letters; wiredKey: the ones wired
+    // letterKey: the letters
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [letterKey, wiredKey]
+    [letterKey]
   );
 
   // ---- results, for the header and the status icon: each row's state as one letter (passed,

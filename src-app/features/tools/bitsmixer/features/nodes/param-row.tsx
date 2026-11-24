@@ -1,8 +1,8 @@
 /**
  * One parameter's row of an op node (bitsmixer-nodes.md 4.1, 4.2): its label left, with the
  * parameter's description as its hover text, and its control right, the one its spec names. A
- * parameter that can be wired has a hollow dot at the row's left edge (the op node anchors it to
- * the row); wired, the control shows the wired value, disabled.
+ * parameter that can be wired has its type's port at the row's left edge (the op node anchors it
+ * to the row), faded until wired (task 138); wired, the control shows the wired value, disabled.
  */
 import cc from 'classcat';
 import React, { forwardRef, memo, useCallback } from 'react';

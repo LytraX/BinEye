@@ -117,11 +117,10 @@ describe('the selected row', () => {
 });
 
 describe("a letter's port", () => {
-  it('is the same square for all, filled when wired, hollow when free or kept', () => {
-    // a wired, b kept for its rows (its wire removed), c the free one
-    const ports = letterPorts(['a', 'b', 'c'], new Set(['a']));
-    expect(ports.map(p => p.glyph)).toEqual(['square', 'square', 'square']);
-    expect(ports.map(p => p.hollow)).toEqual([false, true, true]);
+  it('is a circle for all, the shape of any type (task 138): wired or not is the frame’s', () => {
+    const ports = letterPorts(['a', 'b', 'c']);
+    expect(ports.map(p => p.glyph)).toEqual(['circle', 'circle', 'circle']);
+    expect(ports.some(p => 'hollow' in p)).toBe(false);
   });
 });
 

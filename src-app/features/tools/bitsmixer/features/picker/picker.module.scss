@@ -339,12 +339,20 @@
   color: var(--joy-palette-text-tertiary);
 }
 
-// The input and output glyphs: the ports' shapes (bytes a square), in the dots' colours
+// The input and output glyphs (task 138): the canvas's port component (`PortShape`), its shapes
+// and outlines on the panel's ground, inputs pink and outputs blue
 .ports {
+  --node-background-color: var(--joy-palette-background-surface);
+
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: 3px;
+}
+
+// A hovered entry's ground (a solid colour in the theme), inside text's ring and a list's gap
+.entry:hover .ports {
+  --node-background-color: var(--joy-palette-neutral-plainHoverBg);
 }
 
 .arrow {
@@ -353,37 +361,17 @@
 }
 
 .glyph {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background-color: var(--joy-palette-neutral-400);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 8px;
+  height: 14px;
 }
 
-.square {
-  border-radius: 1px;
-}
-
-// text: the hollow square, a ring in the glyph's colour (bytes' square, empty)
-.hollowSquare {
-  border-radius: 1px;
-  box-sizing: border-box;
-  background-color: transparent;
-  border: 1.5px solid var(--joy-palette-neutral-400);
-}
-
-// record: the same ring with a filled square inside (task 120)
-.framedSquare {
-  border-radius: 1px;
-  box-sizing: border-box;
-  border: 1.5px solid var(--joy-palette-neutral-400);
-  background: linear-gradient(var(--joy-palette-neutral-400), var(--joy-palette-neutral-400))
-    center / 2px 2px no-repeat;
-}
-
-.diamond {
-  border-radius: 0;
-  transform: rotate(45deg) scale(0.85);
+// A list's outline reaches 2 px past the glyph: room for it beside the next one
+.glyphList {
+  margin: 0 2px;
 }
 
 // A dragged entry follows the pointer

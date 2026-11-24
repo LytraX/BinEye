@@ -7,7 +7,8 @@
  * a right-click on the header); a bypassed node is dimmed, its header muted, with what the node
  * draws across itself (the pass-through line) under its rows.
  */
-import React, { ReactNode, useRef, useState } from 'react';
+import React, { ReactNode, useCallback, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
 import { themeColor } from '@shared/theme/theme';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
@@ -18,6 +19,8 @@ import type { NodeProps } from '@features/node-canvas/nodes/types';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import type { BmUiNode } from '@/bitsmixer/stores/types';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { wiredPortsKey, wiredPortsOf } from '@/bitsmixer/stores/ports';
+import { nodePortHover } from './port-hover';
 import { NodeStatus, ProgressBar } from './status/node-status';
 import { SourceStatus } from './status/source-status';
 import { NodeMenu, type NodeMenuAt } from './node-menu';
@@ -92,6 +95,20 @@ export function BmNodeFrame({
   // The Repeat popover (task 123): the nodes it changes, by this node's header
   const [repeatFor, setRepeatFor] = useState<{ ids: string[]; skipped: number } | null>(null);
   const headerRef = useRef<HTMLDivElement>(null);
+  // Its ports' strength (task 138): full where a wire is, faded where none is, read from the edges
+  // here for every node kind (UI.md "Ports")
+  const wiredKey = useSheetStore(s => wiredPortsKey(s.edges, node.id));
+  const wiredPorts = useMemo(() => wiredPortsOf(wiredKey), [wiredKey]);
+  // A port's hover, in words from the sheet when the pointer reaches it, then the port's own
+  const { t } = useTranslation();
+  const portHover = useCallback(
+    (def: ConnectionPointDefinition) => {
+      const words = nodePortHover(useSheetStore.getState(), node.id, def.id);
+      const own = def.description ? t(def.description.key, def.description.values ?? {}) : '';
+      return [words, own].filter(Boolean).join('\n') || undefined;
+    },
+    [node.id, t]
+  );
   return (
     <NodeShell
       node={node}
@@ -166,6 +183,9 @@ export function BmNodeFrame({
         hoveredPointId={hoveredPointId}
         activePortKey={activePortKey}
         invalidPorts={invalidPorts}
+        wiredPorts={wiredPorts}
+        portGround={NODE_BACKGROUND}
+        portHover={portHover}
         dotRadius={dotRadius}
         onDragStart={onDragStart}
         onConnectionMouseDown={onConnectionMouseDown}

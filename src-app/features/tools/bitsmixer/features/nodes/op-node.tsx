@@ -464,7 +464,6 @@ function OpBody({
           y: 0.5,
           dataType: p.port?.type,
           ...portGlyph(types.ins.get(p.id) ?? p.port?.type ?? 'bytes'),
-          hollow: !wired.has(p.id),
           description: {
             key: `tools.bitsmixer.ops.${spec.id}.params.${p.id}.tooltip` as TranslationKey,
           },
@@ -488,7 +487,7 @@ function OpBody({
           anchorVerticalAlign: 'center' as const,
         })),
     ];
-  }, [spec, wired, types, shownIds]);
+  }, [spec, types, shownIds]);
 
   const isQuery = spec.id === QUERY_OP;
   const visible = spec.params.filter(p => shownIds.has(p.id));

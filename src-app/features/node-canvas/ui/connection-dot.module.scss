@@ -6,11 +6,8 @@
   z-index: 10;
 }
 
+// The shape itself (`PortShape`): on a node, in the picker, in the legend
 .dot {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
   transform-origin: center center;
   border: 2px solid #1e293b;
   border-radius: 50%;
@@ -18,9 +15,31 @@
   box-sizing: border-box;
 }
 
+// On a node: centred on its root, the port's anchor
+.placed {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+// In a line of text (the picker's signatures, the legend)
+.inline {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+
 .diamond {
   border-radius: 0;
-  transform: translate(-50%, -50%) rotate(45deg) scale(0.9);
+
+  &.placed {
+    transform: translate(-50%, -50%) rotate(45deg) scale(0.9);
+  }
+
+  &.inline {
+    transform: rotate(45deg) scale(0.9);
+  }
 }
 
 .square {

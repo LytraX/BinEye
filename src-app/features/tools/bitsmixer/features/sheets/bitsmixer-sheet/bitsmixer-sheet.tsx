@@ -21,6 +21,7 @@ import { Edge, edgesByReceiver } from '@features/node-canvas/graph/edges';
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-minimap';
 import { ViewControls, ZoomChip } from '@features/node-canvas/ui/view-controls';
+import { PortLegend } from './port-legend';
 import type { MinimapNodes } from '@features/node-canvas/minimap/use-node-canvas-minimap';
 import { onBeforeLoad, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
@@ -357,6 +358,8 @@ export function BitsMixerSheet() {
           ]}
         />
         <ZoomChip zoom={settledZoom} />
+        {/* The ports' legend (task 138): the canvas's help */}
+        <PortLegend />
       </div>
       <NodeCanvas
         nodes={nodes}

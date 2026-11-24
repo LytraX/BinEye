@@ -1,4 +1,4 @@
-import React, { ReactNode, useRef, useLayoutEffect } from 'react';
+import React, { ReactNode, useMemo, useRef, useLayoutEffect } from 'react';
 import { ConnectionPointDefinition, PortType } from '../geometry/ports';
 import { portKey } from '../graph/edges';
 import { useNodeCanvasEngine, useNodeLayout } from '../engine/engine-context';
@@ -27,6 +27,18 @@ export interface BaseNodeProps {
   anchorRefs?: Map<string, React.RefObject<HTMLElement | null>>;
   // Keys (`portKey`) of this node's ports whose connection is invalid
   invalidPorts: ReadonlySet<string>;
+  /**
+   * The ids of this node's ports that have a wire (task 138): drawn at full strength, the others
+   * faded. Absent, every port at full strength (a tool whose ports don't say it: Words)
+   */
+  wiredPorts?: ReadonlySet<string>;
+  /** The node's ground (a plain colour): a free port's colour is mixed with it (task 138) */
+  portGround?: string;
+  /**
+   * A port's hover in words, in place of its `description` (task 138), asked when the pointer
+   * reaches the port, so it says what the sheet has then
+   */
+  portHover?: (def: ConnectionPointDefinition) => string | undefined;
 }
 
 export function BaseNode({
@@ -40,10 +52,24 @@ export function BaseNode({
   onConnectionMouseDown,
   anchorRefs,
   invalidPorts,
+  wiredPorts,
+  portGround,
+  portHover,
 }: BaseNodeProps) {
   const engine = useNodeCanvasEngine();
   const bodyRef = useRef<HTMLDivElement>(null);
   const layout = useNodeLayout(nodeId);
+  // One callback for every dot, so a dot's memo holds
+  const hoverOf = useMemo(
+    () =>
+      portHover
+        ? (id: string) => {
+            const def = connectionDefinitions.find(d => d.id === id);
+            return def ? portHover(def) : undefined;
+          }
+        : undefined,
+    [portHover, connectionDefinitions]
+  );
 
   useLayoutEffect(() => {
     const body = bodyRef.current;
@@ -71,7 +97,8 @@ export function BaseNode({
                 type={def.type}
                 subType={def.subType}
                 glyph={def.glyph}
-                hollow={def.hollow}
+                wired={wiredPorts ? wiredPorts.has(def.id) : true}
+                ground={portGround}
                 stacked={def.stacked}
                 left={port.x - layout.bodyX}
                 top={port.y - layout.bodyY}
@@ -85,6 +112,7 @@ export function BaseNode({
                 nodeId={nodeId}
                 label={def.label}
                 description={def.description}
+                hover={hoverOf}
                 invalidDescription={def.invalidDescription}
                 onMouseDown={onConnectionMouseDown}
               />

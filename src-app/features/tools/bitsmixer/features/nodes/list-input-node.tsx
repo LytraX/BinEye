@@ -33,7 +33,7 @@ import {
 import { setTyped } from './input-node';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor } from './node-look';
-import { glyphOf } from './op-node';
+import { portGlyph } from './op-node';
 import { ResultStrip } from './result-strip';
 import styles from './bm-node.module.scss';
 
@@ -90,7 +90,8 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
         x: 1,
         y: 0.8,
         dataType: type,
-        glyph: glyphOf(type),
+        // A list: its item's shape with the list's outline (task 138: it had no outline)
+        ...portGlyph(type),
         description: { key: 'tools.bitsmixer.nodes.listInput.output' as TranslationKey },
         positionMode: 'anchor',
         anchorId: FILE_OUT,
