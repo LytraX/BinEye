@@ -256,7 +256,7 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/bm_engine_ops_library.txt"
 
 add_executable(bm-engine-tests
   tests/concurrency_tests.cpp tests/detect_tests.cpp tests/container_tests.cpp tests/convert_tests.cpp tests/core_tests.cpp tests/graph_json.cpp tests/graph_tests.cpp
-  tests/html_tests.cpp tests/jsonpath_tests.cpp tests/lift_tests.cpp tests/patch_tests.cpp tests/regex_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_bench.cpp tests/text_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
+  tests/html_tests.cpp tests/jsonpath_tests.cpp tests/lift_tests.cpp tests/patch_tests.cpp tests/regex_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_bench.cpp tests/hash_bench.cpp tests/text_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
 bm_settings(bm-engine-tests)
 target_link_libraries(bm-engine-tests PRIVATE bm_engine_session nlohmann_json::nlohmann_json OpenSSL::Crypto)
 if(NOT BM_STANDALONE)
@@ -410,6 +410,13 @@ if(BM_ENGINE_FUZZ)
   target_link_libraries(bm-fuzz-check PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-check PRIVATE -fsanitize=fuzzer)
+  endif()
+  # The hashes, HMAC and the checksums, whole and in pieces (tests/fuzz_hash.cpp, task 136)
+  add_executable(bm-fuzz-hash tests/fuzz_hash.cpp)
+  bm_settings(bm-fuzz-hash)
+  target_link_libraries(bm-fuzz-hash PRIVATE bm_engine)
+  if(NOT MSVC)
+    target_link_options(bm-fuzz-hash PRIVATE -fsanitize=fuzzer)
   endif()
   # A repeating node in the evaluator (tests/fuzz_repeat.cpp, task 123): an op, its mode, an input
   add_executable(bm-fuzz-repeat tests/fuzz_repeat.cpp)

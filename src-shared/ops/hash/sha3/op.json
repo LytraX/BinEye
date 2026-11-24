@@ -1,0 +1,50 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "hash.sha3.digest",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "hash",
+  "aliases": ["sha3", "sha-3", "sha3-256", "sha3-512", "keccak", "fips 202", "hash", "digest"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "variant",
+      "type": "enum",
+      "values": ["sha3v224", "sha3v256", "sha3v384", "sha3v512"],
+      "default": "sha3v256",
+      "control": "choice"
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "openssl",
+    "version": "3.6.5",
+    "license": "Apache-2.0"
+  }
+}

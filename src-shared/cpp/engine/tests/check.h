@@ -1,5 +1,6 @@
 #pragma once
 // A small test harness: named checks, counted, with the failures printed
+#include <cstdint>
 #include <cstdio>
 #include <fstream>
 #include <string>
@@ -46,6 +47,8 @@ void printDetect(const std::string& file);
 void printMojibake(const std::string& file);
 // Task 135's speed numbers (--bench-text <out.json>), never in CI
 void runTextBench(const std::string& opsDir, const std::string& path);
+// Task 136: the hashes', checksums' and KDFs' speed (hash_bench.cpp)
+void runHashBench(const std::string& path, uint64_t mib);
 // The regex engine (regex_tests.cpp, task 132): the templates, I-Regexp, replacement templates
 void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 // JSONPath against its compliance suite (jsonpath_tests.cpp): src-shared/jsonpath/cts/cts.json,

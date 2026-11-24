@@ -1,0 +1,59 @@
+{
+  "title": "HKDF",
+  "description": "HKDF (RFC 5869) with HMAC: extract a pseudorandom key from the input key material and a salt, then expand it with an info string to Length bytes. Or only one of the two steps: Extract gives the pseudorandom key (the hash's size), Expand takes one as its input.",
+  "ports": {
+    "in": {
+      "label": "Key material",
+      "tooltip": "The input key material (a shared secret); for Expand only, the pseudorandom key"
+    },
+    "out": {
+      "label": "Key",
+      "tooltip": "Length bytes; Extract only: the hash's size"
+    }
+  },
+  "params": {
+    "mode": {
+      "label": "Mode",
+      "tooltip": "RFC 5869's two steps, or one of them",
+      "values": {
+        "both": "Extract and expand",
+        "extract": "Extract only",
+        "expand": "Expand only"
+      }
+    },
+    "hash": {
+      "label": "Hash",
+      "tooltip": "The hash HMAC is built on",
+      "values": {
+        "md5": "MD5",
+        "sha1": "SHA-1",
+        "sha224": "SHA-224",
+        "sha256": "SHA-256",
+        "sha384": "SHA-384",
+        "sha512": "SHA-512",
+        "sha512t224": "SHA-512/224",
+        "sha512t256": "SHA-512/256",
+        "sha3v224": "SHA3-224",
+        "sha3v256": "SHA3-256",
+        "sha3v384": "SHA3-384",
+        "sha3v512": "SHA3-512"
+      }
+    },
+    "salt": {
+      "label": "Salt",
+      "tooltip": "Optional; empty is the hash's size of zeros (RFC 5869 section 2.2). It can be wired from another node"
+    },
+    "info": {
+      "label": "Info",
+      "tooltip": "Optional context and application data. It can be wired from another node"
+    },
+    "length": {
+      "label": "Length",
+      "tooltip": "The key's size in bytes: at most 255 × the hash's size (RFC 5869 section 2.3). It can be wired from another node"
+    }
+  },
+  "errors": {
+    "tooLong": "Length is {{length}}: HKDF with {{hash}} gives at most {{max}} bytes (255 × {{size}}, RFC 5869 section 2.3)",
+    "shortPrk": "The pseudorandom key is {{size}} bytes: Expand takes at least the hash's size, {{min}} (RFC 5869 section 2.3)"
+  }
+}

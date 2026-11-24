@@ -1,0 +1,43 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "hash.sha1.digest",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "hash",
+  "aliases": ["sha1", "sha-1", "sha 1", "hash", "digest", "fips 180", "git"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "fixed": 20,
+    "exact": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "openssl",
+    "version": "3.6.5",
+    "license": "Apache-2.0"
+  }
+}

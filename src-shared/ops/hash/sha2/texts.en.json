@@ -1,0 +1,29 @@
+{
+  "title": "SHA-2",
+  "description": "A SHA-2 digest (FIPS 180-4): SHA-256 by default, or SHA-224, SHA-384, SHA-512 and SHA-512's truncations SHA-512/224 and SHA-512/256 (their own initial values, not a cut SHA-512).",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to hash (a text as its UTF-8 bytes), or a list of them, each hashed"
+    },
+    "out": {
+      "label": "Digest",
+      "tooltip": "28, 32, 48 or 64 bytes, by the variant"
+    }
+  },
+  "params": {
+    "variant": {
+      "label": "Variant",
+      "tooltip": "The digest's size, in bits",
+      "values": {
+        "sha224": "SHA-224",
+        "sha256": "SHA-256",
+        "sha384": "SHA-384",
+        "sha512": "SHA-512",
+        "sha512t224": "SHA-512/224",
+        "sha512t256": "SHA-512/256"
+      }
+    }
+  },
+  "errors": {}
+}

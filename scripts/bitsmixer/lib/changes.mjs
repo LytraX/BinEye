@@ -81,6 +81,14 @@ export const FUZZ_CHECK = [
   'src-shared/ops/bytes/contains/',
   'src-shared/ops/text/valid-utf8/',
 ];
+/** The hashes, HMAC and the checksums, whole and in pieces (tests/fuzz_hash.cpp, task 136) */
+export const HASH_TARGET = 'hash';
+/** Files only the hash target depends on (the core's changes run it with every op) */
+export const FUZZ_HASH = [
+  'src-shared/cpp/engine/tests/fuzz_hash.cpp',
+  'src-shared/cpp/engine/hash/',
+  'src-shared/ops/hash/',
+];
 /** Files the regex and text targets depend on beside the core's (which run them with every op) */
 export const FUZZ_TEXT = [
   'src-shared/cpp/engine/text/',
@@ -156,6 +164,7 @@ export function fuzzPlan(base, ops) {
         TEXT_TARGET,
         NUMBER_TARGET,
         CHECK_TARGET,
+        HASH_TARGET,
       ],
       reasons: core,
     };
@@ -196,6 +205,11 @@ export function fuzzPlan(base, ops) {
   if (chk.length) {
     picked.push(CHECK_TARGET);
     reasons.push(...chk);
+  }
+  const hsh = files.filter(f => FUZZ_HASH.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c)));
+  if (hsh.length) {
+    picked.push(HASH_TARGET);
+    reasons.push(...hsh);
   }
   const rec = files.filter(f =>
     FUZZ_RECORD.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))

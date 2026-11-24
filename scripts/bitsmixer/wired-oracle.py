@@ -46,6 +46,14 @@ WIRED = {
     "list/slice": ["start", "end"],
     "list/split": ["limit"],
     "text/pad": ["length"],
+    # Task 136: the hashes' lengths and the KDFs' integers
+    "hash/shake": ["length"],
+    "hash/blake2b": ["length"],
+    "hash/blake2s": ["length"],
+    "hash/blake3": ["length"],
+    "kdf/pbkdf2": ["iterations", "length"],
+    "kdf/scrypt": ["n", "r", "p", "length"],
+    "kdf/hkdf": ["length"],
 }
 
 SOURCE = ("Made for task 133 (scripts/bitsmixer/wired-oracle.py): each wired case is a typed case "

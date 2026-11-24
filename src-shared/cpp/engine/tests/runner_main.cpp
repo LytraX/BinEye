@@ -195,8 +195,10 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
     };
 
 #ifdef __EMSCRIPTEN__
-    // No spill in WebAssembly yet: a case's small budget can't be met there (said in the report)
-    uint64_t budget = 512ull << 20;
+    // No spill in WebAssembly yet: a case's small budget can't be met there (said in the report).
+    // A budget of 256 MiB or more needs no spill (task 136: scrypt's refusal names its budget), so
+    // it's the case's own, as natively
+    uint64_t budget = vc.budget >= (256ull << 20) ? vc.budget : 512ull << 20;
 #else
     uint64_t budget = vc.budget ? vc.budget : (256ull << 20);
 #endif
@@ -489,6 +491,8 @@ int main(int argc, char** argv) {
 #endif
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::string opsDir, only, report, spillRoot, detectReport, detectFile, benchText, mojibakeFile;
+    std::string benchHash;
+    uint64_t benchMib = 1024;
     bool core = false, vectors = false, graphs = false, container = false, htmlOnly = false,
          convertOnly = false, liftOnly = false, textOnly = false;
     int concurrency = 0;
@@ -521,6 +525,10 @@ int main(int argc, char** argv) {
             mojibakeFile = argv[++i];
         else if (a == "--bench-text" && i + 1 < argc)
             benchText = argv[++i];
+        else if (a == "--bench-hash" && i + 1 < argc)
+            benchHash = argv[++i];
+        else if (a == "--bench-mib" && i + 1 < argc)
+            benchMib = std::stoull(argv[++i]);
         else if (a == "--html")
             htmlOnly = true;
         else if (a == "--convert")
@@ -552,6 +560,10 @@ int main(int argc, char** argv) {
         runLiftTests(lt, opsDir, spillRoot, &lout);
         std::printf("%d passed, %d failed\n", lt.passed, lt.failed);
         return lt.failed ? 1 : 0;
+    }
+    if (!benchHash.empty()) {
+        runHashBench(benchHash, benchMib);
+        return 0;
     }
     if (!benchText.empty()) {
         runTextBench(opsDir, benchText);

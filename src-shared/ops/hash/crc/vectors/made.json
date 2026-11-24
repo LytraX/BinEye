@@ -1,0 +1,3687 @@
+{
+  "source": "Made for task 136: every expected value from Python's standard library (scripts/bitsmixer/hash-oracle.py: CPython's own hash modules, hmac, hashlib's pbkdf2_hmac and scrypt, zlib.adler32, and its own HKDF and CRC from their standards)",
+  "made": true,
+  "cases": [
+    {
+      "name": "CRC-32/ISO-HDLC, 0 bytes",
+      "params": {
+        "preset": "crc32IsoHdlc"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200000000000"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISO-HDLC, 1 bytes",
+      "params": {
+        "preset": "crc32IsoHdlc"
+      },
+      "in": {
+        "in": {
+          "hex": "68"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000e7066b91"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISO-HDLC, 7 bytes",
+      "params": {
+        "preset": "crc32IsoHdlc"
+      },
+      "in": {
+        "in": {
+          "hex": "92773caf050714"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000975995d1"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISO-HDLC, 8 bytes",
+      "params": {
+        "preset": "crc32IsoHdlc"
+      },
+      "in": {
+        "in": {
+          "hex": "0db6db0e0c82fda3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000020005bffe13c"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISO-HDLC, 9 bytes",
+      "params": {
+        "preset": "crc32IsoHdlc"
+      },
+      "in": {
+        "in": {
+          "hex": "39ce97bb3285c8556c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000020005372c74c"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISO-HDLC, 63 bytes",
+      "params": {
+        "preset": "crc32IsoHdlc"
+      },
+      "in": {
+        "in": {
+          "hex": "eda5bb85eebe2ab4b02a581c3cc5cf6fe7952747bd0ced41ee00119240d7249b9b13131a0b34f0660d0dfec258188356e6727684320af89e0075eb59fd7d47"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000d7ebb700"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISO-HDLC, 64 bytes",
+      "params": {
+        "preset": "crc32IsoHdlc"
+      },
+      "in": {
+        "in": {
+          "hex": "d069b62fe13265e5e9db73591f725c60751be80e02372335fac8023f647d5f7ab0dae41cac55546b58329bf3ba7313d9bef2d3d6b4da911b3a99531c52c2045f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000bfe8e942"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISO-HDLC, 65 bytes",
+      "params": {
+        "preset": "crc32IsoHdlc"
+      },
+      "in": {
+        "in": {
+          "hex": "ac4245567c04bde70615680d3bff40bf3b389494cf0ed9abab3dcaa3338053da7743ab105ff194c39efdac07ed3d0a66c7574ee4713b134799bf2a936c94a2689c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200035a04fd8"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISO-HDLC, 1000 bytes",
+      "params": {
+        "preset": "crc32IsoHdlc"
+      },
+      "in": {
+        "in": {
+          "hex": "441c5516b961669be5f9ca901449a86f5054bf1078fcd9572a895108eeb0e015d559b6753e3eba9cc1b7f966060e200aceb94ca0747c9a0c3f983add0134c23cb56a54781ed46076af28c0d0291f110ba7fd2346e1b7c86884fd6947744c53c58cde588249539e5f9149d022391b196d1222d3d098c6f6e00027d4e78535de91c506c03dfe51e013e0969e5ed29bb06d65c3e1eece2e842003cbe4e42e80d0c6e5797713e85615dc810c0d93f1dee41e8d2faf534b8765c163e50cf925dfccb9a47f753284f71c0171a6e1425da3747ed14d4e1ba0498d08544cbba6665a4e247232fdcab49fe96bbd1cf12fa771a8a1081f0ddff74aa08a301ebd68d45b81edd87f9d61b23d2f8c52e49828d014db40780f530bdeeff50720c6f023fffaf1a02f07184e98e75ea6b1667dc76620ca8915d450fb7e8dc6b6d88d94e648344e57aeb6b6af784c1f98b239dd0534f2b2843c7c55bf367b5c3647d6888cd7aaf2496dab1b1e47cf4f7bb73143704827d515cbb69d0830e24b2f462e5afd4e1a86293af517feeab2e0030492de85be977591b9b2169c7667eb6682bf5fddedbdc2c49bcb76cdfa5d1c853b40d0d5501becf510f3b9b62a23c04a3dd2ba6d57f97ea1bbb4aa09c8919d955f31d843b0331e8399bc920aea7f9c40f47794fbce19a498b6d842fa45263ce1b17f682d39b2c26d3d947791efe6bb64aca4626a3f0db21bdcc9da9711860b39ec73866ed1736ae4c027a884275424d6ee28d3ab2fc311e1436a0e0c01f21c2b180ba15829d797a3f45b0d0a924583c2819b609f38b80a1473bbf826a77ae600e3dbc0ec48c8649c483deca84b57ffef950560d8dc66764baaf34e55bb8afe67041f5e731f07e59db231c0fd547c388d93dac653d73757aeb6dc4a2d966bd3c379dfd7786042388eedfbd10ed83435b5a488a7280ec1a1055ba98045f5430ae6dbaceda3ab1b4b5ece25ad93c83b7c38948e0490149b690ee0051620f8491f7bd494932d15592f0fe094775fc130d1a46497c0609c768e83b03e8dd9ef5a22be881458dc2ce8d4f5336787c99c9e937d606f99cf6a57fcc3760e28aab80961a40d211305c8a6c5bcf6995ee285c3c2b94c0952643578f78921a4aacb6e1f8b529caa348a1c0945f0161964511f0a6eb61e53ce3ffe1b3d275ab5383d84c6ea6c508fab1d69f45808e3b16c1389820229ea112686a988aee9ae6970b825f0da23c51f9e6a0e0a6ec46baf5dd4f7dcee39ba206ec783d554f34053b57c9fdb57f2c93487eef8baec9ae1c8556bc1b1613282c6000f6b217058e5e570ad0c2938ad81c6c71dfb54714bf45478f6c104d0b80564a700df640bf2ee1df2513ab22f2058d7d21a5b84957bac30b654f29b32c1a43485095cfaefbd66c54c5b4f1103bc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000dc286676"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISO-HDLC, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "preset": "crc32IsoHdlc"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2300
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000f6f495ab"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISCSI, 0 bytes",
+      "params": {
+        "preset": "crc32Iscsi"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200000000000"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISCSI, 1 bytes",
+      "params": {
+        "preset": "crc32Iscsi"
+      },
+      "in": {
+        "in": {
+          "hex": "ba"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000a0098a8b"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISCSI, 7 bytes",
+      "params": {
+        "preset": "crc32Iscsi"
+      },
+      "in": {
+        "in": {
+          "hex": "fb00dcb4763bdf"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000f4f0b064"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISCSI, 8 bytes",
+      "params": {
+        "preset": "crc32Iscsi"
+      },
+      "in": {
+        "in": {
+          "hex": "52c0ecc8a4635134"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000d2c4c1c0"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISCSI, 9 bytes",
+      "params": {
+        "preset": "crc32Iscsi"
+      },
+      "in": {
+        "in": {
+          "hex": "02aacd6fd0aa470dc7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000c5d407a0"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISCSI, 63 bytes",
+      "params": {
+        "preset": "crc32Iscsi"
+      },
+      "in": {
+        "in": {
+          "hex": "58ee64a978d6547bec1d5a3b864f1254a3e895d5bbef5756b04c605c794deb8bf90a32cb92f02d60b493801a691fbc6f68f75630e607d43adad6edd000381e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000bd8b057b"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISCSI, 64 bytes",
+      "params": {
+        "preset": "crc32Iscsi"
+      },
+      "in": {
+        "in": {
+          "hex": "1bf37afb78937ccdd089ebb47cc4431d5215f0fafc0d26e32940020f7312ec99b3f78c071ac4fef27ee92fb6beb2fa2b3bf4630255672eadb64f7b056eec5682"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200047d96c8e"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISCSI, 65 bytes",
+      "params": {
+        "preset": "crc32Iscsi"
+      },
+      "in": {
+        "in": {
+          "hex": "c05ca69e36c1fe3bd69600768075b44e3f5a72fc2d52dba92928fb312c1d8f3fbd58f77a8eb98eea05efac87d94886ea0152b72ea90ebc75897dc1690b3639df00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000a54e830e"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISCSI, 1000 bytes",
+      "params": {
+        "preset": "crc32Iscsi"
+      },
+      "in": {
+        "in": {
+          "hex": "b588aa746f95bbb4af148188a8553334d63febc5793425bda5371933cdc3652d62051e2d5e4fe4a0694ee3d789dcc97591a91747464230e7154a6530d3cfd2982506244c4330a6e48cb608dbb1ae749d84168040e0b9be320be5c0b821606543e1a59adb64338c50b5dafbeb9976e6dffd9850a642da7c271a0563327388bda7736b903241f607bdb2c8a878f9ec5ec4d3542a7b35b57050ac149a74f8b66f8f83f6fe0de3f258e69a42a086bc076dfa2fd21e80467e27ef0124cf0b98b98d30d91620100059c738170c73c842675ad8e702be99fc127392f7518a5d54aa87704aefeac8e1658992b3b5193153641cba413577acbf8eb636dbab2c03c55f0e0f78c9e514920fd8f34d3ccb6a7fd0ee5bf0a3d86aaef4801054b161a5d081c1f4ac6917b8300f1b474d014e64c6f3b6bd523158ebf13746db05f5fa90867bf122a182176183b00c1f6211141dbb885307915df5cb271b9064d8941516ac44110cbb1e7645e0b3b94d666df181a9d883ed5f3b5ce115b161163880f145afdf49bb46d7e035b41af664970feed41623a810de2cf5718c943d2d813e173b938c300fc2b0d940973324b7dbfbf70478dd8c02a50c1b5827a56b7d8d7fdfa202d642e5ea43a2ee581659899620dc1b45bde1887d052a3f34447af8328a933f8501a72d45e139119de51c3d1ed1d9556b8ab4cbc885b964904e3b63469d201b2eb9efbe92381c47631c13b26aa02228764a433543a4f48a27e72f6c6b962196527e151fef98df384cb47e216eb1d2d47246456e9746dd2129f0f41f4a17cdfc28c8a5c16fdcba8ba929ac6db78e3a84164469b552e0bd974a68b43c22c9d354cb377f643bbdddea0e03caddc734d4cb700a8caae281fc3b753e00098b089b0339aedbf0cdc4c8384d64ffb61fa99450361d5a0329efbc258e4b70f6be5b0798aba15c48b14a0d9e3860f5de8e32335b1c0d8a9d49cfdbe5cea4dfed93f63e7a3c2170d790f5c3623be67694779afb83e9b461f7dce25e2883cb1c3325da769966c17a38480f93e479c6280abf7ba94960fcbef08ab129162e0658d8ac71fa834d276037879556fc255000b2a55d5d38f7c0a202e8a62c3ff7ae673d73880aa7d4ec4ff27cc930d0c63665cc5352d5eca990f3edf01ae49b54b8ae879d0b1a31d36dd79bf9c170b378588ec9f4d20160cdc9fa12dc5cc1857736d4f3b08c296fec741f8454ec48e28ec2639d873d87dd34617a6ab35cbff54381603c88340f4c64f895a9157e88c15d82da94bbd093e48ed6ea9eea7f4289e924fab16b2f2d6b1712f718dfca3451d63ea5bfe6ac32d585eb7b37ba90c5109c244a1df23cad32d38b1412c9a6474a3b4087e3a1a50680f57096d61d4bb0af968288f0d7831306128ad544b489f76b23d1da3b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000020001b584bc7"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/ISCSI, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "preset": "crc32Iscsi"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2301
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000433d7599"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/BZIP2, 0 bytes",
+      "params": {
+        "preset": "crc32Bzip2"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200000000000"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/BZIP2, 1 bytes",
+      "params": {
+        "preset": "crc32Bzip2"
+      },
+      "in": {
+        "in": {
+          "hex": "2f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000164b9b11"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/BZIP2, 7 bytes",
+      "params": {
+        "preset": "crc32Bzip2"
+      },
+      "in": {
+        "in": {
+          "hex": "f480b2b1371223"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000020002b23ba0b"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/BZIP2, 8 bytes",
+      "params": {
+        "preset": "crc32Bzip2"
+      },
+      "in": {
+        "in": {
+          "hex": "7feda222b803f479"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200075014aa2"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/BZIP2, 9 bytes",
+      "params": {
+        "preset": "crc32Bzip2"
+      },
+      "in": {
+        "in": {
+          "hex": "cd2a4c1a4c1cb9c96d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000020005f6e2f02"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/BZIP2, 63 bytes",
+      "params": {
+        "preset": "crc32Bzip2"
+      },
+      "in": {
+        "in": {
+          "hex": "8b31729a9fc9ca7585e75ef96a3275b2f54adf522abf52195c91fdef04ddf6e4088f396b9e083704ea184d7bc557111bae1a308e52d0d272ebdda7a4168597"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000020000a83b229"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/BZIP2, 64 bytes",
+      "params": {
+        "preset": "crc32Bzip2"
+      },
+      "in": {
+        "in": {
+          "hex": "8e0199faaea11205534048044633c2bdb34e803abd5fd379a99155e1311406ef8f4c97b7560cf1bba8044848c64163fd8449aeb5aa296e55aaaa155a2258106a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000bf1ba16f"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/BZIP2, 65 bytes",
+      "params": {
+        "preset": "crc32Bzip2"
+      },
+      "in": {
+        "in": {
+          "hex": "8c1856ce66ebae2ba521085bceb1f2c9ed3126e3dd1f7f247546b94f2ba561cbee558e93c22ae0a9ef68f387b98570eddabda9c853b5ebc074a60859e90a9901c6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000eb36cdb1"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/BZIP2, 1000 bytes",
+      "params": {
+        "preset": "crc32Bzip2"
+      },
+      "in": {
+        "in": {
+          "hex": "31eca2340744cd5813a7f870848e72871c9ccbaccef21263830a33cae4ccc95fe5073059a07fe709cb23623a1a4fd4acf78aeb637b61ddbdff9cc569c48f51186e258c8ab77a8487a629dd6d5be9d873b8ac8a84482fc8a30b22477bfb316746669eb310b2cd4b0571273e0f4ba1f3982f54830b47a6766cb5b5f58f1a0255df2cd5cb7b4b14027857a71c3cc5adf496c8b08cc603ef3adf7f1a4dd665b7b69a3adf0a8cc5dee51a507ef4543ee048388049b03947350620674b64095e8693ca25d485b4472dc4e1c7e4577292dc89fad341a1aef0c30857d07efa12841dc41a51598ac7d30a58a8d444eb092ad88d59509d46bb9ccd33e65e8ade6099d8be0c0b3d1ecc6653ba2a51e3f4cf148124be0ce0ed1fba8544feba983c995a323dc5cba523f534a4b4859d9c446492b9d60856ce5802c5c29f37a15f1e602297156ca8befa0bc5b177e37b334a3695872e74d8cfd31f00cee680c7e70cad885b2d6c4584c911e8e63d429289271c7e20bb4b2b39aaf9b6ff38692e84c831100936bc19ebbd24755283aac822fad4deef3c968e097cea0aaa5aeee8936d613849686bb96dbd489d4860425199903418405a336f063a19f68c4e55271fb6c2d8404f95b5a212df2059c843fe78779b1ee7c103ef183bb9a88f2d41816b0d5956ccad93891ad377ac68eb4d84ddbc5290debac34551fd72f1597fe9a9d8b9d65b4c96554d89c74e4005ffadb5b628ea33d6f6c71c89bfa4f73c3d5ae87151710997282fc657fc7dfb57288099bb087ea63ebb557d9d434db1050caa892cf004776cc2539b1640b46e389bd3449fa871d800297efea61f27e952b515f95e5b702b265e9b95c35a840c6f54acf4474ec36a0346ff2db020d4b3d33ed2106df052feb17bbc1bc6ffea6ab7deeb8e26c72fae84a14806a17bb9eaf7e28832e12f4e1a1cffeb6ace95bf695298ce69e243de71273e22dc28617a0f9c579c1b845134f843f8d2fd4ade48f8d8bf7727b4631975d3f41b621c7aab6b2e7a55f96e90d41e963244fe73c6c4eb21b6c40125d99893ff8e44fe6cccb2bbb329b6d36b5d88abfda9f2f159c4227520be8ba927da396de020c0bcd242e15a1fecf3a023f800d0a89e0971d679d61318e1c4ad321a7ca41eb258d4c80fda377cae0c4e2d2b534544c6084545e331eca0e4149b17a6ba1c923623c14acdfff3937416bf4abbe6b901eb4c01d2e1152e9079216f8c51b1e79229c36b908a7c859f40eafd850a9f411eb0a103f837a25fc36876c645621860f8b0b0b168c85ae29b56e1edff46303db902f5b592bc407f454ac0c700ff7cb348eb6abf85c70d560bb115be7c0908a7313bdd00cb1c506dcb6057cb09d6f29072928be9d38d675cc1032e99ceda56687093789c5cac332043e346"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200083370aa5"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/BZIP2, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "preset": "crc32Bzip2"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2302
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000020007aa879f7"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/MPEG-2, 0 bytes",
+      "params": {
+        "preset": "crc32Mpeg2"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000ffffffff"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/MPEG-2, 1 bytes",
+      "params": {
+        "preset": "crc32Mpeg2"
+      },
+      "in": {
+        "in": {
+          "hex": "f8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200005afb8e1"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/MPEG-2, 7 bytes",
+      "params": {
+        "preset": "crc32Mpeg2"
+      },
+      "in": {
+        "in": {
+          "hex": "91eef309df7ed1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000b31e7d69"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/MPEG-2, 8 bytes",
+      "params": {
+        "preset": "crc32Mpeg2"
+      },
+      "in": {
+        "in": {
+          "hex": "5105c022f9b35266"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000679e8e73"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/MPEG-2, 9 bytes",
+      "params": {
+        "preset": "crc32Mpeg2"
+      },
+      "in": {
+        "in": {
+          "hex": "bf2a2a36532a9ac3b9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000b7826487"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/MPEG-2, 63 bytes",
+      "params": {
+        "preset": "crc32Mpeg2"
+      },
+      "in": {
+        "in": {
+          "hex": "e6c1307fa8dc588c65b1f2bda1525efa50906b321e482ee0cc70a4bd14a0e9c2c717c9d340417e3cdef0d64ca3794ec89299f3c36779d1c4bb5fe3a0ef2d17"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200098039539"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/MPEG-2, 64 bytes",
+      "params": {
+        "preset": "crc32Mpeg2"
+      },
+      "in": {
+        "in": {
+          "hex": "05c3c444d9447c9de646e13fd674f5fe78e5bcf053e8f18658169fed300062d8c3747d479b9c75fb664c08bf00e6fa0941196ca19e5ac11b2ac4db1e99e49c36"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000c308bc9d"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/MPEG-2, 65 bytes",
+      "params": {
+        "preset": "crc32Mpeg2"
+      },
+      "in": {
+        "in": {
+          "hex": "8190f36b7f6c7995bbb30897e5059c33e317414bed2e86c918968c9631fe79dbab7f1b1252e2dbf66d810cce800a45e5a34985d09ead6ef51fe9b01a1ca3a45e08"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000f367a8f4"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/MPEG-2, 1000 bytes",
+      "params": {
+        "preset": "crc32Mpeg2"
+      },
+      "in": {
+        "in": {
+          "hex": "1043390027a284f01a5f4161c47915c9c7cf0cd95d645b9f147624a3fe46f764fb65da2590df8dca00c673a809036ac582c2f71db04496707d1a1004697dfa87818b698244a31cd2a0b066772a07c5751d635420cf7a0436616000587533dce302db0a52ec81882a59e33a916871628b512c9b334c61c6891b745ce3644c5ec0881bf47e158aa61debb6e34d5b6f9f064510db155fc1e5da8e82367e2d8f46dde2e3d1f042e97b60791a794b08934036ffff064f9bad6e62f0f428d49f8f66494e5c0cb6350dc3d2e98bd75b81d56196edd5331690e511a2caebeb30849f58076a455221f0a9cce44fbdb91664ed685d571cca97c436839489164a3add2f802cf8438e639f8c50430f814f26344e3dec7e62d0813216f43f9ead73e4d1d159e3095bba86227d76be6705a0ac82521b16ba92a7ccbd21cecc2b2ec2e96e115335f6ad52c90c63b57cd1daa00dfe24cdba9760018eede899d8f3fd81f22b04bfd60ee60ad3b5c1fb9beb5ef5231e740d06af72812a223628c1dc5fbfe91b6c5dc0dbff7bb970fd48ab59d0b4730de276b0ec5472d13b47bd7c5d698e6805b9a9ea271c1426e72d667cf5e663c1999033aef028275fc367c7212fc5c620c6d023a9e6be6eb053867bf86ca69af73f5aabf2a0e52ff85f13e96e6ba489e3f378c978eb662bf15e29684274ba408b13f609f0299fee80294604ba81f6581b7f3a3912ccc3cda73f32d545e2b1c8b5754d3a09f4fdc311355f9e3ea371645f5201ff147509cee73bece3392f127c985bc1ee631a311be2b339cea3e2c1b5369cef85e0946f03187cdc596d834fe99c067b9a7071788769e5a9595adfbe0c2413bf25f3f072ce4cd63e1595414574d2ff8b1e744e60a42b41b2b67f7f027ef6a6331017f08237b8cc973c7bed7c6c23fdc77dbcaadab7072127c3f010063a0788290977ec92348eaec2091db8a6ee978f48e08b0e14b69e6f23b65864bf3d152e43790b71f8f2eb422464a1d6c69a883473a094cc8ee6733103f3614d67d216ed42306f48e572dfe2fb6659bbcb00026eeaae251cfdd6a9665dc6e890d85d29ca9daf5ce4c5a85c6a122afc7a575ab1a941c391cb18f2932c63f3d98db9003463d9198040c2de8aa31faadb3fe5b9c95f9f768be88709d6150886bb615ec71c0dc6a0ab80c1422c640cc38443efbf6455c18f84575174073b9c0c02972e1c41ea8a5a325c9056784c12a3d67d26ef8db48c48c7904a7e370705811d9296595128fc1e0fb12145210fba2141f4d69d84c3d3e7863a653ffa6ecd6e5f800eb867ca9b5dd20e905258281fb320dbbe4facbaefb9be58c62bf867cd37edc5f2896b14390ee88e455b91093638a5095dced19e8655163e9ece9e8c5b3183844863b9c0e2b5612d8ba01d2cbaf66d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000e9bffd01"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/MPEG-2, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "preset": "crc32Mpeg2"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2303
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200075a1eb3e"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/JAMCRC, 0 bytes",
+      "params": {
+        "preset": "crc32Jamcrc"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000ffffffff"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/JAMCRC, 1 bytes",
+      "params": {
+        "preset": "crc32Jamcrc"
+      },
+      "in": {
+        "in": {
+          "hex": "a8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000a83bf0f5"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/JAMCRC, 7 bytes",
+      "params": {
+        "preset": "crc32Jamcrc"
+      },
+      "in": {
+        "in": {
+          "hex": "ea9d26925c303b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000cd279836"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/JAMCRC, 8 bytes",
+      "params": {
+        "preset": "crc32Jamcrc"
+      },
+      "in": {
+        "in": {
+          "hex": "899d9b773f05cf06"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000020006c37676f"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/JAMCRC, 9 bytes",
+      "params": {
+        "preset": "crc32Jamcrc"
+      },
+      "in": {
+        "in": {
+          "hex": "11725ee5f0f6ac457e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000020000c69b378"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/JAMCRC, 63 bytes",
+      "params": {
+        "preset": "crc32Jamcrc"
+      },
+      "in": {
+        "in": {
+          "hex": "b6da5b2bcb28256e75e6883b138b83eae6c7640297b6c2b671b83ef44e9ad75303ab2c234632df02411169ce4dbb8fe2ea0d36cf7c5082ce8e975292ca7d8f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000020006b6cd8df"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/JAMCRC, 64 bytes",
+      "params": {
+        "preset": "crc32Jamcrc"
+      },
+      "in": {
+        "in": {
+          "hex": "dde8274be27d1e9654dd33a97d1e0c015e80cf612976746b768568455a4cba7e48af1e3971d2117d7f52f9a2ca87e6902395df5a0cbe5ac477b540cede5fab18"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200005b98d93"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/JAMCRC, 65 bytes",
+      "params": {
+        "preset": "crc32Jamcrc"
+      },
+      "in": {
+        "in": {
+          "hex": "bdc0a5ee05b2e2a938f2d71fe34da9e620fbd1c219a1e6d45fbb5e36061aefdc4d8c5c489a1fe41fb8bd76089db54da3b5e21520892bdf719dab51bf46ee1c9254"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000020004bd5cc69"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/JAMCRC, 1000 bytes",
+      "params": {
+        "preset": "crc32Jamcrc"
+      },
+      "in": {
+        "in": {
+          "hex": "27a2a074eaf1cb592d77f8b6716a3d11c514a73f0bfa5b2d20e81c46570a1cd581293fc13df9e98efda37c992a4f915bca334568dce2e9628261d35485557addf29cbbc9daa01ffa898ec835a6d3ac4e7b21681cf37d3f64f3a375bb55ddfacb3057fbb459ad1c9a1dafc2930fb10156f4f59dd572d33dc4e4db4eb8ef45c926c96aee2306bbef3e3a5888d9c54a5deab54b2eb2264712d8f9c75e0338233007ae7783e0c6d4a21de37eaf8d325d8fb429f41793be56c3fab93ef650333821a63376ee741ceda8b2aef71935f67886c46e30b31aab6c7e529206f3a44f41392593f24fe5382656c9ea3b74544eac355af30120e74429d928f12480e4772db5530bdb8169e556840bbc475dff156a6d281469a2348b7a3a89e4e5d93aedb1138c86c1fcdb75cb9877f877b37f5a230bce10ea722f44385da8f527571d686def4d9c99ddd1651b5d6e4eae8d038c2dabeb381262f1027ee1efae4a8e79fe83215c7453fdcab16ffc111c9b993d28237c3ad3fb592493417a0a5ffe0b262247c3eec060586b24f7819a74eb40ab22715359f7c78ab1ff66eb866e6caf65940014b54554c2777bae885899663885846c6c82159a48b4769748a4a26a2524466db047b0bcda95958dcbf930857ddbfbf8f813ea2c1f537e24ba9f0f1160d6b511ab1e6c8c4c6e3c2c5c88fcd0c3721b0c0662dce21489969ff500e6436158287e928af1b2a347c01862d838fae49ee6c9c1c6a1902a39d823451ec751da8f22d9f6633a16abcb1b16202c455ffe998aff64d0e44b5a02ba6a134d53ba13b8bece25ab8851792adb62ea4d2c42c8a76f27381c9c57d35a377f998b0a952a736bb943a151f189c9f9ee468c5748bebb06b7cf2dbb286adf6db419467ab5ba6617f35fd90bb8a2be9488d2f2de266a70a7feb19088ab18aa2a1f153f6947914a1390efe53af57f90a67113b77ec2c1c11778fd597a69f742bdc6acd65b9fdc2b8cf2759683f1ecf49b2b0d92c685baff6324a589e9db0d6b3784cf702e179e534c3c41dcadc087fab3b0768116ce763c04e3fe036672372793a4453ce1cc56af8e2ba45a2bf70bfb3c21865a7d1ac5ac8f78db05ba3c874ccfdd1446aa5ed1d5b203404df78cb227c78754578945135ed1a54b42ceb204c2d3905b682dafa076d7668c46f20183fc71b5ce41c508b80f0f221f1a93693bb381c7da02fe0fcae5fba3aca2103d295dbe25eea719aa692d05ba0e0e1b715cc7db8b838f10d7b51fd75b7d11589814f6476591ddcffdbefb1b103cc2b4a5dd32f6642c415ce8b664ff222a7f9a011f605c5234531341e987a3efb24594d9b71b97a7dec13bc3b45c830a1ab3bead51334f0f6915e9130631d584495e43de448b9e6a58885998b187324ffef0dc13c7b16bbcc9eb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000da8e1a4d"
+        }
+      }
+    },
+    {
+      "name": "CRC-32/JAMCRC, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "preset": "crc32Jamcrc"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2304
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000d4143c6e"
+        }
+      }
+    },
+    {
+      "name": "CRC-24/OPENPGP, 0 bytes",
+      "params": {
+        "preset": "crc24Openpgp"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001800ce04b7"
+        }
+      }
+    },
+    {
+      "name": "CRC-24/OPENPGP, 1 bytes",
+      "params": {
+        "preset": "crc24Openpgp"
+      },
+      "in": {
+        "in": {
+          "hex": "12"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000180057f22e"
+        }
+      }
+    },
+    {
+      "name": "CRC-24/OPENPGP, 7 bytes",
+      "params": {
+        "preset": "crc24Openpgp"
+      },
+      "in": {
+        "in": {
+          "hex": "d0defef61e9808"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000018003b566e"
+        }
+      }
+    },
+    {
+      "name": "CRC-24/OPENPGP, 8 bytes",
+      "params": {
+        "preset": "crc24Openpgp"
+      },
+      "in": {
+        "in": {
+          "hex": "60d3645421c20310"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001800c68423"
+        }
+      }
+    },
+    {
+      "name": "CRC-24/OPENPGP, 9 bytes",
+      "params": {
+        "preset": "crc24Openpgp"
+      },
+      "in": {
+        "in": {
+          "hex": "3d1586d0fc3e10ace6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001800abd358"
+        }
+      }
+    },
+    {
+      "name": "CRC-24/OPENPGP, 63 bytes",
+      "params": {
+        "preset": "crc24Openpgp"
+      },
+      "in": {
+        "in": {
+          "hex": "fbb707738df33c04f2e6a78deffded70a068066297d7fd6f673223e1d2716699f84110c7277f07efe858fc03c64451f80207ce842e74d6f069bc195740b16a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001800340ce6"
+        }
+      }
+    },
+    {
+      "name": "CRC-24/OPENPGP, 64 bytes",
+      "params": {
+        "preset": "crc24Openpgp"
+      },
+      "in": {
+        "in": {
+          "hex": "7b4a783fd286c64e3c78040460c09e8bcb938dacc78f5d78c73142e591419b4447d62ea985dd31bb49394f2317e07915e181eac7d1afdf131c713baee00a3526"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000180031ad60"
+        }
+      }
+    },
+    {
+      "name": "CRC-24/OPENPGP, 65 bytes",
+      "params": {
+        "preset": "crc24Openpgp"
+      },
+      "in": {
+        "in": {
+          "hex": "ed9de9de0e56cdc309ec775d6bc92f1d061b12162ace7f625eac30b096340ff1246f42dbd59f786219bf3a73e2c8c9bcc09896d9717ce3749ec3151daadd192649"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000180075509a"
+        }
+      }
+    },
+    {
+      "name": "CRC-24/OPENPGP, 1000 bytes",
+      "params": {
+        "preset": "crc24Openpgp"
+      },
+      "in": {
+        "in": {
+          "hex": "ea87d534bb05c23b2a872a4712159b5a613a7941a8f45f3598dc65840be7268508ca56a609df196d6fa604d8c62c4ceec44540d97caf399cadd3ced679c923affa2030d2b908768e364c5bfdf7a65c998bec82a3bbc7fe19d399312d0bd517850e9db29377e546175d54d675b6f459216223608a5053eb9a1fdb3d2c1ad2f066120d3fab7ddb21a400de20749c132e9e6f3185784405d3355bb062f3c974a8f1fa448c04aca4d3ad75e792f1c75ca3a184381e07aca1f16c5666d94d79281f0feca6f5f402ef15ba5d6b5a9030c79fff10b4eb092cdb4f4310254c7be2bffb1fc95bbaa12aee2f2e4cab325ada5d9fbf4b8dcd54d238222cbf1bfa13b67d259c0613eeca039422b69dab10626633ba235bf05dc3d9085ca5d88ebf1dd34c02f699fa340860cce0e576860b10f96c7a12d099b35588d5a73b04b53ce8d5e2b19bd370aae94df457c01fce279831dfc46a11c99a065baa437acf7dcdb7e49e1781f84971e6e9c91d6beb32b41c050d5f0de9c078cc78a427a0dd6f2aa211129b18bfe92df6f0fca9f8412d7cc98a42cc0d29dbbaaa87e7ce1284ca50b7dff97c42acc32ff9224079ffdcec6bc68f99cd4c7483805139d0206932458755d9769ac4c66944d9020dd00e01c77c300a7ec618657ad1fc5eda5dcfc443d291ec1f6f5bbbfc75cec96008d427113a75fb218a5177a39e5303015610310b7e51354afe23d2c02aeba9279d883bc163d59d8882cb6188026c3db6e841f5352914ed97630be1339061abc0d6c716fa6337b3182816d696df707d736b4ea472efbe0120facd01d63dcc84a222daea75a993e06fb7a32d9344aab81119d1e938c3f14e54665b8ac2c7c531581f97c9ee450fd584a1378520aaec15072f3a5cc54be2494023838cab45baa0f84f2af0e8ec3443ad6e0133d85dcbae8bff62fc397125d09fa04f412ed94d483ebbf510049d416187cd312eaf508a27b2756ba40eba96dfcd5cccf67068d51279a050dfe5941510174c2b6b8fd1aadfe9879879875d3d7e4fa4e34a8f91235c9f2c14dc5c6967228271e9c68c67ade0066a57383d5e97fc50ddafad650a493d0cc633439783f47ec6bf96e6517baf1e19992af4f97104e9798e658eb76fc45905187cc650b2c34b46572ece8cddc0442cc3be1e49502e8a66994f21c82da0b2bd7446c865a0f3f7b5a40c484dc2b4c3f795315ed5f38a21512b02e40b980dbd98c750477401c3b95c5f947410d4ce7acaab7b61a098c3d6996a3bccf86f5a8126c1bf015ffbd056b4e932b666afbe382bcf7f42bb03c4a19c8085b8eb80a5fbe74be0e41a0c190655ee3533da79200cb76c2e852c6fe93ff49a5e8e156e06b85cf9404005200613efe37ee179a50ed0836bc6c73a3ebdadb4e87c59583e04b3c14d4d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000180058c836"
+        }
+      }
+    },
+    {
+      "name": "CRC-24/OPENPGP, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "preset": "crc24Openpgp"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2305
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000018001afa71"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/ARC, 0 bytes",
+      "params": {
+        "preset": "crc16Arc"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000000"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/ARC, 1 bytes",
+      "params": {
+        "preset": "crc16Arc"
+      },
+      "in": {
+        "in": {
+          "hex": "ec"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000018d"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/ARC, 7 bytes",
+      "params": {
+        "preset": "crc16Arc"
+      },
+      "in": {
+        "in": {
+          "hex": "c14dad2f78ccf0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000af40"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/ARC, 8 bytes",
+      "params": {
+        "preset": "crc16Arc"
+      },
+      "in": {
+        "in": {
+          "hex": "3340440239136281"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010006018"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/ARC, 9 bytes",
+      "params": {
+        "preset": "crc16Arc"
+      },
+      "in": {
+        "in": {
+          "hex": "b1982ffa8178ae1d32"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000100037df"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/ARC, 63 bytes",
+      "params": {
+        "preset": "crc16Arc"
+      },
+      "in": {
+        "in": {
+          "hex": "32af6efff5c593f17d6ca0ff50987f5eed9d2fc2441ddd71e4c0869b5e54f7fdfd43bf191ca3ffad985726e2d3389f74c731ba12cbb68b16abd6ea27f05281"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000100094da"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/ARC, 64 bytes",
+      "params": {
+        "preset": "crc16Arc"
+      },
+      "in": {
+        "in": {
+          "hex": "b650bb1e7cb45dd6c23ddea94f2d0fdc8fd8c1b85cb9070945c4de42992115081c637290136fa4b4e2ee5b6e72937ce560cb061a51bd767a2da12dcf93e4e958"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000155c"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/ARC, 65 bytes",
+      "params": {
+        "preset": "crc16Arc"
+      },
+      "in": {
+        "in": {
+          "hex": "4faa07c030179979d28986fb74faf96fe472d52c49e6131cb7eb2d79ed40b7ef3c318791db91e8031081317c3072271b9e3b579e55d50f92cbe7efb884721d4401"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000bc0b"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/ARC, 1000 bytes",
+      "params": {
+        "preset": "crc16Arc"
+      },
+      "in": {
+        "in": {
+          "hex": "04bd3466cca0a874d8477926da1c444e06ec0d00aa1cc1444266040ee3d1cec6e83e895c73c02246103c69b5c26b25bb2170b1d7ead947234fb870104599c36809ae7ede3c8e2b8c3ff4aae2ad965a1e57d36751342279875552328baffcfc7c7021bea21405865e07b28bc6c26f4ec9458472e862853c1bf2509969aee2011d921d619493a1216f0a817340b51a8fe9d7b2a7446730b48efed9299fea6dcb1a462c8f04d843508d106e3e17b3d3e8470b713551e0c6b78a98a59a62bce68a7deec43d408a868469327aa1c982d23a39761aa4bc744b5f09bcd4ad0669d9fc70ea39624c0bfc57a27f426d24a3e48f4e508a3e22ea7f5b93ae3d7a476bedc6a6ced00365b3ea4f5e40b1f573286578c774d301021222af3a632a395c20bdb09cb9eac9fae18baedd50235fe2cfdf327d22edb0550e0ce710a425226aff02ba9adad66009c0bab7131ef70d862c6c4b84af7c418a91f4fd858f65a2feedea7c52c63d8616f3cffe48d3c12301fbbb58add838b80fe43eaf3939c51401a311f9a946927f34969aec4af743a4ddf2675179c61d828e1763ba41059bd100551e99adcf63fdedd1ef94ea1f739dc294a14adce16ae7c6c6f5879f8d8b8acf110e33c5dda9027257b6a6525d5aee0bbd9be938a33000331d26b17f374f80aa44b2cc062d07574ca8f4de759d3804cf4b312d35b00844eb2a86ab6750dbb137ac73396a421710a34e62dd4447558444d548192e4c96bc0253e9997ed8c9f12988ea554906091226a039972560f722cf8c7167532c2abd37202896ca1ca1fbbfd4bb35d0edd88f09a025f1d97e688f2e67fc842ae00dae662ea2c51f219103c91e9b1939c7bd5e6f2438d6cfbe5602145d067dfa03d0128ad10b7fd96752506af20d718a0cad064cd8407db53d4730f6c767e89546c9ad079ed6f26f98d0e3addac918abcd49a1ad928fdd51451db0eafdbfcae6995ed3f273ffad334abb251999173c7640979a2aac89d1c1628b7b3293caad84f6a156373aea1f8b5244a0ff6321bab42af9da014ded452fe93e764ff64fc609623795afeac83d6ba982bb784c027b96e9daaa59650db89875b05235b1f8ffd6a133e428289a67b2016aa88ddb877e2eccb9b1df7c671b6f87a9aa2734451bf77d407b4a70c79d779a66a7da7d69d60a2bf5c029a42932d2d44db10a29a2a66b5f98fc78567a991d77a8dd3e04e7d5fb0e7b922becc6b68b2757f407dfc6e0ae3497087b5533c5fef9413e33d53f7c1e0dcbae5ec001794897d5364a7e76ed526cfd60cb0ac25b1c17c0c7f5fac07fb6d0442ada2ca39da566a76c56ff282701b6d12138404425232a34f7d4d6b5ca5ec16b77b06c3d3fc0ed5601d064b54acb9003babb3e65f3ee1dad81ceac244a602f4e4be45f08271e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000c54c"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/ARC, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "preset": "crc16Arc"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2306
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000100063ea"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/IBM-3740, 0 bytes",
+      "params": {
+        "preset": "crc16Ibm3740"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000ffff"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/IBM-3740, 1 bytes",
+      "params": {
+        "preset": "crc16Ibm3740"
+      },
+      "in": {
+        "in": {
+          "hex": "2d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010003f14"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/IBM-3740, 7 bytes",
+      "params": {
+        "preset": "crc16Ibm3740"
+      },
+      "in": {
+        "in": {
+          "hex": "8361fd214a6d8b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010002240"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/IBM-3740, 8 bytes",
+      "params": {
+        "preset": "crc16Ibm3740"
+      },
+      "in": {
+        "in": {
+          "hex": "c9c99f4864b49755"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010006d1c"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/IBM-3740, 9 bytes",
+      "params": {
+        "preset": "crc16Ibm3740"
+      },
+      "in": {
+        "in": {
+          "hex": "d80ee1d94b50717605"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000100013c5"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/IBM-3740, 63 bytes",
+      "params": {
+        "preset": "crc16Ibm3740"
+      },
+      "in": {
+        "in": {
+          "hex": "d258c3e3c3703802aac8bc6475936a358da7600c0621fa1c2c11b2422354bdb5b43c0c3ec77f0f3b0e29f676a4b40ebf9b45a8ba987b43e27217f18d03d524"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000ec96"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/IBM-3740, 64 bytes",
+      "params": {
+        "preset": "crc16Ibm3740"
+      },
+      "in": {
+        "in": {
+          "hex": "c077714eb4a29f65373171d5904e935fd5af50dd0dce9f5a12c056eb5a5a59085e642ec1378a4c2f01f0de259f4606edec7f4a1e0820bdf445f7faa57b457b95"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010001384"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/IBM-3740, 65 bytes",
+      "params": {
+        "preset": "crc16Ibm3740"
+      },
+      "in": {
+        "in": {
+          "hex": "b020a7315ecad5c89cf393eb5f4226a9492c2f2ca59dd4691041125f11b68cb40a8fa5f46944ebd001b00f42dc7166839754ad82ccdecb4771f1b89f18bdee4b7a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010009a32"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/IBM-3740, 1000 bytes",
+      "params": {
+        "preset": "crc16Ibm3740"
+      },
+      "in": {
+        "in": {
+          "hex": "2c85017d82f6edce1c856bb8f9781a49f08e02f49ca0da02734ddddadfd601a1519e1650bccdea795f579a3d281b3c057625e2a9ee0b24e9df186b3dbf8b82613e63942d9cfabb18be8a08f92d7ef46830277f33e988d23e7586fec9f7cf3a50bd00944ef65d060a8060bdcf8432919f6c93e58612d62b30d27c7cad68f2fcc12263d6b95255309036f1634dc2cc980801e18580458439a2d187175b41bb16710eaabc03faddfbbab99f42069b4bc4a05d2a8fc291c0ee510439ec116044e20fb4137a9cc6143f3df1c93d4e79e271b91be04210b2ea79ed53a06188f019f20463eb52515495b90b3eee199c71838abd14538df7a2722e9b2b48db324c085aa4fbaf22d7910d792ce482078dabd453c4405219aa6d2470394628e1427dba78b73c5bd20179137cc5b44b8375a390abc3a6cc54afda44d4fee8ef7f9898adc314b878d8da26045ef24f1ff96c1649a316db977ce6a5dc7604b4292067c550ada884f4cb1c27aa4bcce4e2bd6490f9da793a48480b5ae64b8cecc50b81695b060e927f22749b7552e57178d6a68301986be91e2a565c5f3ca078ed0f4600c305affe0cfdb5030bd57045ec7c43aad60fa105f790a983c60db088e14a20eb923471ff1fb6b76cfe04e7c231ca70877f201396e8f8a341547fd8acd295e46375712d9f09a6bbc681518ee758d84a725ac410da823f6ceac238163efd30984e41a1043871e2c7257c8e5c23bd3b4fae6fbedf3e7f9b2d651b1da3ecddbd3aee93d0bcfa1fd21e329081196cfe54eeae2d81f7ec210c0ef7b74caf59c3fab15c98203a2d0525ef345239bb966d012697f6c6ef05cbb538bae3feeffb1c756761d8ff9c9a584b3fc7227c4163979cab8415aa9e70639b09b04c2edce4cce6ef3e96ec4383956c487563df6f5c0df05015918c61f91d896bdb63d8106b166c838c368b1b107e6360b5a527c1f5115abf68da183e1673777d74e2a6426f67dfc70306aa0f8b57073b8a05a3bf595ba7b7f164d351ed55b6c8d6d4e9404014f0d456c1aeb6d84ac7eb118a51cd4ce0837de20373850620fa0036576e35d1026c917da16ba921cae9ae7a8df2c63a451a78519d7cbb6ad9384a96c8ead0e7cfde7403a1d6a2eb85e31cfc296d4f26c759108a994f12225278f90aa7113ba63ebe78c647410c410884afb5e090d0a21c69e2fe7a8155d4b96aa79a163271512cf799d86e2731feb9d824396ed73d954af02a7e28a233ffca904fc7d3e03b4afcc71f07ff1600ee4e5e40216353d7dc5289d4c80b2330dd145c97cf8e134b5f783397d7bf528c2b36864bb15131d7f092aaa276921dae16deae7f98980c9beeafcbe4a4f9145d4f26c18683f449042c17892979fa7211c5a8c9c7750497697b13416b701af6a6f89ec58fd3de084f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010001099"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/IBM-3740, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "preset": "crc16Ibm3740"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2307
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000f006"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/XMODEM, 0 bytes",
+      "params": {
+        "preset": "crc16Xmodem"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000000"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/XMODEM, 1 bytes",
+      "params": {
+        "preset": "crc16Xmodem"
+      },
+      "in": {
+        "in": {
+          "hex": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000000"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/XMODEM, 7 bytes",
+      "params": {
+        "preset": "crc16Xmodem"
+      },
+      "in": {
+        "in": {
+          "hex": "5012aab61f72a7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000b505"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/XMODEM, 8 bytes",
+      "params": {
+        "preset": "crc16Xmodem"
+      },
+      "in": {
+        "in": {
+          "hex": "6bfe19ed1aff87a2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000dfa5"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/XMODEM, 9 bytes",
+      "params": {
+        "preset": "crc16Xmodem"
+      },
+      "in": {
+        "in": {
+          "hex": "03c41e39bf1876701a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000cc4f"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/XMODEM, 63 bytes",
+      "params": {
+        "preset": "crc16Xmodem"
+      },
+      "in": {
+        "in": {
+          "hex": "443f77c01b3016721ffd500bd19090a1858ea6551f6d852294c49db9280c066e1331cd54155f03f61f378365190ad58361025b68cef86e65c0aca30def7eec"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000100047c2"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/XMODEM, 64 bytes",
+      "params": {
+        "preset": "crc16Xmodem"
+      },
+      "in": {
+        "in": {
+          "hex": "a9e43030b3ecbd66105828049af2e3820886db4fce953c23421578a0e186f6ee09420213ee041178389941b38b61d9737abbe59869dff8747df4c78252f73ecd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010009d21"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/XMODEM, 65 bytes",
+      "params": {
+        "preset": "crc16Xmodem"
+      },
+      "in": {
+        "in": {
+          "hex": "daccc02fbd3670bd6e1a798ade1ad1bcc72d49bb2199ed9b36c029f16c0e757e2795ed6388926adeab10f2095b01c0ff857108d49966f00126be6ea18d9e1da416"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010007c4e"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/XMODEM, 1000 bytes",
+      "params": {
+        "preset": "crc16Xmodem"
+      },
+      "in": {
+        "in": {
+          "hex": "2a461db22723ebcc4f502423e79d9afd83a4b1833973badf3b87f4a7c5bf25f52035452e3d2a1a52208ffcf60fcb06db510e9dc99285d5bd11af4ecdf461566f0eb81802b23f0016dfb42b094dcfae19644156b6adf4c7b9705b8ab0075f33546551ee62df83fa4c9cb10d24cea076c7b19cf221233319615d8dc9e7d0baa671a7714c987f0b2fa6f5902c6b9ec5b03925406777bb1cd191e667e4216fdb557c37697db6df7b56db9dbded7b769bd06265189b3ca79f1581245e9399decaede4ce5e0b175af86d7f07c3f2d8674957484fca82683b9d36d7524f305e4b41e09a6f080bf14650b6ed49af9dfebb6cac4fd7b1a037cf0de5a6cb3579bf8a3540c93b19baff44c30c27ff34fe473bcbad72bc5ff7a1721e29b003d3b8ff1e745458b0496c3902b960e6a21372271ca1190469fddd812824b9329720e70d2d54068249ba88d0f4f41f99d5dbf5d934c2a6fd16a892f64becd293e5beac2e90948e8a1788624f2fe44a13841de7f89ab67d73ef9b3b4847e97847f24301bbc3aa28f74f7b643c5506b1293409c87dfb466c82acfa3a36275e5d82ae4539c4b27a8fde2528a61806af12d579582c98ac4b2940c6cfd1bba317d4be7bfd6d610e88988c003fadfd2f58d503d75069bf2ddb66dcd41e158642e64364b9661a35beb5fb244d238715c59022760474fdeb6470df12f0d21bcc41f84e87a9f0e86995667cb4f289d7eb2508c5612609f5aac20ef2eba10e594d4324aad5a1be6034852fceee6abb11480c9386a60530b842f6bc92a223d659dcce8b570278ef6228b20f426faadc0dd783730fcb4489396444eb4a65994e5d1bfb5aa272425830d6e46f4856fa843ce489f21e951ce0f9e39f526bbe120469b90470b6ca2a323ffa9e095ebb0c87b95e68f30afb3230c6790a8a53f64972da5f15fb45a8ca5f2f154ca26299f4ecd39247b2c75282ea9a02ec1c678cba8cc323125fad2a3a8755ae110fd247895127f91fd6050734a8e0ea9981172b95e95e56991c24f0488b204b17e0d591da2ebf7fa4dc2de2d8859e5d30289aaabcd3d2d6e1c4c273818e8498321d59fe68d95c0bf7306d4b32ecf38dc94da1910f7eafb7659c6dadbca3416201b871a58ce8f4218d4cbf2d2ab4a99605959c164bf3a00dbb4a90b8654ee13c569bac6e232fb3e5b95ef34cefff32237c0e21f76442300ddbea30693171929c4e04f0656d69a499c90e6d509cc38c8ed28cc06a1c164555a012a8835000719bdbeb7d7328508a9120e239237e12cd97cd6af08c1fee936554e9cf7363036086a27991be02580e84be5a750ab06891feda140cd83d1547fea979769d81fd3ea732294329e6acc51d65a95cabfdb72fe45920b37e77c2c31595311fd5e3f6026c19b3a9d20718ed775065d634"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010007a92"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/XMODEM, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "preset": "crc16Xmodem"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2308
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010004256"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/MODBUS, 0 bytes",
+      "params": {
+        "preset": "crc16Modbus"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000ffff"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/MODBUS, 1 bytes",
+      "params": {
+        "preset": "crc16Modbus"
+      },
+      "in": {
+        "in": {
+          "hex": "cd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010007ed5"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/MODBUS, 7 bytes",
+      "params": {
+        "preset": "crc16Modbus"
+      },
+      "in": {
+        "in": {
+          "hex": "bfba4967e680a7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010004c66"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/MODBUS, 8 bytes",
+      "params": {
+        "preset": "crc16Modbus"
+      },
+      "in": {
+        "in": {
+          "hex": "7f6e88a03111260a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000d2a6"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/MODBUS, 9 bytes",
+      "params": {
+        "preset": "crc16Modbus"
+      },
+      "in": {
+        "in": {
+          "hex": "1b4628d77525401d23"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000100045a5"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/MODBUS, 63 bytes",
+      "params": {
+        "preset": "crc16Modbus"
+      },
+      "in": {
+        "in": {
+          "hex": "315210e1a30431dbb1f8fe60dee44e1e6855244511dc6219d19d24aa4ef519fd40bd885d2b9eed84d6e620d98c2c1771c874bfddb996d8e67d5a6c8d47f09d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010002eea"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/MODBUS, 64 bytes",
+      "params": {
+        "preset": "crc16Modbus"
+      },
+      "in": {
+        "in": {
+          "hex": "e506292ac711a1bb6ab24eb9ce56b23605e91989bb3beb5d056d676fd4b4e84ab6221982c79e5ce204fd1b0d8b029d1c04e11b61f33b517b5cadb4a2c2f15961"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000f617"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/MODBUS, 65 bytes",
+      "params": {
+        "preset": "crc16Modbus"
+      },
+      "in": {
+        "in": {
+          "hex": "47c646d48dd57a8a017ae83555d373fdd7e903c776bf16032f89d92d341780da1cd4eab75e87c1655d3914190d235be9458ece1b112b74ff5dfa993cd4a8cc0ff3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000447b"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/MODBUS, 1000 bytes",
+      "params": {
+        "preset": "crc16Modbus"
+      },
+      "in": {
+        "in": {
+          "hex": "f404825dce58a602f8299bce12f266f139ed2a163733fa4103748e3edaf8a022bad199ea8794b8e507991540ec25783aedc4d4246ee08011c488249e23853e29394132841293c0806bece8442b55e02b836add0b42c7177ad74edc8f5bb3548c40652084ac18347b5663a99ee4e6f30b44240a168b7b7b2b709b8309c62c936a8de4151406b848e47060ec556529b51b3466a0e6edd13f52a90556d11e45c81cacd6d23088a7810e6b0e839f8291f60d81dde75b58722c04a31bf842cb25494b1ccff084ca54cf7e116dd3d56c1631038637d5c080278505e98e8a22ba90085b47d821fb447d92639e3792f291ff3f75dd0c815d2962ae7909e1b2319c809815a82f99b6f13392000ddce970335ab27c7a50a16f196d7d497ad8125698c8a8d8cf8bb50e7e453f865622e0299f7287bab028cf3e5825663d5ff3497746e903b59664cadf4278cdf246e58e3623d6241fed76a19fb6e0352b331c8d4e489317c5e3f373a5e9ba16819155077e6c1f30241a430b25064839181c351fa3a82e1224133cb919bd67fa3c87e2307c5203c0ba021415f5d66ba5483dd127ba170b2643fd36dc969bc12956c27c4029f9bcda8f350c4897082d4f473b2644a3e593d6f194c2b6580a270e00c253e01c560c214b81a334db5831c46394e8bcb3156c61f3e3a83769a0421e3ac40fe771712c70a6517c7b580ae514aed3dc48756f2c1f8177545a14080f2efd70fd6b183875b31ef1204a4fe00436d13187d0860cfef6f7b842ba53e37d87d1f9bb34eec582d7233274a7bc860a0bd5c0a51ef8ee66419327dd081e3ec8af9cbbc028f3659e127a59a675d3d785e09d47b40f07fb1c7c76f54a7b21bd2597b3cf3bcfe41e917c74ff84bb5690519a61f617b64ac505f579f9ad7bb9533ea0470638db68824f48f232453b36497bafa1b94e95fd770dccf9f6bd48cd62d4174504434fdf3c5c9bf49e7d614df12fabe459205f84dc959506048f7347410e569d4cc1cc48d5bd227fb424d6ceaca4fc57ca459dfd5812c245a99f165ff73f8902b3612e481b9e124aed60eb1401dff6eee77ece18398017873a4278712758c637e4902cc1e43e4f7b91e19488aa5467106247510558d890173d753a81a5cbb3ebb05ac11d1e7658c22ab761a1ea5ae530219aeb3aa47662f1e269d868d47c0585d4352b3418367fba18c5945bab44ce5bfbda579829a22143c1659b448ac79e190756908a3c370a14a28f121877b7be104120ff24b627751c365ca11da3457fdbf03801a2cb2f738d9f0320c0aaf3bcdd81d3a4c0abd231b35bdca0a7502d06310d596fb86592d99d5e2438cd6f9a91de99907d6fbc0a39f98e322ce966961eadfbf8c1e84949d8d8b63e486f0b03910b6311fa93c83bce1deb1391db95459148"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000d4df"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/MODBUS, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "preset": "crc16Modbus"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2309
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000dffd"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/KERMIT, 0 bytes",
+      "params": {
+        "preset": "crc16Kermit"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000000"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/KERMIT, 1 bytes",
+      "params": {
+        "preset": "crc16Kermit"
+      },
+      "in": {
+        "in": {
+          "hex": "0b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000d3be"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/KERMIT, 7 bytes",
+      "params": {
+        "preset": "crc16Kermit"
+      },
+      "in": {
+        "in": {
+          "hex": "916e10450a8d2b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000ad0e"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/KERMIT, 8 bytes",
+      "params": {
+        "preset": "crc16Kermit"
+      },
+      "in": {
+        "in": {
+          "hex": "4f8642af2837e572"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000b827"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/KERMIT, 9 bytes",
+      "params": {
+        "preset": "crc16Kermit"
+      },
+      "in": {
+        "in": {
+          "hex": "8597967610fa8dbb37"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000157b"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/KERMIT, 63 bytes",
+      "params": {
+        "preset": "crc16Kermit"
+      },
+      "in": {
+        "in": {
+          "hex": "262b96b075d337f884c4965ef3892b4d7ce51d3f009123391216f18ffa50c4741962ff147bac2f83ef704038fc5da169ae21fc4a3d44bf04f07953d56d1f33"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000407c"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/KERMIT, 64 bytes",
+      "params": {
+        "preset": "crc16Kermit"
+      },
+      "in": {
+        "in": {
+          "hex": "2f99badcbd0dbb70417a6da1f1d400ccae75da6101de27c947641943b85975e14e451d5f729f058bd66424563f72298ef2c90f5fa19a124343715f9fd4927ed8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000ea72"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/KERMIT, 65 bytes",
+      "params": {
+        "preset": "crc16Kermit"
+      },
+      "in": {
+        "in": {
+          "hex": "9448fe8b2ad904163f64cae7ab5dadaa363c204791897aad8fea6f639ebffdf8799e428aac5224bd6c0c840793d2d702022142b2d8d3ce1100f34e2500382da77c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010009eb3"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/KERMIT, 1000 bytes",
+      "params": {
+        "preset": "crc16Kermit"
+      },
+      "in": {
+        "in": {
+          "hex": "c3a9cb4eae941c719c57a476cc0cff585d50c1a3d217da6061528d1ae5918d1b89448bcb8a170d9bba2bac7db0ef8d994872e7565e1883a998925ddab6ac7aa09159c060025fccfb2692df60c6bd349dffc5131eb1da700ac4cb2c9c31abaa2733913bab7d9aa5d656327f96864850fd33cab9b2bf7407337338540745385bd51aab209830d3d8919181198a05e3f99df5c3efd1fa9c44afd488800cc350a10a9d80a4eb7f8cc48031a3007bd35de2994db60dbadf9c26a6eb56f0ad38cdd18b35138007bfe298d35162a35dcf4f7734f17dca99288b8f58129d56ed50b9c1f8a505d643292fc9b29ff82144d52a2c83567cc97fbdb161faff1f02bce186a994d8ee3542f5439655a912d65245b512b6b525bc19fdafb3a9311cee68a1c6a88157694f478d5bc7b553de95df4032ded6e00fa9aac9be7ecd514d29aaf1c3895ac54899b7dadab2b2796f70bdc53d0dddec9401216f7323a2dfe93f7cb2696372acc0bacc5eca79ed555b147020c60c5e6b87291715a4254aa43b630658f20931a71bad86dae48003c2ee3acf2e5b4fb0a2020fa74e732647752d0e36e3ab6e628f85efa3441d1ff512a14f29cb36fbd7b8de7d0190eeb1345c295a01b46eb9865d095e4ce7b78d234d1c17d591b9c82545fcacedc5b7f7de368d813819f850ff282f25dfc4cca25353e76700233163188cdfee604e3f615c577a648cb82bda94c276d48f358c0b070cbcf359d1d12ad368747bf97898ad3f3d5158d6518e58661556967875be9794b470cee1c09fb3bb8e08fd8d9e8e318e5eb519c71364326af508eb9304501a281210612748c786c2e2497f65f314bf2cc874a1aad555b2dd980e4983c02189f704cfb9d1d459add2a94f10602e9b4a6e112de11ed6f9d0496858dccc1f07e9d0854cf7089873eae721fdc8a18b9bbc7eb351a3cba99276f1223203701f7d40bd77aa579f8768998ab5914c2b163dfbe71edc59625a7a04731318d371114f368482ef5c87dd9ca98cda2b6e097cd5c43075312307a62d55e4e3726980ae23386c28bbc37b3763aaff71e61e0f696052365c160fb3675fc6f81433e7719118b36f0c1263e8fa6f5e9147cca75096fad49238f3111226026322fabacb309d5f2cb5c73680648496de6d2200d9f7c2bb8e9ece2c53999c3c68c1ef6d9d234661a9e6e850d9030247a8f1590b1604e405dce539f42947cf758031aef55e1e1b20e6328b95fda3525ad6e158ef441660fa6345e389744fc6c016c13b50e47e2eae59ba6b8dd503ccfee852a42eac2135cf3bce9cc5a30096f98647bbc34efc8ccfb5fe89a2b4ece43f05050c8441a5003c9afdda52101761fe4468a29e05480b9834b4f9bf761d66446f2c4e0d13367928ca7a9f39105d726804722c6060cf3bd5db8f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000a49d"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/KERMIT, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "preset": "crc16Kermit"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2310
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000100007d3"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/USB, 0 bytes",
+      "params": {
+        "preset": "crc16Usb"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000000"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/USB, 1 bytes",
+      "params": {
+        "preset": "crc16Usb"
+      },
+      "in": {
+        "in": {
+          "hex": "af"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000100000c3"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/USB, 7 bytes",
+      "params": {
+        "preset": "crc16Usb"
+      },
+      "in": {
+        "in": {
+          "hex": "1bc3d85dc5bd52"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010008de2"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/USB, 8 bytes",
+      "params": {
+        "preset": "crc16Usb"
+      },
+      "in": {
+        "in": {
+          "hex": "fdfeff667ed049f2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000dd25"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/USB, 9 bytes",
+      "params": {
+        "preset": "crc16Usb"
+      },
+      "in": {
+        "in": {
+          "hex": "bb36abab87341cfa87"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010004afd"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/USB, 63 bytes",
+      "params": {
+        "preset": "crc16Usb"
+      },
+      "in": {
+        "in": {
+          "hex": "7b4ec5078f013595f5465b55beb359a7840c909539e82ce2fb83676487f6488c9268fe890861d8ab95c5e2f23ea279cbeeac8b11fa29e62790fe9d22011e1a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010003610"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/USB, 64 bytes",
+      "params": {
+        "preset": "crc16Usb"
+      },
+      "in": {
+        "in": {
+          "hex": "9d9d6d5218e23ce6ab29fac4a4a9b910ad91976bfc5219eab4ccd651bf341aaece34a316d81a4fc02027d876838e282109813c41f15cff8bd0b52e65af7eefe9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000a9d3"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/USB, 65 bytes",
+      "params": {
+        "preset": "crc16Usb"
+      },
+      "in": {
+        "in": {
+          "hex": "21976a307195a0bacd0b119b86a31f3865fa29a3d81ff00a755e1fa0111d737ff8db061513a87d54ecf81a851c3185f25a1f1937d6bf380b2339f287d32471b3c7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010006a30"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/USB, 1000 bytes",
+      "params": {
+        "preset": "crc16Usb"
+      },
+      "in": {
+        "in": {
+          "hex": "604a1d85f1e40adcda11b663934a467516cf1d0217a5f045440e18d74569c32dca89415c595b1f93c7ea584a304f636fc683965e4e0639bc71637cbf99b17ee53f3a9e73358df7202ee47896c777a5e2709a719365a596f5e378177256a741e566076d8d5d9b145df46083be4ae6fe9bdbf8aba278fd2753ba07387f5505da08462cc5222e0d65553bcda86f5087e6f7a3591309a0a28c2d51438a764e6a4891e158e8a7d1a697065a610cd601827a755d5961c399185eea05f8c1483a39a7034006586453cbd77abcb38d9da16e00863ea01cab2c86eae24958979dad36b703e559981bf3ab96d43bcd4834ef865c7f3697605d4fb91956fa86e59e9ebb65baf66e9fb799b77df703098399e81b73a11b9d35366b1d4e03158d38d13019c55c8f456c240a11f29c65299ec673cd6e8b4afe776c68e164828cff77834470df8011bb60bfc5bf9fa20fa739031d913ed7d05fded5f745febe777d2079f9830a5546f7abf0d57eb47f8b06198444a1ec7d9cf9f89f047ade76fb55caa959b0d771877b1668d69f9d7c61f7442ab54d22162f39b415d4d248a9304a23b0234ac0950ee6d227c8115878036e2ea1e010285a10302cd9175d0aac9fecb1af2f55115209897a72efeaada4b326673c7a438f2477671707e73ac4018bbdde3896e4b4b922dbba09c7650f327483cb19aac9c9ba013476732d83c01e968c4b44c08bf39556c4cf31d6e19c8f58430fca062540b7b73a8846082e4c8f92112d48c25359b4ebf40d7605af5adcb1ac869cbff2069ba4c19f87b23173b1f193398349e37d1e1d2c2411b4b4303a2df6c6f6da7a8a3ff43c10394ce657e0b4b2ffe79e87fa2c0f8f5176e6adfbfab94cebc55198a78351c02cce02b5f934b5e613b831a1d4874cee04adca78c4fae33fef7cdb55a103ad2aeb2c3e3e5159def39a6a3c2076aa0cc5bb65122a2884dd34eb5425737f71aa16f2bbb5421959230ff0eac9349a300165f6903135d26e694aa7990681196d9a9775cfe756bf2a0f63ad6e1d1086d7d9e9a7934e8ed4982ff6aa5a2c9ec49763f26388d45e3bdff0ce5eadd4eea644806584dfd8cc5bd8141c61b92efec7f44b65f337d5cf17e7097ee40b46f96255bad6aac8eae8a14c5dae74388f440b8376f9b40278738db87639ec313b6f1f423426d746c1dd1ff5dfd3df5ded151c0aef741ea9684f9966acae499f5c2d4c2f4dafc6029dae8e2b4134b222b44c58cbab04bc1a4543472eefdad7e186371e57f4f17deebe748adf2ddb5e59145faca1a1ae05d28aa3a0f355974d6bf3f263ea942cb0529638b1c66d7ac139748afee601658f39b395ca259180bf0b2b06ff071fbb41ed72e3d1a27bcf164305f0f46b39c49509be25315a0c8347fe827bb5509dfb95fc226d9a4f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000184f"
+        }
+      }
+    },
+    {
+      "name": "CRC-16/USB, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "preset": "crc16Usb"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2311
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000c0a1"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/SMBUS, 0 bytes",
+      "params": {
+        "preset": "crc8Smbus"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/SMBUS, 1 bytes",
+      "params": {
+        "preset": "crc8Smbus"
+      },
+      "in": {
+        "in": {
+          "hex": "0c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080024"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/SMBUS, 7 bytes",
+      "params": {
+        "preset": "crc8Smbus"
+      },
+      "in": {
+        "in": {
+          "hex": "437c131d71e087"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800c5"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/SMBUS, 8 bytes",
+      "params": {
+        "preset": "crc8Smbus"
+      },
+      "in": {
+        "in": {
+          "hex": "7315fa9cfa11fdb7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000008007f"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/SMBUS, 9 bytes",
+      "params": {
+        "preset": "crc8Smbus"
+      },
+      "in": {
+        "in": {
+          "hex": "4f5011ba15caad9615"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800c4"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/SMBUS, 63 bytes",
+      "params": {
+        "preset": "crc8Smbus"
+      },
+      "in": {
+        "in": {
+          "hex": "804ee4ca46fefed5e1faa53361f90514145e36b89e5cd68fc2de766453b3187958e3bf068cdec002ae1eba0864f503e34af39de5e8870fa27119df9f22d343"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000008000d"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/SMBUS, 64 bytes",
+      "params": {
+        "preset": "crc8Smbus"
+      },
+      "in": {
+        "in": {
+          "hex": "4dfabbcc2571d1f39bca83f2f883ea0e36422817f4ac8a0520b9cfe3c896512cd42f724c93f5d244f1e04ce24393da7659f4d1ca27e46ae188fc9a14e1b84709"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080043"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/SMBUS, 65 bytes",
+      "params": {
+        "preset": "crc8Smbus"
+      },
+      "in": {
+        "in": {
+          "hex": "e57a8340e89171aa434f7c22fb777bdab29a53d8b0b0c1c5ea432f303059279f2027b606c90b53841b1d310ad64adcf3418ad32815fecc570d5ebc073d45674738"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800a0"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/SMBUS, 1000 bytes",
+      "params": {
+        "preset": "crc8Smbus"
+      },
+      "in": {
+        "in": {
+          "hex": "32f0e88f421b365e1092b72ae147338563af9beb31f3c7ef1256d16cea06bf17e4db30cd022b910fa676e853bcd2dae061591ee824dc4010df992dde0dc08ec35dcca76310b81cc776fb23a37a9a5e66d75ad7978eb71190cc18617e67ab230d5bf725c87f55c975cc6f773fce2a5eb7fffd296f039b907cfd2030a3847020a1ea7b986e50efa27273e02ef34decdf6b2e7cc5d2a9ae0d46da6356a540ee4f432b70c35694bdf01eebfd8d6c633dab418120e8b1f090d804d8257b4c9b02d1a9e308a36fc818a8ac5fce27ff3bedbee8e74f978bce87f0b889847f2a2c1365b4494c8ea655c7120c8e09da512a8d88f9b59e230d19d7e42a84e4516abb738b39294df174bd37c28579f3ae861d533e5a8f645937fbae6c6f34707d7a9e516b65fe4e84c2c9c7715634598dd83af43453c0a95076b341cdc1304a179ee2c890e410520685eeb6f3676fd5b68bf4359ebfbeaf6121b704f5665d8b2a6c1118661737d6b156bbb8821f07b84441128e7a8d9aaaed5019022b7a24e2e6699375c5fe1f341252fa1f2893330d53ec867c434bde93cc7139962debb96bc9bfff55ded462656ef3f17c2c9cb296747f1288b3e6c83732dde637676d32bf65c83c894032b793f1ded34dc1e40fb7a7d2cce868b2b55515246cde7444c33fdc9579e07d1d3eaabaa0870762b927fb1db4f398d3ea498c351b11a05fca90e76bcc779e39f05555a4079f958837c8d65b95949a20d19ee56b4b40278795d3f731fec0f5d3897be182b7b4033ccab003bf03cf8bc37094a54cc2aa7c97d47ea6a9a39aedb5f04e2a7e8932922d5d3d2f06580eb8af03a9461cd4aca520be7ce53be648f8e51ed562e95c1bc9c4069fd1e9fe1ba4c8ae6d5571f658384854d61075f74976542d9c19215bf4feff6a5352e39aa0e19a0312b1f94f79a2fb47ed656a98e73e40ca53874c241b5f57a2f504b1db1d4fe21e16babc3fd0a2d895f562125e003f9937a60f32d08a4cd4b24e2f8bd36f117ce47d593dc434b469f0b2154841078ef2113c718597c11f39f8d535694b48530b15993834efab21d52becdf3ae92aa4daf37d0634bec1ec55ef593df4fdbc9ac35770708edddff3dcb1a2a7ec55bdc2462601f6b37a853122ead0df7328dcb1238f1b56c6b209f249f0af948d373b89b8ff76b1489048675416bda16211c342ca87d9fcf85afcff1c1fb4ccf95a05debd31cc1c6a7b97444ef6f99b1bb99f4b06632570da973d29e9685007fd4b091474e8fd26fa1ba0fa1d74670ef3bb2922625dc9e9bdbba38fade8416bddc810bfbc61b17ea00003dccc68273e0bb022dff2db2be3a4118970f61eeec9af1f6e2ed8340082c4ef997f46df936752effbd31f35c3389a0f42a75f3fbc0c783123a423ce8fcdcbdcff6c1894"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800a5"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/SMBUS, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "preset": "crc8Smbus"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2312
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000008004e"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/MAXIM-DOW, 0 bytes",
+      "params": {
+        "preset": "crc8MaximDow"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/MAXIM-DOW, 1 bytes",
+      "params": {
+        "preset": "crc8MaximDow"
+      },
+      "in": {
+        "in": {
+          "hex": "99"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000008008d"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/MAXIM-DOW, 7 bytes",
+      "params": {
+        "preset": "crc8MaximDow"
+      },
+      "in": {
+        "in": {
+          "hex": "0e7505481c32a7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080043"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/MAXIM-DOW, 8 bytes",
+      "params": {
+        "preset": "crc8MaximDow"
+      },
+      "in": {
+        "in": {
+          "hex": "26b21345992e62e4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800aa"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/MAXIM-DOW, 9 bytes",
+      "params": {
+        "preset": "crc8MaximDow"
+      },
+      "in": {
+        "in": {
+          "hex": "665688d587e16d4977"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080038"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/MAXIM-DOW, 63 bytes",
+      "params": {
+        "preset": "crc8MaximDow"
+      },
+      "in": {
+        "in": {
+          "hex": "aa25d86726a04d885dae6ff18b2166eefce6594ce51aab638a0d5629834a370963d054fa6c56bf8956e77823c270780bcc3d7c971317027b65efcf61345fc1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080095"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/MAXIM-DOW, 64 bytes",
+      "params": {
+        "preset": "crc8MaximDow"
+      },
+      "in": {
+        "in": {
+          "hex": "31b8fd6eb007b39574935f501712bb199f943f1573e37fde07742d62ad33c69a056278a1e4fb25c61f851e2f2c521be7db16836d28866c6068cce834246b3082"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080094"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/MAXIM-DOW, 65 bytes",
+      "params": {
+        "preset": "crc8MaximDow"
+      },
+      "in": {
+        "in": {
+          "hex": "e39d78f844d91ab07b244e5d79c691c91fe2983171a8a7cf8e48a075358f7c7c96ef8a012b8df3075636bbaaac4ae3f897d4a887fff6c3d6bf3cd34920add7e25a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000008005b"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/MAXIM-DOW, 1000 bytes",
+      "params": {
+        "preset": "crc8MaximDow"
+      },
+      "in": {
+        "in": {
+          "hex": "9c799605eca3caff1956022b09eac1cbbd0e6abd78d45f8c624dd445d003ab856a8c79b28993081563d5f0bbc5d595942aed1a1dce8b259048aa3c458bc4769900d7310298b2e124c74b25ee14e7b7d11ac447bacf871b7d7df203092372e2ad547408c8648fae1a1f3709dbbd377d104e9279d72cb3cca1b5e395605b917a80b1eb655d5b56af26131adc377fdc1f74b8fc983033b3bce267714aeee5c4f74ee9a4edcdddfa63862c383a4d807c0268671c68026608d879fd1be66d1d9e05a0c797ccdc205e7c2fc19ee1f365de0e34ff0856d254b582c013d8e94ab1236c53325fa645921a11bbe0440e42c2fcce5b31b18fc6b851d1d8e4ec74f6c6702daca8e5437dfef20111d32f908c53538458bf3fc6c5a5899eb7a8efa4f05be1990b10f06712f2629126e6b19150e2d33771c521e63621232101d1886114955f214b1067d171614826ff16c4cbbdeded92ad98ee1a5d9dae61c6d5b9c3864ba883591f52b0621ec453414fd734f21674963b73a9c98c39ef8f0be19eb48833944d63631b44a17e4739edb1fe125e7a596b80f468c136bc0ea7085e659a484a494d4bb35ac532d30644d7e68be10e5d20150419ec910ab7147a91f402c28343155d827908f31b40f62485d7ecbe7915be3eebe8df04a48436acf08346a25a904deecbf1d062aa720df7beca75b2bcc1043ce82f295875b04dc4265643ac923ab25586f3208374573a7d3c828b70aec29d8d0e347c1ec9963798653ed1dc6a089a6bb08ae6248d92d9829c5e04b73bf218b34052d71684377f7d363170c7d1284bd1199844693aeab8b9014b7b2279744d825e627245ae760a3466db8a56b8aab2568690bdb20fd0d667e244a8558daf3897172ec3a152a85b4d3b73cbb94f4bbcd4fbd6f7a1185e6ae3d80d8adcfd0a5eb8548928c5447cf9350f0d81f70c0a1c8788c5d974f6a89b66fc497e3a5f53e16d304e852a736202d64a5282a3ace8e78e5671dbd628a3d6c3afc9b6410493587ef102e79b10b1aeb48be4e7dc59f56899b0ea322f6358d272d59e437e6c2389df655db221eb6f02162fbb35d4d470a358ffa50f9f1aa2f94131ecafa6d4a2b88ef1a3e47cf0d70caf28fa0553f8d1c975091f78936779a438b02982989e08044d022f52ef28aca0eea8e93963936b795eb4aed5424e06a1e4688c63b44eb48fa03d9eed793e409ad03298b5efc139547072839ae4de975376b1bb4e7f1faa9532e38bd6d03fb8848f4f0268ea24de34bbcaee1339a4d0f8ad7816416817d7d84ef07c0b9258e3d50908ad028a5d1f6e211de37497249a64c91d5d3b48de28102d69568b9ea2a0419cba8aa3ef9ca3646b8023e513f8f947547408c05cc026379dbc92cbcecde908f8bf48d2e08ce9666ec337ae3f261f9999b0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000008005b"
+        }
+      }
+    },
+    {
+      "name": "CRC-8/MAXIM-DOW, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "preset": "crc8MaximDow"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2313
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00000800d5"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/XZ, 0 bytes",
+      "params": {
+        "preset": "crc64Xz"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/XZ, 1 bytes",
+      "params": {
+        "preset": "crc64Xz"
+      },
+      "in": {
+        "in": {
+          "hex": "72"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000400078b2b1d4a65f3309"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/XZ, 7 bytes",
+      "params": {
+        "preset": "crc64Xz"
+      },
+      "in": {
+        "in": {
+          "hex": "a92340f1d40070"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00004000903c34bc70608a30"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/XZ, 8 bytes",
+      "params": {
+        "preset": "crc64Xz"
+      },
+      "in": {
+        "in": {
+          "hex": "067a35f8789961c8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00004000492f6ccb4f9d4c7b"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/XZ, 9 bytes",
+      "params": {
+        "preset": "crc64Xz"
+      },
+      "in": {
+        "in": {
+          "hex": "b96dd95c091bfe8c92"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00004000fbd700a1dd655213"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/XZ, 63 bytes",
+      "params": {
+        "preset": "crc64Xz"
+      },
+      "in": {
+        "in": {
+          "hex": "9a27ca597c875214329fc9cc70ff6c49398326fbc4c170445144430106f93bade56ab75d0a153645ff062204299f59327f0b6b3cfaac1333a0c7811a051ccd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040009fee1118ca6c21e3"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/XZ, 64 bytes",
+      "params": {
+        "preset": "crc64Xz"
+      },
+      "in": {
+        "in": {
+          "hex": "1e29a282f87f1d2a903cedf44dbef9de138c10277508a67a13a01017b5adc4b0a23397bcf9922fd3c35507294824ffe5f7c71b7687cc2f080fc3eafc642955f7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040004a95c390749d00d4"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/XZ, 65 bytes",
+      "params": {
+        "preset": "crc64Xz"
+      },
+      "in": {
+        "in": {
+          "hex": "d06d1ffd5a9b08f35af49777dd8053559806751e8efca062be91a66cc26407c0a1d1d6915e1f0b680d855942acb7af4670bb7ba2b33324b5744082b539b08b0f04"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00004000bd08866c47425acc"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/XZ, 1000 bytes",
+      "params": {
+        "preset": "crc64Xz"
+      },
+      "in": {
+        "in": {
+          "hex": "108ce9b627829201eb735296cbe6763f671197dd44f55b8c732bd3c326835f85f2070cd14c133a31deb2060d39b4ad4f9472fa78e1dc8ecc20fb9f8cf82bc025ebf946d7d7155077690e8fa3f5b389fe5f627a60db45da9c636d3f0f76359f90e803d7497a8731eae3ee0939c9eee1e82c5854e1daf76b8920a8985b25094ade81d07ef3df73a968e86ce67b8035dd0bdc9c24dcc6e792cd0f09652e489ca9eadd5601ab6e260f29f5af8581ae56147b8fbc94d6486ccfa7eeb3a5a514494cceb41a54717e708a91e66bbcc44bf96a4e330830b60937b6dd8dfa7f8d1261e200316c959cba7adb5fe29a87a0fa86e8712b7bd871aa325ae9b02969ea86046146cf3cef1c844cbf386af3b1bf4ab726fceffd354ecc0c940dead43286f4a9d6ec8331047eeb66b5d8f31722ea073fa936b0ca54be379aa23452a05f5a5be46de89f26eefe92cc51dd865ac85cf600c8666417a22cc081b05aa29a1100da369dbb6d8a7a06b16935d13b8f4eb6cbd803ffa4a13f3bdac8e08cda32323b1f1538538039d759980b3dcf0491af3be8f82ecacecd7027e8a4f86967436d9fb59adf8bb7e4ecf08c7e95a6f1c2013fad11cf040e0feb893a53380034db0b2909c8375c05ee302162e80378c175d2f486ea9d355a43393c39386b18849e2f98d96f742972eecbc703db5a52ec03cb87f18cfdc052e40a112a8d0b4f6d01d039587c3c46412c34ed5dea42614f20144960f8497c59733b0d9d55e9cf3f2a6a6b1486a8efddd642210e93d41caab165dc80b7794d3ed875862a346e892503fa5a6abb3a4c73d2944eec06a8c00a573827a33837036d7cd8f4230ad198b17eaac3aee77b8961b4f218a5ad2b82f5209f70d991ba6a090a22db41e91001b804bee9d4cfd4bf895eb6d05ff531a0145bd39e4f172de174dc0911f1b0b34d3c63f378fe711c577dc44fd083f891c10528b04a9dc8b4269c145e37ed58b43e3a10bac17262e6194b11ea02dc4d8671dac381735fc4eda4e7552a0699fa6bd392898116a7ca1f35b10cc6b385fffffaccf40606839fa634aedac816ec25263157b9a2e16ad1d31211441f7335f55059a17c6a7215aa58807ccae77b6b431ddf03a0c046e26b5a081ebdd061418e3da6bdf0f017c74095eef4c02230a18c771dd586d5f8aa847b8b73b41e104e8a07c4cf439ac6b3381453a72a6dd194b0897ea0c32fa69e3c110caef5f5e4e8c5691efb019db12a5e1e96bfb9def6885cd1fa1deb4e77dbccaaf5ca5319e3e0c0b1cd86743182dd89bd80eb2509253815c84f08b1f2fee33d4a3956fcb5722839a756d8a969f64db97e75d2e4d085d24c5ac653ccd2b25473265642818e631f996448bf53caa20370c0193c9ed71af2210d2575c8a11e88f49117376d90df59c3cc81"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000400007bd02ea44acc2f6"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/XZ, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "preset": "crc64Xz"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2314
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040009fbdd153f2767b66"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/ECMA-182, 0 bytes",
+      "params": {
+        "preset": "crc64Ecma182"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/ECMA-182, 1 bytes",
+      "params": {
+        "preset": "crc64Ecma182"
+      },
+      "in": {
+        "in": {
+          "hex": "9b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040002973680b8973b0c5"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/ECMA-182, 7 bytes",
+      "params": {
+        "preset": "crc64Ecma182"
+      },
+      "in": {
+        "in": {
+          "hex": "51e1d6dc4a9b82"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040004eb2297181b552e8"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/ECMA-182, 8 bytes",
+      "params": {
+        "preset": "crc64Ecma182"
+      },
+      "in": {
+        "in": {
+          "hex": "ef57c929ebfe69c1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000400045e23bb17317727e"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/ECMA-182, 9 bytes",
+      "params": {
+        "preset": "crc64Ecma182"
+      },
+      "in": {
+        "in": {
+          "hex": "e0d9c84100d01be3a7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040006c413cd109914875"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/ECMA-182, 63 bytes",
+      "params": {
+        "preset": "crc64Ecma182"
+      },
+      "in": {
+        "in": {
+          "hex": "ad7ee7e9238a1fe2adbef769168f3e4fe4bc7580dcc8b07d3f97c4501135b1977f4cabe1bc42473798bad4be30d90b95df636d82a0865b851e83b1a22df4cd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00004000e661c69ecaa25d37"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/ECMA-182, 64 bytes",
+      "params": {
+        "preset": "crc64Ecma182"
+      },
+      "in": {
+        "in": {
+          "hex": "ea91b32c1cc64395021a2b12ce07e5f570831b9655995148e2e0b65ce38d873ebeaed3012b89c506c1f29aad692bc6423a81e20f1bbf1eeb7e6134011d41ff48"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00004000b4ca4ea7d9eb0cd5"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/ECMA-182, 65 bytes",
+      "params": {
+        "preset": "crc64Ecma182"
+      },
+      "in": {
+        "in": {
+          "hex": "adb6a6232a305ad7d7d5645e1ff81b025dfa774bfba7ba36aa034e903e12ec48e59861a648a53321910a8ad679ab2e3ee8c69ff30a7de414b154be009c5edcc171"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00004000256c5555cfbec530"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/ECMA-182, 1000 bytes",
+      "params": {
+        "preset": "crc64Ecma182"
+      },
+      "in": {
+        "in": {
+          "hex": "4c0573da03efafd571780cc24a46abfd7e9dd657914d9859d7d93d94a566d92492a3ee8aad287613e68d4c06379371d89d45f3eedc840a47ad0aaea3c290f92fb17ba26f0623c811f1ecb9f433893b0818dfad856ff468ba5777c2c6a3bb4ea8f16a04d2a870806906f386f2c5f75aa46902d6c249ab4e24b29a6ce8c921b2afe929019489e60c5287e7b626e08299a757a42395f634d7628e4b04a3087c54aa0fd2680328dd9af4f0db7ce54c8c6b3fe48be3ef85883aecd1bd92fd04fbbc89b1fa29e83c60d7889b153e2d99f233a0a1b34e1015ae96c18db0a8e11bdfa30a3476d6a5c82a6de39ec2af53523d03ac13bc5c18178d68c3c1fefae660e49e707335f3a94d25979d855c73a00a8739e3827ba1a8c5a0c698987a649556bb87a6b252a00eb716d2a5371b36f8c9698ee980c255930de4146cc92bd8c1820d6f410cb309f41bfd574897d8c4303b1e7e627729a2b35332d314a6993957c925f03402b01c1b1c5de0ffc3f14c10fe73cc3b4dd122329d99be56bf3fa5743de161f69463c05a3c05fe472df2263f884594f160fb850c1d0ddb20f3db7ac8ca72ee5ce3620be1e2420ec136c70c095a89d32b430e568a6c85620a06ed84f226e8258c997d530bb123747eec82635bc51c9a336e605c96c2a00d2bf74992751298bce80184b005b4a5899404635362648e050ddd80e2cb296ac3dbe9ea4e6f1cfff36c334142bc3e1aed3588b3b6bbffc98bb70e53488b8a27bd3956a02f022dc09d18f9d719045f1c33db156fba961748e6c19015e3f5a674886b4a98d33e8c6ea06f092880479423f833d6652bb5386ce858c1932e5da6035a0c65e6a5d561aa1fb48d1c8632ab52cde83e83b1673801bd9d83e8dc1a301cebec9d5839d30827ccb57020e7f81b3b42a88cd498b4df7225d8b1e7dd0dda0e41818314da6aaf0947c12db5532fae231f57b5b710931fc18ed9117196b28e95bc0dbe8002a426d3e6adfa7938f2d4ea6d274375dd00091567001ff57955cf9e99421c52351c563bb31eff37a060f53c445cb1075fb66d70665e1f19f887bcc360e564a2384cd662c0a7f252185099b940a347fccfb571e35ec0628e162788249fcc531276a2184a41d2dec46b4509bd24f0844bdd3e966860b7c3af484838daf4fdf0a4af3949746650c0fc89882c5c9393d5d1c0f7721cd6866899b7da3ca72e9f3e81be68127a08f5a07baeecbb509d4e30ae8fe5561f3e4bf0b677d95519e4b0a7a4c07e1592e686219080ac9feb0a7d89a22ceab284a78c0986cf5adb0ff7a59c31dfca3aec86c76db1d81884f7ec69acff1d094f2112baa702b0c98acf62b61e130eaf6456b2bf11f92b47d379e81518a6850599d4ae4380dedd1db9e7f0fbcfaad6e58dc9436f104fca2f03e0723d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00004000fb9fd07ca0c1c203"
+        }
+      }
+    },
+    {
+      "name": "CRC-64/ECMA-182, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "preset": "crc64Ecma182"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2315
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00004000a6d95a58dd9571d1"
+        }
+      }
+    },
+    {
+      "name": "Custom width 3, refin, refout, 0 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 3,
+        "poly": {
+          "hex": "03"
+        },
+        "init": {
+          "hex": "07"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "00"
+        }
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080007"
+        }
+      }
+    },
+    {
+      "name": "Custom width 3, refin, refout, 9 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 3,
+        "poly": {
+          "hex": "03"
+        },
+        "init": {
+          "hex": "07"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "00"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080006"
+        }
+      }
+    },
+    {
+      "name": "Custom width 3, refin, refout, 100 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 3,
+        "poly": {
+          "hex": "03"
+        },
+        "init": {
+          "hex": "07"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "00"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "914c770c0ae079f4e8ae17b6d5da2a76b9825a5ba127e94a71ace08196a5133ac2e207fbb053aac411ac9e5be4d9ed6eb650ba102a34b42a7f7667701f20b8768d27f91e0585374fc59fa9f3c44377b73eb3959e7b548cbe096e1bb79850e0f328933957"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080004"
+        }
+      }
+    },
+    {
+      "name": "Custom width 3, refin, refout, 1031 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 3,
+        "poly": {
+          "hex": "03"
+        },
+        "init": {
+          "hex": "07"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "00"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "3a90c114b0461f0ea56bb422f2758fddde90a2b53bea2ce25ee2775ac9b9548aaf0eef44232e85398375b55535723a4badf00a8852647b318396879bd712992f3ef0306c2b62fa76838256d96250ceed5bfc522943d9ec692fca4e7b70df22aa9a3119b53ec2760efecccd52bd7d6e30e7df07392bf2e65238fccb286f326e32e5995d3148bbb5113fdddd524abff91132240e6e0bfd7188a8ae23edf21b4511052d34f57db7dba2ca5bf58157aa44a3f8d082db400d5557a00bfe61b278222955347f1cae77764df6f977e163655c7b5b9626ac407974c28f4a3b5969a0d4b9ffbc00a89e148229067c06b6d09cfc6ebbb98aa51739b48c79670d4c0c816f11dae73cb3b9dcfec8b49e7f5987aaa3910d0496ea7c3489e058f30c3c7f2149298f6f92b69db7786f620a1aa9c7a00a4a3d6b431501faea36cee83a487123cfbf78e4271edf81372fcfca809779223cb5f647ae4ee550400c1299b4fea29b3f005d801267f273c0dd0f52a50eed9faa4ff5b5d4b7d130ed8d552f2ef63bf5dd0848a681b46da416e5555e78979a4d4671e993abad1e6ac92d4a47e4230fcbf82e4e4d5befed0bf40f9dae68048a2b27995942f856c2d91d03bde67d988de569c1954c38d2dbd70f6dae117c2fcb40f00c24caa9086822a122ff7efe1dda51e4149dba7fb20f1efba21a838b0c9dabac5a48c4336d08ee71e04390ab116131baf4cd4c7fca9be780c7dd8c171ead06958e8f351415bee925063aae46cdc54ee01781f5110363118c0753c591ee8bdb077bba99664b0dc7c82c853d374c43ea6ca6f4a3a4b5ffca31523b172ca8728a62befb9b8e14dcc01af57f8035070ecd741dbaa268b430be31c8fc043abf7113802fd719877cfdde2cc0f6085430d6356b3b59d42c519b248ce637fa2a681b25ae44cb8852aef39b2431a2ee941ee3ebb7526f76b57bde8f640476a35d24c639afa770c983a655d30adb0c0ad6f1462c6a14e3b9b52e62928dafc613dbe98e87511e8a71a0895dacf3a4fc577e5a0c3e6a205360d539a9dded7f1c6789ad673fadff726a160f701bf249e8c467b597712513c292cbb8e968f323295003209d9e5965ed47df1c8066bc5570ec3b6fcfb1fe403f55a18e205c1b8360fa00ed90dd13d41f7cacd6a8b1b2f3708ba6f8d9c400b5dfdcd1df034ccc33de8c937310f8947552c7fca6222304a9afa147d16bd4c1bd0110ea3626d9a0885f8e2e38c13069f1175feebe7ee5e6f3ad2049b87649840e97efd510b7b02b45669dc1f16cc190988f483ea9b036ec290b24af5c3c3c058aebd8a0ca1ef9d0ef85dc21e522b04e1e3dd29224688bbd0ef8c0808628d69977e4f34304e372886bc17154b42de8f6d91841628e8869440c656dc68a143cbb092e0d6dd5961da038a8523649b6c02114a01770820da8a32cef3804b62563c645d1d1e1d7cc0b83"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080005"
+        }
+      }
+    },
+    {
+      "name": "Custom width 5, 0 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 5,
+        "poly": {
+          "hex": "15"
+        },
+        "init": {
+          "hex": "00"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "1f"
+        }
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000008001f"
+        }
+      }
+    },
+    {
+      "name": "Custom width 5, 9 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 5,
+        "poly": {
+          "hex": "15"
+        },
+        "init": {
+          "hex": "00"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "1f"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080003"
+        }
+      }
+    },
+    {
+      "name": "Custom width 5, 100 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 5,
+        "poly": {
+          "hex": "15"
+        },
+        "init": {
+          "hex": "00"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "1f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "da33225deb8d8c455f412c11938799769dba148f7f03f070fb8a8a22883c012ca2989cb4df72b57287bbf1b5b1efd03d402f94492928704dd74656c0e524ca16ecd6f85955666893e0b24bfe5bcad813951248161c8f1339a88a40fc653d8a5d185e77d9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080002"
+        }
+      }
+    },
+    {
+      "name": "Custom width 5, 1031 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 5,
+        "poly": {
+          "hex": "15"
+        },
+        "init": {
+          "hex": "00"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "1f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "89a582deb645fa134d80a7b7a748e8b47685c81cc09193fb7187b33e798eeea0214e236e76e949a2c5a45562369e80fc81ae38e2c950557b332283e5025de3330b561d6fc3fca8ca892dd54001a003436a4526ed2ebc0ba600e27f19745463fb265a9d96264af9ba54b2034b500fa0e520289e57f353ac7de5038773522f8a1aee380913ac869db804b476e204d479db43bb5cfa45d3f4492d07c6a103ce522c5c0128d6f0b46686581cbd64ceae15f4935b97f0fd6986035e07fce20d201e660bf4caf48cea0e50f86491fdb9bb9b4d46e9f18bc57e2b2c43558f671415ad71f830d0d1b3f4a693dd33af42a0d7797634cc26438f0e6bfceb1f619656c909a5b8bd965861fac1413f3bd22aa5432af8a4c0c0fcc31982e5721bdd6d0ef0aaa1cf83aea00cac99b3248312d0a7d54c0537d40f2086c3e99fe019ed5d3b62ed69b05c59954adaa9b4fd175f37da5a89e11683c9d51a31ea23aa7697a9125af44626a189b2932a57d878dc09974017186ba686c79eb4ff13bc9233c6cbe07462d8c7027f4d3a0cffe81073a585f976f9eeeb77c8567ab756d4aa76f1f8f47be3e22aa0d06593261b40c83f139cd813927ff455c2d819c25724d90172006baa9f6343886daf30982be53fa9f7f06a54d199787d54122c6f64844f353988fa3db4fa60c108b8f3656e8545262f67b7cca9517a0942cedcdf90e23c03e70e400cc30f04f2e3e419d778748a77fb9e2525545b78bc67f414e245b2d8311c5eb691c0bb472df9a0e855e0933ef31805c5c0d22b6432f63c70f34b28b850f936faf87a19a822c770af73afb1f31a3ae71834dac83a6b03f46816572fa1ae97b5b1531fe4c73d9b41d0f164cfd560e18492fc0eeb7074b35943f2b9e8c1c134e41492d430281bd2829c6f4f8a98c8710457b90e997e2bd48f7cc5562a62b58a5d8fc8dc98c079eaaaa94d52f5a8aa8812739425a30028fc6442c082dd52eb07883912ae4c39d269fee34adcef606eda152b7f8adaac1af320a9ae2313651a1f940509c95cd0dee86b9317640714442e1a90098932ba760f05cf11b9a3eaff7c8d9ead2140154330d20485ea87ea04bd2797d86cd3997bd0f18af305978c97d09f6119e9a89c2f978feb594d5a61c90d0bd43d5c965e9eaa0018c00e9053b44b2fcb66e7a36ebe12bd2a76a1d2d3786744075850cee5fcd5c3afe167375f2e36dcce975e5d9b620edcb558c69ba6d85d8364aa51b465112d44ec6221b14cea01d06f1be1ed9e7efb149ca60268e5a022e790b980f18cd53c21c1381b016914c14d2a0e4569673f0d1a99626234e993ffbf74f4781f4710bed1293b86992bc6dbddd8f497f5fe165c9b65ef293b6cf3ac2566116b5a8af30c2288924e194506ae40fbdc8856ac07b7bab31f2ac55a515aaf2f479ad63c1f16d4511227cc8701473e02452542acb4eb9d99dfe2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080006"
+        }
+      }
+    },
+    {
+      "name": "Custom width 7, 0 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 7,
+        "poly": {
+          "hex": "09"
+        },
+        "init": {
+          "hex": "00"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "00"
+        }
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "Custom width 7, 9 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 7,
+        "poly": {
+          "hex": "09"
+        },
+        "init": {
+          "hex": "00"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "00"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080075"
+        }
+      }
+    },
+    {
+      "name": "Custom width 7, 100 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 7,
+        "poly": {
+          "hex": "09"
+        },
+        "init": {
+          "hex": "00"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "00"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ba1e7676c9f802f20b82f6414d79d27320beb437e68f2a8d92fd84fcf2adc4755f680b67cc329d05eff7fdaf28e654210ed5f0779c3f6180d6ac0ae80da4ffac2b398f40ca8a94721f435d93e530da00f8f3fcecf49f8381d90120f5ce285b20e7ad4284"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080032"
+        }
+      }
+    },
+    {
+      "name": "Custom width 7, 1031 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 7,
+        "poly": {
+          "hex": "09"
+        },
+        "init": {
+          "hex": "00"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "00"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b44aad88332b3033813d805d4d9d582d133b2f33c96280309f35c4d12fd285c2379a112f3af52a20e5fdcb9b3232ad30785d95928c53e97b01b509654af81489f5cd0f76b4c5b3deed1a61cab05d61eb47dcbeabc1f0488c9886c6933b08f00208f3e016ee9b52ddcd02cbb11a623baa1b8f674691619a1c08f55559cf156ac2825d12b1641e7789fd7ab985c5fd006feffea28aede79ac479f22031eb7c9368f7f1d89da9d43e3f84d5805a2b5e73a21bb5e4f205200380e478f8cadc8b5c25f8ab090aac7017d040f8721abbc9a89e2cefc5e4ae707246b0bf58664fea136c0947d56dd1e846d432d08346118cdc85f325c0983c088c55e887a44fcf0d51ccbf276aad1cae50d52f94ec863f30ed6e0fd3669355deb04b9ab933e45c89c85617f06359cac0da3bb4006c16d8865e0354048270560692fce614fe90d95604fad412045897d59e1c7bda83095e73bc62c4d1161772b01af38bb6eefc6731c8ed48aec26a583a7395dda69db9f81c9a67ca1d7eb76f690c25a2d7f8776d8a9defd5b023881eef84a67c40be90e2e03f2574773e006ec778e3c4050110fc16839dc3013fcadab10d374cf162c47137f51301f9bd89b651b6b5efaa19ecc64b1831cea3961fb077cdbddef60faa5669d5d38f6ebaffd6072cd54581570cfacd1534421404a7662aef9afe5742fc75e93be1ddb3009cd10053af802fdc807dae91e724022649210d101b231fb6c6c7f3ec7800c86d6e5a36a1f230e4a2b6ac6b2ccec66e1cbf1bd725e294adca942b4e1d76118dcc1de06cea7899efea3abb3f5af31365e4bf045d62a86e9eb958f037eeda8568f167825a811a47515850cb880f880f2b07a76aac1fc549e75c26bfb20da8d99dce2b81ed6246915f5fec191f49c4324870b9bc135cada96bcdc1c9ded3d2a2df71c781d8f1bfc6730c2ba053b36e58d53f6d4db1da7ca8df9b72b9f3bf536b2265ea3227d933ec1bedea33319391c12fd57bfffff6dcbc3263caebc42df0368c2298e57c4b9a60e8adc4251bae4fc298a68f6f74ad7e191c1a3733ddf5fc44842b0e00aa3d855873a2abd0b3017799943dcde5bfb55f885d12850695c70d925d76cbccc6cff4cffe4751b68b9bfde3d305ae81765ba2e88bb17aad50871357a5bbe19cfa1f413376190de2e66648076adbe4e4f7820f0b87f07e3a9275785c39112ff5b0bf9d5625227b872c07758d70df841eefdba0a41fe8c5bb3b9fc977fc06779ece27e9470581099a15349597fbf958ad89a5f9e032122f25f97795b24b334f1a7ae370d48bda5ae53d666d823ceda37faf07ee83f6ea54112f62bf7d8ba7d53f91fdbe34974250e67a31f21fb6bb6fc80296c1d6027ec4ac59d358cb2e32b8357927d2b8a56cb991ae7b9937d3ad432b15d1678a28f9417753d30177f67c7c72aa37b49e7e000a981f92bc6e345ca6ce569a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080002"
+        }
+      }
+    },
+    {
+      "name": "Custom width 12, refout, 0 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 12,
+        "poly": {
+          "hex": "080f"
+        },
+        "init": {
+          "hex": "0000"
+        },
+        "refin": false,
+        "refout": true,
+        "xorout": {
+          "hex": "0000"
+        }
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000000"
+        }
+      }
+    },
+    {
+      "name": "Custom width 12, refout, 9 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 12,
+        "poly": {
+          "hex": "080f"
+        },
+        "init": {
+          "hex": "0000"
+        },
+        "refin": false,
+        "refout": true,
+        "xorout": {
+          "hex": "0000"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000af0d"
+        }
+      }
+    },
+    {
+      "name": "Custom width 12, refout, 100 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 12,
+        "poly": {
+          "hex": "080f"
+        },
+        "init": {
+          "hex": "0000"
+        },
+        "refin": false,
+        "refout": true,
+        "xorout": {
+          "hex": "0000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "6a376527240a5ff1d50b3af99eaed43f3c7cef96b1a3c335093d54bb064183c71ba2cad159c538e49872c5c67d37a0771ab7d9767bec5ebfacac060ba80956ec9144b58f4b6fd304a7219e25be60003014561a2c582c947770ead96b1c75686aca3d0f3e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010007e04"
+        }
+      }
+    },
+    {
+      "name": "Custom width 12, refout, 1031 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 12,
+        "poly": {
+          "hex": "080f"
+        },
+        "init": {
+          "hex": "0000"
+        },
+        "refin": false,
+        "refout": true,
+        "xorout": {
+          "hex": "0000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ceeba1b9f5429339679c7518af5aab8c1589161310bc6a6a0852a688dced41937dace621c6e88d89c2578d3436d426a920df158addbd6985ad7c024bf06cffc091ff98f359e46f863b86b6fa61d198a5aaccccc6f519949ecaea3db6b8db7a7afb8a999aa3d3f3fbabb7f30eb543df710c1235db525cfa39a6ce629e605ce66c72b8e129e59c3ef6d897f2fbae95e0bf5a1bde73ee1fdd4ebd02b1e343a4eaca55ff43bdc857e89e7ecb527cda2a2c1459928e41d9308f23817632612fb95b699ac7658ad83888dfb549a56f1e9b20eb0cda5dd0208658de1c7a20106304cae981b672c248740f86972d58399eb24e3b25cc73e1057f2bff4351acf7b5b9f8801a2ef33c594583cafbcc877a2277a8e4ba1c1ec961167274fc637c8b89ecd02e38ba68ca07ba0c89aa1b81a80b30af849ea162a8f81a150189866ff00529d9a42d09cc23af31d6c5815945390a08afa73da2d58559c608e1c8d441ed957bfba3b778563b33aeef6edd769c161e3710860d75cb184999d7fe768f47f6fe7d35401c7128c03467cf490c2b099ad3c83179e4bc03fa1f9fd01e29781a6cd0220f1031de27bd55ae5753058f24de05cc649e9ab44779c5f0e043fb5bf10278b8308a5eba46b3758e821a2a63aeb6d60385c22890ed994ead4a43da32abe0257bab81079285f3798953383dc5496b25f3d56e3c14455f9142110ffe3b3bd7e71c2435f4b6d98e7fdd05bb38961bf2f302e10cc047243f25bfc22d3d61962ab6b32540fccc1243f9f41cdbb8dba0a0062a6b0d5e4d6382b8b2a2d80bab585e52d10049850a6b5fb83e01533b214ed485fb274c6e3a693ff5589e1ec50f5ec8ba203fbec3da9d38cd17975c6bf0a941f1b0720c636a35e5743a662f1ff70d8ccfda6cfcba3d9c9d09dd96821d7853ebcd394ba43bb2230c61022ab3c1450647700fd337a69aba9ab591618bf3448b5d6940699abdaface8d3a497a9ee246cc376148eea3ef26f7652c5f4e0b20425c36e638c064e6e996a7eba03a15fd7da67ec17a36f678aa4f95882c9c230b6c1d54898f7e444ed6562ac350187f5d5787cd2e34b55a1a852a6a5e94e1d9c1c39de85b14be13d4e23a7b172cce51c3d61620fcb31e278ffc9a8f21f5da3e1355f0f9ba045187fa5a5419ddd396a73f7e615fc9ada51675bf60ccfe0f60ff146ea97838de6de769ce67a7b901591e2f62fa88ffbcedcefdb6c9bd75e296fca82a396e1fcc8c654ea702697907577ba8a2c367609a9be943df50452b14b100e7cf1152d087a29d468aa5621b9126b5073abe00c0c4843c6bd19c345b882136faf3c2c721abf618dcb6f1203b15bc093a7b68728a360be7d785d77c4ce39bde774654471a62d7bfdc8d9aee37ffbd4feaea8a40d2610b3cb47b983af370e108b3ef2d7deff386f11d12a19679b4420907a97d2f9df39282786134c4652e9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000860b"
+        }
+      }
+    },
+    {
+      "name": "Custom width 13, 0 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 13,
+        "poly": {
+          "hex": "1cf5"
+        },
+        "init": {
+          "hex": "0000"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "0000"
+        }
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000000"
+        }
+      }
+    },
+    {
+      "name": "Custom width 13, 9 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 13,
+        "poly": {
+          "hex": "1cf5"
+        },
+        "init": {
+          "hex": "0000"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "0000"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000fa04"
+        }
+      }
+    },
+    {
+      "name": "Custom width 13, 100 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 13,
+        "poly": {
+          "hex": "1cf5"
+        },
+        "init": {
+          "hex": "0000"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "0000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d1c41ada06371b794ddaad2f790136bfa82ad216b0c8f52a8d377900912186be50d5acd392ab838a54099d7226ad1d3ea465fb4d0b13a6c5e62514a7c4ece8fffd1d6f6774d568d9e408ae6c1c537b4594a4fe07cc525043ad8451c1a4ff086738e9fb3f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010007119"
+        }
+      }
+    },
+    {
+      "name": "Custom width 13, 1031 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 13,
+        "poly": {
+          "hex": "1cf5"
+        },
+        "init": {
+          "hex": "0000"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "0000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "3c4f379e16a7425aeaed07e467278496a7681af160078a7bab37895836fdaab9e23a1d2d5d071a0f6df6a84a635e6ca588da42f90f13711d02cf520392e79b42aece9323efc5e5ceee6450c6f6288c53e85a9ecde64742b9543bbe8c30cd643cc8d8378da7cf9fbfe1adb1476dce9516db299c8c71a91cbbf3b444367fe23610ea74e6697bfe1eff2eda09995ec51be593b1f7027bb9a5ebb840b8f66bcab45b18d50fd67f6b8045474a248a9349f2268179172bc887547f4691b57ec47529f429f3ca8fb11d1891e746a16ff1c9554bd8694d4ef2e5b6af095e585686319a97f9d374f3eface4a7e5a7581a9a390412418b0203115e3f04888b7317450337eba697f4a55370cbd48ab3a6f8d7b272934ded3ec46128f1e4777b131c60eb5fda6d57f16383ecb8e0c5d06eff92fd391c095986c38c3ffb38b7c402b982f5733ec411e706005245a420cfb5c1a433e389ca1dc29383e0f8fa0cb92c21ef2460c69b70a57f4a294d72746e4e570ef5685a68b93766f78de12d1ffa0d2e5d19f357a80515668d1ef152983240e44b7015bea677a6ecab0ec2c4afeafaa735477df0b601997a5e42cd33ae5c880f7c3fc269a177a98a746e02573fea66160d5a74b82adea5332ffdf54a1cfbdf472570edec30123d1289b955de8934ab5164d1aef5a8570e82b6d5a49445dd708d04137b740eac8a55c008682cf1d541eb0fa8999de113fa33d619445a68b31ef8b2ea2ca0599a88e40f97e41892ee5bcb30acfe40b77a58de448385aff8ba4443d90b4e54042cc3e8cb7fdeab2826a935fb25ba63c6c8cc685db07aa2334650e3710ba53691b1423ff50f0d2f1f3ae03ddf91f42d5df845a5e5a35b8e603729a82701056b1cac7540e9c535e41a5c51b30f6875a2ab90380fbbc5b82babe60dfb8877756fc1d527b17ec1b0de64274d77aa52aa380a70d46a00b42c1c25f679d9418ccba19a88c9bc8600eb50fce551c0ed5163000e0d9d4c340714b27ddb69efb3953a74762860e110f74e18a6e3ccfa81336bd6a8c305a7f2e05a0b2d154c29501d0fb732928329354edbf527b9c86231b031def67793bc022356717d386ea866f85195dcaf63459b7fb142ac25f436191d6c690883fedacaf40f2b048f69d6bd41154e5f12071d970d0f27f454e1849a7cacaba6a2cf004c8e136fed75ddcf086d4f1786001c96af9c56316ea04d4ca8b8406861bbd303647c4fd4171385595a5b681b0bbf4da09dd703e04459236ae2b89caaf570f4a47f537f0ec51b6e59f6973e3914a24cdc7492d0e628c8a5ef73d0a5acd31cc0c8f5736827f2235975957f6eb42fc2f298d11d9316c1dd29cdd59ebc38ab3e2caf5b6129f380ae369edea4eb7745c57daad702b2215472976af8df530ae573e67a0472a73b2011f09bd3e2d814a999823186dedff541c0cc336433555b2a3bbe84d2da54"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010000802"
+        }
+      }
+    },
+    {
+      "name": "Custom width 31, refin, refout, 0 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 31,
+        "poly": {
+          "hex": "04c11db7"
+        },
+        "init": {
+          "hex": "7fffffff"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "7fffffff"
+        }
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000200000000000"
+        }
+      }
+    },
+    {
+      "name": "Custom width 31, refin, refout, 9 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 31,
+        "poly": {
+          "hex": "04c11db7"
+        },
+        "init": {
+          "hex": "7fffffff"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "7fffffff"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000020009b26f705"
+        }
+      }
+    },
+    {
+      "name": "Custom width 31, refin, refout, 100 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 31,
+        "poly": {
+          "hex": "04c11db7"
+        },
+        "init": {
+          "hex": "7fffffff"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "7fffffff"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bd061e3e2eb713603beaf29a9648ec5904f39435ad43fcd8bf183e7644f15839e511dcd5757de443d76b3b64b4f1ea065e8ecf06b0fba44d6524faa4f8858ed16f7cf03fdc130d818a864965284595a421ea4f22330bd20417348572a92f17343d02cad1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000020001e465e6a"
+        }
+      }
+    },
+    {
+      "name": "Custom width 31, refin, refout, 1031 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 31,
+        "poly": {
+          "hex": "04c11db7"
+        },
+        "init": {
+          "hex": "7fffffff"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "7fffffff"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a04a3acd6b35b8676a01ce955a7b8b9cecd3c0f7b71237ecfec0e90c1ce41c4c7c46adad54927bbb6f89d3d85dd59ebd83d67a6bb5a4458e4a594f11dd0d52412c6c64cfe1cf0e4714fa9e5d314b8ef0343daa0f9a5797175d78cbd643c674c80e68f15b9bf75f011301f4e52c5b062b46a74ba53e0e18d2f7991a66c209d1ac7085da9e2607875244730982b3f5a22f01f34332792b37d0d271e0e94d8163b6ddfad2eef08c23a2b48f9e39a8ab74b3ed39fe019518924ab2e38a7ec980a463ecd42ec4842906eb5ad968f9c416bff2aad9c6159eb56327d8aac369e68dbb644f7a48bad0328ef877a18931b163e5426da5e93198254154d292c0feb470f4063c167c032c8b8af4fb7730d58ed0b0532737eef419babd5d8c5f9452186c5b7db73c8d788afdde5fb48c9f8e5f61bbaed1a650599e5d2cd2a66ad504640237cc2e9cb68a22643caf2333721ea0023d9d4c035ad13b376e33bfd8f92920c065741bde7aa1a22f656d9cac3ea8f685a732fed28ee75ca6209a7d47858b925dd3019cd64c70958450aeb8f884148b1ab95882b73e35888b8fbd037700646d3a0241c8bdbc3ced5d1a40986fb320b6cf70d5eb9057af8099862a37b386889a3cc22ffbbbce2d4d6434afe0cf8e8076d9ad15fe402747712d98a1f699e4fc1edcbcbe78afb1a03a8b640a3c740a789f26071d186d86b742c65baa6599c25214a9db743d5d1e1335463bdea2f1064bd405040a55f02ec0c0c01b2a54f4705334d9aa625a91ae3a1bc3dbb691f273670bed3b821f84a8d340662717058827b439d3834e45fc671137184cd8c06c233e3e9d898ebaa5ac0865fff198d76bdbb9d5e66a627dd90e7ff77bbc638849aeab1c61a2a13e55200d612abbf1847b4d25be93d55f0a1d5257c23f94a1892ebb3af22be9c26cc66f2f9f775d9e5762b1cbfb1926fd9ec74056d7a3b7e6d8ea68c466408201b471c5c7725ab8e8cc3276e8a1fbcf7956f34887ffd11358609058d833bc61177197289b2c5b63151c04250229003a30aaa49e3961c73f9ba95e9efd649b0360bda89c92e1b371a3e41d77b1e66d9167e130d00d7f94e41d4853cca7ca25f15ae38ba7f29eed09e3b0b9661a601ae94001b744708bed2cd5496b358dc6cbc358904a978c12039fa76a65c5fd4f4e4c41852dea063f4b9a50f852f710885673efc0c3cf18bc4a114e82fde9d17bb74a8ff2c3aaa5d139548aa4025d4e265bae70d21a96f4e930bc130578ad00bc4600ecc64ddd7bb931780a5230d1ce2a89882ad0b765a445457c4eba0bce9f94a6914f7d389dc23c729e123f67f7d83396d91bc44fc9c69186f2bded0299ecf8f9372800ac6d67e745122a22aad0606e65f9427c64bb32d48b4ba4cd36f6b370b6743f01d1c28b03bb4da8377a21c19b8b3e75b11b0b946312e361a195482d6308baac4a3b36461e3727"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002000ce21a10f"
+        }
+      }
+    },
+    {
+      "name": "Custom width 40, 0 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 40,
+        "poly": {
+          "hex": "0004820009"
+        },
+        "init": {
+          "hex": "0000000000"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "ffffffffff"
+        }
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002800ffffffffff"
+        }
+      }
+    },
+    {
+      "name": "Custom width 40, 9 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 40,
+        "poly": {
+          "hex": "0004820009"
+        },
+        "init": {
+          "hex": "0000000000"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "ffffffffff"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000280046c64f16d4"
+        }
+      }
+    },
+    {
+      "name": "Custom width 40, 100 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 40,
+        "poly": {
+          "hex": "0004820009"
+        },
+        "init": {
+          "hex": "0000000000"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "ffffffffff"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "3ae6ed2dd28c47a8065e41ba887c41bb1c516310885a84baf2960ed65528af7212718cfc0f0cbd60a20773df7a8cc414ad8f8eec1053eb2a8e5b64626ac839fe29f33ab1d6de5c9e852f5d852a66d716bca263070a7276068aefb56440e6d2b38ec18bc2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002800473a496f2d"
+        }
+      }
+    },
+    {
+      "name": "Custom width 40, 1031 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 40,
+        "poly": {
+          "hex": "0004820009"
+        },
+        "init": {
+          "hex": "0000000000"
+        },
+        "refin": false,
+        "refout": false,
+        "xorout": {
+          "hex": "ffffffffff"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "8c6db3b8ce926de2600ff45cf003ffe031bab7f43dc65d5a09862b2d1f408ccaea83950b454ad813b28ef7cfa80bc40b37cd669df21c5e049fe02994b71294834d829358012ef870b833b6febd41f6ae74281998b8fe41bdae5c55811e48c70334266c4f93895265bd81fa2039778b07e80ef40f5b9e4a544c4494ce58e019e409c52b0b20970643e7cd147d27edc04d3fc6982adbf135901ff257e8a7c244ec1f107070fee1a13e353e72af417945fa71d9e02295283dd2709c2441beeb9f42cdce5b1828645186ad85125e3aefb6104f8bb3526e4d11489797f319f720e953505fc7e27b83095eb439b0b44fd3b0041975e0414c158012e16713b6699d9472d82c0d14c2938f748bca915a809a245e564610501145573e71c703f70db4a066b0af7ceac4b46f3383f5463ef233ea3721c628affd00888979236dc5f546d15fc8023c743abd687dc8d3e5a33d113b4a0264ff0797c3d495f90141adea6c731fe6a961a3f7fcb0932055de1787190a6742f1e8b4be9afc50de9a908d31973443c5cd90ecfd188abd5763e0bd8a882905f824da16da76d425b56fb01422517902c71b4190dc9ff7242ecbbf694f68ae895c83115a4e4ef2c7b99477d696b8439b05c932d256b36b8093dbeb9180a9d17d49cccbbd37f4bd178837e85bb677acc2aa8c0ecd238d867a98c9323e917799cf90dde7635054d044ee3de71b9564fdcb72a0e89adb52a47cae812006fd48ac877afb6728cfd6bfe20096971807a39e289bb74d3e248190dfed8bb955e2c7dc9e8c7933ed5ed3109ce698991b692fe2a1a2ce31b7c7c0f880dc3e8afd4ccfbb36f02a3d56d0965ca2b27d1997f4919fd142d90e00fb329f667e70f9fa58eee90680b058589cef194a4796b05745f1b079fcc56dcf66935e1da2d786ad2716a8d28653251bb46e260f2d19374f7b2c3e591a06d68fefa475ddef31f0fe5808576f3739e1e35e8c6f7742102d79d0b335901e965b8a167d208a700c7d91eb26a02929233ee691b61eb888babd1379feb4df06fdcea2c73ec0eb7cf08b5072e9c10945c60d2010f430032b0baaaa2e79850d2852d7c5f98b9bee7e59e49a0cd0a41d7e5bfcdcdbdb23029c27229ab8f984b1845905a2af8a4b0cf5c2f0492a0cfbe45ab132a987cf1cf049d709af1bf3fda9c44aad2b6ad8cf49cab7aaf8bf3dd698349543835168ad6551b3e3028950e808a1572ddbe69331ec351579662f6305d5c988a72d6931354e6839357a3597d6d099f68aaaf287ace456ab7180f6d4c75c1518d391600f04a838212aa499bd22cfce7bc6a93a17894f0218490a10d9799b8fed44727d86732a7c102a21d23b63ec64d002228b50a88ec3ef416d7ade10cc0a739d90b14cc63bbbc916593f369df48efa1084a893e244cb7182bd74115ce70e29d1994b477f5d383cc383e8eb4c1dac6916f05c1623"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00002800f54748b012"
+        }
+      }
+    },
+    {
+      "name": "Custom width 16, refin, 0 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 16,
+        "poly": {
+          "hex": "1021"
+        },
+        "init": {
+          "hex": "ffff"
+        },
+        "refin": true,
+        "refout": false,
+        "xorout": {
+          "hex": "0000"
+        }
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000ffff"
+        }
+      }
+    },
+    {
+      "name": "Custom width 16, refin, 9 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 16,
+        "poly": {
+          "hex": "1021"
+        },
+        "init": {
+          "hex": "ffff"
+        },
+        "refin": true,
+        "refout": false,
+        "xorout": {
+          "hex": "0000"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000f689"
+        }
+      }
+    },
+    {
+      "name": "Custom width 16, refin, 100 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 16,
+        "poly": {
+          "hex": "1021"
+        },
+        "init": {
+          "hex": "ffff"
+        },
+        "refin": true,
+        "refout": false,
+        "xorout": {
+          "hex": "0000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bda77a3486d6b438949bb85168a9c6c194515af2cb5cf9bb05cae08bc33cca1f16d3fb20f1bcdf22f3cac58a9190b27212398738ac7f1641a0abc76374f9c87fc411cbbb025ea78616150620580c4234ce56539edb20d548f81c6f7b803ec1a7f42a82af"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000010008d42"
+        }
+      }
+    },
+    {
+      "name": "Custom width 16, refin, 1031 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 16,
+        "poly": {
+          "hex": "1021"
+        },
+        "init": {
+          "hex": "ffff"
+        },
+        "refin": true,
+        "refout": false,
+        "xorout": {
+          "hex": "0000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2797eb909638850c395a4875227598c95c16fc336d788cddaaf6121028ff0e21ba7f76b3866d6cc4b11863be06ff34042e978fe83ffdc94b41b2fdd31ddc9f5f0c0217441bee9109d2118ef71cbf9c48e4c5d93618babd34e057cfac49f5af82baf4f6e5cd42c5d0161cee6d21aaf1dee72e0879a67c303c8a83f029da570d0e48ac6ffa9f593ada5cb217dad5862f426e72acb22fca88630bc4d825933cf1d37ce03f2b393c68b7d3011eb1f0e1a45ccecd0d5bc457b0d47bd4b710cc82048830a8b964d3facfcf5ca8df83f26a8c08be6efa7d970fde591f6ee08095757f33352c268a2665a672d4ae76ee1d84f32862915c515466a98d6a6f6915418c84fead23acce701a3e72c74f11395b453cd83794151be723079c6f323ef5d0ec6c146efb30c1a976865504bcaf72cc7823ac24e51093c07d90742873e10d0843ef9c1d7de00c87cbe4ec856c1fadbc41f661d0da872573586aef762e731afa698b90150401021c2e06aa6e4658bd072c4ecc7998c9b18731993faf79ff7b9862069d965fab4325ef2f0d217bd33d2826874a190fd5b4bddc30c7f90f5adcedaee24ddebdd901a561d5a1bd42c2048beceb224de02aaf5fce1f7bdda5afd1cfe7a81f40a2b1ca5f5cc233411333872a9ebdff57bd3d6b0c13c7ea727c459cac6e15c0391ef48c18bb47354cabaf8809b36cca7c5494d9b6ecd909cd431b65c4007d3981c7b91252616e0f9b9c1b2929c23d26efe9b1ab0ce5c3606d9121db5043461b77a3ad24c56fef9aa1fc1e76c3ef819e7715f7b5d162a0b78b002e5c8edd7e00dc7a4827fbe836bac123655f64cdbb1cd4020c44c0189695b86ed5b43087382511bfa45e0287b46897c3edaea43e4844d74c2ff7b82e88b0e3487dc9eaaf101a8f77dd66a2bddaa990e51e725b0a8a63603cc681a6ae712778bc3e12164c36f6af6e6518491617ca2d59eaa2597a66851e9f050adb0ffdc8ad746f5111ad7bb311ee3827e7e4873062034b2c1526d2e6ff091d6aa89452492d4aeb74a529a46119c6035065627e44e4814854a4a2be966e2b1127aa156cf6186cccbe20de7cd293eb2af699fd0c09e2942956525923028c29edb5f029676b1a287996100789d29af2a64c3b5ac01493e2a55cec34db38e16890eab1cf858b8eb9323eef7d571d12c24e0a3da41160f1fd347cf6b31e05c6ae96f1de87ebef34acc6db2ba619ded679a3b21ac82a62429ed0c5819bbc075fe0cc269d7f6526a1ed13b2dbc6f258a76852c76ceb2d7d1acf437af702cf25393c56d8e71a47f097c146cc5579b5d812215350c5a6709f89bae44ded1ac7eec24c39a0917357af33cd66eee20efc434f7a8a868ea379a8b4378702d428fbe3ebaf0d01c8c78252d88f400b1e30c1b1e62b4b5d155495c3af146fa8d3b538cf53fbf0511b11f61191ad510f5374d921a057c6dfecb070"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00001000ab1f"
+        }
+      }
+    },
+    {
+      "name": "Custom width 64, refin, refout, 0 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 64,
+        "poly": {
+          "hex": "000000000000001b"
+        },
+        "init": {
+          "hex": "0000000000000000"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "0000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000040000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "Custom width 64, refin, refout, 9 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 64,
+        "poly": {
+          "hex": "000000000000001b"
+        },
+        "init": {
+          "hex": "0000000000000000"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "0000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00004000feef5b8a38a9a546"
+        }
+      }
+    },
+    {
+      "name": "Custom width 64, refin, refout, 100 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 64,
+        "poly": {
+          "hex": "000000000000001b"
+        },
+        "init": {
+          "hex": "0000000000000000"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "0000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b06ff9f96363fb80848fdb6351941e8594521a13117b41cd487c41bdcec496a20ae7c86f29f9b41ce11cabf6de5d435a276dd41aa04086d95cd32897a4dc5e5134b498b88cd787735ede61782df87f2df60b3502f5177f70421c2179a2769470699fcdc0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00004000862c4803e78fda68"
+        }
+      }
+    },
+    {
+      "name": "Custom width 64, refin, refout, 1031 bytes",
+      "params": {
+        "preset": "custom",
+        "width": 64,
+        "poly": {
+          "hex": "000000000000001b"
+        },
+        "init": {
+          "hex": "0000000000000000"
+        },
+        "refin": true,
+        "refout": true,
+        "xorout": {
+          "hex": "0000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "419380ea6216fd20440e033c8bb580128df0705b0b6f7473ba1349e69dde235a34ab8b2f8236905ffc7f8a2afb9cd5b375f7a3c8c64756e4ab25f35a549e1813a7f35da1086dabbc1c7ca622df972afad2e8932cd011d44f5129711536851d0b4b5431f8801b4a03f9a617e0e9bfe1d2cdfeb87bcec02821897d4563bf73659443c5baec1798bf17951c4a6450245d389d5193131973318dacdc6f87a4b47a84bed185add8754a9c3e6328f3ccca3ad8e7b9b85c575099d8bb5b3353ac1874a3a7d73e35b899928e0f70e9bc373e33cac303e0a3c930088edd5166a0badab2597f232b6e695403c07ab5165bf4e705362bc63c27360d60202dce61c0cf77cfca138ec102c7b4c18d0547ce270ba2a8e65e2d8004e5235432eb91abcb32e0a7d46f30a61e77b7c16c03057aff9e5b4b95fa4c5dae2516e832cdc4c7a2dc66015e9f822b8548a96a4da1ccabc5d54f10add689c48611a32ff158242213ee4a9e9756eabae9523bdee032120fb2777c28831ea97fb7ed0cfbfe6093209acbb9295210101cb67d39035f4b100f19b6090903e110ed325574c8b8d22fbb351c344d9f342e51fa10f045d16034c31f8fe4619ef3a3f17ae660078c4c4d657c59b984bf07af7fa5344a39ae7ea9aa23ef4c02aa93dc1ee049ae51efbd1b08efe30f11d30319b657d0dd07469e0358a617e7eab56691d16f1d428609b34ce2afd6576b3e25e74d413e2b5763f940ce743258ea31365e4f6390640b40acdfea741854bc94430b9fbb648f8d02a50dbe905cca574a7d1ffbbb8f125d19107dcee177f9306df808d4b56263155b8af1c2b2849f05fff55e5b7addffbcca2470847dd92b5588197ffeca4fb1014254ad9e1d547d219147817f7a360bcc6af55d5d0a28b684425d5623a67e9465000fabde7bcb635dc699d219288c887f8e471b6eb3dff357df81a8dcaae81fde0b96f909f9b1e988eaa2cd1e6a73ca7f86e35cc5406f8945bfb7939252678ff8d3473705558586d8ab3a8ec03b0ae1c9fb4993f80b81531c5364f6aaffca31d40fa263b5e3d55be35b49ecb9622b4d8e95cb5b3f12bbe92f7cfceb887355f1a11c536e206a0aaf8a539006bb39c2a21d4bd38caf1453296c33eac88054f1b3f44d7f5ecaab61f713e252a93c390fb7cb8bdde12be7632bab57915caedcebff06b0495f2cb137aac411ec44b5f00b10ef568b2411f58a72d4893466021570a08e38bb75e867bb6991386213e7efc476db91c0711adb8bfe128a2b8a6435c5fec85475cbeb3d82f37eee2b637d9ef6587a609022ef974f170a8dd50e0f3e2ba54e59ed9ddf4fc3d6329d605d0567306cab21ed563984ba019d47225dd4b1ea4dd6e38bfe14d6165dca4350afb1df0083c57df382a4b89ad43ae7bdce39dd73405b4130a655a125c919fa5e14c752079ecfff3d56e4b572c5f7756b1d1e8be88003"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00004000a080704908b79334"
+        }
+      }
+    },
+    {
+      "name": "Custom: a poly wider than the width is refused",
+      "params": {
+        "preset": "custom",
+        "width": 8,
+        "poly": {
+          "hex": "0107"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "x"
+        }
+      },
+      "error": {
+        "key": "hash.crc.checksum.errors.tooWide",
+        "values": {
+          "name": "poly",
+          "bits": "9",
+          "width": "8"
+        }
+      }
+    },
+    {
+      "name": "Custom: an init wider than the width is refused",
+      "params": {
+        "preset": "custom",
+        "width": 16,
+        "poly": {
+          "hex": "1021"
+        },
+        "init": {
+          "hex": "010000"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "x"
+        }
+      },
+      "error": {
+        "key": "hash.crc.checksum.errors.tooWide",
+        "values": {
+          "name": "init",
+          "bits": "17",
+          "width": "16"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "source": "Made for task 133 (scripts/bitsmixer/wired-oracle.py): each wired case is a typed case of this op's own vectors, its expected output from that file's source, with the parameter given as a number on its wire; out of range and a float are refused by the engine's rule (ENGINE.md, \"Wired integer parameters\")",
+  "made": true,
+  "cases": [
+    {
+      "name": "length wired: 42, as made.json's \"md5, both, salt, info, 42 bytes\" types it",
+      "params": {
+        "mode": "both",
+        "hash": "md5",
+        "salt": {
+          "hex": "488f6114f322f8987639e43afc"
+        },
+        "info": {
+          "hex": "818ca088af584d19b3b9"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a3ae37b67902e7f90d4786c370de8239bdfa51627c9f"
+        },
+        "length": {
+          "hex": "000008002a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c6da69eef9be3091e6140fcd6ae20313a12c5fa1bfddeb45f4ae4f748c8d695377ef246941545342e3d0"
+        }
+      }
+    },
+    {
+      "name": "length wired: 16321 is out of its range",
+      "params": {
+        "mode": "both",
+        "hash": "md5",
+        "salt": {
+          "hex": "488f6114f322f8987639e43afc"
+        },
+        "info": {
+          "hex": "818ca088af584d19b3b9"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a3ae37b67902e7f90d4786c370de8239bdfa51627c9f"
+        },
+        "length": {
+          "hex": "00001000c13f"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredRange",
+        "values": {
+          "name": "length",
+          "value": "16321",
+          "min": "1",
+          "max": "16320"
+        }
+      }
+    },
+    {
+      "name": "length wired: the float 42.5 is refused",
+      "params": {
+        "mode": "both",
+        "hash": "md5",
+        "salt": {
+          "hex": "488f6114f322f8987639e43afc"
+        },
+        "info": {
+          "hex": "818ca088af584d19b3b9"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a3ae37b67902e7f90d4786c370de8239bdfa51627c9f"
+        },
+        "length": {
+          "hex": "010140000000000000404540"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredFloat",
+        "values": {
+          "name": "length",
+          "value": "42.5"
+        }
+      }
+    }
+  ]
+}

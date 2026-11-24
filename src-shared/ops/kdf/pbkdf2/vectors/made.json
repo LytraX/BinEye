@@ -1,0 +1,822 @@
+{
+  "source": "Made for task 136: every expected value from Python's standard library (scripts/bitsmixer/hash-oracle.py: CPython's own hash modules, hmac, hashlib's pbkdf2_hmac and scrypt, zlib.adler32, and its own HKDF and CRC from their standards)",
+  "made": true,
+  "cases": [
+    {
+      "name": "md5, 1 iterations, 16 bytes",
+      "params": {
+        "hash": "md5",
+        "salt": {
+          "hex": "86ef5e134939e6101d08fcaa384e7a76"
+        },
+        "iterations": 1,
+        "length": 16
+      },
+      "in": {
+        "in": {
+          "hex": "e217ff3b89cff0c709705c6d27"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9ed660ab9b3728aefba7c01f758c9727"
+        }
+      }
+    },
+    {
+      "name": "md5, 2 iterations, 100 bytes",
+      "params": {
+        "hash": "md5",
+        "salt": {
+          "hex": "86ef5e134939e6101d08fcaa384e7a76"
+        },
+        "iterations": 2,
+        "length": 100
+      },
+      "in": {
+        "in": {
+          "hex": "e217ff3b89cff0c709705c6d27"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0ab87727835b6f7974bc325c5f8ebfe901dd3852d0237b89e6702d6c19a128022ef4694832aff628f0fc997507e7a2c34dc487b2c2b5f994996df17b61e9a767b67c4bcfceb93ed748123b53c3afeeef299800e6cc2ef0edbf68efd8a003e3f7d8c03024"
+        }
+      }
+    },
+    {
+      "name": "md5, 1000 iterations, 32 bytes",
+      "params": {
+        "hash": "md5",
+        "salt": {
+          "hex": "86ef5e134939e6101d08fcaa384e7a76"
+        },
+        "iterations": 1000,
+        "length": 32
+      },
+      "in": {
+        "in": {
+          "hex": "e217ff3b89cff0c709705c6d27"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e042d6731d9584b63addf2f2488c43a103001c0ab46b24ac7ee07e3a1874afeb"
+        }
+      }
+    },
+    {
+      "name": "sha1, 1 iterations, 16 bytes",
+      "params": {
+        "hash": "sha1",
+        "salt": {
+          "hex": "8ab7e3c1f0145d5b45dfbed23944643b"
+        },
+        "iterations": 1,
+        "length": 16
+      },
+      "in": {
+        "in": {
+          "hex": "3cf3d658cc8f9eb1a89417886412"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e6f48de1a801cc617223e8859304a28a"
+        }
+      }
+    },
+    {
+      "name": "sha1, 2 iterations, 100 bytes",
+      "params": {
+        "hash": "sha1",
+        "salt": {
+          "hex": "8ab7e3c1f0145d5b45dfbed23944643b"
+        },
+        "iterations": 2,
+        "length": 100
+      },
+      "in": {
+        "in": {
+          "hex": "3cf3d658cc8f9eb1a89417886412"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f1fa6c6b62e4ef77072b95381cd1772acf71435b67a5aa0a5f7f9f305a6c1545c5bb166c3ce0223b7b13907ffdae38c3ba73055e6371057eb760b2bae6c95415ce44ca6d62517effb46eaf7ae3be830e6583167037044012501e6991e83deb51b16fa3cd"
+        }
+      }
+    },
+    {
+      "name": "sha1, 1000 iterations, 32 bytes",
+      "params": {
+        "hash": "sha1",
+        "salt": {
+          "hex": "8ab7e3c1f0145d5b45dfbed23944643b"
+        },
+        "iterations": 1000,
+        "length": 32
+      },
+      "in": {
+        "in": {
+          "hex": "3cf3d658cc8f9eb1a89417886412"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "954fb904cd44c23c57bacdbd62547364f7b8af07e59784a29facb45f3958f5da"
+        }
+      }
+    },
+    {
+      "name": "sha224, 1 iterations, 16 bytes",
+      "params": {
+        "hash": "sha224",
+        "salt": {
+          "hex": "f7ef18333c710cccd8d2bd18cb5b540e"
+        },
+        "iterations": 1,
+        "length": 16
+      },
+      "in": {
+        "in": {
+          "hex": "516f3e99d4f42c1a0a9631f08be155"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7d07b016b648e0d440ff115b0e4a3761"
+        }
+      }
+    },
+    {
+      "name": "sha224, 2 iterations, 100 bytes",
+      "params": {
+        "hash": "sha224",
+        "salt": {
+          "hex": "f7ef18333c710cccd8d2bd18cb5b540e"
+        },
+        "iterations": 2,
+        "length": 100
+      },
+      "in": {
+        "in": {
+          "hex": "516f3e99d4f42c1a0a9631f08be155"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f0b7632ffdd92ddc94992119a212e024cf4873c8bdb03b6b21762ff2932f836409b230bad18ddf05efd53d9250431c5da478a66ed6045a6d150618b936805f3f5fab6dbf2b628d887a4988ae63d1ab2ea659ebcd194d0b4a516df41e5cd6b92384d3be71"
+        }
+      }
+    },
+    {
+      "name": "sha224, 1000 iterations, 32 bytes",
+      "params": {
+        "hash": "sha224",
+        "salt": {
+          "hex": "f7ef18333c710cccd8d2bd18cb5b540e"
+        },
+        "iterations": 1000,
+        "length": 32
+      },
+      "in": {
+        "in": {
+          "hex": "516f3e99d4f42c1a0a9631f08be155"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "96422ae7f856195ebd7de7d86161ebf68983e0636995ddca01ac972ed2cc9d88"
+        }
+      }
+    },
+    {
+      "name": "sha256, 1 iterations, 16 bytes",
+      "params": {
+        "hash": "sha256",
+        "salt": {
+          "hex": "bc2d13a17e7cec6d05b1ed42b6c16897"
+        },
+        "iterations": 1,
+        "length": 16
+      },
+      "in": {
+        "in": {
+          "hex": "b25337962ef59dd17e553fc476080cea"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b1b225e8b6ff7b88c16a0b0650ddb510"
+        }
+      }
+    },
+    {
+      "name": "sha256, 2 iterations, 100 bytes",
+      "params": {
+        "hash": "sha256",
+        "salt": {
+          "hex": "bc2d13a17e7cec6d05b1ed42b6c16897"
+        },
+        "iterations": 2,
+        "length": 100
+      },
+      "in": {
+        "in": {
+          "hex": "b25337962ef59dd17e553fc476080cea"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cc166a985bcec9b8edafd115aff002cb1c15de2eac8f7fedafcadd95475a58d8af668e5215008e54d541b729dbfc94bac2063c66e495ef76460c1a77510d9b3f8321b13017e6aff0880e7754224100474a2ce20717f7c46d7a58d7d5777f60b57d30d979"
+        }
+      }
+    },
+    {
+      "name": "sha256, 1000 iterations, 32 bytes",
+      "params": {
+        "hash": "sha256",
+        "salt": {
+          "hex": "bc2d13a17e7cec6d05b1ed42b6c16897"
+        },
+        "iterations": 1000,
+        "length": 32
+      },
+      "in": {
+        "in": {
+          "hex": "b25337962ef59dd17e553fc476080cea"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9179b51ad9775b3d89bbfd21c0b1390b7559733fdaf25161af519ced3514497d"
+        }
+      }
+    },
+    {
+      "name": "sha384, 1 iterations, 16 bytes",
+      "params": {
+        "hash": "sha384",
+        "salt": {
+          "hex": "10e1f5c04c1fb6cd0e9a0ccf8231c90d"
+        },
+        "iterations": 1,
+        "length": 16
+      },
+      "in": {
+        "in": {
+          "hex": "a8b007ebfe6c93377d6b6dddb83bfc9799"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "196ce34f02b8f2378be8af6bfb5a591c"
+        }
+      }
+    },
+    {
+      "name": "sha384, 2 iterations, 100 bytes",
+      "params": {
+        "hash": "sha384",
+        "salt": {
+          "hex": "10e1f5c04c1fb6cd0e9a0ccf8231c90d"
+        },
+        "iterations": 2,
+        "length": 100
+      },
+      "in": {
+        "in": {
+          "hex": "a8b007ebfe6c93377d6b6dddb83bfc9799"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4279c4c4c57b36471c15b57bdd4db5d41cfcfe90a69d0dfc06d6845f010e1d4dda3ef2cd21ffe69ddb311883fd650ec50e29a9a2e050682101bbdc50c7741fa6948cb41b7a802c0c2f658901b4b77a42af7b96695b98edb8ea13fa669e8ec4836df6c2f4"
+        }
+      }
+    },
+    {
+      "name": "sha384, 1000 iterations, 32 bytes",
+      "params": {
+        "hash": "sha384",
+        "salt": {
+          "hex": "10e1f5c04c1fb6cd0e9a0ccf8231c90d"
+        },
+        "iterations": 1000,
+        "length": 32
+      },
+      "in": {
+        "in": {
+          "hex": "a8b007ebfe6c93377d6b6dddb83bfc9799"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d0c30b04486e6f6cf59afdee187607dd4ddbf92b18d0687987c9bce6839bff0d"
+        }
+      }
+    },
+    {
+      "name": "sha512, 1 iterations, 16 bytes",
+      "params": {
+        "hash": "sha512",
+        "salt": {
+          "hex": "1e6ac0a5a86b38f2f3666e3a4f8b27fc"
+        },
+        "iterations": 1,
+        "length": 16
+      },
+      "in": {
+        "in": {
+          "hex": "e844c5a8c2fb97a0b2a75d7e672e203a3230"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "922973a5c812e13ea78b2af2543fe0d3"
+        }
+      }
+    },
+    {
+      "name": "sha512, 2 iterations, 100 bytes",
+      "params": {
+        "hash": "sha512",
+        "salt": {
+          "hex": "1e6ac0a5a86b38f2f3666e3a4f8b27fc"
+        },
+        "iterations": 2,
+        "length": 100
+      },
+      "in": {
+        "in": {
+          "hex": "e844c5a8c2fb97a0b2a75d7e672e203a3230"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "094782a8369b5618d00ca56b75c217e452460bf182f5e2621a417f1c7f21fccb0404118adf0b31652bb7462caf3d8ee2aa2e12714d52a87be3ef1e37aa1d94d83e4bf7e864aa71e13373b83709f00684f66e2cdb0e4d490e032df399a2a9e7fed53884b1"
+        }
+      }
+    },
+    {
+      "name": "sha512, 1000 iterations, 32 bytes",
+      "params": {
+        "hash": "sha512",
+        "salt": {
+          "hex": "1e6ac0a5a86b38f2f3666e3a4f8b27fc"
+        },
+        "iterations": 1000,
+        "length": 32
+      },
+      "in": {
+        "in": {
+          "hex": "e844c5a8c2fb97a0b2a75d7e672e203a3230"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "374223cc3d794ffd066f3869e2c674d416002f00ef921762fa755d806506c7c5"
+        }
+      }
+    },
+    {
+      "name": "sha512t224, 1 iterations, 16 bytes",
+      "params": {
+        "hash": "sha512t224",
+        "salt": {
+          "hex": "39f41c5a6afe15d1705cd4db3c699e0f"
+        },
+        "iterations": 1,
+        "length": 16
+      },
+      "in": {
+        "in": {
+          "hex": "5b005e3af2d1f0300ca40cc5d1659c94744bae"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bc043ab34e9f178bcb29733f82616bda"
+        }
+      }
+    },
+    {
+      "name": "sha512t224, 2 iterations, 100 bytes",
+      "params": {
+        "hash": "sha512t224",
+        "salt": {
+          "hex": "39f41c5a6afe15d1705cd4db3c699e0f"
+        },
+        "iterations": 2,
+        "length": 100
+      },
+      "in": {
+        "in": {
+          "hex": "5b005e3af2d1f0300ca40cc5d1659c94744bae"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e9478cf3e2f4b45ca1265ce6b0a61b10f0547915522fae1f139a30f881c39dbc96ea2002ef06cf44fadfa1caece496dcd0adc2f5310744fb7aa1ab242655594ccd7eadbbc8ae212733e89c1f736a2e94eab6c23f4a77f9d3d95b443213cb8b6190753d39"
+        }
+      }
+    },
+    {
+      "name": "sha512t224, 1000 iterations, 32 bytes",
+      "params": {
+        "hash": "sha512t224",
+        "salt": {
+          "hex": "39f41c5a6afe15d1705cd4db3c699e0f"
+        },
+        "iterations": 1000,
+        "length": 32
+      },
+      "in": {
+        "in": {
+          "hex": "5b005e3af2d1f0300ca40cc5d1659c94744bae"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cc63e8faacbf64da1bb135f5da85a156211f4cad7c9e8ace86c0252de22ff69d"
+        }
+      }
+    },
+    {
+      "name": "sha512t256, 1 iterations, 16 bytes",
+      "params": {
+        "hash": "sha512t256",
+        "salt": {
+          "hex": "05261e89e258c7a304a6c68ce4b0c61b"
+        },
+        "iterations": 1,
+        "length": 16
+      },
+      "in": {
+        "in": {
+          "hex": "f18c78e5a1b60ef61d55808c5ad0665fca20e384"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "34b2e3632ab9c8ea6885b7e19bbc8863"
+        }
+      }
+    },
+    {
+      "name": "sha512t256, 2 iterations, 100 bytes",
+      "params": {
+        "hash": "sha512t256",
+        "salt": {
+          "hex": "05261e89e258c7a304a6c68ce4b0c61b"
+        },
+        "iterations": 2,
+        "length": 100
+      },
+      "in": {
+        "in": {
+          "hex": "f18c78e5a1b60ef61d55808c5ad0665fca20e384"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "56b07c9e55fe690b18e030c3b8145ac548a91140ab8640d35ff29ad8c60b063aed6d3819faa7ab0fb8718135063f8356e71a8d52027f9c7eff920e82b4bf990c4787c662246aa8c5972c9db89c83c60d6d5a13445d42a61ae78658023da34beec14abcb3"
+        }
+      }
+    },
+    {
+      "name": "sha512t256, 1000 iterations, 32 bytes",
+      "params": {
+        "hash": "sha512t256",
+        "salt": {
+          "hex": "05261e89e258c7a304a6c68ce4b0c61b"
+        },
+        "iterations": 1000,
+        "length": 32
+      },
+      "in": {
+        "in": {
+          "hex": "f18c78e5a1b60ef61d55808c5ad0665fca20e384"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "67b3ab62caa2ba3353a4ca19f012270f811ffaf0a907e9ff0d282accf66161b3"
+        }
+      }
+    },
+    {
+      "name": "sha3v224, 1 iterations, 16 bytes",
+      "params": {
+        "hash": "sha3v224",
+        "salt": {
+          "hex": "a39ddafe793be55298120fb481150533"
+        },
+        "iterations": 1,
+        "length": 16
+      },
+      "in": {
+        "in": {
+          "hex": "4147434f1576c4218f7768cfcbbe14963abfdc5731"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3abc947f558327b533464043f7d9eee4"
+        }
+      }
+    },
+    {
+      "name": "sha3v224, 2 iterations, 100 bytes",
+      "params": {
+        "hash": "sha3v224",
+        "salt": {
+          "hex": "a39ddafe793be55298120fb481150533"
+        },
+        "iterations": 2,
+        "length": 100
+      },
+      "in": {
+        "in": {
+          "hex": "4147434f1576c4218f7768cfcbbe14963abfdc5731"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8c4a0b71a4551505d1dd6764d42673bc722e0e57e5b8ab8b2dfb4a10df65cf108d81261708e356f1e034efefaf49ad67ab484f9ba2d6c9364b956c7713cdfed2d0a2f39014d874b36e8715049650d2ed80b1123da4f43954e17585cbdeccaad4141179f2"
+        }
+      }
+    },
+    {
+      "name": "sha3v224, 1000 iterations, 32 bytes",
+      "params": {
+        "hash": "sha3v224",
+        "salt": {
+          "hex": "a39ddafe793be55298120fb481150533"
+        },
+        "iterations": 1000,
+        "length": 32
+      },
+      "in": {
+        "in": {
+          "hex": "4147434f1576c4218f7768cfcbbe14963abfdc5731"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "de6b90ee21171e4767490a6d0d60b787bbbcdfe294c2a5ecaf1bf636a61faa67"
+        }
+      }
+    },
+    {
+      "name": "sha3v256, 1 iterations, 16 bytes",
+      "params": {
+        "hash": "sha3v256",
+        "salt": {
+          "hex": "5227d482d1e003216133699689adf677"
+        },
+        "iterations": 1,
+        "length": 16
+      },
+      "in": {
+        "in": {
+          "hex": "38456730e1aba5e693ab2cf7712dae40a81507c3f018"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ad0354a754b83829e989c43879c6627f"
+        }
+      }
+    },
+    {
+      "name": "sha3v256, 2 iterations, 100 bytes",
+      "params": {
+        "hash": "sha3v256",
+        "salt": {
+          "hex": "5227d482d1e003216133699689adf677"
+        },
+        "iterations": 2,
+        "length": 100
+      },
+      "in": {
+        "in": {
+          "hex": "38456730e1aba5e693ab2cf7712dae40a81507c3f018"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6a14bb9e1219deb77886c57fc4accff9fa28424c4ee3a02dfdf9cbd50837557efb7d5028c36a29d482e93353d83166cf3d276ef0092e63d8ee9e872e3858265d9c43effbf9b6542afb4282d587245bdb5f00ea8ddf878dbc4d7973a65c6a5224ae813dcb"
+        }
+      }
+    },
+    {
+      "name": "sha3v256, 1000 iterations, 32 bytes",
+      "params": {
+        "hash": "sha3v256",
+        "salt": {
+          "hex": "5227d482d1e003216133699689adf677"
+        },
+        "iterations": 1000,
+        "length": 32
+      },
+      "in": {
+        "in": {
+          "hex": "38456730e1aba5e693ab2cf7712dae40a81507c3f018"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c52d457d4bc9af2ba62cd270f5602dcf9ff7b864d3028f8485242b44f6462f72"
+        }
+      }
+    },
+    {
+      "name": "sha3v384, 1 iterations, 16 bytes",
+      "params": {
+        "hash": "sha3v384",
+        "salt": {
+          "hex": "aeedb29eda441722a72b7d6f2be3a37c"
+        },
+        "iterations": 1,
+        "length": 16
+      },
+      "in": {
+        "in": {
+          "hex": "c6a7dcbdf5dc6466ddd07dc1e0860db4cf99f559f6ae9d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74ed0381a09713809d8b1150671608d4"
+        }
+      }
+    },
+    {
+      "name": "sha3v384, 2 iterations, 100 bytes",
+      "params": {
+        "hash": "sha3v384",
+        "salt": {
+          "hex": "aeedb29eda441722a72b7d6f2be3a37c"
+        },
+        "iterations": 2,
+        "length": 100
+      },
+      "in": {
+        "in": {
+          "hex": "c6a7dcbdf5dc6466ddd07dc1e0860db4cf99f559f6ae9d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0e5e3b7116623a41c35caa5468f6ecec12c2e33c576fffe7aceada75848bd13193e8a6a68143c0332e5abf74f0b9bd1cb7a5a958df880617c111674efa9bddfd24d2d171531c55b023f82285ec6d1ddd60496b80662614caa01bbd2ea166ba6d1c8f37e3"
+        }
+      }
+    },
+    {
+      "name": "sha3v384, 1000 iterations, 32 bytes",
+      "params": {
+        "hash": "sha3v384",
+        "salt": {
+          "hex": "aeedb29eda441722a72b7d6f2be3a37c"
+        },
+        "iterations": 1000,
+        "length": 32
+      },
+      "in": {
+        "in": {
+          "hex": "c6a7dcbdf5dc6466ddd07dc1e0860db4cf99f559f6ae9d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b9ea35466515c972d5dbdc4bb2cec85f162c2b3eaf58811095945f047fecca27"
+        }
+      }
+    },
+    {
+      "name": "sha3v512, 1 iterations, 16 bytes",
+      "params": {
+        "hash": "sha3v512",
+        "salt": {
+          "hex": "4d91aa1f689c0402e33da96f96166e82"
+        },
+        "iterations": 1,
+        "length": 16
+      },
+      "in": {
+        "in": {
+          "hex": "445313836aa2e8f099ad837f64c217626f44be2d2c1461e2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7475ff5473306af6bad85039c87da5a4"
+        }
+      }
+    },
+    {
+      "name": "sha3v512, 2 iterations, 100 bytes",
+      "params": {
+        "hash": "sha3v512",
+        "salt": {
+          "hex": "4d91aa1f689c0402e33da96f96166e82"
+        },
+        "iterations": 2,
+        "length": 100
+      },
+      "in": {
+        "in": {
+          "hex": "445313836aa2e8f099ad837f64c217626f44be2d2c1461e2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5db8439a4fa3ba08b3e95a07a9e861af332aab2f29be14ff4352191908873809f1f361ea8b72a26f3ba5c0bb02c9ce77a287cef3631c5557259fd79a5e3d0bb0d3ab5b11de481948541d6baca7bb111cbad244bc966f45a7ca293295848edeb8fe73704b"
+        }
+      }
+    },
+    {
+      "name": "sha3v512, 1000 iterations, 32 bytes",
+      "params": {
+        "hash": "sha3v512",
+        "salt": {
+          "hex": "4d91aa1f689c0402e33da96f96166e82"
+        },
+        "iterations": 1000,
+        "length": 32
+      },
+      "in": {
+        "in": {
+          "hex": "445313836aa2e8f099ad837f64c217626f44be2d2c1461e2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "25aab71e6868a1ff54c33fb1331372b4e000206b40ef4af9f40fb2d61acaf692"
+        }
+      }
+    },
+    {
+      "name": "a 300-byte password (longer than the block: hashed first)",
+      "params": {
+        "hash": "sha256",
+        "salt": {
+          "text": "salt"
+        },
+        "iterations": 10,
+        "length": 32
+      },
+      "in": {
+        "in": {
+          "hex": "c6c0cca9bd87594dfcb7fde07883e36bc12187e8c9324e2bcc11ec801774db7a2797c511a557d188945dfd2bec7d0744deddaa4afab31822427019f1d4482f1b1afd6309d078d2ea7cab0190ced6212e188a78f5bdf84f59823fe68825f17282b8dd539fd2d3f2711c9d1d84a9428e11bc8da60ec92c100489667e791fdfac7d7c2ef715792f02f084958c2c561c475a0d8311d46a57a867b75d211e6fd61c8a2614e8a754bdbc0d54451b2479205a172383e681b90925a35946300d4604e5979162a646361c3f151a766d5207f3e618a6c4d13a86ceef14303d94ade38653f2d3eb33d2ef54016d42497c5f5df240baa5fabb7b88c8c178c5f58fb4d480dacde8f53580151022264667c9ca2e2a0f34b039394328465ea08cff45f3b52c8803aea3f0416a08da55fdf6c776"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a47ac8c14416ee7e325e64f779e4ba866e8a3f0caa66df7b6e23f9e6da304720"
+        }
+      }
+    },
+    {
+      "name": "an empty password and salt",
+      "params": {
+        "hash": "sha256",
+        "iterations": 5,
+        "length": 32
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "175e955e8313459d689f8d811366083e3bc0563d38799aa49f4cac7e4a6eb262"
+        }
+      }
+    },
+    {
+      "name": "20,000 iterations, 3 blocks (sha256)",
+      "params": {
+        "hash": "sha256",
+        "salt": {
+          "text": "NaCl"
+        },
+        "iterations": 20000,
+        "length": 80
+      },
+      "in": {
+        "in": {
+          "text": "password"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "83dcf9cd521edbd7d16e2a0f61fa18f1a2aee60b846f0d1f9cc7cdca44126f6ccb3a5f96ba5e0735962f167ff9927f3e88706064b3f38338d8c725b4cac2f25a08701c2ab191b9c1c94ce67e775b6acd"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "title": "BLAKE2s",
+  "description": "The BLAKE2s digest (RFC 7693), 1 to 32 bytes (32 by default), plain or keyed: with a key it's a MAC of its own (use it rather than HMAC). Salt and personalisation are BLAKE2's parameter block's, taken with a key (OpenSSL's BLAKE2 MAC).",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to hash (a text as its UTF-8 bytes), or a list of them, each hashed"
+    },
+    "out": {
+      "label": "Digest",
+      "tooltip": "Length bytes"
+    }
+  },
+  "params": {
+    "length": {
+      "label": "Length",
+      "tooltip": "The digest's size in bytes, 1 to 32: part of the hash's parameters, so a shorter digest isn't the start of a longer one. It can be wired from another node"
+    },
+    "key": {
+      "label": "Key",
+      "tooltip": "Up to 32 bytes; empty for a plain hash. It can be wired from another node"
+    },
+    "salt": {
+      "label": "Salt",
+      "tooltip": "Up to 8 bytes, zero-padded; only with a key"
+    },
+    "person": {
+      "label": "Personalisation",
+      "tooltip": "Up to 8 bytes, zero-padded; only with a key"
+    }
+  },
+  "errors": {
+    "needsKey": "A salt or a personalisation is taken only with a key (OpenSSL's BLAKE2 MAC): set a key, or leave them empty"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "source": "Made for task 136: every expected value from Python's standard library (scripts/bitsmixer/hash-oracle.py: CPython's own hash modules, hmac, hashlib's pbkdf2_hmac and scrypt, zlib.adler32, and its own HKDF and CRC from their standards)",
+  "made": true,
+  "cases": [
+    {
+      "name": "a 31-byte key is refused",
+      "params": {
+        "mode": "keyed",
+        "key": {
+          "hex": "00000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "error": {
+        "key": "hash.blake3.digest.errors.keyLength",
+        "values": {
+          "length": "31"
+        }
+      }
+    },
+    {
+      "name": "an empty key is refused",
+      "params": {
+        "mode": "keyed"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "error": {
+        "key": "hash.blake3.digest.errors.keyLength",
+        "values": {
+          "length": "0"
+        }
+      }
+    }
+  ]
+}

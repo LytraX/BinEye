@@ -1,0 +1,39 @@
+{
+  "title": "HMAC",
+  "description": "HMAC (RFC 2104) of the message with a key, on MD5, SHA-1, a SHA-2 or a SHA-3: as long as the hash's digest. A key longer than the hash's block is hashed first, as RFC 2104 says. BLAKE2 and BLAKE3 have keyed modes of their own (their Key): use those rather than HMAC on them.",
+  "ports": {
+    "in": {
+      "label": "Message",
+      "tooltip": "The bytes to authenticate (a text as its UTF-8 bytes), or a list of them, each with the same key"
+    },
+    "out": {
+      "label": "MAC",
+      "tooltip": "The hash's digest size"
+    }
+  },
+  "params": {
+    "hash": {
+      "label": "Hash",
+      "tooltip": "The hash HMAC is built on",
+      "values": {
+        "md5": "MD5",
+        "sha1": "SHA-1",
+        "sha224": "SHA-224",
+        "sha256": "SHA-256",
+        "sha384": "SHA-384",
+        "sha512": "SHA-512",
+        "sha512t224": "SHA-512/224",
+        "sha512t256": "SHA-512/256",
+        "sha3v224": "SHA3-224",
+        "sha3v256": "SHA3-256",
+        "sha3v384": "SHA3-384",
+        "sha3v512": "SHA3-512"
+      }
+    },
+    "key": {
+      "label": "Key",
+      "tooltip": "Any length, empty included. It can be wired from another node"
+    }
+  },
+  "errors": {}
+}

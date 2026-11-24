@@ -1,0 +1,63 @@
+{
+  "source": "Made for task 133 (scripts/bitsmixer/wired-oracle.py): each wired case is a typed case of this op's own vectors, its expected output from that file's source, with the parameter given as a number on its wire; out of range and a float are refused by the engine's rule (ENGINE.md, \"Wired integer parameters\")",
+  "made": true,
+  "cases": [
+    {
+      "name": "length wired: 1, as made.json's \"1 bytes out\" types it",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "94c76db260e55715b3c30eafc658094d9e9bbdb413db350abaa45410319f0cee94aede6ed80d1d10c76b01f620dda25e876b0e2e7151b5b238a0155aff5729ef065adc88999bb218de156d87decf8efd17333db21349245e7dbd4e1b1122d0769e5bf9fd"
+        },
+        "length": {
+          "hex": "0000080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bd"
+        }
+      }
+    },
+    {
+      "name": "length wired: 65 is out of its range",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "94c76db260e55715b3c30eafc658094d9e9bbdb413db350abaa45410319f0cee94aede6ed80d1d10c76b01f620dda25e876b0e2e7151b5b238a0155aff5729ef065adc88999bb218de156d87decf8efd17333db21349245e7dbd4e1b1122d0769e5bf9fd"
+        },
+        "length": {
+          "hex": "0000080041"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredRange",
+        "values": {
+          "name": "length",
+          "value": "65",
+          "min": "1",
+          "max": "64"
+        }
+      }
+    },
+    {
+      "name": "length wired: the float 1.5 is refused",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "94c76db260e55715b3c30eafc658094d9e9bbdb413db350abaa45410319f0cee94aede6ed80d1d10c76b01f620dda25e876b0e2e7151b5b238a0155aff5729ef065adc88999bb218de156d87decf8efd17333db21349245e7dbd4e1b1122d0769e5bf9fd"
+        },
+        "length": {
+          "hex": "01014000000000000000f83f"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredFloat",
+        "values": {
+          "name": "length",
+          "value": "1.5"
+        }
+      }
+    }
+  ]
+}

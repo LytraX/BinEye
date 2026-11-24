@@ -1,0 +1,103 @@
+{
+  "source": "RFC 1321 section A.5, its test suite",
+  "cases": [
+    {
+      "name": "A.5: MD5 (\"\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d41d8cd98f00b204e9800998ecf8427e"
+        }
+      }
+    },
+    {
+      "name": "A.5: MD5 (\"a\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0cc175b9c0f1b6a831c399e269772661"
+        }
+      }
+    },
+    {
+      "name": "A.5: MD5 (\"abc\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "900150983cd24fb0d6963f7d28e17f72"
+        }
+      }
+    },
+    {
+      "name": "A.5: MD5 (\"message digest\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "message digest"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f96b697d7cb7938d525a2f31aaf161d0"
+        }
+      }
+    },
+    {
+      "name": "A.5: MD5 (\"abcdefghijklmnopqrstuvwx…\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c3fcd3d76192e4007dfb496cca67e13b"
+        }
+      }
+    },
+    {
+      "name": "A.5: MD5 (\"ABCDEFGHIJKLMNOPQRSTUVWX…\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d174ab98d277d9f5a5611c2c9f419d9f"
+        }
+      }
+    },
+    {
+      "name": "A.5: MD5 (\"123456789012345678901234…\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "12345678901234567890123456789012345678901234567890123456789012345678901234567890"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "57edf4a22be3c955ac49da2e2107b67a"
+        }
+      }
+    }
+  ]
+}

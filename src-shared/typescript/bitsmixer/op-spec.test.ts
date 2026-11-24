@@ -163,6 +163,9 @@ describe('BitsMixer ops', () => {
       'list.shape.first': 'list in, bytes out',
       'list.shape.last': 'list in, bytes out',
       'parse.path.list': 'record in, list out',
+      // Task 136: the checksums, a number out of bytes
+      'hash.adler32.checksum': 'bytes in, number out',
+      'hash.crc.checksum': 'bytes in, number out',
     };
     const found: Record<string, string> = {};
     for (const { spec } of ops) {
@@ -204,6 +207,8 @@ describe('BitsMixer ops', () => {
       'math.bits.one',
       'math.bits.shift',
       'math.width.change',
+      // Task 136: HKDF's Expand on a pseudorandom key shorter than the hash
+      'kdf.hkdf.derive',
     ];
     const found = ops
       .filter(({ spec }) => isBypassPair(repeatPair(spec)) && spec.failsOnInput)

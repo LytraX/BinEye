@@ -1,0 +1,1046 @@
+{
+  "source": "Made for task 136: every expected value from Python's standard library (scripts/bitsmixer/hash-oracle.py: CPython's own hash modules, hmac, hashlib's pbkdf2_hmac and scrypt, zlib.adler32, and its own HKDF and CRC from their standards)",
+  "made": true,
+  "cases": [
+    {
+      "name": "sha3v224, 0 bytes",
+      "params": {
+        "variant": "sha3v224"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6b4e03423667dbb73b6e15454f0eb1abd4597f9a1b078e3f5b5a6bc7"
+        }
+      }
+    },
+    {
+      "name": "sha3v224, 1 bytes",
+      "params": {
+        "variant": "sha3v224"
+      },
+      "in": {
+        "in": {
+          "hex": "9b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0116a09e324fc16e55f3d7573002c0f5ba5da506eb62f9086cc15f42"
+        }
+      }
+    },
+    {
+      "name": "sha3v224, 3 bytes",
+      "params": {
+        "variant": "sha3v224"
+      },
+      "in": {
+        "in": {
+          "hex": "4f71de"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bc1c5575a9323ef74a2f0a6bd23b5b0f098709023cb4bc192cdeadb6"
+        }
+      }
+    },
+    {
+      "name": "sha3v224, 55 bytes",
+      "params": {
+        "variant": "sha3v224"
+      },
+      "in": {
+        "in": {
+          "hex": "a473b4acecbf744d2336555613cdc4e3b44fff33dc598890c99007203bb2120ee2f28e3b5087718ae11ca4cb40247c82368a6fde4efd05"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74fb2ddf907e3d92b80dc8666faf6e6437e804874510716fd277668d"
+        }
+      }
+    },
+    {
+      "name": "sha3v224, 56 bytes",
+      "params": {
+        "variant": "sha3v224"
+      },
+      "in": {
+        "in": {
+          "hex": "2e468f629a2eab1c4d3275c517be515e8ae03d19f602ce298b9ec5dcc2ad23e48df1942c58b2e261bdb741b6ebf194623b83f03030165c56"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e54a38aabe8c9024e4a64004b84069102bfd5552a762c11c68def6f4"
+        }
+      }
+    },
+    {
+      "name": "sha3v224, 63 bytes",
+      "params": {
+        "variant": "sha3v224"
+      },
+      "in": {
+        "in": {
+          "hex": "cf9655571d66068afe877a66604779f216133be89a9cf35d88602c13ef80eef201df00985aa63e1f0ca81fa13ed8ed88e1901d7600c8c383723499521f3bbc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "47175f5e050ac2a37cb9b251db29f7c42554c6abc44d582786127fc0"
+        }
+      }
+    },
+    {
+      "name": "sha3v224, 64 bytes",
+      "params": {
+        "variant": "sha3v224"
+      },
+      "in": {
+        "in": {
+          "hex": "e06578ba655ad3a9252adf324d017e5345e1d2141fdbaa6ab5758ef11b1a2a7333dde1ca8c24ab656d0e5082c83e0d0f9748ddf6626049a99181c14625477a68"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b6d560df819876207e0a2a6e061e52082a0f9bba0fcb0d7cff80a1c8"
+        }
+      }
+    },
+    {
+      "name": "sha3v224, 65 bytes",
+      "params": {
+        "variant": "sha3v224"
+      },
+      "in": {
+        "in": {
+          "hex": "70874e370f659cce0a2844d6fd631f0ee2090f9abc3acb997829bfdf8cf1c981541eff4125bc33e0871b54f1f0516e6a30695656d8a481c60abda208de8bf4acb6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c1b3926a87e0a1232ea3c1f1fe7f8691efb26be3cbefeb866eafbd55"
+        }
+      }
+    },
+    {
+      "name": "sha3v224, 111 bytes",
+      "params": {
+        "variant": "sha3v224"
+      },
+      "in": {
+        "in": {
+          "hex": "7d2957c9c43640ed56e2e8b1790692768775a04557728e1e878a9f1e8c67a1eafbfb3e19f79da7f5f1fa68a04bb1232ae4c60be99c83c28a689ce2d213620cb9f25a118843634473ed7deaaf36032d00cf5cebad41595628ef9c25a2944def55a17077110c8e5835835d3f0551e10a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1ee577479a267c8e6d5d835c24888f267cfaef42b9d3cc3484df11d8"
+        }
+      }
+    },
+    {
+      "name": "sha3v224, 112 bytes",
+      "params": {
+        "variant": "sha3v224"
+      },
+      "in": {
+        "in": {
+          "hex": "af450aa78dbd1b2d9736f5183d1ac499813a1c834c905b4e992cf709f66c2e891fa71e9aa309c3b52a9f8e75c3e8547fd7beb6c2e40ac601276e3832a5c87bf3aa9aa81c6300937a30fa7d6747a58f5eec8aea7f08e312ca78ed81a73d94527311fb772865fb90880cd9386c57225f3f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fbc4be8a250e6872c056f8ea063c52ce564b9dcf8d13b198c0e88c69"
+        }
+      }
+    },
+    {
+      "name": "sha3v224, 127 bytes",
+      "params": {
+        "variant": "sha3v224"
+      },
+      "in": {
+        "in": {
+          "hex": "dd8a7bc48fce2945235cfeb71ead77a71937590319a5a1df7c72b8e40a6d49a756c7a4716ebb7810da456459d56d0e9eaf7948349adac12b8d54c64108548710c9447fd20ce4cab2b805dc661a4d7a30ca27c4edac657f0ceec969bff0a4bd9b4c64627a64e0fcdf52319cb277e06e6663cb22a7208e815c5787ce1b0149a9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "10dd52fa46e894137f0aeeb52413d638df5f03711a9a6d86f1f1db66"
+        }
+      }
+    },
+    {
+      "name": "sha3v224, 128 bytes",
+      "params": {
+        "variant": "sha3v224"
+      },
+      "in": {
+        "in": {
+          "hex": "3fac771ada7b5d5219fd8314d00e7e1d83726f72538aa00a7910796bfb04780a9652b4ba11bd402a5440d46ef87cf7ee89b926e228d891103deaefe00b6bfb0370d1289ca06cb3927ff08c92657ce87b4a6e5c69c84d55c889c73a1f855a1a435add74e37439deb777215b6de48205334be87b18bd1b8afb754439a9ca37408f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b44ab33eb104eb3c929a1e2998c5a5da651c7c47f7f8c582e56634fb"
+        }
+      }
+    },
+    {
+      "name": "sha3v224, 135 bytes",
+      "params": {
+        "variant": "sha3v224"
+      },
+      "in": {
+        "in": {
+          "hex": "0638ea646872189da195683f1a369f499d5577c8195030517539b749a8aae2ebf71d255de18507d843cbc4c8eba50d65153597e9cbebe98b06ec2dd5490be06bbd21641a84250b6fe121a12185680e027d0fb97a233d504719782a1dc18c4657718c45cd63e13a61ad656393973bf3b44fb8965bf68e689bfa1812a4059c3529e27bda7cd9532c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "04fcda60786f5f974fd4ddd058c19b181a926b03202ac86d08727487"
+        }
+      }
+    },
+    {
+      "name": "sha3v224, 136 bytes",
+      "params": {
+        "variant": "sha3v224"
+      },
+      "in": {
+        "in": {
+          "hex": "2d8cd86ed9c2429dced41a382201b05308f140213581a55b9dacfccc54d77fb511b822a756cc0da573c007b69a91a82b92d38cfd52bb51ea75d4b691dc79ceb38abe750e3304753e46afdf36fb455fc535bfdb7fc0dfabafd987de23a8476666cde6962e589c7ba8cb9a3e9dbe169994c8b3b471b23eb340c02d229a0c4e19b3817fde7b6ef4e17e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b60c7cd8ffacf038bfa3fef88b3ec84fdd75062e72f3cc5024bc8a9e"
+        }
+      }
+    },
+    {
+      "name": "sha3v224, 137 bytes",
+      "params": {
+        "variant": "sha3v224"
+      },
+      "in": {
+        "in": {
+          "hex": "5a2438c12c2f194d6dc36e5b051f56113d3c266a954492c2df57a25abfe337cb97c716deee8ee8c9972407e57a64c5780fd4e8bd624080465dcbb2feb5c5f48bb7459cb00b35b0575d9ce7b9061ad957b621104a6efab974cea8e4eda3665917dee96ba4ccb98e4e1f2ab6c9b297a148cbe7a636d6fc2bb1638940e21f50661183e52e1dac284b8c70"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a6237484211016b28303bfc8a164b7d771852eb24b5f62b4840fa031"
+        }
+      }
+    },
+    {
+      "name": "sha3v224, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "variant": "sha3v224"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 1500
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "62599c36748ae3d909cebd1c54abab514a09405be638417f26e6b057"
+        }
+      }
+    },
+    {
+      "name": "sha3v256, 0 bytes",
+      "params": {
+        "variant": "sha3v256"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a"
+        }
+      }
+    },
+    {
+      "name": "sha3v256, 1 bytes",
+      "params": {
+        "variant": "sha3v256"
+      },
+      "in": {
+        "in": {
+          "hex": "d3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "abbc26a5af725c5513b73f9d6fdfd3ba9b3b9a33875909d2e7aab7d7b8bb8fbd"
+        }
+      }
+    },
+    {
+      "name": "sha3v256, 3 bytes",
+      "params": {
+        "variant": "sha3v256"
+      },
+      "in": {
+        "in": {
+          "hex": "278f93"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e4a9843c9d6c90e49b55cfaffa58cbb332befd3d5be009428da01ae118db2675"
+        }
+      }
+    },
+    {
+      "name": "sha3v256, 55 bytes",
+      "params": {
+        "variant": "sha3v256"
+      },
+      "in": {
+        "in": {
+          "hex": "8e6ebbe7f7a4803d1e2c17b4ac70524b599b642b085fa41ccca512de42b9b5929d812a22fe97f43587bdca5373fda3f008b9a620e78067"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c0305d433635688be4543bd6a84f09c346ce02f65605be59e3dd19dfd676c1ff"
+        }
+      }
+    },
+    {
+      "name": "sha3v256, 56 bytes",
+      "params": {
+        "variant": "sha3v256"
+      },
+      "in": {
+        "in": {
+          "hex": "51dad3a972e9332b5f660463376b9112a9351b740d50dd11bcdc429f872c10cb3921115cc55b04795e73e750c774c72d1574589bdc38269d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74d1ec1ced6a993da329904a0e7249391150037f0584d34cbbb6494fffc521b2"
+        }
+      }
+    },
+    {
+      "name": "sha3v256, 63 bytes",
+      "params": {
+        "variant": "sha3v256"
+      },
+      "in": {
+        "in": {
+          "hex": "f92ddef0b2aeae7dd89b38bc60e2fc27ba74d9d445125b8c0c62b2f024840193693991d120ab942c95bc8b3d88cabb8cb70cd74a82b20aa7f02c6fabe82771"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "171a286c5270ea74ed882e3c873a049e6d628baec28cc045149f90271bbd5c99"
+        }
+      }
+    },
+    {
+      "name": "sha3v256, 64 bytes",
+      "params": {
+        "variant": "sha3v256"
+      },
+      "in": {
+        "in": {
+          "hex": "c2872e9e9cbb48c5da275d36eccc71b99702fb995e0e812aa8f28c3d28172ecee8bf6b9fd4a291fd448ee742a06fa6fe5b482866a97988e3dc15f8794d5776d4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1656c4e8fe7926c3e4b77c744db3fe11f7b5293bbbbf0b017935d09022c3ce6c"
+        }
+      }
+    },
+    {
+      "name": "sha3v256, 65 bytes",
+      "params": {
+        "variant": "sha3v256"
+      },
+      "in": {
+        "in": {
+          "hex": "71c5f5005a2b84765d016768919525fcd9fe888a788497457019364cf63bf1b57e9b933b75ac9b56ce51b397ed67109564aa25609ef48e9e01d9ad1f3f45e4316a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8b93859d600fc178c48b30b1eac7290c30cd5b823890e1d5e903d6f7f10304ac"
+        }
+      }
+    },
+    {
+      "name": "sha3v256, 111 bytes",
+      "params": {
+        "variant": "sha3v256"
+      },
+      "in": {
+        "in": {
+          "hex": "07826193b9d65b30d9a64218087bbc403fea428da9e03bad4565dfd4fb393bcbba581064abbbf95394a470e76aa6c1a6cee2439b040fdfa386e9a213f73682a5267f96fe2365a55e1a38bba53c2dde4d676d2f311108e7dc73231b1e8846f5c314fd33ae917301e5ff61b7eccdbe3b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e7ab51663955e548d2402d4f55a48b22c4eefe0eb50abe939c7a8387c266462a"
+        }
+      }
+    },
+    {
+      "name": "sha3v256, 112 bytes",
+      "params": {
+        "variant": "sha3v256"
+      },
+      "in": {
+        "in": {
+          "hex": "6bdb78fa48779343204b608f73a62f484f51a258737d7e5157f3b4b5013223f0bfc677bcc0a980ed70c25f869c338af5f6f4e5ee6417db6cc2a545d038ab10701238ecb2f7c444bef8fb8e321bafa09ac790664adf19de4c3101c71237a4cc60c78de6dd2c06605d2e0337af8ccd12c5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "912a1c2dbe2b95ab18e81ff75f1bcbcc33449ef214d23920c234a07268c08032"
+        }
+      }
+    },
+    {
+      "name": "sha3v256, 127 bytes",
+      "params": {
+        "variant": "sha3v256"
+      },
+      "in": {
+        "in": {
+          "hex": "7080647f72b18ef651a30d6b571e53caeb98e9d82d265b620f8707237938daddcc08b1a9371f10510e562ac3a10f6831aa49e2aac5b6e2892b3e737427d4085d18cd1f1dfe8d3b8d85fccb0ab01cdb61511abead4b82f4ff881d48bb00efc4d93ddb8a4edf386936a13a2fa8eb8f5e5a31a87085bc9176d6bf64a37dd32c27"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7f4c5ce8fe1fcf5fa564322ada846b694e9d0c5d4f054a673b6a8a1910e65946"
+        }
+      }
+    },
+    {
+      "name": "sha3v256, 128 bytes",
+      "params": {
+        "variant": "sha3v256"
+      },
+      "in": {
+        "in": {
+          "hex": "47a62859aca92ec8a91bd8f1ac3344854e6ebc0f678be76d7f22e9ef5d39faab88f477d8d9d2640f17e09821110d40f4be979b7fd33ffd8670cbdfb253e26502af293bfeba15683f0e7727137389fb2d5758893ec29f70320e467e744285a2027671b331cf95bc745abc97620b2d3bacfb23db505c3aac9d20dcf1ec4bad86cc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ed79ca8c0f98ad610aff1509792cb4906f5c5302bb4d809df20a9eac175547f6"
+        }
+      }
+    },
+    {
+      "name": "sha3v256, 135 bytes",
+      "params": {
+        "variant": "sha3v256"
+      },
+      "in": {
+        "in": {
+          "hex": "ded31b603052f5ee9be915118fec43f51c762e1ad26cfd1f7c18c3a109756f3a6e09c1e2362446e2d2bb92f136956e9ec754380a1422d204502c7779c78510493afa6e67e4c59d45fc88690d026c2ff7f247711b60a074f31f53b2bff51f13564007d8458e2b787704cb764cf42cd56d4f168407c8306a52890bed2b5e38dd9cd6a504c6394ab5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1a68ba8b5f630beb87c02672887aef56eed34bf64c57ed85494dd0726853a54f"
+        }
+      }
+    },
+    {
+      "name": "sha3v256, 136 bytes",
+      "params": {
+        "variant": "sha3v256"
+      },
+      "in": {
+        "in": {
+          "hex": "598847aef651632ec5204bb99e462fa1ab6b9128a67ec1458de389eee063cedfdb80ebd7426268302f8ec1ccad3f34b1b8b2d352fed0de5d01f434fe0a2d927cf2fca51f26263d60d4401483cc1497b5a473f0093eaec27e307f9c8f7bcbd759ed8b71c06e0270cac2830689510723f22e1e19c0c4ebbcc5944f1edd61c3fdcd401be1af311ab34c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "31205c3191a83ea73d86d1ca6f3c5f97649f65df4e56e0f8cc8bfaa3348f8d1f"
+        }
+      }
+    },
+    {
+      "name": "sha3v256, 137 bytes",
+      "params": {
+        "variant": "sha3v256"
+      },
+      "in": {
+        "in": {
+          "hex": "59fbd5baad85d733524ad68a4181eff07e58a3bfcf18c72867023aa97d763c3a4fbbd26ffdfef0412f26c6919b657b3881223ecdf8d78e55655a0987380bc0e92cba59f88375efb701ee14af14359447066ca623615b565c1dd81eab6d8743bfd3ae47feb629bc07fa7699855ff5c5a74a7bb33b12048f4f6d20c82fc119e3aac7dab782958d206e63"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0aea783e4af049ed54956c721bb2f562028efce9031ed2c7556d82b5fe2eaac5"
+        }
+      }
+    },
+    {
+      "name": "sha3v256, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "variant": "sha3v256"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 1520
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "58cb887fc400acdb537b9ad87f9913f4b4d20abaf4100aa1249904eb7f33d9d8"
+        }
+      }
+    },
+    {
+      "name": "sha3v384, 0 bytes",
+      "params": {
+        "variant": "sha3v384"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0c63a75b845e4f7d01107d852e4c2485c51a50aaaa94fc61995e71bbee983a2ac3713831264adb47fb6bd1e058d5f004"
+        }
+      }
+    },
+    {
+      "name": "sha3v384, 1 bytes",
+      "params": {
+        "variant": "sha3v384"
+      },
+      "in": {
+        "in": {
+          "hex": "15"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fee54e695ea21372632980b075a82d4dbcc9a3758893ebe25e0e41d9801c21e16d16bee146c782902f63e468c96549ab"
+        }
+      }
+    },
+    {
+      "name": "sha3v384, 3 bytes",
+      "params": {
+        "variant": "sha3v384"
+      },
+      "in": {
+        "in": {
+          "hex": "41d43a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "35a457bb607300674b0e2731be3f9155803368903f66137eb522dc92767deb2f60618923cdd26d59f0f1d17e44acf09d"
+        }
+      }
+    },
+    {
+      "name": "sha3v384, 55 bytes",
+      "params": {
+        "variant": "sha3v384"
+      },
+      "in": {
+        "in": {
+          "hex": "6c816b732e93657eea70c89e672229d5ae712aefa379dfc251c4be5dcafec3cc2c5dcbd7ea4b3767b6a8d475aac0536096fdda67e98960"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "378557ab83038f7969e44f05871dfea6e707185f4f640e76db4455b3b556d2c86eee911a6824fe040bbfee36e3360925"
+        }
+      }
+    },
+    {
+      "name": "sha3v384, 56 bytes",
+      "params": {
+        "variant": "sha3v384"
+      },
+      "in": {
+        "in": {
+          "hex": "bf232dc9730e8958a5a03e12179d6e5d18d006bef8cbd73ae49b12b3821cf51ee38ebef24c9a30d89a46949a85b4fa76d6509da5929ddcbc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5500d9066327480e19bfab53ddbd6052420db77a743bb4cf85c08bc1cf559a28eb7435c38d5df3bff5dcc9771e5768ba"
+        }
+      }
+    },
+    {
+      "name": "sha3v384, 63 bytes",
+      "params": {
+        "variant": "sha3v384"
+      },
+      "in": {
+        "in": {
+          "hex": "8c5e1abf6c8f8204cd7c355b27c17559a35ed797eed22158f40f879b9ae146bc409e17ad3dbd22a943cc070ea1cd889e973719a198d623cf81ee6e9a5cc4fa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "02f9dfc4bfecda4f4dbf9f8cdd0a123cc55c3c93b0d420a5d2aeceb44adb2ee2c0dbcb1e6ff2d34ed7af8663525134d1"
+        }
+      }
+    },
+    {
+      "name": "sha3v384, 64 bytes",
+      "params": {
+        "variant": "sha3v384"
+      },
+      "in": {
+        "in": {
+          "hex": "73d925bce3ff344d755433b080107b64ae68bf5d0641473ef322a79b976c9c5d92bd9355136715cbb1ea54fb60e9031afee7d1c48e8bd1b600b2d74a5bda58d2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2c4f9c779505ead99587931b5dd847aa18a93ea3971438441fb170ebc8b24b1d20c2f898ca48f21af2c970202f00e8b0"
+        }
+      }
+    },
+    {
+      "name": "sha3v384, 65 bytes",
+      "params": {
+        "variant": "sha3v384"
+      },
+      "in": {
+        "in": {
+          "hex": "236de591a4fc632ee67677f24f5d7bc95aa93bbd3286e4439e5b2a5c00dc4e75d93ba34f286316667cbc4a7e0d1f1c82098101c51f71c32c6218585721ef8b2fc5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f0a534749f22cbb2a69ec263b1afa76a4ee388ea5d162c6a59aa4237773981071307559f869864cc0984a5b5b38838d8"
+        }
+      }
+    },
+    {
+      "name": "sha3v384, 111 bytes",
+      "params": {
+        "variant": "sha3v384"
+      },
+      "in": {
+        "in": {
+          "hex": "343a18f4267b4651cddfddbdbf5c8791d747a598d4a8680181bc2beced01ed9c85d13689ea5ecb8b899e5d4a15241e8468fb7e32ff7425127d93c85ab91f4d2c468e7704fe595fe5bb90bd8c7244baed38116431758afea0a2d4cbb0d808c5f27d5f9591010ec313fe7fe1d189b2f3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "876fc349774695968178a2513b819971a4d21007239d6b36e20f85d487a4c212261892ff57d3ecaebe9f3f8b82863574"
+        }
+      }
+    },
+    {
+      "name": "sha3v384, 112 bytes",
+      "params": {
+        "variant": "sha3v384"
+      },
+      "in": {
+        "in": {
+          "hex": "1afddc34ed9ba82171e0366ed23a9044c086e5a7d042724b16f9bf1db4588af9166ff492c3e4a8bd11b5de4dfb74daf557f35e38daabcd49bc8dac32e605960ad84a130ae8db62bc8fbef907adb1dd36ff4ae3559eafd8a132d0136f5d8a435939c87d4fd9f317d55d5828bf077aeb04"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9e7a014b7abb42dd2739923ede8f688ecf52fe85e1bdf962460667da44da24a4dacb4323bb9c13221261e704b7b6e560"
+        }
+      }
+    },
+    {
+      "name": "sha3v384, 127 bytes",
+      "params": {
+        "variant": "sha3v384"
+      },
+      "in": {
+        "in": {
+          "hex": "1d39a59cc8448683acfa1b36a181ff4b241665ec635b0fa4da6d7300f187609978167c2103f0bdf78a87cf5b1d4440874d529f56f783d59a913ac38de44f5e0e23842f77d3c451bb6d088c6e5b9bb93549834225cc76836eec266d97f70ea8065fadfaa2c8fb027a89d178517b09a62b4674a38908ee3c7ac99098ad4d6b3b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "355492e131e9887d8452941fbcb9c6576c28de63a5cfb2c0f54dd5272a5b832595ced955cd9708217975a7a8da41bd92"
+        }
+      }
+    },
+    {
+      "name": "sha3v384, 128 bytes",
+      "params": {
+        "variant": "sha3v384"
+      },
+      "in": {
+        "in": {
+          "hex": "470374faea3590887ad10d2eecf2cdfdb6b0b56bf9b1a79d76d35359a27e869143fd61e2d4877ad8b798936a5df6a97e7cd7eecbad73c5c0ea865d9c0452a23d5a02292174e59f6d431ece77f8818f8ae04be23d0dc1e99774af77ea0cc20d94288fdc47371e224662ed16bf2f23544b9046ae769493c147ffc18c0ec55f318b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6e82c243983adc9018166be0d9347d903c81bea1ebd883c38baf0a580b15020056e6bcd111fa92375c9b913381a4a6d9"
+        }
+      }
+    },
+    {
+      "name": "sha3v384, 135 bytes",
+      "params": {
+        "variant": "sha3v384"
+      },
+      "in": {
+        "in": {
+          "hex": "4a251fcac974e89d06c38f0846bd6f0bac5bce53f43b061256e54b2b157a415d016bdbeefad3d60dc2dec66688fc67ecc29fb64afa722c641744974f7d20c28d3aea82639605d5437199d379bf2fb25cf3250e133f457bb390eb1a53930d49cd0c6d70d1173396ee3ddacdd406aa474fea94faefa80e22d6780e4d190585565c7a33cf25a521a1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "73649cc27c8378949d0500e04ed2b24cd0d9fcf117ca93d215429c3ab25813b92bc355177e729ca25dc67a22ffb541b8"
+        }
+      }
+    },
+    {
+      "name": "sha3v384, 136 bytes",
+      "params": {
+        "variant": "sha3v384"
+      },
+      "in": {
+        "in": {
+          "hex": "850f5043620994cc39838764a27ea218b294aaf183390ec3fed17322e4fd97c25248963e995a3044ad8c7c84068e9894ece8959953662f5663fb436b20091105754fcbaf2e7216fb83faefda9a1663bd1a229d8c7a804892240e4d6fbbd444f32fa9807bc4594fb05ae0a6c18e4354b2d8b017d5b894a67fe6f9978fe134404918f173e2807c7916"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7e78ecc9d5999a975bcabe1346d2c3fe06477ca70816b818181f5e338ec05a582ad76764dc0241cb560b9209a8b02de9"
+        }
+      }
+    },
+    {
+      "name": "sha3v384, 137 bytes",
+      "params": {
+        "variant": "sha3v384"
+      },
+      "in": {
+        "in": {
+          "hex": "47e8ffdf53488920ca1393bf0f7aa85c39fd68216354c3867682afa3a2bf4e86311f336b782d6130e6179c4b1079602607da4dd6db99aaa161e36515a46e6774f2d63363f34f0521ba4efcd0eb6f5d87d8852d3695b62da37171248d5e6ec0909677cdb16b93eab5ded9a6006f92d3ccbf01021e40c716421cff5360ff884a147e82b90ee73092bd84"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "37d9d5032e78f9f6e696c163cc0a294b999168f5f7448587359f55157e528d827f8b31ae2fe645131a037bf774f27ca9"
+        }
+      }
+    },
+    {
+      "name": "sha3v384, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "variant": "sha3v384"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 1540
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4d8b2a6a8b4c0065283ed55578932d5f3d38617d24e290ffc4cc0469ff9445632a831a4620970d9ede12ebcb9e5578aa"
+        }
+      }
+    },
+    {
+      "name": "sha3v512, 0 bytes",
+      "params": {
+        "variant": "sha3v512"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a69f73cca23a9ac5c8b567dc185a756e97c982164fe25859e0d1dcc1475c80a615b2123af1f5f94c11e3e9402c3ac558f500199d95b6d3e301758586281dcd26"
+        }
+      }
+    },
+    {
+      "name": "sha3v512, 1 bytes",
+      "params": {
+        "variant": "sha3v512"
+      },
+      "in": {
+        "in": {
+          "hex": "57"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cac54800b600476ec1132e9c58b486bb92ec9bcc4eb3c52ef7bb97ea42eac8b08ea047b605eb9d146b273720c37649b9497bc77f8dee1d327fdeebcbf06729bb"
+        }
+      }
+    },
+    {
+      "name": "sha3v512, 3 bytes",
+      "params": {
+        "variant": "sha3v512"
+      },
+      "in": {
+        "in": {
+          "hex": "cf9655"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cb6acc97511582555ddbb640b5e7fbb84782e40e6af4db00c714b2f250bcecb5cd28d1d229d0995902319d42752d23e97098c6cafbd148b945d288c5b58a9ecf"
+        }
+      }
+    },
+    {
+      "name": "sha3v512, 55 bytes",
+      "params": {
+        "variant": "sha3v512"
+      },
+      "in": {
+        "in": {
+          "hex": "36d0a9f292003eca3bd6af0776b48ac7a73cc9717ee2bd73e118da8147acbde1c37d459a576864a5146d0a655d3ac8cf13ed47ff5f1f59"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ebf31d4038d43d4277469ca2d93bcf32a72424436c18f220a9b4f5188e0922ec6d1d90b2d7ddb73f918ac87535c12837307d7da99199c98ce3d55609b30a7831"
+        }
+      }
+    },
+    {
+      "name": "sha3v512, 56 bytes",
+      "params": {
+        "variant": "sha3v512"
+      },
+      "in": {
+        "in": {
+          "hex": "45ba693af1f3fd6c8f525be1f4cd4a876b761e5c3d5fda02351f071dd9f9291a8240db81fd06c959c32dfba64189a4c77ee157de4d4bdb32"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "62083b617b8abaa75e9cae217a81560ffbe05ef4dd37bd3d484650166ca6731c1d79011650be42b75d2e3cd442fc587a6c2c3fa9c650d62f0acb0fce16b60f4e"
+        }
+      }
+    },
+    {
+      "name": "sha3v512, 63 bytes",
+      "params": {
+        "variant": "sha3v512"
+      },
+      "in": {
+        "in": {
+          "hex": "5ffbf2f18cbbf1b6160a48ea304976e4e0d566d1ebe895f7960ed423e8a0476d90808f18e825a3dd8b5f336f4a2ada66600ae3e43f72d9c34bcfe8dff48044"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6e1688dea5eb8f27418b4517d8c13e12e608877a2a2812972a78c5d1afea704771aafd64bcce54f2563fd0d62a982f46385504729aa3ce05570682db28cbbd6b"
+        }
+      }
+    },
+    {
+      "name": "sha3v512, 64 bytes",
+      "params": {
+        "variant": "sha3v512"
+      },
+      "in": {
+        "in": {
+          "hex": "78355024e9efa1a554eb3a19df231c4d8428bd586ba15d4d2ec5f38f81177280c10943597be1011b5da608906d497eea3ff30d12a24124c34f1713196d3189bc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e81bc9249149bb11e7018ef624eafd12f8ef94ac8181c811bd204c0078f2fb83f5e0294ebebb5bd335fafac7cb267afb430bb54bcec9e0370aef6c71b97da138"
+        }
+      }
+    },
+    {
+      "name": "sha3v512, 65 bytes",
+      "params": {
+        "variant": "sha3v512"
+      },
+      "in": {
+        "in": {
+          "hex": "12a1d79207df6a98b2eac671efb94e2e33a5511540cde66a835c8c3c5bbf872bfef1e9356132324e61ef14961a20b4c81f19035ca40cc0b1b9234abc38c86a423d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9346a0dd562dd8724123aa7b14b5e8813a15b78f21e9564a0aad78c6f2000ca82b26cb183dc56da105f985166435c25aeb2b7dfa8a9fabf9b739de32826bdf04"
+        }
+      }
+    },
+    {
+      "name": "sha3v512, 111 bytes",
+      "params": {
+        "variant": "sha3v512"
+      },
+      "in": {
+        "in": {
+          "hex": "d8ea98bccd33d8cbbdd07798c446f7766161dc0e6f7de9697afdd0264ce412a90cd9a0fd2c5834897c8fb68b410a612055693a9f2fdffa244725ef01365e87c960f5865f6de4d2106166f6536cca010f9a2dd06dcc43832e964a0823b9bf976915bd354b763186ff01254caa2317be"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4c92becf7e3e60ec187ebb5d1ea8ffea3d166783ac204795e3efcbc9588f3fee63b24fd91542b014686256ec2b0df04bcf8ee5499328d1732ca0c82d9915a287"
+        }
+      }
+    },
+    {
+      "name": "sha3v512, 112 bytes",
+      "params": {
+        "variant": "sha3v512"
+      },
+      "in": {
+        "in": {
+          "hex": "c00422b8e1525a743b7a651e6bbaf6edf584a042511f57068119ddaec1e9a83afd8e18751abeebb2aacd0106527826f6c21eee6747e052a04f5bceb51dbfff0e28a7a00213a56d83306e745b27fef9e86390b0269756f974c0e83d3724f1dffbf55e4292fad29ea653445d1ed76ddbf5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "128d63b526cfdaefdec98b46c5cd6bbc59a33f3c715a859cb5f0d9dd5edc1a12fd8ecb290071b6db576f052607f6a1b66dc4d06f42f02b41f7d28d4bcc4d8887"
+        }
+      }
+    },
+    {
+      "name": "sha3v512, 127 bytes",
+      "params": {
+        "variant": "sha3v512"
+      },
+      "in": {
+        "in": {
+          "hex": "a5d2f41135410fc24d8add57281df2e98845a7ed1f45b2a593e6154f4f6952b33f822f5ea09cf8b4fb0f491e0084792cf6bcbe0bf309c7aabfaa8940305efc1091095df7f0fc8f6df56aa43c6a22e9761952517097f417074d95460cf05242bc79714cb930e9e85927c77e84844b90f089014dc947dcd87bb46fa439675b22"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2d2a25329c52b11b76ba60cc69b97494a210337e4afdab6f8f3850900eb7a607f9152a3f59a4d5e139add0d6062c0f5afbc028a46c60b6eccc2dc8bc311713ca"
+        }
+      }
+    },
+    {
+      "name": "sha3v512, 128 bytes",
+      "params": {
+        "variant": "sha3v512"
+      },
+      "in": {
+        "in": {
+          "hex": "552e8d649d61f5eb54fe835aff6929c97a23b8938a7c0fd0e1aa31a8dfca91ca799c840536828c80e16eacb5b06052548f79e78c618bcb09a77d3f3e488e5d5ee32ca15789c11929903c47e7027429446d17e226295f9953b82143ab3b23559908d6af8bc26cadbaaa7a2b4c556da261e93158d0ef9139e591f607a4e0536837"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0dbab22c5b4ad2659d3fe570a5473bd3bef6c2a514290c29f99ac0f56d3bd2dfc614e67955caa4b5f7da00e97375cc4408628358bf71a0a82ae474653def5bfc"
+        }
+      }
+    },
+    {
+      "name": "sha3v512, 135 bytes",
+      "params": {
+        "variant": "sha3v512"
+      },
+      "in": {
+        "in": {
+          "hex": "aee73c9201629f8d8877b328734f427a2e8af09d87cfcc6cd31075bc26065272340fae38898855519614a1f2436524294494dfafa44fa2d7770cc0c2c5cf5e4d8fee0a8cb07f441e11d002ec4723057a86caf46a5c1bb12353a17f6ec7235c5ebee79d3bb6e756b28a28be7ef992f8d7f7030e19057febed76a8d74fbfff2f9c41487831f4333f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ca628a5d8560fe49ea504151dd32910eabe89be48d654320e88ba65ede9991280d5869db5bb28920ba2e7b13519b5c17fe63e8e80d10f687dca37a306077f8d4"
+        }
+      }
+    },
+    {
+      "name": "sha3v512, 136 bytes",
+      "params": {
+        "variant": "sha3v512"
+      },
+      "in": {
+        "in": {
+          "hex": "7da8bcbd5522565311b85fe204932a62d19b90d561eedf42f09d7b7aabfef4c9d77e4052249ddfd7adcfcd038f4d91e5c74c7242b64ffe376f3099864c4fd2266913e821fe91db75ed5ac736eadf4d4cf73948ad1c0204c2de4a01f5b363c4f89413fd334e5607408568d00590cef89e6c03e6370f4be0ebc30a138251519e496fe53e350cdab75a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4fdbcc4f830ef318c5ba26e6e8f370a6dca0f2e426699662e4224356dabf8f299d899b65c263e32a13e9dec0f5836bc4543783b3ef4e6e2c87249770e67f1bf0"
+        }
+      }
+    },
+    {
+      "name": "sha3v512, 137 bytes",
+      "params": {
+        "variant": "sha3v512"
+      },
+      "in": {
+        "in": {
+          "hex": "b1618c0728b0335ba7d977af3bc58d4878f4cf9008964b5966130939ec1e581da6c9f02146a7f3f5a47736e79d17645deadf0702d92f7d2a2c97b62e2686e3a7e6d8ecd6831009570f172bfba2d290e12b2b9f28a6a8890dc4f19274d3960382d52b1a54a965a00d902428a69d5cfbb3aea477c97d8bc1af48029395fa6679cc13743f15aa2f566f65"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "709db92a4b6357faf031c0deb4bb16ef9c2916d6ea3c7a2eef23ab525fdd0a2602af7c996d9c70e92eb9713537460c76110fd156782e4e5a675734a4c2117431"
+        }
+      }
+    },
+    {
+      "name": "sha3v512, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "variant": "sha3v512"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 1560
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ae2ae549f060020e406ecb9033d9989d3470ce2c254aafa4228cdbfba66af400fcdd17e69ab1513a74c3867b9d221f68ad3787f924453795829fd2ab13ddb630"
+        }
+      }
+    }
+  ]
+}

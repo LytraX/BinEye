@@ -1,0 +1,16 @@
+{
+  "title": "SHA-1",
+  "description": "The SHA-1 digest (FIPS 180-4), 20 bytes. Broken for security: collisions have been made (SHAttered, 2017), so it proves nothing against someone who chose the data. Still fine as a checksum against accidental change.",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to hash (a text as its UTF-8 bytes), or a list of them, each hashed"
+    },
+    "out": {
+      "label": "Digest",
+      "tooltip": "20 bytes"
+    }
+  },
+  "params": {},
+  "errors": {}
+}

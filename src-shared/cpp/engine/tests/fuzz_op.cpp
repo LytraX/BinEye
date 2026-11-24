@@ -101,6 +101,12 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         if (r.byte() & 1) params[p.id] = pickParam(p, r); // else the default
     }
     RunOptions opt;
+    // The engine's own time limit (task 136): parameters a run is slow on by design (scrypt's r
+    // and p, PBKDF2's iterations and lengths) end it as limitTime, an expected refusal, well
+    // inside libFuzzer's -timeout. Ops check it as they check a cancel
+    CancelToken deadline;
+    deadline.setDeadline(1000);
+    opt.cancel = &deadline;
     uint8_t cut = r.byte();
     if (spec->shape == Shape::Streaming && cut % 3) {
         opt.feed = FeedPlan{cut % 3 == 1 ? FeedPlan::Kind::Fixed : FeedPlan::Kind::Random,

@@ -1,0 +1,37 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "hash.adler32.checksum",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "hash",
+  "aliases": ["adler32", "adler-32", "adler", "checksum", "zlib", "rfc 1950"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "number"
+    }
+  ],
+  "params": [],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

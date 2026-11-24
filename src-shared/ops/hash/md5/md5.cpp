@@ -1,0 +1,29 @@
+// MD5 (RFC 1321): OpenSSL's, streaming. The digest is written when the input ends; the input
+// arrives in pieces, so a long one runs in the evaluator's slices and a cancel lands between them.
+#include "bm_ops_gen.h"
+#include "core/op.h"
+#include "hash/digest.h"
+
+#include <optional>
+
+namespace {
+
+using namespace bm;
+namespace spec = bm::ops::hash_md5_digest;
+
+class Md5 : public StreamingOp {
+public:
+    void begin(OpContext&) override { d_.emplace("MD5"); }
+    void push(OpContext&, ByteSpan piece) override { d_->update(piece.data, piece.size); }
+    void end(OpContext& ctx) override {
+        auto v = d_->final();
+        ctx.out(spec::outputs::out).write(v.data(), v.size());
+    }
+
+private:
+    std::optional<hash::Digest> d_;
+};
+
+} // namespace
+
+BM_OP(hash_md5_digest, Md5)

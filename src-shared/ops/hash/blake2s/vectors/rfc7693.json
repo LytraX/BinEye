@@ -1,0 +1,21 @@
+{
+  "source": "RFC 7693 Appendix B, the example computation",
+  "cases": [
+    {
+      "name": "BLAKE2s-256(\"abc\")",
+      "params": {
+        "length": 32
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982"
+        }
+      }
+    }
+  ]
+}

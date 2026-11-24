@@ -531,8 +531,10 @@ void runOpenSslChecks(std::ofstream* report, Tally& t) {
         have[n] = cipher(n);
         t.check(have[n], std::string("OpenSSL has ") + n);
     }
-    for (const char* n : {"MD5", "SHA1", "SHA2-256", "SHA2-512/256", "SHA3-256", "SHAKE256",
-                          "BLAKE2B-512", "BLAKE2S-256"}) {
+    // Task 136: every digest the hashes, HMAC and the KDFs fetch
+    for (const char* n : {"MD5", "SHA1", "SHA2-224", "SHA2-256", "SHA2-384", "SHA2-512",
+                          "SHA2-512/224", "SHA2-512/256", "SHA3-224", "SHA3-256", "SHA3-384",
+                          "SHA3-512", "SHAKE128", "SHAKE256", "BLAKE2B-512", "BLAKE2S-256"}) {
         have[n] = md(n);
         t.check(have[n], std::string("OpenSSL has ") + n);
     }
@@ -540,8 +542,10 @@ void runOpenSslChecks(std::ofstream* report, Tally& t) {
         have[n] = kdf(n);
         t.check(have[n], std::string("OpenSSL has ") + n);
     }
-    have["HMAC"] = mac("HMAC");
-    t.check(have["HMAC"], "OpenSSL has HMAC");
+    for (const char* n : {"HMAC", "BLAKE2BMAC", "BLAKE2SMAC"}) {
+        have[n] = mac(n);
+        t.check(have[n], std::string("OpenSSL has ") + n);
+    }
     // Trimmed: gone on every platform
     for (const char* n :
          {"DES-EDE3-CBC", "CAMELLIA-128-CBC", "ARIA-128-CBC", "SM4-CBC", "BF-CBC"}) {

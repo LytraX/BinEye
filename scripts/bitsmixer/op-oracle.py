@@ -425,6 +425,19 @@ def _encoding_oracle():
 
 _ENC = _encoding_oracle()
 
+
+def _hash_oracle():
+    """hash-oracle.py's (task 136): the hashes, the checksums, HMAC and the KDFs"""
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hash-oracle.py")
+    spec = importlib.util.spec_from_file_location("hash_oracle", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_HASH = _hash_oracle()
+
 ORACLES = {
     "text.encoding.decode": _ENC.decode_op,
     "text.encoding.encode": _ENC.encode_op,
@@ -457,6 +470,7 @@ ORACLES = {
     "encode.hex.encode": hex_encode,
     "encode.base32.encode": base32_encode,
     "encode.base32.decode": base32_decode,
+    **_HASH.ORACLES,
 }
 
 
