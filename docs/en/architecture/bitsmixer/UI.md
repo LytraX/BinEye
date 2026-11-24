@@ -575,9 +575,14 @@ the parameter's label) is the node's.
 A file the user picks; its bytes on the output. *Choose a file…* opens the desktop's open dialog
 (its host approves the path for the engine, HOST.md "Files"), or the web's picker (Chromium's
 `showOpenFilePicker`, for a handle to keep; elsewhere the file input). The node shows the name,
-the size and its mode ("in the sheet" or "linked"), which opens its popover; choosing again
-replaces the source. Up to 16 MiB the file is embedded, above it is linked (`engine/files.ts`;
-DOCUMENT.md, "Sources").
+the size and its mode ("in the sheet" or "linked"). **The name and size open the source's
+popover** (task 139 fix 1), as the Input's "from <name>" mark does, and so does the mode word: the
+same `SourceStatus`, its hover a dotted underline (`flush`: no padding of its own, so the text
+stays where it was). **Only the name is cut** with an ellipsis (`.fileLine`, a flex row capped at
+320 px); the size and the mode word always show whole, down to the node's least width (300 px), so
+the whole row is a way in. Before, the row's end was cut, the mode word went to "…" with a long
+name, and only that word opened the popover. Choosing again replaces the source. Up to 16 MiB the
+file is embedded, above it is linked (`engine/files.ts`; DOCUMENT.md, "Sources").
 
 **The source's status** (`features/nodes/status/source-status.tsx`, `source-model.ts`, pure and
 tested): a glyph in the header for every state but `ready` (a dot, a broken link, a lock, a shield,
@@ -626,7 +631,9 @@ and Save As wait, because nothing done there could be kept. The reason comes fro
 Bytes the user types, pastes or loads (task 112), edited in place (task 114): a small hex editor
 or a text area, and *Load file…*, which copies a file in (up to 16 MiB; the file isn't linked; a
 quiet "from <name>" mark shows beside the button, with *Clear*). The mark opens the source's
-popover (task 114 fix 1): where the file was, Copy path, Show in folder (above). The source keeps
+popover (task 114 fix 1): where the file was, Copy path, Show in folder (above). A long name cuts
+the mark only: *Load file…* and *Clear* keep their width and one line at the node's least width
+(task 139 fix 1; before, *Load file…* wrapped to two lines there). The source keeps
 the file's `origin` (DOCUMENT.md), through edits too. Up to 4 KiB the bytes are the manifest's (`inline`),
 above they're an embedded entry (DOCUMENT.md, "Sources"). The engine gets typed bytes as a
 `{ hex }` input, an entry as `{ entry }`.
@@ -1736,9 +1743,15 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
 - **Inputs:** letters `a`, `b`, `c`, … in the order they're wired, and one empty port at the end
   ("Wire anything here: it becomes input c"). Any type. The Inputs section shows each letter, its
   source's title, its type and its value's start (a strip: a number, a text in quotes, bytes as
-  hex); the ports sit on these rows. **The ports** are circles (any type), full while wired and
-  faded when free (the `+` port) or kept ("Ports"; `letterPorts`). 134 fix 1 drew a square, filled
-  while wired and hollow when free, which read as bytes and text; task 138 made them circles.
+  hex); the ports sit on these rows. **A value from any output** (task 139 fix 1): a letter wired
+  from an op's second output (ML-KEM encapsulate's secret, AES encrypt's Tag, ML-DSA verify's
+  Reason) reads that port's own window, as an op's input row does (`useWiredSource`, whose
+  `usePortHead` asks 16 bytes of the port again when the node's value key changes); before, only a
+  first output's value showed, from the strip's result, and such a row showed its type alone. An
+  error on the source shows "no value"; a list or a record shows no value, as before. **The
+  ports** are circles (any type), full while wired and faded when free (the `+` port) or kept
+  ("Ports"; `letterPorts`). 134 fix 1 drew a square, filled while wired and hollow when free,
+  which read as bytes and text; task 138 made them circles.
   **A wire removed** (or its source deleted) keeps the letter while a row uses it: its port stays
   (faded), the row says "b isn't wired", its rows aren't checked, *passed*
   is false and *failures* counts them; wiring anything there brings them back. A letter no row
