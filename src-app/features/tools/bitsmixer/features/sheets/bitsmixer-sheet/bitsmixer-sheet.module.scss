@@ -240,21 +240,6 @@
   font-size: 0.8125rem;
 }
 
-// The chip on a text wire into a bytes port (wire-chip.tsx): small and quiet, on the wire's middle
-.utf8Chip {
-  padding: 0 5px;
-  border-radius: 5px;
-  border: 1px solid var(--joy-palette-neutral-700);
-  background-color: var(--node-canvas-background, #1e293b);
-  color: var(--joy-palette-neutral-400);
-  font-size: 0.625rem;
-  line-height: 1.5;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  cursor: default;
-  user-select: none;
-}
-
 // Why a dragged wire can't go into the port it's over, and what fits (drop-hint.tsx): above the
 // port, over the nodes; the pointer passes through it
 .dropHint {
@@ -281,4 +266,86 @@
 // A drop that adds Parse JSON: an offer, not a refusal
 .dropHintGo {
   border-color: rgba(52, 211, 153, 0.6);
+}
+
+// A wire's converter (task 136, wire-chip.tsx): the chip, as quiet as the UTF-8 chip was, a button
+.wireChip {
+  appearance: none;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid var(--joy-palette-neutral-700);
+  background-color: var(--node-canvas-background, #1e293b);
+  color: var(--joy-palette-neutral-400);
+  font: inherit;
+  font-size: 0.625rem;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--joy-palette-neutral-500);
+    color: var(--joy-palette-neutral-200);
+    outline: none;
+  }
+}
+
+.wireChipOpen {
+  border-color: var(--joy-palette-primary-400);
+  color: var(--joy-palette-neutral-200);
+}
+
+.wireChipError {
+  border-color: rgba(248, 113, 113, 0.7);
+  color: rgb(252, 165, 165);
+}
+
+// Its popover: the menu surface's text, the op's own parameter rows
+.converterPopover {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 12px 8px;
+  min-width: 360px;
+  max-width: 440px;
+  font-size: 13px;
+  color: var(--menu-text-primary);
+}
+
+.converterTitle {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--joy-palette-text-secondary);
+  letter-spacing: 0.02em;
+  padding-bottom: 2px;
+}
+
+.converterError {
+  font-size: 12px;
+  color: rgb(252, 165, 165);
+  overflow-wrap: anywhere;
+}
+
+.converterAction {
+  position: relative;
+  appearance: none;
+  align-self: flex-start;
+  margin-top: 4px;
+  margin-inline-start: -4px;
+  padding: 1px 4px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--joy-palette-primary-300);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--joy-palette-neutral-800);
+    outline: none;
+  }
 }

@@ -49,6 +49,11 @@ interface ParamRowProps {
    * control is disabled, and its hover says to remove the wire first
    */
   lockedBy?: string | null;
+  /**
+   * Where a change goes, when not to the node's parameters: a wire's converter (task 136, its
+   * chip's popover; `nodeId` is then its engine id)
+   */
+  onSet?: (value: BmParam) => void;
 }
 
 /** An enum value's text; a segment shows the part before its parenthesis, the rest is its hover */
@@ -147,13 +152,13 @@ function WiredNumber({ nodeId, port }: { nodeId: string; port: string }) {
 }
 
 const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function ParamRow(
-  { nodeId, opId, param, value, form: storedForm, wiredFrom, lockedBy = null },
+  { nodeId, opId, param, value, form: storedForm, wiredFrom, lockedBy = null, onSet },
   ref
 ) {
   const label = opText(opId, `params.${param.id}.label`);
   const setParam = useCallback(
-    (v: BmParam) => useSheetStore.getState().setParam(nodeId, param.id, v),
-    [nodeId, param.id]
+    (v: BmParam) => (onSet ? onSet(v) : useSheetStore.getState().setParam(nodeId, param.id, v)),
+    [nodeId, param.id, onSet]
   );
   const hint = useCallback(() => opText(opId, `params.${param.id}.tooltip`), [opId, param.id]);
   const { t } = useTranslation();

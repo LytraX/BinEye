@@ -1149,9 +1149,21 @@ export default {
     dropHere: 'Drop to add the file',
     resetZoom: 'Reset Zoom',
     centerFit: 'Center & Fit',
-    // A text wire into a bytes port (task 120 fix 1): the text goes in as its UTF-8 bytes
-    utf8Chip: 'UTF-8',
-    utf8Hint: 'The text’s UTF-8 bytes. For another encoding, put Encode text here.',
+    // The canvas's setting (task 136): bytes into a text port gets a Decode text chip
+    insertConverters: 'Converters',
+    insertConvertersHint:
+      'Insert converters on wires: a wire from bytes into a port that takes text gets a Decode text chip (UTF-8). Off, the wire is refused, and Decode text goes between them by hand',
+    // A wire's converter chip (task 136)
+    converter: {
+      title: '{{op}} on this wire',
+      decodeHint: 'Decode text: the bytes read as {{encoding}}. Click to choose the encoding',
+      encodeHint: 'Encode text: the text written as {{encoding}}. Click to choose the encoding',
+      utf8Hint: 'The text’s UTF-8 bytes, as they are. Click to choose another encoding',
+      turnIntoNode: 'Turn into a node',
+      turnHint:
+        'An ordinary {{op}} node with these settings, wired between the two ends, so its value can be wired elsewhere too',
+      upstream: '{{op}} on the wire',
+    },
     // A dragged wire over a port it can't go into (task 120 fix 1): why, and what fits
     drop: {
       parseJson:

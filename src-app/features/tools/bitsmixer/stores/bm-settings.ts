@@ -28,6 +28,11 @@ export interface BmSettings {
   sheet: {
     /** Dragging the sheet's empty ground pans it (off: only with Space held): on by default */
     dragLock: boolean;
+    /**
+     * A wire from bytes into a port that takes text gets a Decode text chip (task 136; off: it's
+     * refused, with the hint to put Decode text there): on by default
+     */
+    insertConverters: boolean;
   };
   /** The ops panel beside the sheet (task 128) */
   picker: {
@@ -42,7 +47,7 @@ export interface BmSettings {
 
 export function defaultBmSettings(): BmSettings {
   return {
-    sheet: { dragLock: true },
+    sheet: { dragLock: true, insertConverters: true },
     picker: { width: PICKER_WIDTH.default, open: true, folded: [] },
   };
 }
@@ -87,6 +92,10 @@ export function readBmSettings(storage: KeyValueStorage = settingsStorage): BmSe
   return {
     sheet: {
       dragLock: typeof sheet.dragLock === 'boolean' ? sheet.dragLock : defaults.sheet.dragLock,
+      insertConverters:
+        typeof sheet.insertConverters === 'boolean'
+          ? sheet.insertConverters
+          : defaults.sheet.insertConverters,
     },
     picker: {
       width: readWidth(picker.width),

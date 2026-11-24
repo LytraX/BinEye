@@ -29,7 +29,8 @@ import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { MONITOR_IN, type BmSheet } from '@/bitsmixer/stores/types';
+import { MONITOR_IN, type BmEdge, type BmSheet } from '@/bitsmixer/stores/types';
+import { converterOf } from '@/bitsmixer/stores/ports';
 import { estimatedSize } from './placement';
 
 export const PARSE_JSON = 'parse.json.parse';
@@ -266,6 +267,60 @@ export function insertTextToNumber(
   const s = useSheetStore.getState();
   if (!s.connect(from, { node: id, port: 'in' }) || !s.connect({ node: id, port: 'out' }, to)) {
     s.removeNode(id);
+    return null;
+  }
+  return id;
+}
+
+/**
+ * A wire's converter turned into a node (task 136, its chip's *Turn into a node*): an ordinary
+ * Decode text or Encode text node with the converter's parameters, between the wire's two ends
+ * (halfway, where it overlaps nothing), wired to both; the wire, and the chip with it, go. Removing
+ * the node later leaves the two ends unconnected, never a wrong wire. The new node's id, or null
+ */
+export function turnIntoNode(
+  engine: Pick<NodeCanvasEngine, 'getNodeRect' | 'getContainerRect' | 'getViewport'>,
+  edge: BmEdge
+): string | null {
+  const store = useSheetStore.getState();
+  const live = store.edges.find(e => e.to.node === edge.to.node && e.to.port === edge.to.port);
+  const conv = live ? converterOf(store, live) : null;
+  const a = store.nodes.find(n => n.id === edge.from.node);
+  const b = store.nodes.find(n => n.id === edge.to.node);
+  if (!live || !conv || !a || !b) return null;
+  const rectOf = (id: string) => {
+    const n = useSheetStore.getState().nodes.find(x => x.id === id);
+    return engine.getNodeRect(id) ?? (n ? { x: n.x, y: n.y, ...estimatedSize(n) } : null);
+  };
+  const size = estimatedSize({ kind: 'op', op: conv.op });
+  const ra = rectOf(a.id) ?? { x: a.x, y: a.y, width: 0, height: 0 };
+  const rb = rectOf(b.id) ?? { x: b.x, y: b.y, width: 0, height: 0 };
+  const mid = {
+    x: Math.round((ra.x + ra.width + rb.x) / 2 - size.width / 2),
+    y: Math.round((ra.y + rb.y) / 2),
+  };
+  const existing = store.nodes.flatMap(n => rectOf(n.id) ?? []);
+  const rect = engine.getContainerRect();
+  const { x, y, zoom } = engine.getViewport();
+  const within = rect
+    ? {
+        left: -x / zoom,
+        top: -y / zoom,
+        right: (rect.width - x) / zoom,
+        bottom: (rect.height - y) / zoom,
+      }
+    : undefined;
+  const at = findFreeNear(size, existing, mid, { within });
+  const id = store.addNode({ kind: 'op', op: conv.op, params: { ...conv.params } }, at);
+  const s = useSheetStore.getState();
+  s.disconnect(live.to);
+  if (
+    !s.connect(live.from, { node: id, port: 'in' }) ||
+    !s.connect({ node: id, port: 'out' }, live.to)
+  ) {
+    // Put the wire back as it was, its converter with it
+    s.removeNode(id);
+    useSheetStore.setState(st => ({ edges: [...st.edges.filter(e => e !== live), live] }));
     return null;
   }
   return id;

@@ -56,7 +56,9 @@ import {
   type CheckGraph,
 } from '@/bitsmixer/stores/check';
 import type { Edge } from '@features/node-canvas/graph/edges';
-import { missingInput } from '@/bitsmixer/stores/ports';
+import { converterOf, missingInput } from '@/bitsmixer/stores/ports';
+import { converterId, passesThrough } from '@/bitsmixer/stores/converters';
+import type { BmEdge } from '@/bitsmixer/stores/types';
 
 /** The List input's items (task 133): the internal op that reads its lines */
 export const LIST_LINES_OP = 'list.make.lines';
@@ -126,6 +128,27 @@ export function projectGraph(
     if (pair && from.port !== pair.to) return null;
     const e = engineEndOf(sheet, from);
     return nodes[e.node] ? `${e.node}.${e.port}` : null;
+  };
+  // What a wire gives its port (task 136): a converter that runs is a hidden op between its ends
+  // (`<to>~conv~<port>`, Decode text or Encode text with the wire's parameters), wired from the
+  // wire's start; any other wire, its start (an Encode text at UTF-8 passes the text's bytes on)
+  const intoEnd = (e: BmEdge): string | null => {
+    const from = endOf(e.from);
+    if (!from) return null;
+    const conv = converterOf(sheet, e);
+    if (!conv || passesThrough(conv)) return from;
+    const id = converterId(e.to);
+    if (!nodes[id]) {
+      const spec = specOf(conv.op);
+      nodes[id] = {
+        type: 'op',
+        op: conv.op,
+        ...(spec ? { opVersion: spec.version } : {}),
+        params: { ...conv.params },
+      };
+      wires.push({ from, to: `${id}.in` });
+    }
+    return `${id}.out`;
   };
   // A Tree monitor's pins (task 120): a hidden op each, reading the record wired into the
   // monitor; a record pin can feed another monitor, so the monitors are taken until none adds more
@@ -252,8 +275,10 @@ export function projectGraph(
   }
   for (const [id, d] of Object.entries(drafts)) if (isCheckQuery(id)) pathCheck(id, d);
   for (const e of sheet.edges) {
-    const from = endOf(e.from);
-    if (!from || !nodes[e.to.node]) continue;
+    if (!endOf(e.from) || !nodes[e.to.node]) continue;
+    // A newer BinEye's converter (task 136): not this build's to run, so what it feeds waits as for
+    // an unplugged input
+    if (e.converter?.raw) continue;
     // A list wire whose type no longer holds (an item type changed upstream, a list reaching an
     // op that would give a list per item, task 131): not the engine's, so what it feeds waits as
     // for an unplugged input. Any other mismatch is the engine's to refuse, as before
@@ -261,7 +286,8 @@ export function projectGraph(
     if (ty && !ty.ok && isList(outputTypeOf(sheet, e.from))) {
       if (ty.error !== 'types' || ty.port === e.to.port) continue;
     }
-    wires.push({ from, to: `${e.to.node}.${e.to.port}` });
+    const from = intoEnd(e);
+    if (from) wires.push({ from, to: `${e.to.node}.${e.to.port}` });
   }
   // A Query field completing (task 121): the prefix's query, from the Query's own record
   for (const [query, expression] of Object.entries(completes)) {
@@ -289,7 +315,7 @@ export function projectGraph(
   for (const n of sheet.nodes) {
     if (n.kind !== 'op' || n.op !== DECODE_OP || n.params.encoding !== 'detect') continue;
     const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === 'in');
-    const from = e ? endOf(e.from) : null;
+    const from = e ? intoEnd(e) : null;
     if (!e || !from || isList(outputTypeOf(sheet, e.from))) continue;
     const det = detectId(n.id);
     const detSpec = specOf(DETECT_OP);

@@ -23,7 +23,8 @@ import { ParamRow } from './param-row';
 import { ResultStrip } from './result-strip';
 import type { BmParam } from '@shared/bitsmixer/client/types';
 import { hidingLocks, rowsShown } from '@/bitsmixer/stores/param-rows';
-import { flowOf, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
+import { converterOf, flowOf, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
+import { convertedType, passesThrough } from '@/bitsmixer/stores/converters';
 import { isList, itemOf, takesListWhole } from '@shared/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
@@ -400,7 +401,12 @@ function OpBody({
     const flow = flowOf(s, node.id);
     const ins = s.edges
       .filter(e => e.to.node === node.id)
-      .map(e => `${e.to.port}=${outputTypeOf(s, e.from)}`)
+      .map(e => {
+        // A wire's converter that runs (task 136): the port gets what it gives
+        const carried = outputTypeOf(s, e.from);
+        const conv = converterOf(s, e);
+        return `${e.to.port}=${conv && !passesThrough(conv) ? convertedType(carried, conv.op) : carried}`;
+      })
       .sort();
     const outs = Object.entries(flow.outputs).map(([k, v]) => `${k}=${v}`);
     return `${ins.join(',')}|${outs.join(',')}`;

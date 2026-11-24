@@ -68,11 +68,18 @@ function issueText(issues: readonly { path: PropertyKey[]; message: string }[]):
   return first ? `${first.path.map(String).join('.') || '(root)'}: ${first.message}` : '';
 }
 
-/** Edges to missing nodes dropped; a receiver port keeps its first edge (as Words reads them) */
-function normalizeEdges(edges: EdgeDoc[], nodes: NodeDoc[]): EdgeDoc[] {
+/**
+ * Edges to missing nodes dropped; a receiver port keeps its first edge (as Words reads them). The
+ * wires with a converter (task 136) come after the plain ones, in the same rule: a receiver an older
+ * BinEye wired again keeps that wire
+ */
+function normalizeEdges<E extends EdgeDoc>(
+  edges: E[],
+  nodes: NodeDoc[],
+  taken = new Set<string>()
+): E[] {
   const ids = new Set(nodes.map(n => n.id));
-  const taken = new Set<string>();
-  const out: EdgeDoc[] = [];
+  const out: E[] = [];
   for (const e of edges) {
     if (!ids.has(e.from.node) || !ids.has(e.to.node)) continue;
     const key = `${e.to.node}\n${e.to.port}`;
@@ -146,7 +153,15 @@ export function parseManifest(input: unknown): ParseManifestResult {
       if (!schema) opaqueNodes++;
       nodes.push(doc);
     }
-    sheets.push({ ...sheet.data, nodes, edges: normalizeEdges(sheet.data.edges, nodes) });
+    const taken = new Set<string>();
+    const edges = normalizeEdges(sheet.data.edges, nodes, taken);
+    const converted = sheet.data.convertedEdges;
+    sheets.push({
+      ...sheet.data,
+      nodes,
+      edges,
+      ...(converted ? { convertedEdges: normalizeEdges(converted, nodes, taken) } : {}),
+    });
   }
   const sources: SourceDoc[] = [];
   const sourceIds = new Set<string>();

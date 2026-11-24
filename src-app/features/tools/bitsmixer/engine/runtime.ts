@@ -31,10 +31,11 @@ function linkReadFailed(nodeId: string): void {
 }
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import type { BmSheet } from '@/bitsmixer/stores/types';
-import { missingInput } from '@/bitsmixer/stores/ports';
+import { converterOf, missingInput } from '@/bitsmixer/stores/ports';
 import { engineClient } from './engine-client';
 import { GraphSync } from './graph-sync';
 import { isHiddenNode, isPinNode, isRecordJsonNode, projectGraph } from './graph-glue';
+import { converterId, converterReceiver, isConverterNode } from '@/bitsmixer/stores/converters';
 import { isCheckStripNode, ROW_ROLES, rowNodeId, summaryId } from '@/bitsmixer/stores/check';
 import { pinNodeId, textItemId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { valueKeys } from './value-keys';
@@ -49,15 +50,30 @@ export const HEAD_BYTES = 132;
 /** A strip's priority: below what a monitor shows on screen */
 const STRIP_PRIORITY = 1;
 
-/** The nodes after `id` (every kind), by the sheet's wires */
+/**
+ * The nodes after `id` (every kind), by the sheet's wires; a wire's converter (task 136) comes
+ * before the node it feeds. A converter's id starts from the node it feeds
+ */
 export function downstreamOf(sheet: BmSheet, id: string): string[] {
   const out: string[] = [];
+  const start = converterReceiver(id)?.node;
   const seen = new Set([id]);
   const queue = [id];
+  if (start) {
+    seen.add(start);
+    out.push(start);
+    queue.push(start);
+  }
   while (queue.length) {
     const cur = queue.shift() as string;
     for (const e of sheet.edges) {
-      if (e.from.node === cur && !seen.has(e.to.node)) {
+      if (e.from.node !== cur) continue;
+      const conv = converterId(e.to);
+      if (!seen.has(conv) && converterOf(sheet, e)) {
+        seen.add(conv);
+        out.push(conv);
+      }
+      if (!seen.has(e.to.node)) {
         seen.add(e.to.node);
         out.push(e.to.node);
         queue.push(e.to.node);
@@ -284,17 +300,25 @@ class Runtime {
     // view's item of a list (task 131): the view learns the item's size from it
     // A Check monitor's rows (task 134): the ops whose values its words read, and its summary
     // A record's JSON (task 135 fix 1): a Text view shows it, and learns its size from its strip
+    // A wire's converter (task 136): its chip shows its state and error, its port the value
     if (
       isHiddenNode(id) &&
       !isPinNode(id) &&
       !id.endsWith('~item') &&
       !isCheckStripNode(id) &&
-      !isRecordJsonNode(id)
+      !isRecordJsonNode(id) &&
+      !isConverterNode(id)
     )
       return;
     // An input without a value: the strip says so, and nothing is asked (the engine would give
     // an empty value)
-    if (missingInput(currentSheet(), id) !== null) {
+    // A converter's (task 136): its wire's start's
+    const conv = converterReceiver(id);
+    const sheetNow = currentSheet();
+    const convFrom = conv
+      ? sheetNow.edges.find(e => e.to.node === conv.node && e.to.port === conv.port)?.from.node
+      : undefined;
+    if (missingInput(sheetNow, convFrom ?? id) !== null) {
       this.strips.get(id)?.cancel();
       this.strips.delete(id);
       useEngineStore.getState().setResult(id, null);

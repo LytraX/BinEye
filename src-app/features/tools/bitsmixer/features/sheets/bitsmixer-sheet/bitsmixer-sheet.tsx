@@ -36,11 +36,11 @@ import { TextMonitorNode } from '@/bitsmixer/features/nodes/text-monitor-node';
 import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node';
 import { CheckMonitorNode } from '@/bitsmixer/features/check/check-monitor-node';
 import { nodeAccent } from '@/bitsmixer/features/nodes/node-look';
-import { dropRefusal, inputByKey, isUtf8Wire } from '@/bitsmixer/stores/ports';
+import { converterOf, dropRefusal, inputByKey } from '@/bitsmixer/stores/ports';
 import { insertParseJson, insertTextToNumber, parserFromEngine, parserNow } from './insert-parse';
 import { DropHint } from './drop-hint';
 import { estimatedSize } from './placement';
-import { Utf8WireChip } from './wire-chip';
+import { WireChip } from './wire-chip';
 import { EngineNotice } from './engine-notice';
 import { SourceNotice } from './source-notice';
 import { ReopenNotice } from './reopen-notice';
@@ -210,6 +210,7 @@ export function BitsMixerSheet() {
   /** Another sheet shown (a tab, an Open): its nodes are drawn afresh, as node ids repeat */
   const loads = useSheetStore(s => s.loads);
   const dragLock = useBmSettings(s => s.sheet.dragLock);
+  const insertConverters = useBmSettings(s => s.sheet.insertConverters);
 
   const zIndexes = useMemo(() => new Map(zStack.map((id, i) => [id, i])), [zStack]);
   const handleConnectionDrop = useCallback(
@@ -256,10 +257,11 @@ export function BitsMixerSheet() {
   }, []);
   useSelectionKeys();
 
-  // A text wire into a bytes port shows that its text goes in as UTF-8 (a list of texts per item
-  // too: the wire's type is the sheet's, task 131)
+  // A wire whose ends' types differ shows its converter's chip (task 136): Decode text for bytes
+  // into a text port, Encode text (UTF-8 by default) for text into a bytes port; a list of either
+  // per item too (the wire's type is the sheet's, task 131)
   const edgeLabel = useCallback(
-    (edge: Edge) => (isUtf8Wire({ nodes, edges }, edge.from, edge.to) ? <Utf8WireChip /> : null),
+    (edge: Edge) => (converterOf({ nodes, edges }, edge) ? <WireChip edge={edge} /> : null),
     [nodes, edges]
   );
 
@@ -344,6 +346,15 @@ export function BitsMixerSheet() {
         <ViewControls
           dragLock={dragLock}
           onDragLockChange={on => useBmSettings.getState().setSheetSetting('dragLock', on)}
+          toggles={[
+            {
+              value: 'insert-converters',
+              label: t('tools.bitsmixer.sheet.insertConverters'),
+              hint: t('tools.bitsmixer.sheet.insertConvertersHint'),
+              on: insertConverters,
+              onChange: on => useBmSettings.getState().setSheetSetting('insertConverters', on),
+            },
+          ]}
         />
         <ZoomChip zoom={settledZoom} />
       </div>

@@ -243,9 +243,31 @@ export type BmUiNode =
   | OpaqueNode;
 export type BmNodeKind = BmUiNode['kind'];
 
+/** A wire's converter (task 136, `converters.ts`): Decode text or Encode text */
+export type ConverterOp = 'text.encoding.decode' | 'text.encoding.encode';
+
+/** A wire's converter as the sheet keeps it: its op and the parameters set on it */
+export interface WireConverter {
+  /** Decode text or Encode text; another op is a newer BinEye's (`raw`) */
+  op: ConverterOp | string;
+  /** The parameters that aren't the defaults */
+  params: Record<string, BmParam>;
+  /**
+   * A converter this build can't run (another op, or a newer version of its op): its saved form,
+   * written back as it was. Its wire isn't the engine's, and shows no chip
+   */
+  raw?: Record<string, unknown>;
+}
+
+/**
+ * A sheet's wire: the canvas's edge, and its converter's parameters when they aren't the defaults
+ * (task 136)
+ */
+export type BmEdge = Edge & { converter?: WireConverter };
+
 export interface BmSheet {
   nodes: BmUiNode[];
-  edges: Edge[];
+  edges: BmEdge[];
 }
 
 /** The port every op, file and source gives its value on, and a monitor takes it on */

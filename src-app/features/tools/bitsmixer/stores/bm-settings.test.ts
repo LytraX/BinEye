@@ -28,7 +28,7 @@ afterEach(() => jest.useRealTimers());
 describe('BitsMixer settings', () => {
   it('has Drag Lock on when nothing is stored, and writes nothing until a change', async () => {
     const { useBmSettings } = await load();
-    expect(useBmSettings.getState().sheet).toEqual({ dragLock: true });
+    expect(useBmSettings.getState().sheet).toEqual({ dragLock: true, insertConverters: true });
     expect(localStorage.length).toBe(0);
   });
 
@@ -48,7 +48,10 @@ describe('BitsMixer settings', () => {
     ['a sheet that is not an object', '{"sheet":5}'],
   ])('%s: kept under the unreadable key, the defaults are used', async (_name, raw) => {
     localStorage.setItem(KEY, raw);
-    expect((await load()).useBmSettings.getState().sheet).toEqual({ dragLock: true });
+    expect((await load()).useBmSettings.getState().sheet).toEqual({
+      dragLock: true,
+      insertConverters: true,
+    });
     expect(unreadableKeys()).toHaveLength(1);
     expect(localStorage.getItem(unreadableKeys()[0])).toBe(raw);
     expect(localStorage.getItem(KEY)).toBe(raw);
@@ -61,9 +64,17 @@ describe('BitsMixer settings', () => {
     expect(localStorage.getItem(KEY)).toBeNull();
     jest.advanceTimersByTime(100);
     expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({
-      sheet: { dragLock: false },
+      sheet: { dragLock: false, insertConverters: true },
       picker: { width: 232, open: true, folded: [] },
     });
+  });
+
+  it('reads Insert converters on wires (task 136): on by default, off when stored off', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ sheet: { dragLock: false } }));
+    expect((await load()).useBmSettings.getState().sheet.insertConverters).toBe(true);
+    localStorage.setItem(KEY, JSON.stringify({ sheet: { insertConverters: false } }));
+    const { useBmSettings } = await load();
+    expect(useBmSettings.getState().sheet).toEqual({ dragLock: true, insertConverters: false });
   });
 });
 
@@ -133,7 +144,7 @@ describe('the picker in the BitsMixer settings (task 128)', () => {
     useBmSettings.getState().setPickerSetting('folded', ['bits']);
     jest.advanceTimersByTime(100);
     expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({
-      sheet: { dragLock: true },
+      sheet: { dragLock: true, insertConverters: true },
       picker: { width: 360, open: true, folded: ['bits'] },
     });
   });

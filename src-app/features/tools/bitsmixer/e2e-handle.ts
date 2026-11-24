@@ -21,6 +21,7 @@ import { pickVscodeFile } from '@/bitsmixer/features/document/vscode-pick';
 import * as webStorage from '@/bitsmixer/features/document/web-storage';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
 import { useCheckResults } from '@/bitsmixer/stores/check-results';
+import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 
 function wanted(): boolean {
   if (import.meta.env.DEV) return true;
@@ -53,5 +54,7 @@ export function installE2eHandle(): void {
     useHighlight,
     // The Check monitor's results (task 134)
     useCheckResults,
+    // The canvas's settings (task 136: Insert converters on wires)
+    useBmSettings,
   };
 }

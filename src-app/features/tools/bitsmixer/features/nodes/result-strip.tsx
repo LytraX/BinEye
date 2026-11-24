@@ -5,14 +5,15 @@
  * strip dimmed, 4.5), cancelled (with Run), an error here or upstream. A repeating node's strip
  * says which pass it shows when it isn't the last ("pass 2 of 3", task 123).
  */
+import { converterReceiver } from '@/bitsmixer/stores/converters';
 import React, { forwardRef, memo } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import { errorKind, errorText, specOf } from '@/bitsmixer/engine/ops';
+import { errorKind, errorText, opTitle, specOf } from '@/bitsmixer/engine/ops';
 import { runtime, STRIP_BYTES } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
+import { converterOpAt, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
 import { isList } from '@shared/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { ListStripContent } from '@/bitsmixer/features/lists/list-strip';
@@ -81,9 +82,15 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
     waitingOn ? nodeTitle(s.nodes.find(n => n.id === waitingOn)) : ''
   );
   const error = status?.state === 'error' ? status.error : result?.error;
-  const errorNodeTitle = useSheetStore(s =>
-    error?.node && error.node !== nodeId ? nodeTitle(s.nodes.find(n => n.id === error.node)) : ''
-  );
+  const errorNodeTitle = useSheetStore(s => {
+    if (!error?.node || error.node === nodeId) return '';
+    // A wire's converter (task 136): its op, on the wire
+    if (converterReceiver(error.node)) {
+      const op = converterOpAt(s, error.node);
+      return t('tools.bitsmixer.sheet.converter.upstream', { op: op ? opTitle(op) : '' });
+    }
+    return nodeTitle(s.nodes.find(n => n.id === error.node));
+  });
 
   // A `text` value shows its first line, not hex (bitsmixer-nodes.md 4.1); so does a `record`,
   // whose bytes start with the text it was parsed from (ENGINE.md, "Records")
@@ -141,6 +148,14 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
     );
   } else if (error && errorKind(error.key) === 'noInput') {
     content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.noInput')}</span>;
+  } else if (error && error.node && converterReceiver(error.node)?.node === nodeId) {
+    // A converter's on a wire into this node (task 136): its error is this node's to show
+    const text = errorText(error, converterOpAt(useSheetStore.getState(), error.node) ?? opId);
+    content = (
+      <span className={styles.stripError} title={text} data-bm-strip-converter-error>
+        {text}
+      </span>
+    );
   } else if (error && error.node && error.node !== nodeId) {
     content = (
       <span className={styles.stripQuiet}>

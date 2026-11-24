@@ -1,18 +1,167 @@
 /**
- * The chip on a wire whose text goes into a `bytes` port as its UTF-8 bytes (task 120 fix 1). Text
- * is UTF-8 inside, so nothing is converted, but the choice is shown rather than hidden
- * (bitsmixer-nodes.md 1.2): the hover says how to pick another encoding.
+ * The converter's chip on a wire (task 136; bitsmixer-nodes.md 1.2; stores/converters.ts): small, at
+ * the wire's middle, its encoding's short name ("UTF-8", "1252", "UTF-16LE +BOM"). It shows the
+ * converter's state: red with its error (Decode text's first byte that isn't in the encoding), the
+ * node it feeds saying it stopped there. A click opens its popover: the op's own parameter rows
+ * (Decode text's or Encode text's), its error, and *Turn into a node*. It belongs to the wire: it
+ * can't be deleted, moved or bypassed alone.
+ *
+ * Before task 136 a text wire into a bytes port showed a quiet `UTF-8` chip (task 120 fix 1); it is
+ * this chip now, as Encode text at UTF-8, which passes the text's own bytes on.
  */
+import cc from 'classcat';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ContextMenu } from '@ui/menu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
+import { paramShown } from '@shared/bitsmixer/op-spec';
+import { encodingOf } from '@shared/bitsmixer/encodings/encodings';
+import type { BmParam } from '@shared/bitsmixer/client/types';
+import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
+import { errorText, opTitle, specOf } from '@/bitsmixer/engine/ops';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { converterOf } from '@/bitsmixer/stores/ports';
+import {
+  converterId,
+  DECODE_TEXT,
+  passesThrough,
+  type ActiveConverter,
+} from '@/bitsmixer/stores/converters';
+import type { BmEdge } from '@/bitsmixer/stores/types';
+import { ParamRow } from '@/bitsmixer/features/nodes/param-row';
+import { turnIntoNode } from './insert-parse';
 import styles from './bitsmixer-sheet.module.scss';
 
-export function Utf8WireChip() {
+/** The chip's words: the encoding's short name, and a BOM when Encode text writes one */
+export function chipLabel(c: Pick<ActiveConverter, 'op' | 'params'>): string {
+  const id = typeof c.params.encoding === 'string' ? c.params.encoding : 'utf-8';
+  const name = encodingOf(id)?.short ?? id;
+  return c.op !== DECODE_TEXT && c.params.bom === true ? `${name} +BOM` : name;
+}
+
+export function WireChip({ edge }: { edge: BmEdge }) {
   const { t } = useTranslation();
+  const engine = useNodeCanvasEngine();
+  const conv = useSheetStore(s => converterOf(s, edge));
+  const id = converterId(edge.to);
+  const runs = !!conv && !passesThrough(conv);
+  const error = useEngineStore(s => {
+    if (!runs) return undefined;
+    const st = s.status[id];
+    const e = st?.state === 'error' ? st.error : s.results[id]?.error;
+    // Its own error, not one upstream that stopped it
+    return e && (!e.node || e.node === id) ? e : undefined;
+  });
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const open = anchor !== null;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAnchor(null);
+    };
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (box.current?.contains(target) || anchor?.contains(target)) return;
+      // A pick in a control's own panel (the encoding picker, a select's list) is a portal of its own
+      if (target instanceof Element && target.closest('[role="listbox"],[role="dialog"]')) return;
+      setAnchor(null);
+    };
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('pointerdown', onDown, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('pointerdown', onDown, true);
+    };
+  }, [open, anchor]);
+  if (!conv) return null;
+  const spec = specOf(conv.op);
+  const errorWords = error ? errorText({ ...error, node: id }, conv.op) : null;
+  const hint = () =>
+    errorWords ??
+    (conv.op === DECODE_TEXT
+      ? t('tools.bitsmixer.sheet.converter.decodeHint', { encoding: chipLabel(conv) })
+      : runs
+        ? t('tools.bitsmixer.sheet.converter.encodeHint', { encoding: chipLabel(conv) })
+        : t('tools.bitsmixer.sheet.converter.utf8Hint'));
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+  const set = (param: string) => (value: BmParam) =>
+    useSheetStore.getState().setConverterParam(edge.to, param, value);
+  const title = t('tools.bitsmixer.sheet.converter.title', { op: opTitle(conv.op) });
   return (
-    <span className={styles.utf8Chip} data-bm-utf8-chip>
-      {t('tools.bitsmixer.sheet.utf8Chip')}
-      <HoverHint hint={() => t('tools.bitsmixer.sheet.utf8Hint')} />
-    </span>
+    <>
+      <button
+        type="button"
+        className={cc([
+          styles.wireChip,
+          error && styles.wireChipError,
+          open && styles.wireChipOpen,
+        ])}
+        data-bm-wire-chip={conv.op === DECODE_TEXT ? 'decode' : 'encode'}
+        data-bm-wire-chip-error={error ? error.key : undefined}
+        aria-label={title}
+        aria-expanded={open}
+        onMouseDown={stop}
+        onPointerDown={stop}
+        onClick={e => {
+          e.stopPropagation();
+          setAnchor(open ? null : e.currentTarget);
+        }}
+      >
+        {chipLabel(conv)}
+        {!open && <HoverHint hint={hint} />}
+      </button>
+      {open && spec && (
+        <ContextMenu open anchorEl={anchor} placement="bottom" onClose={() => setAnchor(null)}>
+          <ContextMenu.Surface>
+            <div
+              ref={box}
+              className={styles.converterPopover}
+              role="dialog"
+              aria-label={title}
+              data-bm-converter-popover={id}
+              onMouseDown={stop}
+            >
+              <div className={styles.converterTitle}>{title}</div>
+              {errorWords && (
+                <div className={styles.converterError} data-bm-converter-error>
+                  {errorWords}
+                </div>
+              )}
+              {spec.params
+                .filter(p => paramShown(spec, p, conv.params))
+                .map(p => (
+                  <ParamRow
+                    key={p.id}
+                    nodeId={id}
+                    opId={conv.op}
+                    param={p}
+                    value={conv.params[p.id]}
+                    wiredFrom={null}
+                    onSet={set(p.id)}
+                  />
+                ))}
+              <button
+                type="button"
+                className={styles.converterAction}
+                data-bm-converter-turn
+                onClick={() => {
+                  setAnchor(null);
+                  turnIntoNode(engine, edge);
+                }}
+              >
+                {t('tools.bitsmixer.sheet.converter.turnIntoNode')}
+                <HoverHint
+                  hint={() =>
+                    t('tools.bitsmixer.sheet.converter.turnHint', { op: opTitle(conv.op) })
+                  }
+                />
+              </button>
+            </div>
+          </ContextMenu.Surface>
+        </ContextMenu>
+      )}
+    </>
   );
 }

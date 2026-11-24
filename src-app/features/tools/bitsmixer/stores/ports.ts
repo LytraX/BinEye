@@ -18,7 +18,19 @@ import { sourceValue } from './source-store';
 import { useEngineStore } from './engine-store';
 import { pinNodeId } from './pin-drafts';
 import { CHECK_FAILURES, CHECK_PASSED, nextLetter, summaryId } from './check';
-import { BmSheet, BmUiNode, FILE_OUT, MONITOR_IN } from './types';
+import { BmSheet, BmUiNode, FILE_OUT, MONITOR_IN, type BmEdge } from './types';
+import {
+  activeConverter,
+  convertedType,
+  converterId,
+  converterOpFor,
+  converterReceiver,
+  DECODE_TEXT,
+  passesThrough,
+  type ActiveConverter,
+  type ConverterOp,
+} from './converters';
+import { useBmSettings } from './bm-settings';
 
 export interface BmPort {
   id: string;
@@ -172,7 +184,13 @@ export function flowOf(sheet: FlowSheet, nodeId: string, seen = new Set<string>(
   const inputs: Record<string, string> = {};
   for (const e of sheet.edges) {
     if (e.to.node !== nodeId) continue;
-    inputs[e.to.port] = outputTypeOf(sheet, e.from, seen);
+    const carried = outputTypeOf(sheet, e.from, seen);
+    // A wire's converter (task 136): its port gets the converted type
+    const op = converterOpFor(
+      carried,
+      portsOf(node).find(p => p.id === e.to.port && p.direction === 'in')?.type
+    );
+    inputs[e.to.port] = op ? convertedType(carried, op) : carried;
   }
   const t = typing(spec, inputs, node.params);
   const flow: NodeFlow = { typing: t, outputs: t.ok ? { ...t.outputs } : fixed.outputs };
@@ -195,15 +213,34 @@ export function liftedPorts(sheet: FlowSheet, nodeId: string): string[] {
 }
 
 /**
- * A wire whose text goes in as its UTF-8 bytes: a `text` output into a `bytes` input (a list of
- * texts into it, per item, too). The wire shows a `UTF-8` chip, so the choice isn't hidden.
+ * The converter a wire needs now (task 136, converters.ts): Decode text for bytes into a `text`
+ * port, Encode text for text into a `bytes` port (a list of either per item); null when the types
+ * don't differ that way
  */
-export function isUtf8Wire(sheet: FlowSheet, from: PortRef, to: PortRef): boolean {
-  const a = sheet.nodes.find(n => n.id === from.node);
-  const b = sheet.nodes.find(n => n.id === to.node);
-  if (!a || !b) return false;
-  const carried = outputTypeOf(sheet, from);
-  return (itemOf(carried) ?? carried) === 'text' && portOf(b, to.port)?.type === 'bytes';
+export function neededConverter(sheet: FlowSheet, edge: BmEdge): ConverterOp | null {
+  const b = sheet.nodes.find(n => n.id === edge.to.node);
+  if (!b || !sheet.nodes.some(n => n.id === edge.from.node)) return null;
+  // A newer BinEye's converter: none this build runs
+  if (edge.converter?.raw) return null;
+  return converterOpFor(outputTypeOf(sheet, edge.from), portOf(b, edge.to.port)?.type);
+}
+
+/** A wire's converter with its parameters (the defaults under what it keeps), or null */
+export function converterOf(sheet: FlowSheet, edge: BmEdge): ActiveConverter | null {
+  const op = neededConverter(sheet, edge);
+  return op ? activeConverter(edge, op) : null;
+}
+
+/** The op of the converter an engine id names (task 136), when the sheet's wire still has one */
+export function converterOpAt(sheet: FlowSheet, id: string): ConverterOp | null {
+  const to = converterReceiver(id);
+  const edge = to && sheet.edges.find(e => e.to.node === to.node && e.to.port === to.port);
+  return edge ? neededConverter(sheet, edge) : null;
+}
+
+/** Whether new wires from bytes into a text port get a Decode text chip (the canvas's setting) */
+export function insertingConverters(): boolean {
+  return useBmSettings.getState().sheet.insertConverters;
 }
 
 /**
@@ -242,7 +279,10 @@ export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean 
   const out = portOf(a, from.port);
   const inp = portOf(b, to.port);
   if (!out || !inp || out.direction !== 'out' || inp.direction !== 'in') return false;
-  if (!inputTakes(inp, outputTypeOf(sheet, from))) return false;
+  const carried = outputTypeOf(sheet, from);
+  // Bytes into a text port gets a Decode text chip (task 136), unless the setting is off
+  const decoded = insertingConverters() && converterOpFor(carried, inp.type) === DECODE_TEXT;
+  if (!decoded && !inputTakes(inp, carried)) return false;
   // The edge the new one replaces doesn't count for the loop check
   const existing = edgeTo(sheet.edges, to);
   const edges = existing ? sheet.edges.filter(e => e !== existing) : sheet.edges;
@@ -367,6 +407,17 @@ export function wiredSource(
       pin: { tree: from.id, pin: edge.from.port },
     };
   }
+  // A wire's converter that runs (task 136): what's wired in is its value
+  const conv = from ? converterOf(sheet, edge) : null;
+  if (conv && !passesThrough(conv)) {
+    return {
+      resultId: converterId(to),
+      port: 'out',
+      first: true,
+      type: convertedType(type, conv.op),
+      pin: null,
+    };
+  }
   const first = from?.kind === 'op' ? specOf(from.op)?.outputs[0]?.id : edge.from.port;
   return {
     resultId: edge.from.node,
@@ -433,6 +484,8 @@ export function missingInput(
     // From a bypassed node's other output (Query's count): no value, as an unwired input
     const fromPair = passingPair(sheet.nodes.find(n => n.id === edge.from.node));
     if (fromPair && edge.from.port !== fromPair.to) return port;
+    // A newer BinEye's converter on the wire (task 136): this build doesn't run it
+    if ((edge as BmEdge).converter?.raw) return port;
     if (missingInput(sheet, edge.from.node, seen, hasValue) !== null) return port;
     // A Tree monitor's pin with no value (not in this data, no data, a wrong kind, several
     // matches): its wire stays and gives what an unwired input gives (task 120)

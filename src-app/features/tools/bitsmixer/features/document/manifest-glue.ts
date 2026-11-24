@@ -8,6 +8,8 @@
  * - Sources are written in the order they were read, new ones after.
  */
 import type {
+  ConvertedEdgeDoc,
+  EdgeDoc,
   ManifestDoc,
   NodeDoc,
   OpNodeDoc,
@@ -18,7 +20,14 @@ import type {
 import { isKnownNodeDoc } from '@shared/format/bitsmixer/manifest';
 import type { BmParam } from '@shared/bitsmixer/client/types';
 import type { DocSheet } from '@/bitsmixer/stores/sheets-store';
-import type { BmUiNode, BytesForm } from '@/bitsmixer/stores/types';
+import type { BmEdge, BmUiNode, BytesForm } from '@/bitsmixer/stores/types';
+import { converterOf } from '@/bitsmixer/stores/ports';
+import {
+  DECODE_TEXT,
+  ENCODE_TEXT,
+  passesThrough,
+  withConverterParam,
+} from '@/bitsmixer/stores/converters';
 import { specOf } from '@/bitsmixer/engine/ops';
 import { manifestRepeat, readRepeat } from '@/bitsmixer/stores/repeat';
 import { CHECK_VERSION, lettersUsed, type CheckRow } from '@/bitsmixer/stores/check';
@@ -375,6 +384,65 @@ export interface ReadDocument {
   sources: SourceDoc[];
 }
 
+/**
+ * A wire with a converter as the app's (task 136): its parameters that aren't the defaults. One
+ * this build can't run (another op, a newer version) is kept as read (`raw`), and written back
+ */
+function edgeFromConverted(e: ConvertedEdgeDoc): BmEdge {
+  const edge = {
+    from: { node: e.from.node, port: e.from.port },
+    to: { node: e.to.node, port: e.to.port },
+  };
+  const c = e.converter;
+  const spec = specOf(c.op);
+  if ((c.op !== DECODE_TEXT && c.op !== ENCODE_TEXT) || !spec || c.opVersion > spec.version) {
+    return { ...edge, converter: { op: c.op, params: {}, raw: c as Record<string, unknown> } };
+  }
+  let out: BmEdge = edge;
+  for (const [k, v] of Object.entries(c.params ?? {})) {
+    out = withConverterParam(out, c.op, k, v as BmParam);
+  }
+  return out;
+}
+
+/**
+ * A sheet's wires as the manifest's (task 136): a wire with a converter (Decode text, or Encode text
+ * that isn't the UTF-8 pass-through) in `convertedEdges`, its op's version and every parameter;
+ * the others in `edges`, as before. Text into a bytes port at UTF-8 is a plain wire, as it was
+ */
+function edgesToDoc(sheet: Pick<DocSheet, 'nodes' | 'edges'>): {
+  edges: EdgeDoc[];
+  convertedEdges?: ConvertedEdgeDoc[];
+} {
+  const edges: EdgeDoc[] = [];
+  const converted: ConvertedEdgeDoc[] = [];
+  for (const e of sheet.edges) {
+    const plain = {
+      from: { node: e.from.node, port: e.from.port },
+      to: { node: e.to.node, port: e.to.port },
+    };
+    const raw = e.converter?.raw;
+    if (raw) {
+      converted.push({ ...plain, converter: raw as ConvertedEdgeDoc['converter'] });
+      continue;
+    }
+    const conv = converterOf(sheet, e);
+    if (!conv || passesThrough(conv)) {
+      edges.push(plain);
+      continue;
+    }
+    converted.push({
+      ...plain,
+      converter: {
+        op: conv.op,
+        opVersion: specOf(conv.op)?.version ?? 1,
+        params: { ...conv.params },
+      },
+    });
+  }
+  return { edges, ...(converted.length ? { convertedEdges: converted } : {}) };
+}
+
 /** A manifest sheet as the app's */
 export function sheetFromDoc(doc: SheetDoc): DocSheet {
   return {
@@ -386,10 +454,13 @@ export function sheetFromDoc(doc: SheetDoc): DocSheet {
         ? { id: n.id, x: n.x, y: n.y, kind: 'file' as const, source: null }
         : nodeFromDoc(n)
     ),
-    edges: doc.edges.map(e => ({
-      from: { node: e.from.node, port: e.from.port },
-      to: { node: e.to.node, port: e.to.port },
-    })),
+    edges: [
+      ...doc.edges.map(e => ({
+        from: { node: e.from.node, port: e.from.port },
+        to: { node: e.to.node, port: e.to.port },
+      })),
+      ...(doc.convertedEdges ?? []).map(edgeFromConverted),
+    ],
     viewport: { x: doc.pan.x, y: doc.pan.y, zoom: doc.zoom },
     hideSpeedNotes: doc.hideSpeedNotes ?? false,
   };
@@ -415,17 +486,17 @@ export function fromManifest(m: ManifestDoc): ReadDocument {
 
 /** The app's sheet as the manifest's, on top of the sheet read (its unknown fields stay) */
 export function sheetToDoc(sheet: DocSheet, base: SheetDoc | undefined): SheetDoc {
+  // The wires are the sheet's: the converted ones read are written again from it (task 136)
+  const { convertedEdges: _read, ...kept } = base ?? ({} as Partial<SheetDoc>);
+  void _read;
   return {
-    ...(base ?? {}),
+    ...kept,
     id: sheet.id,
     displayName: sheet.displayName,
     zoom: sheet.viewport.zoom,
     pan: { ...(base?.pan ?? {}), x: sheet.viewport.x, y: sheet.viewport.y },
     nodes: sheet.nodes.map(nodeToDoc),
-    edges: sheet.edges.map(e => ({
-      from: { node: e.from.node, port: e.from.port },
-      to: { node: e.to.node, port: e.to.port },
-    })),
+    ...edgesToDoc(sheet),
     ...(sheet.hideSpeedNotes || base?.hideSpeedNotes !== undefined
       ? { hideSpeedNotes: sheet.hideSpeedNotes }
       : {}),

@@ -6,6 +6,7 @@
  * The states this task reaches are marked; the others are here so their features slot in (a
  * glyph, a priority, a line), and nothing gives them yet.
  */
+import { converterReceiver } from '@/bitsmixer/stores/converters';
 import type { BmNodeStatus, BmRepeatFacts } from '@shared/bitsmixer/client/types';
 import type { OpSpec } from '@shared/bitsmixer/op-spec';
 import { errorKind } from '@/bitsmixer/engine/ops';
@@ -168,9 +169,15 @@ export function statusStates(f: StatusFacts): StatusState[] {
   }
 
   // The node's own error: the engine's status, or the strip's request (the same error); an
-  // error that came from upstream is that node's to show
+  // error that came from upstream is that node's to show; a converter's on a wire into this node
+  // (task 136) is this node's too: the chip belongs to its wire
   const error = s?.state === 'error' ? s.error : f.result?.error;
-  if (error && (error.node === undefined || error.node === f.nodeId)) {
+  if (
+    error &&
+    (error.node === undefined ||
+      error.node === f.nodeId ||
+      converterReceiver(error.node)?.node === f.nodeId)
+  ) {
     const kind = errorKind(error.key);
     if (kind === 'noInput') states.push({ kind: 'noInput', error });
     else if (kind === 'limit') states.push({ kind: 'limitError', error });

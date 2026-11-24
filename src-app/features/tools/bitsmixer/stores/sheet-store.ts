@@ -21,7 +21,8 @@ import type { ConnectionState } from '@features/node-canvas/canvas/connection-st
 import { defaultParams, specOf } from '@/bitsmixer/engine/ops';
 import { withParam } from './custom-alphabet';
 import { MAX_ROWS, tidyInputs, type CheckRow } from './check';
-import { canConnect } from './ports';
+import { canConnect, converterOf, neededConverter } from './ports';
+import { tidyConverters, withConverterParam } from './converters';
 import { useSourceStore } from './source-store';
 import {
   BmSheet,
@@ -108,6 +109,11 @@ export interface SheetState extends BmSheet {
   resizeNode(id: string, width: number, height: number): void;
   bringToFront(id: string): void;
   setParam(id: string, param: string, value: BmParam): void;
+  /**
+   * A wire's converter's parameter (task 136, converters.ts), by the wire's receiver: kept on the
+   * wire while any differs from the converter's defaults
+   */
+  setConverterParam(to: PortRef, param: string, value: BmParam): void;
   /** A Number input's or a List input's own fields (task 133) */
   setInputFields(
     id: string,
@@ -360,6 +366,17 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
         n.kind === 'op' ? { ...n, params: withParam(specOf(n.op), n.params, param, value) } : n
       ),
     }));
+  },
+
+  setConverterParam(to, param, value) {
+    set(s => {
+      const edge = s.edges.find(e => e.to.node === to.node && e.to.port === to.port);
+      const op = edge ? converterOf(s, edge)?.op : undefined;
+      if (!edge || !op) return {};
+      return {
+        edges: s.edges.map(e => (e === edge ? withConverterParam(e, op, param, value) : e)),
+      };
+    });
   },
 
   setInputFields(id, fields) {
@@ -620,6 +637,17 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
     set({ ...EMPTY });
   },
 }));
+
+/**
+ * A wire's converter goes when its types stop differing (task 136, converters.ts), whatever changed
+ * them (a wire upstream, a bypass, a parameter, another sheet shown): after every change of the
+ * nodes or the wires, so it comes back with its defaults when they differ again
+ */
+useSheetStore.subscribe((state, prev) => {
+  if (state.nodes === prev.nodes && state.edges === prev.edges) return;
+  const edges = tidyConverters(state.edges, e => neededConverter(state, e));
+  if (edges !== state.edges) useSheetStore.setState({ edges });
+});
 
 /**
  * The Check monitors' letters after a change (task 134): wired or used by a row, in the order they

@@ -370,6 +370,23 @@ export const EdgeSchema = looseObject({
 });
 export type EdgeDoc = zInfer<typeof EdgeSchema>;
 
+/**
+ * A wire with a converter on it (task 136; bitsmixer-nodes.md 1.2): Decode text or Encode text,
+ * its op's version and every parameter. Kept apart from `edges`, so a BinEye from before task 136
+ * never reads it as a plain wire (text written as UTF-8 where it was another encoding, bytes into
+ * a text port): it keeps the field and writes it back, and shows the port unwired
+ */
+export const ConvertedEdgeSchema = looseObject({
+  from: looseObject({ node: string(), port: string() }),
+  to: looseObject({ node: string(), port: string() }),
+  converter: looseObject({
+    op: string(),
+    opVersion: number(),
+    params: optional(looseObject({})),
+  }),
+});
+export type ConvertedEdgeDoc = zInfer<typeof ConvertedEdgeSchema>;
+
 export const SheetSchema = looseObject({
   id: Id,
   displayName: string(),
@@ -377,6 +394,7 @@ export const SheetSchema = looseObject({
   pan: Xy,
   nodes: array(looseObject({})),
   edges: array(EdgeSchema),
+  convertedEdges: optional(array(ConvertedEdgeSchema)),
   hideSpeedNotes: optional(boolean()),
 });
 /** Unknown fields, kept and written back */
@@ -389,6 +407,8 @@ export type SheetDoc = {
   pan: { x: number; y: number } & Loose;
   nodes: NodeDoc[];
   edges: EdgeDoc[];
+  /** Wires with a converter (task 136) */
+  convertedEdges?: ConvertedEdgeDoc[];
   hideSpeedNotes?: boolean;
 } & Loose;
 

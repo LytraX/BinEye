@@ -1,6 +1,7 @@
 import { useSheetStore } from './sheet-store';
 import { useEngineStore } from './engine-store';
-import { dropRefusal, isUtf8Wire, missingInput, outputTypeOf, wiredSource } from './ports';
+import { converterOf, dropRefusal, missingInput, outputTypeOf, wiredSource } from './ports';
+import { useBmSettings } from './bm-settings';
 import { insertParseJson } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { useSourceStore } from './source-store';
 
@@ -22,6 +23,7 @@ const B64 = 'encode.base64.decode';
 const AES = 'cipher.aes.cbc-decrypt';
 
 beforeEach(() => {
+  useBmSettings.getState().setSheetSetting('insertConverters', true);
   useSheetStore.getState().reset();
   useEngineStore.getState().reset();
   useSourceStore.getState().reset();
@@ -83,7 +85,8 @@ describe('the sheet store', () => {
     expect(useSheetStore.getState().edges).toEqual([]);
   });
 
-  it('a text output goes into a bytes input or parameter as UTF-8; bytes into text is refused', () => {
+  it('a text output goes into a bytes input or parameter as UTF-8; bytes into text is refused with the setting off', () => {
+    useBmSettings.getState().setSheetSetting('insertConverters', false);
     const f = add({ kind: 'file' });
     const dec = add({ kind: 'op', op: 'text.encoding.decode' });
     const b = add({ kind: 'op', op: B64 });
@@ -96,12 +99,20 @@ describe('the sheet store', () => {
     // Decoding needs a choice: Decode text, not a wire
     expect(s.connect({ node: b, port: 'out' }, { node: enc, port: 'in' })).toBe(false);
     const sheet = useSheetStore.getState();
-    expect(isUtf8Wire(sheet, { node: dec, port: 'out' }, { node: b, port: 'in' })).toBe(true);
-    expect(isUtf8Wire(sheet, { node: dec, port: 'out' }, { node: a, port: 'key' })).toBe(true);
-    expect(isUtf8Wire(sheet, { node: f, port: 'out' }, { node: dec, port: 'in' })).toBe(false);
+    const chip = (from: string, to: string, port = 'in') => {
+      const e = sheet.edges.find(
+        x => x.from.node === from && x.to.node === to && x.to.port === port
+      );
+      return e ? (converterOf(sheet, e)?.op ?? null) : undefined;
+    };
+    // Task 136: the UTF-8 chip is an Encode text chip
+    expect(chip(dec, b)).toBe('text.encoding.encode');
+    expect(chip(dec, a, 'key')).toBe('text.encoding.encode');
+    expect(chip(f, dec)).toBeNull();
   });
 
   it('a refused drop says why: Parse JSON for a Tree view, Decode text, the types, a loop', () => {
+    useBmSettings.getState().setSheetSetting('insertConverters', false);
     const f = add({ kind: 'file' });
     const dec = add({ kind: 'op', op: 'text.encoding.decode' });
     const b = add({ kind: 'op', op: B64 });
