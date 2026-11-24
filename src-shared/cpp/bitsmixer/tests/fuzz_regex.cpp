@@ -24,8 +24,8 @@
 #include <string>
 #include <vector>
 
+// BinEye's shared code only (text/regex.h): no engine
 using namespace bineye;
-using namespace bineye::bitsmixer;
 
 namespace {
 
