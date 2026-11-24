@@ -7,8 +7,14 @@
 //   base64   the standard, padded Base64 of `random` (size and seed are the random bytes'), with a
 //            line break every `lineLength` characters (0: none)
 //   hex      the lower-case hex of `random`, with line breaks as base64's
+//   words    text-like bytes (task 140): words of a fixed list, picked by `random`'s bytes two at a
+//            time (the word, and a line break when the second is under 20)
 // `set` (task 134): [offset, byte] pairs written over the made bytes (a planted difference)
 const MASK = (1n << 64n) - 1n;
+const WORDS =
+  'the of and to in is was that for on with as by at from it an be this are or which have not had one were all but they their has been more when there can compress decompress stream block window frame member header check deflate data file bytes text value sheet node wire output input entropy strings offset chunk piece run slice'.split(
+    ' '
+  );
 
 export function random(size, seed) {
   const out = Buffer.alloc(size);
@@ -51,6 +57,18 @@ function made({ pattern, size, seed = 0, lineLength = 0 }) {
     const lines = [];
     for (let i = 0; i < text.length; i += lineLength) lines.push(text.slice(i, i + lineLength));
     return Buffer.from(lines.join('\n'), 'latin1');
+  }
+  if (pattern === 'words') {
+    if (!size) return Buffer.alloc(0);
+    const r = random(size, seed);
+    const parts = [];
+    let n = 0;
+    for (let i = 0; n < size; i += 2) {
+      const w = WORDS[r[i % r.length] % WORDS.length] + (r[(i + 1) % r.length] < 20 ? '\n' : ' ');
+      parts.push(w);
+      n += w.length;
+    }
+    return Buffer.from(parts.join('').slice(0, size), 'latin1');
   }
   throw new Error(`unknown pattern ${pattern}`);
 }

@@ -24,6 +24,12 @@ struct VectorValue {
     std::vector<std::vector<uint8_t>> items;
 };
 
+// An op and its parameters (a round trip's step, a case's way back)
+struct RoundTripStep {
+    std::string op;
+    RawParams params;
+};
+
 struct VectorCase {
     std::string file; // the vectors file, relative to the ops folder
     std::string name;
@@ -36,6 +42,10 @@ struct VectorCase {
     std::string errorKey;                       // expected error ("" when an output is expected)
     std::optional<std::map<std::string, std::string>> errorValues;
     uint64_t budget = 0; // a memory budget for this case (0: the runner's)
+    // A case proven by its way back (task 140: a compressor's bytes are never expected as they
+    // are): `back` runs on the first output and must give the main input again. The output's
+    // bytes go to --outputs, for an oracle outside the engine (compress-oracle.py)
+    std::optional<RoundTripStep> back;
 };
 
 struct OpVectors {
@@ -49,10 +59,6 @@ std::vector<OpVectors> loadVectors(const std::string& opsDir);
 
 // A round trip (an op folder's roundtrips.json): random bytes of each size go through `there`
 // (the folder's op) and then `back`, and must come out as they went in
-struct RoundTripStep {
-    std::string op;
-    RawParams params;
-};
 struct RoundTrip {
     std::string file; // relative to the ops folder
     std::string name;

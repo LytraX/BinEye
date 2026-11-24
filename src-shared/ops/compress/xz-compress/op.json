@@ -1,0 +1,83 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "compress.xz.compress",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "compress",
+  "aliases": [
+    "xz",
+    "lzma",
+    "lzma2",
+    ".xz",
+    ".lzma",
+    "unxz",
+    "7-zip",
+    "forensics",
+    "malware",
+    "packed"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "format",
+      "type": "enum",
+      "values": ["xz", "lzma"],
+      "default": "xz",
+      "control": "segmented"
+    },
+    {
+      "id": "preset",
+      "type": "int",
+      "default": 6,
+      "min": 0,
+      "max": 9,
+      "control": "stepper"
+    },
+    {
+      "id": "extreme",
+      "type": "bool",
+      "default": false,
+      "control": "toggle"
+    },
+    {
+      "id": "check",
+      "type": "enum",
+      "values": ["crc64", "crc32", "sha256", "none"],
+      "default": "crc64",
+      "control": "choice",
+      "visibleWhen": {
+        "param": "format",
+        "equals": "xz"
+      }
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "liblzma",
+    "version": "5.8.4",
+    "license": "0BSD"
+  }
+}

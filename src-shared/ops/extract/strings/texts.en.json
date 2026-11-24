@@ -1,0 +1,34 @@
+{
+  "title": "Strings",
+  "description": "Finds the runs of printable characters in bytes, as the strings tool does: the text in a binary, a firmware image or a memory dump. Printable is space to ~ (0x20 to 0x7E) and tab; in UTF-16LE, those characters with a zero high byte (Windows' wide strings). Matches: a tree of the runs, each with its text, its start and end in bytes, and its encoding, for a Tree view that highlights them in a Hex view. Values: a list of the runs' bytes. Count: how many. Reads the input a window at a time, so a file of any size works",
+  "ports": {
+    "in": { "label": "Bytes", "tooltip": "The bytes to search" },
+    "matches": {
+      "label": "Matches",
+      "tooltip": "A tree: an array of the runs in the order they start, each with its text, its start and end (its first byte and the byte past its last, counted from 0) and its encoding (ascii or utf-16le)"
+    },
+    "values": {
+      "label": "Values",
+      "tooltip": "A list of each run's bytes, as they are in the input (a UTF-16LE run's two bytes a character). Slices of the input, nothing copied"
+    },
+    "count": { "label": "Count", "tooltip": "How many runs" }
+  },
+  "params": {
+    "encoding": {
+      "label": "Encoding",
+      "tooltip": "ASCII: one byte a character. UTF-16LE: two bytes a character, the low one first, at any offset (Windows' wide strings, as strings -el). Both: the two together, in the order they start",
+      "values": { "ascii": "ASCII", "utf16le": "UTF-16LE", "both": "Both" }
+    },
+    "shortest": {
+      "label": "Shortest",
+      "tooltip": "The fewest characters a run needs to count: 1 to 1,024 (4 by default, as strings' -n 4)"
+    },
+    "maxMatches": {
+      "label": "Most matches",
+      "tooltip": "More runs than this is an error, so a short Shortest over a large file can't fill the memory"
+    }
+  },
+  "errors": {
+    "limitMatches": "More than {{limit}} runs: raise Shortest, or raise Most matches"
+  }
+}

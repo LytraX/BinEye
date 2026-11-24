@@ -42,6 +42,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <map>
 #include <set>
@@ -185,6 +186,24 @@ struct StoreCache {
     }
 };
 
+// A case's output into BM_COMPRESS_OUT (task 140), as <FNV-1a 64 of its label, hex>.bin
+void keepOutput(const std::string& label, const Rope& out) {
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable : 4996) // getenv: only read here, on the runner's thread
+#endif
+    const char* dir = std::getenv("BM_COMPRESS_OUT");
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
+    if (!dir) return;
+    char name[32];
+    std::snprintf(name, sizeof name, "%016llx.bin", static_cast<unsigned long long>(fnv(label)));
+    std::ofstream f(std::string(dir) + "/" + name, std::ios::binary);
+    std::vector<uint8_t> b = readRope(out);
+    f.write(reinterpret_cast<const char*>(b.data()), static_cast<std::streamsize>(b.size()));
+}
+
 json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::string& spillRoot,
              StoreCache* cache = nullptr) {
     std::string label = spec.id + " / " + vc.file + " / " + vc.name;
@@ -242,6 +261,30 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
             }
         }
         record("vector", ok, ok ? "" : "got " + detail);
+
+        // back (task 140): a compressor's output through its decompressor gives the input again;
+        // its bytes go to BM_COMPRESS_OUT for compress-oracle.py (Python's zlib, bz2, lzma)
+        if (vc.back && first.errorKey.empty() && !first.crashed && !first.outputs.empty()) {
+            bool backOk = false;
+            std::string why;
+            const OpSpec* b = findOp(vc.back->op);
+            auto main = vc.inputs.find(spec.inputs.empty() ? "" : spec.inputs[0].id);
+            if (!b || main == vc.inputs.end()) {
+                why = "no op " + vc.back->op + " or no input";
+            } else {
+                try {
+                    RunInputs in;
+                    in[b->inputs[0].id] = first.outputs[0];
+                    RunResult r = runOp(store, *b, vc.back->params, in);
+                    backOk = readRope(r.outputs.at(0)) == main->second.bytes;
+                    if (!backOk) why = "not the input";
+                } catch (const OpError& e) {
+                    why = e.key(b->id);
+                }
+            }
+            record("back", backOk, why);
+            keepOutput(label, first.outputs[0]);
+        }
 
         // determinism: the same bytes, and the same structural key
         Outcome again = runWith(cr, store, FeedPlan{}, {});
@@ -492,7 +535,7 @@ int main(int argc, char** argv) {
 #endif
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::string opsDir, only, report, spillRoot, detectReport, detectFile, benchText, mojibakeFile;
-    std::string benchHash, benchCipher;
+    std::string benchHash, benchCipher, benchCompress;
     std::string benchFloats;
     uint64_t benchMib = 1024;
     bool core = false, vectors = false, graphs = false, container = false, htmlOnly = false,
@@ -531,6 +574,8 @@ int main(int argc, char** argv) {
             benchHash = argv[++i];
         else if (a == "--bench-cipher" && i + 1 < argc)
             benchCipher = argv[++i];
+        else if (a == "--bench-compress" && i + 1 < argc)
+            benchCompress = argv[++i];
         else if (a == "--bench-floats" && i + 1 < argc)
             benchFloats = argv[++i];
         else if (a == "--bench-mib" && i + 1 < argc)
@@ -577,6 +622,10 @@ int main(int argc, char** argv) {
     }
     if (!benchCipher.empty()) {
         runCipherBench(benchCipher, benchMib);
+        return 0;
+    }
+    if (!benchCompress.empty()) {
+        runCompressBench(benchCompress, benchMib);
         return 0;
     }
     if (!benchText.empty()) {

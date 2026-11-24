@@ -44,6 +44,7 @@ import {
   CHECK_TARGET,
   HASH_TARGET,
   CIPHER_TARGET,
+  COMPRESS_TARGET,
   CSS_TARGET,
   HTML_TARGET,
   JSON5_TARGET,
@@ -88,6 +89,7 @@ function plan() {
     id === CHECK_TARGET ||
     id === HASH_TARGET ||
     id === CIPHER_TARGET ||
+    id === COMPRESS_TARGET ||
     ops.some(o => o.spec.id === id);
   if (a.op) {
     if (!known(a.op)) throw new Error(`no op ${a.op}`);
@@ -120,6 +122,7 @@ function plan() {
       CHECK_TARGET,
       HASH_TARGET,
       CIPHER_TARGET,
+      COMPRESS_TARGET,
     ];
     return { mode: 'all', ops: all, seconds, reasons: ['--all'] };
   }
@@ -516,6 +519,29 @@ async function fuzzOne(id) {
     ];
     let k = 0;
     for (let mode = 0; mode < 12; mode++) {
+      for (const [i, r] of rests.entries()) {
+        const head = Buffer.from([mode, i * 37 + 5, i * 11 + 7, i * 7 + 3]);
+        fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([head, r]));
+      }
+    }
+    seeds = k;
+  } else if (id === COMPRESS_TARGET) {
+    // A mode byte (tests/fuzz_compress.cpp: 0 to 7 a round trip, 8 to 14 hostile bytes into a
+    // decompressor), three parameter bytes (the level, the pieces), then the input: each mode on
+    // text, binary, a run, and the start of each format's header
+    fs.mkdirSync(fresh, { recursive: true });
+    const rests = [
+      Buffer.from('The quick brown fox jumps over the lazy dog. '.repeat(20)),
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0xff, 0x00, 1]),
+      Buffer.alloc(3000, 0x61),
+      Buffer.from([0x1f, 0x8b, 0x08, 0, 0, 0, 0, 0, 0, 0xff, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+      Buffer.from([0x78, 0x9c, 3, 0, 0, 0, 0, 1]),
+      Buffer.from('BZh91AY&SY'),
+      Buffer.from([0xfd, 0x37, 0x7a, 0x58, 0x5a, 0, 0, 4, 0xe6, 0xd6, 0xb4, 0x46]),
+      Buffer.from([0x28, 0xb5, 0x2f, 0xfd, 0x24, 0x05, 0x29, 0, 0, 0x68, 0x65, 0x6c, 0x6c, 0x6f]),
+    ];
+    let k = 0;
+    for (let mode = 0; mode < 15; mode++) {
       for (const [i, r] of rests.entries()) {
         const head = Buffer.from([mode, i * 37 + 5, i * 11 + 7, i * 7 + 3]);
         fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([head, r]));

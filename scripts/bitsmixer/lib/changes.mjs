@@ -102,6 +102,14 @@ export const FUZZ_CIPHER = [
   'src-shared/ops/cipher/chacha20-poly1305-decrypt/',
   'src-shared/ops/pq/',
 ];
+/** The compression ops: round trips in pieces, hostile input (tests/fuzz_compress.cpp, task 140) */
+export const COMPRESS_TARGET = 'compress';
+/** Files only the compress target depends on (the core's changes run it with every op) */
+export const FUZZ_COMPRESS = [
+  'src-shared/cpp/bitsmixer/tests/fuzz_compress.cpp',
+  'src-shared/cpp/bineye/compress/',
+  'src-shared/ops/compress/',
+];
 /** Files the regex and text targets depend on beside the core's (which run them with every op) */
 export const FUZZ_TEXT = [
   'src-shared/cpp/bineye/text/',
@@ -181,6 +189,7 @@ export function fuzzPlan(base, ops) {
         CHECK_TARGET,
         HASH_TARGET,
         CIPHER_TARGET,
+        COMPRESS_TARGET,
       ],
       reasons: core,
     };
@@ -233,6 +242,13 @@ export function fuzzPlan(base, ops) {
   if (cip.length) {
     picked.push(CIPHER_TARGET);
     reasons.push(...cip);
+  }
+  const cmp = files.filter(f =>
+    FUZZ_COMPRESS.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))
+  );
+  if (cmp.length) {
+    picked.push(COMPRESS_TARGET);
+    reasons.push(...cmp);
   }
   const rec = files.filter(f =>
     FUZZ_RECORD.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))

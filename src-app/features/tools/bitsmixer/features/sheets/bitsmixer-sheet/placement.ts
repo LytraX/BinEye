@@ -9,6 +9,7 @@ import {
   HEX_MONITOR_DEFAULT_SIZE,
   TEXT_MONITOR_DEFAULT_SIZE,
   TREE_MONITOR_DEFAULT_SIZE,
+  ENTROPY_MONITOR_DEFAULT_SIZE,
   CHECK_MONITOR_DEFAULT_SIZE,
 } from '@/bitsmixer/stores/types';
 import type { NewNode } from '@/bitsmixer/stores/sheet-store';
@@ -32,6 +33,13 @@ export function estimatedSize(node: BmUiNode | NewNode): { width: number; height
       return 'width' in node
         ? { width: node.width, height: node.height + 24 }
         : { width: TEXT_MONITOR_DEFAULT_SIZE.width, height: TEXT_MONITOR_DEFAULT_SIZE.height + 24 };
+    case 'monitor.entropy':
+      return 'width' in node
+        ? { width: node.width, height: node.height + 24 }
+        : {
+            width: ENTROPY_MONITOR_DEFAULT_SIZE.width,
+            height: ENTROPY_MONITOR_DEFAULT_SIZE.height + 24,
+          };
     case 'monitor.hex':
       return 'width' in node
         ? { width: node.width, height: node.height + 24 }

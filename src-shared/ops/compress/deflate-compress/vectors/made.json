@@ -1,0 +1,1461 @@
+{
+  "source": "Made for task 140 by scripts/bitsmixer/compress-oracle.py. Compression is proven by round trips, never by its bytes: each case's output goes back through the decompressor (back), and compress-oracle.py --outputs decompresses it with Python's zlib, gzip, bz2 and lzma (Zstandard: by the round trip and its own reader of the frame's header only)",
+  "made": true,
+  "cases": [
+    {
+      "name": "gzip: empty",
+      "params": {
+        "format": "gzip"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: 1 byte",
+      "params": {
+        "format": "gzip"
+      },
+      "in": {
+        "in": {
+          "hex": "41"
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: a sentence",
+      "params": {
+        "format": "gzip"
+      },
+      "in": {
+        "in": {
+          "hex": "436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e"
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: 4 KiB and 7 of random",
+      "params": {
+        "format": "gzip"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4103,
+            "seed": 1
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: 100,000 bytes of text",
+      "params": {
+        "format": "gzip"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: level 0, 100,000 bytes of text",
+      "params": {
+        "format": "gzip",
+        "level": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: level 1, 100,000 bytes of text",
+      "params": {
+        "format": "gzip",
+        "level": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: level 2, 100,000 bytes of text",
+      "params": {
+        "format": "gzip",
+        "level": 2
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: level 3, 100,000 bytes of text",
+      "params": {
+        "format": "gzip",
+        "level": 3
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: level 4, 100,000 bytes of text",
+      "params": {
+        "format": "gzip",
+        "level": 4
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: level 5, 100,000 bytes of text",
+      "params": {
+        "format": "gzip",
+        "level": 5
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: level 6, 100,000 bytes of text",
+      "params": {
+        "format": "gzip",
+        "level": 6
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: level 7, 100,000 bytes of text",
+      "params": {
+        "format": "gzip",
+        "level": 7
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: level 8, 100,000 bytes of text",
+      "params": {
+        "format": "gzip",
+        "level": 8
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: level 9, 100,000 bytes of text",
+      "params": {
+        "format": "gzip",
+        "level": 9
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: level 0, 2 MiB and 7 of a counter",
+      "params": {
+        "format": "gzip",
+        "level": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 2097159
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: level 0, 1.5 MiB of random",
+      "params": {
+        "format": "gzip",
+        "level": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1572867,
+            "seed": 140
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: level 1, 2 MiB and 7 of a counter",
+      "params": {
+        "format": "gzip",
+        "level": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 2097159
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: level 1, 1.5 MiB of random",
+      "params": {
+        "format": "gzip",
+        "level": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1572867,
+            "seed": 140
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: level 6, 2 MiB and 7 of a counter",
+      "params": {
+        "format": "gzip",
+        "level": 6
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 2097159
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: level 6, 1.5 MiB of random",
+      "params": {
+        "format": "gzip",
+        "level": 6
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1572867,
+            "seed": 140
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: level 9, 2 MiB and 7 of a counter",
+      "params": {
+        "format": "gzip",
+        "level": 9
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 2097159
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "gzip: level 9, 1.5 MiB of random",
+      "params": {
+        "format": "gzip",
+        "level": 9
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1572867,
+            "seed": 140
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "gzip"
+        }
+      }
+    },
+    {
+      "name": "zlib: empty",
+      "params": {
+        "format": "zlib"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: 1 byte",
+      "params": {
+        "format": "zlib"
+      },
+      "in": {
+        "in": {
+          "hex": "41"
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: a sentence",
+      "params": {
+        "format": "zlib"
+      },
+      "in": {
+        "in": {
+          "hex": "436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e"
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: 4 KiB and 7 of random",
+      "params": {
+        "format": "zlib"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4103,
+            "seed": 1
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: 100,000 bytes of text",
+      "params": {
+        "format": "zlib"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: level 0, 100,000 bytes of text",
+      "params": {
+        "format": "zlib",
+        "level": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: level 1, 100,000 bytes of text",
+      "params": {
+        "format": "zlib",
+        "level": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: level 2, 100,000 bytes of text",
+      "params": {
+        "format": "zlib",
+        "level": 2
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: level 3, 100,000 bytes of text",
+      "params": {
+        "format": "zlib",
+        "level": 3
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: level 4, 100,000 bytes of text",
+      "params": {
+        "format": "zlib",
+        "level": 4
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: level 5, 100,000 bytes of text",
+      "params": {
+        "format": "zlib",
+        "level": 5
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: level 6, 100,000 bytes of text",
+      "params": {
+        "format": "zlib",
+        "level": 6
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: level 7, 100,000 bytes of text",
+      "params": {
+        "format": "zlib",
+        "level": 7
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: level 8, 100,000 bytes of text",
+      "params": {
+        "format": "zlib",
+        "level": 8
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: level 9, 100,000 bytes of text",
+      "params": {
+        "format": "zlib",
+        "level": 9
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: level 0, 2 MiB and 7 of a counter",
+      "params": {
+        "format": "zlib",
+        "level": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 2097159
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: level 0, 1.5 MiB of random",
+      "params": {
+        "format": "zlib",
+        "level": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1572867,
+            "seed": 140
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: level 1, 2 MiB and 7 of a counter",
+      "params": {
+        "format": "zlib",
+        "level": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 2097159
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: level 1, 1.5 MiB of random",
+      "params": {
+        "format": "zlib",
+        "level": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1572867,
+            "seed": 140
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: level 6, 2 MiB and 7 of a counter",
+      "params": {
+        "format": "zlib",
+        "level": 6
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 2097159
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: level 6, 1.5 MiB of random",
+      "params": {
+        "format": "zlib",
+        "level": 6
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1572867,
+            "seed": 140
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: level 9, 2 MiB and 7 of a counter",
+      "params": {
+        "format": "zlib",
+        "level": 9
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 2097159
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "zlib: level 9, 1.5 MiB of random",
+      "params": {
+        "format": "zlib",
+        "level": 9
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1572867,
+            "seed": 140
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "zlib"
+        }
+      }
+    },
+    {
+      "name": "raw: empty",
+      "params": {
+        "format": "raw"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: 1 byte",
+      "params": {
+        "format": "raw"
+      },
+      "in": {
+        "in": {
+          "hex": "41"
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: a sentence",
+      "params": {
+        "format": "raw"
+      },
+      "in": {
+        "in": {
+          "hex": "436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e"
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: 4 KiB and 7 of random",
+      "params": {
+        "format": "raw"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4103,
+            "seed": 1
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: 100,000 bytes of text",
+      "params": {
+        "format": "raw"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: level 0, 100,000 bytes of text",
+      "params": {
+        "format": "raw",
+        "level": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: level 1, 100,000 bytes of text",
+      "params": {
+        "format": "raw",
+        "level": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: level 2, 100,000 bytes of text",
+      "params": {
+        "format": "raw",
+        "level": 2
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: level 3, 100,000 bytes of text",
+      "params": {
+        "format": "raw",
+        "level": 3
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: level 4, 100,000 bytes of text",
+      "params": {
+        "format": "raw",
+        "level": 4
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: level 5, 100,000 bytes of text",
+      "params": {
+        "format": "raw",
+        "level": 5
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: level 6, 100,000 bytes of text",
+      "params": {
+        "format": "raw",
+        "level": 6
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: level 7, 100,000 bytes of text",
+      "params": {
+        "format": "raw",
+        "level": 7
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: level 8, 100,000 bytes of text",
+      "params": {
+        "format": "raw",
+        "level": 8
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: level 9, 100,000 bytes of text",
+      "params": {
+        "format": "raw",
+        "level": 9
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: level 0, 2 MiB and 7 of a counter",
+      "params": {
+        "format": "raw",
+        "level": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 2097159
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: level 0, 1.5 MiB of random",
+      "params": {
+        "format": "raw",
+        "level": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1572867,
+            "seed": 140
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: level 1, 2 MiB and 7 of a counter",
+      "params": {
+        "format": "raw",
+        "level": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 2097159
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: level 1, 1.5 MiB of random",
+      "params": {
+        "format": "raw",
+        "level": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1572867,
+            "seed": 140
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: level 6, 2 MiB and 7 of a counter",
+      "params": {
+        "format": "raw",
+        "level": 6
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 2097159
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: level 6, 1.5 MiB of random",
+      "params": {
+        "format": "raw",
+        "level": 6
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1572867,
+            "seed": 140
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: level 9, 2 MiB and 7 of a counter",
+      "params": {
+        "format": "raw",
+        "level": 9
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 2097159
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "raw: level 9, 1.5 MiB of random",
+      "params": {
+        "format": "raw",
+        "level": 9
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1572867,
+            "seed": 140
+          }
+        }
+      },
+      "back": {
+        "op": "compress.deflate.decompress",
+        "params": {
+          "format": "raw"
+        }
+      }
+    }
+  ]
+}

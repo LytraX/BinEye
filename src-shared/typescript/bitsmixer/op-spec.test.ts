@@ -101,6 +101,10 @@ describe('BitsMixer ops', () => {
       'generate.fill.zeros': 'no input',
       'generate.random.bytes': 'no input',
       'parse.path.check': 'no input',
+      // Task 140: Entropy's number and list, Byte frequency's list, Strings' three outputs
+      'analyse.bytes.entropy': 'several ports, no passThrough',
+      'analyse.bytes.frequency': 'bytes in, list out',
+      'extract.strings.find': 'several ports, no passThrough',
       // The parsers' second output, Comments (task 127): two ports, none of them bytes
       'parse.json.parse': 'several ports, no passThrough',
       'parse.yaml.parse': 'several ports, no passThrough',
@@ -208,6 +212,10 @@ describe('BitsMixer ops', () => {
       'cipher.aes.decrypt',
       'cipher.chacha20.crypt',
       'cipher.chacha20.poly1305-decrypt',
+      'compress.bzip2.decompress',
+      'compress.deflate.decompress',
+      'compress.xz.decompress',
+      'compress.zstd.decompress',
       'encode.base32.decode',
       'encode.base58.decode',
       'encode.base64.decode',
@@ -282,6 +290,7 @@ describe('BitsMixer ops', () => {
             in: Record<string, unknown>;
             out?: Record<string, unknown>;
             error?: string | { key: string; values?: Record<string, string> };
+            back?: { op: string; params?: Record<string, unknown> };
           }[];
         };
         expect(typeof doc.source).toBe('string');
@@ -299,7 +308,11 @@ describe('BitsMixer ops', () => {
           }
           for (const p of Object.keys(c.out ?? {}))
             expect([where, outputs.has(p)]).toEqual([where, true]);
-          expect([where, (c.out === undefined) !== (c.error === undefined)]).toEqual([where, true]);
+          // Out or error; or `back` alone (task 140: a compressor proven by its way back)
+          const one = c.back
+            ? c.out === undefined && c.error === undefined
+            : (c.out === undefined) !== (c.error === undefined);
+          expect([where, one]).toEqual([where, true]);
           if (key) {
             const [scope, ...rest] = key.startsWith('engine.')
               ? ['engine', ...key.slice('engine.'.length).split('.')]

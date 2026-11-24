@@ -1,0 +1,910 @@
+{
+  "source": "Made for task 140 by scripts/bitsmixer/analyse-oracle.py: GNU strings' default rule (printable is 0x20 to 0x7E and tab; UTF-16LE a printable byte then 0, at either alignment), written here in Python",
+  "made": true,
+  "cases": [
+    {
+      "name": "empty",
+      "params": {
+        "encoding": "ascii",
+        "shortest": 4
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080000"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": []
+          }
+        }
+      }
+    },
+    {
+      "name": "1 byte",
+      "params": {
+        "encoding": "ascii",
+        "shortest": 1
+      },
+      "in": {
+        "in": {
+          "hex": "41"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "41"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "runs in binary",
+      "params": {
+        "encoding": "ascii",
+        "shortest": 4
+      },
+      "in": {
+        "in": {
+          "hex": "00010268656c6c6f00ff776f726c64217f8061626300746162096865726500"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "68656c6c6f"
+              },
+              {
+                "hex": "776f726c6421"
+              },
+              {
+                "hex": "7461620968657265"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Shortest exactly: 3 and 4 characters",
+      "params": {
+        "encoding": "ascii",
+        "shortest": 4
+      },
+      "in": {
+        "in": {
+          "hex": "00616263006162636400"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "61626364"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Shortest 3",
+      "params": {
+        "encoding": "ascii",
+        "shortest": 3
+      },
+      "in": {
+        "in": {
+          "hex": "00616263006162636400616200"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "616263"
+              },
+              {
+                "hex": "61626364"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "tabs are printable, line feeds aren't",
+      "params": {
+        "encoding": "ascii",
+        "shortest": 4
+      },
+      "in": {
+        "in": {
+          "hex": "61096209630a6409650b666768696a"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "6109620963"
+              },
+              {
+                "hex": "666768696a"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a run to the end",
+      "params": {
+        "encoding": "ascii",
+        "shortest": 4
+      },
+      "in": {
+        "in": {
+          "hex": "000174686520656e64"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "74686520656e64"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "only printable",
+      "params": {
+        "encoding": "ascii",
+        "shortest": 4
+      },
+      "in": {
+        "in": {
+          "hex": "456e74726f707920697320746865206176657261676520696e666f726d6174696f6e206f66206120627974653a20746578742073697473206e656172203420746f203520626974732e"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "456e74726f707920697320746865206176657261676520696e666f726d6174696f6e206f66206120627974653a20746578742073697473206e656172203420746f203520626974732e"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "UTF-16LE at an even offset",
+      "params": {
+        "encoding": "utf16le",
+        "shortest": 4
+      },
+      "in": {
+        "in": {
+          "hex": "000077006900640065000000"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "7700690064006500"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "UTF-16LE at an odd offset",
+      "params": {
+        "encoding": "utf16le",
+        "shortest": 4
+      },
+      "in": {
+        "in": {
+          "hex": "017700690064006500000000"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "7700690064006500"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "UTF-16LE: both alignments",
+      "params": {
+        "encoding": "utf16le",
+        "shortest": 4
+      },
+      "in": {
+        "in": {
+          "hex": "0177006900640065000102036500760065006e006c007900"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "7700690064006500"
+              },
+              {
+                "hex": "6500760065006e006c007900"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "UTF-16LE: a high byte not 0 ends a run",
+      "params": {
+        "encoding": "utf16le",
+        "shortest": 4
+      },
+      "in": {
+        "in": {
+          "hex": "610062006300640000016500660067006800"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "6100620063006400"
+              },
+              {
+                "hex": "6500660067006800"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "UTF-16LE: Shortest counts characters",
+      "params": {
+        "encoding": "utf16le",
+        "shortest": 4
+      },
+      "in": {
+        "in": {
+          "hex": "610062006300ffff6100620063006400"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "6100620063006400"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "both: ASCII and UTF-16LE in the order they start",
+      "params": {
+        "encoding": "both",
+        "shortest": 4
+      },
+      "in": {
+        "in": {
+          "hex": "61736369692072756e0001770069006400650000006d6f7265206173636969"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "61736369692072756e"
+              },
+              {
+                "hex": "7700690064006500"
+              },
+              {
+                "hex": "6d6f7265206173636969"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "both, Shortest 1: ASCII runs inside a UTF-16LE run",
+      "params": {
+        "encoding": "both",
+        "shortest": 1
+      },
+      "in": {
+        "in": {
+          "hex": "0241004200"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "41"
+              },
+              {
+                "hex": "41004200"
+              },
+              {
+                "hex": "42"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ASCII over UTF-16LE: single characters",
+      "params": {
+        "encoding": "ascii",
+        "shortest": 1
+      },
+      "in": {
+        "in": {
+          "hex": "770069006400650020007400650078007400"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080009"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "77"
+              },
+              {
+                "hex": "69"
+              },
+              {
+                "hex": "64"
+              },
+              {
+                "hex": "65"
+              },
+              {
+                "hex": "20"
+              },
+              {
+                "hex": "74"
+              },
+              {
+                "hex": "65"
+              },
+              {
+                "hex": "78"
+              },
+              {
+                "hex": "74"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "runs across 4 KiB boundaries",
+      "params": {
+        "encoding": "ascii",
+        "shortest": 4
+      },
+      "in": {
+        "in": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039844c8da3274519b133a0508f40dd6aa97ca529c5f3909f6e718552c791c32804c9c671e4df16b85252b52d18618abf0dbfc561855c388bf78dcc655127c96b6b5375f398a934f3c230c005385ed365b62c30d147afe75ba4c9a93eac29243322c0e1523b3ef60db77f18adbb5aa121bf9989a22a498731144a28c7a853b38d57f9d3d0b5ef9c1f22e21ca7e03d1bde63e21c5feb65712fc4e54a36380606e932ffe4422445e8e6c88b23a6827b48792d159313839267f5fbe55d791ea2fc6d11535128e4dae4992372039509d0b99b68cdfbf56eca3c75d503313c417bd38597308474ced8a0b546a5503f2f70d03d1af1a4217b22915e4c79d73b1464b1cc9a136bbe476eb8769aa42fa931c0e04d708ea5fbe66e087f5ad26ced900c61e60bff043c9300bd986c2eb40f852b8dc451889f4b23c43497484266bff4ab35dd816621ab21f64dee4108e37f24e8336f6d003ae248e5a0074311e0f149e3fe1c2b60521cc73654fa7573e1e1fdb22981ff1fc6cc828fd9efa537d932be05e935cd06647b8c246eda5b0aa9bfa73b1c12083d15c00af2701b9afa7c5fb03f60108ac82874ad96d5e372730950623308bfacee2ce66f1b07053f3b63d77d777ad49221b24a10d4f4cf2641a156e27a67201549a368371da0443e663308471a849fe82e57aa50106ca3190a6bd088013059ec68b6c34de38b5277428d452123394165688ce35367000b897c000a81dc70de817aadfbfdb442425ca564e08f5193bc4f097f990c163bad142eb9b329aedcd6a4d0c1374afcff0f893f43deb969981e71a150a9243c912802c5bd28c569b5a66b0563241cbdc76403eaf1f513c16ac2419552ac21bb8f569bec8a0d5f84b2031ac6cc76154c69209fe8184f0b8d82c3babf84d3a9b97f1ae09add7f1717aacd2e79ae5b931a80207b32d9c299b1916219e2ad81aa159b79774443615e59d932ea43f66546de578989212fd772a7c2c03685a0123de6d53753400666225e1b12f5d6590bdbf2fd8dfce3c7e2383c0684fa42be960881316c26483c94213595e7d703ac1705982ba146c83ebb82ea01d26f6f70b7a8889f03a42f36f081e3f76393f4e50885e46d45541f6e5de6889cc51977f0c137c35138040963963b5d4f9f0c9d24d2f9aaf19abb3dcdf536aebf63a5b14070e7660b0623adedb2b8d39de54be17f72360ba63c81a7d1a79fe67ae1e7fec91aa70bee73838218adb6e9aa0eea7cd4559ee3e732be6898102ac245f1346349077be925cb53128303126ca6935a3065b19a17c80424c54e0473f0b0ea47a7f22575d931ffe959fd3679c755efc3299773ee952dc5c14b7eb3d82ea7bfeb9569784f94de2910fcebc5e4e0e2bd488c80b82b94caa549c61c50b5ba3456caeb02b85708c3548da63c6eb0960f81a291656243a2822cf68c4cfa5fe0236e4c0b1c54ae0283963ab964b5dcc1ed829f60bc63c56c9c690409ef92497e94164e08d3666f856efbeeae4b3393a42057b06b93bc3ffc81b193151f59b8757ad20cdbef85027db46ec10f7b4b89eaea6799bc11648b273746063f9d3a973d13cd8c4de559cd7b88a0869b6fc50f773842edc42fdbe7253732e46482b83b4502eaf56eca3c86b73d6f6b3c0a082c3c6efdf3016974a368d56125a22d98e5e921cef6289f4bada5d9278c0b29a380d02c8f04a9029aef1289faa93f90c3ea5346580f9ce7fabe3f9b487716456ca1aaed1e322acf7739452c919b2c6e54e7386788d843414e0e222ddb01f8d1c3a8453d16de65ce3c312c5d40b7f33b8e100d1e0c648f18bd0e2a40267d9e8d8e146f28e3903ddaf026606282a3cae339828b3afb228a97d9b96d4d3db36decd1d58d170c228c05a0c4134243e4ddde0593ae80f37ef93ff78c3260290a7c95559a0173f5edd979d53d3e424d4f29a882e00fed5a752dbab7550a290210a4a130bb72a98654434141cb521418bb2f19a288e3ce6731a9c1629e75cfcd06f8665bc3746bebd2ecc92d05c17834220a0c9f58ea1f197d4fe099dca6a99d34e7934967d0ca28a586adf192f35402e2f921251ba83e576ae0a1b08ea2b7a36de55db90192c2737cfa6dc5594751cd64d8bbe612403ee8546e85a994b11a7ea45a1f0b6bb2eac5ed33be16e4d1a0bd8645b895650009cc2d662fd9223ca562b905d1e07e906225b9022fb665f2acfb3267bbe58724ee745161ebac45da1f2aa594f362bfa1168f220ef9adbad9e4c1edb25dfcdbc68c23fcd4676630d15ba9c3a93a1b02438ef6c908f45fb4fef95c6a23a2baa3bb5ba9146fa10bdb7a56bc30cfb6d442ec034d65f70604a2464185691d6e78b66b270ead217ec65c907523f1c4781ac8092d994af1b9bd75d13070ec4b2474e8827d6ec89a50a10b3048ef56e00ab240957607a6c63ae7d9211fa2ee1360efb9e239cffc92fa44f5c29b1ef6840221e24b0c0af811380238cc1cdc908dceda61f2c0bb1f412e09fd7bdf6feaf6d16623538340ef9809ce27670ffe5539c03e2b054165e3edd6cf63c6a2a1f409bff373e4a8e2a700d2251931ad828d921990f4dc51470da0fcdf269b05e630779a7bd3320673dc782c8d5c97cacd55b797587e5364048eee86abfec4b38bf6a527d4430bf1385967b6a4d26a58d7785be0fd92cc2b56f66f1c24c8e69c258cf4d21e7ffe760a110d1a082d6a611468ad3cff9a76de668899dab0869f1690fb30380dadaca8d3f99439b48febdd2b671822fc29c9eba40cf231b13cc2f51b1a3bc90b234bcb5ccb1ab9c628529f8a02c4f09bd939bc48f860880907ced09305b25674da2bc20b366d5066a69446ac9c359979f4c48b1a8bda26da935aec835b6a9a2550b90597be31b521a3e559e28074ed7172f75435d0921c2efdc1ecbd827f0e94e2b204ca693c85fc2b38d9b26b4ca45fe4fbfccef6ee4ecca7c08eec963f80ba2c29586e22ca562f52dc869b4a765963baf97cb8f82fd4ce4b07db2be898821a7d7b40f5b4c625b43df70d4942d6b38b5b79367c3a258dc7b95cbc224173ba2b0926f948dc92e39007bb807d567eaa50dccfd1cdcb2e680ebf7754502945a0d107697a99bd9752b6f8e2acbeccacf268111a497fa5b57faf2ac04fb43a6d1802d6f40f31a82e947b17639a69744bf7a712dcac2b5098001148ac8862e48a1b6d4f5beef908f6b901f3e4b62d06283fbeef222112204943ef7cbe6f8e1171284f16270295ac6bc198abc8774872f38518122962314ce9097ac5d73434175e6a37c28086258dd6e7a9c1adecb76cf4979a9d8dcf81a2190bdc7f946e0eaca3b33ff42f8e0913eca802725ccf90a9e2f0cb58d09b4108245d02fb234de300e0f2487f5b18d2619e8dbe6f1b385fbcc4c78a57bd2c98c24acdfb5d21f65163b962b0b68eca28dd00fb556722f58636e82e8849c50a112c889a9200d7e3be2423ae91dd71582e09b4e9c5bd1ac22024c880986207376d3b647ae6613c1c1ea6008826471343f43a1a728ca050fd1402b4b5574a85ed8e717368162300bf7fe5faaee9b0537e1ea79816b7acb857ba727be84c36f42aa982bdb5b175b40e11cb04115d82223b0da2f0d89dce769ea13196fd03d62cba45f076ea148fe5cca044e920b0f71b9cf249130b40fc8542b5ec3b9479f21df60d0f6db2834b0eea0cde697b7c9b3e3cb35486bbe01e88d73f41f6a92be78e1f459f82c78dc95c59f87e90f9a58f28954919f56d09161c2bd90e90af40abadd34de58cc6e69d954ce81b8a7131deeddac3644974f1b0e03969b95c8a7843b6e0f08048db974805c9d0b1d4520312d5cf4408856d43f6f09e42679095f38908a45e22b793362ce1c6688d28347d54e87241cc3482db8ef3e32c239c7034c109fbd8e5a0abb71d6460a7e8eead6f7f889ae48b2356a36b63d47134a6c1f73e98757c9a6ad0659307f8588bcb568eaace53e172377f10b0860bd35503355a4e52c57f331816761821f77d88eac2b3f1986ddf00f6a6df1e0993f902ef46ce4a27f87165446dbece6ec38a85dca1f3fbbf07f34d2ff582f637f084bd02003d7395525df9f24a2186e56e73e2dcb1cf4ca8596f2f68f300748d1f3e6e4e5ad2fec0e672f083db2d25dec74c426b4ce09aa462966864bd19a74d5f0ab34e6619fc2c5cfa40a94bdc9d0b9b35ad27e1a6a00f938e4842b7087fb3e17d98df1987e646bb0380c89072d310dbf548ca7ae30e5be6e3adb205e57f9cf50357091b2e926faf3243c2bcea677f07d3255e3135b4ff2aff898f8f054bd3c317ecac8921f3630c7de70038fd50173ba4819d52939550a5e1a54b9f4859e7cd159f9e40bce53f8b9644148a6f16d319df1d2bdb56baefb1939452375149ffc6d00708cf0ab841fb634c30125c3b915f2758587a1195bfa438020e17b97e02642830079bc7bb833414e97838d9f9e9545870796cb228517bd46b6e4d351ffac7a88cfd999d74eb0c4038090849f632a48ad5c67821ac6355cd8ebf65731f91c17b2c75b8faca7cb632e77792f1b13aa4391141669a34ae5165c219e463977694524d8f2d8028f9636dae7990fdbd0b60146e069b5d25238a8ba08f90ef5a9f5943f83ad669eacdf85b810f379f67858c16b6360b71565c7267ee9a8af800fc4693a009a84ac33c4c2fb2012a2878e3ccf2e04fc5663beb1599fcaf6e2b6b8976ee03005fa4331577bb9ecc6983689a8b1c2827c01114cc8c5a41ce614484d4477025cde769dacecbd77a659451f426092df34706ca729b0ff6bf6bfacf2f21e5bd745774b218845712ec7329c9742bec68d64891b1cf83dd3b978ba6a4880c68b83c30faac2dcc781f5d6ec9416eeff4c343ac7626519adc38f3ee9438b487dfc6da78e100191fde629b74163c9601b1530c598cbf2428a0c878c091288d187312d8cefd9b3af212c699b67226b08f87fee912d85d9f0d20190104cc89e6987f66e51b5284679226d1b1594ede6ad83f06b9ec1e8124f06fd85018bfce30dcc96d920a1b91d8c3b3505c8effd08c5aedd663afb28ee02a2faee0b91724badaedbe2cb13869099c5d07735f1aaf462d7bcf8bbeeff36797d5d26811c076eda8cd022572449f6dcb21b932f655bda86cbd1060e182e6d7284ebbc8c836a8c735e59630ea43ce35aa76d2872764a9c32bde26a80bb2279851df4d5e999389eead9147056db1b869803d1908b8d8356cb763e4af57a4da514c0ca383c7716176876d0eb051204347df29e85e8f723ff3fc6cfb0b614c1676f8d30892620c0859967e75ee4a3bca9210b08165bbad067aaf0f1bb25860ca05e6f282e82107e807592bac93b2dcce37a52f0da34cdb3d02cff19e9a1a33edcbbad82ba77710be684f15c1e16b4d2ffd8ff8349c8b686ec716436150036de05dcda488b759d7b336dd6378e22eccbbd96eb3d091b338f2ed5f82a17266716d7f9ea3d4a0880953f5e7b17de1e00feb70a279d91929884312123d140a61e47f05cb67e4f5d2a40461b43c3d36d76d8836821a00df742288bd95457e3dfb6a3814c66621a2f590ff4c9c81eee8164cc5dac9cd53a01773256fe6ea0223f5a5edc113214a53556be0b51c16860d7d78af1a2677b2e348c1a2c00720f3b0b7f2702272a8eddc97d623718fc0017bdeaeb069f8957bb53843007c794b34ea59937b1fbca1d55141f32fa3640d8b3b02cef7886d66c946488fda017e65e4543e9d78162931739e041ab29342ef22d045d5004143524f53532d4348554e4b0061cb0e707120dee6ee026699dc519e63495feb2c5c3991d3d28cdca170f24cd507d240151ef73b98d45334afe0ae5c39ecc377d2aedd0bfd758d9f9900617beabb701b2e8f087879178f3f7499a9067284e0f0c715f67bb9095605f0c3763a940cfacc476dd46948ebf761fe108e8e5ea33a828195b818ecd5a0e077fae411d4329daebefa178b95bdaa3ff50e037624284bada523c5baaa3b3fe16d6a71e4faf0de2cee1935f5424775cdbe4c8b72bd4e553ce432c7e2ae63f27001e2b62152d6a270445899cd7768996e120cdbc9aeda457de2741b0f4c9bdd70aadd73c62d13d0121e4e557c957dc46846808f47f03c62320ec9891c43e01af625fd564580a70947470f14d5c1a6d1e8ca2dc605ba8fdc34ba0dde41956374708d520080cf910fdca4216e60a44d4887f318a85c1c892de14b1bc1aa85ea8e2cf5d4f90316eef5bfc27a5f6db89fb95b5f7dcd8565d6807fb49e79128bbf1428f0cfead51c583c985e73cb4252d75418d553862e233c994ca84482788d744d66ae4605eab692bbdd49a96996e9b6bcd5d7b8c776533c9feaf9e730c3a2620f9a0e1ea581f1ae797b961d3b2f26c90300ced4d4aa4754b47b9e80fb6a555edce1f170bfc972ab712c51cc2f51320ed066bef6739de0e80b1b83df50d45ec5fc096892d2181ffadc9803fa0c70deff80780f270a62754e5941c5abcd590439af2e1b40078cba44ecb8bcf87da07ffbb35e3beb4f66506988a01fc0c9d3dc62f5eff5035b8109f1157533669dc7985b8c5b529a7c64905b494c168af3983a01588f6d54b31115b52680a9144f9726e241c1007a6aab36887d45f0ac3f291cddc67b4e5d4bbd4e1e0565d63e6078c4f04af35a089f65c3d72a875ef348c25550d303a78ae63824279c00e2f13438ad813c11df42d992b859185c73597fc5322f9db6b889bb59fbd3ad64a5c549b958acda706de94d3201af8a6a54106befbdf3f5878b1a3b532f435b86b3b1ee7a201c96efece04f7bf0fddf838098425a8b002b271e7a0ca0bcc9bdb226f709826102e48cd8fc6d158fdf7018e1ca983d7f0c0c2cb12f3126bef9f677105bba2c02f4c778d76d8d405ba4e2824a464cfc0fe256dc61d353da990d26a59a5a18f9be7fa0fae351811023dc53a652475c3214e30221298b390bca9697217d88c44434d74968a4edc09b98c0ac0271c29942d2cf630358ad89fadc494858b8666319d1416e3a8c7398a2dc37d24d7a043c2fe6d4d69a599b075e0da7f5496a9e9c82390c310856c4cc578e3a36eaf5a42ac43886ec900afb5f43c6af5aef1acc9a595b4718f2c4d160aceb7984e5b6ee40edb72e1e1e351703b7813ebf3f00c51f29d08a8f26f94582c9b5b41c179ae11aa2f6e6db813d61587a4402de12a9e668b4568a4cb1fa1d6ab141ef0bdf015bdac823933a45c614d516a727d2bf9242e1f1d619eedda26833bfddec1e236bef6ac42f40502f2d5dee603c24c695c7444db84685d2c850f0b4a365628fd4fc707ec8d16593fe3291a4032b95e2a6440325d9d18a0a40f01444673d6e5eab5003e25b25aee3052fe9769ea8b42ff4009f4a53573dc48aa9bf6370e8255ef62ba40d2a1c4c05076cbd94d2466d5dcab2699c0db9200768467ed177300bd535f92545b7940cd54df183eca8835cbf1799bdbb6081cdb1dd011535930b43813f39cbf726ecf27d766c9b157a39a272d8ac87ddb34dbe2521a1083a7baf2cfd8d293e6381a77a92d95b5e120b197e65b1dd7562e27d4de3370ca6be4945c10d01855bc91692c39b0f12f6235c8642713953221d8e42fcc6456c92074131c78d314188dfd40298825d45f8ef34d3f8b971207b03fe4643ccae0e7a2fee44f9c4a0c0b79090176f4fd3a0edfd3e186df19668f2280bcaa5423bbcaac5f9ec578e3025c1233dc48b0fea0451147a9c185a9167f70a9e402455542cd7148bfed94896640d9774ef043869e95136b2c50310bfe4db45e468e75ef1b39dbf0a39af6f0999d0ad202864dafcf9c5194471e94fbb5a00d982af760bd103d0b255c632f780ca0fce86c192535b4b9b8975c7ef44452616d5b71eee580dd689e49599d93893a3f8b03c8bc32355c53a4c2b9c394849a8db856cd4ef7cc4bcfa006a6a6a057ae756faf0f7403caadb8ca81eb158f918e0f2da04f0ed7562fdce39c990abdfebaa0f37de54567011f0ddc08dbc04330ea44e5e6acb85621e4f57f5becbdf488eb0a50a774f21e5b5e9575d918dd10016efa8b1e126df50791a01ffea5a9ec1ee37e87d1b0f87aa53de37358f81abb071de148ec0ed3a895f9cbff8725455a5301c68e075584649f37130d0aa88e2d001343a8dd040bc28cf46dea2152f863e0e6e106d5ea9562d6d0196c4cc0a28f41b6793786f8faaa18db6e65f8a129c9e64267a86b57895e813213200eacc0eb106e810a9f10ce60a1057be73b5e54b8172894fbc6c93cfd689dca19578c61a0046077a318b716330339e1d2c4ed1d8cf4ff633a5e510f4c85765083acd2f70e6ba798517fc50660b1b56066c0112a4064673519f29bc45e84e297b119b61c0cca49a68d39935cb84bdbb98501932118810d79d5b5649c729a98066724dacdaa589d34338abf0ff2359c50d39d9cdce886ee5f11687c08686dbe222f0493d5c18183abf60fb13cfd3151fc828af9d85428976ddc0aebb9cd708d96b15bf85e9bc8936bec86662014507b8d0db88ad46aa8e4ae8cf59cada6a2c7ddc8ec44da842eae886fdb18ee2cf25fc3a45ad80ea48a400a8b59916614aedbab0ecb2051ca96864e18354121db9c9989f50c7270d91d01679f08955821af1a36132be5f48f0965f5e3ad6705a46114e22bf47caa62f568a1f1e2614582d6d61b5e3ea54110f9b117222a762d3ce2ba307f2cf36bcedc08edf2a72fd689adae9b573d9cff88733f57bc9d5f9b5a1477fa93456b61b0d12e1863718d17f41c87f4df4b5a033846ee9738070aece88d6f9d35737ad272cb1b04cf5f43bfa6c24db09ff6e935affc4ed0f796c128c37bd224841994f466f9e78ddd87bff93f34227dc6dc5cd3d5f5d764575fb93dcd4bc66f0b05b9ad09a6ff6dc7f20d5e14fd264177e3802905abba18bf16259c2a3d28b5b9661e285d5eb15b45a9d54250d5baa173d44ab56e937da92db1b391b55013808c2e2cfe261bb27296db2d9a893b511762654044df0997abdbfb53be77abdd5cdc73cb9e937b9b650a4e200db1a75f2bf9f1f473039864774396b9176e5f1623cc00a4ac417c873aab7f9acaacb94173efe85e5604c1d47f34c6a23d84291018cdecea5063b7aab3f2c844cd4fe8bed273bf4ca53688cea75992b8b452db3a5e95f77f9a5b2b66e9ed97138de58b3123ddd3896e0c02ad6d9ecaaf419a41a00a97ac16a9952a48cfe235cc591fa0916950e299b0c3120f4adeac65b9fadefea5e4622f25f7a33753cc8f185753f1038fccca4b289087d9ca41d635e288a983aa6af248ae9aa42e5bf498e30d0052a9ee5adc3db62915c1b684bcdcc8d737dbbf7d468a47a75cb6a1dbb7ec99599e6bd2821d55c14d7b3c361f89f282409e5da6205f94079472e6a484eaa6c54ee343bb451f31fc0e76fe4a9ae8300bb5183c6f99eb5dd9032ba0bd2ac05d1427f28bb22a2ace788c8fdf03dcc7acdb084d45f8ea9be046b78358d8054b398cdd454432a176b888e81e08b0804160befdf87fea1807d98ac0b61ef44ecd8c686a7842b1c013646d679364751e1d736241407c0db58e91bc6337a5aaa4a21a5751ed9647cafb98d9ec6ea94c01611d2038262b8f18d2c4ab54f3ffeec64baecf5aebba1a2ad042c7bc312581ab9b0fb6295a85a798049dadacff0e597b906b9b3eef6f4f2d25f287ced16ea7d13db778f197958ae59d4f2cc1baec9dfb4e6ccfbbb16073b78088d10c604f00891f27a8528d0cc9312582bf95b7fe4d163e1c0172fb4546a9cb8418cdf32026b20d0f687a34865b51ddc4fcbed568b6172748ca96abe11a96889dda36cb7cf4b7e5560e1236e12c7bfbfbf79ad2924ccedfe785aca26f2b55b6fe17ad468665e86ccbe2c44a8082a89ab0e6ce5911926723cc627c8d768ff6c18902b15462bb1a357abc9090a842615601c1c0a6a99a51c9d5d60f9f43f38d088156604db49e18e0d3e792619075851286f5eec04bd34cf0fb55a7254cba17303b238f5f040be4f347871c582e629020a4d8f5ac315454a4326470a4f2b8be49cd65a67ae9f429978cef2fbfe3e2d0dec0bf2b1680fa1ae326cc3c95f71835725265bb7c43b267975cd8cc127eb5b66dd18e3613a45b35c7c2c03f545a2f95688735d5a0a7f7712b9797bae03eebd899aec6e3775a78d6eb80c055d496dede167128ec782194c7c8331374b64866c44211a8e6e7a10dc16e730d8efe599aaa0c5734e5a084ea134958c31eb275555595e69fc8a4781bc62b59225a643138d059b0cb22038bc427410f1093c9935b919af02bbef49ebf8ee24f13aa71ff854d787996f18b2e2f15591062d4522324dad3ff7720deea6cab5c4c87e2ab01018664c9411ca409732224b12c4e50aea0f0ee82553edb917697aa1824906d81d99cc94011b8fd212877429899821fc0a413f64dd4bfa80f08c5531c4128dc278f6e2a82c236c547f7f288c67362213ccfba9c8488de813514b0d54f6e2797147655b521b7624c9d87d13d0255adf53c28d9a0443ea3c972df58b5a2b170b31f896d883e73a468daa11c73842752baed94c3b54f8c6c9445b6756dc5380da9caadeb11c504afd059561ac95b74f9da779af9fae9382f710a8dff5d52b75b24e38fd2766abff43f431211627e43a5c143f5696d89f4a506006752051b407528a7beea295170aa23389af2d76ecacaa53afeddf767f9f1250d8e9d83615ab20b73db9d140c34dfcf3ec49d112eb12c2610411749b274bacc222b3830486b6221d5f8f657e009245a14c95863a54275f7de1cac075684c80c58b072f5546fe5533a613bbedcd3ce18699dd863f5890e2e8dace86c36311bd9ec60d1c2f7fff69ef0734562b4ffb7777d0d693dd5d221bd1fc30a2ffaae886eaaf5861c9d3e0d055dad39ac0d2f576e864af51b32969cc19d8ab9ee8216038fdea8e81f96fb28d63cf636ae74b5ae7306d189c10feb4925e3109c3547d5008bd979b6a7b54f22924d3e061e86bfe6459c398d206616a924a0a171debfa018bcaa075134093ef8a0370f063bdf947c54af5e059459b4481f83b5d8d598dadce3985f96ccf232d44c834ff16fcc7bb2c8fc0277d1c92a8cda6f117e94aa306606c7f13e2acf5569bf7c604d6840d6b16faff56d47855bee5211e3b0a329c78a312ee2abca078071233d28285e91fd7a0e66fe8430b64e612858e8bf4e0e66750eb396ea67ea08e789e5d84b731ed650b4888f8e0d0a7136a6feeac6f98b787840d81341ddbbbd76791be43b35dfb0dc66ded90971dd7de5328418e4ddf82045bb0fa158f2b68e69bcccdff8a8270f4219d9612aaa2f61da4eb15b2cecb42332e97c177fb08144b1364fe1173d2aa5526e7993ce027b9469a3a6f41f089207d4b65142ce53e2c9cb5f5144e6841940d8d4bfd80be950c5c1d7cde93c0daddb11706b15eaa8d484d22d64fd8ffed382e48580084e31008081dd05a71f9e8f48d5e6198d547d7bbfb2383f8343df774973c427118fbb18b0808ca96d1b40700213b2f5fd6d7b1797785406b243206aa8bf86093403a90301a335b44df67f40d7a004143524f53532d4348554e4b004a26de2474f3d875b9d36e72f70003cc35304668b5de9b1288fa9ca67878704035f8cf010f00ace44cc936eb0773c2f30db01496294e5fc2c840b5502d7edc11a62f7de41c1521318eefbd3719b42f8bc6c08665d6ab0e79da17fffea418356e0fe3d831eaa3a62ffea5948c0fd7856a2ad6678e433f9d4c40ea597624b9f66a53e569fbe5443c9994986997834c41f85b664a32329b89de11bbd11436dd11265f99c7fde2c7bee4cee3df096fa4f54140b7f87411fb6ddf33f25bbec05c79ad51bb0d0e0384dd7cc234c53d9bd420e34c6550a6e7f51a32b43cf6519f3d24f375670fba2c3516de3b6a6407c2532ee9b10524170ea4258ee79bed6d8a463c6573954174cfa5439b2a1fb6f8915abf0996f255f0a7372bb17b98cf46cfc268f431d43b46a08cfeaac2eaa6f7f09a413b3c269d848312c2c070fe72379df114cabd599cfccd40eb86182171adcdf00db2c0ab370bcfecf23bc47418885382edfdee97b928e7f2e91c6b1aaf80910bdc50ae041875f260ebf639c059acfe6b519cd53534b7edc750c91d00514f55c7f9eb2bc41be23c68496f1aedce5792ef08dabc6e51b9cc90a8ce2ace3240b41557b621558f9ba4f3540fb3213f2aa0deaadf88cc36be9c49ae700eb3bbdecb60253ec8cda1089f176327896cc930224cf285fd9923bde0ea97359c57b4adb9fb13b7cdbbe9920fec232c19c728959b31fde6c4ce833874ccf7c9ad9fba489c24a9767eb133ca0606a577288eec9fac53ece948b9e5eac16df67c8208994dc695f95fdcced067dd4322b04a32af12e34529713ccc09013d19d385e62c9a278858c01354a47e0c3055b59a2ccb4cc5cb5383bf0226c49a367aa275e4d1486074c98f2696a6374cc28ed14f813f6b918b22f902e82df168ccdab61c849382b59d28282f676d1cf0a03fa8c3c9af60c089d43998a46ffbca7ac8c82583a4b794c5fed9d20969b3ffadd87d9b26ef36a1237397997769b8f8515f770e2561c7c1034cf2e405b2f04e81ba19e47ed3579b60b97ad21d82a530934ad52ca97b8913db23f5cc76aa298aa506271569c9699eecd2ee670235c5a70d1548c463d29ae3f47fa46deff99cd9207cdb96fae942861738886fc427e903fa7f1d242dc1f427b7cc4ede00855ee8a0b4ed69f5f18e66eb271b78375660b91c10f32e3ea017c8b95cfcae9834e9d2e18075f092af5275b308815c20d16f155eb26b2edcb777dee2006c6efe1cb12323373cc3623c2495cd9f412ae5679a3650e4a2dfca8842da355b3494cb3187efb89f66fe72429de48ed0e3ad5c32a6890f8a76e40a483789e4266b84ab2b0aa4a07875d91cc775278a43612b61ffca2554f55128206ae2b70881c82cb7d33b8df7ebf8838b03785d60858060e6b23fb31e200c32cbcc9e453a249630346689d4d73b20db735ffabe5602934c284ae4ad66d19a75a317d95aafb3e942df94749fd745a3e69af71f5855afbc6db1119e0f6784daf974cade3dbce71eb8e4dccddcc508e696dbddac6b057ccf1c55032b987bfc3b6d7d8b0fe3ff944c7cf45b23898b10490fa3dd6c88f7933dcf74ba7552a3a89d9e4efda9102795f5b2f5ad12d1e2aec6f6fe2bf11e6eb03bd427eb8063c03086245e4e130d4dd55601d63a1e53e29bc6563b90c3c448112cf162c0fa8f2f4900284502d5b2677158874e311500bf7096e1ba4a4bdb393fcbdcb49f29e8c4962e97a665c8240df84591894bc8e88632cf7f290342a8d077acc7421d6e932d134563787ffc2679695026487dac7f222db7ad880f9acf6dd55443f82c4f9099a8c7367aab1ccd62a3a44db325d75b2bff9e3606102aef205976e093ab02361da7ffed72d731673e0fdde860487d6d3b5a798df8f73af25fb9b89de9a3535e2237291921571f58e8aa7ea6062e2d4ef703ad86c20736de4ba5fb486bc701e862d243a59d8ed4756fc3dfe50e22977bdfa4d51598aae52b5395b58439994e4422048672d7dc498eb614c58858a7d1e9b1ff498b7fad8e0f6b00201fd3453183e68b4c1c2350c93e364de697bf6bb928c1a92cc8e0f7bce79ac822ff613b689dd27ba855cc26f82bc10ca0e97c852bb7121ebc9b2a0241395d7f7b5b0cb99b7a17931229a5cf4dbc65570e648c06794201d982ace3689f3543c6208dd427c44e337396eb5e0ed8e64648ebb44f0e96dc20f99fc4370d1f841476c4dec619f8b4e25e0d2d975527fe9e57445a1b781655098f951cea45a0b187b35b919a64782305d7705d6f941f9a24ae7588c4944955de1c4c10d5dfdac76d6ee3d885fdc47e56953a21bf5b2257ffb7cdaf0138ce9b66d16b17578cb4242e8de87f16e110e055174889ab9f06f4a482e4d0016ded648d43021050ad139ffd7f242d5553e34d7a30afe4021ac88c8724831178175918b5ed4fdb46c2c98ccbdc8aa59f7171d02ee9e0d1f18320584351b6a00241bf4a9ff984dac65050bf9825b31c43b00fe1527760b91a6c801cd3f80c401f274d1574f9fa84e7637bd0f9275bfc2b2843f6605206d578"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080063"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "6b6b5375"
+              },
+              {
+                "hex": "29243322"
+              },
+              {
+                "hex": "7b48792d"
+              },
+              {
+                "hex": "313c417b"
+              },
+              {
+                "hex": "503f2f70"
+              },
+              {
+                "hex": "727309506233"
+              },
+              {
+                "hex": "443e6633"
+              },
+              {
+                "hex": "45212339416568"
+              },
+              {
+                "hex": "79774443615e59"
+              },
+              {
+                "hex": "316c26483c"
+              },
+              {
+                "hex": "3d6f6b3c"
+              },
+              {
+                "hex": "7739452c"
+              },
+              {
+                "hex": "3c312c5d40"
+              },
+              {
+                "hex": "2a40267d"
+              },
+              {
+                "hex": "3d3e424d4f29"
+              },
+              {
+                "hex": "54434141"
+              },
+              {
+                "hex": "587e5364"
+              },
+              {
+                "hex": "366d5066"
+              },
+              {
+                "hex": "2c29586e22"
+              },
+              {
+                "hex": "4a765963"
+              },
+              {
+                "hex": "5b79367c3a25"
+              },
+              {
+                "hex": "7754502945"
+              },
+              {
+                "hex": "2962314c"
+              },
+              {
+                "hex": "71582e09"
+              },
+              {
+                "hex": "376d3b647a"
+              },
+              {
+                "hex": "28347d54"
+              },
+              {
+                "hex": "355a4e52"
+              },
+              {
+                "hex": "7165446d"
+              },
+              {
+                "hex": "596f2f68"
+              },
+              {
+                "hex": "3e6e4e5a"
+              },
+              {
+                "hex": "4c426b4c"
+              },
+              {
+                "hex": "255e3135"
+              },
+              {
+                "hex": "52375149"
+              },
+              {
+                "hex": "5f2758587a"
+              },
+              {
+                "hex": "545870796c"
+              },
+              {
+                "hex": "6b6e4d35"
+              },
+              {
+                "hex": "71565c7267"
+              },
+              {
+                "hex": "51204347"
+              },
+              {
+                "hex": "7266716d"
+              },
+              {
+                "hex": "214a53556b"
+              },
+              {
+                "hex": "7c794b34"
+              },
+              {
+                "hex": "4143524f53532d4348554e4b"
+              },
+              {
+                "hex": "7624284b"
+              },
+              {
+                "hex": "62754e5941"
+              },
+              {
+                "hex": "4f665069"
+              },
+              {
+                "hex": "7b4e5d4b"
+              },
+              {
+                "hex": "3b532f435b"
+              },
+              {
+                "hex": "52475c32"
+              },
+              {
+                "hex": "3d61587a44"
+              },
+              {
+                "hex": "2f40502f2d5d"
+              },
+              {
+                "hex": "44673d6e5e"
+              },
+              {
+                "hex": "4a53573d"
+              },
+              {
+                "hex": "4271395322"
+              },
+              {
+                "hex": "402455542c"
+              },
+              {
+                "hex": "75584649"
+              },
+              {
+                "hex": "71633033"
+              },
+              {
+                "hex": "582d6d61"
+              },
+              {
+                "hex": "3d5f5d764575"
+              },
+              {
+                "hex": "4774396b"
+              },
+              {
+                "hex": "5f7a33753c"
+              },
+              {
+                "hex": "4079472e6a484e"
+              },
+              {
+                "hex": "79364751"
+              },
+              {
+                "hex": "4b7e5560"
+              },
+              {
+                "hex": "5851286f5e"
+              },
+              {
+                "hex": "4f347871"
+              },
+              {
+                "hex": "454a432647"
+              },
+              {
+                "hex": "5725265b"
+              },
+              {
+                "hex": "3b267975"
+              },
+              {
+                "hex": "31374b64"
+              },
+              {
+                "hex": "275555595e69"
+              },
+              {
+                "hex": "2d4522324d"
+              },
+              {
+                "hex": "2c236c54"
+              },
+              {
+                "hex": "797147655b52"
+              },
+              {
+                "hex": "3842752b"
+              },
+              {
+                "hex": "445b6756"
+              },
+              {
+                "hex": "3a54275f7d"
+              },
+              {
+                "hex": "34562b4f"
+              },
+              {
+                "hex": "207d4b65"
+              },
+              {
+                "hex": "382e4858"
+              },
+              {
+                "hex": "213b2f5f"
+              },
+              {
+                "hex": "406b2432"
+              },
+              {
+                "hex": "4143524f53532d4348554e4b"
+              },
+              {
+                "hex": "35304668"
+              },
+              {
+                "hex": "7878704035"
+              },
+              {
+                "hex": "5b664a3232"
+              },
+              {
+                "hex": "463c6573"
+              },
+              {
+                "hex": "413b3c26"
+              },
+              {
+                "hex": "3c68496f"
+              },
+              {
+                "hex": "4529713c"
+              },
+              {
+                "hex": "28282f676d"
+              },
+              {
+                "hex": "78375660"
+              },
+              {
+                "hex": "2323373c"
+              },
+              {
+                "hex": "43612b61"
+              },
+              {
+                "hex": "5128206a"
+              },
+              {
+                "hex": "2679695026487d"
+              },
+              {
+                "hex": "60487d6d3b5a79"
+              },
+              {
+                "hex": "535e223729"
+              },
+              {
+                "hex": "242d5553"
+              },
+              {
+                "hex": "20584351"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a UTF-16LE run across a 4 KiB boundary, odd",
+      "params": {
+        "encoding": "utf16le",
+        "shortest": 4
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006100630072006f00730073002000740065006e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "6100630072006f00730073002000740065006e00"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "past 1 MiB of random: the count",
+      "params": {
+        "encoding": "both",
+        "shortest": 4
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 140
+          }
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "000010000632"
+        }
+      }
+    },
+    {
+      "name": "Most matches 2: an error",
+      "params": {
+        "encoding": "ascii",
+        "shortest": 4,
+        "maxMatches": 2
+      },
+      "in": {
+        "in": {
+          "hex": "6161616100626262620063636363"
+        }
+      },
+      "error": {
+        "key": "extract.strings.find.errors.limitMatches",
+        "values": {
+          "limit": "2"
+        }
+      }
+    },
+    {
+      "name": "Most matches 3: three",
+      "params": {
+        "encoding": "ascii",
+        "shortest": 4,
+        "maxMatches": 3
+      },
+      "in": {
+        "in": {
+          "hex": "6161616100626262620063636363"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080003"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "61616161"
+              },
+              {
+                "hex": "62626262"
+              },
+              {
+                "hex": "63636363"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

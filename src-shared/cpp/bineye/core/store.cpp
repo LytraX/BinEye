@@ -66,6 +66,27 @@ struct GraveyardGuard {
     ~GraveyardGuard() { dead.clear(); }
 };
 
+// The memory is full though the store is under its budget: its free space is in pieces too small
+// for a chunk (the web worker, where short chunks' buffers go back to malloc: a fused run whose
+// producer flushes a short chunk every step, task 140). Each chunk evicted gives its buffer back
+// (whole to the pool, or to malloc beside its neighbours): evict until one fits. Called without
+// the lock
+uint8_t* Store::allocEvicting(size_t n) {
+    uint8_t* p = nullptr;
+    for (int tries = 0; !p && tries < 4096; ++tries) {
+        GraveyardGuard g;
+        bool evicted;
+        {
+            std::unique_lock<std::mutex> l(mutex_);
+            evicted = evictOne(l);
+            g.dead.swap(graveyard_);
+        }
+        if (!evicted) break;
+        p = plat::chunkAlloc(n);
+    }
+    return p;
+}
+
 ChunkWriter::ChunkWriter(Store& s, size_t capacity) {
     size_t reserved = roundUp(std::max<size_t>(capacity, 1));
     GraveyardGuard g;
@@ -82,6 +103,7 @@ ChunkWriter::ChunkWriter(Store& s, size_t capacity) {
         g.dead.swap(s.graveyard_);
     }
     uint8_t* p = plat::chunkAlloc(reserved);
+    if (!p) p = s.allocEvicting(reserved);
     if (!p) {
         std::lock_guard<std::mutex> l(s.mutex_);
         s.used_ -= reserved;
@@ -375,6 +397,7 @@ const uint8_t* Store::pin(Chunk* c) {
     g.dead.swap(graveyard_);
     l.unlock();
     uint8_t* buf = plat::chunkAlloc(need);
+    if (!buf) buf = allocEvicting(need);
     bool ok = false;
     if (buf) {
         if (c->fromInput())
@@ -460,10 +483,16 @@ bool Store::writeSpill(uint64_t offset, const uint8_t* p, size_t n) {
 }
 
 int64_t Store::allocExtent(size_t length) {
-    auto it = freeExtents_.find(length);
-    if (it != freeExtents_.end() && !it->second.empty()) {
+    // A free extent of this length, else the shortest longer one, its rest freed again (task 140:
+    // a spill at its cap, all of it freed in whole chunks' extents, refused every short chunk, and
+    // nothing could be evicted any more)
+    for (auto it = freeExtents_.lower_bound(length); it != freeExtents_.end(); ++it) {
+        if (it->second.empty()) continue;
         int64_t off = it->second.back();
+        size_t have = it->first;
         it->second.pop_back();
+        if (have > length)
+            freeExtents_[have - length].push_back(off + static_cast<int64_t>(length));
         spillLive_ += length;
         return off;
     }

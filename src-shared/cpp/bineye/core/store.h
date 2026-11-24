@@ -201,6 +201,8 @@ private:
 
     void reserve(size_t n, std::unique_lock<std::mutex>& l);
     bool evictOne(std::unique_lock<std::mutex>& l);
+    // A chunk's buffer when malloc has no piece for it: chunks evicted until one fits (task 140)
+    uint8_t* allocEvicting(size_t n);
     void flushGraveyard(std::unique_lock<std::mutex>& l);
     void lruRemove(Chunk* c);
     const uint8_t* pin(Chunk* c);

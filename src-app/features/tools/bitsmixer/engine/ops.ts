@@ -41,6 +41,7 @@ export const CATEGORY_ORDER: readonly OpCategory[] = [
   'pq',
   'compress',
   'analyse',
+  'extract',
   'parse',
   'bridge',
   'math',

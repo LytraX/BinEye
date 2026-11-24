@@ -8,11 +8,18 @@
 //
 // Compares the base ref with the working tree (on CI, the checkout). An op that's new since the
 // base needs nothing. A changed "paramsVersion" isn't checked here: it needs a migration.
+//
+// A library's version is the op's too (task 140): a compressor's bytes can change with its
+// library (zlib-ng, zstd …), so an op whose op.json names a vcpkg port in `library.vcpkg` needs a
+// bump when that port's version changes: vcpkg's baseline (vcpkg-configuration.json) or an
+// override (vcpkg.json's `overrides`). The versions are read from a vcpkg clone (--vcpkg or
+// VCPKG_ROOT), only when the baseline or the overrides changed.
 import fs from 'node:fs';
 import path from 'node:path';
 import { changedFiles, git, isCommit, opFolder } from './lib/changes.mjs';
 import { loadOps, REPO } from './lib/ops.mjs';
 import { parseArgs } from './lib/toolchain.mjs';
+import { spawnSync } from 'node:child_process';
 
 const a = parseArgs();
 if (!a.base) {
@@ -24,6 +31,49 @@ if (!isCommit(a.base)) {
   console.error(`the base ${a.base} isn't a commit here (fetch it first)`);
   process.exit(2);
 }
+
+/** vcpkg-configuration.json's baseline and vcpkg.json's overrides at a ref (null: the tree's) */
+function vcpkgPins(ref) {
+  const read = f =>
+    JSON.parse(
+      ref ? git(['show', `${ref}:${f}`]).out : fs.readFileSync(path.join(REPO, f), 'utf8')
+    );
+  const config = read('vcpkg-configuration.json');
+  const manifest = read('vcpkg.json');
+  const overrides = {};
+  for (const o of manifest.overrides ?? []) overrides[o.name] = JSON.stringify(o);
+  return { baseline: config['default-registry'].baseline, overrides };
+}
+
+/** A port's version under these pins: an override, else the baseline's (from a vcpkg clone) */
+const baselines = new Map();
+function portVersion(pins, port) {
+  if (pins.overrides[port]) return pins.overrides[port];
+  if (!baselines.has(pins.baseline)) {
+    const vcpkg = a.vcpkg ?? process.env.VCPKG_ROOT;
+    if (!vcpkg) {
+      console.error(
+        "vcpkg's baseline or overrides changed: pass --vcpkg <root> (or VCPKG_ROOT) to read the ports' versions"
+      );
+      process.exit(2);
+    }
+    const r = spawnSync('git', ['-C', vcpkg, 'show', `${pins.baseline}:versions/baseline.json`], {
+      encoding: 'utf8',
+      maxBuffer: 64 << 20,
+    });
+    if (r.status !== 0) {
+      console.error(`the vcpkg clone ${vcpkg} hasn't the baseline ${pins.baseline}`);
+      process.exit(2);
+    }
+    baselines.set(pins.baseline, JSON.parse(r.stdout).default);
+  }
+  const v = baselines.get(pins.baseline)[port];
+  return v ? `${v.baseline}#${v['port-version'] ?? 0}` : 'none';
+}
+
+const pinsBefore = vcpkgPins(a.base);
+const pinsNow = vcpkgPins(null);
+const pinsChanged = JSON.stringify(pinsBefore) !== JSON.stringify(pinsNow);
 
 /** The expected results of a vectors file, by case name ("out" or "error") */
 function expectations(text) {
@@ -43,6 +93,12 @@ for (const op of loadOps()) {
   }
   const baseVersion = JSON.parse(base.out).version;
   const reasons = [];
+  const port = op.spec.library?.vcpkg;
+  if (port && pinsChanged) {
+    const was = portVersion(pinsBefore, port);
+    const now = portVersion(pinsNow, port);
+    if (was !== now) reasons.push(`its library ${port} changed (${was} -> ${now})`);
+  }
   for (const f of changedFiles(a.base, [rel])) {
     if (/\.(cpp|h)$/.test(f)) reasons.push(`${path.basename(f)} changed`);
     if (/\/vectors\/.+\.json$/.test(f)) {

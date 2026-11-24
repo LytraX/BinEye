@@ -191,6 +191,19 @@ public:
         (void)inputOffset;
         begin(ctx);
     }
+
+    // A push bounded by its output (task 140, ENGINE.md "Slices"): an op whose output can be far
+    // larger than its input (a decompressor: a few KB can make gigabytes) stops once it has
+    // written about `room` bytes, and returns how much of the piece it took. What it didn't take
+    // comes back in a later slice; output it still owes for input it has taken is owes(), and
+    // the evaluator calls pushSome with an empty piece for it. push() stays the whole piece's
+    // (the runner, a lifted item, a seek). The default is push() whole.
+    virtual size_t pushSome(OpContext& ctx, ByteSpan piece, uint64_t room) {
+        (void)room;
+        push(ctx, piece);
+        return piece.size;
+    }
+    virtual bool owes() const { return false; }
 };
 
 } // namespace bineye::bitsmixer

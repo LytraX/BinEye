@@ -430,19 +430,19 @@ function OpBody({
       .sort()
       .join('|')
   );
+  const wiredOuts = useMemo(() => new Set(wiredOutsKey.split('|')), [wiredOutsKey]);
   const outputsShown = useMemo(() => {
-    const wiredOuts = new Set(wiredOutsKey.split('|'));
     return spec.outputs.filter(
       p =>
         !p.internal && (!p.visibleWhen || wiredOuts.has(p.id) || paramShown(spec, p, node.params))
     );
-  }, [spec, node.params, wiredOutsKey]);
+  }, [spec, node.params, wiredOuts]);
 
   // The rows shown (task 133 fix 1): a wired parameter's row always, whatever hides it; and the
-  // settings that would hide one, locked with the wired rows' labels
+  // settings that would hide one, or a wired output (task 140), locked with their labels
   const shownKey = rowsShown(spec, node.params, wired).join('|');
   const shownIds = useMemo(() => new Set(shownKey.split('|')), [shownKey]);
-  const locks = useMemo(() => hidingLocks(spec, wired), [spec, wired]);
+  const locks = useMemo(() => hidingLocks(spec, wired, wiredOuts), [spec, wired, wiredOuts]);
 
   // One anchor per input row, per wirable parameter's row, and for the strip (the output)
   const anchorRefs = useMemo(() => {

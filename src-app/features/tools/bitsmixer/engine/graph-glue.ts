@@ -13,6 +13,8 @@
  *   a pin's path is typed, `<id>~check` (`parse.path.check`) checks it (task 120); so does a Query
  *   node's expression being typed (task 121: `<query>~check`). While a pin's
  *   value is copied, `<id>~copy` (`parse.path.bytes`) finds its item's bytes (task 120 fix 1).
+ * - An Entropy view whose value is in the graph adds a hidden op for its mode (task 140): Entropy
+ *   (`<id>~entropy`, its Block size) or Byte frequency (`<id>~freq`), wired from the same value.
  * - A wire is the engine's when both its ends are; a wire into a parameter's port is a wired
  *   parameter (`aes.key`).
  * - A bypassed op is the engine's `bypass` (task 122). Its other outputs give no value (Query's
@@ -410,8 +412,40 @@ export function projectGraph(
     };
     wires.push({ from: indexed, to: `${id}.in` });
   }
+  // The Entropy view (task 140): its mode's op, hidden, on the value wired into it
+  for (const n of sheet.nodes) {
+    if (n.kind !== 'monitor.entropy') continue;
+    const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === MONITOR_IN);
+    const from = e ? endOf(e.from) : null;
+    if (!from) continue;
+    const entropy = n.mode === 'entropy';
+    const op = entropy ? ENTROPY_OP : FREQUENCY_OP;
+    const spec = specOf(op);
+    const id = entropy ? entropyId(n.id) : frequencyId(n.id);
+    nodes[id] = {
+      type: 'op',
+      op,
+      ...(spec ? { opVersion: spec.version } : {}),
+      params: entropy ? { blockSize: n.blockSize } : {},
+    };
+    wires.push({ from, to: `${id}.in` });
+  }
   wires.sort((a, b) => (a.to < b.to ? -1 : a.to > b.to ? 1 : 0));
   return { nodes, wires };
+}
+
+/** The Entropy view's ops (task 140) */
+export const ENTROPY_OP = 'analyse.bytes.entropy';
+export const FREQUENCY_OP = 'analyse.bytes.frequency';
+
+/** The Entropy view's hidden Entropy op (task 140) */
+export function entropyId(monitor: string): string {
+  return `${monitor}~entropy`;
+}
+
+/** The Entropy view's hidden Byte frequency op (task 140) */
+export function frequencyId(monitor: string): string {
+  return `${monitor}~freq`;
 }
 
 const checksMemo = new WeakMap<

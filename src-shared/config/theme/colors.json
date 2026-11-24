@@ -256,6 +256,10 @@
           "dark": "#c084fc",
           "light": "#fff"
         },
+        "extract": {
+          "dark": "#60a5fa",
+          "light": "#fff"
+        },
         "parse": {
           "dark": "#facc15",
           "light": "#fff"
@@ -336,6 +340,32 @@
         },
         "notChecked": {
           "dark": "#94a3b8",
+          "light": "#fff"
+        }
+      },
+      "entropy": {
+        "bar": {
+          "dark": "#c084fc",
+          "light": "#fff"
+        },
+        "barRange": {
+          "dark": "rgba(192, 132, 252, 0.4)",
+          "light": "#fff"
+        },
+        "grid": {
+          "dark": "rgba(148, 163, 184, 0.16)",
+          "light": "#fff"
+        },
+        "axis": {
+          "dark": "#94a3b8",
+          "light": "#fff"
+        },
+        "hover": {
+          "dark": "rgba(148, 163, 184, 0.18)",
+          "light": "#fff"
+        },
+        "selected": {
+          "dark": "#60a5fa",
           "light": "#fff"
         }
       }

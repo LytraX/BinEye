@@ -582,6 +582,34 @@
   min-width: 0;
 }
 
+// The Entropy view's bar (task 140): its mode, and its Block size as a quiet chip that opens the
+// edit popper (no field in a view's bar)
+.entropyMode {
+  display: inline-flex;
+  flex: none;
+}
+
+.entropyBlock {
+  position: relative;
+  flex: none;
+  appearance: none;
+  border: none;
+  background-color: var(--joy-palette-neutral-800);
+  color: var(--joy-palette-neutral-300);
+  font: inherit;
+  font-size: 0.7rem;
+  padding: 0 6px;
+  border-radius: 6px;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-700);
+    color: var(--joy-palette-neutral-100);
+  }
+}
+
 // The text monitor's encoding: the encoding control's field, quiet in the bar
 .monitorEncoding {
   display: inline-flex;

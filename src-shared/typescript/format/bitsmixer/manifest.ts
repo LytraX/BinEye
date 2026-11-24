@@ -160,6 +160,23 @@ export const TextMonitorNodeSchema = looseObject({
   encoding: optional(string()),
 });
 
+/**
+ * The Entropy view (task 140): its Block size (absent: 4,096) and mode (absent: entropy).
+ * `kindVersion` 1
+ */
+export const EntropyMonitorNodeSchema = looseObject({
+  id: Id,
+  type: literal('monitor'),
+  monitorType: literal('entropy'),
+  kindVersion: literal(1),
+  x: number(),
+  y: number(),
+  width: number(),
+  height: number(),
+  blockSize: optional(number()),
+  mode: optional(zEnum(['entropy', 'frequency'])),
+});
+
 /** A Tree monitor's pin (task 120): a path into its record, given out on a port of its own */
 export const TreePinSchema = looseObject({
   /** The pin's port id, never its path: editing the path keeps its wires */
@@ -319,6 +336,7 @@ export type TreeMonitorNodeDoc = zInfer<typeof TreeMonitorNodeSchema>;
 export type TreePinDoc = zInfer<typeof TreePinSchema>;
 export type CheckMonitorNodeDoc = zInfer<typeof CheckMonitorNodeSchema>;
 export type CheckRowDoc = zInfer<typeof CheckRowSchema>;
+export type EntropyMonitorNodeDoc = zInfer<typeof EntropyMonitorNodeSchema>;
 export type OpaqueNodeDoc = zInfer<typeof OpaqueNodeSchema> & { opaque?: never };
 export type KnownNodeDoc =
   | OpNodeDoc
@@ -329,7 +347,8 @@ export type KnownNodeDoc =
   | HexMonitorNodeDoc
   | TextMonitorNodeDoc
   | TreeMonitorNodeDoc
-  | CheckMonitorNodeDoc;
+  | CheckMonitorNodeDoc
+  | EntropyMonitorNodeDoc;
 export type NodeDoc = KnownNodeDoc | OpaqueNodeDoc;
 
 /** The node kinds this build knows: a type, and for monitors their monitorType */
@@ -354,6 +373,9 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
       // The Check monitor (task 134): a newer kindVersion or checkVersion is opaque, kept as it is
       if (node.monitorType === 'check')
         return node.kindVersion === 1 && node.checkVersion === 1 ? CheckMonitorNodeSchema : null;
+      // The Entropy view (task 140): a newer kindVersion is opaque, kept as it is
+      if (node.monitorType === 'entropy')
+        return node.kindVersion === 1 ? EntropyMonitorNodeSchema : null;
       return null;
     default:
       return null;

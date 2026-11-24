@@ -221,6 +221,27 @@ export interface CheckMonitorNode {
   extra?: Record<string, unknown>;
 }
 
+/** The Entropy view's two modes (task 140): entropy per block, or the bytes' frequency */
+export type EntropyMode = 'entropy' | 'frequency';
+
+/**
+ * The Entropy view (task 140; UI.md, "The Entropy view"): a graph of entropy per block over the
+ * value wired into it, or of its byte frequency. Its numbers are the engine's own ops, hidden
+ * (`<id>~entropy`, `<id>~freq`); a click on a block marks its range in the sheet's highlight
+ */
+export interface EntropyMonitorNode {
+  id: string;
+  x: number;
+  y: number;
+  kind: 'monitor.entropy';
+  width: number;
+  height: number;
+  /** Entropy's Block size, in bytes (16 to 16 MiB) */
+  blockSize: number;
+  mode: EntropyMode;
+  extra?: Record<string, unknown>;
+}
+
 /** A node of a kind this build doesn't know (DOCUMENT_V2's D7): moved and deleted, never changed */
 export interface OpaqueNode {
   id: string;
@@ -240,6 +261,7 @@ export type BmUiNode =
   | TextMonitorNode
   | TreeMonitorNode
   | CheckMonitorNode
+  | EntropyMonitorNode
   | OpaqueNode;
 export type BmNodeKind = BmUiNode['kind'];
 
@@ -280,6 +302,12 @@ export const TEXT_MONITOR_DEFAULT_SIZE = { width: 560, height: 320 };
 export const TEXT_MONITOR_MIN_SIZE = { width: 320, height: 160 };
 export const TREE_MONITOR_DEFAULT_SIZE = { width: 460, height: 360 };
 export const TREE_MONITOR_MIN_SIZE = { width: 340, height: 200 };
+export const ENTROPY_MONITOR_DEFAULT_SIZE = { width: 560, height: 260 };
+export const ENTROPY_MONITOR_MIN_SIZE = { width: 360, height: 180 };
+/** The Entropy view's Block size: Entropy's own default and range */
+export const ENTROPY_BLOCK_DEFAULT = 4096;
+export const ENTROPY_BLOCK_MIN = 16;
+export const ENTROPY_BLOCK_MAX = 16777216;
 export const CHECK_MONITOR_DEFAULT_SIZE = { width: 560, height: 380 };
 // 200: the outputs are a strip since task 134 fix 1 (68 px); one input, the bar and a row still show
 export const CHECK_MONITOR_MIN_SIZE = { width: 400, height: 200 };

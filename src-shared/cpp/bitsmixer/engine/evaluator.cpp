@@ -101,6 +101,13 @@ struct Stage {
     // The stage before's output, sealed and not pushed in yet: a slice pushes only up to its
     // budget, and the rest waits here, in order (ENGINE.md, "Slices")
     Rope inbox;
+    // Its main input not taken yet by an op that bounds its push by its output (task 140: a
+    // decompressor's pushSome stopped at its room): taken in later slices, before anything after it
+    Rope rest;
+    // Its first chunk, held between the slices as the head's input chunk is (`headPin`): a short
+    // chunk (a whole small compressed input) evicted and read back from the spill every slice
+    // would carve the web worker's pooled buffers into fragments until no chunk fits (task 140)
+    ChunkPin restPin;
     // A repeating node's pass (task 123): its runs and hits count for the node too, by its key
     std::optional<ValueKey> alsoCount;
     // Its outputs' types in this graph (task 131): a list's item type follows the graph; for a
@@ -2513,32 +2520,118 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         uint64_t n = std::min<uint64_t>(std::max<uint64_t>(room, 1), st.inbox.size());
         Rope part = st.inbox.slice(0, n);
         st.inbox = st.inbox.slice(n, st.inbox.size());
-        push(j, k, part);
+        uint64_t made = push(j, k, part, std::max<uint64_t>(room, 1));
         collect(j, k, false, pend);
+        return std::max(n, made);
+    }
+
+    // Whether stage i has input it hasn't taken, or output it owes (task 140)
+    static bool owing(const Stage& st) {
+        return !st.ended && st.begun &&
+               (!st.rest.empty() || static_cast<const StreamingOp*>(st.op.get())->owes());
+    }
+
+    // The last stage that owes (owing), SIZE_MAX if none
+    static size_t lastOwing(const Job& j) {
+        for (size_t k = j.stages.size(); k-- > 0;) {
+            if (owing(*j.stages[k])) return k;
+        }
+        return SIZE_MAX;
+    }
+
+    // Keeps the rest's first chunk pinned, or nothing once the rest is gone
+    static void pinRest(Stage& st) {
+        if (st.rest.empty()) {
+            st.restPin.reset();
+            return;
+        }
+        const ChunkPtr& c = st.rest.piece(0).chunk;
+        if (!st.restPin || st.restPin.chunk() != c) st.restPin = ChunkPin(c);
+    }
+
+    // Stage i's own output so far, every port (what a bounded push counts)
+    static uint64_t ownOutput(const Stage& st) {
+        uint64_t n = 0;
+        for (auto& s : st.sinks) n += s.ownBytes();
         return n;
     }
 
-    // Feeds a rope into stage i (its main input)
-    void push(Job& j, size_t i, const Rope& data) {
+    // Feeds a rope into stage i (its main input). An op that bounds its push by its output
+    // (pushSome, task 140) may stop once it has written `room` bytes: what it didn't take waits in
+    // the stage's `rest`, ahead of anything pushed later, for owe() in a later slice. Without a
+    // room (the run's end, a cut's stages after it) everything is taken now. Returns the output
+    // bytes written, which a slice counts against its budget.
+    uint64_t push(Job& j, size_t i, const Rope& data, uint64_t room = UINT64_MAX) {
         Stage& st = *j.stages[i];
-        if (st.ended) return;
+        if (st.ended) return 0;
         auto* op = static_cast<StreamingOp*>(st.op.get());
+        uint64_t before = ownOutput(st);
+        if (owing(st)) {
+            if (room != UINT64_MAX) {
+                st.rest.append(data);
+                pinRest(st);
+                return 0;
+            }
+            // No room limit: what's owed first, then the new input
+            owe(j, i, UINT64_MAX);
+        }
         try {
             for (size_t k = 0; k < data.pieceCount(); ++k) {
                 // Per piece: a cancel, and the run's time limit
                 st.ctx->checkCancel();
                 const Piece& pc = data.piece(k);
                 ChunkPin pin(pc.chunk);
-                st.consumed += pc.length;
+                uint64_t made = ownOutput(st) - before;
+                uint64_t left = room == UINT64_MAX ? UINT64_MAX : room - std::min(room, made);
+                size_t took = op->pushSome(*st.ctx, ByteSpan{pin.data() + pc.offset, pc.length},
+                                           std::max<uint64_t>(left, 1));
+                took = std::min<size_t>(took, pc.length);
+                st.consumed += took;
                 checkMaxInput(st, st.consumed);
-                op->push(*st.ctx, ByteSpan{pin.data() + pc.offset, pc.length});
                 uint64_t of = st.mainSize != kAll     ? st.mainSize
                               : st.inputBound != kAll ? st.inputBound
                                                       : 0;
                 st.progress.set(st.consumed, of);
+                if (took < pc.length || op->owes()) {
+                    uint64_t at = data.pieceStart(k) + took;
+                    if (at < data.size()) st.rest = data.slice(at, data.size());
+                    pinRest(st);
+                    if (room == UINT64_MAX) owe(j, i, UINT64_MAX);
+                    break;
+                }
             }
         } catch (const OpError& e) {
             throw stageError(i, st, e);
+        }
+        return ownOutput(st) - before;
+    }
+
+    // Stage i's owed work, up to `room` bytes of output (UINT64_MAX: all of it): the output it owes
+    // for input it took, then its rest. Returns the output bytes written.
+    uint64_t owe(Job& j, size_t i, uint64_t room) {
+        Stage& st = *j.stages[i];
+        auto* op = static_cast<StreamingOp*>(st.op.get());
+        uint64_t before = ownOutput(st);
+        for (;;) {
+            try {
+                while (op->owes()) {
+                    st.ctx->checkCancel();
+                    uint64_t made = ownOutput(st) - before;
+                    if (room != UINT64_MAX && made >= room) return made;
+                    op->pushSome(
+                        *st.ctx, ByteSpan{},
+                        room == UINT64_MAX ? UINT64_MAX : std::max<uint64_t>(room - made, 1));
+                }
+            } catch (const OpError& e) {
+                throw stageError(i, st, e);
+            }
+            uint64_t made = ownOutput(st) - before;
+            if (st.rest.empty() || (room != UINT64_MAX && made >= room)) return made;
+            Rope rest = std::move(st.rest);
+            st.rest = Rope();
+            push(j, i, rest, room == UINT64_MAX ? room : room - made);
+            pinRest(st);
+            if (room != UINT64_MAX || !owing(st)) return ownOutput(st) - before;
         }
     }
 
@@ -2552,6 +2645,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         Stage& st = *j.stages[i];
         if (!st.ended) {
             auto* op = static_cast<StreamingOp*>(st.op.get());
+            // What it still owes first (task 140): a slice's end has none left; a cut's stages
+            // after it may
+            if (owing(st)) owe(j, i, UINT64_MAX);
             try {
                 st.ctx->checkCancel();
                 op->end(*st.ctx);
@@ -2622,7 +2718,14 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     if (j.cancel.cancelled()) throw Cancelled();
                 }
                 if (spent >= budget) break;
-                // Queued input first
+                // Owed work first (task 140): a stage's output bounded by the slice, the last
+                // stage first, as queued input is
+                if (size_t k = lastOwing(j); k != SIZE_MAX) {
+                    spent += std::max<uint64_t>(owe(j, k, budget - spent), 1);
+                    collect(j, k, false, pend);
+                    continue;
+                }
+                // Queued input
                 if (lastQueued(j)) {
                     spent += drainOne(j, budget - spent, pend);
                     continue;
@@ -2710,8 +2813,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 }
                 j.fed += piece.size();
                 j.flushed = false;
-                spent += piece.size();
-                push(j, 0, piece);
+                uint64_t made = push(j, 0, piece, std::max<uint64_t>(budget - spent, 1));
+                spent += std::max<uint64_t>(piece.size(), made);
                 collect(j, 0, false, pend);
                 if (preview && whole) j.flushAt = 0;
             }

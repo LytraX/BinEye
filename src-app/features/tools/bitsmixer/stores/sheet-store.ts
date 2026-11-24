@@ -29,6 +29,12 @@ import {
   BmUiNode,
   BytesForm,
   HEX_MONITOR_DEFAULT_SIZE,
+  ENTROPY_BLOCK_DEFAULT,
+  ENTROPY_BLOCK_MAX,
+  ENTROPY_BLOCK_MIN,
+  ENTROPY_MONITOR_DEFAULT_SIZE,
+  ENTROPY_MONITOR_MIN_SIZE,
+  type EntropyMode,
   HEX_MONITOR_MIN_SIZE,
   TEXT_MONITOR_DEFAULT_SIZE,
   TEXT_MONITOR_MIN_SIZE,
@@ -64,7 +70,9 @@ export type NewNode =
   | { kind: 'monitor.text' }
   | { kind: 'monitor.tree' }
   // The Check monitor (task 134)
-  | { kind: 'monitor.check' };
+  | { kind: 'monitor.check' }
+  // The Entropy view (task 140)
+  | { kind: 'monitor.entropy' };
 
 /** A sheet as a document gives it (features/document/manifest-glue.ts) */
 export interface LoadedSheet extends BmSheet {
@@ -123,6 +131,8 @@ export interface SheetState extends BmSheet {
   setBytesForm(id: string, param: string, form: BytesForm): void;
   /** A text monitor's decoding (an encoding's id): what it shows, never the value */
   setMonitorEncoding(id: string, encoding: string): void;
+  /** The Entropy view's Block size (clamped to 16 to 16 MiB) or mode (task 140) */
+  setEntropyView(id: string, change: { blockSize?: number; mode?: EntropyMode }): void;
   /**
    * A Tree monitor's pins (task 120): add one (its id made here, `p1`, `p2`, ... never reused in
    * the node), change one (its path, name, type, first: its port id and wires stay), remove one
@@ -283,6 +293,16 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
         inputs: [],
         rows: [],
       };
+    } else if (node.kind === 'monitor.entropy') {
+      created = {
+        id,
+        x: at.x,
+        y: at.y,
+        kind: 'monitor.entropy',
+        ...ENTROPY_MONITOR_DEFAULT_SIZE,
+        blockSize: ENTROPY_BLOCK_DEFAULT,
+        mode: 'entropy',
+      };
     } else {
       created = { id, x: at.x, y: at.y, kind: 'monitor.hex', ...HEX_MONITOR_DEFAULT_SIZE };
     }
@@ -343,13 +363,19 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
                     width: Math.max(CHECK_MONITOR_MIN_SIZE.width, Math.round(width)),
                     height: Math.max(CHECK_MONITOR_MIN_SIZE.height, Math.round(height)),
                   }
-                : n.kind === 'input' || n.kind === 'input.list'
+                : n.kind === 'monitor.entropy'
                   ? {
                       ...n,
-                      width: Math.max(INPUT_MIN_SIZE.width, Math.round(width)),
-                      height: Math.max(INPUT_MIN_SIZE.height, Math.round(height)),
+                      width: Math.max(ENTROPY_MONITOR_MIN_SIZE.width, Math.round(width)),
+                      height: Math.max(ENTROPY_MONITOR_MIN_SIZE.height, Math.round(height)),
                     }
-                  : n
+                  : n.kind === 'input' || n.kind === 'input.list'
+                    ? {
+                        ...n,
+                        width: Math.max(INPUT_MIN_SIZE.width, Math.round(width)),
+                        height: Math.max(INPUT_MIN_SIZE.height, Math.round(height)),
+                      }
+                    : n
       ),
     }));
   },
@@ -487,6 +513,22 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
     void _id;
     // A row is plain JSON: its copy shares nothing with it
     return get().addCheckRow(check, JSON.parse(JSON.stringify(copy)) as typeof copy, at + 1);
+  },
+
+  setEntropyView(id, change) {
+    set(s => ({
+      nodes: mapNode(s.nodes, id, n => {
+        if (n.kind !== 'monitor.entropy') return n;
+        const blockSize =
+          change.blockSize === undefined
+            ? n.blockSize
+            : Math.min(
+                ENTROPY_BLOCK_MAX,
+                Math.max(ENTROPY_BLOCK_MIN, Math.round(change.blockSize))
+              );
+        return { ...n, blockSize, mode: change.mode ?? n.mode };
+      }),
+    }));
   },
 
   setMonitorEncoding(id, encoding) {

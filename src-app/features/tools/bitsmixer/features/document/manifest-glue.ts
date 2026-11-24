@@ -31,6 +31,11 @@ import {
 import { specOf } from '@/bitsmixer/engine/ops';
 import { manifestRepeat, readRepeat } from '@/bitsmixer/stores/repeat';
 import { CHECK_VERSION, lettersUsed, type CheckRow } from '@/bitsmixer/stores/check';
+import {
+  ENTROPY_BLOCK_DEFAULT,
+  ENTROPY_BLOCK_MAX,
+  ENTROPY_BLOCK_MIN,
+} from '@/bitsmixer/stores/types';
 
 const KNOWN: Record<string, string[]> = {
   op: [
@@ -65,6 +70,18 @@ const KNOWN: Record<string, string[]> = {
   monitor: ['id', 'type', 'monitorType', 'x', 'y', 'width', 'height'],
   monitorText: ['id', 'type', 'monitorType', 'x', 'y', 'width', 'height', 'encoding'],
   monitorTree: ['id', 'type', 'monitorType', 'kindVersion', 'x', 'y', 'width', 'height', 'pins'],
+  monitorEntropy: [
+    'id',
+    'type',
+    'monitorType',
+    'kindVersion',
+    'x',
+    'y',
+    'width',
+    'height',
+    'blockSize',
+    'mode',
+  ],
   monitorCheck: [
     'id',
     'type',
@@ -199,6 +216,25 @@ export function nodeFromDoc(n: NodeDoc): BmUiNode {
           height: m.height,
           inputs,
           rows,
+          ...(extra ? { extra } : {}),
+        };
+      }
+      if (m.monitorType === 'entropy') {
+        // The Entropy view (task 140)
+        const extra = extraOf(raw, KNOWN.monitorEntropy);
+        const block = typeof m.blockSize === 'number' ? Math.round(m.blockSize) : NaN;
+        return {
+          id: m.id,
+          x: m.x,
+          y: m.y,
+          kind: 'monitor.entropy',
+          width: m.width,
+          height: m.height,
+          blockSize:
+            block >= ENTROPY_BLOCK_MIN && block <= ENTROPY_BLOCK_MAX
+              ? block
+              : ENTROPY_BLOCK_DEFAULT,
+          mode: m.mode === 'frequency' ? 'frequency' : 'entropy',
           ...(extra ? { extra } : {}),
         };
       }
@@ -370,6 +406,20 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         height: n.height,
         ...(n.inputs.length ? { inputs: n.inputs } : {}),
         ...(n.rows.length ? { rows: n.rows.map(r => ({ ...r })) } : {}),
+        ...n.extra,
+      };
+    case 'monitor.entropy':
+      return {
+        id: n.id,
+        type: 'monitor',
+        monitorType: 'entropy',
+        kindVersion: 1,
+        x: n.x,
+        y: n.y,
+        width: n.width,
+        height: n.height,
+        ...(n.blockSize !== ENTROPY_BLOCK_DEFAULT ? { blockSize: n.blockSize } : {}),
+        ...(n.mode !== 'entropy' ? { mode: n.mode } : {}),
         ...n.extra,
       };
     case 'monitor.hex':

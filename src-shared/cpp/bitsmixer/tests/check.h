@@ -51,6 +51,9 @@ void runTextBench(const std::string& opsDir, const std::string& path);
 void runHashBench(const std::string& path, uint64_t mib);
 // The ciphers' and the post-quantum ops' speed (task 139, tests/cipher_bench.cpp)
 void runCipherBench(const std::string& path, uint64_t mib);
+// The compression ops', Entropy's, Byte frequency's and Strings' speed (task 140,
+// tests/compress_bench.cpp)
+void runCompressBench(const std::string& path, uint64_t mib);
 // The regex engine (regex_tests.cpp, task 132): the templates, I-Regexp, replacement templates
 void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 // Doubles as text and back (floats_tests.cpp, task 137 fix 1): floats-vectors.json, and floats.h

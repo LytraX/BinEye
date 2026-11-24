@@ -34,7 +34,14 @@ import type { BmSheet } from '@/bitsmixer/stores/types';
 import { converterOf, missingInput } from '@/bitsmixer/stores/ports';
 import { engineClient } from './engine-client';
 import { GraphSync } from './graph-sync';
-import { isHiddenNode, isPinNode, isRecordJsonNode, projectGraph } from './graph-glue';
+import {
+  entropyId,
+  frequencyId,
+  isHiddenNode,
+  isPinNode,
+  isRecordJsonNode,
+  projectGraph,
+} from './graph-glue';
 import { converterId, converterReceiver, isConverterNode } from '@/bitsmixer/stores/converters';
 import { isCheckStripNode, ROW_ROLES, rowNodeId, summaryId } from '@/bitsmixer/stores/check';
 import { pinNodeId, textItemId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
@@ -137,6 +144,11 @@ class Runtime {
         if (n.kind === 'monitor.tree') for (const p of n.pins) kept.add(pinNodeId(n.id, p.id));
         // A Text view's item of a list (task 131)
         if (n.kind === 'monitor.text') kept.add(textItemId(n.id));
+        // The Entropy view's ops (task 140)
+        if (n.kind === 'monitor.entropy') {
+          kept.add(entropyId(n.id));
+          kept.add(frequencyId(n.id));
+        }
         // A Check monitor's summary and its rows' ops (task 134)
         if (n.kind === 'monitor.check') {
           kept.add(summaryId(n.id));

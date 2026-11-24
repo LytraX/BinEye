@@ -2,7 +2,8 @@
 # chunk store, the rope and the sink, the typed errors, the hashes, the numbers and the platform
 # (core/), the text codecs, Detect encoding, Fix mojibake, Unicode and regex (text/), the record's
 # parsers, writers and queries (record/), the digests (hash/) and the ciphers' context (cipher/,
-# task 139), both header-only on OpenSSL, which their users link. Everything is in namespace bineye.
+# task 139), both header-only on OpenSSL, which their users link, and the compression formats
+# (compress/, task 140: zlib-ng, bzip2, liblzma, zstd). Everything is in namespace bineye.
 #
 # The boundary: nothing here includes BitsMixer's engine. Its include folder is this one only, so
 # an #include of a bitsmixer/ header fails to compile.
@@ -10,6 +11,7 @@
 # Target:
 #   bineye_shared   a static library
 set(BINEYE_SHARED_SOURCES
+  compress/bzip2.cpp compress/codec.cpp compress/deflate.cpp compress/xz.cpp compress/zstd.cpp
   core/chunk_sink.cpp core/crc32.cpp core/errors.cpp core/floats.cpp core/hash.cpp core/number.cpp
   core/number_text.cpp core/numeric.cpp core/platform_posix.cpp core/platform_web.cpp
   core/platform_win.cpp core/rope.cpp core/store.cpp core/wide.cpp
@@ -71,6 +73,9 @@ target_link_libraries(bineye_shared PUBLIC xxHash::xxhash BLAKE3::blake3)
 target_link_libraries(bineye_shared PRIVATE ryml::ryml)
 target_link_libraries(bineye_shared PRIVATE FastFloat::fast_float fmt::fmt)
 target_link_libraries(bineye_shared PUBLIC re2::re2)
+# The compression formats (compress/, task 140)
+target_link_libraries(bineye_shared PRIVATE zlib-ng::zlib BZip2::BZip2 liblzma::liblzma
+  $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static>)
 if(Threads_FOUND)
   target_link_libraries(bineye_shared PUBLIC Threads::Threads)
 endif()

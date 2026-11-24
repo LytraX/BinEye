@@ -154,6 +154,28 @@ function useEntries(): Entry[] {
         outputs: [],
       },
       {
+        // The Entropy view (task 140)
+        key: 'monitor.entropy',
+        title: t('tools.bitsmixer.nodes.entropy.title'),
+        aliases: [
+          'entropy',
+          'byte frequency',
+          'histogram',
+          'graph',
+          'packed',
+          'encrypted',
+          'compressed',
+          'forensics',
+          'malware',
+        ],
+        description: t('tools.bitsmixer.nodes.entropy.description'),
+        node: { kind: 'monitor.entropy' },
+        group: 'monitors',
+        color: categoryColor('monitor'),
+        inputs: [kindSignature('in', 'bytes')],
+        outputs: [],
+      },
+      {
         // The Check monitor (task 134)
         key: 'monitor.check',
         title: t('tools.bitsmixer.nodes.check.title'),
@@ -446,14 +468,18 @@ export function Picker() {
               <div className={styles.noMatch}>{t('tools.bitsmixer.picker.noMatch', { query })}</div>
             )}
             {groups.map(({ group, entries: list, open: groupOpen }) => {
-              const name =
-                group === 'inputs' || group === 'monitors'
-                  ? t(`tools.bitsmixer.picker.groups.${group}`)
-                  : t(`tools.bitsmixer.picker.categories.${group}`);
+              const isOps = group !== 'inputs' && group !== 'monitors';
+              const name = isOps
+                ? t(`tools.bitsmixer.picker.categories.${group}`)
+                : t(`tools.bitsmixer.picker.groups.${group}`);
+              // What the category's ops are (task 140), on the heading's hover
+              const hint = isOps ? t(`tools.bitsmixer.picker.categoryHints.${group}`) : undefined;
               return (
                 <section key={group} className={styles.group} data-picker-group={group}>
                   {searching ? (
-                    <h3 className={styles.groupTitle}>{name}</h3>
+                    <h3 className={styles.groupTitle} title={hint}>
+                      {name}
+                    </h3>
                   ) : (
                     // The title is the group's toggle; folded, it shows its count
                     <h3 className={cc([styles.groupTitle, styles.groupTitleToggle])}>
@@ -461,11 +487,16 @@ export function Picker() {
                         type="button"
                         className={styles.groupToggle}
                         aria-expanded={groupOpen}
-                        title={t(
-                          groupOpen
-                            ? 'tools.bitsmixer.picker.fold'
-                            : 'tools.bitsmixer.picker.unfold'
-                        )}
+                        title={[
+                          hint,
+                          t(
+                            groupOpen
+                              ? 'tools.bitsmixer.picker.fold'
+                              : 'tools.bitsmixer.picker.unfold'
+                          ),
+                        ]
+                          .filter(Boolean)
+                          .join('\n')}
                         data-picker-nav
                         data-picker-toggle={group}
                         onClick={() => setPicker('folded', toggleFolded(folded, group))}

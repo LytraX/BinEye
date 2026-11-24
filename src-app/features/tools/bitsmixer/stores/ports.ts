@@ -60,6 +60,9 @@ export function portsOf(node: BmUiNode): BmPort[] {
     case 'monitor.hex':
     case 'monitor.text':
       return [{ id: MONITOR_IN, direction: 'in', type: 'any' }];
+    // The Entropy view (task 140): bytes in (a text as its UTF-8 bytes)
+    case 'monitor.entropy':
+      return [{ id: MONITOR_IN, direction: 'in', type: 'bytes' }];
     case 'monitor.tree':
       // A record in; each pin a port out, by the pin's id (task 120)
       return [
@@ -503,7 +506,10 @@ export function missingInput(
   // Bypassed (task 122): only the input it passes on
   const pair = passingPair(node);
   const inputs =
-    node.kind === 'monitor.hex' || node.kind === 'monitor.text' || node.kind === 'monitor.tree'
+    node.kind === 'monitor.hex' ||
+    node.kind === 'monitor.text' ||
+    node.kind === 'monitor.tree' ||
+    node.kind === 'monitor.entropy'
       ? [MONITOR_IN]
       : pair
         ? [pair.from]

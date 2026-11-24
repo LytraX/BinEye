@@ -1,0 +1,53 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "extract.strings.find",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "extract",
+  "aliases": [
+    "strings",
+    "printable",
+    "ascii strings",
+    "utf-16 strings",
+    "wide strings",
+    "extract text",
+    "binary",
+    "forensics",
+    "malware",
+    "packed"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [
+    { "id": "matches", "type": "record" },
+    { "id": "values", "type": "list", "typeOf": "in" },
+    { "id": "count", "type": "number" }
+  ],
+  "params": [
+    {
+      "id": "encoding",
+      "type": "enum",
+      "values": ["ascii", "utf16le", "both"],
+      "default": "ascii",
+      "control": "segmented"
+    },
+    { "id": "shortest", "type": "int", "default": 4, "min": 1, "max": 1024, "control": "stepper" },
+    {
+      "id": "maxMatches",
+      "type": "int",
+      "default": 1048576,
+      "min": 1,
+      "max": 16777216,
+      "control": "number",
+      "advanced": true
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

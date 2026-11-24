@@ -1,0 +1,27 @@
+{
+  "title": "Zstandard compress",
+  "description": "Compresses with Zstandard (RFC 8878, .zst files), on zstd 1.5.7 (one thread). Fast at every level, and smaller than deflate; used by Linux packages, file systems and HTTP",
+  "ports": {
+    "in": {
+      "label": "Input",
+      "tooltip": "The bytes to compress"
+    },
+    "out": {
+      "label": "Compressed",
+      "tooltip": "A Zstandard frame"
+    }
+  },
+  "params": {
+    "level": {
+      "label": "Level",
+      "tooltip": "1 (fastest) to 19 (smallest); 3 is zstd's default. Up to 19 a frame needs at most 8 MiB of window to decompress"
+    },
+    "checksum": {
+      "label": "Checksum",
+      "tooltip": "On: the frame ends with its content's XXH64, which decompressing verifies (zstd's default)"
+    }
+  },
+  "errors": {
+    "memory": "There isn't enough memory to compress as {{format}} with these settings"
+  }
+}

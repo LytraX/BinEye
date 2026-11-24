@@ -20,7 +20,7 @@ export function headerTextColor(node: BmUiNode): string {
     : themeColor('tools.bitsmixer.nodes.text');
 }
 
-/** The monitors: the Hex, Text and Tree views, and the Check monitor (task 134) */
+/** The monitors: the Hex, Text and Tree views, the Check monitor (task 134), the Entropy view */
 export function isMonitorNode(
   node: BmUiNode
 ): node is Extract<BmUiNode, { kind: `monitor.${string}` }> {
@@ -28,7 +28,8 @@ export function isMonitorNode(
     node.kind === 'monitor.hex' ||
     node.kind === 'monitor.text' ||
     node.kind === 'monitor.tree' ||
-    node.kind === 'monitor.check'
+    node.kind === 'monitor.check' ||
+    node.kind === 'monitor.entropy'
   );
 }
 
@@ -61,5 +62,6 @@ export function nodeTitle(node: BmUiNode | undefined): string {
   if (node.kind === 'monitor.text') return i18n.t('tools.bitsmixer.nodes.text.title');
   if (node.kind === 'monitor.tree') return i18n.t('tools.bitsmixer.nodes.tree.title');
   if (node.kind === 'monitor.check') return i18n.t('tools.bitsmixer.nodes.check.title');
+  if (node.kind === 'monitor.entropy') return i18n.t('tools.bitsmixer.nodes.entropy.title');
   return specOf(node.op) ? opTitle(node.op) : node.op;
 }

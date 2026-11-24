@@ -81,6 +81,8 @@ describe('the Query node (task 121)', () => {
     // Find all and Find bytes too (task 132): their Matches record starts with their input
     expect([...parserOpIds()].sort()).toEqual([
       'bytes.find.find',
+      // Strings (task 140): its Matches are Find all's
+      'extract.strings.find',
       'parse.html.parse',
       'parse.json.parse',
       'parse.toml.parse',

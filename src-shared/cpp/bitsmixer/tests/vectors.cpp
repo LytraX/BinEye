@@ -7,6 +7,7 @@
 #include <openssl/evp.h>
 
 #include <algorithm>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -108,6 +109,29 @@ std::vector<uint8_t> generate(const std::string& pattern, uint64_t size, uint64_
     if (pattern == "counter") {
         std::vector<uint8_t> out(static_cast<size_t>(size));
         for (size_t i = 0; i < out.size(); ++i) out[i] = static_cast<uint8_t>(i);
+        return out;
+    }
+    if (pattern == "words") {
+        // Text-like bytes (task 140: the compressors): words of a fixed list, picked by `random`'s
+        // bytes two at a time (the word, and a line break when the second is under 20)
+        static const char* const words[] = {
+            "the",   "of",      "and",     "to",     "in",     "is",       "was",        "that",
+            "for",   "on",      "with",    "as",     "by",     "at",       "from",       "it",
+            "an",    "be",      "this",    "are",    "or",     "which",    "have",       "not",
+            "had",   "one",     "were",    "all",    "but",    "they",     "their",      "has",
+            "been",  "more",    "when",    "there",  "can",    "compress", "decompress", "stream",
+            "block", "window",  "frame",   "member", "header", "check",    "deflate",    "data",
+            "file",  "bytes",   "text",    "value",  "sheet",  "node",     "wire",       "output",
+            "input", "entropy", "strings", "offset", "chunk",  "piece",    "run",        "slice"};
+        constexpr size_t kWords = sizeof words / sizeof words[0];
+        std::vector<uint8_t> r = generate("random", size, seed, 0), out;
+        out.reserve(static_cast<size_t>(size) + 16);
+        for (size_t i = 0; out.size() < size; i += 2) {
+            const char* w = words[r[i % r.size()] % kWords];
+            out.insert(out.end(), w, w + std::strlen(w));
+            out.push_back(r[(i + 1) % r.size()] < 20 ? '\n' : ' ');
+        }
+        out.resize(static_cast<size_t>(size));
         return out;
     }
     if (pattern == "base64") {
@@ -234,7 +258,8 @@ static RawParam readParam(const json& v) {
     if (v.is_number()) return RawParam::ofNumber(v.get<double>());
     if (v.is_string()) return RawParam::ofString(v.get<std::string>());
     if (v.is_object()) return RawParam::ofBytes(readValue(v, {}).bytes);
-    throw std::runtime_error("a parameter must be a bool, a number, a string or bytes");
+    throw std::runtime_error("a parameter must be a bool, a number, a string or bytes: " +
+                             v.dump());
 }
 
 // `p` relative to `base`, by its text (Emscripten's std::filesystem doesn't know drive letters)
@@ -300,9 +325,18 @@ std::vector<OpVectors> loadVectors(const std::string& opsDir) {
                         vc.errorValues = values;
                     }
                 }
-                if (vc.errorKey.empty() == vc.outputs.empty()) {
+                if (c.contains("back")) {
+                    const json& b = c["back"];
+                    RoundTripStep step;
+                    step.op = b.at("op").get<std::string>();
+                    const json bp = b.value("params", json::object());
+                    for (auto& [k, v] : bp.items()) step.params[k] = readParam(v);
+                    vc.back = std::move(step);
+                }
+                if (vc.back ? !(vc.errorKey.empty() && vc.outputs.empty())
+                            : vc.errorKey.empty() == vc.outputs.empty()) {
                     throw std::runtime_error(vc.file + ": \"" + vc.name +
-                                             "\" needs out or error, not both");
+                                             "\" needs out, error or back, one of them");
                 }
                 vc.budget = c.value("budget", uint64_t{0});
                 ov.cases.push_back(std::move(vc));

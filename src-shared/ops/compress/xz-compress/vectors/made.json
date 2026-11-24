@@ -1,0 +1,984 @@
+{
+  "source": "Made for task 140 by scripts/bitsmixer/compress-oracle.py. Compression is proven by round trips, never by its bytes: each case's output goes back through the decompressor (back), and compress-oracle.py --outputs decompresses it with Python's zlib, gzip, bz2 and lzma (Zstandard: by the round trip and its own reader of the frame's header only)",
+  "made": true,
+  "cases": [
+    {
+      "name": "xz: empty",
+      "params": {
+        "format": "xz"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: 1 byte",
+      "params": {
+        "format": "xz"
+      },
+      "in": {
+        "in": {
+          "hex": "41"
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: a sentence",
+      "params": {
+        "format": "xz"
+      },
+      "in": {
+        "in": {
+          "hex": "436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e"
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: 4 KiB and 7 of random",
+      "params": {
+        "format": "xz"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4103,
+            "seed": 1
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: 100,000 bytes of text",
+      "params": {
+        "format": "xz"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: preset 0, 100,000 bytes of text",
+      "params": {
+        "format": "xz",
+        "preset": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: preset 1, 100,000 bytes of text",
+      "params": {
+        "format": "xz",
+        "preset": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: preset 2, 100,000 bytes of text",
+      "params": {
+        "format": "xz",
+        "preset": 2
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: preset 3, 100,000 bytes of text",
+      "params": {
+        "format": "xz",
+        "preset": 3
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: preset 4, 100,000 bytes of text",
+      "params": {
+        "format": "xz",
+        "preset": 4
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: preset 5, 100,000 bytes of text",
+      "params": {
+        "format": "xz",
+        "preset": 5
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: preset 6, 100,000 bytes of text",
+      "params": {
+        "format": "xz",
+        "preset": 6
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: preset 7, 100,000 bytes of text",
+      "params": {
+        "format": "xz",
+        "preset": 7
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: preset 8, 100,000 bytes of text",
+      "params": {
+        "format": "xz",
+        "preset": 8
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: preset 9, 100,000 bytes of text",
+      "params": {
+        "format": "xz",
+        "preset": 9
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: preset 9 extreme, 100,000 bytes of text",
+      "params": {
+        "format": "xz",
+        "preset": 9,
+        "extreme": true
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: preset 0 extreme",
+      "params": {
+        "format": "xz",
+        "preset": 0,
+        "extreme": true
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 20000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: preset 0, 2 MiB and 7 of a counter",
+      "params": {
+        "format": "xz",
+        "preset": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 2097159
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: preset 0, 1.5 MiB of random",
+      "params": {
+        "format": "xz",
+        "preset": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1572867,
+            "seed": 140
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: preset 6, 2 MiB and 7 of a counter",
+      "params": {
+        "format": "xz",
+        "preset": 6
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 2097159
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: preset 6, 1.5 MiB of random",
+      "params": {
+        "format": "xz",
+        "preset": 6
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1572867,
+            "seed": 140
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "lzma: empty",
+      "params": {
+        "format": "lzma"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "lzma: 1 byte",
+      "params": {
+        "format": "lzma"
+      },
+      "in": {
+        "in": {
+          "hex": "41"
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "lzma: a sentence",
+      "params": {
+        "format": "lzma"
+      },
+      "in": {
+        "in": {
+          "hex": "436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e"
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "lzma: 4 KiB and 7 of random",
+      "params": {
+        "format": "lzma"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4103,
+            "seed": 1
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "lzma: 100,000 bytes of text",
+      "params": {
+        "format": "lzma"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "lzma: preset 0, 100,000 bytes of text",
+      "params": {
+        "format": "lzma",
+        "preset": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "lzma: preset 1, 100,000 bytes of text",
+      "params": {
+        "format": "lzma",
+        "preset": 1
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "lzma: preset 2, 100,000 bytes of text",
+      "params": {
+        "format": "lzma",
+        "preset": 2
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "lzma: preset 3, 100,000 bytes of text",
+      "params": {
+        "format": "lzma",
+        "preset": 3
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "lzma: preset 4, 100,000 bytes of text",
+      "params": {
+        "format": "lzma",
+        "preset": 4
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "lzma: preset 5, 100,000 bytes of text",
+      "params": {
+        "format": "lzma",
+        "preset": 5
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "lzma: preset 6, 100,000 bytes of text",
+      "params": {
+        "format": "lzma",
+        "preset": 6
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "lzma: preset 7, 100,000 bytes of text",
+      "params": {
+        "format": "lzma",
+        "preset": 7
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "lzma: preset 8, 100,000 bytes of text",
+      "params": {
+        "format": "lzma",
+        "preset": 8
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "lzma: preset 9, 100,000 bytes of text",
+      "params": {
+        "format": "lzma",
+        "preset": 9
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "lzma: preset 9 extreme, 100,000 bytes of text",
+      "params": {
+        "format": "lzma",
+        "preset": 9,
+        "extreme": true
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 100000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "lzma: preset 0 extreme",
+      "params": {
+        "format": "lzma",
+        "preset": 0,
+        "extreme": true
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 20000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "lzma: preset 0, 2 MiB and 7 of a counter",
+      "params": {
+        "format": "lzma",
+        "preset": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 2097159
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "lzma: preset 0, 1.5 MiB of random",
+      "params": {
+        "format": "lzma",
+        "preset": 0
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1572867,
+            "seed": 140
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "lzma: preset 6, 2 MiB and 7 of a counter",
+      "params": {
+        "format": "lzma",
+        "preset": 6
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 2097159
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "lzma: preset 6, 1.5 MiB of random",
+      "params": {
+        "format": "lzma",
+        "preset": 6
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1572867,
+            "seed": 140
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "lzma"
+        }
+      }
+    },
+    {
+      "name": "xz: check crc64",
+      "params": {
+        "format": "xz",
+        "check": "crc64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 5000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: check crc32",
+      "params": {
+        "format": "xz",
+        "check": "crc32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 5000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: check sha256",
+      "params": {
+        "format": "xz",
+        "check": "sha256"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 5000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    },
+    {
+      "name": "xz: check none",
+      "params": {
+        "format": "xz",
+        "check": "none"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "words",
+            "size": 5000,
+            "seed": 7
+          }
+        }
+      },
+      "back": {
+        "op": "compress.xz.decompress",
+        "params": {
+          "format": "xz"
+        }
+      }
+    }
+  ]
+}

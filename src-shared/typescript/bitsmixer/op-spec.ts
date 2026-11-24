@@ -34,6 +34,7 @@ export const CATEGORIES = [
   'pq',
   'compress',
   'analyse',
+  'extract',
   'parse',
   'bridge',
   'generate',

@@ -1,0 +1,41 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "analyse.bytes.entropy",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "analyse",
+  "aliases": [
+    "entropy",
+    "shannon",
+    "randomness",
+    "bits per byte",
+    "packed",
+    "encrypted",
+    "compressed",
+    "forensics",
+    "malware"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [
+    { "id": "entropy", "type": "number" },
+    { "id": "blocks", "type": "list", "items": ["number"] }
+  ],
+  "params": [
+    {
+      "id": "blockSize",
+      "type": "int",
+      "default": 4096,
+      "min": 16,
+      "max": 16777216,
+      "control": "number"
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": { "fixed": 12, "exact": true },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

@@ -56,6 +56,12 @@ find_package(re2 CONFIG REQUIRED)
 # Dragonbox, never the OS's libc++ (macOS 12 has neither of std::to_chars's and from_chars's)
 find_package(FastFloat CONFIG REQUIRED)
 find_package(fmt CONFIG REQUIRED)
+# The compression ops (task 140): zlib-ng in its own API (zng_*, not zlib-compatible), bzip2,
+# liblzma and zstd
+find_package(zlib-ng CONFIG REQUIRED)
+find_package(BZip2 REQUIRED)
+find_package(liblzma CONFIG REQUIRED)
+find_package(zstd CONFIG REQUIRED)
 find_package(Threads)
 
 # ---- compile settings, for both libraries and everything built on them --------------------------

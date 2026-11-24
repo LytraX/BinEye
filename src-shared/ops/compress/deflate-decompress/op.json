@@ -1,0 +1,72 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "compress.deflate.decompress",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "compress",
+  "aliases": [
+    "gzip",
+    "gunzip",
+    "zlib",
+    "deflate",
+    "inflate",
+    ".gz",
+    "gz",
+    "png",
+    "pdf",
+    "zip",
+    "http",
+    "content-encoding",
+    "forensics",
+    "malware",
+    "packed"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "format",
+      "type": "enum",
+      "values": ["gzip", "zlib", "raw"],
+      "default": "gzip",
+      "control": "segmented"
+    },
+    {
+      "id": "maxOutput",
+      "type": "int",
+      "default": 17179869184,
+      "min": 1,
+      "max": 1099511627776,
+      "control": "number",
+      "advanced": true
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "zlib-ng",
+    "version": "2.3.3",
+    "license": "Zlib"
+  }
+}

@@ -46,6 +46,15 @@ describe('the rows a node shows', () => {
     expect(hidingLocks(spec(SLICE), none).size).toBe(0);
   });
 
+  it('locks the setting that would hide a wired output (task 140: AES encrypt’s Tag)', () => {
+    const aes = spec('cipher.aes.encrypt');
+    const tag = opText('cipher.aes.encrypt', 'ports.tag.label');
+    expect(hidingLocks(aes, none, new Set(['tag']))).toEqual(new Map([['mode', tag]]));
+    // The main output and an unwired Tag lock nothing
+    expect(hidingLocks(aes, none, new Set(['out'])).size).toBe(0);
+    expect(hidingLocks(aes, none).size).toBe(0);
+  });
+
   it('covers every op with a hidden row over a wireable parameter', () => {
     const cases: [string, string, string][] = [
       ['bridge.number.to-text', 'places', 'decimals'],
