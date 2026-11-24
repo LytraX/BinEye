@@ -160,8 +160,13 @@ doesn't exist when the node is measured, the dot falls back to the relative `x`/
 A port's `subType: 'mapper'` draws its dot as a diamond. `glyph` gives the dot another shape,
 for a tool whose ports say their value's type by it (`'square'`, `'hollowSquare'`,
 `'framedSquare'`, `'diamond'`; a circle when absent: BitsMixer's `bytes` is a square, `text` a
-hollow one, `record` a framed one), and `hollow: true` draws only its outline on the node's
-background (BitsMixer's parameter ports while unwired). `stacked: true` marks a list (BitsMixer's
+hollow one, `record` a framed one). Whether a port is wired is `BaseNode`'s `wiredPorts` (the ids
+of the node's ports with a wire; task 138): a free port is drawn faded, its colour mixed with
+`portGround` (the node's ground) to `FREE_STRENGTH`, opaque, never with opacity; absent, every port
+is at full strength (Words). `portHover` gives a port's tooltip in words when the pointer reaches
+it, in place of `description` (BitsMixer's, UI.md "Ports"). `PortShape` draws a port's shape
+anywhere (the picker's signatures, the legend); `ConnectionDot` places one on a node.
+`stacked: true` marks a list (BitsMixer's
 `list<T>`): the glyph stays as it is, at the anchor's centre, and a thin outline of the same shape
 is drawn around it, centred on the same point, in the glyph's colour, with 1 px of the node's
 background between them (`LIST_OUTLINE`, `listOutlineShadow` in `connection-dot.tsx`). It's two

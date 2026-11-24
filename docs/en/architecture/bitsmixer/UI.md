@@ -310,6 +310,101 @@ The client keeps the graph and every edit for its replay; over a long session th
   them again until **Run** (the strip's button) or a change upstream of them, which is the same
   as Run (4.5: typing upstream runs again).
 
+## Ports (task 138)
+
+The one home of the ports' rules: every node kind, the picker and the canvas's legend follow them.
+**One meaning per visual cue:** the shape and fill say the type, the brightness says wired or not,
+the colour says the side.
+
+**The shape is the type**, on every input, output, parameter port and Check letter, wired or not,
+and in the picker (`glyphOf`, `portGlyph` in `op-node.tsx`; the library's `glyph` and `stacked`):
+
+| Type | Shape |
+| --- | --- |
+| `bytes` | a filled square (`square`) |
+| `text` | a hollow square: a 2 px ring in the port's colour, the node's ground inside (`hollowSquare`) |
+| `record` | the ring with a small filled square inside, a box of fields (`framedSquare`) |
+| `bool` | a diamond |
+| `number`, or a port that takes any type | a circle |
+| a list of any of these | the item's shape with an outline of the same shape around it, 1 px of the node's ground between (`stacked`, `listOutlineShadow`); a port that takes any list: a circle with its outline |
+
+- **A parameter's port** is its type's shape: Length a circle, Key a filled square (today's
+  parameter ports are numbers and bytes). Before task 138 it was hollow until wired, which read as
+  text.
+- **The Check's letters** take any type: circles, the free `+` port too. A letter kept for its rows
+  after its wire was removed is a free port.
+- **The views' inputs** take any value and show their kind: the Hex view's a filled square (it
+  shows bytes), the Text view's a hollow square (it shows text), the Tree view's the framed square.
+- **The List input's output** is a list of its item type, outlined (before 138 it had no outline).
+- **An output whose type follows its input** (Replace by regex, Matches regex, Find all on bytes
+  or text) has the type it gives in the sheet; with nothing wired in, its first type (bytes).
+
+**The brightness is the wire.** A port with a wire is drawn at full strength; a free one is faded:
+its colour mixed with the node's ground, 55 % of the colour (`FREE_STRENGTH`, `mixWithGround` in
+`connection-dot.tsx`), for the fill, the ring and a list's outline alike. Hollow and record shapes
+keep the node's ground inside. **The faded port is opaque**: nothing behind it (the node's border,
+a wire passing under it) shows through. The mix is computed in JS from the theme's colours (any
+WebView draws it, macOS 12's too); CSS `color-mix` only when a colour isn't a plain one. Never
+opacity: the first cut of task 138 used opacity, and the node's border line showed through a free
+port on the node's edge (the user's review, 2026-11-24). A dragged wire over a free port lights it
+at full strength in the hover colour, as it lights any port.
+- **The same on every node kind**: an op's inputs, outputs and parameters, the views' inputs, the
+  Check's letters and outputs, the inputs' outputs, a Tree view's pins.
+- **Where it's decided:** once, in the frame (`bm-node-frame.tsx`), from the edges:
+  `wiredPortsKey(edges, node)` (`stores/ports.ts`) gives the node's ports with a wire in or out (a
+  wire with a converter chip on it is a wire at both ends; a kept Check letter has none), and the
+  frame passes it to the library's `BaseNode` as `wiredPorts`, with the node's ground as
+  `portGround`. No node kind has a rule of its own. Words passes neither: its ports are at full
+  strength, as before.
+- **The library's component** (`connection-dot.tsx`): `PortShape` draws a port's shape anywhere
+  (on a node, in the picker, in the legend); `ConnectionDot` places one on a node. Its `wired`
+  replaced task 134 fix 1's `hollow`: nothing draws hollow for a state any more; hollow is only
+  the text shape.
+
+**What changed from 134 fix 1's rule:** that rule drew a port that may be wired and isn't (a
+parameter, a Check letter) hollow, and filled once wired, while the type shapes stayed as they were.
+So hollow meant two things: on a Text view's input *text*, on a parameter *not wired*. A wired
+Text view looked unwired, a wired Check letter (a filled square) looked like bytes, and a free bytes
+input looked wired by the parameters' rule. Now the fill is only the type and the state is the
+brightness, on every port.
+
+**Hovering a port says it in words** (`features/nodes/port-hover.ts`), then the port's own
+description on a second line. The words are worked out when the pointer reaches the port, from the
+sheet then (`BaseNode`'s `portHover`, `ConnectionDot`'s `hover`):
+- an input: what it gets when wired, what it takes when free, then where from: "Bytes or text in.
+  Not wired.", "Text in. Wired from Change case.", "Text in. Wired from Input, through Decode
+  text." (a converter chip that runs), "A record or a list in. Not wired." (a Tree view);
+- an output: "Bytes out. Wired to Hex view and Check.", "A list of texts out. Not wired.",
+  "Bytes or text out, as what goes in." (one that follows an input nothing's wired into),
+  "An item of the list out." (Item at, First, Last on any list); past three targets "Hex view,
+  Text view and 2 more";
+- a parameter: "Key: bytes or text. Not wired: the value typed here is used.", "Offset: a number.
+  Wired from Number: its value is used.";
+- a port among others on its side says its name first: "Passed: true or false out.", "a: bytes in.
+  Wired from XOR."; a kept Check letter: "b: any value in. Not wired: its checks wait until
+  something is wired here again.";
+- the types in words (`tools.bitsmixer.ports.types`): bytes, text, a number, true or false, a
+  record, any value, a list of texts; several joined with "or" ("bytes or text").
+
+**The legend** (`sheets/bitsmixer-sheet/port-legend.tsx`): a small `?` button at the end of the
+canvas's view bar, after the zoom chip, opens it. One panel on the menu's surface: each type's
+shape, a list's outline, a free port against a wired one, an input's and an output's colour, and a
+wire's converter chip. Every shape is `PortShape` on a tile of the node's ground (as on a node), and
+the chip has the wire chip's own look (`wireChipClass`), so the legend can't drift from the canvas.
+It takes the focus when it opens; Escape, a press outside it or its button close it, and Escape
+gives the focus back to the button. Its texts are `tools.bitsmixer.ports.legend`.
+
+**The picker's signatures** (bitsmixer-ports.md 5): each entry ends with its inputs' glyphs, `→`,
+its outputs' glyphs, drawn by `PortShape` at the picker's size (8 px, a 1 px edge), never CSS copies
+of the shapes (the copies had drifted: the List input showed `→ □`, a text, though it gives a
+list). Inputs pink and outputs blue, as on a node, always at full strength (an entry has no wires:
+it's a signature of types, not a state). A list gets its outline (the List input, Split's output,
+Join's, Filter's and Sort's inputs, Find bytes' offsets). An op whose type follows its input shows
+its first type, and its hover says both. Each glyph's hover is the port's first sentence on a node
+("Bytes or text in.", "A list of bytes or a list of texts out, as what goes in.", "Passed: true or
+false out."). Parameter ports aren't shown. The glyphs' ground is the panel's (a hovered entry's
+while hovered), for the inside of a hollow shape and a list's gap (`opSignature`, `kindSignature`).
+
 ## The node kinds
 
 Every node is drawn in the frame `features/nodes/bm-node-frame.tsx`: the library's `NodeShell`,
@@ -324,11 +419,7 @@ One kind for every op, drawn from its spec (`bitsmixer-nodes.md` 2.2 and 4.1); n
 op-specific. Top to bottom:
 
 - **The input rows**: each input's label, its type and the size of what is wired in; its port at
-  the node's left edge, anchored to the row, with the type's glyph (the library's `glyph`): `bytes` a
-  filled square, `text` a hollow one (task 118 fix 1: the same size and corners, a 2 px ring in the
-  port's colour with the node's ground inside; `hollowSquare`), `record` the same ring with a filled
-  square inside (a box of fields, task 120; `framedSquare`), `bool` a diamond. The picker draws the
-  same shapes. The text monitor's input is a hollow square too (it shows text; bytes it decodes).
+  the node's left edge, anchored to the row, its type's shape, faded until wired ("Ports", above).
   **A `text` wire into a `bytes` port** (an input or a wired parameter; task 120 fix 1) is taken
   as the text's UTF-8 bytes: `canConnect` allows it (`inputTakes`, with `op-spec.ts`'s
   `portTakes`), and so does the engine's graph check (ENGINE.md). Since task 136 the wire carries
@@ -339,13 +430,9 @@ op-specific. Top to bottom:
   hover text (`HoverHint`), the control right. The `advanced` ones fold under *More options*;
   `visibleWhen` hides a row: shown while another parameter has a value (`equals`), or one of
   several (`in`, task 132: `paramShown` in `op-spec.ts`; the engine drops a hidden one from the
-  cache key the same way). A parameter with a `port` has a hollow dot at the row's left edge
-  (the library's `hollow`); wired, the dot fills and the control shows the wired value, disabled
-  (a bytes parameter shows the source's first bytes and its size). **This is the canvas's one rule
-  for a port that may be wired and isn't:** the Check monitor's letters follow it too (task 134
-  fix 1: a square, filled while wired, hollow when free or kept for its rows). A port whose glyph
-  says its type (an op's input, the Hex, Text and Tree views' inputs) keeps that glyph wired or not:
-  there the wire shows it's wired, and a filled or hollow square already means bytes or text.
+  cache key the same way). A parameter with a `port` has its type's port at the row's left edge,
+  faded until wired ("Ports", above); wired, the control shows the wired value, disabled (a bytes
+  parameter shows the source's first bytes and its size).
 - **A port follows its row** (task 133 fix 1; `stores/param-rows.ts`):
   - **Level with its label:** a parameter's port is anchored to the row's label
     (`data-bm-param-label`, the ref `ParamRow` forwards; Query's *Expression* label through
@@ -1448,9 +1535,9 @@ its input's type. Memoised per sheet.
 anchor's centre, with a thin outline of the same shape around it, centred on the same point: a ring
 around a number's dot, a square frame around a bytes square, a diamond around a bool's diamond
 (`stacked`, `connection-dot.tsx`, `listOutlineShadow`; node-canvas/README.md, "Connection points"). Its
-colour is the glyph's; the hollow (parameter) and wired states read as on a single value. A port
-that takes a list whole shows it too; a list pin's port as well. 131 drew a second glyph offset up
-and to the right, which read as a broken anchor.
+colour is the glyph's, and it fades with it while free ("Ports"). A port that takes a list whole
+shows it too; a list pin's port as well. 131 drew a second glyph offset up and to the right, which
+read as a broken anchor.
 
 **The *each* badge:** a node that runs per item shows "each · 12" beside its title, before the
 status icon, quiet as Repeat's ×N; its hover says the rule ("Runs once per item: Encoded gets a
@@ -1610,7 +1697,7 @@ says what each does. Their hovers say a character is a code point and that no lo
   line's mark visible), and the strip gives the reason ("Line 4, “three”, isn't a number: …"). The
   *Items* hover says a text with a line break can't be typed here (Split one instead).
 - **Wired integer parameters** (ENGINE.md, "Wired integer parameters"): every size, count, offset,
-  length, amount and shift has a port, hollow until wired, as Item at's index has since 131; a wired
+  length, amount and shift has a port, faded until wired ("Ports"), as Item at's index has since 131; a wired
   one shows the wire's number in place of the field. Out of range or a float is the node's error
   naming the parameter and the value.
 - **The Math ops' operation** is a select (five or more) or a segmented control (four or fewer), as
@@ -1643,11 +1730,11 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
 - **Inputs:** letters `a`, `b`, `c`, … in the order they're wired, and one empty port at the end
   ("Wire anything here: it becomes input c"). Any type. The Inputs section shows each letter, its
   source's title, its type and its value's start (a strip: a number, a text in quotes, bytes as
-  hex); the ports sit on these rows. **The ports** are one shape, a square: filled while wired,
-  hollow when free (the `+` port) or kept (task 134 fix 1, the canvas's `hollow` rule, as an op's
-  parameter's; `letterPorts`). Before, all were the hollow square, so a wired letter couldn't be
-  told from the free one. **A wire removed** (or its source deleted) keeps the letter while a row
-  uses it: its port stays (hollow), the row says "b isn't wired", its rows aren't checked, *passed*
+  hex); the ports sit on these rows. **The ports** are circles (any type), full while wired and
+  faded when free (the `+` port) or kept ("Ports"; `letterPorts`). 134 fix 1 drew a square, filled
+  while wired and hollow when free, which read as bytes and text; task 138 made them circles.
+  **A wire removed** (or its source deleted) keeps the letter while a row uses it: its port stays
+  (faded), the row says "b isn't wired", its rows aren't checked, *passed*
   is false and *failures* counts them; wiring anything there brings them back. A letter no row
   uses goes with its wire.
 - **The bar:** "5 of 6 passed", then quietly "· 1 not checked", "· 2 off", "· checking…".
@@ -2067,7 +2154,8 @@ node's mode, like bypass, not a node with an inner chain: its parameters and wir
 Search matches every word in titles, ids and `aliases`, then in descriptions (`picker-search.ts`,
 tested): a title that starts with the query first, then a word of a title ("json" finds Parse
 JSON), then an alias, then the rest; while searching the groups come in the order of their best
-match (task 120 fix 1). Each entry shows its title, its category's colour and its input and output glyphs. A click
+match (task 120 fix 1). Each entry shows its title, its category's colour and its signature, the
+input and output ports' glyphs drawn by the canvas's port component ("Ports", task 138). A click
 adds the node in a free spot of the visible area (`findFreePosition`); a drag places it where it's
 dropped on the sheet; Enter in the search adds the first match. The inputs (the File node) and the
 monitors come first, each in a group of its own with its own colour: the inputs light
@@ -2250,6 +2338,16 @@ adds `ui/controls/number-field/number-field.test.tsx` (the keys, the bounds and 
 buttons disabled at their bound, a held button, the wheel ignored without the focus, Escape) and a
 `repeat-popover.test.tsx` case for Max (a step is the draft's; Escape while typing keeps the
 popover open).
+
+Task 138 adds `ui/connection-dot.test.tsx` cases (a free port is its colour mixed with the node's
+ground, opaque, never opacity; the outline fades with it; text's and a record's inside stay the
+ground; the mix's values and its `color-mix` fallback), `stores/wired-ports.test.ts` (an edge in, an
+edge out, a parameter's edge, a kept Check letter, a converter's wire, the stable key),
+`features/nodes/port-shapes.test.tsx` (every node kind rendered in its real frame, free and wired:
+each port's shape, list outline, strength and hover) and `features/picker/picker-glyphs.test.tsx`
+(the picker's glyphs: the port component, the List input's outline, colours by side, full strength,
+the hovers; the legend: every shape, free and wired, the sides, the chip, Escape and a press
+outside).
 
 The task's browser and desktop checks (the chain against known bytes, 2 GiB, the errors, the
 render counts) are scripts in its folder, not CI.
