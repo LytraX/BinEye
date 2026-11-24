@@ -67,3 +67,29 @@ digits:
   inputs cut or grown (`pq-vectors.py --write`).
 - **ML-KEM and ML-DSA have no oracle** here: their cases are ACVP's only (as BLAKE3's are its
   repository's).
+
+## Task 140: the compression formats' own test files
+
+The formats' test files come from the source archives vcpkg downloads for the libraries the engine
+builds (`C:/Dev/vcpkg/downloads`, 2026-11-24), read as data, never run: their files are opened by
+`scripts/bitsmixer/compress-oracle.py --standards <dir>` after the archives are unpacked there. The
+SHA-256 of each archive, its first 16 hex digits:
+
+| Archive | Its source | SHA-256 (start) | The files | Written to |
+| --- | --- | --- | --- | --- |
+| `tukaani-project-xz-v5.8.4.tar.gz` | XZ Utils 5.8.4, `github.com/tukaani-project/xz` tag `v5.8.4` (vcpkg's `liblzma` port at the baseline) | `b6b34c52e672e810` | `tests/files/*.xz`, `*.lzma` and `*.lz`: the good, bad and unsupported files (`tests/files/README` says what each is) | `compress/xz-decompress/vectors/standards.json` (94) |
+| `bzip2-1.0.8.tar.gz` | bzip2 1.0.8, `sourceware.org/pub/bzip2/` (vcpkg's `bzip2` port) | `ab5a03176ee106d3` | `sample1.bz2` to `sample3.bz2` and their `.ref` | `compress/bzip2-decompress/vectors/standards.json` (3) |
+| `facebook-zstd-v1.5.7.tar.gz` | Zstandard 1.5.7, `github.com/facebook/zstd` tag `v1.5.7` (vcpkg's `zstd` port) | `37d7284556b20954` | `tests/golden-decompression/*`, `tests/golden-decompression-errors/*`, `tests/golden-compression/*` | `compress/zstd-decompress/vectors/standards.json` (7), `compress/zstd-compress/vectors/standards.json` (12) and `golden-*.bin` (the golden-compression files, copied as they are) |
+
+- **xz:** a good file's expected output is Python's `lzma` reading of it (with the `.xz` format's
+  stream padding, section 2.2, read by the oracle itself: `lzma.decompress` doesn't skip it). Three
+  good files aren't vectors: Python 3.11's liblzma (xz 5.2) has no ARM64 filter
+  (`good-1-arm64-lzma2-1.xz`, `-2.xz`) and refuses `good-known_size-with_eopm.lzma`. Every bad and
+  unsupported file, and the `.lz` (lzip) files, must fail with one of the op's errors.
+- **bzip2:** each sample's `.ref` is its expected output; Python's `bz2` agrees.
+- **zstd:** no oracle in Python 3.11. A golden file's expected output is the oracle's own reader's,
+  which reads raw and RLE blocks and compressed blocks of raw or RLE literals with no sequences
+  (RFC 8878 3.1.1.2 to 3.1.1.3.1); the four `golden-decompression` files are all of that kind. The
+  `golden-decompression-errors` files must fail with one of the op's errors. The
+  `golden-compression` files are compressed at levels 1, 3 and 19 and must come back (the round
+  trip; no oracle for the bytes).

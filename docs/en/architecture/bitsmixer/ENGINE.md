@@ -57,6 +57,7 @@ src-shared/
                        Math ops' semantics, the platform seams, the encoders' alphabets
       text/            the text encodings' table and streaming codecs, Detect encoding, Fix
                        mojibake, Unicode, regex (RE2), the line index ("Text encodings" below)
+      compress/        the compression formats on zlib-ng, bzip2, liblzma and zstd (task 140)
       record/          the `record` value's layout and reader, the parsers (JSON and its dialects,
                        YAML on rapidyaml, TOML, XML, HTML), the writers (Format JSON, YAML, TOML,
                        XML to JSON), JSONPath (RFC 9535), XPath, CSS selectors, Query, and what
@@ -143,6 +144,18 @@ The store's rules:
   that are gone (a crash, a power cut). **Spill is masked** (task 112): the store draws a key per
   launch and XORs every write with the documents' keystream (`mask.h`), so the user's bytes never
   sit on disk as they are; the key never leaves the engine.
+- **A chunk that doesn't fit** (task 140): the store can be under its budget while malloc has no
+  piece large enough for a chunk, as in the web worker, where a short chunk's buffer goes back to
+  malloc (its pool keeps only whole chunks' buffers): a fused run whose producer flushes a short
+  chunk every step (Zeros into Zstandard compress, which outran it) filled the store with chunks
+  of 367 KB on average, and a 1 MiB chunk couldn't be cut from their gaps afterwards
+  (`outOfMemory` while the store held 101 MB of its 448 MiB). A chunk's allocation, and a spilled
+  chunk's read back, now evict chunks one at a time until one fits (`Store::allocEvicting`):
+  each evicted buffer goes back whole to the pool, or to malloc beside its neighbours.
+- **A spill extent can be split** (task 140): a freed extent waits for a chunk of its length; with
+  none, the shortest longer one is taken and its rest freed again. Before, a spill at its cap whose
+  extents were all freed whole chunks' (a decompression bomb stopped at `limitSpill`) refused
+  every short chunk, so nothing more could be evicted and the next run failed at `limitMemory`.
 - **The disk cap** (`spillLimit`) bounds the spill. When neither memory nor spill has room, whole
   values are dropped through the value pool.
 - **WebAssembly** spills to OPFS, in a folder the web worker makes and locks before the store
@@ -2917,6 +2930,312 @@ copy of the tree). Before the task (`9b08b1ae`): 4,012,311 bytes, 1,423,568 gzip
 algorithm it has, so it was linked before the task (19.9 KB and 17.5 KB gzipped, measured with
 `no-ml-kem` and `no-ml-dsa`), as SLH-DSA was until it was dropped.
 
+## Compression, Entropy and Strings (task 140)
+
+`bitsmixer-nodes.md` section 6's rows 44 to 47, 50 and 51: eight compression ops in the `compress`
+category, Entropy and Byte frequency in `analyse`, and Strings in a new category, `extract`.
+
+### The compression ops
+
+| Op | Id | Parameters (default first) |
+| --- | --- | --- |
+| Deflate compress | `compress.deflate.compress` | *Format* gzip, zlib, raw (raw deflate); *Level* 0 to 9 (6) |
+| Deflate decompress | `compress.deflate.decompress` | *Format*; *Most output* |
+| bzip2 compress | `compress.bzip2.compress` | *Block size* 1 to 9 (9: 900 KB) |
+| bzip2 decompress | `compress.bzip2.decompress` | *Most output* |
+| XZ compress | `compress.xz.compress` | *Format* xz, lzma (the old `.lzma`); *Preset* 0 to 9 (6), *Extreme*; for xz, *Check* CRC64, CRC32, SHA-256, none |
+| XZ decompress | `compress.xz.decompress` | *Format*; *Most output* |
+| Zstandard compress | `compress.zstd.compress` | *Level* 1 to 19 (3), *Checksum* (on) |
+| Zstandard decompress | `compress.zstd.decompress` | *Most output* |
+
+**The libraries** (vcpkg's ports at the baseline, the `engine` feature): zlib-ng 2.3.3 (Zlib) in its
+own API (`zng_*`, not its zlib-compatible one), bzip2 1.0.8 (bzip2-1.0.6), liblzma 5.8.4 (0BSD) and
+zstd 1.5.7 (`BSD-3-Clause OR GPL-2.0-only`: BinEye takes its BSD side; `check-licenses.mjs` passes it
+on that side, and each op's `library` says `BSD-3-Clause`). The formats' code is BinEye's
+(`src-shared/cpp/bineye/compress/`: `codec.h`, the chain of streams in `chain.h` and `codec.cpp`,
+one file per library); the ops are thin (`compress/op_glue.inc`, included by each op as
+`text/regex_errors.inc` is), and each calls its own library's factory, so a build links only the
+libraries its ops use.
+
+**Compress: the same bytes everywhere.** For the same input and parameters the output is the same
+on Windows, macOS (the M4), Linux and in WebAssembly, so the ops are cacheable:
+
+- **Nothing of the machine or the time:** gzip's header has no name and no time (MTIME 0), its OS
+  byte 255 (unknown), XFL as zlib-ng sets it from the level; every library runs one thread
+  (zstd's `nbWorkers` 0; liblzma's single-threaded encoder).
+- **Nothing of the pieces:** the input goes to the library in blocks of 64 KiB (`kFeed`) whatever
+  pieces it arrives in, each call with room for all the output a block can make, so neither the
+  pieces nor the output's room can move a block's boundary (deflate's stored blocks would). The
+  runner's chunk checks hold every compressor to it (1-, 7-byte and 4 KiB pieces, uneven ropes).
+- **zlib-ng's SIMD paths** give the same bytes: the reports of Windows (the Xeon: AVX-512, AVX2),
+  WebAssembly (SIMD128), the M4 (NEON) and Ubuntu (gcc, the Xeon under Hyper-V) were compared,
+  compressed bytes included (each case's SHA-256): 0 differences. So zlib 1.3.x isn't needed for
+  compression.
+- **Zstandard's content size:** no size is pledged (a streaming op doesn't know its input's), so a
+  frame has none, but for an input under 64 KiB, which comes whole in zstd's first and last call:
+  zstd writes its size then. Both depend on the input only.
+
+**A library upgrade can change the compressed bytes.** `check-version-bump.mjs` treats a change of
+a library's version as a change to the ops whose `op.json` names it (`library.vcpkg`): when vcpkg's
+baseline (`vcpkg-configuration.json`) or an override (`vcpkg.json`'s `overrides`) changes, it reads
+each such port's version at the base and now from a vcpkg clone (`--vcpkg`, or `VCPKG_ROOT`; only
+then needed) and fails an op whose port's version moved without its `version` raised. Every op
+with a library is held to it, the decompressors and OpenSSL's too: a bump there costs only a
+cache miss.
+
+**Decompress, the same rules for every format** (`chain.h`):
+
+- **No guessing:** *Format* says what's read. A stream that isn't it fails, and says what the bytes
+  are when their header proves it: `notFormatIs` ("This isn't gzip: it starts with 78 9C, which is
+  zlib's header": gzip, zlib, bzip2, xz, zstd, ZIP, 7z, `identify()`), else `notFormat` ("…it starts
+  with 68 65 6C 6C"). A raw deflate stream has no header: one that fails in its first 8 bytes,
+  which another format's header proves, is `notFormatIs` too. Nothing switches format by itself.
+  The decision waits for the first 8 bytes (or the input's end), so the pieces can't change it.
+- **Concatenated streams are read whole** where the format defines them: gzip members, bzip2
+  streams, xz streams with the zero padding between them (in fours, the `.xz` format's section
+  2.2; padding not in fours is `damaged`), zstd frames, skippable frames skipped. zlib, raw deflate
+  and `.lzma` are one stream.
+- **Bytes after the last stream fail,** naming their offset and how many (`trailing`, counted to
+  the input's end), never ignored: "4 bytes after the last gzip stream, from byte 116, aren't gzip.
+  Slice them off if they belong there". A stream's first bytes at the end, cut (`BZh`), are
+  `truncated`.
+- **A truncated stream** is `truncated` at the input's size; **a damaged one** is `damaged` at the
+  offset where the decoder found it; **a wrong check** is `badCheck` with its name (gzip's CRC-32
+  and ISIZE, zlib's ADLER-32, zstd's XXH64; xz's CRC32, CRC64 and SHA-256 and bzip2's CRCs are
+  liblzma's and bzip2's data errors: `damaged`). The bytes before it aren't the node's value: the
+  run fails.
+- **The offsets don't depend on the pieces:** zlib-ng, bzip2 and liblzma take input as far as
+  they've read; zstd takes it ahead into its own buffer and says nothing of where it is on an error,
+  so the decoder feeds it one unit of the frame at a time (RFC 8878's magic, frame header, each
+  block's header and body, the checksum; a skippable frame's header and data), and a failure's
+  offset is that unit's end. The chunk checks hold every error case to it.
+- **Zstandard's window:** at most 128 MiB (`ZSTD_d_windowLogMax` 27, zstd's default without
+  `--long`); a frame asking for more is `window`, naming the window its header asks for (read from
+  its frame header descriptor and window descriptor, RFC 8878 3.1.1.1.2). **liblzma's memory:** at
+  most 256 MiB on every platform (the same answer everywhere): a stream whose dictionary needs more
+  is `dictionary`, naming what it needs.
+- **Decompression bombs: *Most output*** (`maxOutput`, an advanced parameter, 16 GiB by default, 1
+  byte to 1 TiB). The spec's `outputBudget` takes no parameter, so the op checks it: one byte past it
+  is `mostOutput`, a `LimitError` naming it ("…Raise it if the data is meant to be this large: a
+  few bytes that expand this far may be a decompression bomb"). The store's budget and spill still
+  apply as for any op, and come first where they're smaller: the web worker's spill is 8 GiB, so in
+  the browser a bomb read whole stops there (`limitSpill`) before the default *Most output*; the
+  desktop's is 16 GiB.
+- **Streaming, not seekable:** a window far into the output reads from the start.
+
+**A push bounded by its output** (`StreamingOp::pushSome`, `owes`; "Slices"). One 256 KiB piece of a
+bzip2 bomb makes gigabytes, so a decompressor stops once it has written about the slice's room and
+returns how much of its piece it took; the evaluator keeps the rest (`Stage::rest`), and the next
+slice takes the stage's owed work first (the output it owes for input it took, then the rest),
+before anything queued after it. A slice's budget counts what a stage wrote as well as what it
+read. `push()` stays the whole piece's (the runner, a node run per item, a seek). Without it, a
+bomb's first piece would run in one slice to *Most output*, and no preview, window or cancel could
+get in on the web's one thread.
+
+**Memory:** XZ preset 9 (and 9e) needs 65 MiB to decompress (its 64 MiB dictionary) and 674 MiB to
+compress (liblzma's figure, 705,794,219 bytes: its match finder); preset 6 compresses in 94 MiB,
+7 in 186, 8 in 370. Zstandard's largest window is 128 MiB, plus its block buffers. All of these are
+mallocs outside the store's budget. **In the web worker** (512 MiB in all, the store's budget 448
+MiB), measured in Chrome Beta: XZ compresses at presets 0 to 8 (8 took its heap to 485 MB);
+**preset 9 can't compress there at all**: it's XZ compress's `memoryNeed` ("This preset needs
+705794219 bytes of memory to compress as xz, more than there is here (BinEye in a browser has 512
+MB in all): choose a lower preset"). Decompressing preset 9's data and a 128 MiB zstd window fit
+while the store and they stay under the 512 MiB together (not measured at a full store); past that
+a library's own malloc can fail (the store doesn't give up chunks for it): `memory`, never a crash
+(`-sABORTING_MALLOC=0`). Natively there's no such ceiling.
+
+### Entropy and Byte frequency
+
+- **Entropy** (`analyse.bytes.entropy`): bytes in, two outputs: *Entropy*, the whole value's Shannon
+  entropy in bits per byte (0 to 8), a float number value; *Per block*, a list of numbers, one per
+  block of *Block size* bytes (4,096 by default, 16 to 16 MiB), the last block as long as it is.
+  Streaming: each block's counts are kept while it fills (four tables of 32-bit counters, so
+  neighbouring equal bytes don't wait on one counter), then its entropy goes to the list and its
+  counts to the whole's. An empty input: entropy 0, no blocks.
+- **Byte frequency** (`analyse.bytes.frequency`): bytes in, a list of 256 numbers, each byte value's
+  count (integer number values, the narrowest width). Streaming; an empty input gives 256 zeros.
+- **The same bits on every platform** (`core/entropy.h`): H = Σ (c / n) log2(n / c) over the values
+  seen, in the bytes' order, clamped to 0..8. A platform's `log2` may differ in its last bit
+  (MSVC's, Apple's, musl's in WebAssembly), so the logarithm is IEEE's basic operations only:
+  `frexp` (exact), then ln m = 2 atanh((m − 1) / (m + 1)) by 13 terms of its series, with no fused
+  multiply-add (clang contracts `a * b + c` by default, the M4's case: `#pragma clang fp
+  contract(off)` in the functions, gcc's `optimize("fp-contract=off")`). It's within a few units in
+  the last place of the true value, 8 exactly for every value equally often and 0 for one value.
+  `analyse-oracle.py` computes it the same way, step for step, and checks each value against
+  `math.log2`'s within 10⁻¹².
+- The lifting rule doesn't run either per item: Entropy gives a list, Byte frequency is a list (no
+  lists of lists).
+
+### Strings
+
+**Strings** (`extract.strings.find`): the runs of printable characters, as GNU `strings` reads them by
+default: 0x20 to 0x7E and tab. *Encoding*: ASCII (one byte a character), UTF-16LE (a printable byte
+then 0, at either alignment, as `strings -el`), or Both, the runs in the order they start (ASCII
+first at the same offset); *Shortest* 4 characters (1 to 1,024); *Most matches* (1,048,576, as Find
+all's, `limitMatches`).
+
+- **Find all's outputs:** *Matches* (`record/match_record.h`: an array of the runs, each with its
+  `text`, `start` and `end` in bytes and its `encoding`, `ascii` or `utf-16le`, its range the run's),
+  *Values* (a list of the runs' bytes, slices of the input, nothing copied) and *Count*. So pins,
+  counts and the highlight work as on Find all's, and its Matches count among the parsers
+  (`parserOpIds`: a Tree view's row marks the run in a Hex view of the input).
+- **Windowed, a whole op in steps** (about the slice's bytes a step), as Find bytes: its outputs
+  share the input, which a streaming op can't. The input is read a span at a time, never whole;
+  each run's state goes on from one span to the next, so a run across a chunk is found whole.
+  UTF-16LE's two alignments can't overlap (a unit's second byte is 0, which no unit starts with),
+  and an ASCII run can sit inside a UTF-16LE one (*Shortest* 1); the runs wait until no open run
+  can start before them, so they come out in order.
+- **Its cost is its record:** each run is a record object (its text again, its numbers, its
+  encoding) and a list entry, so on text, where almost everything is a run, the outputs are about 5
+  times the input (the speed table).
+
+### The vectors
+
+**Decompress** (`scripts/bitsmixer/compress-oracle.py`, Python's standard library):
+
+- streams made by Python's `zlib`, `gzip`, `bz2` and `lzma`: every format, every level 0 to 9,
+  every preset 0 to 9, every xz check, bzip2's block sizes 1, 5 and 9, each read back to its
+  input; empty, 1 byte, a sentence, 4 KiB and 7 of random, 30,000 bytes of text, 70,000 zero
+  bytes, past 1 MiB (2 MiB and 7 of a counter: its expected output a SHA-256);
+- RFC 1950's, 1951's and 1952's edge cases made by hand: a stored block, a stored block and an empty
+  final one, fixed and dynamic Huffman, an empty stream, a reserved block type, NLEN not LEN's
+  complement, every gzip header field (FTEXT, FHCRC, FEXTRA, FNAME, FCOMMENT), a wrong header CRC,
+  a wrong CRC-32, ISIZE and ADLER-32;
+- concatenated members and streams (an empty member between two, three empty ones, members at
+  levels 1 and 9; xz with padding between and after, padding not in fours), trailing bytes (text,
+  512 zero bytes, a newline, `BZ`), truncation at every byte of a short stream, another format's
+  header, *Most output* exceeded and met exactly;
+- the formats' own test files (SOURCES.md): xz's `tests/files` (94: the good ones as Python reads
+  them, the bad and unsupported ones and lzip's as errors), bzip2's `sample1-3.bz2` with their
+  `.ref`, zstd's golden decompression files (4) and its error files (3);
+- **Zstandard has no oracle** in Python 3.11 (3.14's `compression.zstd` isn't here), as BLAKE3 had
+  none in task 136: its frames are made by hand from RFC 8878 (raw and RLE blocks, a window or a
+  content size of 1, 2, 4 and 8 bytes, skippable frames, XXH64, written in the oracle and checked
+  against XXH64's published values first), and its golden files are read by the oracle's own reader
+  of raw, RLE and literals-only blocks;
+- every expected failure is one Python (or the oracle's reader) refuses too; Most output and zstd's
+  window are the op's own limits. 990 decompress cases, 0 different.
+
+**Compress is proven by round trips, never by its bytes:** each case has `back` (a vectors case's
+new field: the output through that op must give the main input again) and no expected bytes. The
+runner writes each output to `BM_COMPRESS_OUT`, and `compress-oracle.py --outputs` decompresses it
+with Python's `zlib`, `gzip`, `bz2` and `lzma` back to its input, and checks gzip's header (no flags,
+MTIME 0, OS 255), xz's check id and bzip2's block size (Zstandard: its magic and checksum flag; its
+bytes come back through our decompressor only). Every format, level, preset, check and block size,
+inputs from empty to 2 MiB of a counter and 1.5 MiB of random; zstd's golden-compression files at
+levels 1, 3 and 19. 176 outputs, 0 different; each compressed size is printed (the task's report).
+Native and WebAssembly, Windows, the M4 and Ubuntu give the same compressed bytes (the reports'
+SHA-256s).
+
+**The generated text** (task 140): the vectors' `generate` has a pattern `words`: text-like bytes,
+words of a fixed list of 64 picked by `random`'s bytes two at a time (`lib/generate.mjs`,
+`vectors.cpp`, the oracles), so a compressor's input past 1 MiB isn't committed.
+
+**Entropy, Byte frequency and Strings** (`scripts/bitsmixer/analyse-oracle.py`): empty, one byte
+value, all 256 equally, two values, a sentence in blocks of 16 (the last short) and in one block
+larger than it, exactly 16 bytes, 17, random, plain then random, past 1 MiB of random and of a
+counter; Byte frequency's counts past 16 bits; Strings' runs at 4 KiB boundaries (ASCII, and
+UTF-16LE at an odd offset), *Shortest* exactly, tabs, line feeds, UTF-16LE at both alignments, a
+high byte that ends a run, both encodings in order, ASCII inside UTF-16LE, *Most matches*. 42 cases.
+
+**Fuzz:** the target `compress` (`tests/fuzz_compress.cpp`, `bm-fuzz-compress`): round trips whole
+and in pieces for every format at a level from the fuzzer's bytes (the compression the same bytes
+both ways, the decompression the input again); hostile bytes into every decompressor with *Most
+output* at 1 MiB, the same outcome whole and in pieces (its error and its values) and never past
+1 MiB. It runs with every op when the core changes, and alone when its harness,
+`bineye/compress/` or the compression ops change.
+
+### Speed
+
+`--bench-compress <out.json> [--bench-mib <n>]` in the runner (`tests/compress_bench.cpp`), never in
+CI: two inputs of 64 MiB, text-like (`words`) and random; each op in rounds of them, each round's
+output dropped, until 1 GiB or 20 s, whichever comes first (the slowest levels make 1 to 3 MB/s);
+each compressor at its fastest, default and slowest level (MB/s of input), each decompressor of its
+default level's output (MB/s of output), Entropy, Byte frequency and Strings (Both) (MB/s of
+input); natively, a 64 KiB window at 1 GiB of a 2 GiB output (2 GiB of zero bytes compressed at the
+fastest level, then the evaluator's request, its value spilling).
+
+Measured on 2026-11-25 with the task's last build: Windows on the Xeon w7-3465X, the M4 Pro (macOS),
+Ubuntu 24.04 in the Hyper-V VM on the same Xeon (the 2011 Mac mini was in macOS, not Ubuntu: not
+switched), and the WebAssembly runner in Node 26 on the Xeon. MB/s; a compressor's of its input, a
+decompressor's of its output. The text is the generated `words` (64 words: very repetitive, so the
+match finders work hard at their slower levels).
+
+| Case | Xeon, Windows | M4 Pro | Xeon, Ubuntu VM | WebAssembly (Node 26, Xeon) |
+| --- | ---: | ---: | ---: | ---: |
+| gzip compress level 1, text | 249.9 | 497.6 | 250.0 | 245.5 |
+| gzip compress level 6, text | 22.0 | 74.0 | 22.9 | 19.2 |
+| gzip compress level 9, text | 11.8 | 32.6 | 11.4 | 10.5 |
+| gzip decompress (of level 6), text | 700.6 | 977.6 | 566.1 | 453.3 |
+| bzip2 compress blockSize 1, text | 12.7 | 26.0 | 12.2 | 11.4 |
+| bzip2 compress blockSize 9, text | 11.3 | 23.9 | 12.7 | 10.0 |
+| bzip2 decompress (of blockSize 9), text | 24.0 | 74.3 | 26.1 | 22.3 |
+| xz compress preset 0, text | 19.7 | 47.1 | 20.3 | 16.7 |
+| xz compress preset 6, text | 1.0 | 2.8 | 1.0 | 1.0 |
+| xz compress preset 9, text | 0.8 | 1.9 | 0.8 | 0.8 |
+| xz decompress (of preset 6), text | 106.3 | 195.0 | 141.9 | 97.3 |
+| zstd compress level 1, text | 205.7 | 446.0 | 239.8 | 175.5 |
+| zstd compress level 3, text | 186.7 | 395.5 | 214.3 | 181.9 |
+| zstd compress level 19, text | 1.1 | 3.0 | 1.2 | 1.2 |
+| zstd decompress (of level 3), text | 485.4 | 1,230.0 | 555.1 | 481.6 |
+| Entropy, text | 1,496.5 | 3,410.0 | 1,764.7 | 1,486.6 |
+| Byte frequency, text | 2,542.0 | 4,649.0 | 2,571.9 | 2,192.6 |
+| Strings, text | 48.5 | 92.9 | 70.6 | 40.9 |
+| gzip compress level 1, random | 74.7 | 156.6 | 82.8 | 77.3 |
+| gzip compress level 6, random | 34.8 | 86.6 | 37.2 | 41.5 |
+| gzip compress level 9, random | 41.3 | 73.1 | 44.8 | 36.6 |
+| gzip decompress (of level 6), random | 2,629.5 | 6,088.9 | 1,835.7 | 2,700.6 |
+| bzip2 compress blockSize 1, random | 9.3 | 16.7 | 8.3 | 10.0 |
+| bzip2 compress blockSize 9, random | 8.7 | 16.8 | 7.9 | 8.9 |
+| bzip2 decompress (of blockSize 9), random | 13.4 | 35.0 | 15.2 | 13.7 |
+| xz compress preset 0, random | 5.9 | 15.0 | 5.9 | 6.8 |
+| xz compress preset 6, random | 2.2 | 5.5 | 2.2 | 2.3 |
+| xz compress preset 9, random | 2.0 | 4.0 | 2.0 | 1.9 |
+| xz decompress (of preset 6), random | 1,884.1 | 1,235.4 | 1,635.7 | 746.6 |
+| zstd compress level 1, random | 1,269.4 | 3,653.6 | 1,087.1 | 1,530.5 |
+| zstd compress level 3, random | 1,018.4 | 3,196.4 | 973.3 | 1,232.6 |
+| zstd compress level 19, random | 4.6 | 10.9 | 4.7 | 3.7 |
+| zstd decompress (of level 3), random | 677.6 | 1,682.7 | 608.5 | 1,148.1 |
+| Entropy, random | 640.2 | 2,062.3 | 716.6 | 552.4 |
+| Byte frequency, random | 2,607.3 | 5,176.8 | 2,730.5 | 2,357.0 |
+| Strings, random | 59.8 | 135.0 | 78.8 | 42.3 |
+
+**A 64 KiB window at 1 GiB of a 2 GiB output**, in ms, natively (the bench: the evaluator, its value spilling): Xeon, Windows: gzip 1241, xz 3286, zstd 1269; M4 Pro: gzip 367, xz 1725, zstd 291; Xeon, Ubuntu VM: gzip 871, xz 2873, zstd 1009; in WebAssembly, in Chrome Beta 159 (the web worker; 2 × 1 GiB of zeros concatenated, compressed at the fastest level and cached first): gzip 1,199, xz 3,454, zstd 971.
+
+- **The slowest levels can't do 1 GiB in a run:** xz -6 and -9 and zstd -19 make about 1 MB/s on
+  this text (1 GiB would take 15 minutes); the bench stops at 20 s and says how much it did.
+- **WebAssembly is within about 20 % of the Xeon natively** in most cases (faster in zstd on random
+  data), and well behind in xz's decompression of random data (747 MB/s against 1,884) and gzip's
+  of text (453 against 701).
+- **Strings is its record:** on this text nearly every line is a run, and the outputs (the record's
+  objects, each with its text again, and the list's index) are about 5 times the input.
+
+
+### The WebAssembly growth
+
+The worker's `.wasm` (gzip -9), measured by builds (`wasm-parts.sh` in the task's evidence): the
+whole tree, each part's ops left out in turn (`build-engine.mjs --exclude`), and the tree at
+`3b6adfa4` (task 139 fix 1's). Each op calls its own library's factory, so leaving a library's
+two ops out leaves its library out.
+
+| Part | Its share, gzipped |
+| --- | --- |
+| Zstandard (zstd 1.5.7: every level's compressor, its decompressor, and its legacy formats' decoders, which vcpkg's port builds in and the op never reaches) | 152.3 KB |
+| XZ (liblzma 5.8.4) | 53.1 KB |
+| Deflate (zlib-ng 2.3.3) | 34.0 KB |
+| bzip2 (1.0.8) | 25.9 KB |
+| the eight compression ops together (`compress/`'s shared part counted once) | 273.8 KB |
+| Strings | 1.3 KB |
+| Entropy and Byte frequency | 1.2 KB |
+| the engine's own changes (the bounded push, the store's allocation and spill extents) | 2.0 KB |
+| before (1,440,928) → after (1,721,771) | **+280.8 KB** |
+
+The brief's stop point was 300 KB. zstd's legacy decoders (`ZSTD_LEGACY_SUPPORT=1` in vcpkg's
+port) are dead code here: the op reads only RFC 8878's frames. Turning them off would take an
+overlay of the port or a triplet option; not done, not measured.
+
+
+"""
 ## The graph
 
 `graph.h`. A host builds a `Graph` through the C++ API; the tests load one from a JSON form
@@ -3079,6 +3398,17 @@ slices): the longest slice 4–9 ms with an OPFS input in Chrome, Firefox, Safar
 one VS Code run of six had four of 58–506 ms, WEB.md), and with a disk `File` in Chrome 99 %
 within 6 ms and the longest 15–20 ms, or 31–45 ms in 3 runs of 9 (`File` reads and the worker's
 garbage collection). Natively the slices are as before: 4 chunks, now counted at every stage.
+
+- **A push bounded by its output** (task 140): a streaming op whose output can be far larger than
+  its input (a decompressor) implements `pushSome(ctx, piece, room)`: it stops once it has written
+  about `room` bytes and returns how much of the piece it took; `owes()` says it has output for
+  input it already took. The evaluator keeps what it didn't take as the stage's `rest`, and a
+  slice does a stage's owed work first (its owed output, then its rest), the last stage first,
+  before queued input and before the head's next piece; what a stage wrote counts against the
+  slice's budget as what it read does. A run's end, and a cut's stages after it, take everything
+  at once (no room). Every other op keeps `push`, which the default `pushSome` calls whole. The
+  rest's first chunk stays pinned between the slices (`restPin`), as the head's input chunk does:
+  a small compressed input is one short chunk, read back from the spill every slice otherwise.
 
 ## The cache and its key
 
@@ -3297,6 +3627,11 @@ EC and X25519. The `openssl` line lists ML-KEM-512/768/1024 and ML-DSA-44/65/87,
 X25519MLKEM768 as absent. The task's 11 ops add 16.9 KB gzipped net ("AES, ChaCha20 and the
 AEADs", "ML-KEM and ML-DSA"). RSA is still in, unused.
 
+**Task 140** asked to drop RSA (`no-rsa`): OpenSSL 3.6.5's `Configure` has no `rsa` among its
+disablables (the option went in 1.1.0), so it would take a patch to OpenSSL's sources (the
+default provider's tables and the build files), which the overlay's rule (only the block between
+its markers differs from vcpkg's port) doesn't allow. It stays. Nothing of the engine uses it.
+
 ## How to add an op
 
 1. **A folder** `src-shared/ops/<category>/<name>/`, where the category is the first part of the id.
@@ -3314,7 +3649,8 @@ AEADs", "ML-KEM and ML-DSA"). RSA is still in, unused.
    `error` (a key, or `{ "key", "values" }`). Values are `text`, `hex`, `base64`, `file` (beside
    the vectors; Jest checks that every such file is used, and git never converts a `.txt` or
    `.bin` there), or `generate` (`random`, `counter`, `base64`, `hex`; task 134: `set`, `[offset, byte]` pairs
-   written over the made bytes, a planted difference or pattern). A large expected output
+   written over the made bytes, a planted difference or pattern; task 140: `words`, text-like bytes
+   of a fixed list of words). A large expected output
    is a `sha256`, computed outside the engine. A case can set its own memory `budget`. Every
    vector needs:
    - the standard's own vectors, cited by section, where there is a standard;
@@ -3346,7 +3682,9 @@ the allowlist.
 CyberChef or any other project.
 
 **Version bumps:** when an op's code or the expected result of one of its vectors changes, raise
-`version`, because cached results are keyed by it. When the stored parameters change, raise
+`version`, because cached results are keyed by it. So does a change of the version of the library
+its `op.json` names (`library.vcpkg`, task 140): a compressor's bytes can change with its library,
+and `check-version-bump.mjs` holds every op with a library to it. When the stored parameters change, raise
 `paramsVersion` (that needs a migration).
 
 ## The checks, and how to run them locally
@@ -3367,6 +3705,9 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | The ciphers' vectors (task 139) | `python -I scripts/bitsmixer/cipher-oracle.py` (checks every case of AES, ChaCha20 and ChaCha20-Poly1305 with its own AES, GCM, ChaCha20 and Poly1305; `--write` writes the made cases, `--standards <dir>` the standards' from their files) |
 | The post-quantum ops' vectors (task 139) | `python -I scripts/bitsmixer/pq-vectors.py` (checks the files; `--acvp <dir>` writes ACVP's subsets, `--write` the made errors) |
 | The ciphers' and the PQ ops' speed (task 139, never in CI) | the runner's `--bench-cipher <out.json> [--bench-mib <n>]` |
+| The compression ops' vectors (task 140) | `python -I scripts/bitsmixer/compress-oracle.py` (checks every decompress case with Python's `zlib`, `gzip`, `bz2`, `lzma` and its own zstd reader; `--write` writes the made cases, `--standards <dir>` the formats' test files; `--outputs <dir>` decompresses the compressors' outputs, written by the runner to `BM_COMPRESS_OUT=<dir>`) |
+| Entropy's, Byte frequency's and Strings' vectors (task 140) | `python -I scripts/bitsmixer/analyse-oracle.py` (`--write` writes them) |
+| The compression ops', Entropy's, Byte frequency's and Strings' speed (task 140, never in CI) | the runner's `--bench-compress <out.json> [--bench-mib <n>]` |
 | The version bump | `node scripts/bitsmixer/check-version-bump.mjs --base <ref>` |
 | No side effects in pure ops | `node scripts/bitsmixer/check-op-imports.mjs --build <dir>` |
 | Fuzz targets (libFuzzer + AddressSanitizer) | `build-engine.mjs --build <fuzz dir> --fuzz`, then `node scripts/bitsmixer/fuzz.mjs --build <fuzz dir> --all --seconds 60` (or `--base <ref>`: only what changed, below) |
@@ -3503,6 +3844,11 @@ runs it.
 (`tests/fuzz_cipher.cpp`, `bm-fuzz-cipher`, task 139; above in "AES, ChaCha20 and the AEADs"). It
 runs with every op when the core changes, and alone when its harness, `bineye/cipher/` or the
 cipher and `pq.*` ops change; `--op cipher` runs it.
+
+**The compression ops** are a target beside the ops, `compress` (`tests/fuzz_compress.cpp`,
+`bm-fuzz-compress`, task 140; above in "Compression, Entropy and Strings"). It runs with every op
+when the core changes, and alone when its harness, `bineye/compress/` or the compression ops
+change; `--op compress` runs it.
 
 **The Check monitor's byte ops** are a target beside the ops, `check` (`tests/fuzz_check.cpp`,
 `bm-fuzz-check`, task 134; above in "The Check monitor's ops"). It runs with every op when the core

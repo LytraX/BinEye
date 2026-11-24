@@ -1961,6 +1961,96 @@ from their specs. What's new on the page:
 - **AES-CBC decrypt went:** a sheet with it opens with AES decrypt in CBC mode in its place, its
   wires and values kept (DOCUMENT.md, "Ops that went").
 
+## Compression, Entropy and Strings (task 140)
+
+The ops are ENGINE.md's ("Compression, Entropy and Strings"); the page draws them from their specs.
+What's new on the page:
+
+- **The compression ops' rows:** Deflate's *Format* (gzip, zlib, Raw deflate) and XZ's (xz, .lzma)
+  are segmented; the compressors' *Level*, *Preset* and *Block size* are steppers in their ranges
+  (Deflate 0 to 9, Zstandard 1 to 19, XZ 0 to 9 with *Extreme*, bzip2 1 to 9); XZ's *Check* (CRC64,
+  CRC32, SHA-256, None) is a select shown for xz only (`visibleWhen`); Zstandard's *Checksum* a
+  toggle. Every decompressor has **Most output** among its advanced rows (16 GiB by default, 1 byte
+  to 1 TiB, a number field in bytes); its hover says why it's there: compressed data can expand
+  thousands of times, and a few KB made on purpose can stand for terabytes. Past it the node's
+  error says so in words ("…a few bytes that expand this far may be a decompression bomb").
+- **The errors in words,** each with its offset: a stream that isn't the format says what its first
+  bytes are when their header proves it ("This isn't gzip: it starts with 78 9C, which is zlib's
+  header"); a truncated stream ("The gzip data ends early: the input stops at byte 77, inside a
+  stream"); a damaged one; a wrong CRC-32, ADLER-32, ISIZE or XXH64; bytes after the last stream
+  ("4 bytes after the last gzip stream, from byte 116, aren't gzip. Slice them off if they belong
+  there"); a zstd frame's window past 128 MiB; an xz dictionary past 256 MiB; XZ compress's preset 9
+  in the browser, naming the memory it needs (705,794,219 bytes) and saying to choose a lower one.
+- **The descriptions** say what each format is for: gzip for `.gz` files and HTTP, zlib inside PNG
+  and PDF, raw deflate inside ZIP; bzip2's `.bz2`; xz for packages and kernels, `.lzma` the old
+  format; Zstandard's `.zst`. The picker finds them by their aliases: gzip, gunzip, `.gz`, inflate,
+  `.bz2`, `.xz`, `.lzma`, `.zst`, forensics, malware, packed.
+- **Entropy** (Analyse) gives a number (*Entropy*) and a list of numbers (*Per block*), Block size a
+  number field (16 to 16 MiB); **Byte frequency** a list of 256 numbers. A List or Text view shows
+  them as any list.
+- **Strings** (Extract) gives Find all's three outputs, Matches (a tree), Values (a list of bytes)
+  and Count, so a Tree view of its Matches highlights a run's bytes in a Hex view of the input, as
+  Find all's do (`parserOpIds`: its Matches start with its input). *Encoding* is segmented (ASCII,
+  UTF-16LE, Both); *Shortest* a stepper (1 to 1,024).
+- **The Extract category** (`extract`, "Extract", its colour `#60a5fa` in the category palette)
+  sits between Analyse and Parse in the picker. Its words are its heading's hover: "Things found by
+  scanning bytes that have no known structure: printable strings".
+- **The categories' words** (task 140): every op category's heading in the picker has a hover that
+  says what its ops are (`picker.categoryHints`), on the heading's toggle with Fold or Unfold under
+  it, and on the heading alone while searching.
+- **A setting that would hide a wired output is locked** (task 140 part 0, as task 133 fix 1 locks
+  one that would hide a wired parameter's row): AES encrypt's *Mode* while its *Tag* output is
+  wired, so a wired Tag can't be left drawn and empty in another mode. Its control is disabled, and
+  its hover names the output: "Tag is wired; remove the wire first" (`hidingLocks`, with the node's
+  wired outputs). Removing the wire frees it.
+
+### The Entropy view
+
+`features/entropy/` (the node, its chart, its data, its model). A monitor (kind `monitor.entropy`,
+the picker's *Monitors*, `LuChartColumn`) on bytes: a graph of the entropy of each block of the value
+wired into it, or of its byte frequency.
+
+- **Its numbers are the engine's.** Projected into the engine's graph (`graph-glue.ts`), as the
+  Check monitor's rows are: in *Entropy* mode a hidden Entropy op (`<id>~entropy`, the view's Block
+  size), in *Frequency* mode a hidden Byte frequency op (`<id>~freq`), each wired from the value
+  the view shows. Nothing is counted in the page.
+- **Read as they stream** (`use-entropy-data.ts`): *Per block* is a list of 12-byte float numbers
+  side by side (a list of one length has no index), so the view asks for windows of it in order,
+  8,192 blocks (96 KiB) a request, and draws what it has; the list's trailer comes at its end, and
+  the value's size says where the items stop. Then the whole value's entropy (the op's first
+  output, 12 bytes). A new value (the hidden op's value key changes) reads again from the first
+  block. A 2 GiB file draws from the left as the op goes; the blocks across are the value's own
+  count once its size is known.
+- **The chart** (`entropy-chart.tsx`) is a canvas in the theme's colours (`tools.bitsmixer.entropy`:
+  the bars in the Analyse colour, the grid, the axis' labels, the pointer's column, the selected
+  block), not a chart library: Entropy's bars 0 to 8 bits per byte with grid lines at 2, 4, 6 and 8,
+  the axis from 0x0 to the value's end; Frequency's 256 bars, 00 to FF, each against the largest.
+  **More blocks than pixels:** each pixel column is drawn by its blocks' least entropy (solid, from
+  the axis) and greatest (lighter, above it), so one block's spike among thousands still shows
+  (`columnsOf`).
+- **The bar:** the mode (the segmented control: Entropy, Frequency); in Entropy mode *Block* and its
+  size, a quiet chip that opens the edit popper (4096, 4k, 64 KiB, 1m, 0x1000; 16 to 16 MiB), as the
+  Hex view keeps fields out of its bar; then the whole value's entropy ("6.26 bits per byte"), or
+  "Measuring… 512 blocks" while it reads, or in Frequency mode the values seen ("256 values of
+  256"); then what the pointer is over: "0x258000–0x258FFF: 7.96 bits per byte", a column of
+  several blocks "0x063000–0x064FFF: 3.84 to 3.85 bits per byte (2 blocks)", a byte value
+  "0x20: 284,201 (9.0 %)".
+- **A click on a block** marks its bytes in the sheet's highlight (`useHighlight`, its `tree` the
+  view's id), as a Check failure or a Tree view's row does: a Hex view of the same value scrolls
+  there and marks it; the block is outlined in the chart. The mark goes with the view or its mode.
+  In a column of several blocks, the click picks the column's first.
+- **Saved** with the document (DOCUMENT.md, "The Entropy view"): its size, Block size and mode.
+  The numbers are never saved.
+- **Tests:** `entropy-monitor.test.ts`: the numbers read as they stream and cut at the trailer; a
+  spike among 1,000 blocks kept by its column's greatest; the blocks under the pointer; a block's
+  bytes (the last one short); Block size's forms and range; the hidden ops in the engine's graph
+  for each mode, none with nothing wired; the port; the document's form and its defaults left out,
+  a newer `kindVersion` opaque.
+- **Proved in Chrome Beta** at 100 % and 200 % (task 140's evidence): a 3 MiB file of text, a
+  gzip-compressed part, zero bytes and random bytes: the bars (about 3.8, 8, 0, 8), the whole
+  entropy equal to the page's own Math.log2 count, a hover, a click marking the block in a Hex
+  view, the Frequency mode and its hover's count.
+
 ## Encodings 2c (task 135)
 
 - **The encoding picker's groups:** Japanese (Shift_JIS, EUC-JP, ISO-2022-JP), Chinese (GBK,

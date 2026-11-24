@@ -362,6 +362,20 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
     build doesn't know) keeps the whole node as an opaque frame, written back unchanged, as another
     `kindVersion` does; a build before task 134 doesn't know `monitorType: "check"` at all, and
     keeps it the same way, its wires with it.
+- **The Entropy view** (task 140), `monitor` with `monitorType: "entropy"`: its size, its Block size
+  and its mode, each left out at its default (4,096 bytes; `entropy`):
+
+  ```jsonc
+  { "id": "n8", "type": "monitor", "monitorType": "entropy", "kindVersion": 1,
+    "x": 380, "y": 20, "width": 560, "height": 260, "blockSize": 65536, "mode": "frequency" }
+  ```
+
+  - **`blockSize`** is in bytes, 16 to 16,777,216; another value reads as 4,096. **`mode`** is
+    `entropy` or `frequency`.
+  - **Its numbers are never saved:** they're its hidden ops' (UI.md, "The Entropy view").
+  - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; a build
+    before task 140 doesn't know `monitorType: "entropy"`, and keeps it the same way, its wires with
+    it.
 - **An op's `params` and `forms`:** `params` holds every parameter's value, an integer as a JSON
   number (every op's range stays within ±(2^53 − 1), so it's exact). `forms` holds how a
   parameter is shown, by its id:
