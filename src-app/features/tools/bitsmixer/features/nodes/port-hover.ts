@@ -35,11 +35,22 @@ function sentence(s: string): string {
   return s.charAt(0).toLocaleUpperCase(i18n.language) + s.slice(1);
 }
 
-/** A type in a hover's words: "bytes", "a number", "true or false", "a list of texts" */
+/**
+ * A type in a hover's words: "bytes", "a number", "true or false", "a list of texts", "a list of
+ * true or false"
+ */
 export function hoverType(type: string): string {
   const item = itemOf(type);
-  if (item) return tr('types.listOf', { items: i18n.t(`tools.bitsmixer.types.plural.${item}`) });
+  if (item) {
+    const plural = i18n.t(`tools.bitsmixer.types.plural.${item}`, { defaultValue: item });
+    return tr('types.listOf', { items: tr(`types.items.${item}`, { defaultValue: plural }) });
+  }
   return tr(`types.${type}`, { defaultValue: type });
+}
+
+/** A type's words as a sentence on their own, a legend glyph's hover: "A list of texts" */
+export function hoverTypeSentence(type: string): string {
+  return sentence(hoverType(type));
 }
 
 /** Words in a list: "a", "a or b", "a, b or c" (`or`), or with "and" */

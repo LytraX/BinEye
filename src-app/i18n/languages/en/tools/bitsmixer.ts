@@ -94,6 +94,15 @@ export default {
       // An output that gives an item of any list (Item at)
       item: 'an item of the list',
       listOf: 'a list of {{items}}',
+      // A list's items in a hover: "a list of texts", "a list of true or false" (task 138 fix 1:
+      // the type's own words, not the chip's "bools")
+      items: {
+        bytes: 'bytes',
+        text: 'texts',
+        number: 'numbers',
+        bool: 'true or false',
+        record: 'records',
+      },
     },
     in: '{{types}} in',
     out: '{{types}} out',
@@ -122,8 +131,8 @@ export default {
       button: 'What the ports mean',
       title: 'Ports',
       types: 'The shape is the type',
-      // A list's sample: text's shape with the list's outline
-      lists: 'a list of texts: outlined',
+      // The list row: bytes', text's, a bool's and a number's shapes, each with the list's outline
+      lists: 'A list: its item’s shape, outlined',
       state: 'The strength is the wire',
       free: 'Not wired',
       wired: 'Wired',

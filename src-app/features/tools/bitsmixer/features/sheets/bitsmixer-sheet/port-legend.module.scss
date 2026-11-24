@@ -54,6 +54,19 @@
   border-radius: 4px;
 }
 
+// The list row's four samples (task 138 fix 1): one strip of node ground, a little room between
+// the outlines (a diamond's reaches its tile's edges)
+.strip {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  border-radius: 4px;
+
+  .shape + .shape {
+    margin-left: 0;
+  }
+}
+
 .also,
 .hint {
   color: var(--menu-text-secondary);

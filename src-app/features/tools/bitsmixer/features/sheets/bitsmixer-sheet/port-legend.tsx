@@ -1,6 +1,7 @@
 /**
  * The canvas's legend of the ports (task 138; UI.md "Ports"): a small `?` button at the end of the
- * view bar opens it. Each type's shape, a list's outline, a free port faded against a wired one at
+ * view bar opens it. Each type's shape, a list's outline on any shape (task 138 fix 1: bytes, text,
+ * true or false and a number, each with its hover), a free port faded against a wired one at
  * full strength, an input's and an output's colour, and a wire's converter chip. Every shape is
  * drawn by the canvas's own port component (`PortShape`) and the chip with the wire chip's look,
  * so the legend can't drift from the canvas. It closes on Escape, on a press anywhere else and on
@@ -14,7 +15,8 @@ import { ContextMenu } from '@ui/menu';
 import { themeColor } from '@shared/theme/theme';
 import type { PortGlyph, PortType } from '@features/node-canvas/geometry/ports';
 import { PortShape } from '@features/node-canvas/ui/connection-dot';
-import { hoverType } from '@/bitsmixer/features/nodes/port-hover';
+import { hoverType, hoverTypeSentence } from '@/bitsmixer/features/nodes/port-hover';
+import { listOf } from '@shared/bitsmixer/list-types';
 import { encodingOf } from '@shared/bitsmixer/encodings/encodings';
 import { wireChipClass } from './wire-chip';
 import styles from './port-legend.module.scss';
@@ -42,9 +44,24 @@ const groundStyle = {
   '--node-background-color': NODE,
 } as React.CSSProperties;
 
-function Shape(props: { side?: PortType; glyph?: PortGlyph; stacked?: boolean; wired?: boolean }) {
+/** The list row's samples: each type's shape with the list's outline (task 138 fix 1) */
+const LISTS: readonly { item: string; glyph: PortGlyph }[] = [
+  { item: 'bytes', glyph: 'square' },
+  { item: 'text', glyph: 'hollowSquare' },
+  { item: 'bool', glyph: 'diamond' },
+  { item: 'number', glyph: 'circle' },
+];
+
+function Shape(props: {
+  side?: PortType;
+  glyph?: PortGlyph;
+  stacked?: boolean;
+  wired?: boolean;
+  title?: string;
+  data?: Record<string, string>;
+}) {
   return (
-    <span className={styles.shape} style={groundStyle}>
+    <span className={styles.shape} style={groundStyle} title={props.title} {...props.data}>
       <PortShape
         type={props.side ?? 'receiver'}
         glyph={props.glyph}
@@ -131,7 +148,18 @@ export function PortLegend() {
                   </li>
                 ))}
                 <li className={styles.row} data-bm-legend-type="list">
-                  <Shape glyph="hollowSquare" stacked />
+                  {/* One strip of node ground, the outlines a little apart */}
+                  <span className={styles.strip} style={groundStyle}>
+                    {LISTS.map(x => (
+                      <Shape
+                        key={x.item}
+                        glyph={x.glyph}
+                        stacked
+                        title={hoverTypeSentence(listOf(x.item))}
+                        data={{ 'data-bm-legend-list': x.item }}
+                      />
+                    ))}
+                  </span>
                   <span>{t(`${K}.lists`)}</span>
                 </li>
               </ul>

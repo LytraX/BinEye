@@ -9,6 +9,7 @@ import { portColor } from '@features/node-canvas/ui/connection-dot';
 import { registerOpTexts } from '@/bitsmixer/engine/ops';
 import { Picker } from './picker';
 import { PortLegend } from '@/bitsmixer/features/sheets/bitsmixer-sheet/port-legend';
+import { hoverType } from '@/bitsmixer/features/nodes/port-hover';
 
 void i18n;
 
@@ -137,7 +138,7 @@ describe('the canvas’s legend (task 138)', () => {
         { glyph, list: false, wired: true, side: 'receiver' },
       ]);
     }
-    expect(shapeOf('[data-bm-legend-type="list"]')[0].list).toBe(true);
+    expect(shapeOf('[data-bm-legend-type="list"]').every(s => s.list)).toBe(true);
     expect(shapeOf('[data-bm-legend-state="free"]').map(s => s.wired)).toEqual([false, false]);
     expect(shapeOf('[data-bm-legend-state="wired"]').map(s => s.wired)).toEqual([true, true]);
     expect(shapeOf('[data-bm-legend-side="in"]')[0].side).toBe('receiver');
@@ -145,6 +146,45 @@ describe('the canvas’s legend (task 138)', () => {
     expect(panel.querySelector('[data-bm-legend-converter]')?.textContent).toContain('UTF-8');
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(document.querySelector('[data-bm-port-legend]')).toBeNull();
+  });
+
+  it('its list row: four shapes outlined, each with its hover in the ports’ words (fix 1)', () => {
+    const { container } = render(<PortLegend />);
+    fireEvent.click(container.querySelector('[data-bm-port-legend-button]') as HTMLElement);
+    const row = document.querySelector('[data-bm-legend-type="list"]') as HTMLElement;
+    expect(row.textContent).toBe('A list: its item’s shape, outlined');
+    const tiles = [...row.querySelectorAll<HTMLElement>('[data-bm-legend-list]')];
+    expect(
+      tiles.map(t => {
+        const s = t.querySelector<HTMLElement>('[data-port-glyph]') as HTMLElement;
+        return [t.dataset.bmLegendList, s.dataset.portGlyph, s.dataset.portStacked !== undefined];
+      })
+    ).toEqual([
+      ['bytes', 'square', true],
+      ['text', 'hollowSquare', true],
+      ['bool', 'diamond', true],
+      ['number', 'circle', true],
+    ]);
+    expect(tiles.map(t => t.title)).toEqual([
+      'A list of bytes',
+      'A list of texts',
+      'A list of true or false',
+      'A list of numbers',
+    ]);
+    // The same words as a port's own hover says for a list
+    expect(tiles.map(t => t.title.toLowerCase())).toEqual(
+      ['bytes', 'text', 'bool', 'number'].map(i => hoverType(`list<${i}>`))
+    );
+    // The other rows say each type as the hovers do: true or false, not bool
+    const types = document.querySelectorAll('[data-bm-legend-type]');
+    expect([...types].map(r => r.textContent)).toEqual([
+      'bytes',
+      'text',
+      'a record',
+      'true or false',
+      'a number, any value',
+      'A list: its item’s shape, outlined',
+    ]);
   });
 
   it('closes on a press outside', () => {
