@@ -1637,7 +1637,7 @@ Values and the list pin as numbers (`bitsmixer-lists.md` 5.1a).
   two digits of the whole part (Indian grouping too); the same character for both is refused.
 - **As:** *Auto* (an integer when there's no fraction or exponent, at the narrowest width of 8 to
   1024 bits, else a float), *Integer* (a value with a fractional part is refused, never rounded;
-  `1.0` and `1.5e3` are integers) or *Float* (binary64, correctly rounded by `std::from_chars`; an
+  `1.0` and `1.5e3` are integers) or *Float* (binary64, correctly rounded by `floats::parse`, "Floats" below; an
   integer or a hex past 2^53 rounded to even). Past 1024 bits is `tooWide` with the bits needed;
   past binary64's range `floatRange`; under it zero.
 - **The digits are kept as text** until the kind is decided, so a decimal kind can read them
@@ -2023,6 +2023,61 @@ to it):
   and the floats, `int.from_bytes` and `int.to_bytes` for 24 and 128 (204 and 871 cases); the NaNs
   by hand (struct's float32 to float64 quiets a signaling NaN through the C cast).
 
+### Floats (`core/floats.h`, task 137 fix 1)
+
+Every double the engine writes or reads as text goes through `bineye::floats`: `shortest` (as
+`std::to_chars(d)`), `scientific` (as `std::to_chars(d, chars_format::scientific)`) and `parse` (as
+`std::from_chars` on a double, general format). The number reader, the number value's text, Number
+to text's Shortest, the record's numbers, JSONPath's and XPath's numbers use them: the same text as
+before, on every machine.
+
+- **Why not the OS's:** Apple's libc++ has `std::to_chars` and `std::from_chars` on floats in the
+  OS's own `libc++.dylib`, not in the headers, from macOS 13.3 and 26.0. Below those the headers
+  refuse them, so the macOS app couldn't build at its deployment target (12.0); only a tag's build
+  would have shown it. CI's checks-cpp greps for any `std::to_chars(` or `std::from_chars(` call
+  outside `floats.*` (an integer's is marked `// an integer (floats.h)`).
+- **The libraries (vcpkg, the `engine` feature):** parsing is **fast_float** (`fast-float` 8.3.1;
+  Apache-2.0, BSL-1.0 or MIT), the algorithm inside LLVM's libc++ and GCC's libstdc++
+  `from_chars`. The shortest digits are **Dragonbox** as **{fmt}** ships it (`fmt` 12.2.0, MIT;
+  `fmt::detail::dragonbox::to_decimal`, which `fmt` exports; vcpkg has no `dragonbox` port at our
+  baseline). `floats.cpp` lays the digits out as `to_chars` does: fixed or scientific, whichever is
+  shorter, fixed on a tie; a whole number in fixed form is its exact digits (printf's `%.0f`: 2^70
+  is `1180591620717411303424`); scientific's exponent has a sign and at least two digits
+  (`1e+16`, `1e-05`); `inf`, `-inf`, `nan`, `-nan`, `-0`.
+- **Two choices where the platforms' std differ:** a NaN is `nan` or `-nan` (libc++'s and
+  libstdc++'s; MSVC wrote `-nan(ind)` for the NaN of 0/0 and `nan(snan)` for a signalling one, so a
+  message naming a NaN on Windows now reads as on the other engines). Out of range, `parse` leaves
+  the value as it was (the standard's words; MSVC writes the infinity or the zero): every caller
+  sets its own value on that error.
+- **The proofs** (`tests/floats_tests.cpp`):
+  - `tests/floats-vectors.json` (`scripts/bitsmixer/floats-oracle.py`: Python's `repr()` for the
+    shortest digits, laid out as above, and `float()` on the prefix `from_chars` reads): 5,462
+    doubles (the edges: ±0, the subnormals, the smallest and largest, the powers of 10 from 1e-30
+    to 1e30 with their neighbours, the switches between fixed and scientific, 2^53 and past; 5,000
+    random) and 3,067 texts (every error, `+`, white space, hex, inf, nan(chars), out of range
+    both ways, 400-digit numbers; 3,000 random). Every engine checks them, the Mac too.
+  - Where std's build (Windows, Linux, WebAssembly): `floats.h` against `std::to_chars` and
+    `std::from_chars` on the vectors, 10^7 random doubles' bit patterns (shortest and scientific;
+    a NaN's payload left out, 4,814 of them) and 10^6 random texts (the value, the error and how
+    much was read): 0 different on Windows (MSVC), Linux (libstdc++) and WebAssembly (libc++).
+  - Every op vector reads and writes the same text as before (Number to text, the number reader's
+    vectors, Format JSON, the pins), and `number-oracle.py` and `number-text-oracle.py` still find
+    0 problems against Python.
+- **Speed** (`--bench-floats`, 5 million each, MB/s of text; std's in brackets):
+
+  | | Format, random bits | Format, short decimals | Parse, random bits | Parse, short decimals |
+  | --- | --- | --- | --- | --- |
+  | Windows native (MSVC) | 255 (437) | 128 (117) | 517 (102) | 276 (80) |
+  | WebAssembly (libc++) | 259 (266) | 108 (55) | 467 (163) | 240 (187) |
+  | Ubuntu native (libstdc++, the 2011 i7) | 205 (323) | 115 (74) | 468 (430) | 230 (188) |
+  | M4 native | 619 | 256 | 1,233 | 621 |
+
+  MSVC's own Ryu formats random bit patterns faster; short decimals (what numbers usually are)
+  are as fast or faster, and parsing is faster everywhere (1.1 times libstdc++, 4 to 6 times
+  MSVC's). The M4 has no std column: std's can't build there.
+- **Size:** the web worker loses libc++'s Ryu and `from_chars` (4,106,139 → 4,012,210 bytes,
+  gzipped 1,462,318 → 1,423,472).
+
 ### Number to text and Is number (`core/number_text.h`)
 
 - **Number to text** (`bridge.number.to-text`): the one place a number's decimals and their
@@ -2063,6 +2118,16 @@ to it):
   the sum, two roundings, never fused), at the narrowest width. A float among the three gives
   floats. Step 0 is the node's error; a step pointing away from To gives an empty list; the count
   is known before anything is made, and past 16 M it's the node's error.
+  - **The time limit:** the items are written in steps (a step's bytes), checking the run's time
+    limit and cancel every 4,096 items, so a long range ends as `limitTime` (a runner test holds
+    1 to 7,777,777 to a 50 ms limit; task 137 fix 1, from CI's fuzz run, whose target had no limit
+    before task 136 and ran on to the spill's cap).
+  - **A step below From's precision** (task 137 fix 1, found reading the fuzz finding): a float
+    count is searched from its estimate, `floor((To - From) / Step)`, one item at a time. When
+    `From + i × Step` rounds back to From (1 to 1 by 1e-300), it does for every i, and that walk
+    never ended. It checks the time limit, and past 16 M items the count is found by doubling and
+    halving (the items only grow, each rounding being monotone): `tooMany` with the count (1 to 1
+    by 1e-25: 1,110,223,025 items), or "more than 18446744073709551615" past 2^64 - 1. Version 2.
 - **The List input's items** (`list.make.lines`, internal): its text, one item a line (LF, CRLF,
   CR; a final break makes no empty item), as texts, numbers (the reader, with the node's
   parameters), bools (`true`, `false`) or bytes (hex, white space between). A line that doesn't fit
@@ -2269,14 +2334,19 @@ mode: each byte is one character.
   ASCII. A replacement's characters are bytes the same way (`replacementByte`).
 - **Ignore case is ASCII only**, as Python's `re` on bytes: the pattern's ASCII letters are given
   both cases (`foldAsciiLetters`; inside a class the added letters go as escapes before a last
-  `-`), and RE2's own folding, which would fold Latin-1's letters too, stays off.
+  `-`), and RE2's own folding, which would fold Latin-1's letters too, stays off. The fold reads
+  the pattern as RE2 does: in a class, `[:name:]` only when a `:]` follows somewhere after it, else
+  `[` is a character of the class (task 137 fix 1: the fold took `[:` without a `:]` for a POSIX
+  class's head, stopped the class there, and RE2 refused what it made; CI's fuzzer found it, and
+  the runner holds its pattern to RE2's own case-insensitive Latin-1 matches). A pattern the fold
+  still can't make RE2 take is the node's error (`regexInternal`, RE2's words), never a crash.
 - **After an empty match** the next search starts one byte on.
 - **The outputs follow the input:** on bytes, *Values* is a list of bytes, Replace by regex gives
   bytes, Split a list of bytes; the Matches record's `start` and `end` are in bytes, its `text` the
   bytes read as Latin-1 (a record member is JSON text).
 - **The type:** an op learns its input's type from the graph (`OpContext::inputType`, from
   Typing's inputs). The ops are version 2 (Split 3), `paramsVersion` unchanged: a text pattern
-  means what it meant.
+  means what it meant. Version 3 (Split 4) since task 137 fix 1's fold.
 - **Speed:** Find all `\x89PNG` on 100 MB of random bytes, 52 ms natively, 46 ms in WebAssembly.
 - **Vectors** from Python's `re` on `bytes` patterns (`regex-oracle.py`), bytes 0x80 to 0xFF as
   themselves, a NUL inside a value.
