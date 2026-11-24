@@ -10,26 +10,71 @@ which the web app and VS Code run it in, is WEB.md. Not built yet: sources beyon
 and local files, the iteration nodes (Map, Try range, and Repeat over a group: Repeat is a node's
 mode for now, below), chains and recorders.
 
-## The layout
+## Layout and namespaces
+
+The C++ is two libraries in two folders (task 137). BinEye is the application, and BitsMixer is
+one of its tools: the code another tool could use is BinEye's, and only the graph and what runs it
+are BitsMixer's.
+
+| | BinEye's shared code | BitsMixer's engine |
+| --- | --- | --- |
+| Folder | `src-shared/cpp/bineye/` (`core/`, `text/`, `record/`, `hash/`) | `src-shared/cpp/bitsmixer/` (`engine/`, `session/`, `web/`, `tests/`) |
+| Namespace | `bineye::` (`bineye::text`, `bineye::record`, `bineye::hash`, `bineye::number`, `bineye::plat`, …) | `bineye::bitsmixer::` (`…::ops::<op>` for the generated specs, `…::list`, `…::doc`, `…::test`; the desktop host's `…::host`, `…::proto`, `…::links`) |
+| CMake | `bineye_shared`, a static library | `bm_engine_core`, `bm_engine_ops`, `bm_engine`, `bm_engine_session`, each on `bineye_shared` |
+| Macros | `BINEYE_` (`BINEYE_COLD`, `BINEYE_NOINLINE`, the HTML tags' X-macros) | `BM_` (`BM_OP`) |
+
+- **The rule:** a file is BinEye's when nothing in it is about graphs, nodes, ops, ports, runs, the
+  cache, a session, a document or the worker. The chunk store is BinEye's: the rope, the sink and
+  every parser stand on it, and it knows nothing of graphs.
+- **The boundary:** `bineye/` never includes a `bitsmixer/` header. `bineye_shared`'s include
+  folder is its own only, so a stray `#include "engine/op.h"` in a `bineye/` file doesn't compile
+  (`C1083: Cannot open include file`). No grep script stands in for this.
+- **Includes** are written from the library's folder: `core/rope.h`, `text/unicode.h` and
+  `record/record.h` are `bineye/`'s, `engine/op.h`, `session/session.h` and `tests/check.h` are
+  `bitsmixer/`'s. A path in this page is written the same way.
+- **Names:** code in `bineye::bitsmixer` finds `text::`, `record::`, `Rope`, `ChunkSink` and the
+  rest unqualified, because `bineye` encloses it. An op's anonymous namespace is inside
+  `bineye::bitsmixer` for that reason (a `using namespace` of it wouldn't reach `bineye`'s names).
+- **The error ids** are in two headers, read through one `engine_errors`: the limits, the cancel,
+  I/O and the number reader's in `core/errors.h` (the store, the sinks and the parsers throw
+  them); the parameters', the constraints', the graph's, the repeat's and the lists' in
+  `engine/errors.h`, whose `engine_errors` sees the shared ones too (a using-directive) and holds
+  `engine_errors::all`. Their texts are BitsMixer's (`engine.texts.en.json`): another tool that
+  shows them brings its own.
+- **Split for the boundary:** `Value` (a rope's read view, `core/value.h`) left `engine/op.h`, so
+  `text/regex.h`, `text/unicode.h` and `core/numeric_op.h` need no op header; an element's
+  string-value and a kind's name (`record/item_text.h`) left the list writer
+  (`engine/record_values.h`, which builds a `list` and stays BitsMixer's).
 
 ```
 src-shared/
-  cpp/engine/
-    CMakeLists.txt     the library, its test runner, the fuzz targets, the WebAssembly builds
-    core/              the store, ropes, hashing, the op interface, parameters, one op's run, the
-                       graph, the evaluator and its executors, the cache
-    session/           the hosts' side: the graph's JSON form, and the session (commands, files
+  cpp/
+    CMakeLists.txt     both libraries: the packages, the compile settings, the standalone build
+    bineye/            BinEye's shared code (bineye_shared, namespace bineye)
+      CMakeLists.txt   the library and its include folder (the boundary)
+      core/            the chunk store, ropes, the sink, an input value, the typed errors, hashing,
+                       masking, CRC-32, the number value and its text, the wide integers and the
+                       Math ops' semantics, the platform seams, the encoders' alphabets
+      text/            the text encodings' table and streaming codecs, Detect encoding, Fix
+                       mojibake, Unicode, regex (RE2), the line index ("Text encodings" below)
+      record/          the `record` value's layout and reader, the parsers (JSON and its dialects,
+                       YAML on rapidyaml, TOML, XML, HTML), the writers (Format JSON, YAML, TOML,
+                       XML to JSON), JSONPath (RFC 9535), XPath, CSS selectors, Query, and what
+                       the Tree monitor's pins share ("Records" below)
+      hash/            the digests on OpenSSL, HMAC, BLAKE2's MAC (header-only)
+    bitsmixer/         BitsMixer's engine (namespace bineye::bitsmixer)
+      CMakeLists.txt   the engine's libraries, the op table, the test runner, the fuzz targets, the
+                       WebAssembly builds
+      engine/          the op interface, parameters, one op's run, the graph, the evaluator and its
+                       executors, the cache and the value pool, lists and their order, a record's
+                       matches as a list, the document's container, the patched input
+      session/         the hosts' side: the graph's JSON form, and the session (commands, files
                        handed over open, asynchronous requests), HOST.md
-    text/              the text encodings' table and streaming codecs ("Text encodings" below)
-    record/            the `record` value's layout and reader, Parse JSON's tokenizer, Parse YAML's
-                       indexer (on rapidyaml) and Parse TOML's parser, YAML's and TOML's scalar
-                       text, JSONPath (RFC 9535), and what the Tree monitor's pins share
-                       ("Records" below)
-    web/               the web worker's engine: the session behind a C API (WEB.md)
-    tests/             the test runner (core tests, vectors, generic checks, graph scenarios,
-                       session tests, concurrency tests), the fuzz target, the benchmarks
+      web/             the web worker's engine: the session behind a C API (WEB.md)
+      tests/           the test runner (core tests, vectors, generic checks, graph scenarios,
+                       session tests, concurrency tests), the fuzz targets, the benchmarks
     triplets/          the vcpkg triplet of the WebAssembly build
-    vcpkg-ports/       the trimmed OpenSSL, an overlay port (its README.md)
+    vcpkg-ports/       the trimmed OpenSSL, an overlay port for both libraries (its README.md)
   ops/
     op.schema.json     the JSON Schema of op.json (generated: don't edit)
     engine.texts.en.json   the engine's own error texts
@@ -47,10 +92,14 @@ src-shared/
 scripts/bitsmixer/     the generators and the check scripts
 ```
 
+`src-shared/ops/` stays where it was: BitsMixer's op specs, vectors and sources, which the
+TypeScript reads too. Its C++ is in `bineye::bitsmixer`.
+
 Generated code goes to the build folder, never into git:
 
-- **the op table** (`bm_ops_gen.h`, `bm_ops_table.cpp`), made from every `op.json` and `texts.en.json`
-  by `scripts/bitsmixer/gen-op-table.mjs`, which CMake runs at build time;
+- **the op table** (`bm_ops_gen.h`, `bm_ops_table.cpp`, namespace `bineye::bitsmixer::ops`), made
+  from every `op.json` and `texts.en.json` by `scripts/bitsmixer/gen-op-table.mjs`, which CMake
+  runs at build time;
 - **the texts module**, one TypeScript object of every op's texts, made by
   `scripts/bitsmixer/gen-op-texts.mjs`. The app's i18n will import it when the UI exists.
 
@@ -60,23 +109,28 @@ both from going stale.
 
 ### The core
 
+BinEye's `core/` and BitsMixer's `engine/`:
+
 | File | What it is |
 | --- | --- |
-| `store.h` | The chunk store: immutable chunks of 1 MiB under one memory budget, an LRU, and spill to disk. Going over the budget is a `LimitError`, never a crash. |
-| `rope.h` | A value's bytes: a rope of pieces of chunks. Slicing and concatenating copy no bytes. A rope's key is structural: the chunk hashes, offsets and lengths of its pieces. |
-| `hash.h` | The chunk hash (xxh3-128 under a random secret made per launch) and key hashing (BLAKE3). The secret and the chunk hashes never leave the engine. The hash algorithm's id is part of every key. |
-| `value_pool.h` | Whole values kept for later. Under pressure the store asks the pool to drop values whole, least recently used first, never a held one. |
-| `chunk_sink.h` | The only way an op writes output. It cuts the output into chunks from its start, seals them (the store hashes them), and enforces the output's budget. |
-| `op.h`, `op_spec.h`, `params.h`, `errors.h` | The op interface, below. |
-| `run.h` | Runs one op on values: checks the parameters, reads wired parameters, enforces the constraints and limits, and drives the op by its shape. Its preparation step is what the evaluator uses per node. |
-| `graph.h` | The graph: nodes, wires, edits, and the checks on load and on every edit. |
-| `evaluator.h` | Runs a graph: requests for byte windows, fused runs, generations, cancel, states and progress. |
-| `executor.h` | Who runs the evaluator's slices: a thread pool natively, a pump the host calls in WebAssembly. |
-| `cache.h` | The cache's keys, and the cache: finished values in the value pool, one budget with the store. |
-| `container.h`, `mask.h`, `crc32.h` | The document's container (task 112, below and DOCUMENT.md): the ZIP reader, appended saves, recovery, compaction; the masking keystream; CRC-32. |
-| `platform.h` | The two platform seams: files (paths natively, the worker's handles on the web) and the chunk pool. Nothing else calls the OS. `platform_posix.cpp`, `platform_win.cpp`, `platform_web.cpp` (WEB.md). |
+| `core/store.h` | The chunk store: immutable chunks of 1 MiB under one memory budget, an LRU, and spill to disk. Going over the budget is a `LimitError`, never a crash. |
+| `core/rope.h` | A value's bytes: a rope of pieces of chunks. Slicing and concatenating copy no bytes. A rope's key is structural: the chunk hashes, offsets and lengths of its pieces. |
+| `core/value.h` | An input value: a rope's size, random access and pinned runs (an op's `ctx.input(i)`). |
+| `core/hash.h` | The chunk hash (xxh3-128 under a random secret made per launch) and key hashing (BLAKE3). The secret and the chunk hashes never leave the engine. The hash algorithm's id is part of every key. |
+| `core/chunk_sink.h` | The only way an op writes output. It cuts the output into chunks from its start, seals them (the store hashes them), and enforces the output's budget. |
+| `core/errors.h` | The typed errors (`OpError`: `InputError`, `LimitError`, `Cancelled`, `EngineError`) and the shared error ids. |
+| `core/mask.h`, `core/crc32.h` | The masking keystream (the spill, a document's entries); CRC-32. |
+| `core/platform.h` | The two platform seams: files (paths natively, the worker's handles on the web) and the chunk pool. Nothing else calls the OS. `platform_posix.cpp`, `platform_win.cpp`, `platform_web.cpp` (WEB.md). |
+| `engine/value_pool.h` | Whole values kept for later. Under pressure the store asks the pool to drop values whole, least recently used first, never a held one. |
+| `engine/op.h`, `engine/op_spec.h`, `engine/params.h`, `engine/errors.h` | The op interface, below. |
+| `engine/run.h` | Runs one op on values: checks the parameters, reads wired parameters, enforces the constraints and limits, and drives the op by its shape. Its preparation step is what the evaluator uses per node. |
+| `engine/graph.h` | The graph: nodes, wires, edits, and the checks on load and on every edit. |
+| `engine/evaluator.h` | Runs a graph: requests for byte windows, fused runs, generations, cancel, states and progress. |
+| `engine/executor.h` | Who runs the evaluator's slices: a thread pool natively, a pump the host calls in WebAssembly. |
+| `engine/cache.h` | The cache's keys, and the cache: finished values in the value pool, one budget with the store. |
+| `engine/container.h` | The document's container (task 112, below and DOCUMENT.md): the ZIP reader, appended saves, recovery, compaction. |
 
-An input's bytes can also come from any `ChunkSource` (`store.h`): a file (`FileSource`), or, in
+An input's bytes can also come from any `ChunkSource` (`core/store.h`): a file (`FileSource`), or, in
 the tests, a generated value. Its chunks hold it, so it lives as long as any value that reads from
 it, cached ones included.
 
@@ -113,7 +167,7 @@ the hosts answer as `{ code: "document", reason }`. The format is DOCUMENT.md.
   (`add` from another document, a compaction) inherits: saving a sheet or saving it elsewhere
   doesn't rerun anything.
 - **A patched input** (task 115) is `{ entry, patch }` or `{ file, patch }`: the base read in place
-  through `core/patch.h`'s `PatchedSource`, with the patch's pieces between its stretches. Its key
+  through `engine/patch.h`'s `PatchedSource`, with the patch's pieces between its stretches. Its key
   is the base's identity and the patch's hash. The rules, the limits and the fold are DOCUMENT.md's
   "The patch"; `tests/patch_tests.cpp` runs `tests/patch-vectors.json`, which the page runs too.
 - **`docExport`** writes one entry, unmasked, into a file the user chose (*Save the data as a file*).
@@ -124,17 +178,21 @@ the hosts answer as `{ code: "document", reason }`. The format is DOCUMENT.md.
 An op is one class, made by the generated table for its id. The table gives it its spec.
 
 ```cpp
-#include "bm_ops_gen.h"   // the generated header: bm::ops::<op>::Params, errors, port indices
-#include "core/op.h"
+#include "bm_ops_gen.h"   // the generated header: bineye::bitsmixer::ops::<op>::Params, errors, port indices
+#include "engine/op.h"
 
-namespace spec = bm::ops::encode_base64_decode;   // the id with dots and dashes as underscores
+namespace bineye::bitsmixer {
+namespace {
+namespace spec = bineye::bitsmixer::ops::encode_base64_decode;   // the id, dots and dashes as underscores
 
-class Base64Decode : public bm::StreamingOp {
-    void begin(bm::OpContext& ctx) override { p_ = spec::readParams(ctx.params); }
-    void push(bm::OpContext& ctx, bm::ByteSpan piece) override { /* ... ctx.out(spec::outputs::out) */ }
-    void end(bm::OpContext& ctx) override { /* ... */ }
+class Base64Decode : public StreamingOp {   // the engine's names, and bineye's (ChunkSink, text::), unqualified
+    void begin(OpContext& ctx) override { p_ = spec::readParams(ctx.params); }
+    void push(OpContext& ctx, ByteSpan piece) override { /* ... ctx.out(spec::outputs::out) */ }
+    void end(OpContext& ctx) override { /* ... */ }
     spec::Params p_;
 };
+} // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(encode_base64_decode, Base64Decode)
 ```
@@ -157,7 +215,7 @@ BM_OP(encode_base64_decode, Base64Decode)
 - **A `bytes` port takes `text`** (task 120 fix 1; since task 136 the page shows it as an Encode text
   chip at UTF-8, UI.md), an input or a wired parameter: as its UTF-8
   bytes, which is what a `text` value is inside (bitsmixer-nodes.md 1.1), so nothing is converted.
-  One rule, `portTakes` in `core/op_spec.h`, the same as the page's (`op-spec.ts`). Not the other
+  One rule, `portTakes` in `engine/op_spec.h`, the same as the page's (`op-spec.ts`). Not the other
   way: `bytes` into a `text` port is refused, as decoding needs a choice (Decode text: since task
   136 the page puts its converter, a hidden Decode text, between them, UI.md). Graph
   vectors: `text-into-bytes.json`, and `refusals.json`'s bytes into text.
@@ -169,13 +227,13 @@ BM_OP(encode_base64_decode, Base64Decode)
   op reads each through `ctx.input(i)`. A streaming op gets its main input in pieces (its bypass
   pair's input, or its first) and any other whole. An op with no input is a whole op: the evaluator
   runs it in steps, and seeks it from its parameters alone when it's seekable.
-- **`SinkWriter`** (`chunk_sink.h`) puts bytes one at a time straight into the sink's chunks, for
+- **`SinkWriter`** (`core/chunk_sink.h`) puts bytes one at a time straight into the sink's chunks, for
   an encoder; `flush()` commits them, once at the end of each piece.
 - **Parameters are typed.** The generated `Params` struct has one field per parameter: an enum class
   per `enum`, `bool`, `int64_t`, `double`, `std::vector<uint8_t>` for bytes, and `std::string`.
   `ParamSet::validate` has already checked them against the spec: types, enum values, ranges, length
   constraints. A parameter with a `port` can be wired, and then the wire wins.
-- **Errors are typed:** `InputError`, `LimitError`, `Cancelled` (`errors.h`). Each carries an i18n
+- **Errors are typed:** `InputError`, `LimitError`, `Cancelled` (`core/errors.h`). Each carries an i18n
   key and its values, never English.
   - An op throws only the errors its `texts.en.json` names. The generated header has one constant
     for each (`spec::errors::badPadding`), so any other name doesn't compile. Its key is
@@ -200,7 +258,7 @@ CJK encodings" below).
 comes from. `scripts/bitsmixer/gen-encodings.mjs` (the builder is
 `src-shared/typescript/bitsmixer/encodings/gen-tables.ts`) reads the standards' own files and writes:
 
-- `src-shared/cpp/engine/text/encoding_tables.inc`, the C++ table, included by `text/encodings.cpp`;
+- `src-shared/cpp/bineye/text/encoding_tables.inc`, the C++ table, included by `text/encodings.cpp`;
 - `src-shared/typescript/bitsmixer/encodings/tables.gen.ts`, the page's.
 
 A single-byte table is the 128 code points of bytes 0x80 to 0xFF (0xFFFD: undefined); the build
@@ -1446,7 +1504,7 @@ refused (`notMarkup`: "Use Format JSON").
 Task 131 (`bitsmixer-lists.md`, part A): the `list<T>` type, every op run on a list item by item,
 the list ops, the number reader, and lists from records.
 
-### The list value (`core/list.h`)
+### The list value (`engine/list.h`)
 
 A `list<T>` is an ordered sequence of items of one type T: `bytes`, `text`, `number` or `bool`.
 There's no list of lists and no list of records yet. An empty list keeps its type. The value is laid
@@ -1483,7 +1541,7 @@ never reading it as a float or an integer. Format JSON of a list, a number wired
 parameter and the page's strips all refuse kind 2; the tests say so (`lift_tests.cpp`,
 `list-value.test.ts`, Item at's vectors).
 
-### The run per item: the lifting rule (`core/graph.cpp`, `core/evaluator.cpp`)
+### The run per item: the lifting rule (`engine/graph.cpp`, `engine/evaluator.cpp`)
 
 **The rule** (`bitsmixer-lists.md` 2.1–2.3):
 
@@ -1591,7 +1649,7 @@ Values and the list pin as numbers (`bitsmixer-lists.md` 5.1a).
 ### Lists from records
 
 - **Query's *Values*** (`parse.record.query` version 6): a third output beside `count`, a list of
-  the matches as the *Item type* (text, number, bool, bytes; `record/values.h`). Text: a string's
+  the matches as the *Item type* (text, number, bool, bytes; `engine/record_values.h`). Text: a string's
   text, a number or a bool as JSON writes it, an XML or HTML node's string-value. Number: a number
   as JSON writes it (read with JSON's marks), a string or a node's text with the reader's
   parameters (*Decimal mark*, *Group separator*, *As*, shown for Number). Bool: true or false (a
@@ -1991,7 +2049,7 @@ to it):
   into Keep is refused at the wire (Keep is a list port). Zero copy: the input's payload with a new
   index.
 - **Sort** (`list.choose.sort`) and **Unique** (`list.choose.unique`) share one order
-  (`core/item_order.h`): texts by code points (their UTF-8 bytes compared as bytes), bytes byte by
+  (`engine/item_order.h`): texts by code points (their UTF-8 bytes compared as bytes), bytes byte by
   byte, false before true, numbers by value (an integer and a float exactly, with an int64 and
   double fast path; -0 equal to 0; every NaN equal and after every number, in either order). Sort is
   stable (`std::stable_sort`). Its keys are read in steps (a step's bytes at a time), then sorted
@@ -2374,7 +2432,7 @@ choices it takes besides the table's ids (Fix mojibake's *Wrong encoding*: `auto
 ## Hashes, checksums, HMAC and the KDFs (task 136)
 
 `bitsmixer-nodes.md` section 6's rows 26 to 34 and 41 to 43: 14 ops in two categories, `hash` and
-`kdf`. Their shared pieces are header-only, in `src-shared/cpp/engine/hash/` (`digest.h`,
+`kdf`. Their shared pieces are header-only, in `src-shared/cpp/bineye/hash/` (`digest.h`,
 `blake2.h`), for the ops that link OpenSSL.
 
 ### The hashes (`hash.*.digest`, `hash.blake2.*`)
@@ -2904,7 +2962,7 @@ it again, and checks the facts hold together.
 
 ## OpenSSL, trimmed
 
-`vcpkg-configuration.json` makes `src-shared/cpp/engine/vcpkg-ports` an overlay: the engine's
+`vcpkg-configuration.json` makes `src-shared/cpp/vcpkg-ports` an overlay: the engine's
 OpenSSL is vcpkg's port at the baseline with only BitsMixer's algorithms (`bitsmixer-nodes.md`
 section 6), on every triplet, so native and WebAssembly offer the same ones. The test runner lists
 them on every platform (`openssl` in its report). The folder's `README.md` gives the diff, the
@@ -2933,7 +2991,11 @@ MAC it fetches was kept by the trim (the runner's `openssl` line lists them), an
    `<category>.<family>.<name>`, and it's never renamed or reused. Start at `"version": 1`.
 3. **`texts.en.json`:** the title, the description, each port's and parameter's label and tooltip,
    each enum value, and each error, with its values as `{{name}}`.
-4. **The code:** `<name>.cpp`, against the interface above, ending in `BM_OP(<namespace>, <Class>)`.
+4. **The code:** `<name>.cpp`, against the interface above: its classes in an anonymous namespace
+   inside `namespace bineye::bitsmixer` (so `engine/`'s names and BinEye's shared ones, `text::`,
+   `record::`, `ChunkSink`, are found unqualified), ending in `BM_OP(<namespace>, <Class>)`. Code
+   another BinEye tool could use goes in `src-shared/cpp/bineye/`, never in the op ("Layout and
+   namespaces").
 5. **`vectors/*.json`:** each file names its `source` (the standard first, `"made": true` for made
    cases). A case has `params`, `in` (by port, or by a wired parameter's id), and either `out` or
    `error` (a key, or `{ "key", "values" }`). Values are `text`, `hex`, `base64`, `file` (beside
@@ -3061,7 +3123,7 @@ would take about 50 minutes), and every other Linux job waits behind it on `bine
   which both use): against the push's `before`, or the PR's base, with the working tree's files.
   - An op whose folder changed: that op, for 60 s.
   - The engine's core, the fuzz harness (`tests/fuzz_op.cpp`, `fuzz.mjs`, `lib/`), the build
-    (`src-shared/cpp/engine/CMakeLists.txt`, the generator), the vcpkg ports, the manifests or the
+    (`src-shared/cpp/CMakeLists.txt` and the libraries', the generator), the vcpkg ports, the manifests or the
     workflow: every op, for 10 s.
   - Nothing of these: the job ends after its first step, `fuzz.mjs --plan`, without building.
   - A push that creates the branch has nothing to compare with: every op for 10 s.

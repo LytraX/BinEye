@@ -18,10 +18,11 @@ DOCUMENT.md (task 112).
 ## The layout
 
 ```
-src-shared/cpp/engine/
-  web/worker_main.cpp     the session (ENGINE.md, session/) behind a small C API for the worker
-  core/platform_web.cpp   the platform seam in WebAssembly: the worker's files, OPFS spill, the
-                          chunk pool
+src-shared/cpp/
+  bitsmixer/web/worker_main.cpp   the session (ENGINE.md, session/) behind a small C API for the
+                                  worker
+  bineye/core/platform_web.cpp    the platform seam in WebAssembly (BinEye's shared code): the
+                                  worker's files, OPFS spill, the chunk pool
 src-shared/typescript/bitsmixer/
   web/protocol.ts         the messages between the page and the worker, their version and checks
   web/engine-worker.ts    the worker: the engine, OPFS, the work loop
@@ -33,7 +34,7 @@ scripts/bitsmixer/build-web-selftest.mjs   the engine's worker and the self-test
 scripts/bitsmixer/web-selftest.mjs         runs the self-test in Chrome Beta, Firefox or VS Code
 ```
 
-The engine's target is `bm-engine-worker` in `src-shared/cpp/engine/CMakeLists.txt`, built by
+The engine's target is `bm-engine-worker` in `src-shared/cpp/bitsmixer/CMakeLists.txt`, built by
 `build-engine.mjs --wasm`: an ES module for a worker (`-sENVIRONMENT=worker -sEXPORT_ES6`), SIMD
 (`-msimd128`), no pthreads, at most 512 MB of memory, malloc that returns null instead of
 aborting (`-sABORTING_MALLOC=0`). Its `.wasm` is given to the module as bytes through Emscripten's

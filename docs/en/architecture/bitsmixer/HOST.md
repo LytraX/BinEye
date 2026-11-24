@@ -26,7 +26,7 @@ src-bin/bitsmixer/
   RouteSchemeGtk.cpp  the custom scheme on WebKitGTK (D)
   SchemeCommon.h    the scheme's URL and reply body
   SelfTest.*        BinEye --bm-selftest
-src-shared/cpp/engine/session/
+src-shared/cpp/bitsmixer/session/
   graph_form.*      the graph's JSON form (the tests use it too)
   session.*         the engine's side of the commands, for every host
 src-shared/typescript/bitsmixer/
@@ -74,7 +74,7 @@ while the app goes on. On macOS and Linux, the engine's handler for SIGSEGV, SIG
 SIGFPE, SIGABRT and SIGTRAP only calls `_exit(5)` (`kExitCrash`), on its own signal stack in the
 engine's main and completer threads, and in the evaluator's pool threads (task 109): the engine
 library calls a thread-start hook first on each thread its pool starts
-(`bm::setThreadStartHook`), and the engine process sets it, so the library stays free of signal
+(`bineye::bitsmixer::setThreadStartHook`), and the engine process sets it, so the library stays free of signal
 code. Without it, a stack overflow on a pool thread couldn't run the handler, and macOS wrote a
 crash report (the self-test's `overflow` step, below). On Windows, `SetErrorMode(SEM_FAILCRITICALERRORS |
 SEM_NOGPFAULTERRORBOX | ...)` and `WerSetFlags(WER_FAULT_REPORTING_NO_UI)`.
@@ -191,7 +191,7 @@ documents" in red under the toolbar). A release embeds its own page, so the two 
 
 - **The host's bindings have a version:** `kBindingsVersion` (`Bindings.h`), which `__bmInfo` gives
   as `bindings`. It's raised whenever a binding, its arguments or its replies change. The engine's
-  protocol version (`bmproto::kVersion`, below) is the host's and the engine's, not the page's.
+  protocol version (`bineye::bitsmixer::proto::kVersion`, below) is the host's and the engine's, not the page's.
 - **The page checks it** (`hostMatch` in `client/desktop.ts`, against its `BM_HOST_BINDINGS`)
   before it uses any document file: at the document's start (`document.ts`). Not the presence of
   one binding: a host may have `__bmDocFile` and still differ from the page.
@@ -246,7 +246,7 @@ the channel.
 | 7 Test | host | `{ test: "crash" \| "alloc", bytes }`: only an engine whose Hello said `test` (the self-test) |
 | 8 Bye | host | the engine exits |
 
-**The version.** `bmproto::kVersion` in `Protocol.h`, raised on any change to the frames or their
+**The version.** `bineye::bitsmixer::proto::kVersion` in `Protocol.h`, raised on any change to the frames or their
 payloads. The engine refuses a Hello of another version: it replies `{ ok: false, error: { code:
 "protocol" } }` and exits with code 2. Each version:
 

@@ -14,10 +14,10 @@ watchers, the commit slots (decision 1b), undo.
 ## The layout
 
 ```
-src-shared/cpp/engine/core/container.*      the container: reader, appended saves, recovery, compaction
-src-shared/cpp/engine/core/mask.h, crc32.*  the mask's keystream, CRC-32
-src-shared/cpp/engine/session/session_docs.cpp   the session's document commands, embedded inputs
-src-shared/cpp/engine/tests/container_tests.cpp  the container suite; fuzz_container.cpp its fuzz target
+src-shared/cpp/bitsmixer/engine/container.*   the container: reader, appended saves, recovery, compaction
+src-shared/cpp/bineye/core/mask.h, crc32.*     the mask's keystream, CRC-32 (BinEye's shared code)
+src-shared/cpp/bitsmixer/session/session_docs.cpp   the session's document commands, embedded inputs
+src-shared/cpp/bitsmixer/tests/container_tests.cpp  the container suite; fuzz_container.cpp its fuzz target
 src-shared/typescript/format/bitsmixer/     the manifest's schema and codec, the type detection
 src-bin/bitsmixer/EngineHost.*, Links.*     the desktop's document files, working copies, links, approvals
 src-app/features/tools/bitsmixer/features/document/  the document: the working copy, Open, Save, links, the toolbar
@@ -600,11 +600,11 @@ reload. Firefox copies a picked linked file into the origin's private file syste
 
 A large Input value is edited as a **patch over its entry** (UI.md, "The value the editor holds"):
 an edit sends a few bytes to the engine, never the value again. The engine reads the patched value
-in place (`core/patch.h`: `PatchedSource` over the base, no copy). The same patch is the manifest's
+in place (`engine/patch.h`: `PatchedSource` over the base, no copy). The same patch is the manifest's
 `patch` (above), the engine's input value and a document write's source. **These rules are the one
-text both languages follow:** the engine's `session.cpp` `patchOf` and `core/patch.cpp`
+text both languages follow:** the engine's `session.cpp` `patchOf` and `engine/patch.cpp`
 `patchProblem`, and the page's `features/input-editor/patched-bytes.ts` `patchProblem`, refuse with
-the same words, and both run `src-shared/cpp/engine/tests/patch-vectors.json` (32 cases: results and
+the same words, and both run `src-shared/cpp/bitsmixer/tests/patch-vectors.json` (32 cases: results and
 refusals, word for word).
 
 - **The form:** an array of pieces `{ "at", "delete", "hex" }`, in the base's offsets:
