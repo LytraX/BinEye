@@ -38,6 +38,7 @@ export const CATEGORY_ORDER: readonly OpCategory[] = [
   'hash',
   'cipher',
   'kdf',
+  'pq',
   'compress',
   'analyse',
   'parse',

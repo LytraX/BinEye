@@ -1,0 +1,3746 @@
+{
+  "source": "NIST CAVP GCM test vectors (gcmtestvectors.zip, CAVS 14.0, generated 2012-08-31): gcmEncryptExtIV128/192/256.rsp, the first case of each IV, plaintext, AAD and tag length (tags of 96 to 128 bits, plaintexts up to 408 bits, AADs up to 720 bits)",
+  "cases": [
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 96 PTlen 0 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "11754cd72aec309bf52f7687212e8957"
+        },
+        "nonce": {
+          "hex": "3c819d9a9bed087615030b65"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "250327c674aaf477aef2675748cf6971"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 96 PTlen 0 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "77be63708971c4e240d1cb79e8d77feb"
+        },
+        "nonce": {
+          "hex": "e0e00f19fed7ba0136a797f3"
+        },
+        "aad": {
+          "hex": "7a43ec1d9c0a5a78a0b16533a6213cab"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "209fcc8d3675ed938e9c7166709dd946"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "7fddb57453c241d03efbed3ac44e371c"
+        },
+        "nonce": {
+          "hex": "ee283a3fc75575e33efd4887"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "d5de42b461646c255c87bd2962d3b9a2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2ccda4a5415cb91e135c2a0f78c9b2fd"
+        },
+        "tag": {
+          "hex": "b36d1df9b9d5e596f83e8b7f52971cb3"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "c939cc13397c1d37de6ae0e1cb7c423c"
+        },
+        "nonce": {
+          "hex": "b3d8cc017cbb89b39e0f67e2"
+        },
+        "aad": {
+          "hex": "24825602bd12a984e0092d3e448eda5f"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "c3b3c41f113a31b73d9a5cd432103069"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "93fe7d9e9bfd10348a5606e5cafa7354"
+        },
+        "tag": {
+          "hex": "0032a1dc85f1c9786925a2e71d8272dd"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 128 Taglen 120 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "89c54b0d3bc3c397d5039058c220685f"
+        },
+        "nonce": {
+          "hex": "bc7f45c00868758d62d4bb4d"
+        },
+        "aad": {
+          "hex": "48d16cda0337105a50e2ed76fd18e114"
+        },
+        "tagLength": 15
+      },
+      "in": {
+        "in": {
+          "hex": "582670b0baf5540a3775b6615605bd05"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fc2d4c4eee2209ddbba6663c02765e69"
+        },
+        "tag": {
+          "hex": "55e783b00156f5da0446e2970b877f"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 128 Taglen 112 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "bad6049678bf75c9087b3e3ae7e72c13"
+        },
+        "nonce": {
+          "hex": "a0a017b83a67d8f1b883e561"
+        },
+        "aad": {
+          "hex": "f7c27b51d5367161dc2ff1e9e3edc6f2"
+        },
+        "tagLength": 14
+      },
+      "in": {
+        "in": {
+          "hex": "a1be93012f05a1958440f74a5311f4a1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "36f032f7e3dc3275ca22aedcdc68436b"
+        },
+        "tag": {
+          "hex": "99a2227f8bb69d45ea5d8842cd08"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 128 Taglen 104 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "66a3c722ccf9709525650973ecc100a9"
+        },
+        "nonce": {
+          "hex": "1621d42d3a6d42a2d2bf9494"
+        },
+        "aad": {
+          "hex": "d7a9b6523b8827068a6354a6d166c6b9"
+        },
+        "tagLength": 13
+      },
+      "in": {
+        "in": {
+          "hex": "61fa9dbbed2190fbc2ffabf5d2ea4ff8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fef3b20f40e08a49637cc82f4c89b860"
+        },
+        "tag": {
+          "hex": "3fd5c0132acfab97b5fff651c4"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 128 Taglen 96 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "562ae8aadb8d23e0f271a99a7d1bd4d1"
+        },
+        "nonce": {
+          "hex": "f7a5e2399413b89b6ad31aff"
+        },
+        "aad": {
+          "hex": "2b9680b886b3efb7c6354b38c63b5373"
+        },
+        "tagLength": 12
+      },
+      "in": {
+        "in": {
+          "hex": "bbdc3504d803682aa08a773cde5f231a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e2b7e5ed5ff27fc8664148f5a628a46d"
+        },
+        "tag": {
+          "hex": "cbf2015184fffb82f2651c36"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 160 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "d4a22488f8dd1d5c6c19a7d6ca17964c"
+        },
+        "nonce": {
+          "hex": "f3d5837f22ac1a0425e0d1d5"
+        },
+        "aad": {
+          "hex": "f1c5d424b83f96c6ad8cb28ca0d20e475e023b5a"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "7b43016a16896497fb457be6d2a54122"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c2bd67eef5e95cac27e3b06e3031d0a8"
+        },
+        "tag": {
+          "hex": "f23eacf9d1cdf8737726c58648826e9c"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 384 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "89850dd398e1f1e28443a33d40162664"
+        },
+        "nonce": {
+          "hex": "e462c58482fe8264aeeb7231"
+        },
+        "aad": {
+          "hex": "d74e99d1bdaa712864eec422ac507bddbe2b0d4633cd3dff29ce5059b49fe868526c59a2a3a604457bc2afea866e7606"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "2805cdefb3ef6cc35cd1f169f98da81a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ba80e244b7fc9025cd031d0f63677e06"
+        },
+        "tag": {
+          "hex": "d84a8c3eac57d1bb0e890a8f461d1065"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 96 PTlen 128 AADlen 720 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "bd7c5c63b7542b56a00ebe71336a1588"
+        },
+        "nonce": {
+          "hex": "87721f23ba9c3c8ea5571abc"
+        },
+        "aad": {
+          "hex": "a6ec8075a0d3370eb7598918f3b93e48444751624997b899a87fa6a9939f844e008aa8b70e9f4c3b1a19d3286bf543e7127bfecba1ad17a5ec53fccc26faecacc4c75369498eaa7d706aef634d0009279b11e4ba6c993e5e9ed9"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "de15ddbb1e202161e8a79af6a55ac6f3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "41eb28c0fee4d762de972361c863bc80"
+        },
+        "tag": {
+          "hex": "9cb567220d0b252eb97bff46e4b00ff8"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 96 PTlen 104 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "fe9bb47deb3a61e423c2231841cfd1fb"
+        },
+        "nonce": {
+          "hex": "4d328eb776f500a2f7fb47aa"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "f1cc3818e421876bb6b8bbd6c9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b88c5c1977b35b517b0aeae967"
+        },
+        "tag": {
+          "hex": "43fd4727fe5cdb4b5b42818dea7ef8c9"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 96 PTlen 104 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "dfefde23c6122bf0370ab5890e804b73"
+        },
+        "nonce": {
+          "hex": "92d6a8029990670f16de79e2"
+        },
+        "aad": {
+          "hex": "a2b16d78251de6c191ce350e5c5ef242"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "64260a8c287de978e96c7521d0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bf78de948a847c173649d4b4d0"
+        },
+        "tag": {
+          "hex": "9da3829968cdc50794d1c30d41cd4515"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 96 PTlen 256 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "9971071059abc009e4f2bd69869db338"
+        },
+        "nonce": {
+          "hex": "07a9a95ea3821e9c13c63251"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "f54bc3501fed4f6f6dfb5ea80106df0bd836e6826225b75c0222f6e859b35983"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0556c159f84ef36cb1602b4526b12009c775611bffb64dc0d9ca9297cd2c6a01"
+        },
+        "tag": {
+          "hex": "7870d9117f54811a346970f1de090c41"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 96 PTlen 256 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "298efa1ccf29cf62ae6824bfc19557fc"
+        },
+        "nonce": {
+          "hex": "6f58a93fe1d207fae4ed2f6d"
+        },
+        "aad": {
+          "hex": "021fafd238463973ffe80256e5b1c6b1"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "cc38bccd6bc536ad919b1395f5d63801f99f8068d65ca5ac63872daf16b93901"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dfce4e9cd291103d7fe4e63351d9e79d3dfd391e3267104658212da96521b7db"
+        },
+        "tag": {
+          "hex": "542465ef599316f73a7a560509a2d9f2"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 96 PTlen 408 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "594157ec4693202b030f33798b07176d"
+        },
+        "nonce": {
+          "hex": "49b12054082660803a1df3df"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "3feef98a976a1bd634f364ac428bb59cd51fb159ec1789946918dbd50ea6c9d594a3a31a5269b0da6936c29d063a5fa2cc8a1c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c1b7a46a335f23d65b8db4008a49796906e225474f4fe7d39e55bf2efd97fd82d4167de082ae30fa01e465a601235d8d68bc69"
+        },
+        "tag": {
+          "hex": "ba92d3661ce8b04687e8788d55417dc2"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 96 PTlen 408 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "b61553bb854895b929751cd0c5f80384"
+        },
+        "nonce": {
+          "hex": "8863f999ae64e55d0bbd7457"
+        },
+        "aad": {
+          "hex": "d914b5f2d1b08ce53ea59cb310587245"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "9b1b113217d0c4ea7943cf123c69c6ad2e3c97368c51c9754145d155dde1ee8640c8cafff17a5c9737d26a137eee4bf369096d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "acfab4632b8a25805112f13d85e082bc89dc49bd92164fa8a2dad242c3a1b2f2696f2fdff579025f3f146ea97da3e47dc34b65"
+        },
+        "tag": {
+          "hex": "5d9b5f4a9868c1c69cbd6fd851f01340"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 8 PTlen 0 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "1672c3537afa82004c6b8a46f6f0d026"
+        },
+        "nonce": {
+          "hex": "05"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "8e2ad721f9455f74d8b53d3141f27e8e"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 8 PTlen 0 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0bf79b6712d27951b712239ee6698eca"
+        },
+        "nonce": {
+          "hex": "e9"
+        },
+        "aad": {
+          "hex": "86ffca2e414e9f1fff80c3decf95a5ae"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "a00003e30d07ce07b45ce19420596e1a"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 8 PTlen 128 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "15b2d414826453f9e1c7dd0b69d8d1eb"
+        },
+        "nonce": {
+          "hex": "b6"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "8cfa255530c6fbc19d51bd4aeb39c91b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4822cb98bd5f5d921ee19285c9032375"
+        },
+        "tag": {
+          "hex": "8a40670ebac98cf4e9cc1bf8f803167d"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 8 PTlen 128 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "83f9d97d4ab759fddcc3ef54a0e2a8ec"
+        },
+        "nonce": {
+          "hex": "cf"
+        },
+        "aad": {
+          "hex": "6dd49eaeb4103dac8f97e3234946dd2d"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "77e6329cf9424f71c808df9170bfd298"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "50de86a7a92a8a5ea33db5696b96cd77"
+        },
+        "tag": {
+          "hex": "aa181e84bc8b4bf5a68927c409d422cb"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 8 PTlen 128 AADlen 160 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "6dba65dba3312e9b907a49bc46902317"
+        },
+        "nonce": {
+          "hex": "39"
+        },
+        "aad": {
+          "hex": "4ef6b550ad8682873ad29b5304d348d30a3623b0"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "ef7e921f46624c693e0f8d908b8b980a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b7618956d40f9abc28e83504402a4a76"
+        },
+        "tag": {
+          "hex": "c0a45a7b3984d9b9a512091ad74d2d8a"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 8 PTlen 128 AADlen 384 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "9a65c2160b7cc5623e0440343099af3c"
+        },
+        "nonce": {
+          "hex": "9f"
+        },
+        "aad": {
+          "hex": "d984d8d9733b32ff4b24a118e27652fc5eae299f96391fb7401583b1c5bbd7fc596ae747653abf2d832f1c2a58eecdf4"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "5023dee83c0cd76a564bf040e67a3a9f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "98cf22940d78d3906780ad990350116b"
+        },
+        "tag": {
+          "hex": "e425fa2f0b86daefa350a13e841ce5e5"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 8 PTlen 128 AADlen 720 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "fa8c946ca8194795f4c41675f8711a6f"
+        },
+        "nonce": {
+          "hex": "d8"
+        },
+        "aad": {
+          "hex": "01a35f9018178feb6979d68c8b156a9df8b66bb9f8e2ae1a3d8bedbcecbda35f28b46a05c1de802d4f8516494af23af710bc41d916d527d019a0ab72b542e12d7ae1636a70d3ca0f98f78c1acd490a6fb51d1ceb0c9c7210b687"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "204fdb9e281a7032bf059ef8fb0a812c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c5cbab590a3bf2109609c5bb82271ef5"
+        },
+        "tag": {
+          "hex": "fa40b8a8e5752498c63a4a59fd491c08"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 8 PTlen 104 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "82a0f8f40ca814a2f09e2ae733a584d1"
+        },
+        "nonce": {
+          "hex": "9e"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "a08b16565d3092abfac4374d84"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a2ae9041f9c5e738e5250e32c9"
+        },
+        "tag": {
+          "hex": "062c67c023745657b8063f8450ebedb3"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 8 PTlen 104 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "b0bf1fbff0006793781e08f4edbbbf18"
+        },
+        "nonce": {
+          "hex": "d7"
+        },
+        "aad": {
+          "hex": "2510573bcdcdd8da5c573a5580c26d0a"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "afb4dab4310dd94e9c69725dfb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "329ed915f9ccad9fddf7b54f9d"
+        },
+        "tag": {
+          "hex": "f0987d96afc8f0924109325cefa59866"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 8 PTlen 256 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0d2d48af1de12eae099ad1de2351a603"
+        },
+        "nonce": {
+          "hex": "60"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "7980e625031e4d769d4ae90727e65f58945fb72f04013cf1556ebf4b5123f523"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d45d35a8e3497c0aaa3ffcf361ec000c81b4dcc26ad2b0b16a176150abf4ca7f"
+        },
+        "tag": {
+          "hex": "dda4b1d6d28b7c7d9c231710d77a27f9"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 8 PTlen 256 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "9d09dff3dc09ffea55ee6463abbdc4d4"
+        },
+        "nonce": {
+          "hex": "32"
+        },
+        "aad": {
+          "hex": "391e8ca473b9d115c66927aacc7702e4"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "c6b97a952abfc47685372f3ce5d400508ffc523aaa99cba1007ccc5ec89c7db0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "31766730d5032406d246d337f0d9652f4605e0f59e5acbd9c3cd22422ccbca31"
+        },
+        "tag": {
+          "hex": "98d36398ab454617e68fe85c78da0143"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 8 PTlen 408 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "effebcbeacf4a97ca217d6ec39e2182b"
+        },
+        "nonce": {
+          "hex": "00"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "2ad27f9a94f1385e5ef2f56019fa5a8d19998370183aff6cb4c9859e8c3b23277493485e27158abc183790652d1ceecbf0bbbf"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "039865e7df43efb57207ed9f796dd9dc95be55dd8b754dc0f554baa4491c5a0b1749b8c4aa99eae210c43b1576f8ad297e189f"
+        },
+        "tag": {
+          "hex": "5a69a006b3285aa78878c6531e3aed2f"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 8 PTlen 408 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "d7b4d10c23438fec93edb68143cd7f4d"
+        },
+        "nonce": {
+          "hex": "6d"
+        },
+        "aad": {
+          "hex": "cdcdb1e24381632d9441cbc6f6cc18e6"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "bf6cbc9b8140d3780da275a8c92403037cf64dd6fafdcb6f2689e9a26c9bfd1bf68e1739a8ac632f26cb790ece56648b38ca91"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c19a8a33c75b884b02b901cef46cdd64d0579b670e69a180c0b83f782091312820513a12c80080a42d9ffbbd476a3e7f3a5da3"
+        },
+        "tag": {
+          "hex": "bf6a596556174fd468a65989360b8da3"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 1024 PTlen 0 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "d0f1f4defa1e8c08b4b26d576392027c"
+        },
+        "nonce": {
+          "hex": "42b4f01eb9f5a1ea5b1eb73b0fb0baed54f387ecaa0393c7d7dffc6af50146ecc021abf7eb9038d4303d91f8d741a11743166c0860208bcc02c6258fd9511a2fa626f96d60b72fcff773af4e88e7a923506e4916ecbd814651e9f445adef4ad6a6b6c7290cc13b956130eef5b837c939fcac0cbbcc9656cd75b13823ee5acdac"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "7ab49b57ddf5f62c427950111c5c4f0d"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 1024 PTlen 0 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "ce0f07629d8eb6714c32b5e5d681a227"
+        },
+        "nonce": {
+          "hex": "21e610cedeb1cac8f6709c20f225f5b4af70c3bab5d5c7efc391316a4a208f5acb0870f3cec2ec19a22b9dc4e3cea1d3761b6b83366edec8328f128091ded4e0c0ce9cd3e20904b8d01c0a2eec248ad688564f3a57dce97ec0f87b09a01b55fe4f09b39370c854eabfc5fc5983e368844c6c93b252ca8c500aa5f8924e7e2468"
+        },
+        "aad": {
+          "hex": "3c6ef2cfa387ee7ef39c930113a13f54"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "2148a5ddbe3384a007f95132d1cbf237"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 1024 PTlen 128 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "71eebc49c8fb773b2224eaff3ad68714"
+        },
+        "nonce": {
+          "hex": "07e961e67784011f72faafd95b0eb64089c8de15ad685ec57e63d56e679d3e202b18b75fcbbec3185ffc41653bc2ac4ae6ae8be8c85636f353a9d19a86100d0bd035cc6bdefcab4318ac7b1a08b819427ad8f6abc782466c6ebd4d6a0dd76e78389b0a2a66506bb85f038ffc1da220c24f3817c7b2d02c5e8fc5e7e3be5074bc"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "705da82292143d2c949dc4ba014f6396"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "032363cf0828a03553478bec0f51f372"
+        },
+        "tag": {
+          "hex": "c681b2c568feaa21900bc44b86aeb946"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 1024 PTlen 128 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "ca91e2414409a439b06573d772f90afb"
+        },
+        "nonce": {
+          "hex": "177008f920a06169ccdf753a338553fefd46845869c9244da44997f83d4ce805a18707c84d114f9c68427b22841591e6caecf5c3e72a25167aa860c51bdc1aa56dcd69f29a2f35e70a322b9eba092a98d66a956b4d294383a0ebab26f7c4df1a5d4060dfc45a14155100ea7d9e32debb6537406b757291710505142e7659fc77"
+        },
+        "aad": {
+          "hex": "bfeb15fcf7b15f0e14c04439b67950bd"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "28003e30c4a4ca9e41aafefac1e1c3de"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00e472971f3a7770aa7158fd92f17bb7"
+        },
+        "tag": {
+          "hex": "16661b85eb51646c94cf2be4e42d7a8e"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 1024 PTlen 128 AADlen 160 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "f43378edf8b810602b753d647a40ccea"
+        },
+        "nonce": {
+          "hex": "ab59967fc21429d7f4fa5dbc1ade96e7d3ea347c87f15b604b395ea78feb1872ba245c591e270d93d3d806e29eb9ed723399f5b382e96ac0f2c53fa64663eb2701fc39fd4433eed05fc3f55fabd30ca4161b296913ecb32fdac9272a20206c846fed470173ae1b2d45b9c4fc76b0ff1a5d35ae1906ae65963f66c2d3f9f1a771"
+        },
+        "aad": {
+          "hex": "a6984e7895dce7746d79c97aab83aa6de7b2efaa"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "8d15a1eacb0790c032ff7adcffc77046"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f7c16036cf00fb3016561c5e01391446"
+        },
+        "tag": {
+          "hex": "66f0e9f65356cc789cc32919b168dff1"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 1024 PTlen 128 AADlen 384 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "e3fb54ff1c14588895083c08d5c07abc"
+        },
+        "nonce": {
+          "hex": "de7c6589ee977d92cfe895dc04b58035fe963a1520cf35758c5597f38e87068b08a3175d63716c9949d2e202b0f662c29a532e425e3534f200f64b6652c0908579907df7d54d697345d216646844da5001f541c8d663493b4c17ae9f41ba7d5ce53e6a0ee321a4e0fa2da9420b5d15093457532876188f3a1c562cc608771cc4"
+        },
+        "aad": {
+          "hex": "f9929747a4a85be8e2105fb24923ec5e2ec92f9d6b55eca6d7b428dd136d1dc94862f851ac8eecc6f7a197a4b8a80bd5"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "2635bf05d60c27c8024325af70189f0d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c14e0a7ccacd08775f0d56ba26049206"
+        },
+        "tag": {
+          "hex": "025415309e510a5c852cfddfa134f094"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 1024 PTlen 128 AADlen 720 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "826d70b7e43d170e46577c12329c30f7"
+        },
+        "nonce": {
+          "hex": "4d7199fd548b1f84a223db8b58ee08285f13a470bf4365d2fdcc561667804236bd8019febfffe6b82866f6075c67ecaa11f6f1c8b15a7e3926b8a1dd23fe1af90b17c920dc08cf4b7524a48de53a01aa6f865a042bdfb304c2fc8d201d300184a3ad7e74311d45ac7d0f20a9453c658eff9b3e198263011a67cba5bfdb750e8f"
+        },
+        "aad": {
+          "hex": "19b24f6637acb67c072a6c1033c55dc15f0425b310a279f4ab7ca9962d49291ebf8754b24004ce2f006b2123697694c07f0318eaadf13c7610fda5db9694f4313fb5f5e74eaf29696fab4dfa3917c89e225de5cd64a6fd556478"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "555259676e676ad6e930d59ec435a60d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2431447ec4127b056bf8fc95fa0e3899"
+        },
+        "tag": {
+          "hex": "b305a02a48109e50f22cc4c280669a30"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 1024 PTlen 104 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "7cc48990da9aa2afae8db0508c197701"
+        },
+        "nonce": {
+          "hex": "871144e7fa1e3b33544822707c86c9aa286ecbc588c1e6cb40ef4545ce524602c1c6242638e945cd5ea7e3ec68ed3949eeb7e230b0865f1e914410a9a31b855b51fdce9c43acf713089e2b441a980f6fd79a61cec3a23f01161c2dc78b3e536a798b3df75af37a68ea364a60793f4153dc54d7c3dddc83b5afa8621ce44ef9d8"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "99284284bc26f2eb69d4815e58"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d44966f882183f954c756d90b0"
+        },
+        "tag": {
+          "hex": "832e618200ab496b35d5dbdc301e7eab"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 1024 PTlen 104 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "2109d89ffc1c7d44f2fce0cced7399ca"
+        },
+        "nonce": {
+          "hex": "08c565313fd670608a8d91d3cb44fdbb6f813a28eb2f8952e1b61ca152b9d34d557ddb1416ec6b1907ddd46713848d4f025e290dc99d664ee7370643048ee9b7b740b2da4ed995d4afd29f2740d4fd680c02f7c6b508ab377128470f40883084e57a36530b0e4a8ec812fd6669fb7bdb667c00c4973e98599120f0ef2593ed93"
+        },
+        "aad": {
+          "hex": "13bd1a2ce87dc1f4fbb409c5867539a8"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "dff0b414f159c5e4aa632a854a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "aca41a44ef1c749c5ab1e758fe"
+        },
+        "tag": {
+          "hex": "5279d2f1a30816596d30957fb87d205d"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 1024 PTlen 256 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "98ce8656058946ba17080dca28663f20"
+        },
+        "nonce": {
+          "hex": "324ae3834f58e8a2b3551e0e30b32e057e6fa17827739af118ff8d493df201f367e0406037f2ca7423b5144d49948e4406908e29e0552a8963ad22e2198c20d19bbe59cde29a786c52f2cfed124c2b093fce22503dbbb85047bf8e4b5bf6ffe45e38fc08c79073ea65f71e54318b5ac6c5d36de81945df4f3ffc270af53f92b8"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "89ff3a5d3f034ece813761c9306b2245a34d931cc56b846a12e04c1ec364dc2c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e8057b920c7a625ffe8aafc15d8f238b7434ec5b211fdc03df31c0661b8a3e9e"
+        },
+        "tag": {
+          "hex": "27090e476bfb670762fa07fa3b7c5171"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 1024 PTlen 256 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "3fb73b7d7c98759acdea9e75f3cb2d2e"
+        },
+        "nonce": {
+          "hex": "9a9a29c68e786049f47d4a2ad56bc95eff503988d461eefea6d98dd6d21e1439951f0116bb3824e946ce0404d7bfbf36702663cc3a5564fd82f8f9ef141b2b3be72618f10203e1614a7850642c1055da103d41aa47991e64f621f4438273e12814ac0139d725a8925634f509a2907e7e8e9c27f07751ebf616b42b4f4fa2079f"
+        },
+        "aad": {
+          "hex": "bb9bae29ea2fa69495f0430a89bb40e6"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "075077b7bd10422b156515beb320b85404640e7da2a541b7ac27b0795f029450"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0b7fb0209ae1aec31dc38c7c48ccd0096682161e56a2e2a23348c5846c665ec8"
+        },
+        "tag": {
+          "hex": "a9a89b186aaf547b9769f697edabab54"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 1024 PTlen 408 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "705f69e89bcaba68c4c26a9f7bf6944c"
+        },
+        "nonce": {
+          "hex": "15b3bea26780db690eb2f78354207209c6c6f70a1d18cb5ed654a81a6da3300d653cfb54b5ce8c324f5e78474d80de9380ca77a8037c2a7a160ff38a8b23a20a688fd8a5d1ffce5af7ba371e94de38b6658471d2ccaf684fad7aeae8b80df1a0956b1c767de3d686ef56ab7741b5f15bbf7bb0024b362ea97940d69378a9b1e4"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "6a0006a35f11510d13fee5822bda908576ee9743b95eea9eaba2c457a8a5838e56f6ea6b85d332849dc66a02dec292556428af"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8cfaaf97ff27aa73fdbabd03879b937f668dba79ed9d73c7ca46317516617c9b384d9338b1a087b2688765a0dde6387f6350c0"
+        },
+        "tag": {
+          "hex": "17cf37639932f4ce0e42df066353756c"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV128.rsp Keylen 128 IVlen 1024 PTlen 408 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "8703ff9a71800c22ac8551940360c422"
+        },
+        "nonce": {
+          "hex": "b54448e0f3427b652cf8a2f086202a744fc79b023bd5f8d8b9527703b21c1f58cb798e03b84a7a8d198512456900b6089824dafac86520397f5eefdb1a5d395aef5f84d3a6d4006dcaf397d95cfa39faa49bcb4c0fda07d19b98ecf2d127795f11669635e216a590716f92098fb4e42d384cb5eab6e568b414f5a264d6dda6b5"
+        },
+        "aad": {
+          "hex": "e473246e084b49d1af480bbdffc1b9db"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "cc327cbdb10169d34bdd84265ae8cf72b9011ef26ed440837c42bebe5d16595155e9e48d813631a343ca397df4ed9b114b8dae"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7600a2746bca6bbab99c02d37c4d74fbb4a02b9ec46eab154dc4bf1f7eea8a1b337346be9315883d497baf19376a01982954ed"
+        },
+        "tag": {
+          "hex": "6708a7a87218374907ef15eed1ddaabb"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 96 PTlen 0 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "aa740abfadcda779220d3b406c5d7ec09a77fe9d94104539"
+        },
+        "nonce": {
+          "hex": "ab2265b4c168955561f04315"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "f149e2b5f0adaa9842ca5f45b768a8fc"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 96 PTlen 0 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "41c5da8667ef725220ffe39ae0ac590ac9fca729ab60ada0"
+        },
+        "nonce": {
+          "hex": "05ad13a5e2c2ab667e1a6fbc"
+        },
+        "aad": {
+          "hex": "8b5c124bef6e2f0fe4d8c95cd5fa4cf1"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "204bdb1bd62154bf08922aaa54eed705"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "fbc0b4c56a714c83217b2d1bcadd2ed2e9efb0dcac6cc19f"
+        },
+        "nonce": {
+          "hex": "5f4b43e811da9c470d6a9b01"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "d2ae38c4375954835d75b8e4c2f9bbb4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "69482957e6be5c54882d00314e0259cf"
+        },
+        "tag": {
+          "hex": "191e9f29bef63a26860c1e020a21137e"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "6f44f52c2f62dae4e8684bd2bc7d16ee7c557330305a790d"
+        },
+        "nonce": {
+          "hex": "9ae35825d7c7edc9a39a0732"
+        },
+        "aad": {
+          "hex": "1b4236b846fc2a0f782881ba48a067e9"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "37222d30895eb95884bbbbaee4d9cae1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a54b5da33fc1196a8ef31a5321bfcaeb"
+        },
+        "tag": {
+          "hex": "1c198086450ae1834dd6c2636796bce2"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 128 Taglen 120 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "f6fde0b9fbd2ac2105db66c94425c8db359987d9b706badf"
+        },
+        "nonce": {
+          "hex": "9c0df1c51d2bcbb4a3c9e759"
+        },
+        "aad": {
+          "hex": "a5c8d41e16165a4df9a6d59ab3556440"
+        },
+        "tagLength": 15
+      },
+      "in": {
+        "in": {
+          "hex": "58d0eb269f92491374de8675ce9fafa7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bd0d9036e9f2a6ee82992936b2b3767b"
+        },
+        "tag": {
+          "hex": "589498ce7f55a48ecb87721308ee02"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 128 Taglen 112 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "8ef391e4b7a2fe05b959be27823357080f963ed2f64b9e59"
+        },
+        "nonce": {
+          "hex": "0080052a2a5bb0e95222a419"
+        },
+        "aad": {
+          "hex": "290322092d57479e20f6281e331d95a9"
+        },
+        "tagLength": 14
+      },
+      "in": {
+        "in": {
+          "hex": "e7fb0631eebf9bdba87045b33650c4ce"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "88d674044031414af7ba9da8b89dd68e"
+        },
+        "tag": {
+          "hex": "69897d99d8e1706f38c613896c18"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 128 Taglen 104 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "36b589dac2dc1dfaa13e4489f8f4374dd0f57e4c6a9b8ceb"
+        },
+        "nonce": {
+          "hex": "9bb94c86e5a1b117ac848b4b"
+        },
+        "aad": {
+          "hex": "926fb72f077f136fe581ada42ced3f68"
+        },
+        "tagLength": 13
+      },
+      "in": {
+        "in": {
+          "hex": "b5375999175063391b9ba8b0d74a3c0b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ffb11be7f295caef599677673619712e"
+        },
+        "tag": {
+          "hex": "c825d53a23da771791b5815d0d"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 128 Taglen 96 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "fd7cc863042c731e3c4433d77f3ada446be8e1101cdce4fe"
+        },
+        "nonce": {
+          "hex": "4ebf2c103c3533f69eac1079"
+        },
+        "aad": {
+          "hex": "465f897aad9a51329233eb24f56f77ea"
+        },
+        "tagLength": 12
+      },
+      "in": {
+        "in": {
+          "hex": "12f2d82184105f5b8df77175d0b8e660"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ef4e898c3acaa2768f813eb24a19f502"
+        },
+        "tag": {
+          "hex": "c11e6ee8bd3ece2143fe6666"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 160 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "95e5c8dcee4ef17571e1becc3f2d4ac8d5aa73e74b3f1115"
+        },
+        "nonce": {
+          "hex": "e3b91649120f92b4f712644b"
+        },
+        "aad": {
+          "hex": "68b093733bd1e77448fe5687b74796834d1797cf"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "eca3606b9e2a0c7a1c6c4b765176f643"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0ff6d858cf0f5309c0f4b2747f6b551f"
+        },
+        "tag": {
+          "hex": "94d6ac2796a9b9901933a0f9e5377979"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 384 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "98e50b24cd824cde894e30d34fd2a1c78f474d810e28b653"
+        },
+        "nonce": {
+          "hex": "9e7dac7e0de3b19be9c032db"
+        },
+        "aad": {
+          "hex": "d9a583f18cb3babc0493fa9faa6f35a6bed80768e1a16344e2f2785a6fd7e5ea13efa9fe397ea2fb6cac5fc0f85b04f8"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "bb3b56be7e507d58dc5a2a1f9d2d3dfa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5c1596b2f889ed20601042dedd395b51"
+        },
+        "tag": {
+          "hex": "0493ea0f8abf0ae330e3e5003c61e4bf"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 96 PTlen 128 AADlen 720 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "72b95f7e7bd05fae743889ca52364b95f2bbb614cbd3b86b"
+        },
+        "nonce": {
+          "hex": "1e314537dc234fe3d4363ca4"
+        },
+        "aad": {
+          "hex": "c916e010c9261f8bc8fceefb182800ae9322bcd8684888c0f5f15202df9e3c7bcf831b55716cd7e01b37aada49da7b20693537105e8df3f971a5bf8a1903d4ee4a511704c51c16ee9ce3495e126ad3b5c46ea821e00c5b6849f5"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "703476c0b1dce7806652f3820c1ac3aa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b66d4bb099152ec1c1d04bcf98b12bd0"
+        },
+        "tag": {
+          "hex": "86a18d1580d5c828d7e1c01a99e55e49"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 96 PTlen 104 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "60991b595b0271efc87f21a979d61ca8fb11ccfcc4726819"
+        },
+        "nonce": {
+          "hex": "0ed37872b369e4fdc3ea4090"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "786fd2bc953160d5fd30e4e8cb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "685c7ebd80c7e2a5a586f10935"
+        },
+        "tag": {
+          "hex": "f1712cc78b4b3ab7e79e7eda1efa2f72"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 96 PTlen 104 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "5daa8910d9dc5068f2f55c163986d071452344a5eac5a805"
+        },
+        "nonce": {
+          "hex": "8f88d70e250dbf1282413fd7"
+        },
+        "aad": {
+          "hex": "3b3bbb2ccd76236f074eecc19f341057"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "4235e42f32cff44a507dd8a366"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e92df9d2fd436ed254fa92789c"
+        },
+        "tag": {
+          "hex": "4cdddb4a9546a8d73afc9f5e46a926f3"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 96 PTlen 256 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "165c4aa5d78ee15f297d5d2eae39eaac3480fc50a6d9a98e"
+        },
+        "nonce": {
+          "hex": "0e321e714c4a262350fc50fc"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "5afa41efe94c0193fc9fe62fd6cfacc8868725ab4965a5c9132d74179f0aee72"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5ab8ac904e7d4a627ee327b4629b686319936abc709e8c0fb6817cb16d0c4f76"
+        },
+        "tag": {
+          "hex": "62bfea782d6a05cd04030c433639b969"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 96 PTlen 256 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0d4a900d1b0bb5b7be2438c2ba48fc45134cc198108cf885"
+        },
+        "nonce": {
+          "hex": "0bd44ff4d20c15d04fc61ee7"
+        },
+        "aad": {
+          "hex": "9ea42c50a7fdb85e141aa084b46bde12"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "567ccb3fa0db89708af3ff2bb029ddec52c66947585d291a28564bf56db706f7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2f8a42cd183b0314fd20a3d97d9e0c5217b0f088d2ca87a8290d4bae69ad83f5"
+        },
+        "tag": {
+          "hex": "de414592d77f2f0b50df4aec714fad43"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 96 PTlen 408 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "b33a0d6ecb0a2c4e4deab7e065227f7a5b056f96ecab3761"
+        },
+        "nonce": {
+          "hex": "464e4ea75b77e7a1fa330372"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "a8beff90519d7e537b0f95f97b9ebcd4d71fce3e59f87cc43cc4f7453319c973a4dd47cf4d7062b001e52828ee545a0ae27e46"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a6f8564d9a4913fb366f83289ffebc7eeb3e240ac2f4030883a28e2778458894f7ad7d8f3e9a8ce32b27a0249f0c22454d7c0d"
+        },
+        "tag": {
+          "hex": "d094b97785b7e0b09dc0008f4f0da9d7"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 96 PTlen 408 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "a4c3933b52f82bd5da1e61a6f5bcc3af935d163099327a4d"
+        },
+        "nonce": {
+          "hex": "15f23f33cfb1435a26393e70"
+        },
+        "aad": {
+          "hex": "b71089bef951b6a411748eec346beeeb"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "53b155426e5d8a322e3f973b4bd4123d2da0be6d64c8ee605e81db52dc0ae908ce4c9fc321750c99e6cedc82c5ff5f1d0d3ed9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "663f2adbbf31c4c974943346cbfbc320790dbe837d6db659aa8b457f87d8cbd6fed05bf344be2803754bb1e18286c763d33880"
+        },
+        "tag": {
+          "hex": "289d9544080321ffd45be9431ed4adf6"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 8 PTlen 0 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "d49dfb35287db0b4bce518412c4e84229a9bf8461e11e8a9"
+        },
+        "nonce": {
+          "hex": "0b"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "b1ecd3e6f27346c47e7fff898a418a0f"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 8 PTlen 0 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "8eec76dd2be43bbb5bc7e02ca274126185d1d10063c7e536"
+        },
+        "nonce": {
+          "hex": "68"
+        },
+        "aad": {
+          "hex": "4aca89cc2265c64c12f6b9c43003054b"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "61b500419ccd8b13bf1f6f15d8c49446"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 8 PTlen 128 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "d4ba70cb3e8d246aa66ebfafd26266b5f08ec3a88000e770"
+        },
+        "nonce": {
+          "hex": "13"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "0616236190652619ff51ad2775f2826e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "52b5f106a01d1cef4c833099ce88a354"
+        },
+        "tag": {
+          "hex": "d8acd529c97efbefb6102a4a9c3dafb2"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 8 PTlen 128 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "8b1c63bccb5579e5887f5bf7b2bd0cbcff136d40d7b61ab2"
+        },
+        "nonce": {
+          "hex": "ca"
+        },
+        "aad": {
+          "hex": "8fbe5a21a65bddd0331604c917839cf7"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "224f5f2a237b307c7842de75d9d1bb65"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8349e3a48f5d89d942c24d80aefb1c5f"
+        },
+        "tag": {
+          "hex": "3d49e3d43f9a4a964c6d844d60b4ef1e"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 8 PTlen 128 AADlen 160 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "bcedaff18edb7bfd4e01523f3b88d59cc75ced23bb82a906"
+        },
+        "nonce": {
+          "hex": "00"
+        },
+        "aad": {
+          "hex": "5997667e0d0f4d9d9d90bfe05b74653562922a54"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "ae11883b352a96da04ee6738ce817b80"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "eea970c76ca4f648d9a90930428bfd99"
+        },
+        "tag": {
+          "hex": "ddb67b12ac1bd8f3f8f47810d4f50cbf"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 8 PTlen 128 AADlen 384 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "c8bde6e61dcb47bbfc48734e8983b2af1ddccf38dd9b637d"
+        },
+        "nonce": {
+          "hex": "67"
+        },
+        "aad": {
+          "hex": "b1328cc66b5732c728967f18ee2c8d44411377d6214f585f8c3172ba6a27450e6ed0409f501423d2bb7b428e4f5b9040"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "51f01c62c462e6687b0ecc3422ec1396"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "02fb9bad368b6c286bb6e51390bd1d96"
+        },
+        "tag": {
+          "hex": "1b6e3b64a76f6c4f16468668d563e19d"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 8 PTlen 128 AADlen 720 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "23916395a159be56d8f5933aef9741b1cb1fe67fabb4a889"
+        },
+        "nonce": {
+          "hex": "07"
+        },
+        "aad": {
+          "hex": "890b5344b69d4b3842e9f34a13e176ce51cce65f35b81b992a8ae2ef977e08c8b1e5a1c81d2c921e8a6bce86c2c1175e5e5f4b964c946e163dd0d958b41196ca3634dfd4ec9d4a4ebef18392f2a931ba338868dab12cb1345193"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "ff740c06d161cb487e5c519a148ad7e0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "229fe65070951a9645e6c026259a348b"
+        },
+        "tag": {
+          "hex": "db2ae3f6924d2702a1498645cd2ef011"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 8 PTlen 104 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "d2aa919a569da7d0fc714650c20b41c64258962367d13620"
+        },
+        "nonce": {
+          "hex": "01"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "b0ce702662cb4d1e9cd44c50ac"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "86ac53ee9e0a24bc186d06fc7d"
+        },
+        "tag": {
+          "hex": "913e0f04897785b3f7705d37adf10b21"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 8 PTlen 104 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "524c395eac979b468d20d9dd5db664fc73840b30db9f1368"
+        },
+        "nonce": {
+          "hex": "3d"
+        },
+        "aad": {
+          "hex": "156b387330a12a88a6b9b46e50869cd2"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "30b5177b9dcd15cc52a03123c8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "58741e01aadc4e876f35b27c50"
+        },
+        "tag": {
+          "hex": "ee64e6790d65e61f711c67429d3897bf"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 8 PTlen 256 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "ab7cecedcdfc4846923b550ac20548e01cf0fe2ed753ef05"
+        },
+        "nonce": {
+          "hex": "54"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "5c24947d8844ebd8cada537f087d875c59c1097bcbb8efd09406b2a60199d06f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f20d35eae999e5fe9e1bca72531700d1a457733b61825832732b29065c8d77bc"
+        },
+        "tag": {
+          "hex": "68b0e5a6d127a0a782e09534be0f4d19"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 8 PTlen 256 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "e9b13d0fd411eee87d387e00ec7f78f003986ef12f41e7ce"
+        },
+        "nonce": {
+          "hex": "60"
+        },
+        "aad": {
+          "hex": "bb931861731ba7b4553169fa77468e74"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "8afb6a87adcd6a737ffc26b80da0d336075235d6ad8cde953e654d342f3b675d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f3be773a1d3ce3c48545b55e7fa796e692dbfa9e52cf54df576d8e77e495c972"
+        },
+        "tag": {
+          "hex": "f82299730647204cc6ca75ec435013a8"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 8 PTlen 408 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "8fd286f44cbed602b1cb2e21f1f9c0311f00bcdf1a9a95c4"
+        },
+        "nonce": {
+          "hex": "45"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "bf2549cf804b4ff8ea476ac945b50b98c1e4e9bf521d6e410f35db1800ff8cbeeef65d7c9ef6d223b8fe2caa6e6e5a95bc9ca8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00da97aacc7eb7132ec8bc8ea210a5f0c9e2afb0598ce5105cf2ddb01f9e6ba6bf8870970e068027045e4cdac3352aa5840ec5"
+        },
+        "tag": {
+          "hex": "ef368b619e7261f1f7acc8bd61de5247"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 8 PTlen 408 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "1eb7f3142ca86f816ad6eb0a721ac1bc5079d284bf0a5e02"
+        },
+        "nonce": {
+          "hex": "fb"
+        },
+        "aad": {
+          "hex": "c18297631acd47747d23f19ca5c18df2"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "6155fceea84182710a0e1c6225cb3d14359ddcb834e1885b7f2932e756980d11e89c68d4edcf57ad79f3829aa35fc8777104eb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a31a8fa27821566d7468d0484ebdbeba5415051474aad213d1bdb72f742bcb99fce92e57a75d24bf2a54af1b2ef2c2ca72b8c1"
+        },
+        "tag": {
+          "hex": "46057985f0a3981a9871c925f2b09fa9"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 1024 PTlen 0 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "e2a1ea08eaa9a1916851e5fbb9e9d4628bd704a77d306b40"
+        },
+        "nonce": {
+          "hex": "626d60630abd857fff553543754e9f3f353fc83545c1f727e58a3dfb5ee1b5f17972a9fb1ed36053f3902d42d3fb01fca552ef8b56e2b9790c0705b86f6b386181dab5d04b02179bf86797b2a079fe851f7b4ce248df03e8c1b613baea10e1192d39104902649c6c9c2a396865f4ff46919ee81beacb9f5e9ea85bbc883b6a75"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "5848c439467188c8653e129ba86d96d8"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 1024 PTlen 0 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "331fa2b6118ed9561f7d85923692580be4805fc7645b94e9"
+        },
+        "nonce": {
+          "hex": "63cf4f9a01db2374878ce598a613088bacbb72f32943d258c209ad862663d983df6ca455e0273544e95dfdfe9a108cd011139fb9186adbe3cdc211514f60b92719312b6d2cf23d0dc401de4a15af992df30498e969ae3bfbc401416a269612514d6210885bf2c07ebfcede5a057f15ba653b3f88ad83443d00a7f21ca169173a"
+        },
+        "aad": {
+          "hex": "c2fabd6b8e5a226ee270bfeaed05b077"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "c3d977050188294494b258e73a83570d"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 1024 PTlen 128 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "4e2840fda6f6a60aa76a31333905d8d29e438ffe256ae280"
+        },
+        "nonce": {
+          "hex": "6aaa112d3ee4365bf5f1c26f53085c5bd705d702dcbf07ead37e1c8f236e7c83297d0b3cbb7569314313e444bdba3f500def9278c36f94b04ee97ba25221381a8abc12dec49361e221b1c8ad6041946103545243f1ed898ac0d1653b2236ff11e34931b9c943ee6d550569e8ac1674ec08b1fb8973d416ac85cf15648d5f319c"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "81a42f4a2644e978be742e3cb1d293e7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "44524b745bcee155b8feb6c754c0e6d8"
+        },
+        "tag": {
+          "hex": "f6fc6bd36354b6762ab7e1674254bf9f"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 1024 PTlen 128 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "725befd9ff5c57ea57571af21bed7b73ceeea6f94a02a59b"
+        },
+        "nonce": {
+          "hex": "b0ad393fe9dc1ef0c05fdeeb187cdfcd796c69b9a56951497a05fff9c3013455c543bf4a7f51b28f63503af87ea6d331033a29f623d0bbd0227cfacdb3cb1f8f8af2a08bc508c68410c5f3aff0aa45a060ad238cdf66ac0b0d8aa7f1835b44bf59e324b8620a11f923d3e50c3184db1cd0c9ccc9357a475f162990e0e1790244"
+        },
+        "aad": {
+          "hex": "329b45fd5a7253e562a4db8b40c597c1"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "1421f49ee1eba002402e86fbfc19cbc4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3206a10bcaf76562939c4f6f3a206fdf"
+        },
+        "tag": {
+          "hex": "0f1f909cceb234df0f8618c3dc054dc3"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 1024 PTlen 128 AADlen 160 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "35ad467d420d512584e65c91d9230a357af61f5f0532ee5c"
+        },
+        "nonce": {
+          "hex": "21fa76492a603a90b14b6d43eed4cbdc66afdbbaa7cf5b0502184ac8af7cb9b02c9447c2c36e9ed131124144a6f07e5bdb3fe2195a48ed46495e5c5ce1e79d05e5b56b491535d05f07f83f3cfa8809d14e46a4571974b0fdb076f1ba9395360fc1ab7e9bd5672b67d0816e885e52bc13375fedc5b83e25a3318a5a9cfb960017"
+        },
+        "aad": {
+          "hex": "73e5399c0275346f1d091ec0ffe151ff4a2e23ff"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "65a86bf404221ec8c3bbb9a5e8a23473"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fda5498b95c8061e20469d83507cc466"
+        },
+        "tag": {
+          "hex": "59f376f641caa13eaccb108ca894c7d4"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 1024 PTlen 128 AADlen 384 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "431c299db6951b58895ba072303de00489ec9c7c00dfc313"
+        },
+        "nonce": {
+          "hex": "72a850e4f54bf084849bd44cfeeadd7415c8e0d1e22e3773f2a13e37c061ae164eba6cef9a84a6ad7f686ae343653bbcac1dcbc773018a7afce07080c23ff0f0642a5bfdcc9c001d5cb7c63ae1dfebafe289272b3c76f7e86817d503acd318c446bb714674ae1bc222ba34afa81a496a18181322bc819ba243db5d4f42679ef8"
+        },
+        "aad": {
+          "hex": "d0c6ed8d2244d178d8fc22295edf7bc7ca672c31761227eebb85dcd10e3feb9053355797a24696637c6ed6ac00656ad8"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "4a23fedb16ab8637f37fece3b27d67bd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f5e9b468d21abaec96086f26f3c1c3b7"
+        },
+        "tag": {
+          "hex": "d17f799ce90d95302053da45ed57d5bc"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 1024 PTlen 128 AADlen 720 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "56a12aa9b8e8eb3426ddf175e413337bcb8cafb1797cce51"
+        },
+        "nonce": {
+          "hex": "1982026cd57a88587adbd99bdcc38a222667d001b06f5a12248fddb82f980abac7e1f23b3d46c413567c9e4fcb2e131d46b04a04244f98e8c5981a16882918426adb52c8ca122c8bf4ebd5a024b5babcd60526e6bbe1bdd05574c9d8aefdf193607749ecd5338d7108437053c87d56923a4a9aee4e07f2f42f12585463deb767"
+        },
+        "aad": {
+          "hex": "900a3b0175a4ad1a46f15bc0d3080bb48d2961f23f7a46613b84de3688a9a43f5ccf01c9fc2604601745fd5ec907525e3d37c3ab1c119e8aaf662a29faf0e2bcd4b79201995c3e51a98334406f59ebf63288bb283d1c5c2eac3e"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "06233ba8e030c255d229117e01e7f10d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4be1f2c9da6dca738e396807f243dd83"
+        },
+        "tag": {
+          "hex": "22e8f92c57fc291a954b6cf6967ffe7c"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 1024 PTlen 104 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "d8a2c8bbac785f20003416804acaba3d51a293f41935641e"
+        },
+        "nonce": {
+          "hex": "a13fd29fb79b4a078e1dd4568c67afe29003565cb864aa7e78b48765b98a4ffda3de8163de39e21fbf832f250f23d0e688f9afbc6fb16d89cfed8da4707b9bd2620fd4c4d0f2bbd1b38aa9e1e3d8148650bc746299e34d5f602f455c97213c777f50abb2c6aa500da5b5916a166f8050bb56a4922bb41a27bfd212792dd02bb7"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "9413325bf2c0a3c23bbb70f547"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9589c64389826275ce2641e9e9"
+        },
+        "tag": {
+          "hex": "b797881186afabc8ca1c778b8c98c83e"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 1024 PTlen 104 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "a9168b190990e5696e9202d10ed0859fd1c1953d4a34e4c9"
+        },
+        "nonce": {
+          "hex": "fd5d5f726916b8dc1ac6d6ad6c8243f861beeb1408eb6303d2678404f79f27103c7311e897829e14bf4a27a67e44ac906372dc0507afada5736f553100fcdb54539072a04f88db8062605bc21db22c82895aee472ee3d82caee12a08e0085c18b236446c4fa471462bc85ad769c90de7bdff02a72939268f30a40c75bd974ee2"
+        },
+        "aad": {
+          "hex": "20ee98a469f35977d599f8d01df3cf0e"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "08d05cff2393289a0a5b77ef35"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ce56387a06817c39af5bf7e7cd"
+        },
+        "tag": {
+          "hex": "ba6df5b2379bcdc56aa33da617c3e3f8"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 1024 PTlen 256 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "7c42756d7a5be37074e13a18f7b77091b6042a2dcceb1388"
+        },
+        "nonce": {
+          "hex": "aceb90c3906d6dddaa2c72b45b12325aac0997f0addbdb2cae22eb6f8d734290de627d318223b157725dd146745ec47f1ae98f28a7548037afca58150aa221c01e7d0f212a6f0e5707ecf1c7faf86876a877b9120fb179ba7a4731b27a811136c58f4f3ae3353781630ce2c14268d259ee455294cc15c39907cbfbddee297d2c"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "1aafa7dd7cd4c819346f54dea13f5a52f74cdf87352e7cd810fe802ed43a2857"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2a36d966bab59bc42695b1300bcc01b81831ae1bf6e032d3f494a040351286af"
+        },
+        "tag": {
+          "hex": "70e944cc74903e1af7033b9849f91bff"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 1024 PTlen 256 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "67ff9d87a36d191429a21815c04be68d6aa72d6d67f0af64"
+        },
+        "nonce": {
+          "hex": "bee2d19e25d19416d09bcacf4db40b9d4c74d59e4176f9cee7703a2f913d86e0861133982db9cd1a4102bc5fa19ab14b1527c294cd54f344ee29d98511310a4eb5ea5044a3ca8b562a9927acf847e34819f3d9ed454da1a3440d702b5deb8bff7ebd7f367e8f23e9aa03e20d9bd2b499c69f84994c1b70221712287c3820f597"
+        },
+        "aad": {
+          "hex": "982d66e97b0113795b6098335022d40e"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "3bc1b60eca2ae23cbcabe95f15f261154ee6d7d526c7f4e00b9eaac6e537a078"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a0370a147509c915b457c0388adad8da702243f971122136b04624a0ec4fa55d"
+        },
+        "tag": {
+          "hex": "282d939e24d567242151fcb31651699e"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 1024 PTlen 408 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "cfac7149777aa3c7d0830c0c5e57177e6179810c0b0342a1"
+        },
+        "nonce": {
+          "hex": "33afa54bcfd3d860e21f39ae624e9341f13deb307333e0194379d3b5afc9c08a31a0f31d3cbb10cbf70fcb3a36958a341301a0626223955808ef22fd83f75eb85209c52eb61ea65fef26a2c22fbc50bd9750862370ebecde410218ee847aa5d39960f83079f660303f70cf2c6f243a362e4e54628b648b83fced420fe2ee136c"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "691d74a228e2976e81e7c80d5b80f9a0d6c4cf2efac39bb26a124f0c4887736261209599dff61962937e51a0271d61ed2ff03c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "145beb0d35cff0e22aed593552476dc4a282b77ee3332eacc99909ff563eadf2c456ea130a1d112876cf32e331f6ed8d7be86a"
+        },
+        "tag": {
+          "hex": "bb9211eb2591a5d0db729d5dda312a01"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV192.rsp Keylen 192 IVlen 1024 PTlen 408 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "39d5c8b9435d3f579e4e9978a19d33ff1447cc57b1e4c514"
+        },
+        "nonce": {
+          "hex": "01bd934969cb40247bc6d4c9480bec7ab0b9e2d70d65bf793f1bcbe2517dfb99e5e8e028f0956eb2c0ef4f1eda6d6586089e41e7957ea0dcc9647c5078987d50c4d8a61435c2b4c89fce1eeb12045f3dd73d739bdafd3080fd6e27d6c14d0fdaf5d93d9af75a52f4858fc63aae6fc43be037e02e66efe01f5170fe3b8382ed26"
+        },
+        "aad": {
+          "hex": "f652b15f0abb5cdacea9988263fa60d5"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "75535275130c5eb080f0cb318b1fac1da37f6a4e9081826c447efe31ca5c36f62c978f324e4011a1ea51b9ba50e32847e7e992"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "015fd49a2b1cb27332745b361337f36084c8b463708f3636e56cd409e870e3a53cdf64a20848fe6880ab7e58470ee94a66a33b"
+        },
+        "tag": {
+          "hex": "fe6054939647cf11fd38419f3a8130fe"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 96 PTlen 0 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "b52c505a37d78eda5dd34f20c22540ea1b58963cf8e5bf8ffa85f9f2492505b4"
+        },
+        "nonce": {
+          "hex": "516c33929df5a3284ff463d7"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "bdc1ac884d332457a1d2664f168c76f0"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 96 PTlen 0 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "78dc4e0aaf52d935c3c01eea57428f00ca1fd475f5da86a49c8dd73d68c8e223"
+        },
+        "nonce": {
+          "hex": "d79cf22d504cc793c3fb6c8a"
+        },
+        "aad": {
+          "hex": "b96baa8c1c75a671bfb2d08d06be5f36"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "3e5d486aa2e30b22e040b85723a06e76"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "31bdadd96698c204aa9ce1448ea94ae1fb4a9a0b3c9d773b51bb1822666b8f22"
+        },
+        "nonce": {
+          "hex": "0d18e06c7c725ac9e362e1ce"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "2db5168e932556f8089a0622981d017d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fa4362189661d163fcd6a56d8bf0405a"
+        },
+        "tag": {
+          "hex": "d636ac1bbedd5cc3ee727dc2ab4a9489"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "92e11dcdaa866f5ce790fd24501f92509aacf4cb8b1339d50c9c1240935dd08b"
+        },
+        "nonce": {
+          "hex": "ac93a1a6145299bde902f21a"
+        },
+        "aad": {
+          "hex": "1e0889016f67601c8ebea4943bc23ad6"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "2d71bcfa914e4ac045b2aa60955fad24"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8995ae2e6df3dbf96fac7b7137bae67f"
+        },
+        "tag": {
+          "hex": "eca5aa77d51d4a0a14d9c51e1da474ab"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 128 Taglen 120 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "7f7168a406e7c1ef0fd47ac922c5ec5f659765fb6aaa048f7056f6c6b5d8513d"
+        },
+        "nonce": {
+          "hex": "b8b5e407adc0e293e3e7e991"
+        },
+        "aad": {
+          "hex": "ff7628f6427fbcef1f3b82b37404e116"
+        },
+        "tagLength": 15
+      },
+      "in": {
+        "in": {
+          "hex": "b706194bb0b10c474e1b2d7b2278224c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8fada0b8e777a829ca9680d3bf4f3574"
+        },
+        "tag": {
+          "hex": "daca354277f6335fc8bec90886da70"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 128 Taglen 112 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "c6e126a65faec77ab62318e30d8a50c39a664670039a66ae5a6874201bc68f9f"
+        },
+        "nonce": {
+          "hex": "0ba5193b2d3a8378d67163ce"
+        },
+        "aad": {
+          "hex": "5844b289dc74327f9fd93f7aae1c3d39"
+        },
+        "tagLength": 14
+      },
+      "in": {
+        "in": {
+          "hex": "c37aada3d4408e880d47e41df77da9b9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b5cd7563989b460a2fe187e90c41fc31"
+        },
+        "tag": {
+          "hex": "79c73d0d1e3a4484909969de93b0"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 128 Taglen 104 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "99cfb2635a1ced957b126653fdede71a868f0ea91449e6555bceee41ddca457e"
+        },
+        "nonce": {
+          "hex": "e8cfa6b6073916f9b105b826"
+        },
+        "aad": {
+          "hex": "aa20e598d10effdceb88b81b81431375"
+        },
+        "tagLength": 13
+      },
+      "in": {
+        "in": {
+          "hex": "e8e935c37b83ecddffc0f9f26f815828"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9f9332e497176f1bd4023681f8626941"
+        },
+        "tag": {
+          "hex": "62559ddb23b8a1c4ccb8a7993a"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 128 Taglen 96 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "7bb92a5dc2456789e565c0d825382fb76d551d97a804d18706348b62a09b1ec6"
+        },
+        "nonce": {
+          "hex": "322085c51ddc5b46a1accac2"
+        },
+        "aad": {
+          "hex": "001db4ea21c94f46fdd0e2c4a3b5c692"
+        },
+        "tagLength": 12
+      },
+      "in": {
+        "in": {
+          "hex": "1cc55a95e925ff93b6cfd5ac99240abd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "509c643c32504945b72bc5a911d5c300"
+        },
+        "tag": {
+          "hex": "405126600df3b7f2ac44ce4d"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 160 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "83688deb4af8007f9b713b47cfa6c73e35ea7a3aa4ecdb414dded03bf7a0fd3a"
+        },
+        "nonce": {
+          "hex": "0b459724904e010a46901cf3"
+        },
+        "aad": {
+          "hex": "794a14ccd178c8ebfd1379dc704c5e208f9d8424"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "33d893a2114ce06fc15d55e454cf90c3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cc66bee423e3fcd4c0865715e9586696"
+        },
+        "tag": {
+          "hex": "0fb291bd3dba94a1dfd8b286cfb97ac5"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 384 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "e4fed339c7b0cd267305d11ab0d5c3273632e8872d35bdc367a1363438239a35"
+        },
+        "nonce": {
+          "hex": "0365882cf75432cfd23cbd42"
+        },
+        "aad": {
+          "hex": "8a97d2af5d41160ac2ff7dd8ba098e7aa4d618f0f455957d6a6d0801796747ba57c32dfbaaaf15176528fe3a0e4550c9"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "fff39a087de39a03919fbd2f2fa5f513"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8d9e68f03f7e5f4a0ffaa7650d026d08"
+        },
+        "tag": {
+          "hex": "3554542c478c0635285a61d1b51f6afa"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 96 PTlen 128 AADlen 720 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "80d755e24d129e68a5259ec2cf618e39317074a83c8961d3768ceb2ed8d5c3d7"
+        },
+        "nonce": {
+          "hex": "7598c07ba7b16cd12cf50813"
+        },
+        "aad": {
+          "hex": "0e94f4c48fd0c9690c853ad2a5e197c5de262137b69ed0cdfa28d8d12413e4ffff15374e1cccb0423e8ed829a954a335ed705a272ad7f9abd1057c849bb0d54b768e9d79879ec552461cc04adb6ca0040c5dd5bc733d21a93702"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "5e7fd1298c4f15aa0f1c1e47217aa7a9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5762a38cf3f2fdf3645d2f6696a7eead"
+        },
+        "tag": {
+          "hex": "8a6708e69468915c5367573924fe1ae3"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 96 PTlen 104 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "82c4f12eeec3b2d3d157b0f992d292b237478d2cecc1d5f161389b97f999057a"
+        },
+        "nonce": {
+          "hex": "7b40b20f5f397177990ef2d1"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "982a296ee1cd7086afad976945"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ec8e05a0471d6b43a59ca5335f"
+        },
+        "tag": {
+          "hex": "113ddeafc62373cac2f5951bb9165249"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 96 PTlen 104 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "dad89d9be9bba138cdcf8752c45b579d7e27c3dbb40f53e771dd8cfd500aa2d5"
+        },
+        "nonce": {
+          "hex": "cfb2aec82cfa6c7d89ee72ff"
+        },
+        "aad": {
+          "hex": "6e43784a91851a77667a02198e28dc32"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "b526ba1050177d05b0f72f8d67"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8b29e66e924ecae84f6d8f7d68"
+        },
+        "tag": {
+          "hex": "1e365805c8f28b2ed8a5cadfd9079158"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 96 PTlen 256 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "268ed1b5d7c9c7304f9cae5fc437b4cd3aebe2ec65f0d85c3918d3d3b5bba89b"
+        },
+        "nonce": {
+          "hex": "9ed9d8180564e0e945f5e5d4"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "fe29a40d8ebf57262bdb87191d01843f4ca4b2de97d88273154a0b7d9e2fdb80"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "791a4a026f16f3a5ea06274bf02baab469860abde5e645f3dd473a5acddeecfc"
+        },
+        "tag": {
+          "hex": "05b2b74db0662550435ef1900e136b15"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 96 PTlen 256 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "37ccdba1d929d6436c16bba5b5ff34deec88ed7df3d15d0f4ddf80c0c731ee1f"
+        },
+        "nonce": {
+          "hex": "5c1b21c8998ed6299006d3f9"
+        },
+        "aad": {
+          "hex": "22ed235946235a85a45bc5fad7140bfa"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "ad4260e3cdc76bcc10c7b2c06b80b3be948258e5ef20c508a81f51e96a518388"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3b335f8b08d33ccdcad228a74700f1007542a4d1e7fc1ebe3f447fe71af29816"
+        },
+        "tag": {
+          "hex": "1fbf49cc46f458bf6e88f6370975e6d4"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 96 PTlen 408 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "1fded32d5999de4a76e0f8082108823aef60417e1896cf4218a2fa90f632ec8a"
+        },
+        "nonce": {
+          "hex": "1f3afa4711e9474f32e70462"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "06b2c75853df9aeb17befd33cea81c630b0fc53667ff45199c629c8e15dce41e530aa792f796b8138eeab2e86c7b7bee1d40b0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "91fbd061ddc5a7fcc9513fcdfdc9c3a7c5d4d64cedf6a9c24ab8a77c36eefbf1c5dc00bc50121b96456c8cd8b6ff1f8b3e480f"
+        },
+        "tag": {
+          "hex": "30096d340f3d5c42d82a6f475def23eb"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 96 PTlen 408 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "5fe01c4baf01cbe07796d5aaef6ec1f45193a98a223594ae4f0ef4952e82e330"
+        },
+        "nonce": {
+          "hex": "bd587321566c7f1a5dd8652d"
+        },
+        "aad": {
+          "hex": "9013617817dda947e135ee6dd3653382"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "881dc6c7a5d4509f3c4bd2daab08f165ddc204489aa8134562a4eac3d0bcad7965847b102733bb63d1e5c598ece0c3e5dadddd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "16e375b4973b339d3f746c1c5a568bc7526e909ddff1e19c95c94a6ccff210c9a4a40679de5760c396ac0e2ceb1234f9f5fe26"
+        },
+        "tag": {
+          "hex": "abd3d26d65a6275f7a4f56b422acab49"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 8 PTlen 0 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "a70f2f3c96b952b2d177fce5d5edac7c939259ebd3ff7354df3d86100f0be5ac"
+        },
+        "nonce": {
+          "hex": "69"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "2d484f834a313bf3f9a25f0a7604a869"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 8 PTlen 0 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "c639f716597a86afd12319199e21a62b1fc0277a70e3ca120bd3ff745be88604"
+        },
+        "nonce": {
+          "hex": "29"
+        },
+        "aad": {
+          "hex": "20fda1db6911d160121dc3c48e5f19b2"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "221a3398f20d0d9fe913f33a6cd413d3"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 8 PTlen 128 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "9473c28f6e978eb15e1967b888282aa6b078d320034fe5f40f8bb68674f1ecda"
+        },
+        "nonce": {
+          "hex": "0a"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "2d2e2798c10bcfcce742e92d3c390fef"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c4e5ab2c6a4316e57c6c37d2c2acb42c"
+        },
+        "tag": {
+          "hex": "03337df7e1e68d77706abef9edaf5e07"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 8 PTlen 128 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "bb4635d766dd0e4a7019d1724c736e1f2c016af9e29e7d3aa2c0de23e780af26"
+        },
+        "nonce": {
+          "hex": "ab"
+        },
+        "aad": {
+          "hex": "0f85c7dbeb674b7a70c35125d3619350"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "d05ce878d94662d1520b184b4bef3c45"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "51baa26a6a719c1600645ff3bfdfa53b"
+        },
+        "tag": {
+          "hex": "6bd54e5184eb300934b392c32b7c1a6e"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 8 PTlen 128 AADlen 160 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "595b98d1a67ae7344a7adb48c352e6bd3762afb56ab93b0297c542edce3f23ea"
+        },
+        "nonce": {
+          "hex": "5e"
+        },
+        "aad": {
+          "hex": "f9d19d75f93df302b3cd494fd8827efd62050beb"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "72400c523095ac82cf9264b4ce74ba76"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "477db7a0463fc9265c166cf28ca5b4c0"
+        },
+        "tag": {
+          "hex": "9f302dcc3f45e18bdd254984e4fd61cd"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 8 PTlen 128 AADlen 384 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "38845dfd0d402197e514e4524b349ff0bc4391d0a72d8a2d30dc8ba04135494c"
+        },
+        "nonce": {
+          "hex": "92"
+        },
+        "aad": {
+          "hex": "52f084b61bdfcd6abc98b7c900dda26e03d2f07930d7440b0bc5443a6f844f9849ac86e3f07445108ed22d8bc414350c"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "7faa59b05f74447e63d5a04a84fb9580"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "42a77d94b34a768e37a1300337ad1b21"
+        },
+        "tag": {
+          "hex": "01aa8641a12d5f1254b2a16160f7f35b"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 8 PTlen 128 AADlen 720 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "36d59c857226d2cbc94c7087bf899be6087457cf7de9d526f18c60c9923909d4"
+        },
+        "nonce": {
+          "hex": "1a"
+        },
+        "aad": {
+          "hex": "29551b354353a5c86a43d472a044aacc62f237e6a6a2f67c3f097822d69143a5af753e010b149cc1e0b98b2c6b1958a264f23110f4a4c7677971f4464508e7d8558f24f54a49aa66dad06f085f8b88a31238bc5de1753421dae4"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "026bf225e7ba1c6843c5d457aa29fd3b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "acb208e476ebd8af21a227331325065f"
+        },
+        "tag": {
+          "hex": "07382df97d7b876e6088036f6caada93"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 8 PTlen 104 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "fd72c130c90755982bdfc32f74a471d02965625e43af2c7358b6c291838a540d"
+        },
+        "nonce": {
+          "hex": "7f"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "4a340cd626989838872788ef96"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9b9a57310306a66bf094a28f36"
+        },
+        "tag": {
+          "hex": "81db09f2ab7f6040d1cd9afd64670652"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 8 PTlen 104 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "45de3f479656b126b6e185570032480eac062ef0312b1032000c809e14e565ec"
+        },
+        "nonce": {
+          "hex": "69"
+        },
+        "aad": {
+          "hex": "b99de47dfdf4177000969fe4b2ca9547"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "a131993cae39f8976aefb15715"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "33aafd041ff9c6160fd08466b1"
+        },
+        "tag": {
+          "hex": "1f0f3a96337a00c36e23862039ffe666"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 8 PTlen 256 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "e9424e1a669d35d840654711977ee9e7019ac3594787b7d0d96c426b1f04d270"
+        },
+        "nonce": {
+          "hex": "e9"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "e2b3a24d2daa6506c940787788e81840d440334aa4406ff3355535c72ec0bbcf"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d517c37fc5fcedb3c0fc823c12d923f1169d1f82e2ed7f5206d30a39cc04002c"
+        },
+        "tag": {
+          "hex": "b7ee2d91e7c03c39c5eb5ddfb47fbbc6"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 8 PTlen 256 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "117f31d251186167e7dc782527da4248e5ca73d38f02f2d3c3834f370c42ffee"
+        },
+        "nonce": {
+          "hex": "6b"
+        },
+        "aad": {
+          "hex": "5662860418588055c6bf56472662ba85"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "70a86b9808b9daa08a29fcbbc2ad472949108aedb74c1fb7e1d8b6eccc45fbd1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7fcb56bbcaca6adeee89dea7c1a59248a3417f086def0a140eaecb1ac3c5c949"
+        },
+        "tag": {
+          "hex": "299b3027eeab406d73b909d92f4c935c"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 8 PTlen 408 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "85eba4e699dababe6883a6bc1f79a8bb080885dcf91736c22741f1339a5955d7"
+        },
+        "nonce": {
+          "hex": "39"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "87d33c8883d2bcceb77354d2f1e44b15bef58a3178a4abbdbae7827ddca95baa2addd2ade83128ab897ed601d41d4775c65483"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dffbd6e49b9a41e9287d5ed910642b114c77509976806cdf5c3616073397b150b954552c4a69d9e70ae383f891413463e9dbc6"
+        },
+        "tag": {
+          "hex": "a6d8df6b6f2f92c867b4409cd670d560"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 8 PTlen 408 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "fbf596bfef0d495875fd9a2007ed84c96eff8263fea840085012f933bb896001"
+        },
+        "nonce": {
+          "hex": "58"
+        },
+        "aad": {
+          "hex": "b4e6283ba97b9664799c9e0491cb0e55"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "0aa87bf57d0b06de8461f30d624a6b26aff3240ff6a13db192b3ffbd74b62a0e67fa387ccae17e74d70f2c0defa87f53c0c72a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a7d03416aaa22220861af1ef51a9729ab37b0a82f7cc88d56100462a4115b0fe2e4ceff36e900feb70a14671afe02a5ccf58f5"
+        },
+        "tag": {
+          "hex": "1d18e608796ebef6c4075777e4e0bf9c"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 1024 PTlen 0 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "88768354df414ce4097f4d357837116685beee0d93aab343576b893088256260"
+        },
+        "nonce": {
+          "hex": "f649d375e4e896397a8a96cbb847fbf45cb54132c76baf814f4e35e9f7737f16d5cd710370f143612b46724bbdded2a26264b90a91f5ed425d08d317f49a56828fcfeb9ebe1bc53117bb4156c2e99d70b238dd9166cc05906719818022c75957d25ad9c36c93ce2626248c783e0207c35db74996f47d096c3cafe701a38154ce"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "905b22cd3fe77645e6a217dd1f993ec4"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 1024 PTlen 0 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "f43e7ecc3634beccb40763b6fd5344957597ea1aa831753a0c3a56fe6f4b7c5a"
+        },
+        "nonce": {
+          "hex": "2d80ad96187ed28295fcaf6f780765a1df7aea9d1203844c03416c9d4867fb06ad5461ffbccf691141d5f37d408c54c4f973393c77c1edfa1004acaaeb6cdddd97b00b8e04e58f1324090e369d3149f20df143da68c521dc552ef4edba016133d040bdc331b703225de6927a3735a98750b5d4c7e968d16b55843f9f4f341c42"
+        },
+        "aad": {
+          "hex": "2acd2a55be81b12763aa9803b5a835b6"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "b619670f80a37317eb99d7c2f41de176"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 1024 PTlen 128 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "d0c267c19f30d80b8914bbbfb72f73b8d3cd5f6a787015848a7b30e38f16f18b"
+        },
+        "nonce": {
+          "hex": "b6dcda95ac99777625ae87f8a3a9dd64d79bbd5f4a0e54ca1a9fa2e3f45f5fc2cea7b614126ff0affd3e17356ea01609dda13fd8ddf3df4fcb1849b8b3692c5d4fad309108bcbe24010fbe9cfb4f5d197f4c53b09590ac7b1f7ba099e1f34854d0fca9cc91f81f9b6c9ae0dc63ea7d2a4a7da5ed6857276b68e0f2b851508d3d"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "b8b6883644e234df243291074fe36f81"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ff4fb3f3f9a251d482c2bef3e2d0eced"
+        },
+        "tag": {
+          "hex": "bd063809f7e1c4720ef2ea63db996c21"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 1024 PTlen 128 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "fcbc7eb62716dc7f792b6194d26d6d569eaee07a9d3c37ca42854090661e1845"
+        },
+        "nonce": {
+          "hex": "4c8c4624279b23b495c788844c76d225ebf23826599c3e1cf4db1da2d65a7f7544d8e86fcc33fb113d3174b8c7903122cb5967f6107382cc5ac6e7a0e4ca4f08de3e911d483e68253d3f886cfe349bf93299a28e665bc096a51ce84ce6940b34a037722483b96a7b25507f5a04643c6730faaab618e6231a727714d6f366fa9b"
+        },
+        "aad": {
+          "hex": "3c182af19c46ff4acbdacecf70b42fb5"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "22144fc12f7bc5522b88b76c8ded1c76"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c8d98107c0cb3c0fd2189ae97280d562"
+        },
+        "tag": {
+          "hex": "2906772330ecd9a3b8a82876a4ebdeea"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 1024 PTlen 128 AADlen 160 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "5dd8dba0e10083f034744fc78e2206174c7f4ba6141a2e2cd2cc161566f2146a"
+        },
+        "nonce": {
+          "hex": "d9a8a708f3876e0f4c1a6debe5f07cfdf473eedaa83309cdcc6eba7582555b0c3901743e1bc226df7f82ccd878000b41119eb5dc7a56018c3145f58b0e24464eaa87a349476d1670a4d61ee1772400680cdced958a82b50dbb1c738a2253d546716e84199d5be025e892f5ad28c5ff70c00cf10429767bd0a8eac20dfe0fd047"
+        },
+        "aad": {
+          "hex": "a483fa97fbc5ff6e067faeaafc599d234e5430fa"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "1f8db298fe8f5e87d07f7931666dfe0e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5c21a4c4302687d0d0cbc5e0e416ea48"
+        },
+        "tag": {
+          "hex": "611b5761f702322573f7ea669c09c915"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 1024 PTlen 128 AADlen 384 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "62405e8a2442edd5d45ac903d83558a7df8b5dc19e4b5fa449ef35a86eac7584"
+        },
+        "nonce": {
+          "hex": "fbe247a5ca5306eaf065a8c236329c6292c95893aecc309cd8130dfcd6ba6c4b87fdff92a206c511e93c0b1b111cd69ba1c86d510aa80b8e895a525e155a1b0b71d8961a42f7ef87cc08de7aa8f797195e6947c3cf3a120cf15cd587b3341a1d12b23ee71eeda30362fd72fe87a80253d059d0775033d0f3b6a4579824ff5207"
+        },
+        "aad": {
+          "hex": "75ca67e0f038d9beab8ee21f2d0472c1b0d05c402b50b8fc1c1d2fedf21aec776ec671adc1d599c4c7a30a2552246c12"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "196ce0f275803a406b5c1bc601e75a8c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0e894fc7c27698a8ce690a6cb4e31dbf"
+        },
+        "tag": {
+          "hex": "7c3f82d3cbe2c75dd15c50e5c6ff3858"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 1024 PTlen 128 AADlen 720 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "aa319f8c3003f21631148a2c5098935f5a800e475e9275349ee911c029f766b2"
+        },
+        "nonce": {
+          "hex": "1e352b49ed652ef8ee5ee52f9ba21f5a782012d48e1d47c51bb1193c936893eedc3c015c29cb4d1fb1fb8c6241993cc9a8318288c349fcd39a7aafb651b7486b85f1331cb1d662e7e0395b3a78b05f346d1c5119949b81878ab1dc2e82683ff644f33d91087afd80d190407226603f6aab09d07e9ac994d073607567a2010675"
+        },
+        "aad": {
+          "hex": "21c0610c3b80cce66ef76260bdddefda910558cc94b659262fc1648df01d6f9bfc2be0a36944d5d5ed66c2e2fe7cad261c65314a94484e0d22a72716318597641d775679965857fbe19eea6c5465e12e5a53458b0d0b775e642f"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "7b2c94e55b3de0b5a83869a678c5ae51"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "65e98a2a6fb052d6950337b30e2d8db4"
+        },
+        "tag": {
+          "hex": "b075b860f6cabfd85994512a8a8506f2"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 1024 PTlen 104 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "3e15864a469f71587b27b21992db5e08c903e953849cc0b1bde55aad26544d65"
+        },
+        "nonce": {
+          "hex": "a267a71a7c8e9d4b9bb987c40bea4603a5fa6defe45d6ebffa6ed5591ebe370605f087b5c9527b44276fde31cf4b13c31af7c07667a9a5a3d48f73785f638cd1a3aac6feb9be7e553539a37b0fd15297aa6cb50d298abae46af61e658038a710c5331824705edd41093d6d8a45b07f77030714b1c9b0f10faaa3d1017ac9eefd"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "348cc1ee9335c5ba599ff433fc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ecc16152c2e414a54f4b04df08"
+        },
+        "tag": {
+          "hex": "3990d6c836f9b373d57527afeca26f25"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 1024 PTlen 104 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "bc3c839c348a0525c3bc183a756f8ae0bd0ac16d198c6feefe8ab58ff44e9773"
+        },
+        "nonce": {
+          "hex": "ed9a112d1600249dbe5f0d92d93e54464307a9803a134535679cd037db9c1aef9b7239dd241c89f5680d05d967bef8347dd9f21752a873a03f6489aaba1229af2c259c4a2d2221cc4e908f4c925e335fc8575ca2e90ac65b58132b13c3a4fe8b7f4abe32a5bf7ea1980326c9ef34cd510444c8450905715c99a51aa2079159d7"
+        },
+        "aad": {
+          "hex": "fd2bb31b32dafdbae901bc961d8a4b2c"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "391a68f0fc849ae82f627da915"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3c14e4ee50cfe9a0c89f7c752f"
+        },
+        "tag": {
+          "hex": "4c4d846a3de93f59ae2dd74e926e9d6e"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 1024 PTlen 256 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "2331a0515c6892028f2ec5c6196c7eea821146909b6ce31403e9e63c26795bf9"
+        },
+        "nonce": {
+          "hex": "65c862c123d8f1c6ffea0a46130b0ac1e7bf92dfa8c66c003f870ba43472ee3f172b0eb7bfbbdbe583e4f68358cf91bd1f25102159b6541ce0226f42b21c0cc409b3c5a1ee776d2aaf93fb98c2e761568a0c5e91b3cb4edaf86d3ab13347a79dfd4d39ec60c16728728a65f884c7daab80d42d512ef73eda304474c0c6e50260"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "92ccc942f224160cc6eb1c8124e21d5a73ffa97a7656a689bbb2669825431a45"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5d59e3a80c3839874e9d07a7ef586a6904682e1581a0a260cf92624a5212d47b"
+        },
+        "tag": {
+          "hex": "9f9e6de94cf7cd6136a70795d2fea707"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 1024 PTlen 256 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "fa98064586297100c969c5a05aa7506ec7785522d589709a8fceebf5b4e9aa85"
+        },
+        "nonce": {
+          "hex": "fea6db4dc5a8c3156a2e1e181bd1516c7882ac41b2f78fa836f9383b283c2d452fda06d5e19bb11c3bedcb4ded43c2ee986699da54d37819f85ae69fa2863f80c6cc001c24cb7e45d85db15b71816f7960f95d4664f75d0872ad1ac802e049774eb90664a3c630183c059bd1968fe47e3cac05b5ca48ec5f5f284318b5b22d4a"
+        },
+        "aad": {
+          "hex": "2a1bbd42725f02e85ebdc3745dd9eef5"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "fb029f518ca018b83a11b83ee0577f9ff422d44b2fe82f594f977b224f973338"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dec9beb17591b20ad6ae8ecc723e02e811046396646fd7c550c47d4ea755896c"
+        },
+        "tag": {
+          "hex": "7ce2949da0a58a5798f88c6b94758978"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 1024 PTlen 408 AADlen 0 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "816458a5bdf7f937653d1bc1c79699c0e3291f03b3f6be8c76cfb92fd544d227"
+        },
+        "nonce": {
+          "hex": "ee87abc85bc736b6e59b02eb36955c05cb2a0ffcc5d34091843a54ca0abedcb59ed215ca3ae3835fc42c3832cc6623dc6d07cb48198366d471a3a06f4ce93ebec04e2f0ea6aa92f07c4b21624b3aa3202279b95c19e94c3c3ec79a8310e7401e5b4548bd2a1e69b948f2c3b34c9c4e1154f4f0d287aeeab8388097a0cb9b1104"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "61645d5f857d11756fc43f5fd7bdd003079a58a42287345e7c744dd88faf25154d02911f2b22e61408732ab4bdbec2e9b9d942"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "213cccac331229abd621eef68d632cb09bff705f8b02173d24a5038d89d287520ff26619a2ddccdca89fc254aa17856c27cb26"
+        },
+        "tag": {
+          "hex": "814dcb36d10ba5803c311a54d34735f6"
+        }
+      }
+    },
+    {
+      "name": "gcmEncryptExtIV256.rsp Keylen 256 IVlen 1024 PTlen 408 AADlen 128 Taglen 128 count 0",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "fe32b0c74cd7458b75cb196f486b35c619b7c6b4fe3f4964a49ad925377627d7"
+        },
+        "nonce": {
+          "hex": "6630e6d4b9d9041fe2baf6d1d6887a564efee75490c2dd6f5d3e7fb4c3ac4de9fda1697471cc14803a033f551d2e055619d9b6848308b9f2535b0d85438f16023c1b9681b262a5f3d54395ecd9563b88108be8ad4a78ee2a4dece888c4c34cdae6af21d8efc5cf719efa27049b4a45cc4970dbba37ef5715a99a9644aed0d394"
+        },
+        "aad": {
+          "hex": "d3c62da27797ba8e16821a1be2478a6f"
+        },
+        "tagLength": 16
+      },
+      "in": {
+        "in": {
+          "hex": "4031554039074e105db236dd8b7c81b67ec1d7a4ed0dd5948e85a00f3f6d4c872dc872c87b47c45af181f03958c1eefe6062ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fb10fa35459253ab7a87b3273263560556b849ba6bf1f5de46d4c859f8ada6cacae4539a5b7eaf9ad116d456f50d2f80b63dd7"
+        },
+        "tag": {
+          "hex": "bd9b6f23c939a7d4f5beb09d92f01756"
+        }
+      }
+    }
+  ]
+}

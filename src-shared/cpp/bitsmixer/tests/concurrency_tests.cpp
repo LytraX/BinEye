@@ -173,7 +173,7 @@ void evaluatorStress(Tally& t, const std::string& spillRoot, int threads, int ro
             g.addNode(x);
         };
         op("b64", "encode.base64.decode", {});
-        op("aes", "cipher.aes.cbc-decrypt",
+        op("aes", "cipher.aes.decrypt",
            {{"key", RawParam::ofBytes(key)},
             {"iv", RawParam::ofBytes(ivs[0])},
             {"padding", RawParam::ofString("none")}});
@@ -195,7 +195,7 @@ void evaluatorStress(Tally& t, const std::string& spillRoot, int threads, int ro
                             {"iv", RawParam::ofBytes(ivs[static_cast<size_t>(k)])},
                             {"padding", RawParam::ofString("none")}};
                 RunInputs ai{{"in", dec}};
-                Rope a = runOp(store, *findOp("cipher.aes.cbc-decrypt"), p, ai).outputs[0];
+                Rope a = runOp(store, *findOp("cipher.aes.decrypt"), p, ai).outputs[0];
                 // "#k": by IV (a plain "rev2" would be the node rev2's)
                 want["aes#" + std::to_string(k)] = readRope(a);
                 std::vector<uint8_t> r = readRope(a);

@@ -1,0 +1,35 @@
+{
+  "title": "ChaCha20-Poly1305 encrypt",
+  "description": "Encrypts with ChaCha20-Poly1305 (RFC 8439 section 2.8): ChaCha20 from block counter 1, and a 16-byte Poly1305 tag over the associated data and the ciphertext, its second output. A nonce must never repeat under one key. XChaCha20-Poly1305 isn't here (OpenSSL has none).",
+  "ports": {
+    "in": {
+      "label": "Plaintext",
+      "tooltip": "The bytes to encrypt"
+    },
+    "out": {
+      "label": "Ciphertext",
+      "tooltip": "The encrypted bytes: the same length"
+    },
+    "tag": {
+      "label": "Tag",
+      "tooltip": "The 16-byte tag: ChaCha20-Poly1305 decrypt needs it with the ciphertext"
+    }
+  },
+  "params": {
+    "key": {
+      "label": "Key",
+      "tooltip": "32 bytes. A password goes through PBKDF2, scrypt or HKDF first. It can be wired from another node"
+    },
+    "nonce": {
+      "label": "Nonce",
+      "tooltip": "12 bytes (RFC 8439's). It must never repeat under one key. It can be wired from another node"
+    },
+    "aad": {
+      "label": "Associated data",
+      "tooltip": "Checked by the tag, not encrypted. Empty by default. It can be wired from another node"
+    }
+  },
+  "errors": {
+    "tooLong": "RFC 8439 encrypts at most {{limit}} bytes under one nonce (2^32 − 1 blocks of 64): this input is longer"
+  }
+}

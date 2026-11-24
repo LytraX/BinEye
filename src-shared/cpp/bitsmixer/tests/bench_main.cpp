@@ -74,7 +74,7 @@ struct Chain {
         graph.addNode(b64);
         Node aes;
         aes.id = "aes";
-        aes.op = "cipher.aes.cbc-decrypt";
+        aes.op = "cipher.aes.decrypt";
         aes.params = {
             {"key", RawParam::ofBytes(std::vector<uint8_t>(16, 0x2b))},
             {"iv", RawParam::ofBytes(std::vector<uint8_t>(16, static_cast<uint8_t>(ivByte)))},

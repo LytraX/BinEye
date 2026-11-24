@@ -244,6 +244,10 @@
           "dark": "#fb923c",
           "light": "#fff"
         },
+        "pq": {
+          "dark": "#a78bfa",
+          "light": "#fff"
+        },
         "compress": {
           "dark": "#2dd4bf",
           "light": "#fff"

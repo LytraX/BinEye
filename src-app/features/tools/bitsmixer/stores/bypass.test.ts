@@ -229,7 +229,7 @@ describe('the status icon', () => {
   it('shows Bypassed alone: nothing about running holds', () => {
     const states = statusStates({
       ...facts,
-      spec: specOf('cipher.aes.cbc-decrypt'),
+      spec: specOf('cipher.aes.decrypt'),
       status: { state: 'bypassed' },
     });
     expect(states.map(s => s.kind)).toEqual(['bypassed']);

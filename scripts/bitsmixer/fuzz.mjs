@@ -43,6 +43,7 @@ import {
   NUMBER_TARGET,
   CHECK_TARGET,
   HASH_TARGET,
+  CIPHER_TARGET,
   CSS_TARGET,
   HTML_TARGET,
   JSON5_TARGET,
@@ -86,6 +87,7 @@ function plan() {
     id === NUMBER_TARGET ||
     id === CHECK_TARGET ||
     id === HASH_TARGET ||
+    id === CIPHER_TARGET ||
     ops.some(o => o.spec.id === id);
   if (a.op) {
     if (!known(a.op)) throw new Error(`no op ${a.op}`);
@@ -117,6 +119,7 @@ function plan() {
       NUMBER_TARGET,
       CHECK_TARGET,
       HASH_TARGET,
+      CIPHER_TARGET,
     ];
     return { mode: 'all', ops: all, seconds, reasons: ['--all'] };
   }
@@ -496,6 +499,25 @@ async function fuzzOne(id) {
     for (let mode = 0; mode < 12; mode++) {
       for (const [i, r] of rests.entries()) {
         const head = Buffer.from([mode, i * 37 + 5, i * 11 + 2, i * 7 + 3]);
+        fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([head, r]));
+      }
+    }
+    seeds = k;
+  } else if (id === CIPHER_TARGET) {
+    // A mode byte (the op and the case: tests/fuzz_cipher.cpp), three parameter bytes (the keys'
+    // seed, the lengths), then the input: each mode on text, binary and a run past a few blocks
+    fs.mkdirSync(fresh, { recursive: true });
+    const rests = [
+      Buffer.from('The quick brown fox jumps over the lazy dog'),
+      Buffer.from([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0xff, 0x00, 1, 2,
+      ]),
+      Buffer.alloc(300, 0x61),
+    ];
+    let k = 0;
+    for (let mode = 0; mode < 12; mode++) {
+      for (const [i, r] of rests.entries()) {
+        const head = Buffer.from([mode, i * 37 + 5, i * 11 + 7, i * 7 + 3]);
         fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([head, r]));
       }
     }

@@ -31,6 +31,7 @@ export default {
       hash: 'Hash',
       cipher: 'Cipher',
       kdf: 'Key derivation',
+      pq: 'Post-quantum',
       compress: 'Compress',
       analyse: 'Analyse',
       parse: 'Parse',

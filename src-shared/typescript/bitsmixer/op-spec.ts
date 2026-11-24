@@ -31,6 +31,7 @@ export const CATEGORIES = [
   'hash',
   'cipher',
   'kdf',
+  'pq',
   'compress',
   'analyse',
   'parse',
@@ -114,6 +115,27 @@ export const constraintSchema = z.strictObject({
   multipleOf: z.number().int().min(1).optional(),
 });
 
+/**
+ * Shown only while another parameter has a value (`equals`), or one of several (`in`, task 132:
+ * XML to JSON's Always arrays for, shown for two conventions of three)
+ */
+const visibleWhenSchema = z.union([
+  z.strictObject({
+    param: z.string().regex(ID),
+    equals: z.union([z.boolean(), z.number(), z.string()]),
+  }),
+  z.strictObject({
+    param: z.string().regex(ID),
+    in: z.array(z.union([z.boolean(), z.number(), z.string()])).min(1),
+  }),
+]);
+
+/** An enum parameter's values that turn a rule on (task 139: seekableWhen, holdOutput) */
+const whenInSchema = z.strictObject({
+  param: z.string().regex(ID),
+  in: z.array(z.string().regex(ID)).min(1),
+});
+
 export const portSchema = z.strictObject({
   id: z.string().regex(ID),
   type: z.enum(VALUE_TYPES),
@@ -151,6 +173,11 @@ export const portSchema = z.strictObject({
    * and the other rows still count). Only on an optional input
    */
   absentWhenFailed: z.boolean().optional(),
+  /**
+   * An output drawn only while a parameter has a value (task 139: AES encrypt's Tag, for GCM);
+   * a wired one is always drawn. The engine gives it in every case (empty where it has none)
+   */
+  visibleWhen: visibleWhenSchema.optional(),
 });
 
 /** A literal bytes value: hex, UTF-8 text or base64 */
@@ -171,22 +198,8 @@ export const paramSchema = z.strictObject({
   max: z.number().optional(),
   step: z.number().optional(),
   advanced: z.boolean().optional(),
-  /**
-   * Shown only while another parameter has a value (`equals`), or one of several (`in`, task 132:
-   * XML to JSON's Always arrays for, shown for two conventions of three)
-   */
-  visibleWhen: z
-    .union([
-      z.strictObject({
-        param: z.string().regex(ID),
-        equals: z.union([z.boolean(), z.number(), z.string()]),
-      }),
-      z.strictObject({
-        param: z.string().regex(ID),
-        in: z.array(z.union([z.boolean(), z.number(), z.string()])).min(1),
-      }),
-    ])
-    .optional(),
+  /** Shown only while another parameter has a value (`visibleWhenSchema`) */
+  visibleWhen: visibleWhenSchema.optional(),
   constraint: constraintSchema.optional(),
   /**
    * A text parameter that is an alphabet (task 118): `size` printable ASCII characters, none
@@ -260,6 +273,17 @@ export const opSpecSchema = z.strictObject({
   params: z.array(paramSchema),
   shape: z.enum(['streaming', 'windowed', 'whole', 'iterative', 'effect']),
   seekable: z.boolean(),
+  /**
+   * A seekable op seeks only while an enum parameter has one of these values (task 139: AES's
+   * ECB, CTR and CBC decrypt); without it, always
+   */
+  seekableWhen: whenInSchema.optional(),
+  /**
+   * A streaming op's outputs are held until its run ends (task 139: an AEAD's decrypt, its
+   * plaintext seen only once the tag is checked): always, or while an enum parameter has one of
+   * `in`'s values
+   */
+  holdOutput: z.union([z.strictObject({}), whenInSchema]).optional(),
   outputSize: outputSizeSchema,
   limits: limitsSchema.optional(),
   engines: z.strictObject({
@@ -362,13 +386,13 @@ export function visibleValues(
 }
 
 /**
- * Whether a parameter is shown for these values (the engine's `ParamSpec::visibleIn`, which drops
+ * Whether a parameter (or an output with `visibleWhen`, task 139) is shown for these values (the engine's `ParamSpec::visibleIn`, which drops
  * a hidden one from the cache key): always without `visibleWhen`; else while its parameter has one
  * of the values, that parameter's default when it isn't set
  */
 export function paramShown(
   spec: Pick<OpSpec, 'params'>,
-  p: OpSpec['params'][number],
+  p: Pick<OpSpec['params'][number], 'visibleWhen'>,
   values: Readonly<Record<string, unknown>>
 ): boolean {
   const when = p.visibleWhen;
@@ -479,6 +503,24 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
       }
     }
   }
+  for (const [name, rule] of [
+    ['seekableWhen', spec.seekableWhen],
+    ['holdOutput', spec.holdOutput && 'param' in spec.holdOutput ? spec.holdOutput : undefined],
+  ] as const) {
+    if (!rule) continue;
+    const p = spec.params.find(q => q.id === rule.param);
+    if (!p || p.type !== 'enum') say(`${name} names no enum param`);
+    else if (rule.in.some(v => !p.values?.includes(v)))
+      say(`${name} names a value its param lacks`);
+  }
+  if (spec.seekableWhen && !spec.seekable) say('seekableWhen on an op that is not seekable');
+  if (spec.holdOutput && spec.shape !== 'streaming') say('holdOutput is for a streaming op');
+  for (const port of spec.outputs) {
+    const when = port.visibleWhen;
+    if (when && !spec.params.some(q => q.id === when.param)) {
+      say(`output "${port.id}": visibleWhen names an unknown param`);
+    }
+  }
   if (spec.skipItems) {
     const p = spec.params.find(q => q.id === spec.skipItems?.param);
     if (!p) say('skipItems names an unknown param');
@@ -515,6 +557,8 @@ export const opTextsSchema = z.strictObject({
       label: z.string().min(1),
       tooltip: z.string().min(1),
       values: z.record(z.string(), z.string().min(1)).optional(),
+      /** What its field says while it's empty (task 139: "Wire Random bytes here") */
+      empty: z.string().min(1).optional(),
     })
   ),
   errors: z.record(z.string().regex(ID), z.string().min(1)),

@@ -1,0 +1,943 @@
+{
+  "source": "Made for task 139: every expected value from cipher-oracle.py's own AES (FIPS 197), modes (SP 800-38A), GCM (SP 800-38D), ChaCha20 and Poly1305 (RFC 8439), written from the standards and checked against their vectors first",
+  "made": true,
+  "cases": [
+    {
+      "name": "0 bytes of AAD, 0 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "e6e4c28b9b75c2905c392f0958f329d7"
+        }
+      }
+    },
+    {
+      "name": "0 bytes of AAD, 1 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "33"
+        },
+        "tag": {
+          "hex": "d27837bdbbab46d3b2453fa4fdea1273"
+        }
+      }
+    },
+    {
+      "name": "0 bytes of AAD, 15 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e7c9056ec0cfdd113f2ed341139a33"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "abed8f5425eb6cc9902fbdccc6f459"
+        },
+        "tag": {
+          "hex": "184921142d4ffd7776f441330226e711"
+        }
+      }
+    },
+    {
+      "name": "0 bytes of AAD, 16 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bda77a3486d6b438949bb85168a9c6c1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f183f00e63f205e03b9ad6dcbdc7ac7e"
+        },
+        "tag": {
+          "hex": "32ecd7505a43e92490e11a89e03083e9"
+        }
+      }
+    },
+    {
+      "name": "0 bytes of AAD, 17 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "716134065aaee100d9c2bb6b3864458184"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3d45be3cbf8a50d876c3d5e6ed0a2f3e81"
+        },
+        "tag": {
+          "hex": "fdbee0ab0ec0b634d3705c9befc9c112"
+        }
+      }
+    },
+    {
+      "name": "0 bytes of AAD, 31 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bd061e3e2eb713603beaf29a9648ec5904f39435ad43fcd8bf183e7644f158"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f1229404cb93a2b894eb9c17432686e6017ae4b3a9bc7ff668ae4949ff8ff0"
+        },
+        "tag": {
+          "hex": "d5f032c90dfdfc044ddf5ac0abe8aea8"
+        }
+      }
+    },
+    {
+      "name": "0 bytes of AAD, 32 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b11a3cf1ed1e7ac5939521e9dca7a69d93b928250ba624d44b3ace5a20cb44bf"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fd3eb6cb083acb1d3c944f6409c9cc22963058a30f59a7fa9c8cb9659bb5ecd7"
+        },
+        "tag": {
+          "hex": "346435ec7b4bd63cab8ea76191b88414"
+        }
+      }
+    },
+    {
+      "name": "0 bytes of AAD, 33 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e266280f1d6ba2fcf6b77e8743ab90d9b5873b9865244065d6646b6b1d72546b19"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ae42a235f84f132459b6100a96c5fa66b00e4b1e61dbc34b01d21c54a60cfc03d5"
+        },
+        "tag": {
+          "hex": "244d0a481d2b81ef8aa48e45e2307739"
+        }
+      }
+    },
+    {
+      "name": "0 bytes of AAD, 63 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5dfd191f2105b5ce018d4bb7d3ed3ecc02e81b284afb1f8509a198c157620e3610889ba323008dc7ac4c4e40fde2ecb864f71557a807dc6d69a6c82d6f3ddf"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "11d99325c4210416ae8c253a0683547307616bae4e049cabde17effeec1ca65edc2d98b0bf9ce82f1c824b6da6c906d53e381af4c974302fcbef4a66434bd0"
+        },
+        "tag": {
+          "hex": "72680547f65793e6854b5eff928ad24a"
+        }
+      }
+    },
+    {
+      "name": "0 bytes of AAD, 64 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b06ff9f96363fb80848fdb6351941e8594521a13117b41cd487c41bdcec496a20ae7c86f29f9b41ce11cabf6de5d435a276dd41aa04086d95cd32897a4dc5e51"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fc4b73c386474a582b8eb5ee84fa743a91db6a951584c2e39fca368275ba3ecac642cb7cb565d1f451d2aedb8576a9377da2dbb9c1336a9bfe9aaadc88aa51fc"
+        },
+        "tag": {
+          "hex": "1b576e859327737d93657d6fd0aa4336"
+        }
+      }
+    },
+    {
+      "name": "0 bytes of AAD, 65 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": ""
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "140e05a02fc3fa0e42623695b6d88d5d398ab5ba7d15332f36b0056742e087f2ed007714283f1da436b160102792f311edf1291f17e9af948506550314cb06a60d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "582a8f9acae74bd6ed63581863b6e7e23c03c53c79eab001e1067258f99e2f9a21a57407b4a3784c867f653d7cb9197cb73e26bc769a43d6274fd74838bd090b2f"
+        },
+        "tag": {
+          "hex": "00b7b32724efe04748e2156fe10a4271"
+        }
+      }
+    },
+    {
+      "name": "1 bytes of AAD, 0 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": "ca"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "13ac52de271748b3d0ca0496b8c09f30"
+        }
+      }
+    },
+    {
+      "name": "1 bytes of AAD, 17 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": "ca"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "abea26dbcd9e441c2fb61748eb4ee7e898"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e7ceace128baf5c480b779c53e208d579d"
+        },
+        "tag": {
+          "hex": "032f10d627694259e4a466d670ea3f0d"
+        }
+      }
+    },
+    {
+      "name": "1 bytes of AAD, 64 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": "ca"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "140e05a02fc3fa0e42623695b6d88d5d398ab5ba7d15332f36b0056742e087f2ed007714283f1da436b160102792f311edf1291f17e9af948506550314cb06a6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "582a8f9acae74bd6ed63581863b6e7e23c03c53c79eab001e1067258f99e2f9a21a57407b4a3784c867f653d7cb9197cb73e26bc769a43d6274fd74838bd090b"
+        },
+        "tag": {
+          "hex": "69056615ac76e246e8e2409cf36b8894"
+        }
+      }
+    },
+    {
+      "name": "12 bytes of AAD, 0 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": "e2b57e9266c4cf45fbd10cbe"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "19236bac68a5a6c860672b5bba181318"
+        }
+      }
+    },
+    {
+      "name": "12 bytes of AAD, 1 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": "e2b57e9266c4cf45fbd10cbe"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9d"
+        },
+        "tag": {
+          "hex": "29ca4e8736ab46d1cdeb129f40d3fb49"
+        }
+      }
+    },
+    {
+      "name": "12 bytes of AAD, 15 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": "e2b57e9266c4cf45fbd10cbe"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "718c6c98efdd6b36d6703c91014cb2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3da8e6a20af9daee7971521cd422d8"
+        },
+        "tag": {
+          "hex": "fa6b3810b2398effc5bee27307666ae5"
+        }
+      }
+    },
+    {
+      "name": "12 bytes of AAD, 16 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": "e2b57e9266c4cf45fbd10cbe"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b8c5c7b1573e7ee88a4ffb4b6fbe7b28"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f4e14d8bb21acf30254e95c6bad01197"
+        },
+        "tag": {
+          "hex": "2f5233259b377031fbcaff417b9de875"
+        }
+      }
+    },
+    {
+      "name": "12 bytes of AAD, 17 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": "e2b57e9266c4cf45fbd10cbe"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c43076be39362a5b3a719ea2ad57777027"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8814fc84dc129b839570f02f78391dcf22"
+        },
+        "tag": {
+          "hex": "b9615e3e0e9241711563c64e400d2126"
+        }
+      }
+    },
+    {
+      "name": "12 bytes of AAD, 31 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": "e2b57e9266c4cf45fbd10cbe"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c1e86abf6418e65504f26d8a6bae82781581c3dd405a181a4ba88540002b97"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8dcce085813c578dabf30307bec0e8c71008b35b44a59b349c1ef27fbb553f"
+        },
+        "tag": {
+          "hex": "7baaf20e2df92ffc5aa2408021ebe50d"
+        }
+      }
+    },
+    {
+      "name": "12 bytes of AAD, 32 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": "e2b57e9266c4cf45fbd10cbe"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d0296b16c9c36b35cef07d36b0fe3deaf9bb376e38e4fa9baa54fab58701eaf7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9c0de12c2ce7daed61f113bb65905755fc3247e83c1b79b57de28d8a3c7f429f"
+        },
+        "tag": {
+          "hex": "fcbc6fce220cd4e87e0716302bc6c591"
+        }
+      }
+    },
+    {
+      "name": "12 bytes of AAD, 33 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": "e2b57e9266c4cf45fbd10cbe"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "21dd542301ae0d1c0b815fb007cda10d98bf7b0dbf6bdd4cd4562f459b1673198e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6df9de19e48abcc4a480313dd2a3cbb29d360b8bbb945e6203e0587a2068db7142"
+        },
+        "tag": {
+          "hex": "7b564e5eb10562567cb03d730cd4463b"
+        }
+      }
+    },
+    {
+      "name": "12 bytes of AAD, 63 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": "e2b57e9266c4cf45fbd10cbe"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e0d7447aa3e11191dc35e0bd3967c622df9850c8bb10883acc744f35f110b19ce033152e60702c369a29b67fae563828d937202c89983149376d59c45f8f1e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "acf3ce4046c5a04973348e30ec09ac9dda11204ebfef0b141bc2380a4a6e19f42c96163dfcec49de2ae7b352f57dd24583f82f8fe8ebdd0b9524db8f73f911"
+        },
+        "tag": {
+          "hex": "744a04a8725ca4b91d6cdaa5f4260e27"
+        }
+      }
+    },
+    {
+      "name": "12 bytes of AAD, 64 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": "e2b57e9266c4cf45fbd10cbe"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a035d93530a61c5b078f1ef2561422d6aab372b0513f44e4dc6875abec33b205773fcbc5210fdcbfcf5c8a994dc6777a8b2e4528dfe2f48fb3817c61e08621ec"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ec11530fd582ad83a88e707f837a4869af3a023655c0c7ca0bde0294574d1a6dbb9ac8d6bd93b9577f928fb416ed9d17d1e14a8bbe9118cd11c8fe2accf02e41"
+        },
+        "tag": {
+          "hex": "efd3970a858dcfcdc8402ec1761f6f10"
+        }
+      }
+    },
+    {
+      "name": "12 bytes of AAD, 65 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": "e2b57e9266c4cf45fbd10cbe"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c0c785f87da24a964357fff3d7837598799ab4f93c68e0cf0833b0930ffe9df60f0ae3ec4831345304563ec43d9a817d6f860c777a2e4c93c1a56b77df259df898"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8ce30fc29886fb4eec56917e02ed1f277c13c47f389763e1df85c7acb480359ec3afe0ffd4ad51bbb4983be966b16b10354903d41b5da0d163ece93cf3539255ba"
+        },
+        "tag": {
+          "hex": "2a95f0745f985bc036a8a681a898afe8"
+        }
+      }
+    },
+    {
+      "name": "16 bytes of AAD, 0 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": "f1f00d893ded81adee34349307a12945"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "8c1ef1a241126c84c9ac2e5d7b5143df"
+        }
+      }
+    },
+    {
+      "name": "16 bytes of AAD, 17 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": "f1f00d893ded81adee34349307a12945"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e266280f1d6ba2fcf6b77e8743ab90d9b5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ae42a235f84f132459b6100a96c5fa66b0"
+        },
+        "tag": {
+          "hex": "eb06441d58a1b33b4810b6e603539851"
+        }
+      }
+    },
+    {
+      "name": "16 bytes of AAD, 64 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": "f1f00d893ded81adee34349307a12945"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9b3d219aa0863f78c7f66ec4bcf6cca72c5a8bcf125cb704dea2c07afdd953cefae1bdb5defa2b40bb527fafe30c6ded77562da6f6a8f8dae967144b56930855"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d719aba045a28ea068f700496998a61829d3fb4916a3342a0914b74546a7fba63644bea642664ea80b9c7a82b82787802d99220597db14984b2e96007ae507f8"
+        },
+        "tag": {
+          "hex": "181759124c67c402f8aa82e3d302e2b9"
+        }
+      }
+    },
+    {
+      "name": "17 bytes of AAD, 0 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": "a0b5b814d7346b2a1f1f342760b1e3e60a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "7310fc327e87f4a0749f33547a30f0a2"
+        }
+      }
+    },
+    {
+      "name": "17 bytes of AAD, 17 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": "a0b5b814d7346b2a1f1f342760b1e3e60a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b0aed1080ddf24870ae977a489b73707a8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fc8a5b32e8fb955fa5e819295cd95db8ad"
+        },
+        "tag": {
+          "hex": "9eda255f4f89c617f082b314d6826b76"
+        }
+      }
+    },
+    {
+      "name": "17 bytes of AAD, 64 bytes",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "hex": "a0b5b814d7346b2a1f1f342760b1e3e60a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "814f48e47d997f5c0b5d459249e826b90548b47f61ab52aea41cfaa0ab6d7563ee6f1c3b89203231c58bcd1ae28162d7ca3494987eeb469479a4c433115b97d2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cd6bc2de98bdce84a45c2b1f9c864c0600c1c4f96554d18073aa8d9f1013dd0b22ca1f2815bc57d97545c837b9aa88ba90fb9b3b1f98aad6dbed46783d2d987f"
+        },
+        "tag": {
+          "hex": "d3e2fe3271f20038c73bce8b75b0cafb"
+        }
+      }
+    },
+    {
+      "name": "1052675 bytes (past 1 MiB)",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        },
+        "aad": {
+          "text": "header"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2600
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "847a65969c06c468fab6f7b1eada208d3f637a33ecb8fdd0a250df1f8f06503d"
+        },
+        "tag": {
+          "hex": "e205df5d746af06f062d818c2a5732bb"
+        }
+      }
+    },
+    {
+      "name": "a 16-byte key",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ae3375016ceb411fa67132e0f2957787bef9776405df0bdc4a2adb87ef0e1a95c2f7a93b73e336de497c74a43baac13ff43b"
+        }
+      },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": {
+          "name": "key",
+          "actual": "16",
+          "expected": "32"
+        }
+      }
+    },
+    {
+      "name": "no key: the default is empty",
+      "params": {
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e99"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ae3375016ceb411fa67132e0f2957787bef9776405df0bdc4a2adb87ef0e1a95c2f7a93b73e336de497c74a43baac13ff43b"
+        }
+      },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": {
+          "name": "key",
+          "actual": "0",
+          "expected": "32"
+        }
+      }
+    },
+    {
+      "name": "an 11-byte nonce",
+      "params": {
+        "key": {
+          "hex": "72c60a2579d8a8dda50a18bf263432af620cd78ebacf13ae3bd32255b2187741"
+        },
+        "nonce": {
+          "hex": "d15e8021a0861132fdcc1e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ae3375016ceb411fa67132e0f2957787bef9776405df0bdc4a2adb87ef0e1a95c2f7a93b73e336de497c74a43baac13ff43b"
+        }
+      },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": {
+          "name": "nonce",
+          "actual": "11",
+          "expected": "12"
+        }
+      }
+    }
+  ]
+}

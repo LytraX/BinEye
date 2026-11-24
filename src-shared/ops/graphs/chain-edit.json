@@ -11,7 +11,7 @@
       "b64": { "type": "op", "op": "encode.base64.decode", "opVersion": 1 },
       "aes": {
         "type": "op",
-        "op": "cipher.aes.cbc-decrypt",
+        "op": "cipher.aes.decrypt",
         "opVersion": 1,
         "params": {
           "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
@@ -63,7 +63,7 @@
       "request": { "node": "rev" },
       "expect": {
         "outcome": "error",
-        "error": "cipher.aes.cbc-decrypt.errors.badPadding",
+        "error": "cipher.aes.decrypt.errors.badPadding",
         "errorNode": "aes",
         "status": { "b64": "done", "aes": "error", "rev": "error" },
         "runs": { "b64": 0, "aes": 1, "rev": 0 },
@@ -97,7 +97,7 @@
       "request": { "node": "aes" },
       "expect": {
         "outcome": "error",
-        "error": "cipher.aes.cbc-decrypt.errors.badPadding",
+        "error": "cipher.aes.decrypt.errors.badPadding",
         "runs": { "b64": 0, "aes": 1 }
       }
     },
@@ -111,7 +111,7 @@
       "request": { "node": "aes" },
       "expect": {
         "outcome": "error",
-        "error": "cipher.aes.cbc-decrypt.errors.badPadding",
+        "error": "cipher.aes.decrypt.errors.badPadding",
         "totalRuns": 0
       }
     }

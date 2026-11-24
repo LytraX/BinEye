@@ -166,6 +166,16 @@ describe('BitsMixer ops', () => {
       // Task 136: the checksums, a number out of bytes
       'hash.adler32.checksum': 'bytes in, number out',
       'hash.crc.checksum': 'bytes in, number out',
+      // Task 139: AES encrypt's and ChaCha20-Poly1305 encrypt's Tag; the post-quantum ops' keys,
+      // two inputs or none
+      'cipher.aes.encrypt': 'several ports, no passThrough',
+      'cipher.chacha20.poly1305-encrypt': 'several ports, no passThrough',
+      'pq.mldsa.keygen': 'no input',
+      'pq.mldsa.sign': 'several ports, no passThrough',
+      'pq.mldsa.verify': 'several ports, no passThrough',
+      'pq.mlkem.decapsulate': 'several ports, no passThrough',
+      'pq.mlkem.encapsulate': 'several ports, no passThrough',
+      'pq.mlkem.keygen': 'no input',
     };
     const found: Record<string, string> = {};
     for (const { spec } of ops) {
@@ -195,7 +205,9 @@ describe('BitsMixer ops', () => {
     const FAILS = [
       'bytes.pad.unpad',
       'bytes.range.slice',
-      'cipher.aes.cbc-decrypt',
+      'cipher.aes.decrypt',
+      'cipher.chacha20.crypt',
+      'cipher.chacha20.poly1305-decrypt',
       'encode.base32.decode',
       'encode.base58.decode',
       'encode.base64.decode',

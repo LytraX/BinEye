@@ -32,6 +32,8 @@ export interface BytesFieldProps {
   wired?: { size: number | null } | null;
   /** The field's name, for its accessible label */
   label: string;
+  /** What it says while it's empty, instead of the usual "empty" (task 139) */
+  placeholder?: string;
   onChange: (hex: string) => void;
   onFormChange: (form: BytesFieldForm) => void;
 }
@@ -52,6 +54,7 @@ export const BytesField: React.FC<BytesFieldProps> = ({
   constraint,
   wired = null,
   label,
+  placeholder,
   onChange,
   onFormChange,
 }) => {
@@ -93,7 +96,7 @@ export const BytesField: React.FC<BytesFieldProps> = ({
         );
       }}
       check={check}
-      placeholder={t('controls.bytesField.empty')}
+      placeholder={placeholder ?? t('controls.bytesField.empty')}
       label={label}
       disabled={disabled}
       className={cc([styles.bytes, form === 'text' && styles.text])}

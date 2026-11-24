@@ -89,6 +89,19 @@ export const FUZZ_HASH = [
   'src-shared/cpp/bineye/hash/',
   'src-shared/ops/hash/',
 ];
+/** The ciphers and the post-quantum ops: round trips in pieces, hostile input (tests/fuzz_cipher.cpp, task 139) */
+export const CIPHER_TARGET = 'cipher';
+/** Files only the cipher target depends on (the core's changes run it with every op) */
+export const FUZZ_CIPHER = [
+  'src-shared/cpp/bitsmixer/tests/fuzz_cipher.cpp',
+  'src-shared/cpp/bineye/cipher/',
+  'src-shared/ops/cipher/aes-encrypt/',
+  'src-shared/ops/cipher/aes-decrypt/',
+  'src-shared/ops/cipher/chacha20/',
+  'src-shared/ops/cipher/chacha20-poly1305-encrypt/',
+  'src-shared/ops/cipher/chacha20-poly1305-decrypt/',
+  'src-shared/ops/pq/',
+];
 /** Files the regex and text targets depend on beside the core's (which run them with every op) */
 export const FUZZ_TEXT = [
   'src-shared/cpp/bineye/text/',
@@ -167,6 +180,7 @@ export function fuzzPlan(base, ops) {
         NUMBER_TARGET,
         CHECK_TARGET,
         HASH_TARGET,
+        CIPHER_TARGET,
       ],
       reasons: core,
     };
@@ -212,6 +226,13 @@ export function fuzzPlan(base, ops) {
   if (hsh.length) {
     picked.push(HASH_TARGET);
     reasons.push(...hsh);
+  }
+  const cip = files.filter(f =>
+    FUZZ_CIPHER.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))
+  );
+  if (cip.length) {
+    picked.push(CIPHER_TARGET);
+    reasons.push(...cip);
   }
   const rec = files.filter(f =>
     FUZZ_RECORD.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))

@@ -1,0 +1,143 @@
+{
+  "source": "Made: random bytes through AES encrypt and AES decrypt with the same mode, key, IV and padding (GCM's tag depends on the bytes: its round trips are the fuzz target's and the graph scenario's)",
+  "trips": [
+    {
+      "name": "AES-256 ECB, pkcs7",
+      "there": {
+        "params": {
+          "mode": "ecb",
+          "key": {
+            "hex": "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "back": {
+        "op": "cipher.aes.decrypt",
+        "params": {
+          "mode": "ecb",
+          "key": {
+            "hex": "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "sizes": [0, 1, 15, 16, 17, 4095, 4096, 4097, 65537, 1048575, 1048577, 4194305],
+      "seed": 139
+    },
+    {
+      "name": "AES-256 CBC, pkcs7",
+      "there": {
+        "params": {
+          "mode": "cbc",
+          "key": {
+            "hex": "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4"
+          },
+          "iv": {
+            "hex": "000102030405060708090a0b0c0d0e0f"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "back": {
+        "op": "cipher.aes.decrypt",
+        "params": {
+          "mode": "cbc",
+          "key": {
+            "hex": "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4"
+          },
+          "iv": {
+            "hex": "000102030405060708090a0b0c0d0e0f"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "sizes": [0, 1, 15, 16, 17, 4095, 4096, 4097, 65537, 1048575, 1048577, 4194305],
+      "seed": 140
+    },
+    {
+      "name": "AES-256 CTR",
+      "there": {
+        "params": {
+          "mode": "ctr",
+          "key": {
+            "hex": "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4"
+          },
+          "iv": {
+            "hex": "000102030405060708090a0b0c0d0e0f"
+          }
+        }
+      },
+      "back": {
+        "op": "cipher.aes.decrypt",
+        "params": {
+          "mode": "ctr",
+          "key": {
+            "hex": "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4"
+          },
+          "iv": {
+            "hex": "000102030405060708090a0b0c0d0e0f"
+          }
+        }
+      },
+      "sizes": [0, 1, 15, 16, 17, 4095, 4096, 4097, 65537, 1048575, 1048577, 4194305],
+      "seed": 141
+    },
+    {
+      "name": "AES-256 CFB",
+      "there": {
+        "params": {
+          "mode": "cfb",
+          "key": {
+            "hex": "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4"
+          },
+          "iv": {
+            "hex": "000102030405060708090a0b0c0d0e0f"
+          }
+        }
+      },
+      "back": {
+        "op": "cipher.aes.decrypt",
+        "params": {
+          "mode": "cfb",
+          "key": {
+            "hex": "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4"
+          },
+          "iv": {
+            "hex": "000102030405060708090a0b0c0d0e0f"
+          }
+        }
+      },
+      "sizes": [0, 1, 15, 16, 17, 4095, 4096, 4097, 65537, 1048575, 1048577, 4194305],
+      "seed": 142
+    },
+    {
+      "name": "AES-256 OFB",
+      "there": {
+        "params": {
+          "mode": "ofb",
+          "key": {
+            "hex": "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4"
+          },
+          "iv": {
+            "hex": "000102030405060708090a0b0c0d0e0f"
+          }
+        }
+      },
+      "back": {
+        "op": "cipher.aes.decrypt",
+        "params": {
+          "mode": "ofb",
+          "key": {
+            "hex": "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4"
+          },
+          "iv": {
+            "hex": "000102030405060708090a0b0c0d0e0f"
+          }
+        }
+      },
+      "sizes": [0, 1, 15, 16, 17, 4095, 4096, 4097, 65537, 1048575, 1048577, 4194305],
+      "seed": 143
+    }
+  ]
+}

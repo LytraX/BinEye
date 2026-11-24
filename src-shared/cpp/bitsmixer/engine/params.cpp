@@ -136,6 +136,34 @@ bool OpSpec::bypassPair(int& from, int& to) const {
     return false;
 }
 
+std::string OpSpec::enumValue(int paramIndex, const RawParams& raw) const {
+    if (paramIndex < 0 || static_cast<size_t>(paramIndex) >= params.size()) return {};
+    const ParamSpec& p = params[static_cast<size_t>(paramIndex)];
+    if (auto it = raw.find(p.id); it != raw.end() && it->second.kind == RawParam::Kind::String)
+        return it->second.s;
+    return p.defaultValue.s;
+}
+
+// Whether an enum parameter's value is one of a mask's (bit k: the parameter's values[k])
+static bool valueIn(const OpSpec& spec, int param, uint64_t mask, const RawParams& raw) {
+    std::string v = spec.enumValue(param, raw);
+    const auto& values = spec.params[static_cast<size_t>(param)].values;
+    for (size_t k = 0; k < values.size() && k < 64; ++k) {
+        if (values[k] == v) return (mask >> k) & 1;
+    }
+    return false;
+}
+
+bool OpSpec::seekableFor(const RawParams& raw) const {
+    if (!seekable) return false;
+    return seekParam < 0 || valueIn(*this, seekParam, seekMask, raw);
+}
+
+bool OpSpec::holdsFor(const RawParams& raw) const {
+    if (!holds) return false;
+    return holdParam < 0 || valueIn(*this, holdParam, holdMask, raw);
+}
+
 // ---- params.h -----------------------------------------------------------------------------------
 
 RawParam RawParam::ofBool(bool v) {
@@ -261,6 +289,22 @@ static ParamValue checkOne(const ParamSpec& p, const RawParam& r) {
     return v;
 }
 
+// A parameter's value against one of visibleWhen's (as the cache key's sameValue)
+static bool sameParamValue(const ParamSpec& p, const ParamValue& v, const ParamValue& w) {
+    switch (p.type) {
+    case ParamType::Bool:
+        return v.b == w.b;
+    case ParamType::Int:
+        return v.i == w.i;
+    case ParamType::Number:
+        return v.d == w.d;
+    case ParamType::Bytes:
+        return v.bytes == w.bytes;
+    default:
+        return v.s == w.s;
+    }
+}
+
 ParamSet ParamSet::validate(const OpSpec& spec, const RawParams& raw) {
     for (auto& [name, value] : raw) {
         (void)value;
@@ -271,9 +315,21 @@ ParamSet ParamSet::validate(const OpSpec& spec, const RawParams& raw) {
     set.values_.reserve(spec.params.size());
     for (auto& p : spec.params) {
         auto it = raw.find(p.id);
-        ParamValue v = it == raw.end() ? p.defaultValue : checkOne(p, it->second);
-        if (p.type == ParamType::Bytes) checkLength(p.id, p.constraint, v.bytes.size());
-        set.values_.push_back(std::move(v));
+        set.values_.push_back(it == raw.end() ? p.defaultValue : checkOne(p, it->second));
+    }
+    // The lengths of the parameters shown: a hidden one isn't used (task 139: AES's GCM tag, empty
+    // by default, in CBC mode), as it doesn't count in the cache key
+    for (size_t i = 0; i < spec.params.size(); ++i) {
+        const ParamSpec& p = spec.params[i];
+        if (p.type != ParamType::Bytes) continue;
+        if (p.visibleParam >= 0) {
+            auto on = static_cast<size_t>(p.visibleParam);
+            bool shown = false;
+            for (const ParamValue& w : p.visibleIn)
+                shown = shown || sameParamValue(spec.params[on], set.values_[on], w);
+            if (!shown) continue;
+        }
+        checkLength(p.id, p.constraint, set.values_[i].bytes.size());
     }
     return set;
 }

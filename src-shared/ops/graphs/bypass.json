@@ -9,7 +9,7 @@
       "b64": { "type": "op", "op": "encode.base64.decode", "opVersion": 1 },
       "aes": {
         "type": "op",
-        "op": "cipher.aes.cbc-decrypt",
+        "op": "cipher.aes.decrypt",
         "opVersion": 1,
         "bypass": true,
         "params": {

@@ -1,0 +1,63 @@
+{
+  "title": "AES encrypt",
+  "description": "Encrypts with AES (FIPS 197) and a 128-, 192- or 256-bit key in one of NIST SP 800-38A's modes (ECB, CBC, CTR, CFB, OFB) or GCM (SP 800-38D), whose second output is the tag. The key is bytes: a password goes through PBKDF2, scrypt or HKDF first. ECB gives equal ciphertext for equal plaintext blocks. With CTR and GCM a counter block or nonce must never repeat under one key.",
+  "ports": {
+    "in": {
+      "label": "Plaintext",
+      "tooltip": "The bytes to encrypt"
+    },
+    "out": {
+      "label": "Ciphertext",
+      "tooltip": "The encrypted bytes; ECB and CBC with PKCS #7 add 1 to 16 bytes of padding"
+    },
+    "tag": {
+      "label": "Tag",
+      "tooltip": "GCM's authentication tag, Tag length bytes: AES decrypt needs it with the ciphertext"
+    }
+  },
+  "params": {
+    "mode": {
+      "label": "Mode",
+      "tooltip": "How the blocks are chained (SP 800-38A), or GCM's authenticated encryption (SP 800-38D). ECB shows equal blocks as equal ciphertext; CTR's and GCM's counter block or nonce must never repeat under one key",
+      "values": {
+        "ecb": "ECB",
+        "cbc": "CBC",
+        "ctr": "CTR",
+        "gcm": "GCM",
+        "cfb": "CFB",
+        "ofb": "OFB"
+      }
+    },
+    "key": {
+      "label": "Key",
+      "tooltip": "16, 24 or 32 bytes: AES-128, AES-192 or AES-256. A password goes through PBKDF2, scrypt or HKDF first. It can be wired from another node"
+    },
+    "iv": {
+      "label": "IV",
+      "tooltip": "16 bytes: the initialisation vector; for CTR, the first counter block, counted up as a 128-bit big-endian number, which must never repeat under one key. It can be wired from another node"
+    },
+    "nonce": {
+      "label": "Nonce",
+      "tooltip": "GCM's IV: 12 bytes is the usual length, 1 to 128 allowed. It must never repeat under one key. It can be wired from another node"
+    },
+    "aad": {
+      "label": "Associated data",
+      "tooltip": "GCM's additional authenticated data: checked by the tag, not encrypted. Empty by default. It can be wired from another node"
+    },
+    "tagLength": {
+      "label": "Tag length",
+      "tooltip": "GCM's tag in bytes, 12 to 16 (SP 800-38D section 5.2.1.2)"
+    },
+    "padding": {
+      "label": "Padding",
+      "tooltip": "How the last block ends (ECB and CBC): PKCS #7 adds 1 to 16 bytes; None takes whole 16-byte blocks",
+      "values": {
+        "pkcs7": "PKCS #7",
+        "none": "None"
+      }
+    }
+  },
+  "errors": {
+    "notBlocks": "{{mode}} with no padding takes whole 16-byte blocks: {{size}} bytes is {{rest}} past the last whole block"
+  }
+}

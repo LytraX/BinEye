@@ -16,17 +16,8 @@ const text = generate({ pattern: 'base64', size: 3145731, seed: 7, lineLength: 7
 if (!Buffer.from(text.toString('latin1'), 'base64').equals(raw)) throw new Error('base64 oracle');
 console.log(`base64-decode, 3 MiB in 76-character lines: ${sha(raw)}`);
 
-// cipher/aes-cbc-decrypt/vectors/made.json: AES-128-CBC without padding, F.2's key and IV
-const ct = generate({ pattern: 'random', size: 3145760, seed: 11 });
-const d = crypto.createDecipheriv(
-  'aes-128-cbc',
-  Buffer.from('2b7e151628aed2a6abf7158809cf4f3c', 'hex'),
-  Buffer.from('000102030405060708090a0b0c0d0e0f', 'hex')
-);
-d.setAutoPadding(false);
-console.log(
-  `aes-cbc-decrypt, 3 MiB of random ciphertext: ${sha(Buffer.concat([d.update(ct), d.final()]))}`
-);
+// AES-CBC decrypt's large case went with the op (task 139): AES decrypt's and AES encrypt's are
+// cipher-oracle.py's, from its own AES
 
 // bytes/reverse/vectors/made.json
 const r = generate({ pattern: 'random', size: 25165829, seed: 3 });

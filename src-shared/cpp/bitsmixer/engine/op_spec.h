@@ -5,6 +5,7 @@
 #include "engine/errors.h"
 
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -138,6 +139,8 @@ struct OutputSize {
     int64_t forInput(uint64_t n) const;
 };
 
+struct RawParam; // params.h: a parameter as the graph gives it
+
 struct OpSpec {
     std::string id;
     int version = 1;
@@ -161,6 +164,20 @@ struct OpSpec {
     // that don't fit: Skip); -1: an item's error stops the node
     int skipParam = -1;
     std::string skipEquals;
+    // "seekableWhen" (task 139): a seekable op seeks only while this enum parameter has one of
+    // these values (AES: ECB, CTR, and CBC's decrypt, not CBC's encrypt, CFB or OFB); -1: always.
+    // The values as a mask of their indexes in the parameter's `values` (bit k: values[k]): plain
+    // integers, so the generated table, which builds every op's spec, has no code more per op
+    int seekParam = -1;
+    uint64_t seekMask = 0;
+    // "holdOutput" (task 139): a streaming op's outputs are held back until its run ends, so no
+    // byte is seen (by a window, a reader, a fused stage) before the op has checked all of its
+    // input: an AEAD's tag. Held while this enum parameter has one of these values (a mask, as
+    // seekMask); holdParam -1 with `holds` set: always. A held run at a limit fails instead of
+    // being cut
+    bool holds = false;
+    int holdParam = -1;
+    uint64_t holdMask = 0;
     std::vector<std::string> errors; // the op's own error names (texts.en.json)
     std::unique_ptr<Op> (*make)() = nullptr;
 
@@ -175,6 +192,12 @@ struct OpSpec {
     bool repeatPair(int& from, int& to) const {
         return purity == Purity::Pure && bypassPair(from, to);
     }
+    // An enum parameter's value in these parameters (its default when it isn't given)
+    std::string enumValue(int paramIndex, const std::map<std::string, RawParam>& raw) const;
+    // Seekable for these parameters: `seekable`, and `seekableWhen`'s value when it has one
+    bool seekableFor(const std::map<std::string, RawParam>& raw) const;
+    // Its outputs are held until the run ends, for these parameters ("holdOutput")
+    bool holdsFor(const std::map<std::string, RawParam>& raw) const;
 };
 
 // Every op, from the generated table

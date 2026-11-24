@@ -1,7 +1,7 @@
 import { specOf } from '@/bitsmixer/engine/ops';
 import { iconState, secondsLeft, statusStates, StatusFacts } from './status-model';
 
-const aes = specOf('cipher.aes.cbc-decrypt');
+const aes = specOf('cipher.aes.decrypt');
 const b64 = specOf('encode.base64.decode');
 
 function facts(extra: Partial<StatusFacts>): StatusFacts {
@@ -126,7 +126,7 @@ describe('secondsLeft', () => {
         drafts: [draft],
         status: {
           state: 'error',
-          error: { key: 'cipher.aes.cbc-decrypt.errors.keyLength', values: {}, node: 'n1' },
+          error: { key: 'cipher.aes.decrypt.errors.keyLength', values: {}, node: 'n1' },
         },
       })
     );

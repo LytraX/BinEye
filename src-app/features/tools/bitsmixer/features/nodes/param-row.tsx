@@ -6,6 +6,7 @@
  */
 import cc from 'classcat';
 import React, { forwardRef, memo, useCallback } from 'react';
+import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 import Select from '@mui/joy/Select';
 import Option from '@mui/joy/Option';
@@ -244,6 +245,9 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
     }
     case 'bytes': {
       const hex = typeof value === 'object' && value && 'hex' in value ? value.hex : '';
+      // Its own words while empty (task 139: the PQ ops' seeds and randomness)
+      const emptyKey = `tools.bitsmixer.ops.${opId}.params.${param.id}.empty`;
+      const empty = i18n.exists(emptyKey) ? opText(opId, `params.${param.id}.empty`) : undefined;
       control = wired ? (
         <WiredBytes nodeId={nodeId} port={param.id} label={label} constraint={param.constraint} />
       ) : (
@@ -252,6 +256,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
           form={storedForm ?? 'hex'}
           constraint={param.constraint?.len}
           label={label}
+          {...(empty ? { placeholder: empty } : {})}
           onChange={h => setParam({ hex: h })}
           onFormChange={f => useSheetStore.getState().setBytesForm(nodeId, param.id, f)}
         />

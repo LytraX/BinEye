@@ -1,205 +1,5823 @@
 {
-  "source": "Made: the padding cases reuse NIST SP 800-38A F.2's first ciphertext block, whose decryption is known (D(C1) = P1 xor IV), with an IV chosen so the block decrypts to the wanted padding; the several-block padding cases are encrypted with Node's crypto and round-tripped; the large case's hash is from Node's crypto (scripts/bitsmixer/vector-oracle.mjs)",
+  "source": "Made for task 139: every expected value from cipher-oracle.py's own AES (FIPS 197), modes (SP 800-38A), GCM (SP 800-38D), ChaCha20 and Poly1305 (RFC 8439), written from the standards and checked against their vectors first",
   "made": true,
   "cases": [
     {
-      "name": "PKCS #7: 6 bytes and 10 bytes of padding (AES-128)",
+      "name": "ECB AES-128, pkcs7: 0 bytes",
       "params": {
-        "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
-        "iv": { "hex": "29a9d2a45320939beb3e7e107594132f" }
-      },
-      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e9197d" } },
-      "out": { "out": { "text": "BinEye" } }
-    },
-    {
-      "name": "PKCS #7: the same with AES-192",
-      "params": {
-        "key": { "hex": "8e73b0f7da0e6452c810f32b809079e562f8ead2522c6b7b" },
-        "iv": { "hex": "29a9d2a45320939beb3e7e107594132f" }
-      },
-      "in": { "in": { "hex": "4f021db243bc633d7178183a9fa071e8" } },
-      "out": { "out": { "text": "BinEye" } }
-    },
-    {
-      "name": "PKCS #7: the same with AES-256",
-      "params": {
-        "key": { "hex": "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4" },
-        "iv": { "hex": "29a9d2a45320939beb3e7e107594132f" }
-      },
-      "in": { "in": { "hex": "f58c4c04d6e5f1ba779eabfb5f7bfbd6" } },
-      "out": { "out": { "text": "BinEye" } }
-    },
-    {
-      "name": "PKCS #7: a whole block of padding gives nothing",
-      "params": {
-        "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
-        "iv": { "hex": "7bd0acf13a558981f124640a6f8e0935" }
-      },
-      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e9197d" } },
-      "out": { "out": { "hex": "" } }
-    },
-    {
-      "name": "PKCS #7: one byte of padding",
-      "params": {
-        "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
-        "iv": { "hex": "0da9da954f20f7b1834d007f0cbf3824" }
-      },
-      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e9197d" } },
-      "out": { "out": { "text": "fifteen bytes!!" } }
-    },
-    {
-      "name": "PKCS #7: the padding bytes disagree",
-      "params": {
-        "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
-        "iv": { "hex": "29a9d2a45320939beb3e7e107594132e" }
-      },
-      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e9197d" } },
-      "error": "cipher.aes.cbc-decrypt.errors.badPadding"
-    },
-    {
-      "name": "PKCS #7: a padding byte of 0",
-      "params": {
-        "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
-        "iv": { "hex": "0da9da954f20f7b1834d007f0cbf3825" }
-      },
-      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e9197d" } },
-      "error": "cipher.aes.cbc-decrypt.errors.badPadding"
-    },
-    {
-      "name": "PKCS #7: a padding byte over 16",
-      "params": {
-        "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
-        "iv": { "hex": "0da9da954f20f7b1834d007f0cbf3834" }
-      },
-      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e9197d" } },
-      "error": "cipher.aes.cbc-decrypt.errors.badPadding"
-    },
-    {
-      "name": "PKCS #7 on F.2.2, which has no padding",
-      "params": {
-        "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
-        "iv": { "hex": "000102030405060708090a0b0c0d0e0f" }
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "padding": "pkcs7"
       },
       "in": {
         "in": {
-          "hex": "7649abac8119b246cee98e9b12e9197d5086cb9b507219ee95db113a917678b273bed6b8e3c1743b7116e69e222295163ff1caa1681fac09120eca307586e1a7"
+          "hex": "130d8072d6a3068f3f9e4e7874e58c7c"
         }
       },
-      "error": "cipher.aes.cbc-decrypt.errors.badPadding"
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
     },
     {
-      "name": "PKCS #7 on nothing",
-      "params": { "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" } },
-      "in": { "in": { "hex": "" } },
-      "error": "cipher.aes.cbc-decrypt.errors.badPadding"
+      "name": "ECB AES-128, pkcs7: 1 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "ca22c4fda9a68d8baa41a57ca33208d1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1e"
+        }
+      }
     },
     {
-      "name": "No padding on nothing",
-      "params": { "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" }, "padding": "none" },
-      "in": { "in": { "hex": "" } },
-      "out": { "out": { "hex": "" } }
+      "name": "ECB AES-128, pkcs7: 15 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "dccdf96467c0c996e0dc1cbb8e7e01e6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9c6d9aa45904a10e6c1bfcd5239111"
+        }
+      }
     },
     {
-      "name": "Not a whole number of blocks",
-      "params": { "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" }, "padding": "none" },
-      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e919" } },
+      "name": "ECB AES-128, pkcs7: 16 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "fe98cbc68ac60703f97f8cd6e891166c130d8072d6a3068f3f9e4e7874e58c7c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a787ecf8076ca25cfcc114ecce4903d2"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-128, pkcs7: 17 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "9012600d1053ac614df3f47a6ae1255ae3fa3e0c97fba985728237acd15ced2b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f3f1c8e3bfc3c5d224735165b95a1ebf0b"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-128, pkcs7: 31 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "5bc23d0793bed1f67173b2a9cef2ece7d1b107cff54c07d4cf8b8d53fc789573"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "db665da12b8e1c508f2df7f32ab6cdf52bd756baf75b08fa7141fe096a0db3"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-128, pkcs7: 32 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "8b9f586f27b46a4c3b67a20fe699dede7f620226bd7dce3198805799165b0db6130d8072d6a3068f3f9e4e7874e58c7c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c22fab5265cc102fd44b6b1d55f5e2b830ab8404337723107239d73701f04fcb"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-128, pkcs7: 33 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "69c6a80f6c43e724532238ce50dd827596f040d94bb2ef562cd051617b740d41ed4d7535f44cf357c01d67bf5332bd34"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6afee8939cfd7229ed59ecfc2f960b9caba6b9c20ba36dbacab08c8f66a6371817"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-128, none: 0 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "ECB AES-128, none: 16 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "fe98cbc68ac60703f97f8cd6e891166c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a787ecf8076ca25cfcc114ecce4903d2"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-128, none: 32 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "8b9f586f27b46a4c3b67a20fe699dede7f620226bd7dce3198805799165b0db6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c22fab5265cc102fd44b6b1d55f5e2b830ab8404337723107239d73701f04fcb"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-128: 1052672 bytes (past 1 MiB)",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052672,
+            "seed": 1216
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "8530b2117d2f3814e2b6c42663826b628b0d2773116b124a485190122db58d68"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-192, pkcs7: 0 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "9342049245e2540ce35a9002593644a3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "ECB AES-192, pkcs7: 1 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "f7afeb88295344a9d567c611c224fc45"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "23"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-192, pkcs7: 15 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "1503e787e4126d2e8d79971603199647"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6090c13d063ed9153b4174bae27459"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-192, pkcs7: 16 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "f01c5cb17a9640df78fdb3e9e07560699342049245e2540ce35a9002593644a3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b4172d00030b3aea9b47cb0c112bb038"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-192, pkcs7: 17 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "f3abe0043ec99084d7c13d1644031e4c701e0ddd2113170255beccb3e6161d14"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f5efaf8d629969cb11049a03037af65db7"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-192, pkcs7: 31 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "22f43a5cd380d7b1423039255d01becfc8334c154d847e578778df16c50bf915"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8f33d061cc8717fb9edc3264a40668a5551eb6dcb2c13c03fb447b5addc056"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-192, pkcs7: 32 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "e86360a03212ca6399413e24da720c0250eb78e9399ba84aaf268c012df9313a9342049245e2540ce35a9002593644a3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a7987051fdfe8664a63ea6118b058fc41cfdad1e28813f55373cf766dbb4bc6b"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-192, pkcs7: 33 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "80eaee3316804ad5689078c9a2bed858e0e3dc8aad87d83e55c36f8b700ea675f1baeb1f717ebe5208b1ce677c230ac4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c80acf7f39b19c53f08622efd60b09d78d113da9f8c81db338371ba61986dedd64"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-192, none: 0 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "ECB AES-192, none: 16 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "f01c5cb17a9640df78fdb3e9e0756069"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b4172d00030b3aea9b47cb0c112bb038"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-192, none: 32 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "e86360a03212ca6399413e24da720c0250eb78e9399ba84aaf268c012df9313a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a7987051fdfe8664a63ea6118b058fc41cfdad1e28813f55373cf766dbb4bc6b"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-256, pkcs7: 0 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "4e6430b4f91e1dca445099de4ac8ba89"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "ECB AES-256, pkcs7: 1 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "a6448fc253d9c2177dd92d76726eb328"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f3"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-256, pkcs7: 15 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "4353d37166cadc124b2d6aa8bb520a25"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "db665da12b8e1c508f2df7f32ab6cd"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-256, pkcs7: 16 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "06838c1fa12be29233e8b4207d6364d54e6430b4f91e1dca445099de4ac8ba89"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c22fab5265cc102fd44b6b1d55f5e2b8"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-256, pkcs7: 17 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "fff16214bb7d426765c96bae4a92e3068afb75e403659ebfc27a2e570961a5a8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6afee8939cfd7229ed59ecfc2f960b9cab"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-256, pkcs7: 31 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "e621474a64c12eef56ade0e988f0fb844bc803aefa26b1c443ab2f3188b3ecc1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8902b9399ab806a534dad34fa94b4f9c64da99f802417b5123c68a5b70f2a9"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-256, pkcs7: 32 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "bc1eac918d653633b784d6cc89f4fcfdb2456877a4c1d8bbde0ff80bd36065464e6430b4f91e1dca445099de4ac8ba89"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f23951ab08388fa6c285668bf4523b08972b1dcb103da34b0736f89c480146a3"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-256, pkcs7: 33 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "87f6f9f2701f8012b555def62269672df7a24ecbfd00a5ebfbeebbacc9df73d02a466694a694820cc1b8ff05cb7d13dc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a2021ee84949644f0cee363d7afbc5a14cabeaad337df88941d044a34ab7deaa3a"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-256, none: 0 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "ECB AES-256, none: 16 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "06838c1fa12be29233e8b4207d6364d5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c22fab5265cc102fd44b6b1d55f5e2b8"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-256, none: 32 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "bc1eac918d653633b784d6cc89f4fcfdb2456877a4c1d8bbde0ff80bd3606546"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f23951ab08388fa6c285668bf4523b08972b1dcb103da34b0736f89c480146a3"
+        }
+      }
+    },
+    {
+      "name": "ECB AES-256: 1052672 bytes (past 1 MiB)",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052672,
+            "seed": 1232
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "34d113c7546058b7a3189ec190b289fd03b122be0262b1991f7e8fc7c9f9efd4"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-128, pkcs7: 0 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "8eaec4a69994bd93ebe9a89e82817c9b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "CBC AES-128, pkcs7: 1 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "cdf23a04c79b082338deba50cf8048a8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1e"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-128, pkcs7: 15 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "c377b8577500e139b94e20ba70bf9f85"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9c6d9aa45904a10e6c1bfcd5239111"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-128, pkcs7: 16 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "4a23f18ebecfdf291259871ae4b7910c55948a585051be91a1bb5dac2bc3209f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a787ecf8076ca25cfcc114ecce4903d2"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-128, pkcs7: 17 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "3ae7b96ae9e17410c5ab2902ea9bdf661325d1d4773039509560ff9f841ebd09"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f3f1c8e3bfc3c5d224735165b95a1ebf0b"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-128, pkcs7: 31 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "ba22b6ad49191aa4aaa83f2df235232f1af214e3a2a94b412c5fd3a1a5a1deae"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "db665da12b8e1c508f2df7f32ab6cdf52bd756baf75b08fa7141fe096a0db3"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-128, pkcs7: 32 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "4f6685421e087f59235d35b4451a6582ed70508788fdddfc4bd05f246df2130174dc13f1dba649217698c3fd7c3432ec"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c22fab5265cc102fd44b6b1d55f5e2b830ab8404337723107239d73701f04fcb"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-128, pkcs7: 33 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "aa0a2d0de01d8311b418662b1c1823bdf9afe11ffb6331ab0b0e464b8691b079457d751c2ea7f733152b300470e34446"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6afee8939cfd7229ed59ecfc2f960b9caba6b9c20ba36dbacab08c8f66a6371817"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-128, none: 0 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "CBC AES-128, none: 16 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "4a23f18ebecfdf291259871ae4b7910c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a787ecf8076ca25cfcc114ecce4903d2"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-128, none: 32 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "4f6685421e087f59235d35b4451a6582ed70508788fdddfc4bd05f246df21301"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c22fab5265cc102fd44b6b1d55f5e2b830ab8404337723107239d73701f04fcb"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-128: 1052672 bytes (past 1 MiB)",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052672,
+            "seed": 1216
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "ce92c21b37f32698385fe0da2f7efef77c47c7fd7e41a8fbd0d16a760e26428d"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-192, pkcs7: 0 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "db6cf7c09cf8cd83d4451078ddf624b4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "CBC AES-192, pkcs7: 1 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "f7ae6e53596c4750bd743e684bebca5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "23"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-192, pkcs7: 15 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "c2da7a4f6e11df690e9971c42b091fb8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6090c13d063ed9153b4174bae27459"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-192, pkcs7: 16 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "ebcc10eefea09c8b295855f5632107feef7505c4f3573045861a55737ce03f9f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b4172d00030b3aea9b47cb0c112bb038"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-192, pkcs7: 17 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "8e300d7acd7736b686cb26bac1fa0c90f4b88a2bdfb82486fc9ea1a7b04e88a4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f5efaf8d629969cb11049a03037af65db7"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-192, pkcs7: 31 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "03ef62514b75c3299ab7300a7acacb18873c77edef9ec7c77f02b918d6346ee8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8f33d061cc8717fb9edc3264a40668a5551eb6dcb2c13c03fb447b5addc056"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-192, pkcs7: 32 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "e41a7886ad87775335e7b88d4a6ce20243c50d561a857b73ff2935cacb8598d83659c338bac16cfea82384c4d03b93ba"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a7987051fdfe8664a63ea6118b058fc41cfdad1e28813f55373cf766dbb4bc6b"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-192, pkcs7: 33 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "88b1d73f8ecb4d3a96792d0ecc5b2b34567989edace1aa32bc477abfd5a3ddd36530376ec7e9a5668a290b62f6ffcfb9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c80acf7f39b19c53f08622efd60b09d78d113da9f8c81db338371ba61986dedd64"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-192, none: 0 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "CBC AES-192, none: 16 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "ebcc10eefea09c8b295855f5632107fe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b4172d00030b3aea9b47cb0c112bb038"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-192, none: 32 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "e41a7886ad87775335e7b88d4a6ce20243c50d561a857b73ff2935cacb8598d8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a7987051fdfe8664a63ea6118b058fc41cfdad1e28813f55373cf766dbb4bc6b"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-256, pkcs7: 0 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "dd211282169f33b92dcca7fcdf995b17"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "CBC AES-256, pkcs7: 1 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "bf126c8a0f79960211fd0041964427f2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f3"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-256, pkcs7: 15 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "b5680671625ac82f646a33656008aa9f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "db665da12b8e1c508f2df7f32ab6cd"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-256, pkcs7: 16 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "1eeb16561109d4b30749f655082361b746fbb9dcc67a05c8c4a3e16675a252ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c22fab5265cc102fd44b6b1d55f5e2b8"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-256, pkcs7: 17 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "20e7968cdd144862d91bfa7be1964143eb239a37103da03694bc7acf2b585fe2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6afee8939cfd7229ed59ecfc2f960b9cab"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-256, pkcs7: 31 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "c50f0e9830b51b06f66a37661c58538ad55e3277e9bbe7f8c8346f2ae7e6e8fa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8902b9399ab806a534dad34fa94b4f9c64da99f802417b5123c68a5b70f2a9"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-256, pkcs7: 32 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "dd9c7568b3ad0f8950250cbbea7d40e8b48da0082c4d0e3fa3bcf1bb36873f52211d794bb705f9a7ae99bcb5cf99c6b3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f23951ab08388fa6c285668bf4523b08972b1dcb103da34b0736f89c480146a3"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-256, pkcs7: 33 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "034774e91824f06c4dadf10f526d458da56e236b5385cc117a2c3711ef4bf4ef8eccc55c1ec6b831a1a936125972907c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a2021ee84949644f0cee363d7afbc5a14cabeaad337df88941d044a34ab7deaa3a"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-256, none: 0 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "CBC AES-256, none: 16 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "1eeb16561109d4b30749f655082361b7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c22fab5265cc102fd44b6b1d55f5e2b8"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-256, none: 32 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "dd9c7568b3ad0f8950250cbbea7d40e8b48da0082c4d0e3fa3bcf1bb36873f52"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f23951ab08388fa6c285668bf4523b08972b1dcb103da34b0736f89c480146a3"
+        }
+      }
+    },
+    {
+      "name": "CBC AES-256: 1052672 bytes (past 1 MiB)",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052672,
+            "seed": 1232
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "ddf8655e0419015c757ff277f84d48e87117155a354c8166cae1fa733705c47b"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-128: 0 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "CTR AES-128: 1 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "06"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1e"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-128: 15 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "845a55368348b0a2f9ef013c9662a8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9c6d9aa45904a10e6c1bfcd5239111"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-128: 16 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bfb0236add20b3f06935e9057bbabae2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a787ecf8076ca25cfcc114ecce4903d2"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-128: 17 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ebc60771658fd47eb187ac8c0ca9a78fae"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f3f1c8e3bfc3c5d224735165b95a1ebf0b"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-128: 31 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c3519233f1c20dfc1ad90a1a9f4574c58e83e260501ab80e4386d46ef36b68"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "db665da12b8e1c508f2df7f32ab6cdf52bd756baf75b08fa7141fe096a0db3"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-128: 32 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "da1864c0bf80018341bf96f4e0065b8895ff30de943693e440fefd509896947e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c22fab5265cc102fd44b6b1d55f5e2b830ab8404337723107239d73701f04fcb"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-128: 33 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "72c9270146b1638578ad11159a65b2ac0ef20d18ace2dd4ef877a6e8ffc0ecad01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6afee8939cfd7229ed59ecfc2f960b9caba6b9c20ba36dbacab08c8f66a6371817"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-128: 1052672 bytes (past 1 MiB)",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052672,
+            "seed": 1216
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "fc37b9afda6d9a8074220384da2fd335c9f451cc84374d15e5e508f7f7c36e24"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-192: 0 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "CTR AES-192: 1 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "63"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "23"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-192: 15 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "20db9b1f5b15b6d1f6cab25bcd9f80"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6090c13d063ed9153b4174bae27459"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-192: 16 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f45c77225e20552e56cc0ded3ec06900"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b4172d00030b3aea9b47cb0c112bb038"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-192: 17 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b5a4f5af3fb2060fdc8f5ce22c912f65d8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f5efaf8d629969cb11049a03037af65db7"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-192: 31 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "cf788a4391ac783f5357f4858bedb19d3a895a41fbfc53d00be22b6e4f904f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8f33d061cc8717fb9edc3264a40668a5551eb6dcb2c13c03fb447b5addc056"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-192: 32 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e7d32a73a0d5e9a06bb560f0a4ee56fc736a418361bc5086c79aa75249e4a5d9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a7987051fdfe8664a63ea6118b058fc41cfdad1e28813f55373cf766dbb4bc6b"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-192: 33 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "8841955d649af3973d0de40ef9e0d0efe286d134b1f57260c8914b928bd6c76f42"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c80acf7f39b19c53f08622efd60b09d78d113da9f8c81db338371ba61986dedd64"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-256: 0 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "CTR AES-256: 1 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f3"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-256: 15 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "23af464319058ed4ae6fb2dd467cf4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "db665da12b8e1c508f2df7f32ab6cd"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-256: 16 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "3ae6b0b0574782abf5092e33393fdb70"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c22fab5265cc102fd44b6b1d55f5e2b8"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-256: 17 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9237f371ae76e0adcc1ba9d2435c325481"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6afee8939cfd7229ed59ecfc2f960b9cab"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-256: 31 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "71cba2dba833942115989661c58176544e18cb1a0714fe02558ffab27acd5d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8902b9399ab806a534dad34fa94b4f9c64da99f802417b5123c68a5b70f2a9"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-256: 32 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0af04a493ab31d22e3c723a5989802c0bde94f2915682618717f8875423eb289"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f23951ab08388fa6c285668bf4523b08972b1dcb103da34b0736f89c480146a3"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-256: 33 bytes",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5acb050a7bc2f6cb2dac73131631fc696669b84f36287dda3799344a40882a80a6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a2021ee84949644f0cee363d7afbc5a14cabeaad337df88941d044a34ab7deaa3a"
+        }
+      }
+    },
+    {
+      "name": "CTR AES-256: 1052672 bytes (past 1 MiB)",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052672,
+            "seed": 1232
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "f20af1c6e61e9d00b02a4a7cdf58f719ee5b5b803d305c092f86c57008d937a1"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-128: 0 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "cfc3272735e9889396e5a1e3b3b73ba9"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "GCM AES-128: 1 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "c5d493f7a858e9f1f7240fd03b8d2143"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "73"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1e"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-128: 15 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "bd93819c7284d28ddfb00e552a5f3303"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f1e826a8453dc5bd08273ebe28ab87"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9c6d9aa45904a10e6c1bfcd5239111"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-128: 16 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "b917032f71e6ce962b5e9ca13d9ef186"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ca0250f41b55c6ef98fdd687c5739523"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a787ecf8076ca25cfcc114ecce4903d2"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-128: 17 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "219335809c1f56e081f08d5c8d70221f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9e7474efa3faa161404f930eb260884e3d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f3f1c8e3bfc3c5d224735165b95a1ebf0b"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-128: 31 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "9128a4fc22fccf1b4862cf09d79bb41f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b6e3e1ad37b778e3eb113598218c5b041df08abc320428882c1d5a87e7631d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "db665da12b8e1c508f2df7f32ab6cdf52bd756baf75b08fa7141fe096a0db3"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-128: 32 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "61f828f5b91540d7a2bb797084e861b7"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "afaa175e79f5749cb077a9765ecf7449068c5802f62803622f6573b98c9ee1a9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c22fab5265cc102fd44b6b1d55f5e2b830ab8404337723107239d73701f04fcb"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-128: 33 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "2e07de7831678b530d21ab07187c724d"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "077b549f80c4169a89652e9724ac9d6d9d8165c4cefc4dc897ec2801ebc8997a28"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6afee8939cfd7229ed59ecfc2f960b9caba6b9c20ba36dbacab08c8f66a6371817"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-128: 1052672 bytes (past 1 MiB)",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "7985ecce6cc9389d4c731a9d45ee8469"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052672,
+            "seed": 1216
+          }
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "GCM AES-192: 0 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "cbe6b174da70aa13b9aaa64fe091c207"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "GCM AES-192: 1 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "21cb4d7ac4043ff4ba7842d73129f5f6"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "8f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "23"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-192: 15 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "d92e302d6420632754b731c8da0261d7"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "cc35c33caa19e8217866f43fc1c217"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6090c13d063ed9153b4174bae27459"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-192: 16 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "0dd1664c7ac774d344871fa33b364732"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "18b22f01af2c0bded8604b89329dfe78"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b4172d00030b3aea9b47cb0c112bb038"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-192: 17 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "ff8dad73be836e35e4362c40534c84e7"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "594aad8ccebe58ff52231a8620ccb81d5a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f5efaf8d629969cb11049a03037af65db7"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-192: 31 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "fb972f387d0054160abad4421f09e436"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2396d26060a026cfddfbb2e187b026e5b8367511771bc46e53e4b66ea32936"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8f33d061cc8717fb9edc3264a40668a5551eb6dcb2c13c03fb447b5addc056"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-192: 32 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "cbbb1ec6871550412e9c4e96a6a484b1"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0b3d725051d9b750e5192694a8b3c184f1d56ed3ed5bc7389f9c3a52a55ddc4b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a7987051fdfe8664a63ea6118b058fc41cfdad1e28813f55373cf766dbb4bc6b"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-192: 33 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "5dd48b469476574c016eb2dff4f3f9b1"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "64afcd7e9596ad67b3a1a26af5bd47976039fe643d12e5de9097d692676fbefd89"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c80acf7f39b19c53f08622efd60b09d78d113da9f8c81db338371ba61986dedd64"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-256: 0 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "a825a5e9fed1d640949f9ebb93f43133"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "GCM AES-256: 1 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "b91985229a476d44e409c5600e6ab3f1"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ae"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f3"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-256: 15 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "41d621b4753bf7e605985e0f2b4c1565"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "86dcf4cdd2d707eeb0f59cc32b1f1f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "db665da12b8e1c508f2df7f32ab6cd"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-256: 16 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "e63edf61c927d485f6e3eb0e12b477c5"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9f95023e9c950b91eb93002d545c3006"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c22fab5265cc102fd44b6b1d55f5e2b8"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-256: 17 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "fd75bbb69aaa7f83a5e5a0f83508d267"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "374441ff65a46997d28187cc2e3fd92277"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6afee8939cfd7229ed59ecfc2f960b9cab"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-256: 31 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "0496af09cbe8dd7c2771ac3b52afcb3f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d4b8105563e11d1b0b02b87fa8e29d22b8e79d780f03695d774f3e1146bfaf"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8902b9399ab806a534dad34fa94b4f9c64da99f802417b5123c68a5b70f2a9"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-256: 32 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "4cb5fe590dce1b2baeece2810c1370d3"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "af83f8c7f1619418fd5d0dbbf5fbe9b64b16194b1d7fb14753bf4cd67e4c40df"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f23951ab08388fa6c285668bf4523b08972b1dcb103da34b0736f89c480146a3"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-256: 33 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "1601b6236bb8cc0cf4beb519d4a79fc9"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ffb8b784b0107ff133365d0d7b52171f9096ee2d3e3fea851559f0e97cfad8d6cc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a2021ee84949644f0cee363d7afbc5a14cabeaad337df88941d044a34ab7deaa3a"
+        }
+      }
+    },
+    {
+      "name": "GCM AES-256: 1052672 bytes (past 1 MiB)",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "cb18d132f465d4681c59f04a"
+        },
+        "aad": {
+          "hex": "3ab13e70c6131207fde145b66d2d3098a3f9aabf"
+        },
+        "tag": {
+          "hex": "e6b284a8f71ccefb48bff84c593eb179"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052672,
+            "seed": 1232
+          }
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "CFB AES-128: 0 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "CFB AES-128: 1 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "06"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1e"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-128: 15 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "845a55368348b0a2f9ef013c9662a8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9c6d9aa45904a10e6c1bfcd5239111"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-128: 16 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bfb0236add20b3f06935e9057bbabae2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a787ecf8076ca25cfcc114ecce4903d2"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-128: 17 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ebc60771658fd47eb187ac8c0ca9a78f9b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f3f1c8e3bfc3c5d224735165b95a1ebf0b"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-128: 31 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c3519233f1c20dfc1ad90a1a9f4574c533a01597308b5aa59d1ef468773b3c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "db665da12b8e1c508f2df7f32ab6cdf52bd756baf75b08fa7141fe096a0db3"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-128: 32 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "da1864c0bf80018341bf96f4e0065b88728e8ff6225fc06b821503ec2a917d6d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c22fab5265cc102fd44b6b1d55f5e2b830ab8404337723107239d73701f04fcb"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-128: 33 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "72c9270146b1638578ad11159a65b2ac46f852e8b1ec6fe80094abcf1349f4034e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6afee8939cfd7229ed59ecfc2f960b9caba6b9c20ba36dbacab08c8f66a6371817"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-128: 1052672 bytes (past 1 MiB)",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052672,
+            "seed": 1216
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "d09375ca85d6312291db635a49b5a93d4bec4370fcac768af4b156e13fe5e14e"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-192: 0 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "CFB AES-192: 1 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "63"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "23"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-192: 15 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "20db9b1f5b15b6d1f6cab25bcd9f80"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6090c13d063ed9153b4174bae27459"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-192: 16 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f45c77225e20552e56cc0ded3ec06900"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b4172d00030b3aea9b47cb0c112bb038"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-192: 17 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b5a4f5af3fb2060fdc8f5ce22c912f650d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f5efaf8d629969cb11049a03037af65db7"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-192: 31 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "cf788a4391ac783f5357f4858bedb19d962b88f9f2566ccf9e74b35ba3f8c6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8f33d061cc8717fb9edc3264a40668a5551eb6dcb2c13c03fb447b5addc056"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-192: 32 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e7d32a73a0d5e9a06bb560f0a4ee56fcf84fad4eade58f025bea2239d4bf60b9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a7987051fdfe8664a63ea6118b058fc41cfdad1e28813f55373cf766dbb4bc6b"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-192: 33 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "8841955d649af3973d0de40ef9e0d0ef55cdcfe5cc4f6cde60cd46ed6b954b1e9e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c80acf7f39b19c53f08622efd60b09d78d113da9f8c81db338371ba61986dedd64"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-256: 0 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "CFB AES-256: 1 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f3"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-256: 15 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "23af464319058ed4ae6fb2dd467cf4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "db665da12b8e1c508f2df7f32ab6cd"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-256: 16 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "3ae6b0b0574782abf5092e33393fdb70"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c22fab5265cc102fd44b6b1d55f5e2b8"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-256: 17 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9237f371ae76e0adcc1ba9d2435c3254aa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6afee8939cfd7229ed59ecfc2f960b9cab"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-256: 31 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "71cba2dba833942115989661c58176540f9213ee8909d53708d78bc079e9c7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8902b9399ab806a534dad34fa94b4f9c64da99f802417b5123c68a5b70f2a9"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-256: 32 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0af04a493ab31d22e3c723a5989802c0162ee65736b90c4c7f1db8a635e4f085"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f23951ab08388fa6c285668bf4523b08972b1dcb103da34b0736f89c480146a3"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-256: 33 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5acb050a7bc2f6cb2dac73131631fc69bfec9f8ae16c1e9351147b6d42eb8a6bd1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a2021ee84949644f0cee363d7afbc5a14cabeaad337df88941d044a34ab7deaa3a"
+        }
+      }
+    },
+    {
+      "name": "CFB AES-256: 1052672 bytes (past 1 MiB)",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052672,
+            "seed": 1232
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "d063b1e5494bdf571fff3ad16ac8556bd34a7b0f552c7bdaaea983d632cc7bcb"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-128: 0 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "OFB AES-128: 1 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "06"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1e"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-128: 15 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "845a55368348b0a2f9ef013c9662a8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9c6d9aa45904a10e6c1bfcd5239111"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-128: 16 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bfb0236add20b3f06935e9057bbabae2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a787ecf8076ca25cfcc114ecce4903d2"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-128: 17 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ebc60771658fd47eb187ac8c0ca9a78f98"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f3f1c8e3bfc3c5d224735165b95a1ebf0b"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-128: 31 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c3519233f1c20dfc1ad90a1a9f4574c5b833e78dd2a1646fda0a0eec94290c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "db665da12b8e1c508f2df7f32ab6cdf52bd756baf75b08fa7141fe096a0db3"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-128: 32 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "da1864c0bf80018341bf96f4e0065b88a34f3533168d4f85d97227d2ffd4f043"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c22fab5265cc102fd44b6b1d55f5e2b830ab8404337723107239d73701f04fcb"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-128: 33 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "72c9270146b1638578ad11159a65b2ac384208f52e59012f61fb7c6a98828890bf"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6afee8939cfd7229ed59ecfc2f960b9caba6b9c20ba36dbacab08c8f66a6371817"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-128: 1052672 bytes (past 1 MiB)",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052672,
+            "seed": 1216
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "499029d51a62da01e46f18d788e8c0f508384835f9614d516b487864b266aa80"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-192: 0 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "OFB AES-192: 1 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "63"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "23"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-192: 15 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "20db9b1f5b15b6d1f6cab25bcd9f80"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6090c13d063ed9153b4174bae27459"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-192: 16 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f45c77225e20552e56cc0ded3ec06900"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b4172d00030b3aea9b47cb0c112bb038"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-192: 17 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b5a4f5af3fb2060fdc8f5ce22c912f65f6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f5efaf8d629969cb11049a03037af65db7"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-192: 31 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "cf788a4391ac783f5357f4858bedb19d14d260ce76d06b5826d9e50e0c3350"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8f33d061cc8717fb9edc3264a40668a5551eb6dcb2c13c03fb447b5addc056"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-192: 32 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e7d32a73a0d5e9a06bb560f0a4ee56fc5d317b0cec90680eeaa169320a47ba9a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a7987051fdfe8664a63ea6118b058fc41cfdad1e28813f55373cf766dbb4bc6b"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-192: 33 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "401b7e328b8567c4c06a4d01fe28fc2e0c76cbfd12542e2c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "8841955d649af3973d0de40ef9e0d0efccddebbb3cd94ae8e5aa85f2c875d82cfb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c80acf7f39b19c53f08622efd60b09d78d113da9f8c81db338371ba61986dedd64"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-256: 0 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "OFB AES-256: 1 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f3"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-256: 15 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "23af464319058ed4ae6fb2dd467cf4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "db665da12b8e1c508f2df7f32ab6cd"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-256: 16 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "3ae6b0b0574782abf5092e33393fdb70"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c22fab5265cc102fd44b6b1d55f5e2b8"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-256: 17 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9237f371ae76e0adcc1ba9d2435c325455"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6afee8939cfd7229ed59ecfc2f960b9cab"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-256: 31 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "71cba2dba833942115989661c58176549accd4c1eb61c5d3549a8f48f121c1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8902b9399ab806a534dad34fa94b4f9c64da99f802417b5123c68a5b70f2a9"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-256: 32 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0af04a493ab31d22e3c723a5989802c0693d50f2f91d1dc9706afd8fc9d22e55"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f23951ab08388fa6c285668bf4523b08972b1dcb103da34b0736f89c480146a3"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-256: 33 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5acb050a7bc2f6cb2dac73131631fc69b2bda794da5d460b368c41b0cb64b65c8c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a2021ee84949644f0cee363d7afbc5a14cabeaad337df88941d044a34ab7deaa3a"
+        }
+      }
+    },
+    {
+      "name": "OFB AES-256: 1052672 bytes (past 1 MiB)",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052672,
+            "seed": 1232
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "af09ee9e46ad8ad969b8901b1edebeed54eb0d9ae0c5899aa2eb0daef2f0ec13"
+        }
+      }
+    },
+    {
+      "name": "ECB PKCS #7: one byte of padding",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2a94c0214bc95e6deec7a1ca555239d3530732c2b5cf3543ef8600c714ed4f9b45158c4b5f587183752597acc397711f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f2588d30b3bc1181942567f19160e20661ff5473f9c7eb9bae1d88a3d709487d6669667465656e2062797465732121"
+        }
+      }
+    },
+    {
+      "name": "CBC PKCS #7: one byte of padding",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bca976f741666c30557307e3af882ec5cb9dd2fad5df6c9a782755557c44a8143f97680cfe7aabc5e85eda925b76fc77"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f2588d30b3bc1181942567f19160e20661ff5473f9c7eb9bae1d88a3d709487d6669667465656e2062797465732121"
+        }
+      }
+    },
+    {
+      "name": "ECB PKCS #7: a whole block of padding",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2a94c0214bc95e6deec7a1ca555239d3530732c2b5cf3543ef8600c714ed4f9b130d8072d6a3068f3f9e4e7874e58c7c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f2588d30b3bc1181942567f19160e20661ff5473f9c7eb9bae1d88a3d709487d"
+        }
+      }
+    },
+    {
+      "name": "CBC PKCS #7: a whole block of padding",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bca976f741666c30557307e3af882ec5cb9dd2fad5df6c9a782755557c44a8140276b35df7b36a6fc02483f6b8fe23a0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f2588d30b3bc1181942567f19160e20661ff5473f9c7eb9bae1d88a3d709487d"
+        }
+      }
+    },
+    {
+      "name": "ECB PKCS #7: the padding bytes disagree",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2a94c0214bc95e6deec7a1ca555239d3530732c2b5cf3543ef8600c714ed4f9bc3b015f343ffd5bfb396fb0adaffc4f5"
+        }
+      },
       "error": {
-        "key": "engine.errors.constraintMultipleOf",
-        "values": { "name": "in", "actual": "15", "multiple": "16" }
+        "key": "cipher.aes.decrypt.errors.badPadding",
+        "values": {
+          "offset": "32"
+        }
+      }
+    },
+    {
+      "name": "CBC PKCS #7: the padding bytes disagree",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bca976f741666c30557307e3af882ec5cb9dd2fad5df6c9a782755557c44a8145e9fe075fbcb38d1f4aa1a88ee5b09d0"
+        }
+      },
+      "error": {
+        "key": "cipher.aes.decrypt.errors.badPadding",
+        "values": {
+          "offset": "32"
+        }
+      }
+    },
+    {
+      "name": "ECB PKCS #7: a padding byte of 0",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2a94c0214bc95e6deec7a1ca555239d3530732c2b5cf3543ef8600c714ed4f9ba6f772f3d6fca4714c20bde639a28103"
+        }
+      },
+      "error": {
+        "key": "cipher.aes.decrypt.errors.badPadding",
+        "values": {
+          "offset": "32"
+        }
+      }
+    },
+    {
+      "name": "CBC PKCS #7: a padding byte of 0",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bca976f741666c30557307e3af882ec5cb9dd2fad5df6c9a782755557c44a814d90eb10af96f89b3ff159c29376b58cb"
+        }
+      },
+      "error": {
+        "key": "cipher.aes.decrypt.errors.badPadding",
+        "values": {
+          "offset": "32"
+        }
+      }
+    },
+    {
+      "name": "ECB PKCS #7: a padding byte of 17",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2a94c0214bc95e6deec7a1ca555239d3530732c2b5cf3543ef8600c714ed4f9be90a02f8102956ce3e29b0bc89717442"
+        }
+      },
+      "error": {
+        "key": "cipher.aes.decrypt.errors.badPadding",
+        "values": {
+          "offset": "32"
+        }
+      }
+    },
+    {
+      "name": "CBC PKCS #7: a padding byte of 17",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bca976f741666c30557307e3af882ec5cb9dd2fad5df6c9a782755557c44a814bf6848c85f8662019670f4d768cee4e1"
+        }
+      },
+      "error": {
+        "key": "cipher.aes.decrypt.errors.badPadding",
+        "values": {
+          "offset": "32"
+        }
+      }
+    },
+    {
+      "name": "ECB PKCS #7 on nothing",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": {
+        "key": "cipher.aes.decrypt.errors.badPadding",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "ECB no padding on nothing",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "ECB: 15 bytes isn't whole blocks",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "6d66031d80ecd48a1b0060e571a765"
+        }
+      },
+      "error": {
+        "key": "cipher.aes.decrypt.errors.notBlocks",
+        "values": {
+          "mode": "ECB",
+          "size": "15",
+          "rest": "15"
+        }
+      }
+    },
+    {
+      "name": "ECB: 17 bytes isn't whole blocks",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c27aa9c4f39bcc6b0df27805f24963a298"
+        }
+      },
+      "error": {
+        "key": "cipher.aes.decrypt.errors.notBlocks",
+        "values": {
+          "mode": "ECB",
+          "size": "17",
+          "rest": "1"
+        }
+      }
+    },
+    {
+      "name": "ECB: 33 bytes isn't whole blocks",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "08511ce3fe6da37d0a09f601324876bfd26d63cf6373bb6466396584d0543058cc"
+        }
+      },
+      "error": {
+        "key": "cipher.aes.decrypt.errors.notBlocks",
+        "values": {
+          "mode": "ECB",
+          "size": "33",
+          "rest": "1"
+        }
+      }
+    },
+    {
+      "name": "CBC PKCS #7 on nothing",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": {
+        "key": "cipher.aes.decrypt.errors.badPadding",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "CBC no padding on nothing",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "CBC: 15 bytes isn't whole blocks",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "6d66031d80ecd48a1b0060e571a765"
+        }
+      },
+      "error": {
+        "key": "cipher.aes.decrypt.errors.notBlocks",
+        "values": {
+          "mode": "CBC",
+          "size": "15",
+          "rest": "15"
+        }
+      }
+    },
+    {
+      "name": "CBC: 17 bytes isn't whole blocks",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c27aa9c4f39bcc6b0df27805f24963a298"
+        }
+      },
+      "error": {
+        "key": "cipher.aes.decrypt.errors.notBlocks",
+        "values": {
+          "mode": "CBC",
+          "size": "17",
+          "rest": "1"
+        }
+      }
+    },
+    {
+      "name": "CBC: 33 bytes isn't whole blocks",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "08511ce3fe6da37d0a09f601324876bfd26d63cf6373bb6466396584d0543058cc"
+        }
+      },
+      "error": {
+        "key": "cipher.aes.decrypt.errors.notBlocks",
+        "values": {
+          "mode": "CBC",
+          "size": "33",
+          "rest": "1"
+        }
+      }
+    },
+    {
+      "name": "CTR's counter wraps at 2^128: all ones",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "efeefe6772c6812994d4af42b6040107573963ee1beb9c482d4c027e3fc551488bcf72bde338a45c509fe85bd43c022dcb0932f4fc7918f31e41c6880ab256bfde2960c175a2f495f92f9eb801c4d346"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9c6c7c556f1d77a09c45f8b359471e3f67f1149031567410ec9737fa50e5457ab5c99a7093f42d65c7da077e255d8ce4451f0b61a218d2b22efa37bda0571805635c85e7fdb303508ced783e621998be"
+        }
+      }
+    },
+    {
+      "name": "CTR's counter wraps at 2^128: the low 64 bits all ones",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "0000000000000000ffffffffffffffff"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "8beb055b32353ed308cc3844b5ae28d57e9c281d48ce432076136be830a1d39b6f86b8d3bef6f78bc525051df748f42628fac103aebb26bc6f8c5dd1221c51cc50aac5e608bd853b67d7cea7192daf14"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9c6c7c556f1d77a09c45f8b359471e3f67f1149031567410ec9737fa50e5457ab5c99a7093f42d65c7da077e255d8ce4451f0b61a218d2b22efa37bda0571805635c85e7fdb303508ced783e621998be"
+        }
+      }
+    },
+    {
+      "name": "CTR's counter wraps at 2^128: two blocks from the wrap",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "fffffffffffffffffffffffffffffffe"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9007297b2cb1ebe70b1867a44c6f5875147396a22c8d8299e406600bbfa65a428501ed0eb949c53d060132fa4a7d98d67b19e3acd2d45b8bb9bfd898513696cced4abc72a3d2c911bc56890bc8fcd604"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9c6c7c556f1d77a09c45f8b359471e3f67f1149031567410ec9737fa50e5457ab5c99a7093f42d65c7da077e255d8ce4451f0b61a218d2b22efa37bda0571805635c85e7fdb303508ced783e621998be"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 1-byte nonce, 0 bytes of AAD, a 12-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "94"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "c6b598ed52846be66ba339cd"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "acdf2d99496ae46fd6a55f149c9273a9d031efbddfee4575c726fb3bc72bf5b4e9661cf429d7048f0d5dcfa3aa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6f27efcaa95e4ad87b14505bbd16d780973203487756ca62f693b2f78609141e555545803ecc8288de7e61fa57"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 1-byte nonce, 0 bytes of AAD, a 16-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "94"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "c6b598ed52846be66ba339cd682cd104"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "acdf2d99496ae46fd6a55f149c9273a9d031efbddfee4575c726fb3bc72bf5b4e9661cf429d7048f0d5dcfa3aa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6f27efcaa95e4ad87b14505bbd16d780973203487756ca62f693b2f78609141e555545803ecc8288de7e61fa57"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 1-byte nonce, 17 bytes of AAD, a 12-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "94"
+        },
+        "aad": {
+          "hex": "2573c18aa5e38a7025a224ea7b533f25dd"
+        },
+        "tag": {
+          "hex": "2856b859cf6e8868fa28ac15"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d1758a2b7f99ae1b8312839e55d585af810f442b7abd802e6ec78cbd5c96b51a801f6f868f94cd19a7cadddb33"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "128d48789fad00ac2ea38cd174512186c60ca8ded2050f395f72c5711db454b03c2c36f2988f4b1e74e97382ce"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 1-byte nonce, 17 bytes of AAD, a 16-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "94"
+        },
+        "aad": {
+          "hex": "2573c18aa5e38a7025a224ea7b533f25dd"
+        },
+        "tag": {
+          "hex": "2856b859cf6e8868fa28ac15f40e7a48"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d1758a2b7f99ae1b8312839e55d585af810f442b7abd802e6ec78cbd5c96b51a801f6f868f94cd19a7cadddb33"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "128d48789fad00ac2ea38cd174512186c60ca8ded2050f395f72c5711db454b03c2c36f2988f4b1e74e97382ce"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 12-byte nonce, 0 bytes of AAD, a 12-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "a3caa35f7fc02cbd04a7bd66"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "38839bfa0b48c327e7a9d074"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d74ed34983e245c1d9000de886f088e767bfdf9a1964ca065b8e8f7f46eaa56e5404a33ca4ea74d05019f4e15a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "af450aa78dbd1b2d9736f5183d1ac499813a1c834c905b4e992cf709f66c2e891fa71e9aa309c3b52a9f8e75c3"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 12-byte nonce, 0 bytes of AAD, a 16-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "a3caa35f7fc02cbd04a7bd66"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "38839bfa0b48c327e7a9d07479568e92"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d74ed34983e245c1d9000de886f088e767bfdf9a1964ca065b8e8f7f46eaa56e5404a33ca4ea74d05019f4e15a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "af450aa78dbd1b2d9736f5183d1ac499813a1c834c905b4e992cf709f66c2e891fa71e9aa309c3b52a9f8e75c3"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 12-byte nonce, 1 bytes of AAD, a 12-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "a3caa35f7fc02cbd04a7bd66"
+        },
+        "aad": {
+          "hex": "90"
+        },
+        "tag": {
+          "hex": "0ba719b1c83bc61bc7501cc2"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "6e63b7f7647d7ec023a2487db08dc7d659779d577c12c4d701477629bbfe9086d0471250fbe299c28193aac4ad"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "16686e196a22202c6d94b08d0b678ba8bff25e4e29e6559fc3e50e5f0b781b619be4aff6fc012ea7fb15d05034"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 12-byte nonce, 1 bytes of AAD, a 16-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "a3caa35f7fc02cbd04a7bd66"
+        },
+        "aad": {
+          "hex": "90"
+        },
+        "tag": {
+          "hex": "0ba719b1c83bc61bc7501cc287127995"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "6e63b7f7647d7ec023a2487db08dc7d659779d577c12c4d701477629bbfe9086d0471250fbe299c28193aac4ad"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "16686e196a22202c6d94b08d0b678ba8bff25e4e29e6559fc3e50e5f0b781b619be4aff6fc012ea7fb15d05034"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 12-byte nonce, 16 bytes of AAD, a 12-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "a3caa35f7fc02cbd04a7bd66"
+        },
+        "aad": {
+          "hex": "3c27015f5d40e1761e3eed37c88a760d"
+        },
+        "tag": {
+          "hex": "7bac4dd5db8340ac61d382e3"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "47a7aef4d42403be57cb7be46be4326365f7ac6b067e3142bbb2011d4b82f3edddf1091c165ef74f2ec6aefa61"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3fac771ada7b5d5219fd8314d00e7e1d83726f72538aa00a7910796bfb04780a9652b4ba11bd402a5440d46ef8"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 12-byte nonce, 16 bytes of AAD, a 16-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "a3caa35f7fc02cbd04a7bd66"
+        },
+        "aad": {
+          "hex": "3c27015f5d40e1761e3eed37c88a760d"
+        },
+        "tag": {
+          "hex": "7bac4dd5db8340ac61d382e38f3fdd43"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "47a7aef4d42403be57cb7be46be4326365f7ac6b067e3142bbb2011d4b82f3edddf1091c165ef74f2ec6aefa61"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3fac771ada7b5d5219fd8314d00e7e1d83726f72538aa00a7910796bfb04780a9652b4ba11bd402a5440d46ef8"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 12-byte nonce, 17 bytes of AAD, a 12-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "a3caa35f7fc02cbd04a7bd66"
+        },
+        "aad": {
+          "hex": "2573c18aa5e38a7025a224ea7b533f25dd"
+        },
+        "tag": {
+          "hex": "03a64c1e356eaf415f5926bd"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2856473a3c66ddef1ea7a15b702033f93b7ce1a9b6cfdcae6adb749f9dfb65c44226eb492eb2a031070258b121"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "505d9ed432398303509159abcbca7f87ddf922b0e33b4de6a8790ce92d7dee23098556ef295117547d842225b8"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 12-byte nonce, 17 bytes of AAD, a 13-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "a3caa35f7fc02cbd04a7bd66"
+        },
+        "aad": {
+          "hex": "2573c18aa5e38a7025a224ea7b533f25dd"
+        },
+        "tag": {
+          "hex": "03a64c1e356eaf415f5926bd60"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2856473a3c66ddef1ea7a15b702033f93b7ce1a9b6cfdcae6adb749f9dfb65c44226eb492eb2a031070258b121"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "505d9ed432398303509159abcbca7f87ddf922b0e33b4de6a8790ce92d7dee23098556ef295117547d842225b8"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 12-byte nonce, 17 bytes of AAD, a 16-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "a3caa35f7fc02cbd04a7bd66"
+        },
+        "aad": {
+          "hex": "2573c18aa5e38a7025a224ea7b533f25dd"
+        },
+        "tag": {
+          "hex": "03a64c1e356eaf415f5926bd6071e24e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2856473a3c66ddef1ea7a15b702033f93b7ce1a9b6cfdcae6adb749f9dfb65c44226eb492eb2a031070258b121"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "505d9ed432398303509159abcbca7f87ddf922b0e33b4de6a8790ce92d7dee23098556ef295117547d842225b8"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 12-byte nonce, 70 bytes of AAD, a 12-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "a3caa35f7fc02cbd04a7bd66"
+        },
+        "aad": {
+          "hex": "420a8a943bd608a862fc4d53e3f5939185b34e30a4b4405c6bb1e045a09fa2d1c584323643482712d3878a9d357df5b76fe996bcb61f2082c336b24ecd079e06bb28966914a8"
+        },
+        "tag": {
+          "hex": "e6ea1f04d0b2e8d7c630c3de"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1b4ddbe9fc50d38c273a415b405693287fd9429ae47880d5c4ce41fcd834c9bfc1f0a8b09e5d02465b702cf677"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "63460207f20f8d60690cb9abfbbcdf56995c8183b18c119d066c398a68b242588a53151699beb52321f65662ee"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 12-byte nonce, 70 bytes of AAD, a 16-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "a3caa35f7fc02cbd04a7bd66"
+        },
+        "aad": {
+          "hex": "420a8a943bd608a862fc4d53e3f5939185b34e30a4b4405c6bb1e045a09fa2d1c584323643482712d3878a9d357df5b76fe996bcb61f2082c336b24ecd079e06bb28966914a8"
+        },
+        "tag": {
+          "hex": "e6ea1f04d0b2e8d7c630c3dea2ec5cc3"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1b4ddbe9fc50d38c273a415b405693287fd9429ae47880d5c4ce41fcd834c9bfc1f0a8b09e5d02465b702cf677"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "63460207f20f8d60690cb9abfbbcdf56995c8183b18c119d066c398a68b242588a53151699beb52321f65662ee"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 16-byte nonce, 0 bytes of AAD, a 12-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "c8d33883859ad1d8892d3b02b587a9db"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "1641a92d283dec80fb1c45d3"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "71f1ff0508d60f7c5a2183dbe6fbaef96112f7dbdab433f3fd73fa8c920ded89e1d4a9d6dcfc813efa5b4ac22d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "45ba693af1f3fd6c8f525be1f4cd4a876b761e5c3d5fda02351f071dd9f9291a8240db81fd06c959c32dfba641"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 16-byte nonce, 0 bytes of AAD, a 16-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "c8d33883859ad1d8892d3b02b587a9db"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "1641a92d283dec80fb1c45d3652cdc16"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "71f1ff0508d60f7c5a2183dbe6fbaef96112f7dbdab433f3fd73fa8c920ded89e1d4a9d6dcfc813efa5b4ac22d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "45ba693af1f3fd6c8f525be1f4cd4a876b761e5c3d5fda02351f071dd9f9291a8240db81fd06c959c32dfba641"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 16-byte nonce, 17 bytes of AAD, a 12-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "c8d33883859ad1d8892d3b02b587a9db"
+        },
+        "aad": {
+          "hex": "2573c18aa5e38a7025a224ea7b533f25dd"
+        },
+        "tag": {
+          "hex": "6295792f46d63756751829d2"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e6e3c8a62b8c13fb8f6def7af566f3f0d30ea6ef38e40cc8943884c98d5830c603daf2ed1443ab7c963bbe388d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d2a85e99d2a9e1eb5a1e3740e750178ed96a4f68df0fe5395c547958c6acf455604e80ba35b9e31baf4d0f5ce1"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 16-byte nonce, 17 bytes of AAD, a 16-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "c8d33883859ad1d8892d3b02b587a9db"
+        },
+        "aad": {
+          "hex": "2573c18aa5e38a7025a224ea7b533f25dd"
+        },
+        "tag": {
+          "hex": "6295792f46d63756751829d2c13c8508"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e6e3c8a62b8c13fb8f6def7af566f3f0d30ea6ef38e40cc8943884c98d5830c603daf2ed1443ab7c963bbe388d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d2a85e99d2a9e1eb5a1e3740e750178ed96a4f68df0fe5395c547958c6acf455604e80ba35b9e31baf4d0f5ce1"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 60-byte nonce, 0 bytes of AAD, a 12-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "b68a9f28970493cabe88f858960c69806dcbb0735c2ae10b4e140a4c3e2bcfe4b68b0f4ba00360f3bd8cbbf7804dff4d3b494938beb3d04369ccdba7"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "6c368b9e70042b705b9deff0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c2b7d31989833daf1db4867d8993e61767dc1504042e0ed46e2ef9ddc1554b80a84df967583051253c32107abe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fc9a874fa75fdb5425ba205ea7190662e966a8c253abdd402c5628c26a2277ba10b8c4ae2fcf2015d64a860f8f"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 60-byte nonce, 0 bytes of AAD, a 16-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "b68a9f28970493cabe88f858960c69806dcbb0735c2ae10b4e140a4c3e2bcfe4b68b0f4ba00360f3bd8cbbf7804dff4d3b494938beb3d04369ccdba7"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "6c368b9e70042b705b9deff07cd242ad"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c2b7d31989833daf1db4867d8993e61767dc1504042e0ed46e2ef9ddc1554b80a84df967583051253c32107abe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fc9a874fa75fdb5425ba205ea7190662e966a8c253abdd402c5628c26a2277ba10b8c4ae2fcf2015d64a860f8f"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 60-byte nonce, 1 bytes of AAD, a 12-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "b68a9f28970493cabe88f858960c69806dcbb0735c2ae10b4e140a4c3e2bcfe4b68b0f4ba00360f3bd8cbbf7804dff4d3b494938beb3d04369ccdba7"
+        },
+        "aad": {
+          "hex": "90"
+        },
+        "tag": {
+          "hex": "b0ea4493e0d2fc0c4888a27e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d44fc893452fdadeb70d8303f4da6947c9d7f2f82e5056a1df18700a1c7bd0c4140de45691878c63b8e6f7de80"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ea629cc56bf33c258f032520da508932476d4f3e79d585359d60a115b70cecfeacf8d99fe678fd53529e61abb1"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 60-byte nonce, 1 bytes of AAD, a 16-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "b68a9f28970493cabe88f858960c69806dcbb0735c2ae10b4e140a4c3e2bcfe4b68b0f4ba00360f3bd8cbbf7804dff4d3b494938beb3d04369ccdba7"
+        },
+        "aad": {
+          "hex": "90"
+        },
+        "tag": {
+          "hex": "b0ea4493e0d2fc0c4888a27e8e01c899"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d44fc893452fdadeb70d8303f4da6947c9d7f2f82e5056a1df18700a1c7bd0c4140de45691878c63b8e6f7de80"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ea629cc56bf33c258f032520da508932476d4f3e79d585359d60a115b70cecfeacf8d99fe678fd53529e61abb1"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 60-byte nonce, 16 bytes of AAD, a 12-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "b68a9f28970493cabe88f858960c69806dcbb0735c2ae10b4e140a4c3e2bcfe4b68b0f4ba00360f3bd8cbbf7804dff4d3b494938beb3d04369ccdba7"
+        },
+        "aad": {
+          "hex": "3c27015f5d40e1761e3eed37c88a760d"
+        },
+        "tag": {
+          "hex": "791c3e035a3fb61a6e7cab29"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bb2204154cd57237018d21478cf4426d3c2e1737d4bcdd57bca9a23d4f8aabf8eabdabf7eea5417447f4eaf137"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "850f5043620994cc39838764a27ea218b294aaf183390ec3fed17322e4fd97c25248963e995a3044ad8c7c8406"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 60-byte nonce, 16 bytes of AAD, a 16-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "b68a9f28970493cabe88f858960c69806dcbb0735c2ae10b4e140a4c3e2bcfe4b68b0f4ba00360f3bd8cbbf7804dff4d3b494938beb3d04369ccdba7"
+        },
+        "aad": {
+          "hex": "3c27015f5d40e1761e3eed37c88a760d"
+        },
+        "tag": {
+          "hex": "791c3e035a3fb61a6e7cab2960005a25"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bb2204154cd57237018d21478cf4426d3c2e1737d4bcdd57bca9a23d4f8aabf8eabdabf7eea5417447f4eaf137"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "850f5043620994cc39838764a27ea218b294aaf183390ec3fed17322e4fd97c25248963e995a3044ad8c7c8406"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 60-byte nonce, 17 bytes of AAD, a 12-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "b68a9f28970493cabe88f858960c69806dcbb0735c2ae10b4e140a4c3e2bcfe4b68b0f4ba00360f3bd8cbbf7804dff4d3b494938beb3d04369ccdba7"
+        },
+        "aad": {
+          "hex": "2573c18aa5e38a7025a224ea7b533f25dd"
+        },
+        "tag": {
+          "hex": "de4d9d166890a026204acb08"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "79c5ab897d946fdbf21d359c21f04829b747d5e734d1101234fa7ebc09c872bc89ea0ea20fd210000c6f0a3e21"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "47e8ffdf53488920ca1393bf0f7aa85c39fd68216354c3867682afa3a2bf4e86311f336b782d6130e6179c4b10"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 60-byte nonce, 17 bytes of AAD, a 16-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "b68a9f28970493cabe88f858960c69806dcbb0735c2ae10b4e140a4c3e2bcfe4b68b0f4ba00360f3bd8cbbf7804dff4d3b494938beb3d04369ccdba7"
+        },
+        "aad": {
+          "hex": "2573c18aa5e38a7025a224ea7b533f25dd"
+        },
+        "tag": {
+          "hex": "de4d9d166890a026204acb08e1195060"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "79c5ab897d946fdbf21d359c21f04829b747d5e734d1101234fa7ebc09c872bc89ea0ea20fd210000c6f0a3e21"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "47e8ffdf53488920ca1393bf0f7aa85c39fd68216354c3867682afa3a2bf4e86311f336b782d6130e6179c4b10"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 60-byte nonce, 70 bytes of AAD, a 12-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "b68a9f28970493cabe88f858960c69806dcbb0735c2ae10b4e140a4c3e2bcfe4b68b0f4ba00360f3bd8cbbf7804dff4d3b494938beb3d04369ccdba7"
+        },
+        "aad": {
+          "hex": "420a8a943bd608a862fc4d53e3f5939185b34e30a4b4405c6bb1e045a09fa2d1c584323643482712d3878a9d357df5b76fe996bcb61f2082c336b24ecd079e06bb28966914a8"
+        },
+        "tag": {
+          "hex": "0801885592a894ba3d93b354"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2c7e22352f69a216efc5e7e1afbc467f3bbc2c42fa04fd1fc49efc90f8c0aa7196876e1320ff78404370f60968"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1253766301b544edd7cb41c28136a60ab5069184ad812e8b86e62d8f53b7964b2e7253da57000970a908607c59"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 60-byte nonce, 70 bytes of AAD, a 16-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "b68a9f28970493cabe88f858960c69806dcbb0735c2ae10b4e140a4c3e2bcfe4b68b0f4ba00360f3bd8cbbf7804dff4d3b494938beb3d04369ccdba7"
+        },
+        "aad": {
+          "hex": "420a8a943bd608a862fc4d53e3f5939185b34e30a4b4405c6bb1e045a09fa2d1c584323643482712d3878a9d357df5b76fe996bcb61f2082c336b24ecd079e06bb28966914a8"
+        },
+        "tag": {
+          "hex": "0801885592a894ba3d93b354ec957347"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2c7e22352f69a216efc5e7e1afbc467f3bbc2c42fa04fd1fc49efc90f8c0aa7196876e1320ff78404370f60968"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1253766301b544edd7cb41c28136a60ab5069184ad812e8b86e62d8f53b7964b2e7253da57000970a908607c59"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 128-byte nonce, 0 bytes of AAD, a 12-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "3c465eb4e027331594b686337bb2af41b3dcc75c746f0ba911727a689ca5e41f6a71b26cbf2983ad8072e45f22650aae7703dc23d32ff4bb71a61b2eb937377485e2482cb3fe44cb4dd17c31c5e85ac9460c9b496126e7cb21fef004728711e7eb97b80beda8c31c3b4428ebd77079f563773e327e3c9881c438d542a9ba715a"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "2857984eeedb7b2a30852cce"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b79ba6708d622145d1c047212c54c3ae3b926937cb714edb070b6b0dc19d2b67c7df54bd59c5f358bd444c3ddc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ad11baebba6e97f9c9aea4ad8a5e1be7de92438453c51f76dfb314f12e396e10c743b3489b90622430b607ab5c"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 128-byte nonce, 0 bytes of AAD, a 16-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "3c465eb4e027331594b686337bb2af41b3dcc75c746f0ba911727a689ca5e41f6a71b26cbf2983ad8072e45f22650aae7703dc23d32ff4bb71a61b2eb937377485e2482cb3fe44cb4dd17c31c5e85ac9460c9b496126e7cb21fef004728711e7eb97b80beda8c31c3b4428ebd77079f563773e327e3c9881c438d542a9ba715a"
+        },
+        "aad": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "2857984eeedb7b2a30852cce77bf7c23"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b79ba6708d622145d1c047212c54c3ae3b926937cb714edb070b6b0dc19d2b67c7df54bd59c5f358bd444c3ddc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ad11baebba6e97f9c9aea4ad8a5e1be7de92438453c51f76dfb314f12e396e10c743b3489b90622430b607ab5c"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 128-byte nonce, 17 bytes of AAD, a 12-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "3c465eb4e027331594b686337bb2af41b3dcc75c746f0ba911727a689ca5e41f6a71b26cbf2983ad8072e45f22650aae7703dc23d32ff4bb71a61b2eb937377485e2482cb3fe44cb4dd17c31c5e85ac9460c9b496126e7cb21fef004728711e7eb97b80beda8c31c3b4428ebd77079f563773e327e3c9881c438d542a9ba715a"
+        },
+        "aad": {
+          "hex": "2573c18aa5e38a7025a224ea7b533f25dd"
+        },
+        "tag": {
+          "hex": "5f3d110c8400ea43e03ac18b"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "4594a38e20d858cc1ab4326e15ffcf846ed207c0da0385e35808c7d6dc836264bd972864641049ffc574fab9e6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5f1ebf1517d4ee7002dad1e2b3f517cd8bd22d7342b7d44e80b0b82a33272713bd0bcf91a645d8834886b12f66"
+        }
+      }
+    },
+    {
+      "name": "GCM: a 128-byte nonce, 17 bytes of AAD, a 16-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "800f05e5c5e930c632f8ac073e5f209935009243bf0f3236870e813a55d73e4c"
+        },
+        "nonce": {
+          "hex": "3c465eb4e027331594b686337bb2af41b3dcc75c746f0ba911727a689ca5e41f6a71b26cbf2983ad8072e45f22650aae7703dc23d32ff4bb71a61b2eb937377485e2482cb3fe44cb4dd17c31c5e85ac9460c9b496126e7cb21fef004728711e7eb97b80beda8c31c3b4428ebd77079f563773e327e3c9881c438d542a9ba715a"
+        },
+        "aad": {
+          "hex": "2573c18aa5e38a7025a224ea7b533f25dd"
+        },
+        "tag": {
+          "hex": "5f3d110c8400ea43e03ac18b30698e52"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "4594a38e20d858cc1ab4326e15ffcf846ed207c0da0385e35808c7d6dc836264bd972864641049ffc574fab9e6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5f1ebf1517d4ee7002dad1e2b3f517cd8bd22d7342b7d44e80b0b82a33272713bd0bcf91a645d8834886b12f66"
+        }
+      }
+    },
+    {
+      "name": "GCM's tag doesn't match: a flipped ciphertext byte",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "nonce": {
+          "hex": "2653832b76fd4e4c32a9b4b0"
+        },
+        "aad": {
+          "text": "header"
+        },
+        "tag": {
+          "hex": "2d524e3d5b156e26e3d931f00da226d4"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "3b0676a9db52c78bbf3ec0c084c1644f6cfbbf10307be3edd4f340f70da87e122d87b5a98b1340c7291e8c8980151c991ac7f419d076428f4ee1c61bf16a8bff"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "GCM's tag doesn't match: a flipped tag byte",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "nonce": {
+          "hex": "2653832b76fd4e4c32a9b4b0"
+        },
+        "aad": {
+          "text": "header"
+        },
+        "tag": {
+          "hex": "2d524e3d5b156e26e3d931f00da226d5"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "3b0676a9db52c78bbf3ec0c084c1644f6cfbbf10307be3edd4f340f70da87e122d87b5a98b1340c7281e8c8980151c991ac7f419d076428f4ee1c61bf16a8bff"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "GCM's tag doesn't match: other associated data",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "nonce": {
+          "hex": "2653832b76fd4e4c32a9b4b0"
+        },
+        "aad": {
+          "text": "Header"
+        },
+        "tag": {
+          "hex": "2d524e3d5b156e26e3d931f00da226d4"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "3b0676a9db52c78bbf3ec0c084c1644f6cfbbf10307be3edd4f340f70da87e122d87b5a98b1340c7281e8c8980151c991ac7f419d076428f4ee1c61bf16a8bff"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "GCM's tag doesn't match: a tag cut to 12 bytes of another's",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "nonce": {
+          "hex": "2653832b76fd4e4c32a9b4b0"
+        },
+        "aad": {
+          "text": "header"
+        },
+        "tag": {
+          "hex": "2c524e3d5b156e26e3d931f0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "3b0676a9db52c78bbf3ec0c084c1644f6cfbbf10307be3edd4f340f70da87e122d87b5a98b1340c7281e8c8980151c991ac7f419d076428f4ee1c61bf16a8bff"
+        }
+      },
+      "error": "cipher.aes.decrypt.errors.badTag"
+    },
+    {
+      "name": "GCM's tag, the right one cut to 12 bytes",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "nonce": {
+          "hex": "2653832b76fd4e4c32a9b4b0"
+        },
+        "aad": {
+          "text": "header"
+        },
+        "tag": {
+          "hex": "2d524e3d5b156e26e3d931f0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "3b0676a9db52c78bbf3ec0c084c1644f6cfbbf10307be3edd4f340f70da87e122d87b5a98b1340c7281e8c8980151c991ac7f419d076428f4ee1c61bf16a8bff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a5ffc1dcafc3cdc80263ae25d4747fc5f087616e3a8934ba1ce55d8c23b8ceffd049b57c064e9819afc94c565c7de7254f3529de0cd2fb09476e21875be4170a"
+        }
       }
     },
     {
       "name": "A 15-byte key",
-      "params": { "key": { "hex": "2b7e151628aed2a6abf7158809cf4f" } },
-      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e9197d" } },
+      "params": {
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b8978f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06"
+        }
+      },
       "error": {
         "key": "engine.errors.constraintLen",
-        "values": { "name": "key", "actual": "15", "expected": "16, 24 or 32" }
+        "values": {
+          "name": "key",
+          "actual": "15",
+          "expected": "16, 24 or 32"
+        }
       }
     },
     {
       "name": "No key: the default is empty",
       "params": {},
-      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e9197d" } },
-      "error": {
-        "key": "engine.errors.constraintLen",
-        "values": { "name": "key", "actual": "0", "expected": "16, 24 or 32" }
-      }
-    },
-    {
-      "name": "A wired 8-byte IV",
-      "params": { "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" } },
       "in": {
-        "in": { "hex": "7649abac8119b246cee98e9b12e9197d" },
-        "iv": { "hex": "0001020304050607" }
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06"
+        }
       },
       "error": {
         "key": "engine.errors.constraintLen",
-        "values": { "name": "iv", "actual": "8", "expected": "16" }
+        "values": {
+          "name": "key",
+          "actual": "0",
+          "expected": "16, 24 or 32"
+        }
+      }
+    },
+    {
+      "name": "A 33-byte key",
+      "params": {
+        "key": {
+          "hex": "f490426e7f41760fce2266bc40d1dd1e2ad76d904d5cbb858f6e7d93aff94f0e2e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06"
+        }
+      },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": {
+          "name": "key",
+          "actual": "33",
+          "expected": "16, 24 or 32"
+        }
+      }
+    },
+    {
+      "name": "CTR with a 15-byte IV",
+      "params": {
+        "mode": "ctr",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "iv": {
+          "hex": "f82f318f336f659779c6d888b1b897"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06"
+        }
+      },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": {
+          "name": "iv",
+          "actual": "15",
+          "expected": "16"
+        }
+      }
+    },
+    {
+      "name": "GCM with an empty nonce",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "nonce": {
+          "hex": ""
+        },
+        "tag": {
+          "hex": "2d524e3d5b156e26e3d931f00da226d4"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06"
+        }
+      },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": {
+          "name": "nonce",
+          "actual": "0",
+          "expected": "1 to 128"
+        }
+      }
+    },
+    {
+      "name": "GCM with a 129-byte nonce",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "nonce": {
+          "hex": "33852bf5dfc225455867cbe924bd1c915c6fc52de826cd6df9165fc85edd75b614d27b1c127893b55e6a089ddaf1f7a9e18e29e67b60664e551553ade53a240bd2d28e10e237de528871a680b4ccdcb6bc956d6d9470b2f9847b566c5a6fa472a944976ae41296e0663935f1b5b3eb0d878ba7e55ecab33dba212014455094b5e3"
+        },
+        "tag": {
+          "hex": "2d524e3d5b156e26e3d931f00da226d4"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06"
+        }
+      },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": {
+          "name": "nonce",
+          "actual": "129",
+          "expected": "1 to 128"
+        }
+      }
+    },
+    {
+      "name": "GCM with no tag: the default is empty",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06"
+        }
+      },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": {
+          "name": "tag",
+          "actual": "0",
+          "expected": "12 to 16"
+        }
+      }
+    },
+    {
+      "name": "GCM with an 11-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "tag": {
+          "hex": "2d524e3d5b156e26e3d931"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "3b0676a9db52c78bbf3ec0c084c1644f6cfbbf10307be3edd4f340f70da87e122d87b5a98b1340c7281e8c8980151c991ac7f419d076428f4ee1c61bf16a8bff"
+        }
+      },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": {
+          "name": "tag",
+          "actual": "11",
+          "expected": "12 to 16"
+        }
+      }
+    },
+    {
+      "name": "GCM with a 17-byte tag",
+      "params": {
+        "mode": "gcm",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "tag": {
+          "hex": "2d524e3d5b156e26e3d931f00da226d421"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "3b0676a9db52c78bbf3ec0c084c1644f6cfbbf10307be3edd4f340f70da87e122d87b5a98b1340c7281e8c8980151c991ac7f419d076428f4ee1c61bf16a8bff"
+        }
+      },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": {
+          "name": "tag",
+          "actual": "17",
+          "expected": "12 to 16"
+        }
       }
     },
     {
       "name": "An unknown padding",
-      "params": { "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" }, "padding": "zeros" },
-      "in": { "in": { "hex": "7649abac8119b246cee98e9b12e9197d" } },
+      "params": {
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "padding": "zeros"
+      },
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06"
+        }
+      },
       "error": {
         "key": "engine.errors.paramValue",
-        "values": { "name": "padding", "value": "zeros" }
+        "values": {
+          "name": "padding",
+          "value": "zeros"
+        }
       }
     },
     {
-      "name": "PKCS #7 over several blocks: 4 blocks, 13 bytes of padding (AES-128)",
+      "name": "An unknown mode",
       "params": {
-        "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
-        "iv": { "hex": "000102030405060708090a0b0c0d0e0f" }
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "mode": "xts"
       },
       "in": {
         "in": {
-          "hex": "267cd36c7a8029b56ea2daeda0f95c85126e22bc04882ce9a80329f088091056f57a9634559a83d6dcca743e1e3c52ab59745c252593266f0e29aa34e68163f9"
+          "hex": "5d6bb49c2232618010fe39c487140f06"
         }
       },
-      "out": { "out": { "text": "BinEye decrypts a whole chain of blocks, in order.!" } }
-    },
-    {
-      "name": "PKCS #7 over several blocks: a whole block of padding (AES-128)",
-      "params": {
-        "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
-        "iv": { "hex": "000102030405060708090a0b0c0d0e0f" }
-      },
-      "in": {
-        "in": {
-          "hex": "df30a2f17c576fc8f67e9667ae4a49d2333f67d07f43c10a83c3e8da4a91e8da10e3fbbdd14edeac41311354edf9705f1a049866012d96a16a9e4a98b7615f1a"
+      "error": {
+        "key": "engine.errors.paramValue",
+        "values": {
+          "name": "mode",
+          "value": "xts"
         }
-      },
-      "out": { "out": { "text": "Exactly forty-eight bytes of plaintext, padded.." } }
+      }
     },
     {
-      "name": "PKCS #7 over several blocks: AES-256",
+      "name": "CBC: a hidden empty tag isn't checked",
       "params": {
-        "key": { "hex": "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4" },
-        "iv": { "hex": "000102030405060708090a0b0c0d0e0f" }
+        "mode": "cbc",
+        "key": {
+          "hex": "0a0b3312bbbeea18eec3c939d45052f0"
+        },
+        "padding": "none"
       },
       "in": {
         "in": {
-          "hex": "0b1595f64497bbe605d447780edcc5e434d83f740b21a5e1092eabb87ba637bde2cb3e3c885d66b757bf8468e6f5dffe6a9c9cadd9a77604e8b673e5eaaa4bc3fb01f67137fbae7ba70907affeee0b79"
+          "hex": "22dc5e07adb83a24d6ef8c2fcfa46e8b1a589d201ce6de8a01a54768c4c3405e"
         }
       },
       "out": {
         "out": {
-          "text": "Cipher block chaining links each block to the one before it, so order matters."
+          "hex": "92db60cc05530d317ef22ff1591029615d8d87003bbcf652dbd726baae961d12"
         }
-      }
-    },
-    {
-      "name": "3 MiB of random ciphertext, no padding, across chunks",
-      "params": {
-        "key": { "hex": "2b7e151628aed2a6abf7158809cf4f3c" },
-        "iv": { "hex": "000102030405060708090a0b0c0d0e0f" },
-        "padding": "none"
-      },
-      "in": { "in": { "generate": { "pattern": "random", "size": 3145760, "seed": 11 } } },
-      "out": {
-        "out": { "sha256": "12f97fbc1fb628978727be7e8a120eadf9ccf44256467d641effacffe11b4908" }
       }
     }
   ]

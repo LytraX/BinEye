@@ -20,7 +20,7 @@ function setFile(node: string, file: string, size: number) {
 }
 
 const B64 = 'encode.base64.decode';
-const AES = 'cipher.aes.cbc-decrypt';
+const AES = 'cipher.aes.decrypt';
 
 beforeEach(() => {
   useBmSettings.getState().setSheetSetting('insertConverters', true);

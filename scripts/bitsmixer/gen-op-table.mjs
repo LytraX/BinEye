@@ -291,6 +291,31 @@ for (const { rel, spec, texts } of ops) {
     if (k < 0) fail(`${rel}: skipItems names an unknown parameter`);
     table += `        s.skipParam = ${k};\n        s.skipEquals = ${str(String(spec.skipItems.equals))};\n`;
   }
+  // An enum parameter's values that turn a rule on (task 139: seekableWhen, holdOutput)
+  const whenOf = (what, rule) => {
+    const k = spec.params.findIndex(q => q.id === rule.param);
+    if (k < 0 || spec.params[k].type !== 'enum') fail(`${rel}: ${what} names no enum parameter`);
+    let mask = 0n;
+    for (const v of rule.in) {
+      const at = spec.params[k].values.indexOf(v);
+      if (at < 0 || at >= 64) fail(`${rel}: ${what}: "${v}" isn't a value of ${rule.param}`);
+      mask |= 1n << BigInt(at);
+    }
+    return { k, mask: `0x${mask.toString(16)}ull` };
+  };
+  if (spec.seekableWhen) {
+    if (!spec.seekable) fail(`${rel}: seekableWhen on an op that isn't seekable`);
+    const w = whenOf('seekableWhen', spec.seekableWhen);
+    table += `        s.seekParam = ${w.k};\n        s.seekMask = ${w.mask};\n`;
+  }
+  if (spec.holdOutput) {
+    if (spec.shape !== 'streaming') fail(`${rel}: holdOutput on an op that isn't streaming`);
+    table += `        s.holds = true;\n`;
+    if (spec.holdOutput.param) {
+      const w = whenOf('holdOutput', spec.holdOutput);
+      table += `        s.holdParam = ${w.k};\n        s.holdMask = ${w.mask};\n`;
+    }
+  }
   table += `        s.errors = {${errors.map(str).join(', ')}};\n`;
   table += `        s.make = &ops::${ns}::make;\n        t.push_back(std::move(s));\n    }\n`;
 }

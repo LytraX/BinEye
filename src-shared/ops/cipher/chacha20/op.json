@@ -1,0 +1,92 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "cipher.chacha20.crypt",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "cipher",
+  "aliases": ["chacha", "chacha20", "stream cipher", "rfc 8439", "encrypt", "decrypt"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "key",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": ""
+      },
+      "constraint": {
+        "len": 32
+      },
+      "port": {
+        "type": "bytes",
+        "constraint": {
+          "len": 32
+        }
+      }
+    },
+    {
+      "id": "nonce",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": "000000000000000000000000"
+      },
+      "constraint": {
+        "len": 12
+      },
+      "port": {
+        "type": "bytes",
+        "constraint": {
+          "len": 12
+        }
+      }
+    },
+    {
+      "id": "counter",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 4294967295,
+      "control": "number",
+      "advanced": true,
+      "port": {
+        "type": "number"
+      }
+    }
+  ],
+  "shape": "streaming",
+  "seekable": true,
+  "outputSize": {
+    "same": true,
+    "exact": true
+  },
+  "limits": {
+    "outputBudget": {
+      "ratio": 1
+    }
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "openssl",
+    "version": "3.6.5",
+    "license": "Apache-2.0"
+  }
+}

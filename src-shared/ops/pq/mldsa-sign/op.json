@@ -1,0 +1,102 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "pq.mldsa.sign",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "pq",
+  "aliases": ["dilithium", "ml-dsa", "mldsa", "signature", "fips 204", "post-quantum", "sign"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    },
+    {
+      "id": "privateKey",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "signature",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "set",
+      "type": "enum",
+      "values": ["mldsa44", "mldsa65", "mldsa87"],
+      "default": "mldsa65",
+      "control": "segmented"
+    },
+    {
+      "id": "context",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": ""
+      },
+      "constraint": {
+        "len": {
+          "min": 0,
+          "max": 255
+        }
+      },
+      "port": {
+        "type": "bytes",
+        "constraint": {
+          "len": {
+            "min": 0,
+            "max": 255
+          }
+        }
+      }
+    },
+    {
+      "id": "randomness",
+      "type": "enum",
+      "values": ["deterministic", "hedged"],
+      "default": "deterministic",
+      "control": "segmented"
+    },
+    {
+      "id": "rnd",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": ""
+      },
+      "constraint": {
+        "len": 32
+      },
+      "visibleWhen": {
+        "param": "randomness",
+        "equals": "hedged"
+      },
+      "port": {
+        "type": "bytes",
+        "constraint": {
+          "len": 32
+        }
+      }
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "failsOnInput": true,
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "openssl",
+    "version": "3.6.5",
+    "license": "Apache-2.0"
+  }
+}

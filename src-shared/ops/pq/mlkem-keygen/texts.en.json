@@ -1,0 +1,31 @@
+{
+  "title": "ML-KEM key generation",
+  "description": "ML-KEM's key generation (FIPS 203, ML-KEM.KeyGen_internal) from a 64-byte seed (d ‖ z): the encapsulation key and the decapsulation key, in FIPS 203's encodings. The same seed gives the same keys: wire Random bytes into Seed for new ones. Kyber is its earlier name.",
+  "ports": {
+    "ek": {
+      "label": "Encapsulation key",
+      "tooltip": "The public key: 800, 1,184 or 1,568 bytes"
+    },
+    "dk": {
+      "label": "Decapsulation key",
+      "tooltip": "The private key: 1,632, 2,400 or 3,168 bytes. Keep it secret"
+    }
+  },
+  "params": {
+    "set": {
+      "label": "Parameter set",
+      "tooltip": "FIPS 203's: ML-KEM-512, -768 (the default) or -1024. The keys and the ciphertext are each set's own",
+      "values": {
+        "mlkem512": "ML-KEM-512",
+        "mlkem768": "ML-KEM-768",
+        "mlkem1024": "ML-KEM-1024"
+      }
+    },
+    "seed": {
+      "label": "Seed",
+      "tooltip": "64 bytes: d and z of FIPS 203's KeyGen_internal. Wire Random bytes here; random bytes are never chosen for you",
+      "empty": "Wire Random bytes here"
+    }
+  },
+  "errors": {}
+}

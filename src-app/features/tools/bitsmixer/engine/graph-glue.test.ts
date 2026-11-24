@@ -18,7 +18,7 @@ const VALUES: Record<string, BmInputValue> = {
 const projectGraph = (s: BmSheet) => project(s, id => (id ? (VALUES[id] ?? null) : null));
 
 const B64 = 'encode.base64.decode';
-const AES = 'cipher.aes.cbc-decrypt';
+const AES = 'cipher.aes.decrypt';
 
 function sheet(): BmSheet {
   return {

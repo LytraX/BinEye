@@ -63,6 +63,10 @@ struct Run {
     bool input = false; // an input's value: its key is already its identity
     bool cut = false;
     std::string cutLimit, cutValue;
+    // Held until the run ends ("holdOutput", task 139): what the op writes waits here, and
+    // `produced` gets it all when the run finishes; a failed run drops it unseen
+    bool held = false;
+    Rope heldBack;
     bool failed = false;
     Failure failure;
     uint64_t want = 0; // output bytes asked for (kAll: everything)
@@ -608,6 +612,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         if (repeating(n)) return std::nullopt; // its passes' sizes aren't known up front
         if (lifted(n)) return std::nullopt;    // a list's size isn't known up front (task 131)
+        // outputSize is the first output's (task 139: an AEAD's tag isn't its ciphertext's size)
+        if (p != 0) return std::nullopt;
         const OutputSize& os = n.spec->outputSize;
         if (!os.exact) return std::nullopt;
         if (os.kind == OutputSize::Kind::Fixed) return os.fixed;
@@ -722,6 +728,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (repeating(*n)) return false; // its value comes from its passes, whole (task 123)
         if (lifted(*n)) return false;    // its value comes from its items, whole (task 131)
         if (n->spec->shape != Shape::Streaming || upPort != 0) return false;
+        // Its output is held until it ends (task 139): no stage may read it before
+        if (n->spec->holdsFor(n->params)) return false;
         // Several readers: the output is shared, so it ends its own run (the fusion policy)
         if (effectiveReaders(up, n->spec->outputs[0].id) != 1) return false;
         for (size_t p = 1; p < n->spec->outputs.size(); ++p) {
@@ -762,6 +770,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             r->key = *valueKey(id, p);
             r->node = id;
             r->port = p;
+            r->held = n.spec->holdsFor(n.params);
             st->outs.push_back(r);
         }
         return st;
@@ -1465,12 +1474,22 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     void publish(const RunPtr& r, const Rope& piece) {
         if (piece.empty()) return;
+        if (r->held) {
+            r->heldBack.append(piece);
+            return;
+        }
         r->produced.append(piece);
         wakeWaiters(*r, false);
         deliverAll(*r);
     }
 
     void finishRun(const RunPtr& r, const Stage* st) {
+        if (r->held) {
+            // The op has checked all of its input: what it wrote is seen now, whole
+            r->produced.append(r->heldBack);
+            r->heldBack = Rope();
+            r->held = false;
+        }
         r->complete = true;
         r->job.reset();
         // A cut at the time limit depends on the machine: kept for this run only, not cached
@@ -1494,6 +1513,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         r->failed = true;
         r->failure = f;
         r->produced = Rope();
+        r->heldBack = Rope();
         r->job.reset();
         // The failure stays in the table for later requests, unless a newer run of the key (planned
         // after this job's cancel) is going on
@@ -1740,6 +1760,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             for (size_t p = 0; p < st->outs.size(); ++p) {
                 const Run& r = *st->outs[p];
                 if (r.complete || r.failed) continue;
+                // A held output is seen only at its end (task 139): it runs to it, as a whole op
+                if (r.held) return false;
                 uint64_t written = st->begun ? st->sinks[p].written() : r.produced.size();
                 if (r.want == kAll || written < r.want) return false;
             }
@@ -2719,8 +2741,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             return StepResult::Finished;
         }
         Stage& st = *j.stages[se.index];
+        // A held output is never cut (task 139): its prefix wasn't checked
         bool cut = se.limit && (se.what == "outputBudget" || se.what == "time") &&
-                   st.spec->shape == Shape::Streaming && st.begun;
+                   st.spec->shape == Shape::Streaming && st.begun && !st.spec->holdsFor(st.params);
         if (!cut) {
             failFrom(j, se.index, se.failure, false);
             return StepResult::Finished;
@@ -2867,7 +2890,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     bool trySeek(const TicketPtr& t, const NodeId& node, size_t port, const RunPtr& run) {
         const Node& n = *graph.node(node);
         const OpSpec& s = *n.spec;
-        if (!s.seekable || port != 0 || t->req_.length == kAll) return false;
+        if (!s.seekableFor(n.params) || port != 0 || t->req_.length == kAll) return false;
         if (repeating(n)) return false; // a window of one pass isn't the value
         if (lifted(n)) return false;    // nor is one item's (task 131)
         // A streaming op seeks along its main input; a whole op with none (a generator) reads

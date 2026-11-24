@@ -265,7 +265,7 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
         }
 
         // seek: windows of a seekable op, without the prefix
-        if (spec.seekable && first.errorKey.empty() && !first.crashed) {
+        if (spec.seekableFor(vc.params) && first.errorKey.empty() && !first.crashed) {
             const Rope& full = first.outputs[0];
             uint64_t n = full.size();
             bool seekOk = true;
@@ -492,7 +492,7 @@ int main(int argc, char** argv) {
 #endif
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::string opsDir, only, report, spillRoot, detectReport, detectFile, benchText, mojibakeFile;
-    std::string benchHash;
+    std::string benchHash, benchCipher;
     std::string benchFloats;
     uint64_t benchMib = 1024;
     bool core = false, vectors = false, graphs = false, container = false, htmlOnly = false,
@@ -529,6 +529,8 @@ int main(int argc, char** argv) {
             benchText = argv[++i];
         else if (a == "--bench-hash" && i + 1 < argc)
             benchHash = argv[++i];
+        else if (a == "--bench-cipher" && i + 1 < argc)
+            benchCipher = argv[++i];
         else if (a == "--bench-floats" && i + 1 < argc)
             benchFloats = argv[++i];
         else if (a == "--bench-mib" && i + 1 < argc)
@@ -571,6 +573,10 @@ int main(int argc, char** argv) {
     }
     if (!benchHash.empty()) {
         runHashBench(benchHash, benchMib);
+        return 0;
+    }
+    if (!benchCipher.empty()) {
+        runCipherBench(benchCipher, benchMib);
         return 0;
     }
     if (!benchText.empty()) {

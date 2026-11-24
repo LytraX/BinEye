@@ -19,6 +19,7 @@
         "hash",
         "cipher",
         "kdf",
+        "pq",
         "compress",
         "analyse",
         "parse",
@@ -105,7 +106,37 @@
           "typeOf": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
           "itemParam": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
           "internal": { "type": "boolean" },
-          "absentWhenFailed": { "type": "boolean" }
+          "absentWhenFailed": { "type": "boolean" },
+          "visibleWhen": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "param": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+                  "equals": {
+                    "anyOf": [{ "type": "boolean" }, { "type": "number" }, { "type": "string" }]
+                  }
+                },
+                "required": ["param", "equals"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "param": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+                  "in": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "anyOf": [{ "type": "boolean" }, { "type": "number" }, { "type": "string" }]
+                    }
+                  }
+                },
+                "required": ["param", "in"],
+                "additionalProperties": false
+              }
+            ]
+          }
         },
         "required": ["id", "type"],
         "additionalProperties": false
@@ -186,7 +217,37 @@
           "typeOf": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
           "itemParam": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
           "internal": { "type": "boolean" },
-          "absentWhenFailed": { "type": "boolean" }
+          "absentWhenFailed": { "type": "boolean" },
+          "visibleWhen": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "param": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+                  "equals": {
+                    "anyOf": [{ "type": "boolean" }, { "type": "number" }, { "type": "string" }]
+                  }
+                },
+                "required": ["param", "equals"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "param": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+                  "in": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "anyOf": [{ "type": "boolean" }, { "type": "number" }, { "type": "string" }]
+                    }
+                  }
+                },
+                "required": ["param", "in"],
+                "additionalProperties": false
+              }
+            ]
+          }
         },
         "required": ["id", "type"],
         "additionalProperties": false
@@ -402,6 +463,37 @@
       "enum": ["streaming", "windowed", "whole", "iterative", "effect"]
     },
     "seekable": { "type": "boolean" },
+    "seekableWhen": {
+      "type": "object",
+      "properties": {
+        "param": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+        "in": {
+          "minItems": 1,
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" }
+        }
+      },
+      "required": ["param", "in"],
+      "additionalProperties": false
+    },
+    "holdOutput": {
+      "anyOf": [
+        { "type": "object", "properties": {}, "additionalProperties": false },
+        {
+          "type": "object",
+          "properties": {
+            "param": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+            "in": {
+              "minItems": 1,
+              "type": "array",
+              "items": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" }
+            }
+          },
+          "required": ["param", "in"],
+          "additionalProperties": false
+        }
+      ]
+    },
     "outputSize": {
       "anyOf": [
         {

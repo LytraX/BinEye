@@ -1,8 +1,8 @@
 # BinEye's shared C++ (docs/en/architecture/bitsmixer/ENGINE.md, "Layout and namespaces"): the
 # chunk store, the rope and the sink, the typed errors, the hashes, the numbers and the platform
 # (core/), the text codecs, Detect encoding, Fix mojibake, Unicode and regex (text/), the record's
-# parsers, writers and queries (record/), and the digests (hash/, header-only on OpenSSL, which its
-# users link). Everything is in namespace bineye.
+# parsers, writers and queries (record/), the digests (hash/) and the ciphers' context (cipher/,
+# task 139), both header-only on OpenSSL, which their users link. Everything is in namespace bineye.
 #
 # The boundary: nothing here includes BitsMixer's engine. Its include folder is this one only, so
 # an #include of a bitsmixer/ header fails to compile.

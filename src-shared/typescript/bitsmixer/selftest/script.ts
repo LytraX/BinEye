@@ -156,7 +156,7 @@ function chain(file: string): BmGraph {
       b64: { type: 'op', op: 'encode.base64.decode' },
       aes: {
         type: 'op',
-        op: 'cipher.aes.cbc-decrypt',
+        op: 'cipher.aes.decrypt',
         params: { key: { hex: '2b'.repeat(16) }, iv: { hex: iv(0) }, padding: 'none' },
       },
       rev: { type: 'op', op: 'bytes.order.reverse' },

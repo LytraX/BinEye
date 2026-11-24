@@ -1,0 +1,31 @@
+{
+  "title": "ChaCha20",
+  "description": "ChaCha20 (RFC 8439 section 2.4): the input XORed with the keystream of a 32-byte key, a 12-byte nonce and a 32-bit block counter from Counter on. Encrypting and decrypting are the same. A nonce must never repeat under one key. It authenticates nothing: ChaCha20-Poly1305 does. XChaCha20 isn't here (OpenSSL has none).",
+  "ports": {
+    "in": {
+      "label": "Input",
+      "tooltip": "The plaintext or the ciphertext"
+    },
+    "out": {
+      "label": "Output",
+      "tooltip": "The input XORed with the keystream: the same length"
+    }
+  },
+  "params": {
+    "key": {
+      "label": "Key",
+      "tooltip": "32 bytes. A password goes through PBKDF2, scrypt or HKDF first. It can be wired from another node"
+    },
+    "nonce": {
+      "label": "Nonce",
+      "tooltip": "12 bytes (RFC 8439's). It must never repeat under one key. It can be wired from another node"
+    },
+    "counter": {
+      "label": "Counter",
+      "tooltip": "The first block's counter, 0 to 4,294,967,295 (RFC 8439's examples start at 1). Running past 2^32 − 1 is an error, never a wrap"
+    }
+  },
+  "errors": {
+    "counterOverflow": "ChaCha20's block counter is 32 bits: from Counter {{counter}} there are {{limit}} bytes of keystream, and this input is longer"
+  }
+}

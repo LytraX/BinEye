@@ -1,0 +1,38 @@
+{
+  "source": "Made for task 139: the errors, from the ACVP vectors' own inputs (pq/*/vectors/acvp.json) cut or grown; each expected error is the op's rule (FIPS 203's and 204's sizes, in words), never an engine's output",
+  "cases": [
+    {
+      "name": "a 63-byte seed",
+      "params": {
+        "set": "mlkem768",
+        "seed": {
+          "hex": "e582b7d75e6c80b05ae392a1fc9f7153b12390fd99930368cc67a768baebc8a01cdacb8740c0b87c4a379575f187b367cbfa3b300bf591b109f79816e9cbe8"
+        }
+      },
+      "in": {},
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": {
+          "name": "seed",
+          "actual": "63",
+          "expected": "64"
+        }
+      }
+    },
+    {
+      "name": "no seed: the default is empty",
+      "params": {
+        "set": "mlkem768"
+      },
+      "in": {},
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": {
+          "name": "seed",
+          "actual": "0",
+          "expected": "64"
+        }
+      }
+    }
+  ]
+}

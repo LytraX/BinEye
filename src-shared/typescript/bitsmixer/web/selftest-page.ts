@@ -276,7 +276,7 @@ function chain(file: string, ivByte = 0): BmGraph {
       b64: { type: 'op', op: 'encode.base64.decode' },
       aes: {
         type: 'op',
-        op: 'cipher.aes.cbc-decrypt',
+        op: 'cipher.aes.decrypt',
         params: { key: { hex: '2b'.repeat(16) }, iv: { hex: iv(ivByte) }, padding: 'none' },
       },
       rev: { type: 'op', op: 'bytes.order.reverse' },

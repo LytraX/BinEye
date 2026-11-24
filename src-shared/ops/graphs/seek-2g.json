@@ -13,7 +13,7 @@
       "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 },
       "aes": {
         "type": "op",
-        "op": "cipher.aes.cbc-decrypt",
+        "op": "cipher.aes.decrypt",
         "opVersion": 1,
         "params": {
           "key": { "hex": "000102030405060708090a0b0c0d0e0f" },

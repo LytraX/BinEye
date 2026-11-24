@@ -8,7 +8,7 @@ const entries: PickerEntry[] = [
     description: 'Turns Base64 text back into bytes',
   },
   {
-    key: 'cipher.aes.cbc-decrypt',
+    key: 'cipher.aes.decrypt',
     title: 'AES-CBC decrypt',
     aliases: ['aes', 'rijndael'],
     description: 'Decrypts AES in CBC mode',
@@ -28,16 +28,14 @@ describe('the picker search', () => {
   });
 
   it('matches titles, ids and aliases', () => {
-    expect(searchEntries(entries, 'aes').map(e => e.key)).toEqual(['cipher.aes.cbc-decrypt']);
+    expect(searchEntries(entries, 'aes').map(e => e.key)).toEqual(['cipher.aes.decrypt']);
     expect(searchEntries(entries, 'B64').map(e => e.key)).toEqual(['encode.base64.decode']);
     expect(searchEntries(entries, 'order').map(e => e.key)).toEqual(['bytes.order.reverse']);
     expect(searchEntries(entries, 'flip').map(e => e.key)).toEqual(['bytes.order.reverse']);
   });
 
   it('every word must match', () => {
-    expect(searchEntries(entries, 'aes decrypt').map(e => e.key)).toEqual([
-      'cipher.aes.cbc-decrypt',
-    ]);
+    expect(searchEntries(entries, 'aes decrypt').map(e => e.key)).toEqual(['cipher.aes.decrypt']);
     expect(searchEntries(entries, 'aes reverse')).toEqual([]);
   });
 

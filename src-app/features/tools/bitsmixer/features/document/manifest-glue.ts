@@ -89,6 +89,15 @@ function extraOf(
   return Object.keys(extra).length ? extra : undefined;
 }
 
+/**
+ * Ops that went, read as the op that replaced them (DOCUMENT.md, "Ops that went"): its id, and the
+ * parameters that make it do what the old one did. Task 139: AES-CBC decrypt is AES decrypt in
+ * CBC mode, with the same parameters (key, IV, padding) and ports
+ */
+const REPLACED_OPS: Readonly<Record<string, { op: string; params: Record<string, BmParam> }>> = {
+  'cipher.aes.cbc-decrypt': { op: 'cipher.aes.decrypt', params: { mode: 'cbc' } },
+};
+
 /** A manifest node as the sheet's */
 export function nodeFromDoc(n: NodeDoc): BmUiNode {
   const raw = n as Record<string, unknown>;
@@ -98,13 +107,14 @@ export function nodeFromDoc(n: NodeDoc): BmUiNode {
   switch (n.type) {
     case 'op': {
       const o = n;
+      const replaced = REPLACED_OPS[o.op];
       return {
         id: o.id,
         x: o.x,
         y: o.y,
         kind: 'op',
-        op: o.op,
-        params: o.params as Record<string, BmParam>,
+        op: replaced?.op ?? o.op,
+        params: { ...(o.params as Record<string, BmParam>), ...replaced?.params },
         ...(o.forms ? { forms: o.forms as Record<string, BytesForm> } : {}),
         ...(o.advanced !== undefined ? { advanced: o.advanced } : {}),
         // Only `true` bypasses (task 122): off is the field's absence, and anything else reads as

@@ -121,4 +121,40 @@ out.cancel = {
   aesFirst64: hex(aesWindow(seekKey, seekIv, (o, n) => lazy('mix', 11, o, n), 0, 64)),
 };
 
+// The AEADs' held output (task 139, aead-hold.json): 3 MiB of "mix" (seed 21) encrypted with
+// AES-128-GCM and ChaCha20-Poly1305 by Node; the engine decrypts each, its tag wired from its
+// encryption; then a CTR window at 32 MiB of 64 MiB, computed alone
+{
+  const M3 = 3 * 1024 * 1024;
+  const plain = lazy('mix', 21, 0, M3);
+  const key16 = Buffer.from('000102030405060708090a0b0c0d0e0f', 'hex');
+  const key32 = Buffer.concat([key16, key16]);
+  const nonce = Buffer.from('a0a1a2a3a4a5a6a7a8a9aaab', 'hex');
+  const g = crypto.createCipheriv('aes-128-gcm', key16, nonce);
+  const gct = Buffer.concat([g.update(plain), g.final()]);
+  const c = crypto.createCipheriv('chacha20-poly1305', key32, nonce, { authTagLength: 16 });
+  const cct = Buffer.concat([c.update(plain), c.final()]);
+  const ctrIv = Buffer.from('f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff', 'hex');
+  out.aeadHold = {
+    plainFirst64: hex(plain.subarray(0, 64)),
+    plainSha256: sha(plain),
+    gcmCipherSha256: sha(gct),
+    gcmTag: hex(g.getAuthTag()),
+    chachaCipherSha256: sha(cct),
+    chachaTag: hex(c.getAuthTag()),
+    // 64 MiB of the same pattern, a window at 32 MiB + 7: from its block's counter (the IV plus the
+    // block's index, a 128-bit big-endian number)
+    ctrAt32M: (() => {
+      const at = 32 * 1024 * 1024 + 7;
+      const first = Math.floor(at / 16) * 16;
+      let ctr = BigInt('0x' + ctrIv.toString('hex')) + BigInt(first / 16);
+      ctr &= (1n << 128n) - 1n;
+      const iv = Buffer.from(ctr.toString(16).padStart(32, '0'), 'hex');
+      const w = crypto.createCipheriv('aes-128-ctr', key16, iv);
+      const ct = w.update(lazy('mix', 21, first, at - first + 64));
+      return hex(ct.subarray(at - first));
+    })(),
+  };
+}
+
 console.log(JSON.stringify(out, null, 2));

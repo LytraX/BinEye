@@ -235,11 +235,28 @@ void params(Tally& t) {
             "an int parameter refuses 1.5");
     t.check(ParamSet::validate(*spec, {{"unit", RawParam::ofNumber(4)}}).get("unit").i == 4,
             "an int parameter takes 4.0");
-    const OpSpec* aes = findOp("cipher.aes.cbc-decrypt");
-    if (!t.check(aes != nullptr, "the table has cipher.aes.cbc-decrypt")) return;
+    const OpSpec* aes = findOp("cipher.aes.decrypt");
+    if (!t.check(aes != nullptr, "the table has cipher.aes.decrypt")) return;
     t.check(aes->param("key")->wirable && aes->param("key")->portConstraint.lenSet.size() == 3,
             "the key is a parameter and a port, with its constraint");
-    t.check(aes->inputs[0].constraint.multipleOf == 16, "the input's multipleOf constraint");
+    // Task 139: seekableWhen and holdOutput, by the mode
+    auto mode = [](const char* m) { return RawParams{{"mode", RawParam::ofString(m)}}; };
+    t.check(aes->seekableFor({}) && aes->seekableFor(mode("ecb")) &&
+                aes->seekableFor(mode("ctr")) && !aes->seekableFor(mode("ofb")) &&
+                !aes->seekableFor(mode("gcm")),
+            "AES decrypt seeks in ECB, CBC (the default) and CTR, not in OFB or GCM");
+    t.check(aes->holdsFor(mode("gcm")) && !aes->holdsFor({}) && !aes->holdsFor(mode("ctr")),
+            "AES decrypt holds its output in GCM only");
+    // A hidden parameter's length isn't checked: GCM's empty tag in CBC mode
+    t.check(errorOf([&] {
+                ParamSet::validate(*aes, {{"key", RawParam::ofBytes(std::vector<uint8_t>(16))}});
+            }).empty(),
+            "a hidden parameter's length isn't checked (the empty tag in CBC)");
+    t.check(errorOf([&] {
+                ParamSet::validate(*aes, {{"key", RawParam::ofBytes(std::vector<uint8_t>(16))},
+                                          {"mode", RawParam::ofString("gcm")}});
+            }) == "constraintLen",
+            "a shown one's is (the empty tag in GCM)");
 }
 
 void cancel(Tally& t, const std::string& root) {
