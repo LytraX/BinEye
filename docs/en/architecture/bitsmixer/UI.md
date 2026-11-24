@@ -1910,6 +1910,44 @@ specs with the existing controls:
   it's FIPS 202's padding, not the original Keccak's; BLAKE2's and BLAKE3's that their keyed modes
   are MACs of their own (HMAC's says the same); CRC's that it's a number.
 
+## AES, ChaCha20 and the post-quantum ops (task 139)
+
+The ops are ENGINE.md's ("AES, ChaCha20 and the AEADs", "ML-KEM and ML-DSA"); the page draws them
+from their specs. What's new on the page:
+
+- **The rows follow the mode.** AES encrypt's and AES decrypt's *Mode* is a select (ECB, CBC, CTR,
+  GCM, CFB, OFB); *IV* is shown for CBC, CTR, CFB and OFB (CTR's first counter block), *Nonce*,
+  *Associated data* and the *Tag* for GCM, *Padding* for ECB and CBC (`visibleWhen`). A wired row is
+  never hidden (task 133 fix 1's rule).
+- **An output can follow a parameter too** (`visibleWhen` on an output, task 139): AES encrypt's
+  *Tag* port and strip are drawn for GCM only, and always while it's wired (a wired Tag in CBC mode
+  stays, empty). The engine gives it in every mode (empty where there's none).
+- **The AEADs' error:** a wrong tag (GCM, ChaCha20-Poly1305) is the decrypt node's error, "The tag
+  doesn't match: the output isn't authentic (wrong key, nonce, associated data or tag, or changed
+  ciphertext)", on its strip and status icon, and the nodes after it stop at it. No byte of the
+  plaintext is shown first: the decryption's preview, its strip and the views on it wait for the
+  run's end (ENGINE.md, "The AEAD rule"), so a large input's first bytes come only after all of it
+  is read; the progress ring shows how far it is.
+- **The seeds and the randomness are inputs, never chosen for the user.** ML-KEM's and ML-DSA's
+  *Seed*, ML-KEM encapsulate's *Randomness* and ML-DSA sign's *Rnd* (for *Hedged*) are bytes rows
+  with a port; empty, their field says **"Wire Random bytes here"** (a parameter's `empty` text,
+  `texts.en.json`, shown by the bytes field as its placeholder), and the node's error names the
+  length it needs. A Random bytes node wired in (seeded, or not) gives a new key or ciphertext.
+- **The parameter sets** are segmented (ML-KEM-512, -768, -1024; ML-DSA-44, -65, -87), the
+  defaults -768 and -65. A key, ciphertext or signature of another set's length is the node's
+  error in words ("An ML-KEM-768 encapsulation key is 1,184 bytes; this is 1,183"); ML-DSA
+  verify's wrong signature gives *Valid* false and *Reason* in words.
+- **The category `pq`** ("Post-quantum", its colour `#a78bfa` in the category palette, between
+  Key derivation and Compress in the picker) holds ML-KEM's and ML-DSA's ops.
+- **The picker** finds them by the specs' aliases: "aes", "rijndael", "gcm", "ctr", "cbc", "chacha",
+  "poly1305", "kyber", "ml-kem", "kem", "dilithium", "ml-dsa", "signature". The hovers: ECB's (in
+  the ops' description and the Mode's tooltip) that equal blocks give equal ciphertext; CTR's and
+  GCM's that a counter block or nonce must never repeat under one key; ML-KEM decapsulate's that a
+  wrong ciphertext gives a pseudo-random secret (implicit rejection), not an error; the keys' that a
+  password goes through PBKDF2, scrypt or HKDF first.
+- **AES-CBC decrypt went:** a sheet with it opens with AES decrypt in CBC mode in its place, its
+  wires and values kept (DOCUMENT.md, "Ops that went").
+
 ## Encodings 2c (task 135)
 
 - **The encoding picker's groups:** Japanese (Shift_JIS, EUC-JP, ISO-2022-JP), Chinese (GBK,

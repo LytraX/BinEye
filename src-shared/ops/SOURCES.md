@@ -32,3 +32,38 @@ Downloaded on **2026-11-24**. The SHA-256 of each download, its first 16 hex dig
   about 210 KB of vectors, under the 1 MB the repo takes for generated vectors.
 - **Adler-32** has no standard's vectors (RFC 1950 gives none): its cases are made, Python's
   `zlib.adler32` their oracle.
+
+## Task 139: AES, ChaCha20, ChaCha20-Poly1305, ML-KEM and ML-DSA
+
+Downloaded on **2026-11-24**; read by `scripts/bitsmixer/cipher-oracle.py --standards <dir>` (the
+ciphers) and `scripts/bitsmixer/pq-vectors.py --acvp <dir>` (the post-quantum ops). The two PDFs'
+text is pulled out first (`fips197-2001.txt`, `sp800-38a.txt`: the strings of their pages' content
+streams, in page order), and the oracle reads that. The SHA-256 of each download, its first 16 hex
+digits:
+
+| Download | Its source | SHA-256 (start) | Written to |
+| --- | --- | --- | --- |
+| `fips-197.pdf` | FIPS 197 (26 November 2001), `csrc.nist.gov/files/pubs/fips/197/final/docs/fips-197.pdf`, Appendix C: the example vectors of AES-128, -192, -256 (the 2023 update's text is in a font whose digits can't be read back) | `89c6da9e6cb81ffb` | `cipher/aes-encrypt/vectors/fips197.json`, `cipher/aes-decrypt/vectors/fips197.json` (3 each) |
+| `nistspecialpublication800-38a.pdf` | NIST SP 800-38A (December 2001), Appendix F: F.1 ECB, F.2 CBC, F.3.13 to F.3.18 CFB128, F.4 OFB, F.5 CTR, each key size, each Encrypt and Decrypt section | `66821162de1e7130` | `cipher/aes-encrypt/vectors/nist-sp800-38a.json`, `cipher/aes-decrypt/vectors/nist-sp800-38a.json` (15 each) |
+| `KAT_AES.zip`, `aesmmt.zip` | NIST CAVP AESAVS, CAVS 11.1, generated 2011-04-22: the KAT files (GFSbox, KeySbox, VarKey, VarTxt) and the MMT files of ECB, CBC, CFB128 and OFB | `a203b16c9246b2eb`, `12d1616f7a713e80` | `cipher/aes-encrypt/vectors/cavp-aesavs.json`, `cipher/aes-decrypt/vectors/cavp-aesavs.json` (424 each: every GFSbox and KeySbox case, the first two VarKey and VarTxt, the MMT cases up to 5 blocks) |
+| `gcmtestvectors.zip` | NIST CAVP GCM, CAVS 14.0, generated 2012-08-31: `gcmEncryptExtIV128/192/256.rsp`, `gcmDecrypt128/192/256.rsp` | `f9fc479e134cde29` | `cipher/aes-encrypt/vectors/cavp-gcm.json` (129), `cipher/aes-decrypt/vectors/cavp-gcm.json` (258, the FAIL cases among them) |
+| `rfc8439.txt` | RFC 8439 (June 2018): sections 2.4.2 and 2.8.2, Appendices A.1, A.2, A.5 | `25bef70fbf7a07ff` | `cipher/chacha20/vectors/rfc8439.json` (9), `cipher/chacha20-poly1305-encrypt/vectors/rfc8439.json` (2), `cipher/chacha20-poly1305-decrypt/vectors/rfc8439.json` (2) |
+| `ML-KEM-keyGen-FIPS203/internalProjection.json` | NIST ACVP-Server, `gen-val/json-files` at `975de31e` (2026-08-12, release v1.1.0.43) | `d7a62a2c3476957f` | `pq/mlkem-keygen/vectors/acvp.json` (12) |
+| `ML-KEM-encapDecap-FIPS203/internalProjection.json` | the same | `a556952ce869bb89` | `pq/mlkem-encapsulate/vectors/acvp.json` (12), `pq/mlkem-decapsulate/vectors/acvp.json` (15) |
+| `ML-DSA-keyGen-FIPS204/internalProjection.json` | the same | `e67ee6540d40e115` | `pq/mldsa-keygen/vectors/acvp.json` (9) |
+| `ML-DSA-sigGen-FIPS204/internalProjection.json` | the same | `72dcaf5f69853ca2` | `pq/mldsa-sign/vectors/acvp.json` (18) |
+| `ML-DSA-sigVer-FIPS204/internalProjection.json` | the same | `47cdd6314c7f746d` | `pq/mldsa-verify/vectors/acvp.json` (15) |
+
+- **The GCM subset:** of each key size, the first case of each group whose IV, plaintext and AAD are
+  whole bytes and whose tag is 96 to 128 bits, kept when (a) the tag is 128 bits and the AAD 0 or
+  128 bits, (b) the tag is 128 bits and the plaintext 128, or (c) the IV is 96 bits and the
+  plaintext and AAD 128 (each tag length); in gcmDecrypt, a group's FAIL case too. 290 KB together.
+- **The ACVP subset:** ML-KEM's first 4 keyGen and encapsulation cases of each set, its first 5
+  decapsulation cases (modified ciphertexts among them); ML-DSA's first 3 keyGen cases of each set,
+  and of the external interface's pure groups (FIPS 204's ML-DSA.Sign and Verify with a context,
+  the ops' own) the first 3 sigGen cases of each, deterministic and hedged, and 2 valid and 3
+  modified sigVer cases of each. The preHash (HashML-DSA) and internal-interface groups are left
+  out. Under 1 MB each file, 1.06 MB together. The PQ ops' error cases (`made.json`) are their
+  inputs cut or grown (`pq-vectors.py --write`).
+- **ML-KEM and ML-DSA have no oracle** here: their cases are ACVP's only (as BLAKE3's are its
+  repository's).

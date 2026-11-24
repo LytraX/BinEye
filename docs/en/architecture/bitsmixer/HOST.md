@@ -52,8 +52,21 @@ nothing for BitsMixer beyond registering its bindings (and, on macOS and Linux, 
 | --- | --- |
 | Windows | a job object per engine with kill-on-close: the host's death closes the job's handle |
 | Linux | `PR_SET_PDEATHSIG` (`SIGKILL`), set between fork and exec; the engine checks its parent after |
-| macOS | the engine waits for the host's pid to exit (kqueue `EVFILT_PROC`) |
+| macOS | the engine waits for the host's pid to exit (kqueue `EVFILT_PROC`); a watch that can't be set falls back to polling the parent pid every 250 ms, and only a parent that isn't the host any more ends the engine |
 | all | the channel closing ends the engine too |
+
+**Descriptors 0 to 2 are never left free in the engine** (task 139). macOS's spawn
+(`POSIX_SPAWN_CLOEXEC_DEFAULT`) closes every descriptor but the channel's, so the engine's next
+`open` would take 0, 1 or 2. Before task 139, the host watch's thread called `kqueue()` while the
+main thread opened `/dev/null` and `dup2`'d it onto 1: when the kqueue got 1 in between, the `dup2`
+closed it, its `kevent` failed, and a new engine quit at once with `kExitHostGone` (4), before its
+hello, the host alive (1 of 3 self-tests on the 2011 Mac mini, Sonoma 14.7.3: "engine-gone exit 4"
+with no "started" before it). Now the engine fills 0 to 2 with `/dev/null` first (stdout always),
+and only then starts the watch. It also means nothing the engine opens later (a spill file) can be
+fd 2, where a `fprintf(stderr)` would write into it. Shown on the M4 with the start slowed where a
+loaded machine is preempted (`docs/local/tasks/139-bitsmixer-ciphers-pq/scripts/engine-start-race.py`
+and `p0-race-mac-slowed.sh`): 119 of 200 starts ended with 4 before, 0 of 200 after; unslowed, 0 of
+1,000 either way under load (the window is microseconds there).
 
 **Limits.** The engine's own memory budget (`StoreConfig`) is the real limit: its chunks never go
 over it, and an op that would gets `LimitError`. The OS limit is the backstop, at the budget plus a
@@ -94,6 +107,20 @@ SEM_NOGPFAULTERRORBOX | ...)` and `WerSetFlags(WER_FAULT_REPORTING_NO_UI)`.
 
 - Only files the user picked go to the engine: the open dialog's binding approves each path it
   returns (`BitsMixerBindings::approvePickedFile`). `__bmOpenFile(path)` refuses any other path.
+- **The open and save dialogs** (`FileSystemBindings.cpp`, task 139):
+  - **One "All Files" entry:** the page asks for every file with `*.*` (a File node, an Input's
+    Load file, a link), and the dialogs no longer add their own entry beside it. On Linux every
+    file is GTK's `*` (its `*.*` leaves out the names without a dot); macOS's panels never had the
+    entry.
+  - **Owned by BinEye's window on Windows:** it's disabled while a dialog is open, so nothing behind
+    it takes a click, and the dialog stays above it. GTK's and macOS's dialogs are as before (GTK's
+    has no parent; NSOpenPanel's `runModal` is app-modal).
+  - **The open dialog answers at Open on Windows:** it's an `IFileOpenDialog` on a thread of its
+    own (STA COM), owned by the main window; its `IFileDialogEvents::OnFileOk` approves the path
+    and answers the page then (an async binding, `BindingGuard::bindGuardedAsync`). Windows' dialog
+    takes another 300 to 700 ms to tear itself down after Open (measured in a bare program and in
+    BinEye), which the page used to wait for: a File node showed its file 640 to 740 ms after Open,
+    now 39 to 62 ms. A cancel answers when the dialog has gone. The save dialog is as before.
 - The host opens the file read-only (a regular file only: no FIFOs, devices or `/proc`), and gives
   the engine a handle (Windows, `DuplicateHandle`) or a descriptor (POSIX, `SCM_RIGHTS`) with a
   change stamp: its size, its mtime and the OS's file id (volume serial and file index on Windows,

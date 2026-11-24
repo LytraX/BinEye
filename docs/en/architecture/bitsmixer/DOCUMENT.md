@@ -485,6 +485,15 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
   back as read; since 119 it shows and writes them all (`activeSheet`, above).
 - A node or source of a known kind with invalid fields fails the document (`invalidValue`, naming
   it).
+- **Ops that went** (task 139) are read as the op that replaced them, with the parameters that make
+  it do what the old one did (`manifest-glue.ts`, `REPLACED_OPS`), and saved as that op at its own
+  version. One so far: **AES-CBC decrypt** (`cipher.aes.cbc-decrypt`, versions 1 and 2) opens as
+  **AES decrypt** (`cipher.aes.decrypt`, version 1) with `mode: "cbc"`; its parameters (`key`,
+  `iv`, `padding`) and its ports (`in`, `out`, `key`, `iv`) are the same, so its wires stay and its
+  bytes are the same (AES decrypt's vectors hold NIST SP 800-38A F.2's and the old op's padding
+  cases). BitsMixer hadn't shipped, so only sheets made before task 139 have it. A build before 139
+  reading a document saved after has no `cipher.aes.decrypt`: an op it doesn't know (opaque, D7).
+  Jest: `manifest-glue.test.ts` (a sheet with the old op and a wired IV; 117's file).
 - The manifest's nesting is counted before parsing (`tooDeep` past 64), as the engine does.
 
 Jest: `format/bitsmixer/manifest.test.ts` (every kind, the opaque ones, a round trip with unknown

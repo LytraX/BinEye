@@ -15,10 +15,13 @@ report, compared between native and WebAssembly).
 
 **What's kept:** what `bitsmixer-nodes.md` section 6 needs: MD5, SHA-1, SHA-2, SHA-3, SHAKE,
 BLAKE2b/s; AES (ECB, CBC, CTR, GCM, CFB, OFB, CCM), ChaCha20, ChaCha20-Poly1305; HMAC, PBKDF2,
-scrypt, HKDF.
+scrypt, HKDF; and (task 139) ML-KEM (FIPS 203) and ML-DSA (FIPS 204), which OpenSSL 3.5+ builds by
+default: no option names them, and none had to come back.
 
 **What's dropped:** ARIA, Blowfish, Camellia, CAST, DES, IDEA, MDC2, MD4, OCB, RC2, RC4, RC5,
-RIPEMD-160, SEED, SipHash, SIV, SM2/3/4, Whirlpool, CMAC, DH, DSA, EC and X25519/X448, CT, OCSP, CMS,
+RIPEMD-160, SEED, SipHash, SIV, SLH-DSA (task 139: no op uses it; 14.7 KB gzipped of the web
+worker), SM2/3/4, Whirlpool, CMAC, DH, DSA, EC and X25519/X448 (so the hybrid groups such as
+X25519MLKEM768 aren't there either: they need EC and X25519), CT, OCSP, CMS,
 TS, SRP, compression, TLS, DTLS and QUIC, the legacy provider, the error strings, file names in
 errors, sockets, HTTP, CMP, GOST, async, engines, KTLS and RFC 3779. An op that needs one of them
 brings it back here (and its size is measured: `scripts/bitsmixer/wasm-size.mjs`).
@@ -33,7 +36,7 @@ the platform's own portfile is included:
 ```cmake
 list(REMOVE_ITEM CONFIGURE_OPTIONS enable-capieng enable-ec_nistp_64_gcc_128)
 vcpkg_list(APPEND CONFIGURE_OPTIONS
-    no-aria no-bf no-camellia ... no-quic no-multiblock no-rfc3779 no-sm2-precomp
+    no-aria no-bf no-camellia ... no-quic no-multiblock no-rfc3779 no-sm2-precomp no-slh-dsa
 )
 ```
 

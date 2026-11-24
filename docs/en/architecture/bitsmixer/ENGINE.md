@@ -2681,6 +2681,242 @@ The worker's `.wasm` (gzip -9), measured with the parts left out in turn (`build
 Small, because OpenSSL is already linked with these algorithms (task 106's trim kept them for this)
 and BLAKE3 is the engine's own key hash.
 
+## AES, ChaCha20 and the AEADs (task 139)
+
+`bitsmixer-nodes.md` section 6's rows 35 and 36: five ops in the `cipher` category, on OpenSSL 3's
+ciphers. Their shared piece is header-only, `src-shared/cpp/bineye/cipher/evp.h`: a cipher
+context fetched by name from the trimmed OpenSSL (`AES-256-GCM`, `ChaCha20`), fed pieces of any
+size, and CTR's counter step.
+
+| Op | Id | What | Parameters |
+| --- | --- | --- | --- |
+| AES encrypt | `cipher.aes.encrypt` | FIPS 197 in SP 800-38A's ECB, CBC, CTR, CFB (CFB128), OFB, or SP 800-38D's GCM | *Mode* (CBC by default); *Key* 16, 24 or 32 bytes; *IV* (CBC, CTR, CFB, OFB: 16 bytes; CTR's first counter block); *Nonce* (GCM: 12 bytes by default, 1 to 128), *Associated data*, *Tag length* (12 to 16, 16 by default); *Padding* (ECB, CBC: PKCS #7 or None). Out: the ciphertext, and GCM's *Tag* |
+| AES decrypt | `cipher.aes.decrypt` | the same, the other way | as encrypt, with GCM's *Tag* (12 to 16 bytes) a parameter in place of its length |
+| ChaCha20 | `cipher.chacha20.crypt` | RFC 8439 section 2.4: encrypting and decrypting are the same | *Key* 32 bytes, *Nonce* 12 bytes, *Counter* 0 to 2³² − 1 (0 by default, wired-able) |
+| ChaCha20-Poly1305 encrypt | `cipher.chacha20.poly1305-encrypt` | RFC 8439 section 2.8 | *Key*, *Nonce*, *Associated data*. Out: the ciphertext and the 16-byte *Tag* |
+| ChaCha20-Poly1305 decrypt | `cipher.chacha20.poly1305-decrypt` | the same, the other way | *Key*, *Nonce*, *Tag* (16 bytes), *Associated data* |
+
+- **Every key, IV, nonce, tag and associated data takes a wire** (a bytes port), as AES-CBC
+  decrypt's key did; the key is bytes: a password goes through PBKDF2, scrypt or HKDF first. A key
+  never reaches an error or a log (the errors name modes, lengths and offsets), and the ops clear
+  their copy once the context has it.
+- **Streaming** (`StreamingOp`), every mode: ECB and CBC are fed whole blocks, a partial one kept
+  between pieces (and, decrypting with PKCS #7, the last block held back until the end); the stream
+  modes give as many bytes as they take.
+- **Seekable by the mode** (`seekableWhen`, below): AES encrypt in ECB and CTR, AES decrypt in ECB,
+  CBC and CTR, and ChaCha20 (by its 64-byte blocks: block k's keystream is the block function at
+  Counter + k). CTR's counter block for block k is the IV plus k as a 128-bit big-endian number,
+  modulo 2¹²⁸ (SP 800-38A appendix B.1, as OpenSSL counts); CBC decrypt's IV is the ciphertext block
+  before. CBC encrypt, CFB, OFB and GCM chain from the start: a window there needs its prefix.
+- **Lengths and errors, in words, never clamped:** ECB and CBC take whole 16-byte blocks (decrypt
+  always, encrypt with *None*): `notBlocks` names the mode, the size and the bytes past the last
+  block. PKCS #7 that isn't valid is `badPadding`, naming the last block's offset; an empty input
+  with PKCS #7 too (offset 0). ChaCha20's counter never wraps (RFC 8439 leaves no room for it, and
+  OpenSSL would carry into the nonce): from Counter c there are (2³² − c) × 64 bytes of keystream,
+  and a longer input is refused before any byte past them is written (`counterOverflow`, its
+  limit named). ChaCha20-Poly1305 encrypts at most (2³² − 1) × 64 bytes under one nonce
+  (`tooLong`). The keys', IVs', nonces' and tags' lengths are the specs' constraints.
+- **A hidden parameter's length isn't checked** (`ParamSet::validate`, task 139): GCM's tag is
+  empty by default and hidden in CBC mode; only the shown parameters' lengths are checked, as only
+  they count in the cache key.
+- **Not here:** XChaCha20 (OpenSSL has none); OpenSSL's `enc` key from a password (`Salted__`,
+  EVP_BytesToKey: parity's "Derive EVP key", later); CFB1 and CFB8; CCM.
+
+### The AEAD rule (`holdOutput`)
+
+**A decryption that checks a tag shows nothing before the tag is checked.** GCM decrypt and
+ChaCha20-Poly1305 decrypt write their plaintext as they decrypt it, as any streaming op does, but
+their spec says `holdOutput` (always for ChaCha20-Poly1305; with `{ "param": "mode", "in":
+["gcm"] }` for AES decrypt), and the evaluator then:
+
+- **holds the run's bytes** (`Run::held`, `heldBack`): what the op's sinks seal goes to the run's
+  held rope, not to `produced`, so no window, no preview, no reader and no fused stage sees a byte;
+- **runs it to its end:** its wants are never met before (`wantsMet`), as a whole op's aren't once
+  it begins, so a preview of 64 bytes runs the whole input;
+- **publishes it whole when the run ends** (`finishRun`): the op's `end()` has called OpenSSL's
+  final, which compares the tag; a wrong tag throws `badTag` there, the run fails, and the held
+  bytes are dropped unseen (`failRun`);
+- **never fuses a stage after it** (`fusable`): the next node reads its finished value;
+- **fails it at a limit** instead of cutting it: a cut keeps a prefix, and this prefix wasn't checked.
+
+This takes one pass, not two: the plaintext is in the store (spilling past the budget, as any value)
+while the tag is checked, and it's released at once. **What it costs on a large input:** the first
+bytes come only after all of it is read, so a 1 GiB GCM decryption's preview waits the whole run
+(about 0.2 s natively on the M4, 1.4 s on the 2011 i7, longer in WebAssembly; the speed table
+below), with its progress on the ring; the encryption streams as before. GCM decrypt isn't
+seekable.
+
+`graphs/aead-hold.json` holds it to that: 3 MiB encrypted by AES-128-GCM and ChaCha20-Poly1305
+(Node's values) and decrypted with the tag wired from the encryption: a 64-byte preview comes with
+the run done; other associated data or another nonce gives the error and no bytes, and the hash
+that reads it stops at it; a CTR window at 32 MiB of 64 MiB is computed alone.
+
+### `seekableWhen`, and a multi-output op's sizes
+
+- **`seekableWhen: { param, in }`** (task 139): a seekable op seeks only while an enum parameter has
+  one of these values (`OpSpec::seekableFor`, the evaluator's `trySeek`, the runner's seek check).
+  The values are kept as a mask of their indexes (`seekMask`, `holdMask`): plain integers, because
+  the generated table builds every op's spec, and two `std::vector<std::string>` members added
+  their construction and unwinding to every op there, 15 KB gzipped of the web worker.
+- **`outputSize` is the first output's** (`staticSize`, task 139): the size known before a run was
+  taken for any port, so ChaCha20-Poly1305 encrypt's 16-byte *Tag* was its input's size, and a
+  wire from it into a decrypt's *Tag* was refused by the 16-byte constraint before anything ran.
+
+### The vectors
+
+`scripts/bitsmixer/cipher-oracle.py`. **The oracle is its own:** Python's standard library has no
+AES, ChaCha20 or Poly1305, so it has AES from FIPS 197 (the S-box from section 5.1.1's inverse and
+affine map, the key expansion, the equivalent inverse cipher), SP 800-38A's modes, GCM from SP
+800-38D (GHASH, GCTR, J0 for any IV length), and ChaCha20, Poly1305 and the AEAD from RFC 8439
+sections 2.3 to 2.8; each checked first against its standard's vectors. **The standards' cases**
+(`--standards <dir>`, the files read as data, `src-shared/ops/SOURCES.md`): FIPS 197 (2001)
+appendix C, SP 800-38A appendix F (each mode and key size, encrypt and decrypt), CAVP's AESAVS KAT
+and MMT files (ECB, CBC, CFB128, OFB), CAVP's GCM files (gcmEncryptExtIV and gcmDecrypt, their
+FAIL cases among them), RFC 8439's 2.4.2, 2.8.2, A.1, A.2 and A.5. **The made cases** (`--write`):
+empty input under each mode's rule; 1, 15, 16, 17, 31, 32, 33 bytes; past 1 MiB (generated: only
+its SHA-256 is committed); every key size; PKCS #7's edges and bad paddings; CTR's counter wrapping
+at 2¹²⁸; GCM nonces of 1, 12, 16, 60 and 128 bytes, AADs of 0 to 70 bytes, tags of 12, 13 and 16
+bytes; wrong tags (a flipped ciphertext byte, a flipped tag byte, other associated data, another
+tag cut to 12 bytes); ChaCha20's counters 0, 1, 7 and its last block, and past it; every error.
+
+| Op | Standards' cases | Made | Errors among them |
+| --- | --- | --- | --- |
+| AES encrypt | 571 (FIPS 197 3, SP 800-38A 15, AESAVS 424, GCM 129) | 224 | 14 |
+| AES decrypt | 700 (3, 15, 424, GCM 258) | 247 | 160 (GCM's 129 FAIL among them) |
+| ChaCha20 | 9 | 51 | 5 |
+| ChaCha20-Poly1305 encrypt | 2 | 35 | 3 |
+| ChaCha20-Poly1305 decrypt | 2 | 40 | 9 |
+
+- **1,881 cases**, every one computed again by the oracle (`cipher-oracle.py`: 0 different); the
+  oracle also decides the errors (the ops' own and the engine's length refusals).
+  `op-oracle.py` doesn't run it (its cases' second outputs, the tags, are this script's).
+- **Round trips** (`roundtrips.json`): AES encrypt there and AES decrypt back in ECB and CBC with
+  PKCS #7, CTR, CFB and OFB, and ChaCha20 twice, on sizes from 0 to past 4 MiB.
+- **Lists:** the lifting rule runs the five ops' vectors as lists of three.
+- **Nothing committed past 1 MB:** the largest file is AES decrypt's `made.json`, 138 KB; the CAVP
+  subsets are 205 KB (AESAVS) and 290 KB (GCM, both ops).
+- **Fuzz:** the target `cipher` (`tests/fuzz_cipher.cpp`, `bm-fuzz-cipher`): a mode byte picks a
+  round trip (AES encrypt in each mode, each key size, PKCS #7 or none; ChaCha20; ChaCha20-Poly1305):
+  the encryption whole and in pieces of 1 to N bytes on a rope cut at places, the same both ways,
+  then the decryption with the encryption's tag, whole and in pieces, the input again; or hostile
+  bytes into AES decrypt (each mode; a GCM tag from the bytes must be refused), ChaCha20-Poly1305
+  decrypt, ML-KEM decapsulate (keys and ciphertexts cut from the bytes; a real key and a hostile
+  ciphertext gives a secret) and ML-DSA verify (a forged signature never verifies). It runs with
+  every op when the core changes, and alone when its harness, `cipher/` or these ops change.
+
+## ML-KEM and ML-DSA (task 139)
+
+FIPS 203 and FIPS 204, OpenSSL 3.6.5's, in a new category `pq` ("Post-quantum"). Their shared
+piece is `src-shared/cpp/bineye/cipher/pq.h`: the sets' sizes, an OpenSSL key from its raw
+encoding and read back as it, and ML-DSA's μ.
+
+| Op | Id | What | In, parameters | Out |
+| --- | --- | --- | --- | --- |
+| ML-KEM key generation | `pq.mlkem.keygen` | ML-KEM.KeyGen_internal(d, z) | *Set* (ML-KEM-512, -768 by default, -1024); *Seed* 64 bytes (d ‖ z) | the encapsulation key, the decapsulation key |
+| ML-KEM encapsulate | `pq.mlkem.encapsulate` | ML-KEM.Encaps_internal(ek, m) | the encapsulation key; *Set*; *Randomness* m, 32 bytes | the ciphertext, the 32-byte shared secret |
+| ML-KEM decapsulate | `pq.mlkem.decapsulate` | ML-KEM.Decaps(dk, c), implicit rejection | the decapsulation key, the ciphertext; *Set* | the shared secret |
+| ML-DSA key generation | `pq.mldsa.keygen` | ML-DSA.KeyGen_internal(ξ) | *Set* (ML-DSA-44, -65 by default, -87); *Seed* ξ, 32 bytes | the public key, the private key |
+| ML-DSA sign | `pq.mldsa.sign` | pure ML-DSA.Sign with a context | the message (streaming), the private key; *Set*, *Context* (0 to 255 bytes), *Randomness* (Deterministic or Hedged), *Rnd* (32 bytes, Hedged) | the signature |
+| ML-DSA verify | `pq.mldsa.verify` | pure ML-DSA.Verify | the message (streaming), the public key, the signature; *Set*, *Context* | *Valid* (a bool), *Reason* (text, empty when true) |
+
+- **Deterministic by design:** the ops are cached by their inputs, so every random value is an
+  input: the seeds (OpenSSL's `seed` parameter of its key generation, which runs the standards'
+  KeyGen_internal), ML-KEM's m (OpenSSL's `ikme` of `EVP_PKEY_encapsulate_init`), ML-DSA's rnd (32
+  zero bytes, OpenSSL's `deterministic`, or the given 32, its `test-entropy`). Nothing is drawn in
+  an op; the page says "Wire Random bytes here" (UI.md).
+- **The keys are FIPS 203's and 204's raw encodings** (OpenSSL's `pub` and `priv` octet strings).
+  Their lengths are checked against the set first, in words ("An ML-KEM-768 encapsulation key is
+  1,184 bytes; this is 1,183": `ekLength`, `dkLength`, `ctLength`, `pkLength`, `skLength`); then
+  OpenSSL's import runs FIPS 203's input checks (an encapsulation key's coefficients reduced mod q;
+  a decapsulation key's hash of its encapsulation key): `badKey`.
+- **Implicit rejection:** a wrong ciphertext of the right length gives a pseudo-random secret, not
+  an error (FIPS 203 section 6.3); the op's hover says so.
+- **ML-DSA streams the message:** μ = H(tr ‖ 0 ‖ |ctx| ‖ ctx ‖ M, 64) (FIPS 204 algorithms 2 and 3
+  with algorithm 7's line 6) is SHAKE256 fed in the message's pieces, tr the private key's bytes 64
+  to 127 (sign) or H(pk, 64) (verify); OpenSSL then signs or verifies μ itself (its `mu`
+  parameter, the standard's external-μ form). So a 10 GB file is signed in the evaluator's slices.
+- **Verify answers false, with words, for a signature that doesn't verify:** of another length
+  ("The signature is 3,308 bytes; an ML-DSA-65 signature is 3,309"), or not the key's for this
+  message and context. A public key of another length is the node's error.
+- **Pure ML-DSA only:** HashML-DSA (the pre-hash variant) isn't here.
+
+**The vectors are ACVP's only** (`scripts/bitsmixer/pq-vectors.py --acvp <dir>`, NIST's
+ACVP-Server JSON read as data): ML-KEM keyGen (12), encapsulation (12), decapsulation (15, its
+modified ciphertexts among them); ML-DSA keyGen (9), sigGen (18: the external interface's pure
+groups, deterministic and hedged, with contexts), sigVer (15: valid and modified). There's no
+oracle: neither is in Python's standard library, and both are too large to write again for this
+(as BLAKE3's vectors are its repository's). **The errors** (`--write`, `made.json`, 17 cases):
+each length refusal, the two FIPS 203 key checks, a hedged signature with no rnd, a 256-byte
+context, a short signature (false and its reason), another context (false), a key as another
+set's.
+
+**Not here: Read PQ key** (the brief's part 5, its lowest priority). A record's member names are
+byte ranges of its source (above, "Records"), and a key's parts (t̂, ρ, H(ek), z, c̃, z, h) have no
+names in its bytes: it needs names outside the source, as HTML's implied elements have a code in
+their style, for a new format the Tree view, the pins and the queries can read. A task of its
+own.
+
+### Speed
+
+`--bench-cipher <out.json> [--bench-mib <n>]` in the runner (`tests/cipher_bench.cpp`), never in
+CI: each cipher on 1 GiB in rounds of 128 MiB (64 MiB of random bytes as a rope, twice, each
+round's output dropped: a cipher's output is its input's size, and the web worker's memory is 512
+MiB); GCM's and ChaCha20-Poly1305's decryption of random bytes (the pass and the tag's check, the
+tag refused at the end); ML-KEM-768's and ML-DSA-65's operations, each run 2,000 or 500 times.
+
+Measured on 2026-11-24 with the task's last build: Windows on the Xeon w7-3465X, the same binary
+with `OPENSSL_ia32cap=~0x200000200000000` (AES-NI and the carry-less multiply masked; ChaCha20 is
+slower there too, which this table records without a reason found), the M4 Pro (ARMv8's AES and
+PMULL), the 2011 i7 on Ubuntu (AES-NI, no AVX2), and the WebAssembly runner in Node 26 on the Xeon
+(OpenSSL's C, no assembly).
+
+| Case | Xeon | Xeon, AES-NI masked | M4 | 2011 i7 | WebAssembly |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| AES-128-ECB encrypt | 2,698 MB/s | 321 MB/s | 8,862 MB/s | 1,268 MB/s | 198 MB/s |
+| AES-128-CBC encrypt | 1,150 MB/s | 285 MB/s | 2,635 MB/s | 480 MB/s | 197 MB/s |
+| AES-128-CBC decrypt | 2,655 MB/s | 406 MB/s | 8,551 MB/s | 1,314 MB/s | 195 MB/s |
+| AES-128-CTR | 2,572 MB/s | 454 MB/s | 8,558 MB/s | 1,303 MB/s | 176 MB/s |
+| AES-128-GCM encrypt | 2,476 MB/s | 436 MB/s | 6,617 MB/s | 748 MB/s | 100 MB/s |
+| AES-128-GCM decrypt (tag checked) | 2,335 MB/s | 426 MB/s | 6,570 MB/s | 756 MB/s | 99 MB/s |
+| AES-256-ECB encrypt | 2,337 MB/s | 219 MB/s | 7,944 MB/s | 1,139 MB/s | 147 MB/s |
+| AES-256-CBC encrypt | 875 MB/s | 207 MB/s | 2,012 MB/s | 370 MB/s | 147 MB/s |
+| AES-256-CTR | 2,378 MB/s | 342 MB/s | 7,366 MB/s | 1,153 MB/s | 130 MB/s |
+| AES-256-GCM decrypt (tag checked) | 2,325 MB/s | 321 MB/s | 6,001 MB/s | 701 MB/s | 84 MB/s |
+| ChaCha20 | 2,082 MB/s | 980 MB/s | 2,631 MB/s | 788 MB/s | 453 MB/s |
+| ChaCha20-Poly1305 encrypt | 1,487 MB/s | 786 MB/s | 2,006 MB/s | 600 MB/s | 321 MB/s |
+| ChaCha20-Poly1305 decrypt (tag checked) | 1,499 MB/s | 772 MB/s | 1,994 MB/s | 604 MB/s | 321 MB/s |
+| ML-KEM-768 key generation | 84 µs | 84 µs | 17 µs | 85 µs | 83 µs |
+| ML-KEM-768 encapsulate | 95 µs | 98 µs | 21 µs | 94 µs | 90 µs |
+| ML-KEM-768 decapsulate | 287 µs | 252 µs | 44 µs | 188 µs | 244 µs |
+| ML-DSA-65 key generation | 229 µs | 244 µs | 77 µs | 319 µs | 324 µs |
+| ML-DSA-65 sign (1 KiB, deterministic) | 781 µs | 840 µs | 260 µs | 1,057 µs | 978 µs |
+| ML-DSA-65 verify (1 KiB) | 241 µs | 227 µs | 81 µs | 346 µs | 340 µs |
+
+CBC's encryption is a chain (each block waits for the one before), so it runs at a third of the
+other modes where those are parallel; its decryption isn't. ML-KEM and ML-DSA are OpenSSL's C on
+every target, so WebAssembly is as fast as native there. Every case's numbers, ECB's and CBC's
+decryption at 256 bits too: the `bench-cipher-*.json` files of the task's evidence.
+
+### The WebAssembly growth
+
+The worker's `.wasm` (gzip -9), measured by builds: the whole tree, its parts left out in turn
+(`build-engine.mjs --exclude`), and OpenSSL built without a part (the overlay's block changed in a
+copy of the tree). Before the task (`9b08b1ae`): 4,012,311 bytes, 1,423,568 gzipped.
+
+| Part | Its share, gzipped |
+| --- | --- |
+| SLH-DSA, dropped from the trim | −14.7 KB |
+| AES encrypt and decrypt | 4.8 KB |
+| ChaCha20, ChaCha20-Poly1305 | 2.7 KB |
+| the ML-KEM ops | 4.3 KB |
+| the ML-DSA ops | 5.0 KB |
+| all 11 ops together (OpenSSL's EVP_PKEY, KEM and signature layers counted once) | 33.7 KB |
+| after: 4,075,161 bytes (1,440,863 gzipped) | **+16.9 KB** |
+
+**ML-KEM's and ML-DSA's own code isn't new:** OpenSSL's default provider references every
+algorithm it has, so it was linked before the task (19.9 KB and 17.5 KB gzipped, measured with
+`no-ml-kem` and `no-ml-dsa`), as SLH-DSA was until it was dropped.
+
 ## The graph
 
 `graph.h`. A host builds a `Graph` through the C++ API; the tests load one from a JSON form
@@ -3054,6 +3290,13 @@ Reverse 1.5 KB each; the smallest, ROT13 0.1 KB. The 30 ops of task 116 add abou
 MAC it fetches was kept by the trim (the runner's `openssl` line lists them), and its 14 ops add
 15.3 KB gzipped to the worker ("Hashes, checksums, HMAC and the KDFs").
 
+**Task 139** (AES, ChaCha20, ML-KEM, ML-DSA) brought nothing back either: OpenSSL 3.5+ builds
+ML-KEM and ML-DSA by default and the trim named neither. It **dropped SLH-DSA** (`no-slh-dsa`: in
+and unused, 14.7 KB gzipped); the hybrid groups (X25519MLKEM768 …) were never there, as they need
+EC and X25519. The `openssl` line lists ML-KEM-512/768/1024 and ML-DSA-44/65/87, and SLH-DSA and
+X25519MLKEM768 as absent. The task's 11 ops add 16.9 KB gzipped net ("AES, ChaCha20 and the
+AEADs", "ML-KEM and ML-DSA"). RSA is still in, unused.
+
 ## How to add an op
 
 1. **A folder** `src-shared/ops/<category>/<name>/`, where the category is the first part of the id.
@@ -3121,6 +3364,9 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes); Parse JSON's `python -I scripts/bitsmixer/json-oracle.py`, the pins' `python -I scripts/bitsmixer/pin-oracle.py`; Parse YAML's and Parse TOML's `python -I scripts/bitsmixer/yaml-oracle.py` and `python -I scripts/bitsmixer/toml-oracle.py` (`--report <report.jsonl>` checks the suites' lines, `--graphs` the graph scenarios); Parse XML's `python -I scripts/bitsmixer/xml-oracle.py` and `python -I scripts/bitsmixer/xml-suite.py --report <report.jsonl>`; XPath's `python -I scripts/bitsmixer/xpath-oracle.py` (`--report`, `--graphs`); Parse HTML's `python -I scripts/bitsmixer/html-records.py` (the made records and the texts both readers decode), CSS's `python -I scripts/bitsmixer/css-oracle.py` (`--report <report.jsonl>` checks the runner's `css` lines), the named references' files `python -I scripts/bitsmixer/gen-html-entities.py --check`; the conversions' `python -I scripts/bitsmixer/convert-oracle.py` (`--write` writes `graphs/convert.json` and the made vectors; `--report <report.jsonl>` reads the round trips' TOML with tomllib); the lists' `python -I scripts/bitsmixer/list-oracle.py`, `number-oracle.py` and `values-oracle.py` (`--write` writes their vectors and `graphs/values.json`; the check compares them as JSON values) |
 | The hashes', checksums', HMAC's and KDFs' vectors (task 136) | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
 | The hashes' speed (task 136, never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |
+| The ciphers' vectors (task 139) | `python -I scripts/bitsmixer/cipher-oracle.py` (checks every case of AES, ChaCha20 and ChaCha20-Poly1305 with its own AES, GCM, ChaCha20 and Poly1305; `--write` writes the made cases, `--standards <dir>` the standards' from their files) |
+| The post-quantum ops' vectors (task 139) | `python -I scripts/bitsmixer/pq-vectors.py` (checks the files; `--acvp <dir>` writes ACVP's subsets, `--write` the made errors) |
+| The ciphers' and the PQ ops' speed (task 139, never in CI) | the runner's `--bench-cipher <out.json> [--bench-mib <n>]` |
 | The version bump | `node scripts/bitsmixer/check-version-bump.mjs --base <ref>` |
 | No side effects in pure ops | `node scripts/bitsmixer/check-op-imports.mjs --build <dir>` |
 | Fuzz targets (libFuzzer + AddressSanitizer) | `build-engine.mjs --build <fuzz dir> --fuzz`, then `node scripts/bitsmixer/fuzz.mjs --build <fuzz dir> --all --seconds 60` (or `--base <ref>`: only what changed, below) |
@@ -3252,6 +3498,11 @@ harness or the number bridges change; `--op number` runs it.
 `bm-fuzz-hash`, task 136; above in "Hashes, checksums, HMAC and the KDFs"). It runs with every op
 when the core changes, and alone when its harness, `hash/` or the `hash.*` ops change; `--op hash`
 runs it.
+
+**The ciphers and the post-quantum ops** are a target beside the ops, `cipher`
+(`tests/fuzz_cipher.cpp`, `bm-fuzz-cipher`, task 139; above in "AES, ChaCha20 and the AEADs"). It
+runs with every op when the core changes, and alone when its harness, `bineye/cipher/` or the
+cipher and `pq.*` ops change; `--op cipher` runs it.
 
 **The Check monitor's byte ops** are a target beside the ops, `check` (`tests/fuzz_check.cpp`,
 `bm-fuzz-check`, task 134; above in "The Check monitor's ops"). It runs with every op when the core
