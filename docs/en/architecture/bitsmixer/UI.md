@@ -331,11 +331,10 @@ op-specific. Top to bottom:
   same shapes. The text monitor's input is a hollow square too (it shows text; bytes it decodes).
   **A `text` wire into a `bytes` port** (an input or a wired parameter; task 120 fix 1) is taken
   as the text's UTF-8 bytes: `canConnect` allows it (`inputTakes`, with `op-spec.ts`'s
-  `portTakes`), and so does the engine's graph check (ENGINE.md). The wire shows a small quiet
-  `UTF-8` chip at its middle (`wire-chip.tsx`, the canvas's `edgeLabel`), whose hover says "The
-  text's UTF-8 bytes. For another encoding, put Encode text here.", so the choice isn't hidden.
-  `bytes` into a `text` port stays refused (Decode text decides). An input whose spec `accepts`
-  another type takes it as it is too.
+  `portTakes`), and so does the engine's graph check (ENGINE.md). Since task 136 the wire carries
+  an *Encode text* chip, UTF-8 by default, and **`bytes` into a `text` port** is taken with a
+  *Decode text* chip ("The converter on a wire", below). An input whose spec `accepts` another
+  type takes it as it is too.
 - **The parameter rows**, in the spec's order: the label left, with the parameter's tooltip as its
   hover text (`HoverHint`), the control right. The `advanced` ones fold under *More options*;
   `visibleWhen` hides a row: shown while another parameter has a value (`equals`), or one of
@@ -1743,6 +1742,81 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
     decimal mark (selects, as the List input's reader); the defaults aren't stored, so a row saved
     before reads as it did.
 
+## The converter on a wire (task 136)
+
+`bitsmixer-nodes.md` 1.2's design, its two text rows: a wire whose ends' types differ where the
+conversion needs a choice carries a converter, drawn as a chip on the wire
+(`stores/converters.ts`, `features/sheets/bitsmixer-sheet/wire-chip.tsx`).
+
+- **`bytes` into a port that takes only `text`** (an op's input or a text parameter's port; a list
+  of bytes too, decoded per item): the wire is accepted with a **Decode text** chip, UTF-8 and
+  *Invalid bytes: Error* (the user, 2026-11-24), never *Detect*. Binary data is the chip's error,
+  naming the first byte that isn't UTF-8 ("Not valid UTF-8: the bytes 89 at offset 0"), never
+  U+FFFD flowing on.
+- **`text` into a `bytes` port** (task 120 fix 1's `UTF-8` chip): an **Encode text** chip, UTF-8
+  by default, its encoding, *Unencodable* and BOM changeable. **At UTF-8 without a BOM it's a
+  pass-through:** the glue wires the text straight into the port, as before, with no op and no
+  copy (a text is UTF-8 inside). Another encoding, or a BOM, runs Encode text. A document saved
+  before reads as this chip at UTF-8.
+- **The chip** is the wire's label (the canvas's `edgeLabel`, at the wire's middle): the encoding's
+  short name (`UTF-8`, `WIN-1252`, `UTF-16LE +BOM`), quiet, a button. Its hover says what it does
+  ("Decode text: the bytes read as UTF-8. Click to choose the encoding"); red with its error, the
+  error its hover. A click opens its popover (the app's menu surface, under the chip): "Decode text
+  on this wire", the error when there's one, **the op's own parameter rows** (`ParamRow` with its
+  `onSet`: the encoding picker, the segmented control, the select; hidden rows by `visibleWhen`,
+  the advanced ones shown), and ***Turn into a node***. It closes on Escape and on a press outside
+  it (a press in the encoding picker's or a select's own panel is inside).
+- **Inside it's the op itself:** a hidden node of the engine's graph, `<to>~conv~<port>` (Decode
+  text or Encode text with the wire's parameters), wired from the wire's start into the port
+  (`graph-glue.ts`, `intoEnd`): cached and versioned as any op, with its own strip (`runtime.ts`),
+  so the chip knows its state. **Its error shows on the chip and on the node it feeds:** that
+  node's strip shows the error itself, its status icon counts it as its own input error
+  (`status-model.ts`), and nodes further on say "Stopped at Decode text on the wire". What's wired
+  into the port is the converter's value (`wiredSource`): the input row shows *text* and the
+  decoded size. Cancel and Run treat it as a node after the wire's start (`downstreamOf`).
+- **It belongs to the wire.** Its parameters are on the edge (`BmEdge.converter`), only while one
+  differs from the converter's defaults; it has no position, no node menu, no bypass, no delete:
+  removing the wire removes it. **When the types stop differing it goes** (a pass after every change
+  of the sheet's nodes or wires, `tidyConverters`, drops a converter whose wire no longer needs its
+  op); when they differ again it comes back with its defaults. The page's typing (`flowOf`) gives
+  the port the converted type, so the node after it types on.
+- ***Turn into a node*** (`insert-parse.ts`, `turnIntoNode`): an ordinary Decode text or Encode
+  text node with the converter's parameters, placed between the two ends where it overlaps nothing,
+  wired to both; the wire and its chip go. Removing the node later leaves the ends unconnected.
+- **The setting:** *Converters* (Insert converters on wires), a toggle after Drag Lock in the view
+  bar (`ViewControls`' `toggles`), on by default, kept in `bm-settings` with Drag Lock
+  ([Other Persisted Data](../formats/OTHER_PERSISTED_DATA.md)). Off, a bytes wire on a text port is
+  refused with its hint ("Put Decode text between them"), as before; a wire that already has a
+  converter keeps it, and text into bytes keeps its UTF-8 chip.
+- **Saved with the wire** (DOCUMENT.md, "The wire's converter").
+- **Tests:** `stores/converters.test.ts` (accepted, refused with the setting off, the hidden op and
+  the pass-through, gone when the types match and back with its defaults, Turn into a node, saved
+  and read back, a newer converter kept and not run, an older document), `bm-settings.test.ts`.
+
+## Hashes, checksums, HMAC and the KDFs (task 136)
+
+The ops are ENGINE.md's ("Hashes, checksums, HMAC and the KDFs"); the page draws them from their
+specs with the existing controls:
+
+- **Choices:** SHA-2's and SHA-3's *Variant*, HMAC's, PBKDF2's and HKDF's *Hash*, CRC's *Preset*
+  (the catalogue's names with their other names) are selects; SHAKE's variant, HKDF's *Mode* and
+  BLAKE3's *Mode* are segmented.
+- **Bytes parameters** (HMAC's, BLAKE2's and BLAKE3's *Key*, the KDFs' *Salt* and *Info*, CRC's
+  *Poly*, *Init* and *XOR out*) are the bytes field, hex or text, its length chip red past the
+  spec's `len`; the keys, salts and info take a wire, and show the wired value's first bytes and
+  size.
+- **Integers** (the lengths, PBKDF2's *Iterations*, scrypt's *N*, *r* and *p*) are the number
+  field, each wireable ("Wired integer parameters"); a value out of range is red and not sent.
+- **CRC's and Adler-32's output is a number:** the strip shows it as a number, a Check row compares
+  it with a typed value (`3421780262` or `0xCBF43926`), Write number writes it.
+- **The KDFs show their progress** (PBKDF2's iterations, scrypt's BlockMix calls) on the ring and
+  the header's bar, and Cancel stops them within a step.
+- **The picker** finds each by its common names (the specs' `aliases`: "sha256", "sha-256", "md5",
+  "keccak", "crc32c", "crc-16/modbus", "rfc 5869"). Its hover is the op's description: MD5's and
+  SHA-1's say plainly they're broken for security (collisions) and fine as checksums; SHA-3's that
+  it's FIPS 202's padding, not the original Keccak's; BLAKE2's and BLAKE3's that their keyed modes
+  are MACs of their own (HMAC's says the same); CRC's that it's a number.
+
 ## Encodings 2c (task 135)
 
 - **The encoding picker's groups:** Japanese (Shift_JIS, EUC-JP, ISO-2022-JP), Chinese (GBK,
@@ -2063,7 +2137,8 @@ still the main way to an op:
 **A wire dropped where it can't go** (task 120 fix 1): while a wire is over a port it can't go into,
 the port is drawn refused and a hint by it says why and what fits (`drop-hint.tsx`, from
 `dropRefusal` in `stores/ports.ts`): "This takes bytes or text; this wire carries a record", Decode
-text for bytes into text, a loop. A `bytes` or `text` wire over a Tree view offers a parser
+text for bytes into text (with *Converters* off: on, since task 136, that wire gets a Decode text
+chip), a loop. A `bytes` or `text` wire over a Tree view offers a parser
 instead, and dropping it there puts that parser between them, wired, where it overlaps no node
 (`insert-parse.ts`: to the Tree view's left at its top, else the nearest free spot,
 `findFreeNear`, in view when there's room). **Which parser** (task 124): Parse JSON, unless the

@@ -154,10 +154,12 @@ BM_OP(encode_base64_decode, Base64Decode)
   output's size for this run, which the evaluator cuts its windows to (Slice's range, Concat's two
   sizes, a generator's size parameter). The runner's seek check holds every seekable whole op to
   it: the window size must be the full output's.
-- **A `bytes` port takes `text`** (task 120 fix 1), an input or a wired parameter: as its UTF-8
+- **A `bytes` port takes `text`** (task 120 fix 1; since task 136 the page shows it as an Encode text
+  chip at UTF-8, UI.md), an input or a wired parameter: as its UTF-8
   bytes, which is what a `text` value is inside (bitsmixer-nodes.md 1.1), so nothing is converted.
   One rule, `portTakes` in `core/op_spec.h`, the same as the page's (`op-spec.ts`). Not the other
-  way: `bytes` into a `text` port is refused, as decoding needs a choice (Decode text). Graph
+  way: `bytes` into a `text` port is refused, as decoding needs a choice (Decode text: since task
+  136 the page puts its converter, a hidden Decode text, between them, UI.md). Graph
   vectors: `text-into-bytes.json`, and `refusals.json`'s bytes into text.
 - **An input that accepts another type:** a port's `accepts` (task 120) lists other types it takes
   as they are, besides `portTakes`. No op uses it since fix 1 (Parse JSON's `text` is the rule's
@@ -2369,6 +2371,188 @@ choices it takes besides the table's ids (Fix mojibake's *Wrong encoding*: `auto
   lists +36.3 KB. Its compile time 7.1 to 7.5 ms. Fix 1: 4,022,969 bytes (1,461,882 gzipped,
   +6.3 KB: Fix mojibake's stretches and steps).
 
+## Hashes, checksums, HMAC and the KDFs (task 136)
+
+`bitsmixer-nodes.md` section 6's rows 26 to 34 and 41 to 43: 14 ops in two categories, `hash` and
+`kdf`. Their shared pieces are header-only, in `src-shared/cpp/engine/hash/` (`digest.h`,
+`blake2.h`), for the ops that link OpenSSL.
+
+### The hashes (`hash.*.digest`, `hash.blake2.*`)
+
+| Op | Id | Algorithm | Parameters |
+| --- | --- | --- | --- |
+| MD5 | `hash.md5.digest` | RFC 1321, OpenSSL's | none; 16 bytes |
+| SHA-1 | `hash.sha1.digest` | FIPS 180-4, OpenSSL's | none; 20 bytes |
+| SHA-2 | `hash.sha2.digest` | FIPS 180-4, OpenSSL's | *Variant*: SHA-224, SHA-256 (the default), SHA-384, SHA-512, SHA-512/224, SHA-512/256 (their own initial values, section 5.3.6) |
+| SHA-3 | `hash.sha3.digest` | FIPS 202, OpenSSL's | *Variant*: SHA3-224, SHA3-256 (the default), SHA3-384, SHA3-512 |
+| SHAKE | `hash.shake.digest` | FIPS 202's XOFs, OpenSSL's | *Variant* SHAKE128 or SHAKE256; *Length* 1 B to 1 MiB (32 by default) |
+| BLAKE2b, BLAKE2s | `hash.blake2.blake2b`, `.blake2s` | RFC 7693: OpenSSL's BLAKE2B-512 / BLAKE2S-256 digest with its `size` set; with a key, its BLAKE2BMAC / BLAKE2SMAC | *Length* 1 to 64 (32); *Key* up to 64 (32) bytes; *Salt* and *Personalisation* up to 16 (8) bytes, zero-padded, advanced |
+| BLAKE3 | `hash.blake3.digest` | the `blake3` library (1.8.7) the engine links for its keys | *Mode*: hash, keyed hash (a 32-byte *Key*), derive key (a *Context* string); *Length* 1 B to 1 MiB (32) |
+
+- **In:** `bytes`, a text as its UTF-8 bytes (the port's rule); a list per item (the lifting rule).
+  **Out:** the digest as `bytes`.
+- **Streaming:** each op takes its input in pieces of any size (`StreamingOp`), so a 10 GB value is
+  hashed in the evaluator's slices and a cancel lands between them ("Slices"); the digest is
+  written when the input ends. The runner's chunk checks and the `hash` fuzz target hold the
+  output to the same whatever the cut.
+- **BLAKE2's salt and personalisation** are its parameter block's, which OpenSSL takes only in its
+  BLAKE2 MAC (`salt`, `custom`): with no key they're refused (`needsKey`), never dropped. The
+  length is in the parameter block too, so a shorter BLAKE2 digest isn't the start of a longer one;
+  SHAKE's and BLAKE3's are (their XOFs).
+- **Natively OpenSSL uses the CPU's instructions where it has them:** x86's SHA extensions
+  (SHA-NI) for SHA-1 and SHA-256, ARMv8's for SHA-1, SHA-256 and SHA-512 on the M4. Measured on the
+  Xeon w7-3465X: SHA-256 1,547 MB/s with them, 428 MB/s with them masked (`OPENSSL_ia32cap`).
+  WebAssembly has none of them.
+
+### HMAC (`hash.hmac.digest`)
+
+RFC 2104 on MD5, SHA-1, a SHA-2 or a SHA-3 (*Hash*), with a *Key* of any length (a bytes port);
+streaming. It's `hash/digest.h`'s `Hmac`, built on OpenSSL's digests rather than taken from its
+EVP_MAC, because PBKDF2 runs it hundreds of thousands of times: the states after the inner and
+outer padded key are kept and copied per message (two compressions a short message, as OpenSSL's
+own PBKDF2 does). A key longer than the block is hashed first (RFC 2104 section 2); SHA-3's block is
+its rate, as OpenSSL gives it (FIPS 202's HMAC). BLAKE2 and BLAKE3 aren't offered: their keyed
+modes are MACs of their own.
+
+### The checksums (`hash.crc.checksum`, `hash.adler32.checksum`)
+
+- **CRC** is the CRC RevEng catalogue's model (Williams's "A Painless Guide to CRC Error
+  Detection Algorithms", section 15): *width* 1 to 64, *poly*, *init*, *refin*, *refout*, *xorout*,
+  own code. A *Preset* is one of the catalogue's: CRC-32/ISO-HDLC (the default: zlib, PNG,
+  Ethernet), CRC-32/ISCSI (CRC-32C), CRC-32/BZIP2, CRC-32/MPEG-2, CRC-32/JAMCRC, CRC-24/OPENPGP,
+  CRC-16/ARC, CRC-16/IBM-3740, CRC-16/XMODEM, CRC-16/MODBUS, CRC-16/KERMIT, CRC-16/USB, CRC-8/SMBUS,
+  CRC-8/MAXIM-DOW, CRC-64/XZ, CRC-64/ECMA-182; or *Custom*, its poly, init and xorout as bytes,
+  most significant first, refused when wider than the width (`tooWide`, never cut).
+  - **The register is 64 bits wide** whatever the width: with reflected input the CRC sits in its
+    low bits, reflected, and the table is indexed by the low byte; otherwise in its top bits, and
+    the table by the top byte. So one loop serves every width.
+  - **Slice-by-8** (Kounavis and Berry): eight tables of 256, made for the run's model when it
+    begins; eight bytes a step, the rest a byte at a time. No CPU CRC instructions (SSE 4.2's
+    `crc32` would serve CRC-32C alone): 1.4 GB/s natively for every model.
+- **Adler-32** (RFC 1950 section 8.2), own code: the two sums modulo 65521, taken once per 5552
+  bytes (zlib's NMAX).
+- **Out:** a `number`, an unsigned integer at the CRC's width rounded up to whole bytes (a CRC-32
+  is always a u32; Adler-32 a u32), its value as the catalogue writes it, so it compares in a Check
+  and writes with Write number.
+
+### The KDFs (`kdf.*`)
+
+| Op | Id | Standard | In, parameters |
+| --- | --- | --- | --- |
+| PBKDF2 | `kdf.pbkdf2.derive` | RFC 8018 section 5.2 with HMAC | the password in; *Salt* (a port), *Iterations* 1 to 2³² − 1 (600,000 by default), *Hash* (HMAC's), *Length* 1 B to 1 MiB (32) |
+| scrypt | `kdf.scrypt.derive` | RFC 7914 | the password in; *Salt*, *N* (16,384), *r* (8), *p* (1), *Length* (64) |
+| HKDF | `kdf.hkdf.derive` | RFC 5869 with HMAC | the key material in (for Expand only, the pseudorandom key); *Mode* (extract and expand, the default; extract only; expand only), *Hash*, *Salt*, *Info* (ports), *Length* |
+
+- **In steps** (`WholeOp::step`): OpenSSL's PBKDF2, scrypt and HKDF each run in one call, with no
+  place for a cancel or a step, so the KDFs are written here on OpenSSL's digests (`hash/digest.h`'s
+  `Pbkdf2`, `Hmac`; scrypt's Salsa20/8 and BlockMix in `scrypt.cpp`).
+  - PBKDF2 runs about its step's budget of iterations a step (an iteration hashes two blocks: 2,048
+    a step on the web), keeping its place in the block under way; its progress is the iterations
+    done of all (blocks × iterations). 10⁸ iterations show their progress and cancel within a step.
+  - scrypt runs about its budget's BlockMix calls a step (each 128 × r bytes of Salsa20/8): ROMix's
+    N filling V, then N reading it back, for each of B's p blocks; its progress the calls done of
+    2 × N × p. Its two PBKDF2-HMAC-SHA256 calls have one iteration each.
+  - HKDF is at most 255 HMACs of short messages: one step.
+- **Integers** are wired-able ("Wired integer parameters"): a float or a value out of range is the
+  node's error naming the parameter, never rounded or clamped.
+- **Limits, said in errors, never clamped:**
+  - **scrypt's memory**, V's 128 × N × r bytes, against the run's memory budget (the store's,
+    256 MiB by default), checked before anything runs: "scrypt needs 2 GiB of memory (128 × N ×
+    r), more than the run's memory budget of 256 MiB" (`memory`, a limit error). V is the op's own,
+    outside the store. RFC 7914's fourth case (N = 2²⁰, r = 8: 1 GiB) is refused under the default
+    budget, as a vector says.
+  - **RFC 7914's own:** N a power of two over 1 (`notPowerOfTwo`), r × p < 2³⁰ (`rp`), N <
+    2^(128 × r / 8) (`nr`: with r = 1, N up to 2¹⁵).
+  - **HKDF's** 255 × the hash's size (`tooLong`, naming both); Expand only from a pseudorandom key
+    shorter than the hash (`shortPrk`, RFC 5869 section 2.3's "at least HashLen octets").
+  - **PBKDF2's** iterations up to 2³² − 1 and the lengths up to 1 MiB are the parameters' ranges
+    (RFC 8018 allows longer keys; a key past 1 MiB isn't a key).
+- **Out:** the key as `bytes`.
+
+### The vectors
+
+`scripts/bitsmixer/hash-oracle.py` writes and checks them; `op-oracle.py` runs its oracles in its
+whole run too. **The standards' first** (`--standards <dir>`, read from the standards' own files,
+`src-shared/ops/SOURCES.md`): RFC 1321 A.5, RFC 6234 section 8.4's tests, NIST CAVP's SHA, SHA-3
+and SHAKE byte vectors (the short messages at the block edges, the first long ones), RFC 7693's
+examples, the BLAKE3 repository's `test_vectors.json`, RFC 2202 and RFC 4231, RFC 6070 and RFC 7914
+sections 11 and 12, RFC 5869 Appendix A (each case whole, extract only and expand only), and each
+CRC preset's `check` and `residue` from the RevEng catalogue (the residue: the CRC of "123456789"
+followed by its CRC, which gives the residue XORed with xorout), and each preset typed as Custom.
+**Then the oracles** (`--write`): CPython's own hash modules (`_md5`, `_sha1`, `_sha256`, `_sha512`,
+`_sha3`, `_blake2`: not OpenSSL), `hashlib` for SHA-512/t and SHAKE, `hmac` on them,
+`hashlib.pbkdf2_hmac` and `hashlib.scrypt`, `zlib.adler32`, and two written from their standards,
+not the engine's code: HKDF from RFC 5869 section 2 and a CRC bit by bit from the catalogue's
+model, both checked against their standards' cases first. **BLAKE3 has no standard-library
+oracle:** its vectors are its repository's only.
+
+- **Cases:** empty input; 1, 3, 55, 56, 63, 64, 65, 111, 112, 127, 128, 135, 136, 137 bytes;
+  1,052,675 bytes (past 1 MiB, generated: only its digest is committed); every variant; keys of
+  0 bytes, of the block and longer than it (HMAC hashes them); SHAKE's and BLAKE's lengths; Custom
+  CRC widths 3, 5, 7, 12, 13, 31, 40, 64 and refin without refout; every error. The runner's 1-,
+  7-byte and 4 KiB pieces and its uneven ropes run on each.
+- **Counts:** 1,273 cases: the standards' 507 (BLAKE3's 120 among them), the made 717, 16 errors,
+  and `wired.json`'s 33 for the lengths and the KDFs' integers (`wired-oracle.py`). The oracles
+  check 1,104 (every case with an output but BLAKE3's).
+- **Lists:** the lifting rule runs every one of the 14 ops' vectors as lists of three.
+- **Fuzz:** the `hash` target (`tests/fuzz_hash.cpp`): a mode byte picks the op (every hash and
+  variant, HMAC on every hash with a key cut from the input, every CRC preset and a Custom model
+  from the parameter bytes, Adler-32); the op runs whole and in random pieces of 1 to N bytes on
+  the input cut at random places, and both must give the same output. 60 s: 49,247 runs, no
+  finding; each of the 14 ops' own targets 60 s, no finding.
+- **The `openssl` line** of the report lists every digest and MAC the ops fetch (SHA2-224 to
+  SHA2-512/256, SHA3-224 to SHA3-512, SHAKE128 and SHAKE256, BLAKE2B-512, BLAKE2S-256, HMAC,
+  BLAKE2BMAC, BLAKE2SMAC). **Nothing had to come back** into the trimmed OpenSSL: every one was
+  kept.
+
+### Speed
+
+`--bench-hash <out.json> [--bench-mib <n>]` in the runner (`tests/hash_bench.cpp`), never in CI:
+each op on 1 GiB (64 MiB of random bytes as a rope, repeated, so the time is the op's), PBKDF2 and
+scrypt once each. MB/s; natively on the Xeon w7-3465X (Windows), WebAssembly in Node 26.
+
+| Op | Native, Windows (Xeon w7-3465X) | Native, M4 Pro (macOS) | WebAssembly (Node 26, the Xeon) |
+| --- | --- | --- | --- |
+| MD5 | 696 MB/s | 992 MB/s | 519 MB/s |
+| SHA-1 | 1,696 MB/s (SHA-NI) | 3,473 MB/s (ARMv8 SHA) | 531 MB/s |
+| SHA-256 | 1,336 MB/s (SHA-NI) | 3,471 MB/s (ARMv8 SHA) | 254 MB/s |
+| SHA-512 | 527 MB/s | 1,949 MB/s (ARMv8.2 SHA-512) | 467 MB/s |
+| SHA3-256 | 321 MB/s | 1,108 MB/s (ARMv8.2 SHA-3) | 192 MB/s |
+| BLAKE2b-512 | 608 MB/s | 1,683 MB/s | 835 MB/s |
+| BLAKE3 | 4,820 MB/s (its AVX-512 code) | 2,594 MB/s (NEON) | 726 MB/s |
+| HMAC-SHA-256 | 1,484 MB/s | 3,472 MB/s | 201 MB/s |
+| CRC-32/ISO-HDLC | 1,434 MB/s | 2,379 MB/s | 969 MB/s |
+| CRC-32C | 1,379 MB/s | 2,389 MB/s | 965 MB/s |
+| Adler-32 | 1,246 MB/s | 3,851 MB/s | 2,127 MB/s |
+| PBKDF2-SHA256, 600,000 iterations | 117 ms | 36 ms | 489 ms |
+| scrypt, N = 2¹⁴, r = 8, p = 1 | 68 ms | 15 ms | 40 ms |
+
+- **The CPU's instructions:** natively OpenSSL picks them at run time: SHA-NI for SHA-1 and
+  SHA-256 on the Xeon (with them masked, SHA-256 falls from 1,547 to 428 MB/s), ARMv8's SHA-1,
+  SHA-256, SHA-512 and SHA-3 instructions on the M4. The CRCs and Adler-32 are own code and use no
+  CRC instruction anywhere (slice-by-8, plain loops). WebAssembly has none of these: there SHA-256
+  is 0.19 of native on the Xeon.
+- **Where WebAssembly is faster** (BLAKE2b, Adler-32, scrypt): the native Windows build is MSVC's,
+  which doesn't vectorise those loops; Emscripten's clang does, with SIMD128 on. BLAKE2 has no
+  assembly in OpenSSL on any platform.
+- Logs: `docs/local/tasks/136-bitsmixer-hashes-kdfs/logs/bench-hash-*.json`.
+
+### The WebAssembly growth
+
+The worker's `.wasm` (gzip -9), measured with the parts left out in turn (`build-engine.mjs
+--exclude`): before the task 4,022,997 bytes (1,446,496 gzipped).
+
+| Part | Its ops | Adds, gzipped |
+| --- | --- | --- |
+| 1, the hashes | MD5, SHA-1, SHA-2, SHA-3, SHAKE, BLAKE2b, BLAKE2s, BLAKE3 | 4.2 KB |
+| 2, HMAC | HMAC | 1.2 KB |
+| 3, the checksums | CRC, Adler-32 | 4.1 KB |
+| 4, the KDFs | PBKDF2, scrypt, HKDF | 5.8 KB |
+| all | | 4,103,342 bytes (1,462,170 gzipped): +15.3 KB |
+
+Small, because OpenSSL is already linked with these algorithms (task 106's trim kept them for this)
+and BLAKE3 is the engine's own key hash.
+
 ## The graph
 
 `graph.h`. A host builds a `Graph` through the C++ API; the tests load one from a JSON form
@@ -2738,6 +2922,10 @@ The last measurement (Emscripten 7.0.0, `-Oz`, gzip 9; `wasm-size.mjs`; task 116
 The largest own-code ops, gzipped: Counter 1.8 KB, Base32 decode, Base58 decode, Rotate bits and
 Reverse 1.5 KB each; the smallest, ROT13 0.1 KB. The 30 ops of task 116 add about 22 KB together.
 
+**Task 136** (the hashes, HMAC, the checksums and the KDFs) brought nothing back: every digest and
+MAC it fetches was kept by the trim (the runner's `openssl` line lists them), and its 14 ops add
+15.3 KB gzipped to the worker ("Hashes, checksums, HMAC and the KDFs").
+
 ## How to add an op
 
 1. **A folder** `src-shared/ops/<category>/<name>/`, where the category is the first part of the id.
@@ -2799,6 +2987,8 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | Native and WebAssembly, byte for byte | `node scripts/bitsmixer/compare-reports.mjs native.jsonl wasm.jsonl` |
 | The spec, the texts, the vectors files | `npx jest src-shared/typescript/bitsmixer` and `node scripts/bitsmixer/write-op-schema.mjs --check` |
 | The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes); Parse JSON's `python -I scripts/bitsmixer/json-oracle.py`, the pins' `python -I scripts/bitsmixer/pin-oracle.py`; Parse YAML's and Parse TOML's `python -I scripts/bitsmixer/yaml-oracle.py` and `python -I scripts/bitsmixer/toml-oracle.py` (`--report <report.jsonl>` checks the suites' lines, `--graphs` the graph scenarios); Parse XML's `python -I scripts/bitsmixer/xml-oracle.py` and `python -I scripts/bitsmixer/xml-suite.py --report <report.jsonl>`; XPath's `python -I scripts/bitsmixer/xpath-oracle.py` (`--report`, `--graphs`); Parse HTML's `python -I scripts/bitsmixer/html-records.py` (the made records and the texts both readers decode), CSS's `python -I scripts/bitsmixer/css-oracle.py` (`--report <report.jsonl>` checks the runner's `css` lines), the named references' files `python -I scripts/bitsmixer/gen-html-entities.py --check`; the conversions' `python -I scripts/bitsmixer/convert-oracle.py` (`--write` writes `graphs/convert.json` and the made vectors; `--report <report.jsonl>` reads the round trips' TOML with tomllib); the lists' `python -I scripts/bitsmixer/list-oracle.py`, `number-oracle.py` and `values-oracle.py` (`--write` writes their vectors and `graphs/values.json`; the check compares them as JSON values) |
+| The hashes', checksums', HMAC's and KDFs' vectors (task 136) | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
+| The hashes' speed (task 136, never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |
 | The version bump | `node scripts/bitsmixer/check-version-bump.mjs --base <ref>` |
 | No side effects in pure ops | `node scripts/bitsmixer/check-op-imports.mjs --build <dir>` |
 | Fuzz targets (libFuzzer + AddressSanitizer) | `build-engine.mjs --build <fuzz dir> --fuzz`, then `node scripts/bitsmixer/fuzz.mjs --build <fuzz dir> --all --seconds 60` (or `--base <ref>`: only what changed, below) |
@@ -2822,7 +3012,9 @@ What the test runner checks on every vector case:
 - **size:** the output agrees with `outputSize`.
 - **seek:** a seekable op's windows equal the same windows of the full output, and a whole op's
   window size is the output's.
-- **budget:** a case with its own budget stays within it (natively; WebAssembly has no spill yet).
+- **budget:** a case with its own budget stays within it (natively; WebAssembly has no spill yet, so
+  there a case's budget is its own only from 256 MiB up, which needs no spill: task 136's scrypt
+  refusals, which name it).
 
 And every op folder's `roundtrips.json` ("How to add an op"): random bytes of each size there and
 back, unchanged.
@@ -2883,7 +3075,9 @@ would take about 50 minutes), and every other Linux job waits behind it on `bine
 - **An op's target** (`tests/fuzz_op.cpp`) takes its parameters, the cut of its input and the
   input from the fuzzer's bytes. An op with several inputs gets one byte per input but the last,
   saying how much of the rest that input takes (Concat's `a`, then `b`); an op with none gets only
-  its parameters.
+  its parameters. Each run has the engine's time limit, 1 s (task 136): parameters that are slow by
+  design (scrypt's r and p, PBKDF2's iterations and lengths) end the run as `limitTime`, an expected
+  refusal, rather than as libFuzzer's `-timeout`.
 - **A crash's input** (and the run's JSON) is uploaded as the artifact `bitsmixer-fuzz-crashes`.
 - **The weekly long run:** a `schedule` (Sundays) fuzzes every op for 10 minutes with `-fork=2`,
   and a manual run with `minutes` does the same for that long. GitHub runs schedules, and offers
@@ -2921,6 +3115,11 @@ templates on their own texts, and made texts of each op.
 **The numbers** are a target beside the ops, `number` (`tests/fuzz_number.cpp`, `bm-fuzz-number`,
 task 133; above in "Numbers"). It runs with every op when the core changes, and alone when its
 harness or the number bridges change; `--op number` runs it.
+
+**The hashes, HMAC and the checksums** are a target beside the ops, `hash` (`tests/fuzz_hash.cpp`,
+`bm-fuzz-hash`, task 136; above in "Hashes, checksums, HMAC and the KDFs"). It runs with every op
+when the core changes, and alone when its harness, `hash/` or the `hash.*` ops change; `--op hash`
+runs it.
 
 **The Check monitor's byte ops** are a target beside the ops, `check` (`tests/fuzz_check.cpp`,
 `bm-fuzz-check`, task 134; above in "The Check monitor's ops"). It runs with every op when the core

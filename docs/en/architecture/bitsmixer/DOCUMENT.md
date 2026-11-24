@@ -437,6 +437,36 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
 - **Ids** (the document's, sheets', nodes', sources') are 1..64 letters, digits, `.`, `_`, `-`.
 - **Edges** are normalized as Words reads them: an edge to a missing node is dropped, a receiver
   keeps its first edge.
+- **The wire's converter** (task 136; UI.md, "The converter on a wire"): a wire with a converter is
+  written in the sheet's **`convertedEdges`**, not in `edges`, with its op, the op's version and
+  every parameter:
+
+  ```jsonc
+  "edges": [{ "from": { "node": "n3", "port": "out" }, "to": { "node": "n4", "port": "in" } }],
+  "convertedEdges": [
+    { "from": { "node": "n1", "port": "out" }, "to": { "node": "n2", "port": "in" },
+      "converter": { "op": "text.encoding.decode", "opVersion": 2,
+                     "params": { "encoding": "windows-1252", "invalid": "error", "bom": "use" } } }
+  ]
+  ```
+
+  - **Which wires:** every Decode text converter (bytes into a text port), its defaults included,
+    and an Encode text converter that isn't the pass-through (another encoding, or a BOM). Text
+    into a bytes port at UTF-8 without a BOM is a plain edge in `edges`, as it was before task 136,
+    and nothing is written for it; a document from before reads as that chip.
+  - **Why apart:** an older BinEye keeps an unknown field and writes it back (the rule below), and
+    reads `edges` as plain wires. In `edges`, a converted wire would be misread: text written in
+    UTF-8 where it was Windows-1252, or bytes into a text port, which its engine refuses. Apart, it
+    reads the document and shows the port unwired, the field kept. Wired again there, the receiver
+    keeps its first edge: the plain `edges` come first, then `convertedEdges`, under one rule.
+  - **Read back,** the parameters that equal the converter's defaults are dropped (the app keeps
+    only what differs). A converter of an op this build doesn't know, or of a newer version of its
+    op, is kept as it was read and written back unchanged; its wire isn't given to the engine, so
+    what it feeds waits as for an unplugged input, never a guess.
+  - **When the types stop differing** (the wire's start now gives text into a text port), the
+    converter is gone from the sheet, and the wire is written in `edges`.
+  - Jest: `stores/converters.test.ts` (saved apart with its parameters, the UTF-8 text wire plain,
+    read back, a newer converter kept, an older document, a receiver wired again).
 
 ### Versioning (as `DOCUMENT_V2.md`)
 

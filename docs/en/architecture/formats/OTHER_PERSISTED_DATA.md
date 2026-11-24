@@ -61,12 +61,15 @@ first change, read once when the module loads).
 
 ```json
 {
-  "sheet": { "dragLock": true },
+  "sheet": { "dragLock": true, "insertConverters": true },
   "picker": { "width": 232, "open": true, "folded": [] }
 }
 ```
 
 - `sheet.dragLock`: the sheet's Drag Lock (dragging the empty ground pans it), `true` by default.
+- `sheet.insertConverters` (task 136): *Converters*, beside Drag Lock: a wire from bytes into a
+  port that takes text gets a Decode text chip; off, it's refused with its hint. `true` by default;
+  a value stored before it has its default.
 - `picker` (task 128): the ops panel beside the sheet ([BitsMixer UI](../bitsmixer/UI.md#the-picker)),
   a preference, never in the document:
   - `width`: its width in CSS pixels, 200 to 420, `232` by default. A number outside the limits is
