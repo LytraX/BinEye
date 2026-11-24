@@ -1,4 +1,5 @@
 #include "jsonpath.h"
+#include "core/floats.h"
 
 #include "text/regex.h"
 
@@ -318,7 +319,7 @@ private:
         }
         if (digits.size() > 16) fail("pathBadIndex", b, {{"text", text}});
         int64_t v = 0;
-        std::from_chars(digits.data(), digits.data() + digits.size(), v);
+        std::from_chars(digits.data(), digits.data() + digits.size(), v); // an integer (floats.h)
         if (v > kMaxSafe) fail("pathBadIndex", b, {{"text", text}});
         return neg ? -v : v;
     }
@@ -619,7 +620,7 @@ private:
         }
         double d = 0;
         std::string text(s_.substr(b, p_ - b));
-        auto r = std::from_chars(text.data(), text.data() + text.size(), d);
+        auto r = floats::parse(text.data(), text.data() + text.size(), d);
         if (r.ec == std::errc::result_out_of_range)
             d = text.find_first_of("eE") != std::string::npos &&
                         text.find("e-") != std::string::npos
@@ -1253,7 +1254,7 @@ private:
                 v.n = nan ? std::nan("") : raw[0] == '-' ? -HUGE_VAL : HUGE_VAL;
                 break;
             }
-            auto res = std::from_chars(t.data(), t.data() + t.size(), v.n);
+            auto res = floats::parse(t.data(), t.data() + t.size(), v.n);
             if (res.ec == std::errc::result_out_of_range) {
                 v.n = (t.find("e-") != std::string::npos || t.find("E-") != std::string::npos) ? 0.0
                       : t[0] == '-' ? -HUGE_VAL

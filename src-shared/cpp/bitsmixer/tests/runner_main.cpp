@@ -493,6 +493,7 @@ int main(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::string opsDir, only, report, spillRoot, detectReport, detectFile, benchText, mojibakeFile;
     std::string benchHash;
+    std::string benchFloats;
     uint64_t benchMib = 1024;
     bool core = false, vectors = false, graphs = false, container = false, htmlOnly = false,
          convertOnly = false, liftOnly = false, textOnly = false;
@@ -528,6 +529,8 @@ int main(int argc, char** argv) {
             benchText = argv[++i];
         else if (a == "--bench-hash" && i + 1 < argc)
             benchHash = argv[++i];
+        else if (a == "--bench-floats" && i + 1 < argc)
+            benchFloats = argv[++i];
         else if (a == "--bench-mib" && i + 1 < argc)
             benchMib = std::stoull(argv[++i]);
         else if (a == "--html")
@@ -561,6 +564,10 @@ int main(int argc, char** argv) {
         runLiftTests(lt, opsDir, spillRoot, &lout);
         std::printf("%d passed, %d failed\n", lt.passed, lt.failed);
         return lt.failed ? 1 : 0;
+    }
+    if (!benchFloats.empty()) {
+        runFloatsBench(benchFloats);
+        return 0;
     }
     if (!benchHash.empty()) {
         runHashBench(benchHash, benchMib);
@@ -625,6 +632,8 @@ int main(int argc, char** argv) {
             runDetectTests(t, opsDir);
             std::printf("regex\n");
             runRegexTests(t, opsDir, &out);
+            std::printf("floats\n");
+            runFloatsTests(t, opsDir);
             std::printf("jsonpath\n");
             runJsonPathTests(t, opsDir, &out);
             std::printf("xpath\n");

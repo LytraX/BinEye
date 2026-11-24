@@ -1,4 +1,5 @@
 #include "number.h"
+#include "core/floats.h"
 
 #include <algorithm>
 #include <charconv>
@@ -357,8 +358,8 @@ std::string text(const std::vector<uint8_t>& value) {
     if (!r.why.empty()) return "?";
     if (r.value.kind == Kind::Float) {
         char buf[40];
-        auto res = std::to_chars(buf, buf + sizeof buf, r.value.f);
-        return std::string(buf, res.ptr);
+        char* end = floats::shortest(buf, buf + sizeof buf, r.value.f);
+        return std::string(buf, end);
     }
     std::vector<uint8_t> mag = r.value.bits;
     bool negative = r.value.negative && !mag.empty() && (mag.back() & 0x80);
@@ -536,12 +537,12 @@ TextResult fromText(std::string_view text, const Options& o) {
         if (need) return fail("tooWide", {{"bits", std::to_string(need)}});
         return r;
     }
-    // A float: the digits as C writes them, correctly rounded by from_chars
+    // A float: the digits as C writes them, correctly rounded (floats.h)
     std::string ascii = (negative ? "-" : "") + (intDigits.empty() ? "0" : intDigits);
     if (!fracDigits.empty()) ascii += "." + fracDigits;
     if (hasExp) ascii += "e" + std::to_string(exp10);
     double d = 0;
-    auto res = std::from_chars(ascii.data(), ascii.data() + ascii.size(), d);
+    auto res = floats::parse(ascii.data(), ascii.data() + ascii.size(), d);
     if (res.ec == std::errc::result_out_of_range) {
         // Past the range, or under it (to zero, as every binary64 reader does): where the first
         // non-zero digit sits says which

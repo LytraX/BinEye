@@ -59,6 +59,20 @@ jobs:
         with:
           persist-credentials: false
 
+      # Doubles as text only through bineye/core/floats.h (task 137 fix 1): Apple's libc++ has
+      # std::to_chars's and from_chars's floats only from macOS 13.3 and 26.0, so a call elsewhere
+      # breaks the macOS app at its deployment target (12.0), and only a tag's build would show it.
+      # An integer's call is marked "// an integer (floats.h)"
+      - name: Floats only through floats.h
+        run: |
+          if git grep -nE 'std::(to|from)_chars\(' -- src-shared src-bin \
+              ':!src-shared/cpp/bineye/core/floats.*' \
+              ':!src-shared/cpp/bitsmixer/tests/floats_tests.cpp' |
+              grep -v '// an integer (floats.h)'; then
+            echo "::error::std::to_chars or std::from_chars outside bineye/core/floats.h (ENGINE.md, \"Floats\")"
+            exit 1
+          fi
+
       - name: Checkout webview
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

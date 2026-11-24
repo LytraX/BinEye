@@ -51,6 +51,10 @@ void runTextBench(const std::string& opsDir, const std::string& path);
 void runHashBench(const std::string& path, uint64_t mib);
 // The regex engine (regex_tests.cpp, task 132): the templates, I-Regexp, replacement templates
 void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report);
+// Doubles as text and back (floats_tests.cpp, task 137 fix 1): floats-vectors.json, and floats.h
+// against std::to_chars and std::from_chars where they build; their speed (--bench-floats)
+void runFloatsTests(Tally& t, const std::string& opsDir);
+void runFloatsBench(const std::string& path);
 // JSONPath against its compliance suite (jsonpath_tests.cpp): src-shared/jsonpath/cts/cts.json,
 // found from the ops folder; its cases go to the report too
 void runJsonPathTests(Tally& t, const std::string& opsDir, std::ofstream* report);

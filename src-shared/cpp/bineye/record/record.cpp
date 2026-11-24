@@ -1,4 +1,5 @@
 #include "record.h"
+#include "core/floats.h"
 
 #include "html_text.h"
 #include "scalar_text.h"
@@ -756,7 +757,7 @@ NumberResult numberValue(std::string_view text) {
         return r;
     }
     double d = 0;
-    auto res = std::from_chars(text.data(), text.data() + text.size(), d);
+    auto res = floats::parse(text.data(), text.data() + text.size(), d);
     if (res.ec == std::errc::result_out_of_range) {
         // Past the range (1e400), or under it (1e-400): the first is refused, the second rounds
         // to zero, as every binary64 reader does
@@ -821,8 +822,7 @@ std::string numberValueText(const std::vector<uint8_t>& v) {
         double d;
         std::memcpy(&d, &bits, 8);
         char buf[40];
-        auto res = std::to_chars(buf, buf + sizeof buf, d);
-        return std::string(buf, res.ptr);
+        return std::string(buf, floats::shortest(buf, buf + sizeof buf, d));
     }
     // An integer: its magnitude in decimal
     std::vector<uint8_t> mag(v.begin() + 4, v.end());

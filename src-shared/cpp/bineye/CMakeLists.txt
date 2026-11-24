@@ -10,7 +10,7 @@
 # Target:
 #   bineye_shared   a static library
 set(BINEYE_SHARED_SOURCES
-  core/chunk_sink.cpp core/crc32.cpp core/errors.cpp core/hash.cpp core/number.cpp
+  core/chunk_sink.cpp core/crc32.cpp core/errors.cpp core/floats.cpp core/hash.cpp core/number.cpp
   core/number_text.cpp core/numeric.cpp core/platform_posix.cpp core/platform_web.cpp
   core/platform_win.cpp core/rope.cpp core/store.cpp core/wide.cpp
   record/comments.cpp record/convert.cpp record/convert_toml.cpp record/convert_yaml.cpp
@@ -69,6 +69,7 @@ bineye_cpp_settings(bineye_shared)
 target_include_directories(bineye_shared PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
 target_link_libraries(bineye_shared PUBLIC xxHash::xxhash BLAKE3::blake3)
 target_link_libraries(bineye_shared PRIVATE ryml::ryml)
+target_link_libraries(bineye_shared PRIVATE FastFloat::fast_float fmt::fmt)
 target_link_libraries(bineye_shared PUBLIC re2::re2)
 if(Threads_FOUND)
   target_link_libraries(bineye_shared PUBLIC Threads::Threads)

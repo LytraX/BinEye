@@ -1,5 +1,6 @@
 // A number written as text (task 133): number_text.h says what's here.
 #include "core/number_text.h"
+#include "core/floats.h"
 
 #include "core/wide.h"
 
@@ -31,12 +32,11 @@ std::string assemble(bool negative, const std::string& whole, const std::string&
     return out;
 }
 
-// Python's repr(): the shortest digits (C++'s to_chars, the same shortest-and-closest digits),
+// Python's repr(): the shortest digits (floats.h, the same shortest-and-closest digits),
 // fixed when the decimal exponent is from -4 to 15, else scientific
 std::string shortest(double d, const TextOptions& o) {
     char buf[64];
-    auto res = std::to_chars(buf, buf + sizeof buf, std::fabs(d), std::chars_format::scientific);
-    std::string s(buf, res.ptr);
+    std::string s(buf, floats::scientific(buf, buf + sizeof buf, std::fabs(d)));
     size_t e = s.find('e');
     std::string mant = s.substr(0, e);
     int exp = std::stoi(s.substr(e + 1));

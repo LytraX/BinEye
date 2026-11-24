@@ -52,6 +52,10 @@ find_package(nlohmann_json CONFIG REQUIRED)
 find_package(ryml CONFIG REQUIRED)
 # RE2 (with abseil): the regex ops and JSONPath's match() and search() (task 132)
 find_package(re2 CONFIG REQUIRED)
+# Doubles as text and back (bineye/core/floats.h, task 137 fix 1): fast_float's parser and {fmt}'s
+# Dragonbox, never the OS's libc++ (macOS 12 has neither of std::to_chars's and from_chars's)
+find_package(FastFloat CONFIG REQUIRED)
+find_package(fmt CONFIG REQUIRED)
 find_package(Threads)
 
 # ---- compile settings, for both libraries and everything built on them --------------------------

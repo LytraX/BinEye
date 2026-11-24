@@ -77,8 +77,8 @@ uint32_t float64To32(uint64_t d, bool& overflow);
 // bits are then ±∞). Zero is +0. Words' ITOF at nearest
 uint64_t integerToBinary(const Value& v, bool single, bool& overflow);
 
-// A number value as text: the integer in decimal, the float as std::to_chars writes it shortest;
-// "?" when it can't be read
+// A number value as text: the integer in decimal, the float shortest (floats.h, std::to_chars's
+// text); "?" when it can't be read
 std::string text(const std::vector<uint8_t>& value);
 
 // ---- the reader ---------------------------------------------------------------------------------

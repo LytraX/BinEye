@@ -1,4 +1,5 @@
 #include "xpath.h"
+#include "core/floats.h"
 
 #include "html_text.h"
 
@@ -912,8 +913,7 @@ std::string numberToString(double d) {
     if (std::isinf(d)) return d > 0 ? "Infinity" : "-Infinity";
     if (d == 0) return "0";
     char buf[64];
-    auto res = std::to_chars(buf, buf + sizeof buf, d, std::chars_format::scientific);
-    std::string sci(buf, res.ptr);
+    std::string sci(buf, floats::scientific(buf, buf + sizeof buf, d));
     // d.ddde±x: the shortest digits, then placed with no exponent
     bool neg = sci[0] == '-';
     if (neg) sci.erase(0, 1);
@@ -962,7 +962,7 @@ double stringToNumber(std::string_view s) {
     std::string body(t.substr(k));
     if (body[0] == '.') body = "0" + body;
     if (body.back() == '.') body += "0";
-    auto res = std::from_chars(body.data(), body.data() + body.size(), d);
+    auto res = floats::parse(body.data(), body.data() + body.size(), d);
     if (res.ec == std::errc::result_out_of_range) {
         // Past binary64 (digits before the point), or under it
         size_t lead = body.find_first_not_of('0');
