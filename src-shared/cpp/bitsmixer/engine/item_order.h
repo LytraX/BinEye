@@ -18,7 +18,7 @@
 #include <string>
 #include <vector>
 
-namespace bm::order {
+namespace bineye::bitsmixer::order {
 
 class ItemKeys {
 public:
@@ -60,4 +60,4 @@ private:
     std::vector<numeric::Num> wide_;
 };
 
-} // namespace bm::order
+} // namespace bineye::bitsmixer::order

@@ -19,7 +19,8 @@
 // - Matches go left to right, never overlapping. After an empty match the next search starts one
 //   character later, and an empty match right after a non-empty one counts, as JavaScript's and
 //   Python's do (x* in "abxd": "", "", "x", "", "").
-#include "engine/op.h"
+#include "core/chunk_sink.h"
+#include "core/value.h"
 
 #include <map>
 #include <memory>
@@ -31,7 +32,7 @@ namespace re2 {
 class RE2;
 }
 
-namespace bm::regex {
+namespace bineye::regex {
 
 struct Flags {
     bool ignoreCase = false;
@@ -166,4 +167,4 @@ private:
 // I-Regexp (the function is then false, RFC 9535 2.4.6).
 bool fromIRegexp(std::string_view pattern, bool whole, std::string& out);
 
-} // namespace bm::regex
+} // namespace bineye::regex

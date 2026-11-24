@@ -14,10 +14,9 @@
 #include <cstring>
 #include <memory>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::parse_record_kinds;
+namespace spec = bineye::bitsmixer::ops::parse_record_kinds;
 
 const char* kindWord(record::Kind k) {
     switch (k) {
@@ -95,5 +94,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(parse_record_kinds, RecordKinds)

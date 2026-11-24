@@ -18,7 +18,7 @@
 // (ParseError, ConvertError, FormatError, and OpError: the alias limit, the store's and the
 // sink's).
 #include "core/chunk_sink.h"
-#include "core/errors.h"
+#include "engine/errors.h"
 #include "core/store.h"
 #include "record/convert.h"
 #include "record/html_index.h"
@@ -30,7 +30,8 @@
 #include <cstdlib>
 #include <string>
 
-using namespace bm;
+using namespace bineye;
+using namespace bineye::bitsmixer;
 
 namespace {
 

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace bm {
+namespace bineye {
 
 size_t Rope::findPiece(uint64_t offset) const {
     // The first piece whose end is past offset
@@ -162,4 +162,4 @@ SpanPin::SpanPin(const Rope& rope, uint64_t offset) {
     start_ = rope.pieceStart(k);
 }
 
-} // namespace bm
+} // namespace bineye

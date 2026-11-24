@@ -13,7 +13,7 @@
 #include <cstring>
 #include <system_error>
 
-namespace bm::record {
+namespace bineye::record {
 
 namespace {
 
@@ -850,4 +850,4 @@ std::string numberValueText(const std::vector<uint8_t>& v) {
     return negative ? "-" + digits : digits;
 }
 
-} // namespace bm::record
+} // namespace bineye::record

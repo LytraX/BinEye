@@ -13,7 +13,7 @@
 // exception but the typed ones (ParseError, FormatError, PathError, and OpError: the alias limit,
 // the store's and the sink's).
 #include "core/chunk_sink.h"
-#include "core/errors.h"
+#include "engine/errors.h"
 #include "core/store.h"
 #include "record/comments.h"
 #include "record/format.h"
@@ -33,7 +33,8 @@
 #include <string_view>
 #include <vector>
 
-using namespace bm;
+using namespace bineye;
+using namespace bineye::bitsmixer;
 
 namespace {
 

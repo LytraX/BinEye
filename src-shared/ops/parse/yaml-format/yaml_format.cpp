@@ -14,10 +14,9 @@
 #include <memory>
 #include <string>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::parse_yaml_format;
+namespace spec = bineye::bitsmixer::ops::parse_yaml_format;
 
 // A step's budget in members, from the slice's bytes
 constexpr uint64_t kBytesPerToken = 32;
@@ -70,5 +69,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(parse_yaml_format, FormatYaml)

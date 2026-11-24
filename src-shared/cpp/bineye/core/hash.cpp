@@ -9,7 +9,7 @@
 #include <stdexcept>
 
 #if (defined(_M_X64) || defined(__x86_64__)) && !defined(__EMSCRIPTEN__)
-#define BM_X86_DISPATCH 1
+#define BINEYE_X86_DISPATCH 1
 #ifdef _MSC_VER
 #include <intrin.h>
 #else
@@ -17,12 +17,12 @@
 #endif
 #endif
 
-namespace bm {
+namespace bineye {
 
 static constexpr size_t kSecretSize =
     192; // XXH3_SECRET_DEFAULT_SIZE; at least XXH3_SECRET_SIZE_MIN
 
-#ifdef BM_X86_DISPATCH
+#ifdef BINEYE_X86_DISPATCH
 // hash_isa.cpp, compiled once per instruction set
 ChunkHash xxh3_128_sse2(const void*, size_t, const void*, size_t);
 ChunkHash xxh3_128_avx2(const void*, size_t, const void*, size_t);
@@ -98,7 +98,7 @@ ChunkHasher::ChunkHasher() : secret_(new unsigned char[kSecretSize]) {
 #else
     isa_ = "lib";
 #endif
-#ifdef BM_X86_DISPATCH
+#ifdef BINEYE_X86_DISPATCH
     // The packaged build is SSE2; AVX2 and AVX-512 builds are 13-25 % faster (task 102)
     if (hasAvx512()) {
         fn_ = xxh3_128_avx512;
@@ -157,4 +157,4 @@ ValueKey KeyHasher::finish() {
     return k;
 }
 
-} // namespace bm
+} // namespace bineye

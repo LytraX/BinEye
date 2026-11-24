@@ -1,5 +1,5 @@
 // Unique (task 133; bitsmixer-lists.md 4): the first of each item, the order kept, equal as Sort
-// compares (core/item_order.h: 1 and 1.0 one value, -0 and 0 one, every NaN one). No item is
+// compares (engine/item_order.h: 1 and 1.0 one value, -0 and 0 one, every NaN one). No item is
 // copied: the list shares its input's payload, and only the index is new. The vectors are made by
 // scripts/bitsmixer/choose-oracle.py.
 #include "bm_ops_gen.h"
@@ -11,10 +11,9 @@
 #include <string>
 #include <unordered_set>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::list_choose_unique;
+namespace spec = bineye::bitsmixer::ops::list_choose_unique;
 
 class Unique : public WholeOp {
 public:
@@ -58,5 +57,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(list_choose_unique, Unique)

@@ -21,7 +21,7 @@
 #include <string>
 #include <vector>
 
-namespace bmlinks {
+namespace bineye::bitsmixer::links {
 
 enum class PathKind { Local, Network, Refused };
 
@@ -78,4 +78,4 @@ private:
     std::map<std::string, std::set<std::string>> byDoc_;
 };
 
-} // namespace bmlinks
+} // namespace bineye::bitsmixer::links

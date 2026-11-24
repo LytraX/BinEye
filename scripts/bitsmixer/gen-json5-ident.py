@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """JSON5's identifier characters for Parse JSON's JSON5 dialect (task 127), from the Unicode
 Character Database kept in the repo (src-shared/unicode/ucd, the engine's one Unicode version since
-task 132; before, Python's own unicodedata): writes src-shared/cpp/engine/record/json5_ident.inc.
+task 132; before, Python's own unicodedata): writes src-shared/cpp/bineye/record/json5_ident.inc.
 
     python -I scripts/bitsmixer/gen-json5-ident.py [--check]
 

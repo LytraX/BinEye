@@ -1,6 +1,6 @@
 /**
  * The list's trailer and the number value in the page (task 131): what the engine writes
- * (core/list.h, core/number.h) read back; a list of another version or item type, and a number of
+ * (engine/list.h, core/number.h) read back; a list of another version or item type, and a number of
  * a kind this BinEye doesn't know (2, the reserved decimal), refused
  */
 import { entryOffset, itemRange, LIST_TRAILER, readListTrailer } from './list-value';

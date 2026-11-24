@@ -13,7 +13,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace bm::record {
+namespace bineye::record {
 
 namespace {
 
@@ -1419,4 +1419,4 @@ uint32_t XmlIndexer::trailerFlags() const {
                                          : 0;
 }
 
-} // namespace bm::record
+} // namespace bineye::record

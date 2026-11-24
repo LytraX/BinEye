@@ -7,7 +7,8 @@
 
 #include <emscripten/emscripten.h>
 
-using namespace bm;
+using namespace bineye;
+using namespace bineye::bitsmixer;
 
 extern "C" EMSCRIPTEN_KEEPALIVE int bm_size_probe(int index, const uint8_t* data, int size) {
     static Store* store = new Store(StoreConfig{});

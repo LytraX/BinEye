@@ -25,7 +25,7 @@
 #include <string>
 #include <vector>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 using json = nlohmann::json;
 
@@ -207,4 +207,4 @@ void printMojibake(const std::string& file) {
                 static_cast<unsigned long long>(r.after));
 }
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

@@ -5,7 +5,7 @@
 #include <cstring>
 #include <initializer_list>
 
-namespace bm::numeric {
+namespace bineye::numeric {
 
 namespace {
 
@@ -373,4 +373,4 @@ int sortOrder(const Num& a, const Num& b) {
     return o == Order::Less ? -1 : o == Order::Greater ? 1 : 0;
 }
 
-} // namespace bm::numeric
+} // namespace bineye::numeric

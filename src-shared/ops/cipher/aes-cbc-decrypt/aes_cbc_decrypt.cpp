@@ -18,10 +18,9 @@
 #include <cstring>
 #include <stdexcept>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::cipher_aes_cbc_decrypt;
+namespace spec = bineye::bitsmixer::ops::cipher_aes_cbc_decrypt;
 
 constexpr size_t kBlock = 16;
 
@@ -157,5 +156,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(cipher_aes_cbc_decrypt, AesCbcDecrypt)

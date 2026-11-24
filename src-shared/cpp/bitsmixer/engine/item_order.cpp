@@ -1,12 +1,12 @@
 // A list's items in Sort's and Unique's order (task 133): item_order.h says what's here.
 #include "engine/item_order.h"
 
-#include "core/errors.h"
+#include "engine/errors.h"
 
 #include <cmath>
 #include <cstring>
 
-namespace bm::order {
+namespace bineye::bitsmixer::order {
 
 namespace {
 
@@ -159,4 +159,4 @@ std::string ItemKeys::identity(size_t i) const {
     }
 }
 
-} // namespace bm::order
+} // namespace bineye::bitsmixer::order

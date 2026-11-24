@@ -1,4 +1,4 @@
-// The document container's reader under libFuzzer + AddressSanitizer (core/container.h, 7.3 of
+// The document container's reader under libFuzzer + AddressSanitizer (engine/container.h, 7.3 of
 // bitsmixer-sources.md). The fuzzer's first byte picks how its bytes become a file:
 // - 0: patches (offset, byte) to a valid container this target builds once, so the mutations
 //   start from a real structure (no seed files needed);
@@ -16,8 +16,9 @@
 #include <string>
 #include <vector>
 
-using namespace bm;
-using namespace bm::doc;
+using namespace bineye;
+using namespace bineye::bitsmixer;
+using namespace bineye::bitsmixer::doc;
 
 namespace {
 

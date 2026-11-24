@@ -11,7 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace bm::text {
+namespace bineye::text {
 
 constexpr uint64_t kLineBlock = 64 * 1024;
 
@@ -74,4 +74,4 @@ private:
     bool unit_ok_ = true;
 };
 
-} // namespace bm::text
+} // namespace bineye::text

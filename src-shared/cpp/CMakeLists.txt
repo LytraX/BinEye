@@ -1,12 +1,15 @@
-# BinEye's shared C++ (bineye/) and BitsMixer's engine (bitsmixer/), docs/en/architecture/
-# bitsmixer/ENGINE.md ("Layout and namespaces").
+# BinEye's shared C++ (bineye/, the library bineye_shared) and BitsMixer's engine (bitsmixer/, its
+# libraries linking bineye_shared): docs/en/architecture/bitsmixer/ENGINE.md, "Layout and
+# namespaces".
 #
 # Built two ways:
 # - from the root CMakeLists.txt, behind BINEYE_ENGINE;
-# - on its own, for the engine's tests, the fuzz targets and WebAssembly:
+# - on its own, for the engine's tests, the fuzz targets and WebAssembly
+#   (scripts/bitsmixer/build-engine.mjs):
 #     cmake -S src-shared/cpp -B <dir> -G Ninja -DCMAKE_BUILD_TYPE=Release
 #           -DCMAKE_TOOLCHAIN_FILE=<vcpkg>/scripts/buildsystems/vcpkg.cmake [-DBM_NODE=<node>]
-#   It uses the repo's vcpkg.json with its "engine" feature.
+#   It uses the repo's vcpkg.json with its "engine" feature, the ports in vcpkg-ports/ (the
+#   trimmed OpenSSL, vcpkg-configuration.json) and the triplets in triplets/.
 cmake_minimum_required(VERSION 3.21)
 
 get_filename_component(BM_REPO "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
@@ -29,4 +32,68 @@ else()
   enable_language(C)
 endif()
 
+option(BM_ENGINE_FUZZ "Build the libFuzzer + AddressSanitizer targets (clang or MSVC)" OFF)
+# The test runner and both libraries under a sanitizer (clang or gcc): thread or address
+set(BM_SANITIZE "" CACHE STRING "Build the engine and its tests with -fsanitize=<this>")
+set(BM_OPS_EXCLUDE "" CACHE STRING "Op ids left out of the table (the size report)")
+
+# Apple clang searches /usr/local/include before -isystem folders, so a Homebrew header there (an
+# Intel Homebrew's xxhash.h on the M4 Mac, task 106) would shadow vcpkg's: plain -I for imported
+# targets keeps vcpkg's first
+if(APPLE)
+  set(CMAKE_NO_SYSTEM_FROM_IMPORTED ON)
+endif()
+
+find_package(xxHash CONFIG REQUIRED)
+find_package(blake3 CONFIG REQUIRED)
+find_package(OpenSSL REQUIRED)
+find_package(nlohmann_json CONFIG REQUIRED)
+# rapidyaml: Parse YAML's parse engine (bineye/record/yaml_index.cpp, task 124)
+find_package(ryml CONFIG REQUIRED)
+# RE2 (with abseil): the regex ops and JSONPath's match() and search() (task 132)
+find_package(re2 CONFIG REQUIRED)
+find_package(Threads)
+
+# ---- compile settings, for both libraries and everything built on them --------------------------
+
+set(BM_COMPILE_OPTIONS "")
+set(BM_LINK_OPTIONS "")
+if(MSVC)
+  list(APPEND BM_COMPILE_OPTIONS /W4 /utf-8 /permissive- /wd4324)
+elseif(EMSCRIPTEN)
+  list(APPEND BM_COMPILE_OPTIONS -Wall -Wextra -fwasm-exceptions -msimd128)
+  list(APPEND BM_LINK_OPTIONS -fwasm-exceptions -msimd128)
+else()
+  list(APPEND BM_COMPILE_OPTIONS -Wall -Wextra)
+endif()
+if(BM_SANITIZE)
+  list(APPEND BM_COMPILE_OPTIONS -fsanitize=${BM_SANITIZE} -g -O1 -fno-omit-frame-pointer)
+  list(APPEND BM_LINK_OPTIONS -fsanitize=${BM_SANITIZE})
+endif()
+if(BM_ENGINE_FUZZ)
+  if(MSVC)
+    # vcpkg's rapidyaml isn't built with AddressSanitizer, and MSVC's linker refuses objects whose
+    # std::string and std::vector carry ASan's annotations beside ones that don't (task 124): the
+    # annotations (container overflow reports) go; the heap's checks stay
+    list(APPEND BM_COMPILE_OPTIONS /fsanitize=address /fsanitize=fuzzer /Zi
+      /D_DISABLE_STRING_ANNOTATION /D_DISABLE_VECTOR_ANNOTATION)
+    # /DEBUG: a PDB, so a finding's stack has its functions and lines
+    list(APPEND BM_LINK_OPTIONS /INCREMENTAL:NO /DEBUG)
+  else()
+    list(APPEND BM_COMPILE_OPTIONS -fsanitize=address,fuzzer-no-link -g -O1)
+    list(APPEND BM_LINK_OPTIONS -fsanitize=address)
+  endif()
+endif()
+
+function(bineye_cpp_settings target)
+  target_compile_features(${target} PUBLIC cxx_std_20)
+  set_target_properties(${target} PROPERTIES CXX_EXTENSIONS OFF)
+  target_compile_options(${target} PRIVATE ${BM_COMPILE_OPTIONS})
+  target_link_options(${target} PRIVATE ${BM_LINK_OPTIONS})
+  if(WIN32)
+    target_compile_definitions(${target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00)
+  endif()
+endfunction()
+
+add_subdirectory(bineye)
 add_subdirectory(bitsmixer)

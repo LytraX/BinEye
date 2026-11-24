@@ -8,7 +8,7 @@
 #include <cstdio>
 #include <cstring>
 
-namespace bm::text::detect {
+namespace bineye::text::detect {
 
 namespace {
 
@@ -486,4 +486,4 @@ Result detect(const uint8_t* p, size_t n, bool truncated) {
     return res;
 }
 
-} // namespace bm::text::detect
+} // namespace bineye::text::detect

@@ -6,7 +6,7 @@
 #include <cstdio>
 #include <random>
 
-namespace bm {
+namespace bineye {
 
 namespace {
 
@@ -87,4 +87,4 @@ MaskKey randomMaskKey() {
     return k;
 }
 
-} // namespace bm
+} // namespace bineye

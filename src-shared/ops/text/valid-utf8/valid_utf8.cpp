@@ -10,10 +10,9 @@
 
 #include <algorithm>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::text_test_utf8;
+namespace spec = bineye::bitsmixer::ops::text_test_utf8;
 
 class ValidUtf8 : public WholeOp {
 public:
@@ -79,5 +78,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(text_test_utf8, ValidUtf8)

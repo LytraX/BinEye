@@ -8,10 +8,9 @@
 
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::bits_logic_xor;
+namespace spec = bineye::bitsmixer::ops::bits_logic_xor;
 
 class Xor : public StreamingOp {
 public:
@@ -55,5 +54,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(bits_logic_xor, Xor)

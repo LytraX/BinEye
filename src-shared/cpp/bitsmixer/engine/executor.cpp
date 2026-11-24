@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 namespace {
 std::mutex g_hookMu;
@@ -94,4 +94,4 @@ size_t SlicedExecutor::pump(size_t chunks) {
     return used;
 }
 
-} // namespace bm
+} // namespace bineye::bitsmixer

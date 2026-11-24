@@ -32,7 +32,7 @@
 #include <string>
 #include <vector>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 using json = nlohmann::json;
 
@@ -233,4 +233,4 @@ void runJsonPathTests(Tally& t, const std::string& opsDir, std::ofstream* report
     }
 }
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

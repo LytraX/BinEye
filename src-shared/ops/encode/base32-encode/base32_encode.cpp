@@ -9,10 +9,9 @@
 
 #include <string>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::encode_base32_encode;
+namespace spec = bineye::bitsmixer::ops::encode_base32_encode;
 
 // A custom alphabet's problem, thrown as the op's own error (core/alphabet.h)
 void checkCustom(const std::string& a, size_t size, const char* exclude) {
@@ -123,5 +122,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(encode_base32_encode, Base32Encode)

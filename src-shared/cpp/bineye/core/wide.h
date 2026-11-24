@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace bm::wide {
+namespace bineye::wide {
 
 inline constexpr unsigned kBits = 1152;
 inline constexpr unsigned kLimbs = kBits / 32;
@@ -72,4 +72,4 @@ double toDouble(const Int& v, bool& overflow);
 // A finite double with no fractional part, exactly; false for a fraction, NaN or ±∞
 bool fromDouble(double d, Int& out);
 
-} // namespace bm::wide
+} // namespace bineye::wide

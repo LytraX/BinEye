@@ -9,10 +9,9 @@
 #include <string>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::parse_path_bytes;
+namespace spec = bineye::bitsmixer::ops::parse_path_bytes;
 
 #include "record/pin_errors.inc"
 
@@ -64,5 +63,6 @@ public:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(parse_path_bytes, PinBytes)

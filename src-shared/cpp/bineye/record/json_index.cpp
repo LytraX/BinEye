@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace bm::record {
+namespace bineye::record {
 
 namespace {
 
@@ -186,13 +186,13 @@ std::string JsonIndexer::nameAt(uint64_t offset, uint64_t length) const {
 }
 
 #if defined(_MSC_VER)
-#define BM_NOINLINE __declspec(noinline)
+#define BINEYE_NOINLINE __declspec(noinline)
 #else
-#define BM_NOINLINE __attribute__((noinline))
+#define BINEYE_NOINLINE __attribute__((noinline))
 #endif
 
 // Past Most values: out of line, as the hot path's other errors are (task 127)
-[[noreturn]] BM_NOINLINE static void failItems(uint64_t limit) {
+[[noreturn]] BINEYE_NOINLINE static void failItems(uint64_t limit) {
     ParseError e;
     e.name = "limitItems";
     e.values = {{"limit", std::to_string(limit)}};
@@ -357,42 +357,42 @@ void JsonIndexer::closeContainer() {
 }
 
 #if defined(_MSC_VER)
-#define BM_COLD __declspec(noinline)
+#define BINEYE_COLD __declspec(noinline)
 #else
-#define BM_COLD __attribute__((noinline))
+#define BINEYE_COLD __attribute__((noinline))
 #endif
 
 // ---- The errors, out of line (task 127): their words' strings and vectors never weigh on the hot
 // loop's frame
 
-BM_COLD void JsonIndexer::unexpectedByte(uint8_t c) {
+BINEYE_COLD void JsonIndexer::unexpectedByte(uint8_t c) {
     unexpected(found(c), pos_);
 }
-BM_COLD void JsonIndexer::failAt(const char* name, uint64_t at) {
+BINEYE_COLD void JsonIndexer::failAt(const char* name, uint64_t at) {
     fail(name, {}, at);
 }
-BM_COLD void JsonIndexer::failByte(const char* name, uint8_t c) {
+BINEYE_COLD void JsonIndexer::failByte(const char* name, uint8_t c) {
     fail(name, {{"found", found(c)}});
 }
-BM_COLD void JsonIndexer::failDigit(const char* after, uint8_t c) {
+BINEYE_COLD void JsonIndexer::failDigit(const char* after, uint8_t c) {
     fail("numberDigit", {{"after", after}, {"found", found(c)}});
 }
-BM_COLD void JsonIndexer::failLiteral(uint8_t c) {
+BINEYE_COLD void JsonIndexer::failLiteral(uint8_t c) {
     fail("badLiteral", {{"expected", lit_}, {"found", found(c)}});
 }
-BM_COLD void JsonIndexer::failControl(uint8_t c) {
+BINEYE_COLD void JsonIndexer::failControl(uint8_t c) {
     fail("controlChar", {{"char", "U+00" + found(c).substr(2)}});
 }
-BM_COLD void JsonIndexer::failEscape(uint8_t c) {
+BINEYE_COLD void JsonIndexer::failEscape(uint8_t c) {
     fail("badEscape",
          {{"escape",
            c >= 0x21 && c <= 0x7E ? std::string("\\") + static_cast<char>(c) : "\\ " + found(c)}},
          pos_ - 1);
 }
-BM_COLD void JsonIndexer::failQuote() {
+BINEYE_COLD void JsonIndexer::failQuote() {
     fail("singleQuoteNotJson", {{"dialect", dialect_ == kDialectJsonc ? "JSONC" : "JSON"}});
 }
-BM_COLD void JsonIndexer::failDepth() {
+BINEYE_COLD void JsonIndexer::failDepth() {
     ParseError e;
     e.name = "limitDepth";
     e.values = {{"limit", std::to_string(opt_.maxDepth)}};
@@ -943,14 +943,14 @@ void JsonIndexer::consume(uint8_t c) {
 }
 
 // A `]` or `}` after a comma: JSONC's and JSON5's trailing comma; strict JSON's names them
-BM_COLD void JsonIndexer::trailingComma(uint8_t c) {
+BINEYE_COLD void JsonIndexer::trailingComma(uint8_t c) {
     if (dialect_ == kDialectJson) fail("trailingCommaNotJson", {{"found", found(c)}});
     closeContainer();
 }
 
 // In an object, where a name is due, anything but `"`: a trailing comma's `}`, JSON5's names
 // (single quotes, identifiers), or the error, which names JSON5 for what it would read
-BM_COLD void JsonIndexer::nameOther(uint8_t c) {
+BINEYE_COLD void JsonIndexer::nameOther(uint8_t c) {
     if (c == '}') {
         trailingComma(c);
         return;
@@ -968,7 +968,7 @@ BM_COLD void JsonIndexer::nameOther(uint8_t c) {
 // JSON5's escapes past JSON's (5.1): a line continuation (LF, CR, CR LF; an escaped U+2028 or
 // U+2029, which utf8Escaped tells), \xHH, \0, and any other character but a digit itself. A
 // continuation adds no character, so a pending high surrogate still pairs after it
-BM_COLD void JsonIndexer::escapeOther(uint8_t c) {
+BINEYE_COLD void JsonIndexer::escapeOther(uint8_t c) {
     if (c == '\n') {
         st_ = St::Str;
         return;
@@ -1002,7 +1002,7 @@ BM_COLD void JsonIndexer::escapeOther(uint8_t c) {
 
 // An escaped multi-byte character's end: U+2028 and U+2029 continue the line; any other breaks a
 // pending pair
-BM_COLD void JsonIndexer::utf8Escaped() {
+BINEYE_COLD void JsonIndexer::utf8Escaped() {
     escCp_ = false;
     if (utf8Cp_ == 0x2028 || utf8Cp_ == 0x2029)
         highPending_ = escHigh_;
@@ -1012,7 +1012,7 @@ BM_COLD void JsonIndexer::utf8Escaped() {
 
 // JSON5's numbers past JSON's: `.`, Infinity or NaN after a sign, `5.`, hex. True: c is taken;
 // false: the number ended before it. Strict JSON's sign before anything but a digit is the error
-BM_COLD bool JsonIndexer::numberOther(uint8_t c) {
+BINEYE_COLD bool JsonIndexer::numberOther(uint8_t c) {
     switch (numSt_) {
     case NumSt::Sign:
         if (json5_ && c == '.') {
@@ -1053,7 +1053,7 @@ BM_COLD bool JsonIndexer::numberOther(uint8_t c) {
 }
 
 // The dialects' own states
-BM_COLD void JsonIndexer::consumeOther(uint8_t c) {
+BINEYE_COLD void JsonIndexer::consumeOther(uint8_t c) {
     switch (st_) {
     case St::StrZero:
         // \0 is NUL; \0 and a digit would be an octal escape, which JSON5 hasn't
@@ -1330,4 +1330,4 @@ void JsonIndexer::finish() {
     out_.write(tr, sizeof tr);
 }
 
-} // namespace bm::record
+} // namespace bineye::record

@@ -6,7 +6,7 @@
 
 #include <limits>
 
-namespace bm::record {
+namespace bineye::record {
 
 MatchRecord::MatchRecord(Store& store, const Rope& source, uint64_t budget)
     : source_(source),
@@ -103,4 +103,4 @@ void MatchRecord::finish(ChunkSink& out) {
     out.write(tr, sizeof tr);
 }
 
-} // namespace bm::record
+} // namespace bineye::record

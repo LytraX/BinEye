@@ -25,7 +25,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace bm::record {
+namespace bineye::record {
 
 namespace {
 
@@ -1234,4 +1234,4 @@ void YamlIndexer::finish() {
     impl_->finishDocs();
 }
 
-} // namespace bm::record
+} // namespace bineye::record

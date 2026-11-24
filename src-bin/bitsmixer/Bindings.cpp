@@ -66,7 +66,7 @@ void detach() {
         testHandler = nullptr;
     }
     if (alive) alive->store(false);
-    bmhost::EngineHost::instance().setEventListener({});
+    bineye::bitsmixer::host::EngineHost::instance().setEventListener({});
 }
 
 void setTestHandler(TestHandler handler) {
@@ -81,7 +81,7 @@ void approvePickedFile(const std::string& dialogResultJson) {
     if (json_object_object_get_ex(o, "success", &ok) && json_object_get_boolean(ok) &&
         json_object_object_get_ex(o, "path", &path) &&
         json_object_get_type(path) == json_type_string) {
-        bmhost::EngineHost::instance().approvePath(json_object_get_string(path));
+        bineye::bitsmixer::host::EngineHost::instance().approvePath(json_object_get_string(path));
     }
     json_object_put(o);
 }
@@ -93,13 +93,14 @@ void approveSaveTarget(const std::string& dialogResultJson) {
     if (json_object_object_get_ex(o, "success", &ok) && json_object_get_boolean(ok) &&
         json_object_object_get_ex(o, "path", &path) &&
         json_object_get_type(path) == json_type_string) {
-        bmhost::EngineHost::instance().approveSavePath(json_object_get_string(path));
+        bineye::bitsmixer::host::EngineHost::instance().approveSavePath(
+            json_object_get_string(path));
     }
     json_object_put(o);
 }
 
 void approveHandedFile(const std::string& path) {
-    if (!path.empty()) bmhost::EngineHost::instance().approvePath(path);
+    if (!path.empty()) bineye::bitsmixer::host::EngineHost::instance().approvePath(path);
 }
 
 void prepareScheme(const Options& options) {
@@ -107,7 +108,7 @@ void prepareScheme(const Options& options) {
 }
 
 void registerBindings(webview::webview& w, const Options& options) {
-    auto& host = bmhost::EngineHost::instance();
+    auto& host = bineye::bitsmixer::host::EngineHost::instance();
     webview::webview* wp = &w;
     {
         // The working copies of documents: beside the storage file, so a test profile's
@@ -135,7 +136,7 @@ void registerBindings(webview::webview& w, const Options& options) {
     w.bind(
         "__bmInfo",
         [wp, options](const std::string& id, const std::string&, void*) {
-            std::string info = bmhost::EngineHost::instance().info();
+            std::string info = bineye::bitsmixer::host::EngineHost::instance().info();
             json_object* o = json_tokener_parse(info.c_str());
             if (!o) o = json_object_new_object();
             json_object_object_add(o, "ok", json_object_new_boolean(true));
@@ -153,7 +154,7 @@ void registerBindings(webview::webview& w, const Options& options) {
     w.bind(
         "__bmCommand",
         [wp](const std::string& id, const std::string& req, void*) {
-            bmhost::EngineHost::instance().command(
+            bineye::bitsmixer::host::EngineHost::instance().command(
                 firstArg(req), [wp, id](const std::string& reply) { wp->resolve(id, 0, reply); });
         },
         nullptr);
@@ -172,7 +173,7 @@ void registerBindings(webview::webview& w, const Options& options) {
                 wp->resolve(id, 0, errorJson("bad-request", "a read needs dst and cap"));
                 return;
             }
-            bmhost::EngineHost::instance().requestShared(
+            bineye::bitsmixer::host::EngineHost::instance().requestShared(
                 arg, static_cast<uint64_t>(dst), static_cast<uint64_t>(cap),
                 [wp, id](const std::string& reply) { wp->resolve(id, 0, reply); });
         },
@@ -188,7 +189,8 @@ void registerBindings(webview::webview& w, const Options& options) {
                 rid = json_object_get_int64(json_object_array_get_idx(arr, 0));
             }
             if (arr) json_object_put(arr);
-            if (rid > 0) bmhost::EngineHost::instance().cancel(static_cast<uint64_t>(rid));
+            if (rid > 0)
+                bineye::bitsmixer::host::EngineHost::instance().cancel(static_cast<uint64_t>(rid));
             wp->resolve(id, 0, "{\"ok\":true}");
         },
         nullptr);
@@ -196,14 +198,15 @@ void registerBindings(webview::webview& w, const Options& options) {
     w.bind(
         "__bmOpenFile",
         [wp](const std::string& id, const std::string& req, void*) {
-            wp->resolve(id, 0, bmhost::EngineHost::instance().openFile(firstString(req)));
+            wp->resolve(id, 0,
+                        bineye::bitsmixer::host::EngineHost::instance().openFile(firstString(req)));
         },
         nullptr);
 
     w.bind(
         "__bmDocFile",
         [wp](const std::string& id, const std::string& req, void*) {
-            bmhost::EngineHost::instance().docFile(
+            bineye::bitsmixer::host::EngineHost::instance().docFile(
                 firstArg(req), [wp, id](const std::string& reply) { wp->resolve(id, 0, reply); });
         },
         nullptr);
@@ -230,25 +233,26 @@ void registerBindings(webview::webview& w, const Options& options) {
             json_object_object_add(o, "op", json_object_new_string("known"));
             std::string known = json_object_to_json_string_ext(o, JSON_C_TO_STRING_PLAIN);
             json_object_put(o);
-            bmhost::EngineHost::instance().docFile(known, [wp, id, p](const std::string& reply) {
-                json_object* r = json_tokener_parse(reply.c_str());
-                json_object* ok = nullptr;
-                bool known =
-                    r && json_object_object_get_ex(r, "ok", &ok) && json_object_get_boolean(ok);
-                if (r) json_object_put(r);
-                if (!known) {
-                    wp->resolve(id, 0, reply);
-                    return;
-                }
-                wp->dispatch([wp, id, p] {
-                    std::string error;
-                    if (BitsMixerRoutes::revealInFileManager(p, error)) {
-                        wp->resolve(id, 0, "{\"ok\":true}");
-                    } else {
-                        wp->resolve(id, 0, errorJson("unavailable", error));
+            bineye::bitsmixer::host::EngineHost::instance().docFile(
+                known, [wp, id, p](const std::string& reply) {
+                    json_object* r = json_tokener_parse(reply.c_str());
+                    json_object* ok = nullptr;
+                    bool known =
+                        r && json_object_object_get_ex(r, "ok", &ok) && json_object_get_boolean(ok);
+                    if (r) json_object_put(r);
+                    if (!known) {
+                        wp->resolve(id, 0, reply);
+                        return;
                     }
+                    wp->dispatch([wp, id, p] {
+                        std::string error;
+                        if (BitsMixerRoutes::revealInFileManager(p, error)) {
+                            wp->resolve(id, 0, "{\"ok\":true}");
+                        } else {
+                            wp->resolve(id, 0, errorJson("unavailable", error));
+                        }
+                    });
                 });
-            });
         },
         nullptr);
 

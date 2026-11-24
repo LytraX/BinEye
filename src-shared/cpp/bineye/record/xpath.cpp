@@ -12,7 +12,7 @@
 #include <map>
 #include <unordered_map>
 
-namespace bm::xpath {
+namespace bineye::xpath {
 
 namespace {
 
@@ -2376,4 +2376,4 @@ std::unique_ptr<Evaluation> evaluate(std::shared_ptr<const Expr> e, const record
     return ev;
 }
 
-} // namespace bm::xpath
+} // namespace bineye::xpath

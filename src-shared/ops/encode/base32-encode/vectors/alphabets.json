@@ -1,5 +1,5 @@
 {
-  "source": "Made from each alphabet's definition (src-shared/cpp/engine/core/alphabet.h names them); outputs from Python (scripts/bitsmixer/op-oracle.py: base64's RFC 4648 encodings with the letters translated, Python's integers for Base58), which checks them; the spec cases cite their source in their name",
+  "source": "Made from each alphabet's definition (src-shared/cpp/bineye/core/alphabet.h names them); outputs from Python (scripts/bitsmixer/op-oracle.py: base64's RFC 4648 encodings with the letters translated, Python's integers for Base58), which checks them; the spec cases cite their source in their name",
   "made": true,
   "cases": [
     {

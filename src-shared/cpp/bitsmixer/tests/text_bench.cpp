@@ -26,7 +26,7 @@
 #include <string>
 #include <vector>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 using json = nlohmann::json;
 
@@ -183,4 +183,4 @@ void runTextBench(const std::string& opsDir, const std::string& path) {
     out << results.dump(1) << "\n";
 }
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

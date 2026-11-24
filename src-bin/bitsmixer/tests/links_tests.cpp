@@ -28,18 +28,19 @@ int main() {
     const std::string link = "/data/capture.pcap";
 #endif
     const std::string id = "doc-0123456789abcdef0123456789abcdef";
-    const std::string a = bmlinks::ownerKey(id, dir + "a.bitsmixer.bineye");
-    const std::string b = bmlinks::ownerKey(id, dir + "b.bitsmixer.bineye");
-    const std::string c = bmlinks::ownerKey(id, dir + "c.bitsmixer.bineye");
-    const std::string linkKey = bmlinks::normcase(link);
+    const std::string a = bineye::bitsmixer::links::ownerKey(id, dir + "a.bitsmixer.bineye");
+    const std::string b = bineye::bitsmixer::links::ownerKey(id, dir + "b.bitsmixer.bineye");
+    const std::string c = bineye::bitsmixer::links::ownerKey(id, dir + "c.bitsmixer.bineye");
+    const std::string linkKey = bineye::bitsmixer::links::normcase(link);
 
     check(a != b, "one id, two files: two owners");
-    check(bmlinks::ownerKey("doc-1", dir + "a.bitsmixer.bineye") != a,
+    check(bineye::bitsmixer::links::ownerKey("doc-1", dir + "a.bitsmixer.bineye") != a,
           "two ids, one file: two owners");
-    check(bmlinks::isOwnerKey(a), "an owner key has the id and the file");
-    check(!bmlinks::isOwnerKey(id), "the id alone isn't an owner (task 112's first entries)");
+    check(bineye::bitsmixer::links::isOwnerKey(a), "an owner key has the id and the file");
+    check(!bineye::bitsmixer::links::isOwnerKey(id),
+          "the id alone isn't an owner (task 112's first entries)");
 #ifdef _WIN32
-    check(bmlinks::ownerKey(id, "C:\\CASES\\x\\A.bitsmixer.bineye") == a,
+    check(bineye::bitsmixer::links::ownerKey(id, "C:\\CASES\\x\\A.bitsmixer.bineye") == a,
           "Windows: the file's case doesn't make another owner");
 #endif
 
@@ -47,7 +48,7 @@ int main() {
     std::error_code ec;
     fs::remove(file, ec);
     {
-        bmlinks::Approvals ap;
+        bineye::bitsmixer::links::Approvals ap;
         ap.setFile(file.u8string());
         ap.add(a, {linkKey});
         check(ap.has(a, linkKey), "approved in sheet A");
@@ -58,7 +59,7 @@ int main() {
         check(!ap.has(b, linkKey), "B still doesn't");
     }
     {
-        bmlinks::Approvals ap;
+        bineye::bitsmixer::links::Approvals ap;
         ap.setFile(file.u8string());
         check(ap.has(a, linkKey) && ap.has(c, linkKey) && !ap.has(b, linkKey),
               "the same after reading the file again");
@@ -76,7 +77,7 @@ int main() {
             << esc(linkKey) << "\" ] }";
     }
     {
-        bmlinks::Approvals ap;
+        bineye::bitsmixer::links::Approvals ap;
         ap.setFile(file.u8string());
         check(ap.has(c, linkKey), "the file is read (its owner entry approves)");
         check(!ap.has(id, linkKey) && !ap.has(a, linkKey), "an id-only entry approves nothing");

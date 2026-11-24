@@ -3,12 +3,13 @@
 // result written, and the kind table's "not yet" (a decimal) refused as every reader refuses it.
 #include "core/errors.h"
 #include "core/numeric.h"
-#include "engine/op.h"
+#include "core/chunk_sink.h"
+#include "core/value.h"
 
 #include <string>
 #include <vector>
 
-namespace bm::numeric {
+namespace bineye::numeric {
 
 inline Num readInput(const Value& v) {
     std::vector<uint8_t> bytes(static_cast<size_t>(v.size()));
@@ -41,4 +42,4 @@ inline void refuseNotYet() {
     throw InputError(engine_errors::numberKind, {{"kind", "2"}});
 }
 
-} // namespace bm::numeric
+} // namespace bineye::numeric

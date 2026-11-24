@@ -26,7 +26,7 @@
 #include <string>
 #include <vector>
 
-namespace bm::text::detect {
+namespace bineye::text::detect {
 
 // At most this much of the input is read
 inline constexpr size_t kWindow = 64 * 1024;
@@ -51,4 +51,4 @@ Result detect(const uint8_t* bytes, size_t n, bool truncated);
 // The order a tie is broken in: UTF-8 first, then the pages text is most often in
 int preferred(const Encoding& e);
 
-} // namespace bm::text::detect
+} // namespace bineye::text::detect

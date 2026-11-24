@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-namespace bm::text::cjk {
+namespace bineye::text::cjk {
 
 namespace {
 
@@ -197,4 +197,4 @@ size_t compactBytes() {
     return n;
 }
 
-} // namespace bm::text::cjk
+} // namespace bineye::text::cjk

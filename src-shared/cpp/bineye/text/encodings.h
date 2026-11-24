@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <string>
 
-namespace bm::text {
+namespace bineye::text {
 
 // The CJK kinds (task 135) are WHATWG's decoders and encoders on its indexes (text/cjk.h)
 enum class Kind : uint8_t {
@@ -48,4 +48,4 @@ bool isCjk(const Encoding& e);
 // built once per encoding. The first byte wins where two bytes map to one code point.
 int singleByteOf(const Encoding& e, uint32_t cp);
 
-} // namespace bm::text
+} // namespace bineye::text

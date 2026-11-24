@@ -23,7 +23,7 @@ const args = process.argv.slice(2);
 const write = args.includes('--write');
 const only = args.includes('--op') ? args[args.indexOf('--op') + 1] : null;
 
-// ---- the vectors' values (as src-shared/cpp/engine/tests/vectors.cpp reads them) ---------------
+// ---- the vectors' values (as src-shared/cpp/bitsmixer/tests/vectors.cpp reads them) ---------------
 
 function value(v, dir) {
   if ('text' in v) return Buffer.from(v.text, 'utf8');

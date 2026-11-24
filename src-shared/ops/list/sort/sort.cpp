@@ -1,4 +1,4 @@
-// Sort (task 133; bitsmixer-lists.md 4): a list in order, stable, by core/item_order.h's order
+// Sort (task 133; bitsmixer-lists.md 4): a list in order, stable, by engine/item_order.h's order
 // (texts by code points, numbers by value with an integer and a float compared exactly and NaN
 // last in either order, false before true, bytes byte by byte). No item is copied: the list shares
 // its input's payload, and only the index is new. The vectors are made by
@@ -15,10 +15,9 @@
 #include <memory>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::list_choose_sort;
+namespace spec = bineye::bitsmixer::ops::list_choose_sort;
 
 class Sort : public WholeOp {
 public:
@@ -93,5 +92,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(list_choose_sort, Sort)

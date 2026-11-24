@@ -8,7 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace bm::text::stats {
+namespace bineye::text::stats {
 
 // The order is the generator's (gen-text-stats.py's CLASSES)
 enum class Cls : uint8_t {
@@ -63,4 +63,4 @@ struct Attr {
 };
 Attr attrOf(uint32_t cp);
 
-} // namespace bm::text::stats
+} // namespace bineye::text::stats

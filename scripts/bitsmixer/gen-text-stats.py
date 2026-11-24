@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The tables Detect encoding and Fix mojibake read a text by (task 135): writes
-src-shared/cpp/engine/text/text_stats.inc.
+src-shared/cpp/bineye/text/text_stats.inc.
 
     python -I scripts/bitsmixer/gen-text-stats.py [--check]
 

@@ -30,7 +30,7 @@
 extern char** environ;
 #endif
 
-namespace bmhost {
+namespace bineye::bitsmixer::host {
 
 #ifdef _WIN32
 
@@ -132,7 +132,7 @@ bool spawnEngine(const SpawnOptions& o, EngineProcess& p, std::string& error,
     SetInformationJobObject(job, JobObjectAssociateCompletionPortInformation, &acp, sizeof acp);
     if (!AssignProcessToJobObject(job, pi.hProcess)) {
         error = lastError("AssignProcessToJobObject");
-        TerminateProcess(pi.hProcess, bmproto::kExitKilled);
+        TerminateProcess(pi.hProcess, bineye::bitsmixer::proto::kExitKilled);
         CloseHandle(pi.hThread);
         CloseHandle(pi.hProcess);
         CloseHandle(job);
@@ -154,13 +154,14 @@ bool spawnEngine(const SpawnOptions& o, EngineProcess& p, std::string& error,
 }
 
 void killEngine(EngineProcess& p) {
-    if (p.process) TerminateProcess(static_cast<HANDLE>(p.process), bmproto::kExitKilled);
+    if (p.process)
+        TerminateProcess(static_cast<HANDLE>(p.process), bineye::bitsmixer::proto::kExitKilled);
 }
 
 void killPid(long pid) {
     HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, static_cast<DWORD>(pid));
     if (!h) return;
-    TerminateProcess(h, bmproto::kExitKilled);
+    TerminateProcess(h, bineye::bitsmixer::proto::kExitKilled);
     CloseHandle(h);
 }
 
@@ -384,7 +385,7 @@ bool spawnEngine(const SpawnOptions& o, EngineProcess& p, std::string& error,
     }
     if (pid == 0) {
         prctl(PR_SET_PDEATHSIG, SIGKILL); // the engine dies with the host
-        if (getppid() != parent) _exit(bmproto::kExitHostGone);
+        if (getppid() != parent) _exit(bineye::bitsmixer::proto::kExitHostGone);
         if (limit) {
             struct rlimit r{limit, limit};
             // RLIMIT_AS breaks a threaded engine (task 101); RLIMIT_DATA doesn't
@@ -612,4 +613,4 @@ void closeOpened(OpenedFile& f) {
 
 #endif
 
-} // namespace bmhost
+} // namespace bineye::bitsmixer::host

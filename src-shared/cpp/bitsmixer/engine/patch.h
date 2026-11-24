@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 struct PatchPiece {
     uint64_t at = 0;  // an offset in the base
@@ -62,4 +62,4 @@ private:
     uint64_t size_ = 0;
 };
 
-} // namespace bm
+} // namespace bineye::bitsmixer

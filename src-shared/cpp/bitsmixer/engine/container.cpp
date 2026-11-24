@@ -8,7 +8,7 @@
 #include <cstring>
 #include <ctime>
 
-namespace bm::doc {
+namespace bineye::bitsmixer::doc {
 
 namespace {
 
@@ -703,4 +703,4 @@ std::shared_ptr<Container> Container::compactInto(plat::File dst, std::shared_pt
     return out;
 }
 
-} // namespace bm::doc
+} // namespace bineye::bitsmixer::doc

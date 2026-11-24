@@ -11,10 +11,9 @@
 #include <algorithm>
 #include <memory>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::list_shape_slice;
+namespace spec = bineye::bitsmixer::ops::list_shape_slice;
 
 class SliceList : public WholeOp {
 public:
@@ -57,5 +56,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(list_shape_slice, SliceList)

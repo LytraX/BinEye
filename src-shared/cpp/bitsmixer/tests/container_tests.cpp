@@ -1,4 +1,4 @@
-// The document container (core/container.h, DOCUMENT.md): round trips, appended saves, a torn
+// The document container (engine/container.h, DOCUMENT.md): round trips, appended saves, a torn
 // save at several points (the last committed state comes back), compaction, unknown entries kept,
 // masking, and hostile containers, each refused with its code and never a crash. Every case
 // writes one report line (its result: the error code, or the BLAKE3 of the file's bytes), which
@@ -19,10 +19,10 @@
 #include <fstream>
 #include <functional>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 using json = nlohmann::json;
-using namespace bm::doc;
+using namespace bineye::bitsmixer::doc;
 
 namespace {
 
@@ -697,4 +697,4 @@ void runContainerTests(Tally& t, const std::string& spillRoot, std::ofstream* re
     }
 }
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

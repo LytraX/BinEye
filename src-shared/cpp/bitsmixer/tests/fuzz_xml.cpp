@@ -13,7 +13,7 @@
 // The rules: no crash, no leak, no hang, and no exception but the typed ones (ParseError,
 // XPathError, LimitError).
 #include "core/chunk_sink.h"
-#include "core/errors.h"
+#include "engine/errors.h"
 #include "core/store.h"
 #include "record/query.h"
 #include "record/select.h"
@@ -25,7 +25,8 @@
 #include <string_view>
 #include <vector>
 
-using namespace bm;
+using namespace bineye;
+using namespace bineye::bitsmixer;
 
 namespace {
 

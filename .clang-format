@@ -1,6 +1,7 @@
 # The C++ style of src-bin, written down for clang-format (task 106): 4-space indents, attached
-# braces, unindented case labels, 100 columns. Checked on the engine (src-shared/cpp/engine and the
-# ops in src-shared/ops) by scripts/bitsmixer/check-format.mjs; src-bin isn't reformatted by it.
+# braces, unindented case labels, 100 columns. Checked on BinEye's shared C++ and BitsMixer's engine
+# (src-shared/cpp/bineye, src-shared/cpp/bitsmixer and the ops in src-shared/ops) by
+# scripts/bitsmixer/check-format.mjs; src-bin isn't reformatted by it.
 BasedOnStyle: Google
 IndentWidth: 4
 ContinuationIndentWidth: 4

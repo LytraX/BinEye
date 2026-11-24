@@ -1,6 +1,6 @@
 /**
  * BitsMixer's engine worker (docs/en/architecture/bitsmixer/WEB.md): it holds the engine, the same
- * C++ as the desktop's compiled to WebAssembly (src-shared/cpp/engine/web/worker_main.cpp), and
+ * C++ as the desktop's compiled to WebAssembly (src-shared/cpp/bitsmixer/web/worker_main.cpp), and
  * answers the page's messages (web/protocol.ts).
  *
  * - One thread, no pthreads (bitsmixer.md 14.5.3): the engine runs in slices of one chunk, pumped

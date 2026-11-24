@@ -13,7 +13,7 @@
 //   version and exits (kExitProtocol).
 #include <cstdint>
 
-namespace bmproto {
+namespace bineye::bitsmixer::proto {
 
 // The protocol's version: raised on any change to the frames or their payloads (HOST.md lists
 // each version)
@@ -62,4 +62,4 @@ constexpr int kExitKilled = 9; // Windows: the host's TerminateProcess
 constexpr uint32_t kRegionScheme = 1; // the host's shared memory, for the custom scheme (D)
 constexpr uint32_t kRegionShared = 2; // WebView2's SharedBuffer, the page's own (E)
 
-} // namespace bmproto
+} // namespace bineye::bitsmixer::proto

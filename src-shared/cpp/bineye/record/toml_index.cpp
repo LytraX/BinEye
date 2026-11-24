@@ -10,7 +10,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace bm::record {
+namespace bineye::record {
 
 namespace {
 
@@ -1120,4 +1120,4 @@ const CommentList& TomlIndexer::comments() const {
     return impl_->comments;
 }
 
-} // namespace bm::record
+} // namespace bineye::record

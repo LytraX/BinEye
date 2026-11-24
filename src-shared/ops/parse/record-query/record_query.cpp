@@ -20,10 +20,9 @@
 #include <string>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::parse_record_query;
+namespace spec = bineye::bitsmixer::ops::parse_record_query;
 
 #include "record/path_errors.inc"
 
@@ -132,7 +131,7 @@ private:
         uint64_t n = css_ ? css_->matches() : xml_ ? xml_->matches() : run_->matches();
         if (!values_) {
             auto p = spec::readParams(ctx.params);
-            record::ValuesOptions o;
+            ValuesOptions o;
             o.type = p.itemType == spec::ItemType::number  ? ValueType::Number
                      : p.itemType == spec::ItemType::bool_ ? ValueType::Bool
                      : p.itemType == spec::ItemType::bytes ? ValueType::Bytes
@@ -146,8 +145,8 @@ private:
                           : p.as == spec::As::floating ? number::As::Float
                                                        : number::As::Auto;
             o.skip = p.misfit == spec::Misfit::skip;
-            values_ = std::make_unique<record::ValuesWriter>(*reader_, ctx.store(),
-                                                             ctx.out(spec::outputs::values), o);
+            values_ = std::make_unique<ValuesWriter>(*reader_, ctx.store(),
+                                                     ctx.out(spec::outputs::values), o);
         }
         if (valuesFailed_) return true;
         for (; nextValue_ < n && steps; ++nextValue_, --steps) {
@@ -171,7 +170,7 @@ private:
             } else {
                 it = run_->match(nextValue_);
             }
-            record::ValuesMisfit why;
+            ValuesMisfit why;
             if (values_->add(it, markup, why)) continue;
             std::vector<ErrorValue> v;
             for (auto& [k, x] : why.values) v.push_back({k, x});
@@ -211,10 +210,11 @@ private:
     std::string expression_;
     uint64_t limit_ = 0;
     bool matched_ = false, valuesFailed_ = false;
-    std::unique_ptr<record::ValuesWriter> values_;
+    std::unique_ptr<ValuesWriter> values_;
     uint64_t nextValue_ = 0;
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(parse_record_query, Query)

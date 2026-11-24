@@ -11,10 +11,9 @@
 
 #include <array>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::encode_base64_decode;
+namespace spec = bineye::bitsmixer::ops::encode_base64_decode;
 
 // A custom alphabet's problem, thrown as the op's own error (core/alphabet.h)
 void checkCustom(const std::string& a, size_t size, const char* exclude) {
@@ -174,5 +173,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(encode_base64_decode, Base64Decode)

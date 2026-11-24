@@ -4,7 +4,7 @@
     python -I scripts/bitsmixer/values-oracle.py            # checks the files below
     python -I scripts/bitsmixer/values-oracle.py --write    # writes them
 
-A record's matches as a list of one item type (ENGINE.md, "Lists from records"; record/values.h):
+A record's matches as a list of one item type (ENGINE.md, "Lists from records"; engine/record_values.h):
 - text: a string's text, a number or bool as JSON writes it, a markup node's string-value;
 - number: a number as JSON writes it, or a text, read by the number reader (number-oracle.py's
   own read(), the reference for Text to number too);

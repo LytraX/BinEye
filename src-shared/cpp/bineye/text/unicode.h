@@ -8,14 +8,15 @@
 //   bytes or grapheme clusters.
 // - Text is UTF-8 inside (task 118). A byte that isn't part of a well-formed UTF-8 sequence is read
 //   as itself (valid = false) and the ops keep it as it is: they never invent U+FFFD.
-#include "engine/op.h"
+#include "core/chunk_sink.h"
+#include "core/value.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
 
-namespace bm::unicode {
+namespace bineye::unicode {
 
 // The UCD's version the tables are from ("18.0.0")
 const char* version();
@@ -79,4 +80,4 @@ void copyRange(const Value& v, uint64_t begin, uint64_t end, ChunkSink& out);
 // gives a piece an item, and a list of a million shared slivers costs more than their bytes
 void emitRange(const Value& v, uint64_t begin, uint64_t end, ChunkSink& out);
 
-} // namespace bm::unicode
+} // namespace bineye::unicode

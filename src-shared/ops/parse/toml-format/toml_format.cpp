@@ -14,10 +14,9 @@
 #include <memory>
 #include <string>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::parse_toml_format;
+namespace spec = bineye::bitsmixer::ops::parse_toml_format;
 
 constexpr uint64_t kBytesPerToken = 32;
 
@@ -90,5 +89,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(parse_toml_format, FormatToml)

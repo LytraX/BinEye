@@ -29,7 +29,7 @@
 #include <memory>
 #include <string>
 
-namespace bm::record {
+namespace bineye::record {
 
 struct YamlOptions {
     uint32_t maxDepth = 512;
@@ -66,4 +66,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-} // namespace bm::record
+} // namespace bineye::record

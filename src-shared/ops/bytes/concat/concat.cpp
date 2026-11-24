@@ -8,10 +8,9 @@
 
 #include <algorithm>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::bytes_join_concat;
+namespace spec = bineye::bitsmixer::ops::bytes_join_concat;
 
 class Concat : public WholeOp {
 public:
@@ -67,5 +66,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(bytes_join_concat, Concat)

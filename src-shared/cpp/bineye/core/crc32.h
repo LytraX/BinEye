@@ -3,9 +3,9 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace bm {
+namespace bineye {
 
 // Continues `crc` (0 to start) over p[0..n)
 uint32_t crc32Update(uint32_t crc, const uint8_t* p, size_t n);
 
-} // namespace bm
+} // namespace bineye

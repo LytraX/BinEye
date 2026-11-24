@@ -25,7 +25,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace bm::text {
+namespace bineye::text {
 
 // A code point as UTF-8 into out (4 bytes free); the bytes written
 inline size_t utf8Of(uint32_t cp, uint8_t* out) {
@@ -756,4 +756,4 @@ private:
     bool output_ = false;
 };
 
-} // namespace bm::text
+} // namespace bineye::text

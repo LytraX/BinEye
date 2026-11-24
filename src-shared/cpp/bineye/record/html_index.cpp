@@ -11,7 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace bm::record {
+namespace bineye::record {
 
 namespace {
 
@@ -21,7 +21,7 @@ using html::Token;
 
 // The tag names the tree construction looks at (13.2.6), interned to these ids; any other name gets
 // an id after them
-#define BM_HTML_TAGS(X)                 \
+#define BINEYE_HTML_TAGS(X)             \
     X(a, "a")                           \
     X(address, "address")               \
     X(annotation_xml, "annotation-xml") \
@@ -148,9 +148,9 @@ using html::Token;
 namespace T {
 enum : uint16_t {
     none = 0,
-#define BM_TAG_ENUM(id, s) id,
-    BM_HTML_TAGS(BM_TAG_ENUM)
-#undef BM_TAG_ENUM
+#define BINEYE_TAG_ENUM(id, s) id,
+    BINEYE_HTML_TAGS(BINEYE_TAG_ENUM)
+#undef BINEYE_TAG_ENUM
         count
 };
 } // namespace T
@@ -380,9 +380,9 @@ struct HtmlIndexer::Impl {
 
     Impl(const Rope& r, ChunkSink& o, HtmlOptions p) : in(r), out(o), opt(p) {
         tagNames.push_back("");
-#define BM_TAG_NAME(id, s) tagNames.push_back(s);
-        BM_HTML_TAGS(BM_TAG_NAME)
-#undef BM_TAG_NAME
+#define BINEYE_TAG_NAME(id, s) tagNames.push_back(s);
+        BINEYE_HTML_TAGS(BINEYE_TAG_NAME)
+#undef BINEYE_TAG_NAME
         for (uint16_t k = 1; k < tagNames.size(); ++k) tagIds.emplace(tagNames[k], k);
         // SVG's foreignObject is found by its token's lowercase name too
         tagIds.emplace("foreignobject", T::foreignObject);
@@ -3392,4 +3392,4 @@ uint32_t HtmlIndexer::trailerFlags() const {
                                          : 0;
 }
 
-} // namespace bm::record
+} // namespace bineye::record

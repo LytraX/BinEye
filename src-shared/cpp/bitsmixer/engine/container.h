@@ -36,7 +36,7 @@
 #include <string>
 #include <vector>
 
-namespace bm::doc {
+namespace bineye::bitsmixer::doc {
 
 inline constexpr const char* kMimetype = "application/x-bineye-bitsmixer";
 inline constexpr const char* kMimetypeEntry = "mimetype";
@@ -181,4 +181,4 @@ private:
     uint64_t dirBytes_ = 0;  // the directory and its end records
 };
 
-} // namespace bm::doc
+} // namespace bineye::bitsmixer::doc

@@ -2,14 +2,14 @@
 // An op's spec as the engine sees it: the C++ form of op.json. The table of every op is generated
 // at build time from the op.json files (scripts/bitsmixer/gen-op-table.mjs), so the engine never
 // parses JSON at start-up.
-#include "core/errors.h"
+#include "engine/errors.h"
 
 #include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 class Op;
 
@@ -181,4 +181,4 @@ struct OpSpec {
 const std::vector<OpSpec>& opTable();
 const OpSpec* findOp(const std::string& id);
 
-} // namespace bm
+} // namespace bineye::bitsmixer

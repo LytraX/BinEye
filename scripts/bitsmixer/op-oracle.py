@@ -31,7 +31,7 @@ OPS = os.path.join(REPO, "src-shared", "ops")
 MASK = (1 << 64) - 1
 
 
-# ---- the vectors' values (as src-shared/cpp/engine/tests/vectors.cpp reads them) ----------------
+# ---- the vectors' values (as src-shared/cpp/bitsmixer/tests/vectors.cpp reads them) ----------------
 
 def random_bytes(size, seed):
     """scripts/bitsmixer/lib/generate.mjs's `random`: xorshift64* from the seed"""

@@ -19,7 +19,7 @@ Every expected list comes from Python's own operations on bytes:
   items[start:end]; Reverse list: items[::-1].
 
 A list is written { "list": { "type": "text", "items": [ ... ] } }: the runner lays an input out
-(items back to back, indexed) and compares an output item by item (core/list.h). The files are
+(items back to back, indexed) and compares an output item by item (engine/list.h). The files are
 checked as JSON values, so Prettier's layout of them doesn't matter.
 """
 import json

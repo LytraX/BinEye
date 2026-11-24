@@ -7,10 +7,9 @@
 #include <optional>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::hash_shake_digest;
+namespace spec = bineye::bitsmixer::ops::hash_shake_digest;
 
 class Shake : public StreamingOp {
 public:
@@ -31,5 +30,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(hash_shake_digest, Shake)

@@ -7,10 +7,9 @@
 
 #include <optional>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::hash_sha2_digest;
+namespace spec = bineye::bitsmixer::ops::hash_sha2_digest;
 
 const char* nameOf(spec::Variant v) {
     switch (v) {
@@ -46,5 +45,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(hash_sha2_digest, Sha2)

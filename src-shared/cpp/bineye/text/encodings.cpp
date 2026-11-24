@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-namespace bm::text {
+namespace bineye::text {
 
 namespace {
 
@@ -70,4 +70,4 @@ int singleByteOf(const Encoding& e, uint32_t cp) {
     return it->second;
 }
 
-} // namespace bm::text
+} // namespace bineye::text

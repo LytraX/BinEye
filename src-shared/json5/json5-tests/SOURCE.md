@@ -1,7 +1,7 @@
 # json5-tests' files
 
 Parse JSON's JSON5 suite (task 127), as data: the engine's runner reads it
-(`src-shared/cpp/engine/tests/suite_tests.cpp`, `runJson5Suite`); no code of the suite is used or
+(`src-shared/cpp/bitsmixer/tests/suite_tests.cpp`, `runJson5Suite`); no code of the suite is used or
 run (its `.js` files are inputs that must be refused, never scripts).
 
 - **From:** https://github.com/json5/json5-tests, branch `master` at commit

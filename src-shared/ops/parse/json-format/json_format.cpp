@@ -21,10 +21,9 @@
 #include <memory>
 #include <string>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::parse_json_format;
+namespace spec = bineye::bitsmixer::ops::parse_json_format;
 
 // A step's budget in tokens, from the slice's bytes (a token is a value or a name, its bytes
 // copied, and the whitespace around it)
@@ -191,5 +190,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(parse_json_format, FormatJson)

@@ -73,8 +73,8 @@ bool initSharedBuffer(webview::webview& w, uint64_t& size, std::string& error) {
             return false;
         }
         // The host keeps the buffer, so the handle stays valid; each engine gets a duplicate
-        bmhost::EngineHost::instance().setSharedRegion(reinterpret_cast<intptr_t>(mapping),
-                                                       kSharedSize);
+        bineye::bitsmixer::host::EngineHost::instance().setSharedRegion(
+            reinterpret_cast<intptr_t>(mapping), kSharedSize);
     }
     // Posted again on each call: a reloaded page gets the same buffer
     if (FAILED(wv17->PostSharedBufferToScript(

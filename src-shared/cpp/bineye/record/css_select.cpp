@@ -7,7 +7,7 @@
 #include <cstring>
 #include <unordered_map>
 
-namespace bm::css {
+namespace bineye::css {
 
 namespace {
 
@@ -1096,4 +1096,4 @@ std::unique_ptr<Evaluation> evaluate(std::shared_ptr<const SelectorList> s, cons
     return e;
 }
 
-} // namespace bm::css
+} // namespace bineye::css

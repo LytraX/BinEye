@@ -32,7 +32,7 @@
 #include <string>
 #include <vector>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 enum class NodeState : uint8_t {
     Idle,      // nothing asked for it yet
@@ -206,4 +206,4 @@ private:
     std::shared_ptr<EvalCore> core_;
 };
 
-} // namespace bm
+} // namespace bineye::bitsmixer

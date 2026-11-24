@@ -26,7 +26,7 @@
 #include <cstdint>
 #include <memory>
 
-namespace bm::record {
+namespace bineye::record {
 
 struct TomlOptions {
     uint32_t maxDepth = 512;
@@ -56,4 +56,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-} // namespace bm::record
+} // namespace bineye::record

@@ -93,7 +93,7 @@ void onRequest(WebKitURISchemeRequest* request, gpointer) {
         return;
     }
     g_object_ref(request);
-    bmhost::EngineHost::instance().requestScheme(
+    bineye::bitsmixer::host::EngineHost::instance().requestScheme(
         BitsMixerScheme::requestFromQuery(query),
         [request, origin](const std::string& json, const uint8_t* bytes, size_t n) {
             // On the reader thread: one copy, into the reply's body

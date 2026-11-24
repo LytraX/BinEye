@@ -10,10 +10,9 @@
 
 #include <algorithm>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::bytes_range_slice;
+namespace spec = bineye::bitsmixer::ops::bytes_range_slice;
 
 class Slice : public WholeOp {
 public:
@@ -83,5 +82,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(bytes_range_slice, Slice)

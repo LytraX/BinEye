@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace bm::record {
+namespace bineye::record {
 
 namespace convert {
 
@@ -326,4 +326,4 @@ std::vector<std::string> splitNames(std::string_view list) {
     return out;
 }
 
-} // namespace bm::record
+} // namespace bineye::record

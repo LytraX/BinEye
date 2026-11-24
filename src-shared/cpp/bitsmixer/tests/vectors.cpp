@@ -12,7 +12,7 @@
 #include <sstream>
 #include <stdexcept>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 namespace fs = std::filesystem;
 using json = nlohmann::json;
@@ -398,4 +398,4 @@ std::vector<std::string> engineErrorTexts(const std::string& opsDir) {
     return names;
 }
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

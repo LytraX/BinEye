@@ -8,7 +8,7 @@
 #include <cstdlib>
 #include <random>
 
-namespace bm {
+namespace bineye {
 
 using Clock = std::chrono::steady_clock;
 
@@ -130,7 +130,7 @@ Store::Store(const StoreConfig& config) : config_(config) {
 Store::~Store() {
     if (stats_.chunksLive != 0) {
         // A chunk that outlives its store would free into a dead store: a bug, stopped here
-        std::fprintf(stderr, "bm::Store destroyed with %llu live chunks\n",
+        std::fprintf(stderr, "bineye::Store destroyed with %llu live chunks\n",
                      static_cast<unsigned long long>(stats_.chunksLive));
         std::abort();
     }
@@ -487,4 +487,4 @@ void Store::evictAll() {
     g.dead.swap(graveyard_);
 }
 
-} // namespace bm
+} // namespace bineye

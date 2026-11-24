@@ -7,10 +7,9 @@
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::bits_rotate_bits;
+namespace spec = bineye::bitsmixer::ops::bits_rotate_bits;
 
 class RotateBits : public StreamingOp {
 public:
@@ -95,5 +94,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(bits_rotate_bits, RotateBits)

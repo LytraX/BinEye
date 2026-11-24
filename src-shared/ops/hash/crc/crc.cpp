@@ -22,10 +22,9 @@
 #include <string>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::hash_crc_checksum;
+namespace spec = bineye::bitsmixer::ops::hash_crc_checksum;
 
 struct Model {
     unsigned width;
@@ -183,5 +182,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(hash_crc_checksum, Crc)

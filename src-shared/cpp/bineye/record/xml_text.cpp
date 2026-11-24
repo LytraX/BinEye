@@ -5,7 +5,7 @@
 
 #include <algorithm>
 
-namespace bm::record::xml {
+namespace bineye::record::xml {
 
 namespace {
 
@@ -208,4 +208,4 @@ std::string itemText(uint8_t kind, uint16_t style, uint8_t flags, std::string_vi
     }
 }
 
-} // namespace bm::record::xml
+} // namespace bineye::record::xml

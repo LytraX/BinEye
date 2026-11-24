@@ -1,6 +1,6 @@
 // Compare text (task 134; the Check monitor's < ≤ > ≥ = ≠ on text): two texts by code points, as
-// Sort orders texts (core/item_order.h). A text is valid UTF-8, and UTF-8's byte order is its code
-// points' order, so the texts' bytes are compared as unsigned bytes: the first that differs
+// Sort orders texts (engine/item_order.h). A text is valid UTF-8, and UTF-8's byte order is its
+// code points' order, so the texts' bytes are compared as unsigned bytes: the first that differs
 // decides, and a text that is the start of the other is less. Windowed: both are read a span at a
 // time, side by side, stopping at the first difference; a whole op in steps. The vectors are made
 // by scripts/bitsmixer/check-oracle.py (Python's comparison of str, which is by code points).
@@ -10,10 +10,9 @@
 #include <algorithm>
 #include <cstring>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::text_compare_compare;
+namespace spec = bineye::bitsmixer::ops::text_compare_compare;
 
 class CompareText : public WholeOp {
 public:
@@ -76,5 +75,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(text_compare_compare, CompareText)

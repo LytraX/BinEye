@@ -12,10 +12,9 @@
 
 #include <cstring>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::cipher_rc4_crypt;
+namespace spec = bineye::bitsmixer::ops::cipher_rc4_crypt;
 
 class Rc4 : public StreamingOp {
 public:
@@ -73,5 +72,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(cipher_rc4_crypt, Rc4)

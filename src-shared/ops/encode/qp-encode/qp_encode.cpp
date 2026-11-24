@@ -14,10 +14,9 @@
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::encode_qp_encode;
+namespace spec = bineye::bitsmixer::ops::encode_qp_encode;
 
 constexpr int kMaxLine = 76;
 
@@ -95,5 +94,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(encode_qp_encode, QpEncode)

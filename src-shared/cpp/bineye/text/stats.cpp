@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace bm::text::stats {
+namespace bineye::text::stats {
 
 namespace {
 
@@ -120,4 +120,4 @@ Attr attrOf(uint32_t cp) {
     return s.a;
 }
 
-} // namespace bm::text::stats
+} // namespace bineye::text::stats

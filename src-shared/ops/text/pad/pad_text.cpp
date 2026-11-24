@@ -14,10 +14,9 @@
 #include <string>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::text_pad_pad;
+namespace spec = bineye::bitsmixer::ops::text_pad_pad;
 
 class PadText : public WholeOp {
 public:
@@ -86,5 +85,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(text_pad_pad, PadText)

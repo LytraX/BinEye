@@ -6,10 +6,9 @@
 
 #include <optional>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::hash_md5_digest;
+namespace spec = bineye::bitsmixer::ops::hash_md5_digest;
 
 class Md5 : public StreamingOp {
 public:
@@ -25,5 +24,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(hash_md5_digest, Md5)

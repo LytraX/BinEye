@@ -13,7 +13,8 @@
 #include <cstdlib>
 #include <vector>
 
-using namespace bm;
+using namespace bineye;
+using namespace bineye::bitsmixer;
 
 namespace {
 

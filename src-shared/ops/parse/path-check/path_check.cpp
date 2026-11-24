@@ -10,10 +10,9 @@
 #include <string>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::parse_path_check;
+namespace spec = bineye::bitsmixer::ops::parse_path_check;
 
 #include "record/path_errors.inc"
 
@@ -40,5 +39,6 @@ public:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(parse_path_check, CheckPath)

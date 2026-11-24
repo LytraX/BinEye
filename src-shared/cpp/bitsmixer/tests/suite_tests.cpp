@@ -23,7 +23,7 @@
 #include "check.h"
 #include "vectors.h"
 #include "core/chunk_sink.h"
-#include "core/errors.h"
+#include "engine/errors.h"
 #include "core/store.h"
 #include "record/comments.h"
 #include "record/format.h"
@@ -48,7 +48,7 @@
 #include <string>
 #include <vector>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 using json = nlohmann::json;
 
@@ -1175,4 +1175,4 @@ void runSuiteTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
     runCommentVectors(t, store);
 }
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

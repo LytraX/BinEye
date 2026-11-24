@@ -1,5 +1,5 @@
 // Seeds for an op's fuzz target, from its vectors: each small vector input, laid out as the
-// target reads its bytes (src-shared/cpp/engine/tests/fuzz_op.cpp): one byte per parameter (even:
+// target reads its bytes (src-shared/cpp/bitsmixer/tests/fuzz_op.cpp): one byte per parameter (even:
 // its default), one byte for the cut (0: as the rope lies), then the input.
 import fs from 'node:fs';
 import path from 'node:path';

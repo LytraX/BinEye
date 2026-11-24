@@ -17,7 +17,7 @@
 
 #include <string>
 
-namespace bm::number {
+namespace bineye::number {
 
 enum class Base : uint8_t { Decimal, Hex, Binary, Octal };
 
@@ -36,4 +36,4 @@ std::string toText(const Value& v, const TextOptions& o, std::string& out);
 // The group separator's character (UTF-8): a comma, a dot, a space, an apostrophe, an underscore
 const char* groupText(Group g);
 
-} // namespace bm::number
+} // namespace bineye::number

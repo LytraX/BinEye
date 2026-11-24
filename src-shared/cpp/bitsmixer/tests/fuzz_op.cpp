@@ -16,7 +16,8 @@
 #error "BM_FUZZ_OP names the op"
 #endif
 
-using namespace bm;
+using namespace bineye;
+using namespace bineye::bitsmixer;
 
 namespace {
 

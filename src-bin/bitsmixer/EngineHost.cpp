@@ -23,10 +23,10 @@
 #include <thread>
 #include <vector>
 
-namespace bmhost {
+namespace bineye::bitsmixer::host {
 
 using Clock = std::chrono::steady_clock;
-using bmproto::Kind;
+using bineye::bitsmixer::proto::Kind;
 
 namespace {
 
@@ -170,7 +170,7 @@ struct EngineHost::Impl {
     };
     std::set<std::string> saveApproved; // paths from the save dialog
     std::string workDir;
-    bmlinks::Approvals approvals;         // links the user allowed or made (Links.h)
+    bineye::bitsmixer::links::Approvals approvals; // links the user allowed or made (Links.h)
     std::set<std::string> networkAllowed; // network links allowed this session (never kept)
     std::map<std::string, FileRec> files; // by path
     int nextFile = 1;
@@ -248,7 +248,7 @@ struct EngineHost::Impl {
         }
         // Hello first; the engine answers it before any other frame
         Json hello = Json::object();
-        hello.setU("protocol", bmproto::kVersion)
+        hello.setU("protocol", bineye::bitsmixer::proto::kVersion)
             .setU("budget", cfg.budget)
             .setU("spillLimit", cfg.spillLimit)
             .setB("test", cfg.test);
@@ -311,7 +311,8 @@ struct EngineHost::Impl {
                 }
             }
         }
-        if (scheme.ptr) sendRegion(inst, bmproto::kRegionScheme, scheme.handle, scheme.size);
+        if (scheme.ptr)
+            sendRegion(inst, bineye::bitsmixer::proto::kRegionScheme, scheme.handle, scheme.size);
         intptr_t sh;
         uint64_t ss;
         {
@@ -319,7 +320,7 @@ struct EngineHost::Impl {
             sh = sharedHandle;
             ss = sharedSize;
         }
-        if (sh != -1) sendRegion(inst, bmproto::kRegionShared, sh, ss);
+        if (sh != -1) sendRegion(inst, bineye::bitsmixer::proto::kRegionShared, sh, ss);
     }
 
     void sendRegion(const InstancePtr& inst, uint32_t id, intptr_t handle, uint64_t size) {
@@ -398,7 +399,7 @@ struct EngineHost::Impl {
     }
 
     void readLoop(InstancePtr inst) {
-        bmproto::Frame f;
+        bineye::bitsmixer::proto::Frame f;
         bool tooLarge = false;
         while (inst->proc.channel.read(f, tooLarge)) {
             if (tooLarge) continue;
@@ -473,13 +474,14 @@ struct EngineHost::Impl {
         } else if (inst->killedByHost || abandoned) {
             reason = "killed";
         } else if (inst->killedByWatchdog || memoryLimitHit(inst->proc) ||
-                   code == bmproto::kExitMemory) {
+                   code == bineye::bitsmixer::proto::kExitMemory) {
             reason = "limit";
-        } else if (code == bmproto::kExitCrash) {
+        } else if (code == bineye::bitsmixer::proto::kExitCrash) {
             reason = "crash"; // the engine's own handler (a fatal signal)
-        } else if (code == bmproto::kExitProtocol) {
+        } else if (code == bineye::bitsmixer::proto::kExitProtocol) {
             reason = "protocol";
-        } else if (code == bmproto::kExitOk || code == bmproto::kExitHostGone) {
+        } else if (code == bineye::bitsmixer::proto::kExitOk ||
+                   code == bineye::bitsmixer::proto::kExitHostGone) {
             reason = "exit";
         }
         std::map<uint64_t, Pending> pending;
@@ -632,7 +634,8 @@ void EngineHost::requestShared(const std::string& json, uint64_t dst, uint64_t c
     }
     std::string req, error;
     uint64_t pageRid = 0;
-    if (!d->buildRequest(json, bmproto::kRegionShared, dst, cap, req, pageRid, error)) {
+    if (!d->buildRequest(json, bineye::bitsmixer::proto::kRegionShared, dst, cap, req, pageRid,
+                         error)) {
         done(hostError("bad-request", error));
         return;
     }
@@ -656,8 +659,8 @@ void EngineHost::requestScheme(const std::string& json, BytesFn done) {
     {
         std::string req, error;
         uint64_t rid = 0;
-        if (!d->buildRequest(json, bmproto::kRegionScheme, 0, d->cfg.schemeSlotSize, req, rid,
-                             error)) {
+        if (!d->buildRequest(json, bineye::bitsmixer::proto::kRegionScheme, 0,
+                             d->cfg.schemeSlotSize, req, rid, error)) {
             done(hostError("bad-request", error), nullptr, 0);
             return;
         }
@@ -685,8 +688,8 @@ void EngineHost::requestScheme(const std::string& json, BytesFn done) {
         std::string req, error;
         uint64_t pageRid = 0;
         uint64_t dst = static_cast<uint64_t>(slot) * d->cfg.schemeSlotSize;
-        d->buildRequest(json, bmproto::kRegionScheme, dst, d->cfg.schemeSlotSize, req, pageRid,
-                        error);
+        d->buildRequest(json, bineye::bitsmixer::proto::kRegionScheme, dst, d->cfg.schemeSlotSize,
+                        req, pageRid, error);
         uint64_t id = d->nextId++;
         Impl::Pending p;
         p.bytes = std::move(done);
@@ -731,7 +734,7 @@ void EngineHost::setSharedRegion(intptr_t mappingHandle, uint64_t size) {
             if (!d->cur || d->cur->dead) return; // the next engine gets it at its start
             inst = d->cur;
         }
-        d->sendRegion(inst, bmproto::kRegionShared, mappingHandle, size);
+        d->sendRegion(inst, bineye::bitsmixer::proto::kRegionShared, mappingHandle, size);
     });
 }
 
@@ -1057,12 +1060,12 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             done(hostError("bad-command", "known needs a path"));
             return;
         }
-        bmlinks::Classified c = bmlinks::classify(path);
-        if (c.kind == bmlinks::PathKind::Refused) {
+        bineye::bitsmixer::links::Classified c = bineye::bitsmixer::links::classify(path);
+        if (c.kind == bineye::bitsmixer::links::PathKind::Refused) {
             done(hostError("refused", "this path is never read: " + c.reason));
             return;
         }
-        auto key = [](const std::string& p) { return bmlinks::normcase(p); };
+        auto key = [](const std::string& p) { return bineye::bitsmixer::links::normcase(p); };
         {
             std::lock_guard<std::mutex> l(d->mu);
             if (d->approved.count(path) || d->saveApproved.count(path) ||
@@ -1073,7 +1076,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         }
         std::string doc = in.str("doc");
         std::string docPath = in.str("docPath");
-        if (c.kind == bmlinks::PathKind::Local && docIdOk(doc)) {
+        if (c.kind == bineye::bitsmixer::links::PathKind::Local && docIdOk(doc)) {
             // The approvals' owner, as for a link (below): the working copy's, or the document
             // file's when it's one the user chose
             std::string owner;
@@ -1084,10 +1087,11 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             }
             if (chosen) {
                 std::string real;
-                owner =
-                    docPath.empty()
-                        ? bmlinks::ownerKey(doc, u8string(workPath(doc)))
-                        : bmlinks::ownerKey(doc, bmlinks::realPath(docPath, real) ? real : docPath);
+                owner = docPath.empty()
+                            ? bineye::bitsmixer::links::ownerKey(doc, u8string(workPath(doc)))
+                            : bineye::bitsmixer::links::ownerKey(
+                                  doc, bineye::bitsmixer::links::realPath(docPath, real) ? real
+                                                                                         : docPath);
                 if (d->approvals.has(owner, key(c.path))) {
                     done(kOk);
                     return;
@@ -1107,13 +1111,13 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             return;
         }
         auto& approvals = d->approvals;
-        auto key = [](const std::string& p) { return bmlinks::normcase(p); };
+        auto key = [](const std::string& p) { return bineye::bitsmixer::links::normcase(p); };
         // The approvals' owner (task 112 fix 1): the document's id and its file's real path, a
         // file the user chose (opened, saved, or the session's, which the note approved); a
         // document with no file yet owns them through its working copy
         auto ownerOf = [&](const std::string& docPath, std::string& owner) {
             if (docPath.empty()) {
-                owner = bmlinks::ownerKey(doc, u8string(workPath(doc)));
+                owner = bineye::bitsmixer::links::ownerKey(doc, u8string(workPath(doc)));
                 return true;
             }
             {
@@ -1121,7 +1125,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 if (!d->approved.count(docPath) && !d->saveApproved.count(docPath)) return false;
             }
             std::string real;
-            owner = bmlinks::ownerKey(doc, bmlinks::realPath(docPath, real) ? real : docPath);
+            owner = bineye::bitsmixer::links::ownerKey(
+                doc, bineye::bitsmixer::links::realPath(docPath, real) ? real : docPath);
             return true;
         };
         std::string owner;
@@ -1143,14 +1148,16 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 }
             }
             std::string real;
-            approvals.copy(owner, bmlinks::ownerKey(doc, bmlinks::realPath(to, real) ? real : to));
+            approvals.copy(owner,
+                           bineye::bitsmixer::links::ownerKey(
+                               doc, bineye::bitsmixer::links::realPath(to, real) ? real : to));
             done(kOk);
             return;
         }
         if (op == "allow" || op == "linkCreated") {
             std::string path = in.str("path");
-            bmlinks::Classified c = bmlinks::classify(path);
-            if (c.kind == bmlinks::PathKind::Refused) {
+            bineye::bitsmixer::links::Classified c = bineye::bitsmixer::links::classify(path);
+            if (c.kind == bineye::bitsmixer::links::PathKind::Refused) {
                 done(hostError("refused", "this path is never read: " + c.reason));
                 return;
             }
@@ -1161,7 +1168,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                     return;
                 }
             }
-            if (c.kind == bmlinks::PathKind::Network) {
+            if (c.kind == bineye::bitsmixer::links::PathKind::Network) {
                 // A network path always asks: allowed for this session only, never kept (7.2)
                 std::lock_guard<std::mutex> l(d->mu);
                 d->networkAllowed.insert(key(c.path));
@@ -1170,7 +1177,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 std::string real;
                 // The user's own link: its real path too (they picked it). An allowed link's real
                 // path is checked at its resolve, and asked about when it differs.
-                if (op == "linkCreated" && bmlinks::realPath(c.path, real))
+                if (op == "linkCreated" && bineye::bitsmixer::links::realPath(c.path, real))
                     keys.push_back(key(real));
                 if (in.has("real")) keys.push_back(key(in.str("real")));
                 approvals.add(owner, keys);
@@ -1181,16 +1188,16 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         if (op == "stat") {
             // A focus check (3.1 (b)): only an approved path, never a network one not allowed
             std::string path = in.str("path");
-            bmlinks::Classified c = bmlinks::classify(path);
+            bineye::bitsmixer::links::Classified c = bineye::bitsmixer::links::classify(path);
             bool allowed;
             {
                 std::lock_guard<std::mutex> l(d->mu);
-                allowed = c.kind == bmlinks::PathKind::Network
+                allowed = c.kind == bineye::bitsmixer::links::PathKind::Network
                               ? d->networkAllowed.count(key(c.path)) > 0
-                              : c.kind == bmlinks::PathKind::Local;
+                              : c.kind == bineye::bitsmixer::links::PathKind::Local;
             }
-            if (!allowed ||
-                (c.kind == bmlinks::PathKind::Local && !approvals.has(owner, key(c.path)))) {
+            if (!allowed || (c.kind == bineye::bitsmixer::links::PathKind::Local &&
+                             !approvals.has(owner, key(c.path)))) {
                 done(hostError("not-approved", "not an approved link"));
                 return;
             }
@@ -1201,7 +1208,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             if (openForEngine(c.path, f, error)) {
                 r.setB("exists", true)
                     .setU("size", f.size)
-                    .set("mtime", bmlinks::stampTime(f.stamp));
+                    .set("mtime", bineye::bitsmixer::links::stampTime(f.stamp));
                 closeOpened(f);
             } else {
                 r.setB("exists", false).set("error", error);
@@ -1228,7 +1235,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
 #else
         const bool samePlatform = platform.empty() || platform == "posix";
 #endif
-        std::string dir = docPath.empty() ? std::string() : bmlinks::parentOf(docPath);
+        std::string dir =
+            docPath.empty() ? std::string() : bineye::bitsmixer::links::parentOf(docPath);
         struct Cand {
             std::string path, tag;
         };
@@ -1236,16 +1244,16 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         // The order of 2.2: relative (the sheet moved with its folder), absolute, then a file of
         // the same name in the sheet's folder
         if (!relative.empty() && !dir.empty())
-            cands.push_back({bmlinks::join(dir, relative), "relative"});
+            cands.push_back({bineye::bitsmixer::links::join(dir, relative), "relative"});
         if (!absolute.empty() && samePlatform) cands.push_back({absolute, "absolute"});
         if (!name.empty() && !dir.empty() && name.find_first_of("/\\") == std::string::npos)
-            cands.push_back({bmlinks::join(dir, name), "name"});
+            cands.push_back({bineye::bitsmixer::links::join(dir, name), "name"});
         std::string firstAsk, askReal, refusedReason;
         bool askNetwork = false;
         Json tried = Json(json_object_new_array());
         for (auto& cand : cands) {
-            bmlinks::Classified c = bmlinks::classify(cand.path);
-            if (c.kind == bmlinks::PathKind::Refused) {
+            bineye::bitsmixer::links::Classified c = bineye::bitsmixer::links::classify(cand.path);
+            if (c.kind == bineye::bitsmixer::links::PathKind::Refused) {
                 if (cand.tag != "name") {
                     // The link itself names a path that's never read (a device, a stream): it's
                     // refused, not offered for approval through the same-name fallback
@@ -1259,7 +1267,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 continue;
             }
             bool approvedHere;
-            if (c.kind == bmlinks::PathKind::Network) {
+            if (c.kind == bineye::bitsmixer::links::PathKind::Network) {
                 std::lock_guard<std::mutex> l(d->mu);
                 approvedHere = d->networkAllowed.count(key(c.path)) > 0;
             } else {
@@ -1272,14 +1280,16 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 // Not read, not even stat'ed (7.1): only named, for the user to allow
                 if (firstAsk.empty()) {
                     firstAsk = c.path;
-                    askNetwork = c.kind == bmlinks::PathKind::Network;
+                    askNetwork = c.kind == bineye::bitsmixer::links::PathKind::Network;
                 }
                 continue;
             }
             json_object_array_add(tried.o, json_object_new_string(c.path.c_str()));
             std::string real;
-            if (!bmlinks::realPath(c.path, real)) continue; // not there: the next candidate
-            bool realOk = bmlinks::normcase(real) == bmlinks::normcase(c.path) ||
+            if (!bineye::bitsmixer::links::realPath(c.path, real))
+                continue; // not there: the next candidate
+            bool realOk = bineye::bitsmixer::links::normcase(real) ==
+                              bineye::bitsmixer::links::normcase(c.path) ||
                           approvals.has(owner, key(real));
             if (!realOk) {
                 // A link that points elsewhere (a symlink, a junction): asked again, naming it
@@ -1331,9 +1341,11 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             });
             Json r = Json::object();
             r.setB("ok", true).set("state", "ready").set("file", id).setU("size", size);
-            r.set("mtime", bmlinks::stampTime(stamp)).set("path", c.path).set("real", real);
+            r.set("mtime", bineye::bitsmixer::links::stampTime(stamp))
+                .set("path", c.path)
+                .set("real", real);
             r.set("via", cand.tag);
-            if (c.kind == bmlinks::PathKind::Network) r.setB("network", true);
+            if (c.kind == bineye::bitsmixer::links::PathKind::Network) r.setB("network", true);
             done(r.dump());
             return;
         }
@@ -1437,7 +1449,7 @@ std::string EngineHost::info() {
     Json r = Json::object();
     bool running = d->cur && !d->cur->dead;
     r.setB("running", running).setI("pid", running ? d->cur->pid : 0).setI("starts", d->starts);
-    r.setU("protocol", bmproto::kVersion).setU("budget", d->cfg.budget);
+    r.setU("protocol", bineye::bitsmixer::proto::kVersion).setU("budget", d->cfg.budget);
     r.setU("osLimit", d->osLimit()).setU("slotSize", d->cfg.schemeSlotSize);
     r.set("lastStartMs", json_object_new_double(d->lastStartMs));
     if (running) r.set("limit", d->cur->limitNote);
@@ -1514,7 +1526,7 @@ void EngineHost::sendRaw(const std::string& framesJson, ReplyFn done) {
         };
         for (size_t k = 0; k < n; ++k) {
             Json spec(json_object_get(json_object_array_get_idx(frames.o, k)));
-            uint64_t kind = 2, magic = bmproto::kMagic, size = 0;
+            uint64_t kind = 2, magic = bineye::bitsmixer::proto::kMagic, size = 0;
             spec.u64("kind", kind);
             spec.u64("magic", magic);
             std::string payload = spec.str("payload");
@@ -1551,9 +1563,10 @@ void EngineHost::protocolMismatchProbe(ReplyFn done) {
             return;
         }
         Json hello = Json::object();
-        hello.setU("protocol", bmproto::kVersion + 1000).setU("budget", d->cfg.budget);
+        hello.setU("protocol", bineye::bitsmixer::proto::kVersion + 1000)
+            .setU("budget", d->cfg.budget);
         p.channel.write(Kind::Hello, 1, hello.dump());
-        bmproto::Frame f;
+        bineye::bitsmixer::proto::Frame f;
         bool tooLarge = false;
         std::string reply = p.channel.read(f, tooLarge) ? f.payload : std::string("null");
         int code = -1;
@@ -1612,4 +1625,4 @@ void EngineHost::shutdown() {
     destroyRegion(d->scheme);
 }
 
-} // namespace bmhost
+} // namespace bineye::bitsmixer::host

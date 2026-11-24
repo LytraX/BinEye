@@ -5,10 +5,9 @@
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::cipher_rot_rot13;
+namespace spec = bineye::bitsmixer::ops::cipher_rot_rot13;
 
 class Rot13 : public StreamingOp {
 public:
@@ -48,5 +47,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(cipher_rot_rot13, Rot13)

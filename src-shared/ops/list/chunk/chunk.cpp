@@ -8,10 +8,9 @@
 #include "engine/list.h"
 #include "engine/op.h"
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::list_split_chunk;
+namespace spec = bineye::bitsmixer::ops::list_split_chunk;
 
 class ChunkList : public WholeOp {
 public:
@@ -41,5 +40,6 @@ public:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(list_split_chunk, ChunkList)

@@ -5,7 +5,7 @@
 #include <utility>
 #include <vector>
 
-namespace bm::record {
+namespace bineye::record {
 
 struct ParseError {
     std::string name;
@@ -13,4 +13,4 @@ struct ParseError {
     bool limit = false; // limitDepth, limitItems
 };
 
-} // namespace bm::record
+} // namespace bineye::record

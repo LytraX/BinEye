@@ -8,10 +8,9 @@
 #include "engine/op.h"
 #include "text/line_index.h"
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::text_lines_index;
+namespace spec = bineye::bitsmixer::ops::text_lines_index;
 
 class LinesIndex : public StreamingOp {
 public:
@@ -67,5 +66,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(text_lines_index, LinesIndex)

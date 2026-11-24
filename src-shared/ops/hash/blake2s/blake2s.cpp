@@ -6,10 +6,9 @@
 #include "engine/op.h"
 #include "hash/blake2.h"
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::hash_blake2_blake2s;
+namespace spec = bineye::bitsmixer::ops::hash_blake2_blake2s;
 
 class Blake2s : public StreamingOp {
 public:
@@ -31,5 +30,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(hash_blake2_blake2s, Blake2s)

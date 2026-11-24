@@ -37,7 +37,7 @@
 #include <string>
 #include <vector>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 struct SessionConfig {
     StoreConfig store;
@@ -165,4 +165,4 @@ private:
     std::mutex listenerMu_;
 };
 
-} // namespace bm
+} // namespace bineye::bitsmixer

@@ -12,7 +12,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace bm::text::cjk {
+namespace bineye::text::cjk {
 
 enum class Index : uint8_t { Jis0208, Jis0212, Gb18030, Big5, EucKr };
 
@@ -64,4 +64,4 @@ uint16_t gb18030Side(uint32_t cp);
 // The compact form's size and the expanded sizes, for the size report (tests)
 size_t compactBytes();
 
-} // namespace bm::text::cjk
+} // namespace bineye::text::cjk

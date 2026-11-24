@@ -7,10 +7,9 @@
 
 #include <algorithm>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::hash_adler32_checksum;
+namespace spec = bineye::bitsmixer::ops::hash_adler32_checksum;
 
 constexpr uint32_t kMod = 65521;
 constexpr size_t kMax = 5552;
@@ -44,5 +43,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(hash_adler32_checksum, Adler32)

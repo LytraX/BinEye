@@ -27,7 +27,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace bm::numeric {
+namespace bineye::numeric {
 
 // A number value read for the ops
 struct Num {
@@ -106,4 +106,4 @@ Order compare(const Num& a, const Num& b);
 // other number
 int sortOrder(const Num& a, const Num& b);
 
-} // namespace bm::numeric
+} // namespace bineye::numeric

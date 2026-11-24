@@ -13,7 +13,7 @@
 #include <mutex>
 #include <unordered_map>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 class ValuePool {
 public:
@@ -52,4 +52,4 @@ private:
     uint64_t dropped_ = 0;
 };
 
-} // namespace bm
+} // namespace bineye::bitsmixer

@@ -8,11 +8,10 @@
 
 #include <string>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-using namespace bm::numeric;
-namespace spec = bm::ops::math_arithmetic_one;
+using namespace bineye::numeric;
+namespace spec = bineye::bitsmixer::ops::math_arithmetic_one;
 
 class ArithmeticOneMath : public WholeOp {
 public:
@@ -38,5 +37,6 @@ public:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(math_arithmetic_one, ArithmeticOneMath)

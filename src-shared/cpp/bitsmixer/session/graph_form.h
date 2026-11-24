@@ -33,7 +33,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 // The JSON doesn't have the graph form's shape
 struct FormError : std::runtime_error {
@@ -52,4 +52,4 @@ PortRef readPortRef(const std::string& s); // "node.port"
 Graph readGraph(const nlohmann::json& g, const InputResolver& inputs);
 Edit readEdit(const nlohmann::json& e, const InputResolver& inputs);
 
-} // namespace bm
+} // namespace bineye::bitsmixer

@@ -4,10 +4,9 @@
 #include "engine/list.h"
 #include "engine/op.h"
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::list_shape_first;
+namespace spec = bineye::bitsmixer::ops::list_shape_first;
 
 class First : public WholeOp {
 public:
@@ -19,5 +18,6 @@ public:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(list_shape_first, First)

@@ -27,8 +27,9 @@
 #include <thread>
 #include <vector>
 
-using namespace bm;
-using namespace bm::test;
+using namespace bineye;
+using namespace bineye::bitsmixer;
+using namespace bineye::bitsmixer::test;
 using json = nlohmann::json;
 using Clock = std::chrono::steady_clock;
 namespace fs = std::filesystem;

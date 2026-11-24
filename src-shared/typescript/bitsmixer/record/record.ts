@@ -1,6 +1,6 @@
 /**
  * The `record` value's layout, as the page reads it (ENGINE.md, "Records"; the engine's
- * `src-shared/cpp/engine/record/record.h`): the source's bytes, then 32 bytes per item, then a
+ * `src-shared/cpp/bineye/record/record.h`): the source's bytes, then 32 bytes per item, then a
  * 64-byte trailer at the value's end. The page reads a record through ordinary windows: the trailer,
  * a run of items (a container's children are side by side), and the source bytes of the names and
  * values it shows. It never reads the whole value.

@@ -11,10 +11,9 @@
 #include <cstring>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::bytes_order_reverse;
+namespace spec = bineye::bitsmixer::ops::bytes_order_reverse;
 
 class Reverse : public WholeOp {
 public:
@@ -114,5 +113,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(bytes_order_reverse, Reverse)

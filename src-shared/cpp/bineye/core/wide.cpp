@@ -5,7 +5,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace bm::wide {
+namespace bineye::wide {
 
 namespace {
 
@@ -353,4 +353,4 @@ bool fromDouble(double d, Int& out) {
     return true;
 }
 
-} // namespace bm::wide
+} // namespace bineye::wide

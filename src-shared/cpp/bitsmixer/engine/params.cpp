@@ -7,7 +7,7 @@
 #include <sstream>
 #include <stdexcept>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 // ---- op_spec.h ----------------------------------------------------------------------------------
 
@@ -293,4 +293,4 @@ size_t ParamSet::enumIndex(size_t paramIndex) const {
     throw std::logic_error("an enum value outside the spec: " + p.id);
 }
 
-} // namespace bm
+} // namespace bineye::bitsmixer

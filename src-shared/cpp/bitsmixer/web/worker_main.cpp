@@ -14,7 +14,7 @@
 //
 // Strings returned are valid until the next call. Numbers that may pass 2^32 (offsets, ids) come
 // as doubles, exact up to 2^53, which the worker checks they stay under.
-#include "core/errors.h"
+#include "engine/errors.h"
 #include "core/platform.h"
 #include "core/rope.h"
 #include "session/session.h"
@@ -36,11 +36,11 @@
 
 using json = nlohmann::json;
 
-namespace bm::plat {
+namespace bineye::plat {
 // platform_web.cpp: the chunk buffers handed out, and the ones in its pool
 uint64_t webChunkBytes();
 uint64_t webPoolBytes();
-} // namespace bm::plat
+} // namespace bineye::plat
 
 namespace {
 
@@ -48,11 +48,11 @@ namespace {
 constexpr size_t kMaxPiece = 4u << 20;
 constexpr double kMaxSafe = 9007199254740991.0; // 2^53 - 1
 
-std::unique_ptr<bm::Session> g_session;
+std::unique_ptr<bineye::bitsmixer::Session> g_session;
 std::string g_out; // the last returned string
 uint8_t* g_window = nullptr;
 // Finished windows, by request id, until the worker has copied them
-std::map<uint64_t, bm::Rope> g_windows;
+std::map<uint64_t, bineye::Rope> g_windows;
 // Test only (the self-test): memory held outside the budget, and a slice that blocks
 std::vector<void*> g_held;
 bool g_test = false;
@@ -67,21 +67,21 @@ json errorReply(const std::string& code, const std::string& message) {
     return json{{"ok", false}, {"error", {{"code", code}, {"message", message}}}};
 }
 
-json opErrorReply(const bm::OpError& e) {
-    json err = bm::Session::errorJson(e.key(""), e.values());
+json opErrorReply(const bineye::OpError& e) {
+    json err = bineye::bitsmixer::Session::errorJson(e.key(""), e.values());
     err["code"] = "refused";
     return json{{"ok", false}, {"error", err}};
 }
 
-const char* outcomeName(bm::Ticket::Outcome o) {
+const char* outcomeName(bineye::bitsmixer::Ticket::Outcome o) {
     switch (o) {
-    case bm::Ticket::Outcome::Value:
+    case bineye::bitsmixer::Ticket::Outcome::Value:
         return "value";
-    case bm::Ticket::Outcome::Error:
+    case bineye::bitsmixer::Ticket::Outcome::Error:
         return "error";
-    case bm::Ticket::Outcome::Cancelled:
+    case bineye::bitsmixer::Ticket::Outcome::Cancelled:
         return "cancelled";
-    case bm::Ticket::Outcome::Stale:
+    case bineye::bitsmixer::Ticket::Outcome::Stale:
         return "stale";
     default:
         return "pending";
@@ -113,14 +113,14 @@ template <typename F>
 const char* guarded(F&& f) {
     try {
         return out(f().dump());
-    } catch (const bm::OpError& e) {
+    } catch (const bineye::OpError& e) {
         return out(opErrorReply(e).dump());
-    } catch (const bm::doc::ContainerError& e) {
+    } catch (const bineye::bitsmixer::doc::ContainerError& e) {
         // A document's container refused (DOCUMENT.md, "Errors"): its code is the reason
         json r = errorReply("document", e.detail());
         r["error"]["reason"] = e.code();
         return out(r.dump());
-    } catch (const bm::FormError& e) {
+    } catch (const bineye::bitsmixer::FormError& e) {
         return out(errorReply("bad-command", e.what()).dump());
     } catch (const json::exception& e) {
         return out(errorReply("bad-command", e.what()).dump());
@@ -140,7 +140,7 @@ extern "C" {
 EMSCRIPTEN_KEEPALIVE const char* bm_init(const char* configJson) {
     try {
         json c = json::parse(configJson);
-        bm::SessionConfig sc;
+        bineye::bitsmixer::SessionConfig sc;
         sc.sliced = true;
         sc.sliceChunks = 1;
         sc.pieceBytes = 256u << 10;
@@ -160,7 +160,7 @@ EMSCRIPTEN_KEEPALIVE const char* bm_init(const char* configJson) {
         // Waiting for another thread to release memory means nothing with one thread
         sc.store.waitMs = 0;
         g_test = c.value("test", false);
-        g_session = std::make_unique<bm::Session>(sc);
+        g_session = std::make_unique<bineye::bitsmixer::Session>(sc);
         if (!g_window) g_window = static_cast<uint8_t*>(std::malloc(kMaxPiece));
         if (!g_window) return out("no memory for the window buffer");
         return out("");
@@ -187,7 +187,7 @@ EMSCRIPTEN_KEEPALIVE const char* bm_command(const char* text) {
         }
         if (*it == "closeFile") {
             if (!j.contains("file") || !j["file"].is_string())
-                throw bm::FormError("closeFile needs a file id");
+                throw bineye::bitsmixer::FormError("closeFile needs a file id");
             return json{{"ok", true}, {"found", g_session->removeFile(j["file"])}};
         }
         if (*it == "request" || *it == "cancel") {
@@ -207,35 +207,40 @@ EMSCRIPTEN_KEEPALIVE const char* bm_request(double rid, const char* text) {
         if (!g_session) return errorReply("bad-command", "the engine isn't started");
         json j = json::parse(text);
         if (!j.is_object()) return errorReply("bad-json", "a request is a JSON object");
-        bm::Request rq;
-        if (!j.contains("node") || !j["node"].is_string()) throw bm::FormError("request: node");
+        bineye::bitsmixer::Request rq;
+        if (!j.contains("node") || !j["node"].is_string())
+            throw bineye::bitsmixer::FormError("request: node");
         rq.node = j["node"].get<std::string>();
         if (j.contains("port")) {
-            if (!j["port"].is_string()) throw bm::FormError("request: port must be a string");
+            if (!j["port"].is_string())
+                throw bineye::bitsmixer::FormError("request: port must be a string");
             rq.port = j["port"].get<std::string>();
         }
         uint64_t offset = 0, length = 0;
         if (!getU64(j, "offset", offset) || !getU64(j, "length", length)) {
-            throw bm::FormError("request: offset and length are numbers >= 0");
+            throw bineye::bitsmixer::FormError("request: offset and length are numbers >= 0");
         }
         if (length == 0 || length > kMaxPiece) {
-            throw bm::FormError("request: length must be 1..4 MiB");
+            throw bineye::bitsmixer::FormError("request: length must be 1..4 MiB");
         }
         if (offset > static_cast<uint64_t>(kMaxSafe) - length) {
-            throw bm::FormError("request: offset + length is past 2^53");
+            throw bineye::bitsmixer::FormError("request: offset + length is past 2^53");
         }
         if (j.contains("priority")) {
-            if (!j["priority"].is_number_integer()) throw bm::FormError("request: priority");
+            if (!j["priority"].is_number_integer())
+                throw bineye::bitsmixer::FormError("request: priority");
             rq.priority = j["priority"].get<int>();
         }
         if (j.contains("pin")) {
-            if (!j["pin"].is_boolean()) throw bm::FormError("request: pin must be a bool");
+            if (!j["pin"].is_boolean())
+                throw bineye::bitsmixer::FormError("request: pin must be a bool");
             rq.pin = j["pin"].get<bool>();
         }
         rq.offset = offset;
         rq.length = length;
         auto id = static_cast<uint64_t>(rid);
-        if (g_windows.count(id)) throw bm::FormError("request: this id is pending already");
+        if (g_windows.count(id))
+            throw bineye::bitsmixer::FormError("request: this id is pending already");
         g_session->request(id, rq, id);
         return json{{"ok", true}};
     });
@@ -257,20 +262,21 @@ EMSCRIPTEN_KEEPALIVE const char* bm_take() {
         json r{{"rid", c.rid},
                {"ok", true},
                {"outcome", outcomeName(c.outcome)},
-               {"state", bm::nodeStateName(c.status.state)}};
-        if (c.outcome == bm::Ticket::Outcome::Value) {
+               {"state", bineye::bitsmixer::nodeStateName(c.status.state)}};
+        if (c.outcome == bineye::bitsmixer::Ticket::Outcome::Value) {
             r["length"] = std::min<uint64_t>(c.window.size(), kMaxPiece);
             r["size"] = c.size;
             if (!c.status.cutLimit.empty()) {
                 r["cut"] = json{{"limit", c.status.cutLimit}, {"value", c.status.cutValue}};
             }
             g_windows[c.rid] = std::move(c.window);
-        } else if (c.outcome == bm::Ticket::Outcome::Error) {
-            r["error"] =
-                bm::Session::errorJson(c.status.errorKey, c.status.errorValues, c.status.errorNode);
+        } else if (c.outcome == bineye::bitsmixer::Ticket::Outcome::Error) {
+            r["error"] = bineye::bitsmixer::Session::errorJson(
+                c.status.errorKey, c.status.errorValues, c.status.errorNode);
         }
-        if (c.status.repeat.on) r["repeat"] = bm::Session::repeatToJson(c.status.repeat);
-        if (c.status.lift.on) r["lift"] = bm::Session::liftToJson(c.status.lift);
+        if (c.status.repeat.on)
+            r["repeat"] = bineye::bitsmixer::Session::repeatToJson(c.status.repeat);
+        if (c.status.lift.on) r["lift"] = bineye::bitsmixer::Session::liftToJson(c.status.lift);
         all.push_back(std::move(r));
     }
     return out(all.dump());
@@ -291,17 +297,17 @@ EMSCRIPTEN_KEEPALIVE double bm_window_copy(double rid) {
         out(errorReply("bad-request", "no such window").dump());
         return -1;
     }
-    bm::Rope w = std::move(it->second);
+    bineye::Rope w = std::move(it->second);
     g_windows.erase(it);
     try {
         auto n = static_cast<size_t>(std::min<uint64_t>(w.size(), kMaxPiece));
         w.read(0, n, g_window);
         return static_cast<double>(n);
-    } catch (const bm::OpError& e) {
+    } catch (const bineye::OpError& e) {
         out(json{{"ok", true},
                  {"outcome", "error"},
                  {"state", "error"},
-                 {"error", bm::Session::errorJson(e.key(""), e.values())}}
+                 {"error", bineye::bitsmixer::Session::errorJson(e.key(""), e.values())}}
                 .dump());
     } catch (const std::exception& e) {
         out(json{{"ok", true},
@@ -345,10 +351,10 @@ EMSCRIPTEN_KEEPALIVE const char* bm_heap() {
     json r{{"arena", static_cast<uint64_t>(mi.arena)},
            {"inUse", static_cast<uint64_t>(mi.uordblks)},
            {"free", static_cast<uint64_t>(mi.fordblks)},
-           {"chunkBuffers", bm::plat::webChunkBytes()},
-           {"pool", bm::plat::webPoolBytes()}};
+           {"chunkBuffers", bineye::plat::webChunkBytes()},
+           {"pool", bineye::plat::webPoolBytes()}};
     if (g_session) {
-        bm::StoreStats s = g_session->store().stats();
+        bineye::StoreStats s = g_session->store().stats();
         r["storeUsed"] = s.used;
         r["storePeak"] = s.peak;
         r["chunksResident"] = s.chunksResident;
@@ -373,13 +379,13 @@ EMSCRIPTEN_KEEPALIVE const char* bm_add_file(const char* id, int handle, double 
         if (!g_session) return errorReply("bad-command", "the engine isn't started");
         if (handle < 0 || handle >= (1 << 30) || !std::isfinite(size) || size < 0 ||
             size > kMaxSafe) {
-            throw bm::FormError("file: a handle and a size");
+            throw bineye::bitsmixer::FormError("file: a handle and a size");
         }
-        bm::plat::File f;
+        bineye::plat::File f;
         f.handle = (intptr_t(1) << 30) | handle;
         f.size = static_cast<uint64_t>(size);
         // Writable: an OPFS file the worker opened for a document's container (task 112)
-        g_session->addFile(id, bm::FileSource::adopt(f), stamp, writable != 0);
+        g_session->addFile(id, bineye::FileSource::adopt(f), stamp, writable != 0);
         return json{{"ok", true}, {"size", f.size}};
     });
 }

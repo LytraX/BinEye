@@ -75,7 +75,7 @@ endif()
 
 # BinEye: trimmed to the algorithms of BitsMixer's ops (bitsmixer-nodes.md section 6: the hashes,
 # AES, ChaCha20-Poly1305, HMAC, PBKDF2, scrypt, HKDF), on every triplet, so native and WebAssembly
-# offer the same ones. src-shared/cpp/engine/vcpkg-ports/README.md says why and how to update it.
+# offer the same ones. src-shared/cpp/vcpkg-ports/README.md says why and how to update it.
 list(REMOVE_ITEM CONFIGURE_OPTIONS enable-capieng enable-ec_nistp_64_gcc_128)
 vcpkg_list(APPEND CONFIGURE_OPTIONS
     no-aria no-bf no-camellia no-cast no-des no-idea no-mdc2 no-md4 no-ocb no-rc2 no-rc4

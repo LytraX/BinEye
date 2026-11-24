@@ -6,7 +6,7 @@
 #include <cstring>
 #include <system_error>
 
-namespace bm::number {
+namespace bineye::number {
 
 namespace {
 
@@ -563,4 +563,4 @@ TextResult fromText(std::string_view text, const Options& o) {
     return r;
 }
 
-} // namespace bm::number
+} // namespace bineye::number

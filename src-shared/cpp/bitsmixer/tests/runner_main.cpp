@@ -47,8 +47,9 @@
 #include <set>
 #include <string>
 
-using namespace bm;
-using namespace bm::test;
+using namespace bineye;
+using namespace bineye::bitsmixer;
+using namespace bineye::bitsmixer::test;
 using json = nlohmann::json;
 
 namespace {
@@ -87,7 +88,7 @@ uint64_t fnv(const std::string& s) {
 const std::set<std::string>& engineErrorNames() {
     static std::set<std::string> names = [] {
         std::set<std::string> s;
-        for (auto& e : engine_errors::all) s.insert(e.name);
+        for (auto& e : bineye::bitsmixer::engine_errors::all) s.insert(e.name);
         return s;
     }();
     return names;

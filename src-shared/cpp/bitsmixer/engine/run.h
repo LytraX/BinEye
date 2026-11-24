@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 // How a streaming op's main input is cut into pieces
 struct FeedPlan {
@@ -116,4 +116,4 @@ Rope runFrom(Store& store, const OpSpec& spec, const RawParams& params, const Ru
 int64_t wholeWindowSize(Store& store, const OpSpec& spec, const RawParams& params,
                         const RunInputs& inputs);
 
-} // namespace bm
+} // namespace bineye::bitsmixer

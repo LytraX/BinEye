@@ -15,7 +15,7 @@
 #include <memory>
 #include <string>
 
-namespace bmhost {
+namespace bineye::bitsmixer::host {
 
 struct HostConfig {
     uint64_t budget = 1ull << 30;        // the engine's memory budget (the real limit)
@@ -108,4 +108,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-} // namespace bmhost
+} // namespace bineye::bitsmixer::host

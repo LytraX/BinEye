@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <map>
 
-namespace bm::record {
+namespace bineye::record {
 
 namespace {
 
@@ -256,4 +256,4 @@ std::shared_ptr<const css::SelectorList> checkCss(std::string_view text) {
     }
 }
 
-} // namespace bm::record
+} // namespace bineye::record

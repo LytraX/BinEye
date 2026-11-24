@@ -9,7 +9,7 @@
 #include <stdexcept>
 #include <type_traits>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 void CancelToken::setDeadline(int64_t ms) {
     limitMs_ = ms;
@@ -343,4 +343,4 @@ int64_t wholeWindowSize(Store& store, const OpSpec& spec, const RawParams& param
     return known;
 }
 
-} // namespace bm
+} // namespace bineye::bitsmixer

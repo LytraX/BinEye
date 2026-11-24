@@ -25,11 +25,10 @@
 #include <string>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-using namespace bm::numeric;
-namespace spec = bm::ops::list_reduce_numbers;
+using namespace bineye::numeric;
+namespace spec = bineye::bitsmixer::ops::list_reduce_numbers;
 
 // A signed fixed-point sum: two's complement in 32-bit limbs, the unit 2^-1074
 class ExactSum {
@@ -345,5 +344,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(list_reduce_numbers, Reduce)

@@ -21,7 +21,7 @@
 #include "check.h"
 #include "vectors.h"
 #include "core/chunk_sink.h"
-#include "core/errors.h"
+#include "engine/errors.h"
 #include "core/store.h"
 #include "record/convert.h"
 #include "record/format.h"
@@ -40,7 +40,7 @@
 #include <string>
 #include <vector>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 using json = nlohmann::json;
 using ojson = nlohmann::ordered_json;
@@ -618,4 +618,4 @@ void runConvertTests(Tally& t, const std::string& opsDir, std::ofstream* report)
     runRoundTrips(t, opsDir, report, store);
 }
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

@@ -1,12 +1,12 @@
 #include "session.h"
 
-#include "core/errors.h"
+#include "engine/errors.h"
 #include "core/number.h"
 
 #include <algorithm>
 #include <thread>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 using json = nlohmann::json;
 
@@ -366,4 +366,4 @@ json Session::repeatToJson(const RepeatStatus& r) {
     return out;
 }
 
-} // namespace bm
+} // namespace bineye::bitsmixer

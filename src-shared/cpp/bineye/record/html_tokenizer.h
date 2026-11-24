@@ -18,7 +18,7 @@
 #include <utility>
 #include <vector>
 
-namespace bm::html {
+namespace bineye::html {
 
 enum class TK : uint8_t { Chars, Ref, Null, StartTag, EndTag, Comment, PI, Doctype, Eof };
 
@@ -205,4 +205,4 @@ void inputStreamErrors(std::string_view s, size_t from, size_t to, std::vector<E
 enum class Quirks : uint8_t { No, Quirks, Limited };
 Quirks doctypeQuirks(const Token& t);
 
-} // namespace bm::html
+} // namespace bineye::html

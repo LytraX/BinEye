@@ -1,0 +1,75 @@
+# BinEye's shared C++ (docs/en/architecture/bitsmixer/ENGINE.md, "Layout and namespaces"): the
+# chunk store, the rope and the sink, the typed errors, the hashes, the numbers and the platform
+# (core/), the text codecs, Detect encoding, Fix mojibake, Unicode and regex (text/), the record's
+# parsers, writers and queries (record/), and the digests (hash/, header-only on OpenSSL, which its
+# users link). Everything is in namespace bineye.
+#
+# The boundary: nothing here includes BitsMixer's engine. Its include folder is this one only, so
+# an #include of a bitsmixer/ header fails to compile.
+#
+# Target:
+#   bineye_shared   a static library
+set(BINEYE_SHARED_SOURCES
+  core/chunk_sink.cpp core/crc32.cpp core/errors.cpp core/hash.cpp core/number.cpp
+  core/number_text.cpp core/numeric.cpp core/platform_posix.cpp core/platform_web.cpp
+  core/platform_win.cpp core/rope.cpp core/store.cpp core/wide.cpp
+  record/comments.cpp record/convert.cpp record/convert_toml.cpp record/convert_yaml.cpp
+  record/css_select.cpp record/format.cpp record/html_index.cpp record/html_text.cpp
+  record/html_tokenizer.cpp record/item_text.cpp record/json_index.cpp record/jsonpath.cpp
+  record/match_record.cpp record/query.cpp record/record.cpp record/scalar_text.cpp
+  record/select.cpp record/toml_index.cpp record/xml_index.cpp record/xml_json.cpp
+  record/xml_text.cpp record/xpath.cpp record/yaml_index.cpp
+  text/cjk.cpp text/detect.cpp text/encodings.cpp text/mojibake.cpp text/regex.cpp text/stats.cpp
+  text/unicode.cpp)
+
+# xxh3 inline per x86 instruction set (core/hash_isa.cpp says why)
+set(BINEYE_ISA_OBJECTS "")
+set(BINEYE_TARGET_ARCH "${CMAKE_SYSTEM_PROCESSOR}")
+if(APPLE AND CMAKE_OSX_ARCHITECTURES)
+  set(BINEYE_TARGET_ARCH "${CMAKE_OSX_ARCHITECTURES}")
+elseif(MSVC AND CMAKE_CXX_COMPILER_ARCHITECTURE_ID)
+  # The compiler's target, not the host's: the desktop's arm64 build is a cross build on x64
+  # (CMAKE_SYSTEM_PROCESSOR stays AMD64 there)
+  set(BINEYE_TARGET_ARCH "${CMAKE_CXX_COMPILER_ARCHITECTURE_ID}")
+endif()
+if(BINEYE_TARGET_ARCH MATCHES "^(AMD64|x86_64|amd64|x64)$" AND NOT EMSCRIPTEN)
+  foreach(isa sse2 avx2 avx512)
+    add_library(bineye_hash_${isa} OBJECT core/hash_isa.cpp)
+    bineye_cpp_settings(bineye_hash_${isa})
+    target_include_directories(bineye_hash_${isa} PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
+    target_link_libraries(bineye_hash_${isa} PRIVATE xxHash::xxhash)
+    string(TOUPPER ${isa} _ISA)
+    target_compile_definitions(bineye_hash_${isa} PRIVATE BINEYE_XXH_ISA=${isa}
+      BINEYE_XXH_VECTOR=XXH_${_ISA})
+    if(isa STREQUAL "avx2")
+      target_compile_options(bineye_hash_${isa} PRIVATE $<IF:$<BOOL:${MSVC}>,/arch:AVX2,-mavx2>)
+    elseif(isa STREQUAL "avx512")
+      target_compile_options(bineye_hash_${isa} PRIVATE
+        $<IF:$<BOOL:${MSVC}>,/arch:AVX512,-mavx512f$<SEMICOLON>-mavx512bw$<SEMICOLON>-mavx512vl>)
+    endif()
+    list(APPEND BINEYE_ISA_OBJECTS $<TARGET_OBJECTS:bineye_hash_${isa}>)
+  endforeach()
+endif()
+
+add_library(bineye_shared STATIC ${BINEYE_SHARED_SOURCES} ${BINEYE_ISA_OBJECTS})
+if(EMSCRIPTEN)
+  # XML and XPath (task 125) for size in WebAssembly: the web worker's download (ENGINE.md,
+  # "XPath")
+  set_source_files_properties(record/xml_index.cpp record/xml_text.cpp record/xpath.cpp
+    TARGET_DIRECTORY bineye_shared PROPERTIES COMPILE_OPTIONS "-Oz")
+  # HTML and CSS selectors (task 129), for the same reason
+  set_source_files_properties(record/css_select.cpp record/html_index.cpp record/html_text.cpp
+    record/html_tokenizer.cpp TARGET_DIRECTORY bineye_shared PROPERTIES COMPILE_OPTIONS "-Oz")
+  # The number reader and an element's string-value (task 131), for the same reason
+  set_source_files_properties(core/number.cpp record/item_text.cpp
+    TARGET_DIRECTORY bineye_shared PROPERTIES COMPILE_OPTIONS "-Oz")
+endif()
+bineye_cpp_settings(bineye_shared)
+# Only this folder: the boundary
+target_include_directories(bineye_shared PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
+target_link_libraries(bineye_shared PUBLIC xxHash::xxhash BLAKE3::blake3)
+target_link_libraries(bineye_shared PRIVATE ryml::ryml)
+target_link_libraries(bineye_shared PUBLIC re2::re2)
+if(Threads_FOUND)
+  target_link_libraries(bineye_shared PUBLIC Threads::Threads)
+endif()

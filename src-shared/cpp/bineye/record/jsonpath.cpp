@@ -11,7 +11,7 @@
 #include <map>
 #include <optional>
 
-namespace bm::jsonpath {
+namespace bineye::jsonpath {
 
 namespace {
 
@@ -1433,4 +1433,4 @@ std::vector<Match> evaluate(const Query& q, const record::Reader& r, bool paths,
     return out;
 }
 
-} // namespace bm::jsonpath
+} // namespace bineye::jsonpath

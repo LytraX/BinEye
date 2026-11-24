@@ -27,7 +27,7 @@
 #include <unistd.h>
 #endif
 
-namespace bmproto {
+namespace bineye::bitsmixer::proto {
 
 #ifdef _WIN32
 using NativeIo = HANDLE;
@@ -246,4 +246,4 @@ private:
     NativeIo out_ = invalidIo();
 };
 
-} // namespace bmproto
+} // namespace bineye::bitsmixer::proto

@@ -16,7 +16,7 @@ export const WASM_FILE = 'bm-engine-worker.wasm';
 /**
  * The engine's sources, relative to the repo: the engine and the ops (folders, every file in
  * them), and the op table's generator, which CMake runs during the build (the same files its
- * BM_GENERATOR glob lists: src-shared/cpp/engine/CMakeLists.txt)
+ * BM_GENERATOR glob lists: src-shared/cpp/CMakeLists.txt)
  */
 export const SOURCE_DIRS = ['src-shared/cpp', 'src-shared/ops'];
 export const GENERATOR_DIR = 'scripts/bitsmixer/lib';

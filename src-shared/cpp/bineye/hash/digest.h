@@ -20,7 +20,7 @@
 #include <string>
 #include <vector>
 
-namespace bm::hash {
+namespace bineye::hash {
 
 // The digests HMAC, PBKDF2 and HKDF take (their Hash parameter), in the order of its values in
 // their op.json: md5, sha1, sha224, sha256, sha384, sha512, sha512t224, sha512t256, sha3v224,
@@ -240,4 +240,4 @@ private:
     std::vector<uint8_t> out_;
 };
 
-} // namespace bm::hash
+} // namespace bineye::hash

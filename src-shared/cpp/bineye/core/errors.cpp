@@ -1,6 +1,6 @@
 #include "errors.h"
 
-namespace bm {
+namespace bineye {
 
 OpError::OpError(Kind kind, ErrorId id, std::vector<ErrorValue> values)
     : kind_(kind), id_(id), values_(std::move(values)) {
@@ -23,4 +23,4 @@ std::string byteCount(uint64_t n) {
     return std::to_string(n);
 }
 
-} // namespace bm
+} // namespace bineye

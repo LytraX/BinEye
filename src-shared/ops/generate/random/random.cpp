@@ -10,10 +10,9 @@
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::generate_random_bytes;
+namespace spec = bineye::bitsmixer::ops::generate_random_bytes;
 
 uint64_t rotl(uint64_t x, int k) {
     return (x << k) | (x >> (64 - k));
@@ -76,5 +75,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(generate_random_bytes, Random)

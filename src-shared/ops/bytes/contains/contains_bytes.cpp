@@ -15,10 +15,9 @@
 #include <cstring>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::bytes_test_contains;
+namespace spec = bineye::bitsmixer::ops::bytes_test_contains;
 
 class ContainsBytes : public WholeOp {
 public:
@@ -101,5 +100,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(bytes_test_contains, ContainsBytes)

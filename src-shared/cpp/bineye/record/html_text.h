@@ -20,7 +20,7 @@
 #include <string>
 #include <string_view>
 
-namespace bm::html {
+namespace bineye::html {
 
 // The parse errors, by name. The first ones are the spec's (13.2.2); after kTreeErrors, ours
 enum class Err : uint8_t {
@@ -146,4 +146,4 @@ inline bool isSpace(uint32_t c) {
     return c == 0x09 || c == 0x0A || c == 0x0C || c == 0x0D || c == 0x20;
 }
 
-} // namespace bm::html
+} // namespace bineye::html

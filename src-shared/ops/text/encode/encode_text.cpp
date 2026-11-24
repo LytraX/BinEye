@@ -23,10 +23,9 @@
 #include <optional>
 #include <string>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::text_encoding_encode;
+namespace spec = bineye::bitsmixer::ops::text_encoding_encode;
 
 class EncodeText : public StreamingOp {
 public:
@@ -117,5 +116,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(text_encoding_encode, EncodeText)

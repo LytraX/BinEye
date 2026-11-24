@@ -12,7 +12,7 @@
 #include <string>
 #include <string_view>
 
-namespace bm::record::xml {
+namespace bineye::record::xml {
 
 // UTF-16 bytes (an XML record of a UTF-16 input) as UTF-8; a lone surrogate as U+FFFD
 std::string fromUtf16(std::string_view raw, bool bigEndian);
@@ -43,4 +43,4 @@ std::string itemText(K kind, uint16_t style, uint8_t flags, std::string_view raw
 // The predefined entities' characters (4.6): lt gt amp apos quot; 0 for any other name
 char predefined(std::string_view name);
 
-} // namespace bm::record::xml
+} // namespace bineye::record::xml

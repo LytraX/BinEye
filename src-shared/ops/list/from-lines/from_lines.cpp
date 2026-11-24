@@ -17,10 +17,9 @@
 #include <string>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::list_make_lines;
+namespace spec = bineye::bitsmixer::ops::list_make_lines;
 
 ErrorId numberError(const std::string& why) {
     if (why == "sameMarks") return spec::errors::sameMarks;
@@ -159,5 +158,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(list_make_lines, FromLines)

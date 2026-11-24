@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-namespace bmhost {
+namespace bineye::bitsmixer::host {
 
 struct EngineProcess {
     long pid = 0;
@@ -25,7 +25,7 @@ struct EngineProcess {
     void* job = nullptr;
     void* port = nullptr; // the job's completion port
 #endif
-    bmproto::Channel channel;
+    bineye::bitsmixer::proto::Channel channel;
 };
 
 struct SpawnOptions {
@@ -88,4 +88,4 @@ bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, b
                       std::string& error);
 void closeOpened(OpenedFile& f);
 
-} // namespace bmhost
+} // namespace bineye::bitsmixer::host

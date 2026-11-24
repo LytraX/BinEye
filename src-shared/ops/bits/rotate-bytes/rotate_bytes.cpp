@@ -9,10 +9,9 @@
 
 #include <algorithm>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::bits_rotate_bytes;
+namespace spec = bineye::bitsmixer::ops::bits_rotate_bytes;
 
 class RotateBytes : public WholeOp {
 public:
@@ -70,5 +69,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(bits_rotate_bytes, RotateBytes)

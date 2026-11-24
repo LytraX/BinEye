@@ -1,6 +1,6 @@
 #include "graph_form.h"
 
-#include "core/errors.h"
+#include "engine/errors.h"
 #include "engine/op_spec.h"
 
 #include <functional>
@@ -8,7 +8,7 @@
 #include <set>
 #include <vector>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 using json = nlohmann::json;
 
@@ -318,4 +318,4 @@ Edit readEdit(const json& e, const InputResolver& inputs) {
     });
 }
 
-} // namespace bm
+} // namespace bineye::bitsmixer

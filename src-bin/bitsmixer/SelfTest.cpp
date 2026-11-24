@@ -294,7 +294,8 @@ int run(const std::string& outPath) {
     const fs::path out = fs::u8path(outPath);
     std::error_code ec;
     const fs::path scratch =
-        fs::temp_directory_path(ec) / ("bineye-bm-selftest-" + std::to_string(bmhost::selfPid()));
+        fs::temp_directory_path(ec) /
+        ("bineye-bm-selftest-" + std::to_string(bineye::bitsmixer::host::selfPid()));
     fs::create_directories(scratch / "spill", ec);
     const fs::path input = scratch / "input.b64";
 
@@ -319,7 +320,7 @@ int run(const std::string& outPath) {
     double generateMs = 0;
     bool generated = generateInput(input, generateMs);
 
-    bmhost::HostConfig cfg;
+    bineye::bitsmixer::host::HostConfig cfg;
     cfg.budget = 512ull << 20; // small, so the limit breach takes little memory
     cfg.spillRoot = (scratch / "spill").u8string();
     cfg.spillLimit = 8ull << 30;
@@ -328,7 +329,7 @@ int run(const std::string& outPath) {
     if (const char* extra = std::getenv("BINEYE_BM_OS_EXTRA_MB")) {
         cfg.osLimitExtra = static_cast<uint64_t>(std::atoll(extra)) << 20;
     }
-    auto& host = bmhost::EngineHost::instance();
+    auto& host = bineye::bitsmixer::host::EngineHost::instance();
     host.configure(cfg);
     if (generated) host.approvePath(input.u8string());
 
@@ -372,7 +373,7 @@ int run(const std::string& outPath) {
     BitsMixerBindings::setTestHandler([&, wp](
                                           const std::string& op, const std::string& args,
                                           std::function<void(int, const std::string&)> resolve) {
-        auto& h = bmhost::EngineHost::instance();
+        auto& h = bineye::bitsmixer::host::EngineHost::instance();
         if (op == "file") {
             resolve(0, "{\"ok\":" + std::string(generated ? "true" : "false") + ",\"path\":" +
                            jsonString(inputPath) + ",\"size\":" + std::to_string(kInputSize) +

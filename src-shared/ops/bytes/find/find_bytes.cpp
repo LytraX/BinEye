@@ -23,10 +23,9 @@
 #include <memory>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::bytes_find_find;
+namespace spec = bineye::bitsmixer::ops::bytes_find_find;
 
 class FindBytes : public WholeOp {
 public:
@@ -128,5 +127,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(bytes_find_find, FindBytes)

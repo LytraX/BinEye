@@ -1,7 +1,7 @@
 # The W3C XML Conformance Test Suite's cases for XML 1.0
 
 Parse XML's suite (task 125), as data: the engine's runner reads it
-(`src-shared/cpp/engine/tests/suite_tests.cpp`); no code of the suite is used.
+(`src-shared/cpp/bitsmixer/tests/suite_tests.cpp`); no code of the suite is used.
 
 - **From:** https://www.w3.org/XML/Test/, the release of 2013-09-23 (`xmlts20130923.tar.gz`,
   641,522 bytes, sha256 `9b61db9f5dbffa545f4b8d78422167083a8568c59bd1129f94138f936cf6fc1f`),

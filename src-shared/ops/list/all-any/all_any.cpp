@@ -8,10 +8,9 @@
 
 #include <memory>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::list_reduce_bools;
+namespace spec = bineye::bitsmixer::ops::list_reduce_bools;
 
 class AllAny : public WholeOp {
 public:
@@ -49,5 +48,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(list_reduce_bools, AllAny)

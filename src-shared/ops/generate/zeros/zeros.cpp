@@ -7,10 +7,9 @@
 
 #include <cstring>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::generate_fill_zeros;
+namespace spec = bineye::bitsmixer::ops::generate_fill_zeros;
 
 class Zeros : public WholeOp {
 public:
@@ -50,5 +49,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(generate_fill_zeros, Zeros)

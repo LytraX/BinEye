@@ -8,7 +8,7 @@
 #include <functional>
 #include <mutex>
 
-namespace bm::text::mojibake {
+namespace bineye::text::mojibake {
 
 namespace {
 
@@ -473,4 +473,4 @@ std::string describe(const Fixed& f, const Encoding& right) {
     return s;
 }
 
-} // namespace bm::text::mojibake
+} // namespace bineye::text::mojibake

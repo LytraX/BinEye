@@ -3,8 +3,8 @@
 // its values, never English: the UI words it from texts.en.json.
 //
 // - An op's own errors are named in its texts.en.json ("errors"); the generated header gives each
-//   a constant (bm::ops::<op>::errors::<name>), so an op can only throw what its texts declare.
-//   The key is "<op id>.errors.<name>".
+//   a constant (bineye::bitsmixer::ops::<op>::errors::<name>), so an op can only throw what its
+//   texts declare. The key is "<op id>.errors.<name>".
 // - The engine's errors (limits, cancel, parameters, constraints) are below; their texts are in
 //   src-shared/ops/engine.texts.en.json, and the key is "engine.errors.<name>".
 #include <cstdint>
@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-namespace bm {
+namespace bineye {
 
 struct ErrorId {
     const char* name;
@@ -21,6 +21,10 @@ struct ErrorId {
 };
 
 namespace engine_errors {
+// The limits, the cancel, the I/O errors and the number reader's (the store, the sinks, the
+// record's readers and the number code throw them); BitsMixer's engine adds the graph's, the
+// parameters' and the lists' in its own engine_errors (bitsmixer/engine/errors.h), with the list of
+// all of them
 inline constexpr ErrorId limitMemory{"limitMemory", true};
 inline constexpr ErrorId limitSpill{"limitSpill", true};
 inline constexpr ErrorId limitSpillOff{"limitSpillOff", true};
@@ -29,56 +33,15 @@ inline constexpr ErrorId limitInput{"limitInput", true};
 inline constexpr ErrorId outOfMemory{"outOfMemory", true};
 inline constexpr ErrorId ioError{"ioError", true};
 inline constexpr ErrorId cancelled{"cancelled", true};
-inline constexpr ErrorId constraintLen{"constraintLen", true};
-inline constexpr ErrorId constraintMultipleOf{"constraintMultipleOf", true};
-inline constexpr ErrorId paramUnknown{"paramUnknown", true};
-inline constexpr ErrorId paramType{"paramType", true};
-inline constexpr ErrorId paramValue{"paramValue", true};
-inline constexpr ErrorId paramRange{"paramRange", true};
-// A number wired into an int parameter (task 133): a float, or out of the range, with its value
-inline constexpr ErrorId wiredFloat{"wiredFloat", true};
-inline constexpr ErrorId wiredRange{"wiredRange", true};
-inline constexpr ErrorId inputMissing{"inputMissing", true};
 inline constexpr ErrorId limitTime{"limitTime", true};
-// The graph (graph.h): refused on load or on an edit, or a node that gives no value
-inline constexpr ErrorId graphCycle{"graphCycle", true};
-inline constexpr ErrorId graphTypeMismatch{"graphTypeMismatch", true};
-inline constexpr ErrorId graphUnknownNode{"graphUnknownNode", true};
-inline constexpr ErrorId graphDuplicateNode{"graphDuplicateNode", true};
-inline constexpr ErrorId graphUnknownPort{"graphUnknownPort", true};
-inline constexpr ErrorId graphPortTaken{"graphPortTaken", true};
-inline constexpr ErrorId bypassNoPair{"bypassNoPair", true};
-inline constexpr ErrorId bypassChip{"bypassChip", true};
-inline constexpr ErrorId bypassNoValue{"bypassNoValue", true};
-inline constexpr ErrorId repeatNoPair{"repeatNoPair", true};
-inline constexpr ErrorId repeatChip{"repeatChip", true};
-inline constexpr ErrorId repeatNeverFails{"repeatNeverFails", true};
-inline constexpr ErrorId opUnknown{"opUnknown", true};
-inline constexpr ErrorId limitUnknown{"limitUnknown", true};
 // A walk of a record followed too many YAML aliases (record.h, kMaxAliasVisits; task 124)
 inline constexpr ErrorId limitVisits{"limitVisits", true};
-// Lists (task 131, core/list.h): a value that isn't a list this build reads; a list past the
-// count limit; two lists of one run with different lengths; a run per item that would give a list
-// or a record per item (refused on a wire); a number value of a kind this build doesn't read
-// (core/number.h: 2 is a decimal, reserved)
-inline constexpr ErrorId listInvalid{"listInvalid", true};
+// A list or a record past the count limit (task 131)
 inline constexpr ErrorId limitItems{"limitItems", true};
-inline constexpr ErrorId listLengths{"listLengths", true};
-inline constexpr ErrorId listOfLists{"listOfLists", true};
-inline constexpr ErrorId listOfRecords{"listOfRecords", true};
+// A number value of a kind this build doesn't read (core/number.h: 2 is a decimal, reserved), or
+// one that isn't a number value
 inline constexpr ErrorId numberKind{"numberKind", true};
 inline constexpr ErrorId numberInvalid{"numberInvalid", true};
-
-// Every engine error, for the check that each has its text
-inline constexpr ErrorId all[] = {
-    limitMemory,      limitSpill,     limitSpillOff,     limitOutput,      limitInput,
-    outOfMemory,      ioError,        cancelled,         constraintLen,    constraintMultipleOf,
-    paramUnknown,     paramType,      paramValue,        paramRange,       inputMissing,
-    limitTime,        graphCycle,     graphTypeMismatch, graphUnknownNode, graphDuplicateNode,
-    graphUnknownPort, graphPortTaken, bypassNoPair,      bypassChip,       bypassNoValue,
-    opUnknown,        limitUnknown,   repeatNoPair,      repeatChip,       repeatNeverFails,
-    limitVisits,      listInvalid,    limitItems,        listLengths,      listOfLists,
-    listOfRecords,    numberKind,     numberInvalid,     wiredFloat,       wiredRange};
 } // namespace engine_errors
 
 struct ErrorValue {
@@ -135,4 +98,4 @@ struct EngineError : OpError {
 // A byte count for an error's values ("1 048 576 bytes" is the UI's to format; this is plain)
 std::string byteCount(uint64_t n);
 
-} // namespace bm
+} // namespace bineye

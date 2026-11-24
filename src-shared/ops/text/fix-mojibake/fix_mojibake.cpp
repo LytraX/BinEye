@@ -22,10 +22,9 @@
 #include <string>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::text_encoding_fix_mojibake;
+namespace spec = bineye::bitsmixer::ops::text_encoding_fix_mojibake;
 
 struct Collect {
     std::vector<uint32_t>* out;
@@ -128,5 +127,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(text_encoding_fix_mojibake, FixMojibake)

@@ -18,7 +18,7 @@
 #include <random>
 #include <thread>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 namespace {
 
@@ -374,4 +374,4 @@ void runConcurrencyTests(Tally& t, const std::string& spillRoot, int scale) {
     evaluatorStress(t, spillRoot, 6, 40 * scale);
 }
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

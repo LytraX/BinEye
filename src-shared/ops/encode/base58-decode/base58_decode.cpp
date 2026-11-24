@@ -15,10 +15,9 @@
 #include <array>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::encode_base58_decode;
+namespace spec = bineye::bitsmixer::ops::encode_base58_decode;
 
 // The alphabet's letters; a custom one is checked first (core/alphabet.h), its problem thrown as
 // the op's own error
@@ -137,5 +136,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(encode_base58_decode, Base58Decode)

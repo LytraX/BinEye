@@ -4,7 +4,7 @@
 
 #include <stdexcept>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 using json = nlohmann::json;
 
@@ -119,11 +119,13 @@ std::shared_ptr<const InputValue> readInputValue(Store& store, const json& v) {
 }
 
 Graph readGraph(Store& store, const json& g) {
-    return bm::readGraph(g, [&store](const json& v) { return readInputValue(store, v); });
+    return bineye::bitsmixer::readGraph(
+        g, [&store](const json& v) { return readInputValue(store, v); });
 }
 
 Edit readEdit(Store& store, const json& e) {
-    return bm::readEdit(e, [&store](const json& v) { return readInputValue(store, v); });
+    return bineye::bitsmixer::readEdit(
+        e, [&store](const json& v) { return readInputValue(store, v); });
 }
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

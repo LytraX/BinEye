@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The text ops' Unicode tables (task 132), from the Unicode Character Database files kept in the
-repo (src-shared/unicode/ucd, Unicode 18.0.0): writes src-shared/cpp/engine/text/unicode_tables.inc.
+repo (src-shared/unicode/ucd, Unicode 18.0.0): writes src-shared/cpp/bineye/text/unicode_tables.inc.
 
     python -I scripts/bitsmixer/gen-unicode.py [--check]
 

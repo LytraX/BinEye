@@ -57,7 +57,7 @@ file says) makes the check fail until the overlay follows:
 
 1. Replace `openssl/` with vcpkg's `ports/openssl` at the new baseline (from a vcpkg clone at that
    commit: `git -C <vcpkg> archive <baseline> ports/openssl | tar -x --strip-components=1 -C
-   src-shared/cpp/engine/vcpkg-ports`).
+   src-shared/cpp/vcpkg-ports`).
 2. Put the block back into `portfile.cmake`, at the same place. If vcpkg's port changed its options
    (a new `enable-` default, a renamed `no-` option), adjust the block, and say so in the commit.
 3. `node scripts/bitsmixer/check-openssl-overlay.mjs --vcpkg <vcpkg at the new baseline>`.

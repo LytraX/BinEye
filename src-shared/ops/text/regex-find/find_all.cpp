@@ -26,10 +26,9 @@
 #include <string>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::text_regex_find;
+namespace spec = bineye::bitsmixer::ops::text_regex_find;
 
 #include "text/regex_errors.inc"
 
@@ -169,5 +168,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(text_regex_find, FindAll)

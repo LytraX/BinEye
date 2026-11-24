@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The expected values of the graph scenarios (src-shared/ops/graphs/*.json), computed outside the
 // engine: Node's own Base64 and AES, and the lazy patterns of the test runner's GeneratedSource
-// (src-shared/cpp/engine/tests/graph_json.cpp). It prints what each scenario expects; the
+// (src-shared/cpp/bitsmixer/tests/graph_json.cpp). It prints what each scenario expects; the
 // scenarios hold the results, and this script is how they were made.
 //
 //   node scripts/bitsmixer/graph-oracle.mjs

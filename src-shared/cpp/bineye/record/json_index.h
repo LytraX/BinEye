@@ -32,7 +32,7 @@
 #include <string>
 #include <vector>
 
-namespace bm::record {
+namespace bineye::record {
 
 struct JsonOptions {
     uint32_t maxDepth = 512;
@@ -242,4 +242,4 @@ private:
     uint32_t utf8Cp_ = 0;
 };
 
-} // namespace bm::record
+} // namespace bineye::record

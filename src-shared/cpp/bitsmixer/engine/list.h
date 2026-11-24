@@ -33,7 +33,7 @@
 #include <optional>
 #include <vector>
 
-namespace bm::list {
+namespace bineye::bitsmixer::list {
 
 inline constexpr size_t kTrailer = 64;
 inline constexpr size_t kEntry = 16;
@@ -124,4 +124,4 @@ void writeTrailer(uint8_t* t, const Info& info);
 // separator that may go into a text
 bool validUtf8(const uint8_t* p, size_t n);
 
-} // namespace bm::list
+} // namespace bineye::bitsmixer::list

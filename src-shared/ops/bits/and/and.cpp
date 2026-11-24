@@ -8,10 +8,9 @@
 
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::bits_logic_and;
+namespace spec = bineye::bitsmixer::ops::bits_logic_and;
 
 class And : public StreamingOp {
 public:
@@ -55,5 +54,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(bits_logic_and, And)

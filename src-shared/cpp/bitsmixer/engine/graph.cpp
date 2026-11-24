@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <set>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 void graphError(ErrorId id, std::vector<ErrorValue> values) {
     throw InputError(id, std::move(values));
@@ -488,4 +488,4 @@ Graph Graph::applied(const Edit& e) const {
     return g;
 }
 
-} // namespace bm
+} // namespace bineye::bitsmixer

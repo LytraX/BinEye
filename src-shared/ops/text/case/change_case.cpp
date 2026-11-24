@@ -26,10 +26,9 @@
 
 #include <memory>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::text_case_change;
+namespace spec = bineye::bitsmixer::ops::text_case_change;
 using unicode::Case;
 
 constexpr uint32_t kCapitalSigma = 0x3A3;
@@ -164,5 +163,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(text_case_change, ChangeCase)

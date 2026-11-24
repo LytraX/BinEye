@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace bm::record {
+namespace bineye::record {
 
 QueryRun::QueryRun(const Reader& r, std::shared_ptr<const jsonpath::Query> q,
                    const jsonpath::EvalLimits& limits)
@@ -261,4 +261,4 @@ bool CssQueryRun::step(uint64_t steps, ChunkSink& out) {
     return true;
 }
 
-} // namespace bm::record
+} // namespace bineye::record

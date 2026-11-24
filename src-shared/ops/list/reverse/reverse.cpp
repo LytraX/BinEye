@@ -7,10 +7,9 @@
 
 #include <memory>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::list_shape_reverse;
+namespace spec = bineye::bitsmixer::ops::list_shape_reverse;
 
 class ReverseList : public WholeOp {
 public:
@@ -45,5 +44,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(list_shape_reverse, ReverseList)

@@ -5,7 +5,7 @@
 #include <iterator>
 #include <vector>
 
-namespace bm::unicode {
+namespace bineye::unicode {
 namespace {
 
 struct CpRange {
@@ -317,4 +317,4 @@ void emitRange(const Value& v, uint64_t begin, uint64_t end, ChunkSink& out) {
         copyRange(v, begin, end, out);
 }
 
-} // namespace bm::unicode
+} // namespace bineye::unicode

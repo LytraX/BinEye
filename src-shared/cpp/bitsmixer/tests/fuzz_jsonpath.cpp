@@ -10,7 +10,7 @@
 // through Format (record/format.h), minified and pretty, with every query of the query's result
 // read back: a valid record, its root an array of the matches.
 #include "core/chunk_sink.h"
-#include "core/errors.h"
+#include "engine/errors.h"
 #include "core/store.h"
 #include "record/format.h"
 #include "record/json_index.h"
@@ -23,7 +23,8 @@
 #include <string_view>
 #include <vector>
 
-using namespace bm;
+using namespace bineye;
+using namespace bineye::bitsmixer;
 
 namespace {
 

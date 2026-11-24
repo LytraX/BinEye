@@ -13,7 +13,7 @@
 #include <string_view>
 #include <vector>
 
-namespace bm::record {
+namespace bineye::record {
 
 // A pin's problem: one of the pin ops' errors and its values (a path error's position is in
 // characters, 1-based)
@@ -67,4 +67,4 @@ XmlPick selectXml(const Reader& r, std::string_view path, bool first,
 std::shared_ptr<const css::SelectorList> checkCss(std::string_view text);
 SelectError selectError(const css::CssError& e, std::string_view text);
 
-} // namespace bm::record
+} // namespace bineye::record

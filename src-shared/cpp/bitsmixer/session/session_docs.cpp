@@ -3,14 +3,14 @@
 // docCompact, docExport, docInfo, docClose and fileQuick.
 #include "session.h"
 
-#include "core/errors.h"
+#include "engine/errors.h"
 
 #include <blake3.h>
 
 #include <chrono>
 #include <cstring>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 using json = nlohmann::json;
 
@@ -425,4 +425,4 @@ json Session::docCommand(const std::string& name, const json& cmd) {
     throw FormError("unknown command: " + name);
 }
 
-} // namespace bm
+} // namespace bineye::bitsmixer

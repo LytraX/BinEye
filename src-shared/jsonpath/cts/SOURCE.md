@@ -1,7 +1,7 @@
 # The JSONPath Compliance Test Suite
 
 RFC 9535's compliance suite, as data: the engine's runner reads `cts.json`
-(`src-shared/cpp/engine/tests/jsonpath_tests.cpp`); no code of the suite is used.
+(`src-shared/cpp/bitsmixer/tests/jsonpath_tests.cpp`); no code of the suite is used.
 
 - **From:** https://github.com/jsonpath-standard/jsonpath-compliance-test-suite, `cts.json` at
   commit `20ebdcce5008c8a777ee9c80ad853ecf606950b5` (2026-10-14), with its `LICENSE` and `NOTICE`.

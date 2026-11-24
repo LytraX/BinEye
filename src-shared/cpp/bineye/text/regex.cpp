@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cstdio>
 
-namespace bm::regex {
+namespace bineye::regex {
 namespace {
 
 // The 1-based character (code point) where byte `b` of s is
@@ -944,4 +944,4 @@ std::string foldAsciiLetters(std::string_view p) {
     return out;
 }
 
-} // namespace bm::regex
+} // namespace bineye::regex

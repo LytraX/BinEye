@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 namespace {
 
@@ -121,4 +121,4 @@ ValueKey contentKey(const Rope& value) {
     return h.finish();
 }
 
-} // namespace bm
+} // namespace bineye::bitsmixer

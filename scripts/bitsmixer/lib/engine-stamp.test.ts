@@ -66,10 +66,7 @@ it.each([
     'an engine source added',
     () => put(repo, 'src-shared/cpp/bitsmixer/session/doc.cpp', '// docCreate\n'),
   ],
-  [
-    'an engine source removed',
-    () => fs.rmSync(path.join(repo, 'src-shared/cpp/CMakeLists.txt')),
-  ],
+  ['an engine source removed', () => fs.rmSync(path.join(repo, 'src-shared/cpp/CMakeLists.txt'))],
   ['an op added', () => put(repo, 'src-shared/ops/bytes/xor/op.json', '{"id":"xor"}\n')],
   ['the generator changed', () => put(repo, 'scripts/bitsmixer/lib/ops.mjs', '// ops 2\n')],
   [

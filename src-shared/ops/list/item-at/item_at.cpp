@@ -5,10 +5,9 @@
 #include "engine/list.h"
 #include "engine/op.h"
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::list_shape_item_at;
+namespace spec = bineye::bitsmixer::ops::list_shape_item_at;
 
 class ItemAt : public WholeOp {
 public:
@@ -26,5 +25,6 @@ public:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(list_shape_item_at, ItemAt)

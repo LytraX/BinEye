@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <vector>
 
-namespace bm::record {
+namespace bineye::record {
 
 void appendUtf8(std::string& out, uint32_t cp) {
     if ((cp >= 0xD800 && cp <= 0xDFFF) || cp > 0x10FFFF) cp = 0xFFFD;
@@ -743,4 +743,4 @@ std::string commentText(std::string_view raw, uint8_t head, uint8_t tail) {
     return std::string(raw.substr(head, raw.size() - head - tail));
 }
 
-} // namespace bm::record
+} // namespace bineye::record

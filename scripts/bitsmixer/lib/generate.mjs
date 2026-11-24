@@ -1,5 +1,5 @@
 // The generated inputs of the test vectors ({ "generate": { pattern, size, seed } }), the same
-// bytes as the engine's test runner makes (src-shared/cpp/engine/tests/vectors.cpp, generate()).
+// bytes as the engine's test runner makes (src-shared/cpp/bitsmixer/tests/vectors.cpp, generate()).
 //
 // Patterns:
 //   random   xorshift64* bytes from the seed

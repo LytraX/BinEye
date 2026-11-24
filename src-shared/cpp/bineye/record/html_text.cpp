@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace bm::html {
+namespace bineye::html {
 
 namespace {
 
@@ -498,4 +498,4 @@ std::string_view attributeNamespaceUri(uint8_t ns) {
     }
 }
 
-} // namespace bm::html
+} // namespace bineye::html

@@ -4,10 +4,9 @@
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::bits_logic_not;
+namespace spec = bineye::bitsmixer::ops::bits_logic_not;
 
 class Not : public StreamingOp {
 public:
@@ -37,5 +36,6 @@ public:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(bits_logic_not, Not)

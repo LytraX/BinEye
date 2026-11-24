@@ -39,7 +39,8 @@
 #include <string>
 #include <vector>
 
-using namespace bm;
+using namespace bineye;
+using namespace bineye::bitsmixer;
 
 namespace {
 
@@ -156,8 +157,8 @@ struct Decoded {
 };
 
 // The bytes decoded in pieces whose sizes come from `sizes` (cycled), or whole
-Decoded decodeIn(const bm::text::Encoding& e, const Bytes& in, const Bytes& sizes) {
-    bm::text::Decoder d(e);
+Decoded decodeIn(const bineye::text::Encoding& e, const Bytes& in, const Bytes& sizes) {
+    bineye::text::Decoder d(e);
     Decoded out;
     size_t at = 0, k = 0;
     while (at < in.size()) {
@@ -170,8 +171,8 @@ Decoded decodeIn(const bm::text::Encoding& e, const Bytes& in, const Bytes& size
     return out;
 }
 
-Bytes encodeAll(const bm::text::Encoding& e, const std::vector<uint32_t>& cps) {
-    bm::text::Encoder en(e);
+Bytes encodeAll(const bineye::text::Encoding& e, const std::vector<uint32_t>& cps) {
+    bineye::text::Encoder en(e);
     Bytes out;
     uint8_t b[8];
     for (uint32_t cp : cps) {
@@ -189,7 +190,7 @@ Bytes encodeAll(const bm::text::Encoding& e, const std::vector<uint32_t>& cps) {
 void cjk(const uint8_t* data, size_t size, uint8_t a, uint8_t b) {
     static const char* ids[] = {"shift_jis", "euc-jp", "iso-2022-jp", "gbk",
                                 "gb18030",   "big5",   "euc-kr",      "windows-874"};
-    const bm::text::Encoding* e = bm::text::findEncoding(ids[a % 8]);
+    const bineye::text::Encoding* e = bineye::text::findEncoding(ids[a % 8]);
     if (!e) fail("a CJK encoding isn't in the table");
     Bytes in(data, data + size);
     Bytes sizes(data, data + std::min<size_t>(size, 16 + b % 16));
@@ -234,15 +235,15 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     if (which % 7 == 6) {
         // Fix mojibake on the text, or on its UTF-8 read as one of Auto's pages (made mojibake)
         std::string text = in;
-        const auto& pages = bm::text::mojibake::autoWrong();
+        const auto& pages = bineye::text::mojibake::autoWrong();
         if ((a & 1) && !pages.empty()) {
-            const bm::text::Encoding& w = *pages[b % pages.size()];
+            const bineye::text::Encoding& w = *pages[b % pages.size()];
             Decoded d = decodeIn(w, Bytes(in.begin(), in.end()), {});
             text.clear();
             for (uint32_t cp : d.cps) unicode::append(text, cp == 0xFFFFFFFF ? 0xFFFD : cp);
         }
         RawParams p;
-        const bm::OpSpec* op = findOp("text.encoding.fix-mojibake");
+        const bineye::bitsmixer::OpSpec* op = findOp("text.encoding.fix-mojibake");
         RunInputs ri;
         ri["in"] = ropeFromBytesCut(store(), reinterpret_cast<const uint8_t*>(text.data()),
                                     text.size(), {});
@@ -250,8 +251,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         std::string fixed = readAll(res.outputs.at(0)), what = readAll(res.outputs.at(1));
         if (!valid(fixed)) fail("Fix mojibake's output isn't UTF-8");
         if (what == "nothing to fix" && fixed != text) fail("nothing to fix, yet the text changed");
-        if (bm::text::mojibake::badness(unicode::codePoints(fixed)) >
-            bm::text::mojibake::badness(unicode::codePoints(text)))
+        if (bineye::text::mojibake::badness(unicode::codePoints(fixed)) >
+            bineye::text::mojibake::badness(unicode::codePoints(text)))
             fail("Fix mojibake left the text more garbled");
         // Fix 1: a step in parts, on the text with characters dropped (a copy that lost bytes'
         // characters): what it leaves is the input's own, in order, and its places are the runs
@@ -264,12 +265,12 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
             }
         }
         if (cps.empty() || pages.empty()) return 0;
-        const bm::text::Encoding& page = *pages[(a + b) % pages.size()];
-        const bm::text::Encoding& u8 = *bm::text::findEncoding("utf-8");
+        const bineye::text::Encoding& page = *pages[(a + b) % pages.size()];
+        const bineye::text::Encoding& u8 = *bineye::text::findEncoding("utf-8");
         std::vector<uint32_t> out;
         std::vector<uint8_t> kept;
         size_t left = 0;
-        if (bm::text::mojibake::step(cps, page, u8, out, &left, {}, &kept)) {
+        if (bineye::text::mojibake::step(cps, page, u8, out, &left, {}, &kept)) {
             if (kept.size() != out.size()) fail("a step's marks aren't its output's");
             size_t runs = 0, at = 0;
             for (size_t i = 0; i < out.size();) {
@@ -291,13 +292,13 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         }
         // The same step in tiny pieces (the op's steps on the web): the same text, the same places
         {
-            bm::text::mojibake::Stepper s(cps, page, u8);
+            bineye::text::mojibake::Stepper s(cps, page, u8);
             while (!s.run(1 + (static_cast<size_t>(a) % 13), {})) {
             }
             std::vector<uint32_t> outPieces, outWhole;
             size_t lp = 0, lw = 0;
             bool okPieces = s.result(outPieces, &lp);
-            bool okWhole = bm::text::mojibake::step(cps, page, u8, outWhole, &lw);
+            bool okWhole = bineye::text::mojibake::step(cps, page, u8, outWhole, &lw);
             if (okPieces != okWhole || outPieces != outWhole || lp != lw)
                 fail("a step in pieces isn't the step whole");
         }

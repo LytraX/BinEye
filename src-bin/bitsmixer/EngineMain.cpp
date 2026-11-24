@@ -12,7 +12,7 @@
 #include "Channel.h"
 #include "Protocol.h"
 
-#include "core/errors.h"
+#include "engine/errors.h"
 #include "engine/executor.h"
 #include "core/platform.h"
 #include "core/rope.h"
@@ -55,7 +55,7 @@
 #endif
 
 using json = nlohmann::json;
-using namespace bmproto;
+using namespace bineye::bitsmixer::proto;
 
 namespace {
 
@@ -104,7 +104,7 @@ void exitOnCrash() {
     crashStack();
     // The pool's threads start in the engine library, which stays free of signal code: it calls
     // this hook first on each of them
-    bm::setThreadStartHook([] { crashStack(); });
+    bineye::bitsmixer::setThreadStartHook([] { crashStack(); });
     struct sigaction sa{};
     sa.sa_handler = onFatalSignal;
     sigemptyset(&sa.sa_mask);
@@ -153,23 +153,23 @@ json errorReply(const std::string& code, const std::string& message) {
     return json{{"ok", false}, {"error", {{"code", code}, {"message", message}}}};
 }
 
-json opErrorReply(const bm::OpError& e) {
+json opErrorReply(const bineye::OpError& e) {
     return json{{"ok", false},
                 {"error",
                  {{"code", "refused"},
                   {"key", e.key("")},
-                  {"values", bm::Session::errorJson("", e.values())["values"]}}}};
+                  {"values", bineye::bitsmixer::Session::errorJson("", e.values())["values"]}}}};
 }
 
-const char* outcomeName(bm::Ticket::Outcome o) {
+const char* outcomeName(bineye::bitsmixer::Ticket::Outcome o) {
     switch (o) {
-    case bm::Ticket::Outcome::Value:
+    case bineye::bitsmixer::Ticket::Outcome::Value:
         return "value";
-    case bm::Ticket::Outcome::Error:
+    case bineye::bitsmixer::Ticket::Outcome::Error:
         return "error";
-    case bm::Ticket::Outcome::Cancelled:
+    case bineye::bitsmixer::Ticket::Outcome::Cancelled:
         return "cancelled";
-    case bm::Ticket::Outcome::Stale:
+    case bineye::bitsmixer::Ticket::Outcome::Stale:
         return "stale";
     default:
         return "pending";
@@ -226,7 +226,7 @@ private:
                                              ", the host another"));
             return false;
         }
-        bm::SessionConfig cfg;
+        bineye::bitsmixer::SessionConfig cfg;
         uint64_t v = 0;
         if (getU64(h, "budget", v) && v >= (16u << 20)) cfg.store.memoryBudget = v;
         if (getU64(h, "spillLimit", v)) cfg.store.spillLimit = v;
@@ -236,7 +236,7 @@ private:
         }
         test_ = h.value("test", false);
         try {
-            session_ = std::make_unique<bm::Session>(cfg);
+            session_ = std::make_unique<bineye::bitsmixer::Session>(cfg);
         } catch (const std::exception& e) {
             reply(f.header.id, errorReply("start", e.what()));
             return false;
@@ -248,7 +248,7 @@ private:
         });
         reply(f.header.id, json{{"ok", true},
                                 {"protocol", kVersion},
-                                {"pid", bm::plat::processId()},
+                                {"pid", bineye::plat::processId()},
                                 {"budget", cfg.store.memoryBudget}});
         return true;
     }
@@ -294,14 +294,14 @@ private:
                                      "unknown frame kind " + std::to_string(f.header.kind)));
                 return;
             }
-        } catch (const bm::OpError& e) {
+        } catch (const bineye::OpError& e) {
             reply(id, opErrorReply(e));
-        } catch (const bm::doc::ContainerError& e) {
+        } catch (const bineye::bitsmixer::doc::ContainerError& e) {
             // A document's container refused (DOCUMENT.md, "Errors"): its code is the reason
             json r = errorReply("document", e.detail());
             r["error"]["reason"] = e.code();
             reply(id, r);
-        } catch (const bm::FormError& e) {
+        } catch (const bineye::bitsmixer::FormError& e) {
             reply(id, errorReply("bad-command", e.what()));
         } catch (const json::exception& e) {
             reply(id, errorReply("bad-command", e.what()));
@@ -323,13 +323,13 @@ private:
         }
         if (cmd == "cancel") {
             uint64_t rid = 0;
-            if (!getU64(j, "rid", rid)) throw bm::FormError("cancel needs a rid");
+            if (!getU64(j, "rid", rid)) throw bineye::bitsmixer::FormError("cancel needs a rid");
             reply(id, json{{"ok", true}, {"found", session_->cancel(rid)}});
             return;
         }
         if (cmd == "closeFile") {
             if (!j.contains("file") || !j["file"].is_string())
-                throw bm::FormError("closeFile needs a file id");
+                throw bineye::bitsmixer::FormError("closeFile needs a file id");
             reply(id, json{{"ok", true}, {"found", session_->removeFile(j["file"])}});
             return;
         }
@@ -340,45 +340,54 @@ private:
 
     // { cmd: "request", node, port?, offset, length, priority?, pin?, region, dst, cap }
     void request(uint64_t id, const json& j) {
-        bm::Request rq;
-        if (!j.contains("node") || !j["node"].is_string()) throw bm::FormError("request: node");
+        bineye::bitsmixer::Request rq;
+        if (!j.contains("node") || !j["node"].is_string())
+            throw bineye::bitsmixer::FormError("request: node");
         rq.node = j["node"].get<std::string>();
         if (j.contains("port")) {
-            if (!j["port"].is_string()) throw bm::FormError("request: port must be a string");
+            if (!j["port"].is_string())
+                throw bineye::bitsmixer::FormError("request: port must be a string");
             rq.port = j["port"].get<std::string>();
         }
         uint64_t offset = 0, length = 0, region = 0, dst = 0, cap = 0;
         if (!getU64(j, "offset", offset) || !getU64(j, "length", length) ||
             !getU64(j, "region", region) || !getU64(j, "dst", dst) || !getU64(j, "cap", cap)) {
-            throw bm::FormError("request: offset, length, region, dst and cap are numbers >= 0");
+            throw bineye::bitsmixer::FormError(
+                "request: offset, length, region, dst and cap are numbers >= 0");
         }
-        if (length == 0 || length > cap) throw bm::FormError("request: length must be 1..cap");
-        if (offset > UINT64_MAX - length) throw bm::FormError("request: offset + length overflows");
+        if (length == 0 || length > cap)
+            throw bineye::bitsmixer::FormError("request: length must be 1..cap");
+        if (offset > UINT64_MAX - length)
+            throw bineye::bitsmixer::FormError("request: offset + length overflows");
         Dest d;
         {
             std::lock_guard<std::mutex> l(regionsMu_);
             auto r = regions_.find(static_cast<uint32_t>(region));
             if (region > UINT32_MAX || r == regions_.end()) {
-                throw bm::FormError("request: no such region");
+                throw bineye::bitsmixer::FormError("request: no such region");
             }
             if (dst > r->second.size || cap > r->second.size - dst) {
-                throw bm::FormError("request: the destination is outside the region");
+                throw bineye::bitsmixer::FormError(
+                    "request: the destination is outside the region");
             }
             d = Dest{static_cast<uint32_t>(region), dst, cap};
         }
         if (j.contains("priority")) {
-            if (!j["priority"].is_number_integer()) throw bm::FormError("request: priority");
+            if (!j["priority"].is_number_integer())
+                throw bineye::bitsmixer::FormError("request: priority");
             rq.priority = j["priority"].get<int>();
         }
         if (j.contains("pin")) {
-            if (!j["pin"].is_boolean()) throw bm::FormError("request: pin must be a bool");
+            if (!j["pin"].is_boolean())
+                throw bineye::bitsmixer::FormError("request: pin must be a bool");
             rq.pin = j["pin"].get<bool>();
         }
         rq.offset = offset;
         rq.length = length;
         {
             std::lock_guard<std::mutex> l(destMu_);
-            if (dests_.count(id)) throw bm::FormError("request: this id is pending already");
+            if (dests_.count(id))
+                throw bineye::bitsmixer::FormError("request: this id is pending already");
             dests_[id] = d;
         }
         session_->request(id, rq, id);
@@ -390,16 +399,17 @@ private:
         if (!j.contains("file") || !j["file"].is_string() || !j.contains("stamp") ||
             !j["stamp"].is_string()) {
             closeHandle(fd);
-            throw bm::FormError("file: { file, stamp }");
+            throw bineye::bitsmixer::FormError("file: { file, stamp }");
         }
-        bm::plat::File pf;
+        bineye::plat::File pf;
 #ifdef _WIN32
         uint64_t hv = 0;
-        if (!getU64(j, "handle", hv) || hv == 0) throw bm::FormError("file: no handle");
+        if (!getU64(j, "handle", hv) || hv == 0)
+            throw bineye::bitsmixer::FormError("file: no handle");
         HANDLE h = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(hv));
         LARGE_INTEGER size{};
         if (GetFileType(h) != FILE_TYPE_DISK || !GetFileSizeEx(h, &size)) {
-            throw bm::FormError("file: the handle isn't an open file");
+            throw bineye::bitsmixer::FormError("file: the handle isn't an open file");
         }
         pf.handle = reinterpret_cast<intptr_t>(h);
         pf.size = static_cast<uint64_t>(size.QuadPart);
@@ -407,7 +417,7 @@ private:
         struct stat st{};
         if (fd < 0 || fstat(static_cast<int>(fd), &st) != 0 || !S_ISREG(st.st_mode)) {
             closeHandle(fd);
-            throw bm::FormError("file: no regular file came with the frame");
+            throw bineye::bitsmixer::FormError("file: no regular file came with the frame");
         }
         pf.handle = fd;
         pf.size = static_cast<uint64_t>(st.st_size);
@@ -422,7 +432,7 @@ private:
         }
 #endif
         // The size is the OS's for this handle, never the JSON's
-        auto src = bm::FileSource::adopt(pf);
+        auto src = bineye::FileSource::adopt(pf);
         session_->addFile(j["file"].get<std::string>(), src, j["stamp"].get<std::string>(),
                           writable);
         reply(id, json{{"ok", true}, {"size", pf.size}});
@@ -433,18 +443,19 @@ private:
         if (!getU64(j, "region", rid) || !getU64(j, "size", size) || rid == 0 || rid > UINT32_MAX ||
             size == 0 || size > (1ull << 32)) {
             closeHandle(fd);
-            throw bm::FormError("region: { region: 1.., size: 1..4 GiB }");
+            throw bineye::bitsmixer::FormError("region: { region: 1.., size: 1..4 GiB }");
         }
         Region r;
         r.size = size;
 #ifdef _WIN32
         uint64_t hv = 0;
-        if (!getU64(j, "handle", hv) || hv == 0) throw bm::FormError("region: no handle");
+        if (!getU64(j, "handle", hv) || hv == 0)
+            throw bineye::bitsmixer::FormError("region: no handle");
         HANDLE h = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(hv));
         void* p = MapViewOfFile(h, FILE_MAP_WRITE, 0, 0, static_cast<SIZE_T>(size));
         if (!p) {
             // Not closed: a value that isn't a mapping may be another handle of this process
-            throw bm::FormError("region: the mapping can't be mapped at that size");
+            throw bineye::bitsmixer::FormError("region: the mapping can't be mapped at that size");
         }
         r.ptr = static_cast<uint8_t*>(p);
         r.mapping = h;
@@ -453,12 +464,12 @@ private:
         if (fd < 0 || fstat(static_cast<int>(fd), &st) != 0 ||
             static_cast<uint64_t>(st.st_size) < size) {
             closeHandle(fd);
-            throw bm::FormError("region: the descriptor is smaller than the size");
+            throw bineye::bitsmixer::FormError("region: the descriptor is smaller than the size");
         }
         void* p = mmap(nullptr, static_cast<size_t>(size), PROT_READ | PROT_WRITE, MAP_SHARED,
                        static_cast<int>(fd), 0);
         ::close(static_cast<int>(fd));
-        if (p == MAP_FAILED) throw bm::FormError("region: mmap failed");
+        if (p == MAP_FAILED) throw bineye::bitsmixer::FormError("region: mmap failed");
         r.ptr = static_cast<uint8_t*>(p);
 #endif
         {
@@ -492,8 +503,10 @@ private:
             // A stack overflow on one of the evaluator's pool threads (task 109): the next slice
             // recurses as it starts. The engine must end by its own crash handler (exit 5 on
             // macOS and Linux, no OS crash report), as on its other threads.
-            bm::EvaluatorHooks hooks;
-            hooks.sliceStart = [](const std::vector<bm::NodeId>&) { (void)overflowStack(0); };
+            bineye::bitsmixer::EvaluatorHooks hooks;
+            hooks.sliceStart = [](const std::vector<bineye::bitsmixer::NodeId>&) {
+                (void)overflowStack(0);
+            };
             session_->evaluator().setHooks(hooks);
             reply(id, json{{"ok", true}});
             return;
@@ -502,7 +515,7 @@ private:
             // Memory outside the budget, as a buggy op could take: the OS limit (or the host's
             // watchdog on macOS) must end the engine
             uint64_t bytes = 0;
-            if (!getU64(j, "bytes", bytes)) throw bm::FormError("alloc: bytes");
+            if (!getU64(j, "bytes", bytes)) throw bineye::bitsmixer::FormError("alloc: bytes");
             std::vector<std::unique_ptr<uint8_t[]>> blocks;
             const size_t block = 64u << 20;
             uint64_t got = 0;
@@ -548,7 +561,7 @@ private:
         }
     }
 
-    void complete(bm::Completion& c) {
+    void complete(bineye::bitsmixer::Completion& c) {
         Dest d;
         {
             std::lock_guard<std::mutex> l(destMu_);
@@ -559,8 +572,8 @@ private:
         }
         json r{{"ok", true},
                {"outcome", outcomeName(c.outcome)},
-               {"state", bm::nodeStateName(c.status.state)}};
-        if (c.outcome == bm::Ticket::Outcome::Value) {
+               {"state", bineye::bitsmixer::nodeStateName(c.status.state)}};
+        if (c.outcome == bineye::bitsmixer::Ticket::Outcome::Value) {
             uint64_t n = std::min<uint64_t>(c.window.size(), d.capacity);
             try {
                 uint8_t* base = nullptr;
@@ -577,29 +590,30 @@ private:
                 if (!c.status.cutLimit.empty()) {
                     r["cut"] = json{{"limit", c.status.cutLimit}, {"value", c.status.cutValue}};
                 }
-            } catch (const bm::OpError& e) {
+            } catch (const bineye::OpError& e) {
                 r = json{{"ok", true},
                          {"outcome", "error"},
                          {"state", "error"},
-                         {"error", bm::Session::errorJson(e.key(""), e.values())}};
+                         {"error", bineye::bitsmixer::Session::errorJson(e.key(""), e.values())}};
             } catch (const std::exception& e) {
                 r = json{{"ok", true},
                          {"outcome", "error"},
                          {"state", "error"},
                          {"error", {{"key", "engine.errors.ioError"}, {"message", e.what()}}}};
             }
-        } else if (c.outcome == bm::Ticket::Outcome::Error) {
-            r["error"] =
-                bm::Session::errorJson(c.status.errorKey, c.status.errorValues, c.status.errorNode);
+        } else if (c.outcome == bineye::bitsmixer::Ticket::Outcome::Error) {
+            r["error"] = bineye::bitsmixer::Session::errorJson(
+                c.status.errorKey, c.status.errorValues, c.status.errorNode);
         }
         // A repeating node's passes (task 123)
-        if (c.status.repeat.on) r["repeat"] = bm::Session::repeatToJson(c.status.repeat);
-        if (c.status.lift.on) r["lift"] = bm::Session::liftToJson(c.status.lift);
+        if (c.status.repeat.on)
+            r["repeat"] = bineye::bitsmixer::Session::repeatToJson(c.status.repeat);
+        if (c.status.lift.on) r["lift"] = bineye::bitsmixer::Session::liftToJson(c.status.lift);
         reply(c.rid, r);
     }
 
     Channel& ch_;
-    std::unique_ptr<bm::Session> session_;
+    std::unique_ptr<bineye::bitsmixer::Session> session_;
     bool test_ = false;
     bool bye_ = false;
     std::thread completer_;

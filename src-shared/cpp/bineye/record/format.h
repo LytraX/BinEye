@@ -27,7 +27,7 @@
 #include <string>
 #include <vector>
 
-namespace bm::record {
+namespace bineye::record {
 
 // A record that can't be written: nested past kMaxWalkDepth (a forged one: Parse JSON's never
 // is); a number JSON can't hold (nonFinite) or a complex name (complexKey), at `path`
@@ -74,4 +74,4 @@ private:
     std::string buf_;
 };
 
-} // namespace bm::record
+} // namespace bineye::record

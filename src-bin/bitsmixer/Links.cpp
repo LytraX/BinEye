@@ -17,7 +17,7 @@
 #include <cstdlib>
 #endif
 
-namespace bmlinks {
+namespace bineye::bitsmixer::links {
 
 namespace fs = std::filesystem;
 
@@ -323,4 +323,4 @@ void Approvals::copy(const std::string& fromOwner, const std::string& toOwner) {
     if (!file_.empty()) save();
 }
 
-} // namespace bmlinks
+} // namespace bineye::bitsmixer::links

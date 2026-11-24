@@ -8,7 +8,7 @@
  *
  * A large value's edits go to the engine as a **patch** over its entry (task 115): `toPatch()`
  * gives it, and a piece table starts from one. The patch's rules are DOCUMENT.md's "The patch",
- * the engine's too (`core/patch.h`): `patchProblem` follows the same text with the same words, and
+ * the engine's too (`engine/patch.h`): `patchProblem` follows the same text with the same words, and
  * both run the engine's `tests/patch-vectors.json`.
  *
  * Pure: no React, no engine. `byteAt` answers undefined for a base byte whose window isn't here.

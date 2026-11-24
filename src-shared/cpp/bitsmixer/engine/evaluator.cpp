@@ -9,7 +9,7 @@
 #include <thread>
 #include <unordered_map>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 const char* nodeStateName(NodeState s) {
     switch (s) {
@@ -3555,4 +3555,4 @@ Store& Evaluator::store() {
     return core_->store;
 }
 
-} // namespace bm
+} // namespace bineye::bitsmixer

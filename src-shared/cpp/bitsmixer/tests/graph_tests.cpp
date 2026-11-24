@@ -45,7 +45,7 @@
 #include <mutex>
 #include <thread>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 namespace fs = std::filesystem;
 using json = nlohmann::json;
@@ -501,7 +501,7 @@ void runGraphScenarios(const std::string& opsDir, const std::string& only,
     }
 }
 
-// The trimmed OpenSSL (src-shared/cpp/engine/vcpkg-ports): the same algorithms on every platform.
+// The trimmed OpenSSL (src-shared/cpp/vcpkg-ports): the same algorithms on every platform.
 // The report's line is compared between native and WebAssembly like any case.
 void runOpenSslChecks(std::ofstream* report, Tally& t) {
     json have = json::object();
@@ -1023,4 +1023,4 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
 #endif
 }
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

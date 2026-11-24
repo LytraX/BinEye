@@ -15,7 +15,7 @@
 #include <thread>
 #include <vector>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 // The evaluator, as an executor sees it
 class WorkSource {
@@ -94,4 +94,4 @@ private:
     size_t piece_;
 };
 
-} // namespace bm
+} // namespace bineye::bitsmixer

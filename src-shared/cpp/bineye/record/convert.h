@@ -23,7 +23,7 @@
 #include <string_view>
 #include <vector>
 
-namespace bm::record {
+namespace bineye::record {
 
 // A record that can't be converted: `name` is the op's error, `path` the value's normalized path
 // ($['a'][0]), `text` the first bytes of what was refused
@@ -131,4 +131,4 @@ bool isJsonNumber(std::string_view s);
 
 } // namespace convert
 
-} // namespace bm::record
+} // namespace bineye::record

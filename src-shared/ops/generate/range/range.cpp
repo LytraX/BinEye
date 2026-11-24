@@ -27,10 +27,9 @@
 #pragma STDC FP_CONTRACT OFF
 #endif
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::generate_list_range;
+namespace spec = bineye::bitsmixer::ops::generate_list_range;
 
 struct Read {
     numeric::Num n;
@@ -153,5 +152,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(generate_list_range, Range)

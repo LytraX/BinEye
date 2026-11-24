@@ -20,7 +20,7 @@
 #include <string>
 #include <vector>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 using json = nlohmann::json;
 
@@ -111,4 +111,4 @@ void runHashBench(const std::string& path, uint64_t mib) {
     std::ofstream(path, std::ios::binary) << results.dump(1) << "\n";
 }
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

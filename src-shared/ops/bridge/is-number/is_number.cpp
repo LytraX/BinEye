@@ -10,10 +10,9 @@
 
 #include <string>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::bridge_number_is;
+namespace spec = bineye::bitsmixer::ops::bridge_number_is;
 
 constexpr uint64_t kMaxText = 65536;
 
@@ -64,5 +63,6 @@ public:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(bridge_number_is, IsNumber)

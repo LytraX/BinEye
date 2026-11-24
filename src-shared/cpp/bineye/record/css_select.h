@@ -30,7 +30,7 @@
 #include <string_view>
 #include <vector>
 
-namespace bm::css {
+namespace bineye::css {
 
 struct CssError {
     std::string name;
@@ -80,4 +80,4 @@ private:
 std::unique_ptr<Evaluation> evaluate(std::shared_ptr<const SelectorList> s, const record::Reader& r,
                                      const EvalLimits& limits = {});
 
-} // namespace bm::css
+} // namespace bineye::css

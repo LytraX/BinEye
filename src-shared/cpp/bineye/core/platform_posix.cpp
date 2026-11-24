@@ -15,7 +15,7 @@
 #include <filesystem>
 #include <system_error>
 
-namespace bm::plat {
+namespace bineye::plat {
 
 namespace fs = std::filesystem;
 
@@ -175,6 +175,6 @@ void chunkFree(uint8_t* p, size_t n) {
     if (p) munmap(p, n);
 }
 
-} // namespace bm::plat
+} // namespace bineye::plat
 
 #endif

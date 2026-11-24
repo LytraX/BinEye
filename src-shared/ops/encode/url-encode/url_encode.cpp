@@ -19,10 +19,9 @@
 #include <array>
 #include <cstring>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::encode_url_encode;
+namespace spec = bineye::bitsmixer::ops::encode_url_encode;
 
 // true: the byte is encoded
 std::array<bool, 256> makeSet(spec::Set set) {
@@ -89,5 +88,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(encode_url_encode, UrlEncode)

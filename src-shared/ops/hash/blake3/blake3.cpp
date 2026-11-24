@@ -10,10 +10,9 @@
 #include <string>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::hash_blake3_digest;
+namespace spec = bineye::bitsmixer::ops::hash_blake3_digest;
 
 class Blake3 : public StreamingOp {
 public:
@@ -52,5 +51,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(hash_blake3_digest, Blake3)

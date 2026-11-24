@@ -22,7 +22,7 @@
 #include <string>
 #include <vector>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 using json = nlohmann::json;
 
@@ -131,4 +131,4 @@ void runXPathTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
     std::printf("xpath: %d cases, %d as the oracle says\n", n, ok);
 }
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

@@ -6,10 +6,9 @@
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::bytes_order_swap_endianness;
+namespace spec = bineye::bitsmixer::ops::bytes_order_swap_endianness;
 
 class SwapEndianness : public StreamingOp {
 public:
@@ -66,5 +65,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(bytes_order_swap_endianness, SwapEndianness)

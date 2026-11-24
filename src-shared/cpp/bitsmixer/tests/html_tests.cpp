@@ -32,7 +32,7 @@
 #include <string>
 #include <vector>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 namespace {
 
@@ -810,4 +810,4 @@ void runHtmlTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
     runCssVectors(t, opsDir, report);
 }
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

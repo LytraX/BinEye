@@ -8,10 +8,9 @@
 #include <optional>
 #include <string>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::hash_hmac_digest;
+namespace spec = bineye::bitsmixer::ops::hash_hmac_digest;
 
 class Hmac : public StreamingOp {
 public:
@@ -32,5 +31,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(hash_hmac_digest, Hmac)

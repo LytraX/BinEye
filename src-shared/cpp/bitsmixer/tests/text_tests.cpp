@@ -21,7 +21,7 @@
 #include <string>
 #include <vector>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 using json = nlohmann::json;
 
@@ -289,4 +289,4 @@ void runTextTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
     std::printf("text codecs: %d cases, %zu encodings\n", n, text::encodingCount());
 }
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

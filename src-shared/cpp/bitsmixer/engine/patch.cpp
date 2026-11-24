@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 std::string patchProblem(const Patch& p, uint64_t baseSize) {
     uint64_t bytes = 0;
@@ -106,4 +106,4 @@ bool PatchedSource::readAt(uint64_t offset, uint8_t* dst, size_t n) const {
     return true;
 }
 
-} // namespace bm
+} // namespace bineye::bitsmixer

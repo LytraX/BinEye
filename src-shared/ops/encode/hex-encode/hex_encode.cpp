@@ -7,10 +7,9 @@
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::encode_hex_encode;
+namespace spec = bineye::bitsmixer::ops::encode_hex_encode;
 
 class HexEncode : public StreamingOp {
 public:
@@ -70,5 +69,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(encode_hex_encode, HexEncode)

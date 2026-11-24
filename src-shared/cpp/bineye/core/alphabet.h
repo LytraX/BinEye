@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <string>
 
-namespace bm::alphabet {
+namespace bineye::alphabet {
 
 // Base64 (64 characters)
 constexpr const char* kBase64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -76,4 +76,4 @@ inline Problem check(const std::string& a, size_t size, const char* exclude) {
     return {};
 }
 
-} // namespace bm::alphabet
+} // namespace bineye::alphabet

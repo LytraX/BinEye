@@ -2,8 +2,8 @@
 // `spec` alias. Every op that compiles a pattern declares these error ids in its texts.en.json
 // (Find all, Matches regex, Replace by regex, Split's pattern; JSONPath's match() and search()
 // don't: an I-Regexp that isn't valid makes them false, RFC 9535 2.4.6).
-[[noreturn]] inline void throwRegex(const bm::regex::RegexError& e) {
-    static const std::pair<const char*, bm::ErrorId> ids[] = {
+[[noreturn]] inline void throwRegex(const bineye::regex::RegexError& e) {
+    static const std::pair<const char*, bineye::ErrorId> ids[] = {
         {"patternEmpty", spec::errors::patternEmpty},
         {"backreference", spec::errors::backreference},
         {"lookaround", spec::errors::lookaround},
@@ -24,7 +24,7 @@
         {"byteChar", spec::errors::byteChar},
     };
     for (const auto& [name, id] : ids) {
-        if (e.name == name) throw bm::InputError(id, e.values());
+        if (e.name == name) throw bineye::InputError(id, e.values());
     }
-    throw bm::InputError(spec::errors::regexInternal, e.values());
+    throw bineye::InputError(spec::errors::regexInternal, e.values());
 }

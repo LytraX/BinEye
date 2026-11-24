@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-namespace bm::hash {
+namespace bineye::hash {
 
 class Blake2 {
 public:
@@ -74,4 +74,4 @@ private:
     EVP_MAC_CTX* mac_ = nullptr;
 };
 
-} // namespace bm::hash
+} // namespace bineye::hash

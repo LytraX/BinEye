@@ -1,7 +1,7 @@
 # The YAML test suite's cases with a JSON form
 
 Parse YAML's suite (task 124), as data: the engine's runner reads it
-(`src-shared/cpp/engine/tests/suite_tests.cpp`); no code of the suite is used.
+(`src-shared/cpp/bitsmixer/tests/suite_tests.cpp`); no code of the suite is used.
 
 - **From:** https://github.com/yaml/yaml-test-suite, its `data` branch at commit
   `6ad3d2c62885d82fc349026c136ef560838fdf3d` (2022-01-17, the `v2022-01-17` release's data), and

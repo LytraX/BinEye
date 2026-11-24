@@ -16,10 +16,9 @@
 #include <string>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::bridge_number_read;
+namespace spec = bineye::bitsmixer::ops::bridge_number_read;
 
 unsigned sizeOf(spec::Type t) {
     switch (t) {
@@ -85,5 +84,6 @@ public:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(bridge_number_read, ReadNumber)

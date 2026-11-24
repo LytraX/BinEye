@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <memory>
 
-namespace bm {
+namespace bineye {
 
 class ChunkSink {
 public:
@@ -98,4 +98,4 @@ private:
     size_t room_ = 0, pending_ = 0;
 };
 
-} // namespace bm
+} // namespace bineye

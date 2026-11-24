@@ -1,10 +1,10 @@
 #include "list.h"
 
-#include "core/errors.h"
+#include "engine/errors.h"
 
 #include <cstring>
 
-namespace bm::list {
+namespace bineye::bitsmixer::list {
 
 namespace {
 
@@ -212,4 +212,4 @@ void Builder::finish() {
     out_.write(t, kTrailer);
 }
 
-} // namespace bm::list
+} // namespace bineye::bitsmixer::list

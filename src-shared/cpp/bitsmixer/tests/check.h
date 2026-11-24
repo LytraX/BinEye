@@ -5,7 +5,7 @@
 #include <fstream>
 #include <string>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 struct Tally {
     int passed = 0;
@@ -74,4 +74,4 @@ void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillR
 // The store and the evaluator from several threads (concurrency_tests.cpp)
 void runConcurrencyTests(Tally& t, const std::string& spillRoot, int scale);
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

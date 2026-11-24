@@ -11,10 +11,9 @@
 
 #include <memory>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::list_join_join;
+namespace spec = bineye::bitsmixer::ops::list_join_join;
 
 constexpr uint64_t kShareFrom = 64 * 1024;
 
@@ -60,5 +59,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(list_join_join, Join)

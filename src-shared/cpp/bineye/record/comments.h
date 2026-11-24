@@ -15,7 +15,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace bm::record {
+namespace bineye::record {
 
 // The comments a parser finds, in file order
 class CommentList {
@@ -48,4 +48,4 @@ private:
 void writeCommentsRecord(const Rope& source, const std::vector<Comment>& comments, uint16_t format,
                          uint8_t dialect, uint32_t flags, ChunkSink& out);
 
-} // namespace bm::record
+} // namespace bineye::record

@@ -9,7 +9,7 @@
 #include <mutex>
 #include <thread>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 using json = nlohmann::json;
 
@@ -252,4 +252,4 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
     }
 }
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

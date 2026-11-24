@@ -28,10 +28,9 @@
 #include <cstring>
 #include <memory>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::list_split_split;
+namespace spec = bineye::bitsmixer::ops::list_split_split;
 
 #include "text/regex_errors.inc"
 
@@ -197,5 +196,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(list_split_split, Split)

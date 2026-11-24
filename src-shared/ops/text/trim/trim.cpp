@@ -15,10 +15,9 @@
 #include <memory>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::text_trim_trim;
+namespace spec = bineye::bitsmixer::ops::text_trim_trim;
 
 class Trim : public WholeOp {
 public:
@@ -89,5 +88,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(text_trim_trim, Trim)

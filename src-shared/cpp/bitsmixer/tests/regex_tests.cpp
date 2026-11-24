@@ -20,7 +20,7 @@
 #include <string>
 #include <vector>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 using json = nlohmann::json;
 
@@ -344,4 +344,4 @@ void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
             "regex: after an empty match, one code point on");
 }
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

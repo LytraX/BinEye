@@ -77,7 +77,7 @@ EM_JS(int, bm_web_holds_lock, (const char* path), {
 });
 // clang-format on
 
-namespace bm::plat {
+namespace bineye::plat {
 
 namespace fs = std::filesystem;
 
@@ -302,6 +302,6 @@ uint64_t webPoolBytes() {
     return static_cast<uint64_t>(g_pool.size()) * g_poolSize;
 }
 
-} // namespace bm::plat
+} // namespace bineye::plat
 
 #endif

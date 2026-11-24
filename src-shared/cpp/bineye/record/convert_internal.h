@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace bm::record::convert {
+namespace bineye::record::convert {
 
 // What the buffer holds before it goes to the sink
 constexpr size_t kFlushAt = 64 * 1024;
@@ -35,4 +35,4 @@ std::string refusedText(const Reader& r, const Item& it, bool key = false);
 // 0 for nan
 int nonFiniteSign(std::string_view raw);
 
-} // namespace bm::record::convert
+} // namespace bineye::record::convert

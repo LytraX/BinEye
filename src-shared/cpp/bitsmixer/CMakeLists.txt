@@ -1,15 +1,14 @@
-# BitsMixer's engine library (docs/en/architecture/bitsmixer/ENGINE.md).
+# BitsMixer's engine (docs/en/architecture/bitsmixer/ENGINE.md, "Layout and namespaces"): namespace
+# bineye::bitsmixer.
 #
-# Built two ways:
-# - from the root CMakeLists.txt, behind BINEYE_ENGINE (off by default until the desktop host
-#   links the engine);
-# - on its own, for its tests, the fuzz targets and WebAssembly:
-#     cmake -S src-shared/cpp/engine -B <dir> -G Ninja -DCMAKE_BUILD_TYPE=Release
-#           -DCMAKE_TOOLCHAIN_FILE=<vcpkg>/scripts/buildsystems/vcpkg.cmake [-DBM_NODE=<node>]
-#   It uses the repo's vcpkg.json with its "engine" feature.
+# Built from src-shared/cpp/CMakeLists.txt (on its own or from the root CMakeLists.txt), after
+# bineye/ (bineye_shared, BinEye's shared code, which every library here links).
 #
 # Targets:
-#   bm_engine         the library: core/ + every op in src-shared/ops + the generated op table
+#   bm_engine_core    the engine: engine/ (the graph, the evaluator, the ops' interface, runs, the
+#                     cache, lists, the document container), on bineye_shared
+#   bm_engine         the library: bm_engine_core + every op in src-shared/ops + the generated op
+#                     table
 #   bm_engine_session the hosts' side of the engine: the graph's JSON form and the session
 #                     (session/; the desktop's engine process links it, docs/en/architecture/
 #                     bitsmixer/HOST.md)
@@ -31,29 +30,6 @@
 # Generated code (the op table, from every op.json) goes to the build folder, never into git. The
 # generator is a Node script (scripts/bitsmixer/gen-op-table.mjs): building the engine needs Node.
 get_filename_component(BM_REPO "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
-get_filename_component(BM_BINEYE_DIR "${CMAKE_CURRENT_LIST_DIR}/../bineye" ABSOLUTE)
-
-option(BM_ENGINE_FUZZ "Build the libFuzzer + AddressSanitizer targets (clang or MSVC)" OFF)
-# The test runner and the engine under a sanitizer (clang or gcc): thread or address
-set(BM_SANITIZE "" CACHE STRING "Build the engine and its tests with -fsanitize=<this>")
-set(BM_OPS_EXCLUDE "" CACHE STRING "Op ids left out of the table (the size report)")
-
-# Apple clang searches /usr/local/include before -isystem folders, so a Homebrew header there (an
-# Intel Homebrew's xxhash.h on the M4 Mac, task 106) would shadow vcpkg's: plain -I for imported
-# targets keeps vcpkg's first
-if(APPLE)
-  set(CMAKE_NO_SYSTEM_FROM_IMPORTED ON)
-endif()
-
-find_package(xxHash CONFIG REQUIRED)
-find_package(blake3 CONFIG REQUIRED)
-find_package(OpenSSL REQUIRED)
-find_package(nlohmann_json CONFIG REQUIRED)
-# rapidyaml: Parse YAML's parse engine (bineye/record/yaml_index.cpp, task 124)
-find_package(ryml CONFIG REQUIRED)
-# RE2 (with abseil): the regex ops and JSONPath's match() and search() (task 132)
-find_package(re2 CONFIG REQUIRED)
-find_package(Threads)
 
 # Node runs the generator; the app's build already needs it
 if(DEFINED ENV{BM_NODE} AND NOT BM_NODE)
@@ -103,102 +79,24 @@ add_custom_command(
   VERBATIM)
 add_custom_target(bm_ops_generated DEPENDS "${BM_GEN_DIR}/bm_ops_gen.h" "${BM_GEN_DIR}/bm_ops_table.cpp")
 
-# ---- compile settings -------------------------------------------------------------------------------
-
-set(BM_COMPILE_OPTIONS "")
-set(BM_LINK_OPTIONS "")
-if(MSVC)
-  list(APPEND BM_COMPILE_OPTIONS /W4 /utf-8 /permissive- /wd4324)
-elseif(EMSCRIPTEN)
-  list(APPEND BM_COMPILE_OPTIONS -Wall -Wextra -fwasm-exceptions -msimd128)
-  list(APPEND BM_LINK_OPTIONS -fwasm-exceptions -msimd128)
-else()
-  list(APPEND BM_COMPILE_OPTIONS -Wall -Wextra)
-endif()
-if(BM_SANITIZE)
-  list(APPEND BM_COMPILE_OPTIONS -fsanitize=${BM_SANITIZE} -g -O1 -fno-omit-frame-pointer)
-  list(APPEND BM_LINK_OPTIONS -fsanitize=${BM_SANITIZE})
-endif()
-if(BM_ENGINE_FUZZ)
-  if(MSVC)
-    # vcpkg's rapidyaml isn't built with AddressSanitizer, and MSVC's linker refuses objects whose
-    # std::string and std::vector carry ASan's annotations beside ones that don't (task 124): the
-    # annotations (container overflow reports) go; the heap's checks stay
-    list(APPEND BM_COMPILE_OPTIONS /fsanitize=address /fsanitize=fuzzer /Zi
-      /D_DISABLE_STRING_ANNOTATION /D_DISABLE_VECTOR_ANNOTATION)
-    # /DEBUG: a PDB, so a finding's stack has its functions and lines
-    list(APPEND BM_LINK_OPTIONS /INCREMENTAL:NO /DEBUG)
-  else()
-    list(APPEND BM_COMPILE_OPTIONS -fsanitize=address,fuzzer-no-link -g -O1)
-    list(APPEND BM_LINK_OPTIONS -fsanitize=address)
-  endif()
-endif()
-
-function(bm_settings target)
-  target_compile_features(${target} PUBLIC cxx_std_20)
-  set_target_properties(${target} PROPERTIES CXX_EXTENSIONS OFF)
-  target_compile_options(${target} PRIVATE ${BM_COMPILE_OPTIONS})
-  target_link_options(${target} PRIVATE ${BM_LINK_OPTIONS})
-  if(WIN32)
-    target_compile_definitions(${target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00)
-  endif()
-endfunction()
-
 # ---- the core ---------------------------------------------------------------------------------------
 
 set(BM_CORE_SOURCES
-  engine/cache.cpp ${BM_BINEYE_DIR}/core/chunk_sink.cpp engine/container.cpp ${BM_BINEYE_DIR}/core/crc32.cpp ${BM_BINEYE_DIR}/core/errors.cpp engine/evaluator.cpp engine/executor.cpp
-  engine/graph.cpp ${BM_BINEYE_DIR}/core/hash.cpp engine/item_order.cpp engine/list.cpp ${BM_BINEYE_DIR}/core/number.cpp ${BM_BINEYE_DIR}/core/number_text.cpp ${BM_BINEYE_DIR}/core/numeric.cpp engine/params.cpp engine/patch.cpp ${BM_BINEYE_DIR}/core/platform_posix.cpp
-  ${BM_BINEYE_DIR}/core/platform_web.cpp ${BM_BINEYE_DIR}/core/platform_win.cpp ${BM_BINEYE_DIR}/core/rope.cpp engine/run.cpp ${BM_BINEYE_DIR}/core/store.cpp ${BM_BINEYE_DIR}/core/wide.cpp
-  engine/value_pool.cpp ${BM_BINEYE_DIR}/record/comments.cpp ${BM_BINEYE_DIR}/record/convert.cpp ${BM_BINEYE_DIR}/record/convert_toml.cpp ${BM_BINEYE_DIR}/record/convert_yaml.cpp ${BM_BINEYE_DIR}/record/css_select.cpp ${BM_BINEYE_DIR}/record/format.cpp ${BM_BINEYE_DIR}/record/html_index.cpp ${BM_BINEYE_DIR}/record/html_text.cpp ${BM_BINEYE_DIR}/record/html_tokenizer.cpp ${BM_BINEYE_DIR}/record/json_index.cpp ${BM_BINEYE_DIR}/record/jsonpath.cpp ${BM_BINEYE_DIR}/record/match_record.cpp ${BM_BINEYE_DIR}/record/query.cpp ${BM_BINEYE_DIR}/record/record.cpp ${BM_BINEYE_DIR}/record/scalar_text.cpp ${BM_BINEYE_DIR}/record/select.cpp engine/record_values.cpp
-  ${BM_BINEYE_DIR}/record/toml_index.cpp ${BM_BINEYE_DIR}/record/xml_index.cpp ${BM_BINEYE_DIR}/record/xml_json.cpp ${BM_BINEYE_DIR}/record/xml_text.cpp ${BM_BINEYE_DIR}/record/xpath.cpp ${BM_BINEYE_DIR}/record/yaml_index.cpp ${BM_BINEYE_DIR}/text/cjk.cpp ${BM_BINEYE_DIR}/text/detect.cpp ${BM_BINEYE_DIR}/text/encodings.cpp ${BM_BINEYE_DIR}/text/mojibake.cpp ${BM_BINEYE_DIR}/text/regex.cpp ${BM_BINEYE_DIR}/text/stats.cpp ${BM_BINEYE_DIR}/text/unicode.cpp)
+  engine/cache.cpp engine/container.cpp engine/evaluator.cpp engine/executor.cpp engine/graph.cpp
+  engine/item_order.cpp engine/list.cpp engine/params.cpp engine/patch.cpp engine/record_values.cpp
+  engine/run.cpp engine/value_pool.cpp)
 
-# xxh3 inline per x86 instruction set (hash_isa.cpp says why)
-set(BM_ISA_OBJECTS "")
-set(BM_TARGET_ARCH "${CMAKE_SYSTEM_PROCESSOR}")
-if(APPLE AND CMAKE_OSX_ARCHITECTURES)
-  set(BM_TARGET_ARCH "${CMAKE_OSX_ARCHITECTURES}")
-elseif(MSVC AND CMAKE_CXX_COMPILER_ARCHITECTURE_ID)
-  # The compiler's target, not the host's: the desktop's arm64 build is a cross build on x64
-  # (CMAKE_SYSTEM_PROCESSOR stays AMD64 there)
-  set(BM_TARGET_ARCH "${CMAKE_CXX_COMPILER_ARCHITECTURE_ID}")
-endif()
-if(BM_TARGET_ARCH MATCHES "^(AMD64|x86_64|amd64|x64)$" AND NOT EMSCRIPTEN)
-  foreach(isa sse2 avx2 avx512)
-    add_library(bm_hash_${isa} OBJECT ${BM_BINEYE_DIR}/core/hash_isa.cpp)
-    bm_settings(bm_hash_${isa})
-    target_include_directories(bm_hash_${isa} PRIVATE "${BM_BINEYE_DIR}")
-    target_link_libraries(bm_hash_${isa} PRIVATE xxHash::xxhash)
-    string(TOUPPER ${isa} _ISA)
-    target_compile_definitions(bm_hash_${isa} PRIVATE BM_XXH_ISA=${isa} BM_XXH_VECTOR=XXH_${_ISA})
-    if(isa STREQUAL "avx2")
-      target_compile_options(bm_hash_${isa} PRIVATE $<IF:$<BOOL:${MSVC}>,/arch:AVX2,-mavx2>)
-    elseif(isa STREQUAL "avx512")
-      target_compile_options(bm_hash_${isa} PRIVATE
-        $<IF:$<BOOL:${MSVC}>,/arch:AVX512,-mavx512f$<SEMICOLON>-mavx512bw$<SEMICOLON>-mavx512vl>)
-    endif()
-    list(APPEND BM_ISA_OBJECTS $<TARGET_OBJECTS:bm_hash_${isa}>)
-  endforeach()
-endif()
-
-add_library(bm_engine_core STATIC ${BM_CORE_SOURCES} ${BM_ISA_OBJECTS})
-# XML and XPath (task 125) for size in WebAssembly: the web worker's download (ENGINE.md, "XPath")
+add_library(bm_engine_core STATIC ${BM_CORE_SOURCES})
 if(EMSCRIPTEN)
-  set_source_files_properties(${BM_BINEYE_DIR}/record/xml_index.cpp ${BM_BINEYE_DIR}/record/xml_text.cpp ${BM_BINEYE_DIR}/record/xpath.cpp
-    TARGET_DIRECTORY bm_engine_core PROPERTIES COMPILE_OPTIONS "-Oz")
-  # HTML and CSS selectors (task 129), for the same reason
-  set_source_files_properties(${BM_BINEYE_DIR}/record/css_select.cpp ${BM_BINEYE_DIR}/record/html_index.cpp ${BM_BINEYE_DIR}/record/html_text.cpp
-    ${BM_BINEYE_DIR}/record/html_tokenizer.cpp TARGET_DIRECTORY bm_engine_core PROPERTIES COMPILE_OPTIONS "-Oz")
-  # The number reader, a record's matches as a list, the typing rule and the list's layout (task
-  # 131), for the same reason; the run per item (evaluator.cpp) stays fast
-  set_source_files_properties(${BM_BINEYE_DIR}/core/number.cpp engine/record_values.cpp engine/graph.cpp engine/list.cpp
+  # A record's matches as a list, the typing rule and the list's layout (task 131), for size in
+  # WebAssembly: the web worker's download (ENGINE.md, "XPath"); the run per item (evaluator.cpp)
+  # stays fast
+  set_source_files_properties(engine/record_values.cpp engine/graph.cpp engine/list.cpp
     TARGET_DIRECTORY bm_engine_core PROPERTIES COMPILE_OPTIONS "-Oz")
 endif()
-bm_settings(bm_engine_core)
-target_include_directories(bm_engine_core PUBLIC "${CMAKE_CURRENT_LIST_DIR}" "${BM_BINEYE_DIR}")
-target_link_libraries(bm_engine_core PUBLIC xxHash::xxhash BLAKE3::blake3)
-target_link_libraries(bm_engine_core PRIVATE ryml::ryml)
-target_link_libraries(bm_engine_core PUBLIC re2::re2)
+bineye_cpp_settings(bm_engine_core)
+target_include_directories(bm_engine_core PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
+target_link_libraries(bm_engine_core PUBLIC bineye_shared)
 if(Threads_FOUND)
   target_link_libraries(bm_engine_core PUBLIC Threads::Threads)
 endif()
@@ -208,7 +106,7 @@ endif()
 # A static library: an op left out of the table isn't linked (the size report relies on it). The
 # import check lists this library's objects' imports (scripts/bitsmixer/check-op-imports.mjs).
 add_library(bm_engine_ops STATIC ${BM_OP_SOURCES} "${BM_GEN_DIR}/bm_ops_gen.h")
-bm_settings(bm_engine_ops)
+bineye_cpp_settings(bm_engine_ops)
 # The list ops (task 131) and the list pin, for size in WebAssembly: they shuffle an index, and
 # Split's scan is memchr's
 if(EMSCRIPTEN)
@@ -223,13 +121,13 @@ target_include_directories(bm_engine_ops PUBLIC "${BM_GEN_DIR}")
 target_link_libraries(bm_engine_ops PUBLIC bm_engine_core OpenSSL::Crypto)
 
 add_library(bm_engine STATIC "${BM_GEN_DIR}/bm_ops_table.cpp")
-bm_settings(bm_engine)
+bineye_cpp_settings(bm_engine)
 target_link_libraries(bm_engine PUBLIC bm_engine_ops bm_engine_core)
 
 # The hosts' side: the graph's JSON form and the commands (session/)
 add_library(bm_engine_session STATIC session/graph_form.cpp session/session.cpp
   session/session_docs.cpp)
-bm_settings(bm_engine_session)
+bineye_cpp_settings(bm_engine_session)
 target_link_libraries(bm_engine_session PUBLIC bm_engine nlohmann_json::nlohmann_json)
 
 # Where the import check finds the ops library
@@ -241,7 +139,7 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/bm_engine_ops_library.txt"
 add_executable(bm-engine-tests
   tests/concurrency_tests.cpp tests/detect_tests.cpp tests/container_tests.cpp tests/convert_tests.cpp tests/core_tests.cpp tests/graph_json.cpp tests/graph_tests.cpp
   tests/html_tests.cpp tests/jsonpath_tests.cpp tests/lift_tests.cpp tests/patch_tests.cpp tests/regex_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_bench.cpp tests/hash_bench.cpp tests/text_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
-bm_settings(bm-engine-tests)
+bineye_cpp_settings(bm-engine-tests)
 target_link_libraries(bm-engine-tests PRIVATE bm_engine_session nlohmann_json::nlohmann_json OpenSSL::Crypto)
 if(NOT BM_STANDALONE)
   set_target_properties(bm-engine-tests PROPERTIES EXCLUDE_FROM_ALL ON)
@@ -250,7 +148,7 @@ endif()
 # The evaluator's benchmarks (scripts/bitsmixer/bench-engine.mjs; never in CI), native only
 if(NOT EMSCRIPTEN)
   add_executable(bm-engine-bench tests/bench_main.cpp tests/graph_json.cpp tests/vectors.cpp)
-  bm_settings(bm-engine-bench)
+  bineye_cpp_settings(bm-engine-bench)
   target_link_libraries(bm-engine-bench PRIVATE bm_engine_session nlohmann_json::nlohmann_json OpenSSL::Crypto)
   if(NOT BM_STANDALONE)
     set_target_properties(bm-engine-bench PROPERTIES EXCLUDE_FROM_ALL ON)
@@ -269,7 +167,7 @@ if(EMSCRIPTEN)
   # given as bytes through instantiateWasm (Emscripten 7 compiles wasmBinary out, and a blob:
   # worker in VS Code can't fetch it).
   add_executable(bm-engine-worker web/worker_main.cpp)
-  bm_settings(bm-engine-worker)
+  bineye_cpp_settings(bm-engine-worker)
   target_link_libraries(bm-engine-worker PRIVATE bm_engine_session)
   set(_bm_worker_exports
     _bm_init _bm_shutdown _bm_command _bm_request _bm_cancel _bm_take _bm_window_ptr
@@ -286,7 +184,7 @@ if(EMSCRIPTEN)
 
   # The engine alone, for the size report: a C entry that reaches every op through the table
   add_executable(bm-engine-wasm tests/wasm_size_main.cpp)
-  bm_settings(bm-engine-wasm)
+  bineye_cpp_settings(bm-engine-wasm)
   target_link_libraries(bm-engine-wasm PRIVATE bm_engine)
   target_link_options(bm-engine-wasm PRIVATE -Oz --no-entry -sSTANDALONE_WASM=0
     -sEXPORTED_FUNCTIONS=_bm_size_probe -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=512MB
@@ -299,14 +197,14 @@ endif()
 if(BM_ENGINE_FUZZ)
   # The document container's reader (tests/fuzz_container.cpp): bounded against hostile files
   add_executable(bm-fuzz-container tests/fuzz_container.cpp)
-  bm_settings(bm-fuzz-container)
+  bineye_cpp_settings(bm-fuzz-container)
   target_link_libraries(bm-fuzz-container PRIVATE bm_engine_core)
   if(NOT MSVC)
     target_link_options(bm-fuzz-container PRIVATE -fsanitize=fuzzer)
   endif()
   # JSONPath and the record (tests/fuzz_jsonpath.cpp, task 120): a query and a document
   add_executable(bm-fuzz-jsonpath tests/fuzz_jsonpath.cpp)
-  bm_settings(bm-fuzz-jsonpath)
+  bineye_cpp_settings(bm-fuzz-jsonpath)
   target_link_libraries(bm-fuzz-jsonpath PRIVATE bm_engine_core)
   if(NOT MSVC)
     target_link_options(bm-fuzz-jsonpath PRIVATE -fsanitize=fuzzer)
@@ -315,7 +213,7 @@ if(BM_ENGINE_FUZZ)
   # task 124), and Parse JSON's dialects (json5, task 127): one source, built for each
   foreach(fmt yaml toml json5)
     add_executable(bm-fuzz-${fmt} tests/fuzz_structured.cpp)
-    bm_settings(bm-fuzz-${fmt})
+    bineye_cpp_settings(bm-fuzz-${fmt})
     target_link_libraries(bm-fuzz-${fmt} PRIVATE bm_engine_core)
     if(fmt STREQUAL "yaml")
       target_compile_definitions(bm-fuzz-${fmt} PRIVATE BM_FUZZ_YAML=1)
@@ -330,7 +228,7 @@ if(BM_ENGINE_FUZZ)
   # Parse XML and XPath (tests/fuzz_xml.cpp, task 125): a document; an expression and a document
   foreach(t xml xpath)
     add_executable(bm-fuzz-${t} tests/fuzz_xml.cpp)
-    bm_settings(bm-fuzz-${t})
+    bineye_cpp_settings(bm-fuzz-${t})
     target_link_libraries(bm-fuzz-${t} PRIVATE bm_engine_core)
     if(t STREQUAL "xpath")
       target_compile_definitions(bm-fuzz-${t} PRIVATE BM_FUZZ_XPATH=1)
@@ -342,7 +240,7 @@ if(BM_ENGINE_FUZZ)
   # Parse HTML and CSS selectors (tests/fuzz_html.cpp, task 129): a page; a selector and a page
   foreach(t html css)
     add_executable(bm-fuzz-${t} tests/fuzz_html.cpp)
-    bm_settings(bm-fuzz-${t})
+    bineye_cpp_settings(bm-fuzz-${t})
     target_link_libraries(bm-fuzz-${t} PRIVATE bm_engine_core)
     if(t STREQUAL "css")
       target_compile_definitions(bm-fuzz-${t} PRIVATE BM_FUZZ_CSS=1)
@@ -354,7 +252,7 @@ if(BM_ENGINE_FUZZ)
   # The conversions (tests/fuzz_convert.cpp, task 130): a record from any parser through Format
   # YAML, Format TOML and XML to JSON, each text read back by its parser
   add_executable(bm-fuzz-convert tests/fuzz_convert.cpp)
-  bm_settings(bm-fuzz-convert)
+  bineye_cpp_settings(bm-fuzz-convert)
   target_link_libraries(bm-fuzz-convert PRIVATE bm_engine_core)
   if(NOT MSVC)
     target_link_options(bm-fuzz-convert PRIVATE -fsanitize=fuzzer)
@@ -362,49 +260,49 @@ if(BM_ENGINE_FUZZ)
   # Lists and the run per item (tests/fuzz_list.cpp, task 131): Split, Join, an op per item, Text
   # to number with Skip, the lifting rule checked against separate runs
   add_executable(bm-fuzz-list tests/fuzz_list.cpp)
-  bm_settings(bm-fuzz-list)
+  bineye_cpp_settings(bm-fuzz-list)
   target_link_libraries(bm-fuzz-list PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-list PRIVATE -fsanitize=fuzzer)
   endif()
   # The regex engine (tests/fuzz_regex.cpp, task 132): patterns and texts, templates, I-Regexp
   add_executable(bm-fuzz-regex tests/fuzz_regex.cpp)
-  bm_settings(bm-fuzz-regex)
+  bineye_cpp_settings(bm-fuzz-regex)
   target_link_libraries(bm-fuzz-regex PRIVATE bm_engine_core)
   if(NOT MSVC)
     target_link_options(bm-fuzz-regex PRIVATE -fsanitize=fuzzer)
   endif()
   # The text ops (tests/fuzz_text.cpp, task 132): Trim, Pad text, Change case, Replace on UTF-8
   add_executable(bm-fuzz-text tests/fuzz_text.cpp)
-  bm_settings(bm-fuzz-text)
+  bineye_cpp_settings(bm-fuzz-text)
   target_link_libraries(bm-fuzz-text PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-text PRIVATE -fsanitize=fuzzer)
   endif()
   # The number reader, Number to text, Read and Write number (tests/fuzz_number.cpp, task 133)
   add_executable(bm-fuzz-number tests/fuzz_number.cpp)
-  bm_settings(bm-fuzz-number)
+  bineye_cpp_settings(bm-fuzz-number)
   target_link_libraries(bm-fuzz-number PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-number PRIVATE -fsanitize=fuzzer)
   endif()
   # The Check monitor's byte ops on cut ropes (tests/fuzz_check.cpp, task 134)
   add_executable(bm-fuzz-check tests/fuzz_check.cpp)
-  bm_settings(bm-fuzz-check)
+  bineye_cpp_settings(bm-fuzz-check)
   target_link_libraries(bm-fuzz-check PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-check PRIVATE -fsanitize=fuzzer)
   endif()
   # The hashes, HMAC and the checksums, whole and in pieces (tests/fuzz_hash.cpp, task 136)
   add_executable(bm-fuzz-hash tests/fuzz_hash.cpp)
-  bm_settings(bm-fuzz-hash)
+  bineye_cpp_settings(bm-fuzz-hash)
   target_link_libraries(bm-fuzz-hash PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-hash PRIVATE -fsanitize=fuzzer)
   endif()
   # A repeating node in the evaluator (tests/fuzz_repeat.cpp, task 123): an op, its mode, an input
   add_executable(bm-fuzz-repeat tests/fuzz_repeat.cpp)
-  bm_settings(bm-fuzz-repeat)
+  bineye_cpp_settings(bm-fuzz-repeat)
   target_link_libraries(bm-fuzz-repeat PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-repeat PRIVATE -fsanitize=fuzzer)
@@ -412,7 +310,7 @@ if(BM_ENGINE_FUZZ)
   foreach(id IN LISTS BM_OP_IDS)
     string(REGEX REPLACE "[.-]" "_" name "${id}")
     add_executable(bm-fuzz-${name} tests/fuzz_op.cpp)
-    bm_settings(bm-fuzz-${name})
+    bineye_cpp_settings(bm-fuzz-${name})
     target_compile_definitions(bm-fuzz-${name} PRIVATE BM_FUZZ_OP="${id}")
     target_link_libraries(bm-fuzz-${name} PRIVATE bm_engine)
     if(NOT MSVC)

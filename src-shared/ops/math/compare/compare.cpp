@@ -8,11 +8,10 @@
 
 #include <string>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-using namespace bm::numeric;
-namespace spec = bm::ops::math_compare_compare;
+using namespace bineye::numeric;
+namespace spec = bineye::bitsmixer::ops::math_compare_compare;
 
 class CompareMath : public WholeOp {
 public:
@@ -47,5 +46,6 @@ public:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(math_compare_compare, CompareMath)

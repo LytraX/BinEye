@@ -15,10 +15,9 @@
 #include <map>
 #include <memory>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::parse_html_parse;
+namespace spec = bineye::bitsmixer::ops::parse_html_parse;
 
 const std::map<std::string, ErrorId>& errorIds() {
     static const std::map<std::string, ErrorId> ids = {
@@ -90,5 +89,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(parse_html_parse, ParseHtml)

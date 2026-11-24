@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The trimmed OpenSSL overlay (src-shared/cpp/engine/vcpkg-ports/openssl, README.md there) against
+// The trimmed OpenSSL overlay (src-shared/cpp/vcpkg-ports/openssl, README.md there) against
 // vcpkg's own openssl port at the baseline of vcpkg-configuration.json. Fails when:
 // - the overlay's version or port-version isn't the baseline's openssl (a baseline bump must update
 //   the overlay: see the README);

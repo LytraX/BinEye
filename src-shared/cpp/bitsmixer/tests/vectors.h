@@ -10,14 +10,14 @@
 #include <string>
 #include <vector>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 // An input or expected output: bytes, or (for a large one) only its SHA-256
 struct VectorValue {
     std::vector<uint8_t> bytes;
     std::string sha256; // hex; set instead of bytes for an expected large output
     // A list (task 131), { "list": { "type": "text", "items": [ values ] } }: `bytes` holds it laid
-    // out (core/list.h, its items back to back and indexed); an expected list is compared item by
+    // out (engine/list.h, its items back to back and indexed); an expected list is compared item by
     // item, since a list's layout is the op's (Split shares its input, a run per item doesn't)
     bool list = false;
     ValueType itemType = ValueType::Bytes;
@@ -68,7 +68,7 @@ std::vector<RoundTrip> loadRoundTrips(const std::string& opsDir);
 std::vector<uint8_t> generate(const std::string& pattern, uint64_t size, uint64_t seed,
                               uint64_t lineLength);
 
-// A list value laid out from its items (core/list.h): payload, index, trailer
+// A list value laid out from its items (engine/list.h): payload, index, trailer
 std::vector<uint8_t> listBytes(ValueType item, const std::vector<std::vector<uint8_t>>& items);
 // "bytes", "text", "number", "bool", or "list<...>"
 VType parseType(const std::string& name);
@@ -81,4 +81,4 @@ std::vector<uint8_t> readRope(const Rope& r);
 // The engine's texts' error names (engine.texts.en.json)
 std::vector<std::string> engineErrorTexts(const std::string& opsDir);
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

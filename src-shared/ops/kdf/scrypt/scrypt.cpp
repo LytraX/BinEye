@@ -17,10 +17,9 @@
 #include <string>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::kdf_scrypt_derive;
+namespace spec = bineye::bitsmixer::ops::kdf_scrypt_derive;
 
 inline uint32_t rotl(uint32_t x, int n) {
     return (x << n) | (x >> (32 - n));
@@ -179,5 +178,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(kdf_scrypt_derive, Scrypt)

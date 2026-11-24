@@ -10,10 +10,9 @@
 #include <memory>
 #include <string>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::list_choose_filter;
+namespace spec = bineye::bitsmixer::ops::list_choose_filter;
 
 class Filter : public WholeOp {
 public:
@@ -60,5 +59,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(list_choose_filter, Filter)

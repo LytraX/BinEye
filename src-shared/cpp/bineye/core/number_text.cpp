@@ -7,7 +7,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace bm::number {
+namespace bineye::number {
 
 namespace {
 
@@ -148,4 +148,4 @@ std::string toText(const Value& v, const TextOptions& o, std::string& out) {
     return "";
 }
 
-} // namespace bm::number
+} // namespace bineye::number

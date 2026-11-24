@@ -92,7 +92,7 @@ void finishOnMain(void* p) {
     BmSchemeHandler* handler = self;
     NSString* allowOrigin = [[NSString alloc] initWithUTF8String:origin.c_str()];
     NSURL* url = [rq.URL retain];
-    bmhost::EngineHost::instance().requestScheme(
+    bineye::bitsmixer::host::EngineHost::instance().requestScheme(
         BitsMixerScheme::requestFromQuery(query),
         [strongTask, handler, key, allowOrigin, url](const std::string& json, const uint8_t* bytes,
                                                      size_t n) {

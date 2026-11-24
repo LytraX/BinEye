@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace bm {
+namespace bineye {
 
 ChunkSink::ChunkSink(Store& store, uint64_t budget) : store_(store), budget_(budget) {}
 
@@ -79,4 +79,4 @@ Rope ChunkSink::finish() {
     return r;
 }
 
-} // namespace bm
+} // namespace bineye

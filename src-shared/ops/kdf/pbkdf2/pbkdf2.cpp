@@ -10,10 +10,9 @@
 #include <algorithm>
 #include <memory>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::kdf_pbkdf2_derive;
+namespace spec = bineye::bitsmixer::ops::kdf_pbkdf2_derive;
 
 class Pbkdf2 : public WholeOp {
 public:
@@ -53,5 +52,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(kdf_pbkdf2_derive, Pbkdf2)

@@ -18,11 +18,10 @@
 #include <cmath>
 #include <string>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-using namespace bm::numeric;
-namespace spec = bm::ops::math_compare_within;
+using namespace bineye::numeric;
+namespace spec = bineye::bitsmixer::ops::math_compare_within;
 
 Num readTolerance(const std::string& text) {
     number::Options o;
@@ -68,5 +67,6 @@ public:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(math_compare_within, Within)

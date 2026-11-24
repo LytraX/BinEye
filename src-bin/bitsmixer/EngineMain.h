@@ -4,5 +4,5 @@
 // includes it; the engine itself is built as C++20 (bineye_bm_engine in CMakeLists.txt).
 
 // Runs the engine on the channel the host gave it; returns the process's exit code
-// (bmproto::kExit*). Never touches the app's window, settings or log.
+// (bineye::bitsmixer::proto::kExit*). Never touches the app's window, settings or log.
 int bmEngineMain(int argc, char** argv);

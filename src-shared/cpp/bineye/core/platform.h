@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace bm::plat {
+namespace bineye::plat {
 
 // ---- files -------------------------------------------------------------------------------------
 
@@ -63,4 +63,4 @@ uint32_t processId();
 uint8_t* chunkAlloc(size_t n);
 void chunkFree(uint8_t* p, size_t n);
 
-} // namespace bm::plat
+} // namespace bineye::plat

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace bm::html {
+namespace bineye::html {
 
 namespace {
 
@@ -1451,4 +1451,4 @@ Quirks doctypeQuirks(const Token& t) {
     return Quirks::No;
 }
 
-} // namespace bm::html
+} // namespace bineye::html

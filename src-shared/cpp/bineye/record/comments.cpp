@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <string>
 
-namespace bm::record {
+namespace bineye::record {
 
 void CommentList::add(uint64_t offset, uint64_t length, uint8_t kind) {
     if (list_.size() >= limit_) {
@@ -96,4 +96,4 @@ void writeCommentsRecord(const Rope& source, const std::vector<Comment>& comment
     out.write(tr, sizeof tr);
 }
 
-} // namespace bm::record
+} // namespace bineye::record

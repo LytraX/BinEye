@@ -256,7 +256,7 @@ int main(int argc, char* argv[]) {
 #ifdef BINEYE_HAS_ENGINE
     // Nothing of BitsMixer's may reach the window once it starts to go; the engine ends with it
     BitsMixerBindings::detach();
-    bmhost::EngineHost::instance().shutdown();
+    bineye::bitsmixer::host::EngineHost::instance().shutdown();
 #endif
     Console::shutdown();
     Server::stop();

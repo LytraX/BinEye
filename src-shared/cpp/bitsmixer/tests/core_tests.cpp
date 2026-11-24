@@ -19,7 +19,7 @@
 #include <thread>
 #include <vector>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 namespace {
 
@@ -379,4 +379,4 @@ void runCoreTests(Tally& t, const std::string& spillRoot) {
     group("numbers", [&] { numbers(t); });
 }
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

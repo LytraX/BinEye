@@ -12,6 +12,7 @@
 // - Errors are typed (errors.h): InputError with one of the op's own error ids, LimitError,
 //   Cancelled. The message is an i18n key with values, never English.
 #include "core/chunk_sink.h"
+#include "core/value.h"
 #include "params.h"
 
 #include <atomic>
@@ -20,29 +21,11 @@
 #include <string>
 #include <vector>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 struct ByteSpan {
     const uint8_t* data = nullptr;
     size_t size = 0;
-};
-
-// An input value: its size, random access, and pinned runs of its bytes
-class Value {
-public:
-    Value() = default;
-    explicit Value(Rope rope) : rope_(std::move(rope)) {}
-    uint64_t size() const { return rope_.size(); }
-    // Copies [offset, offset + n) into dst; returns the bytes copied
-    size_t read(uint64_t offset, size_t n, uint8_t* dst) const {
-        return rope_.read(offset, n, dst);
-    }
-    // The run of bytes that holds `offset`, pinned while the SpanPin lives
-    SpanPin span(uint64_t offset) const { return SpanPin(rope_, offset); }
-    const Rope& rope() const { return rope_; }
-
-private:
-    Rope rope_;
 };
 
 // Bytes done of a total, for the node's progress bar; read from another thread
@@ -210,11 +193,11 @@ public:
     }
 };
 
-} // namespace bm
+} // namespace bineye::bitsmixer
 
 // An op's factory, for the generated table: BM_OP(encode_base64_decode, Base64Decode) in the op's
 // .cpp, where the first name is the op's namespace in the generated header
-#define BM_OP(ns, Class)                          \
-    std::unique_ptr<bm::Op> bm::ops::ns::make() { \
-        return std::make_unique<Class>();         \
+#define BM_OP(ns, Class)                                                        \
+    std::unique_ptr<bineye::bitsmixer::Op> bineye::bitsmixer::ops::ns::make() { \
+        return std::make_unique<Class>();                                       \
     }

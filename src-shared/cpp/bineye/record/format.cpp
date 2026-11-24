@@ -1,6 +1,6 @@
 #include "format.h"
 
-namespace bm::record {
+namespace bineye::record {
 
 namespace {
 
@@ -176,4 +176,4 @@ bool FormatRun::step(uint64_t steps, ChunkSink& out) {
     return false;
 }
 
-} // namespace bm::record
+} // namespace bineye::record

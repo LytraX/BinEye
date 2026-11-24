@@ -1,6 +1,6 @@
 # The engine's WebAssembly packages: vcpkg's community wasm32-emscripten triplet, with SIMD and
 # the engine's settings (task 103's st-simd build). Used by the engine's own build
-# (src-shared/cpp/engine/CMakeLists.txt adds this folder to VCPKG_OVERLAY_TRIPLETS).
+# (src-shared/cpp/CMakeLists.txt adds this folder to VCPKG_OVERLAY_TRIPLETS).
 set(VCPKG_ENV_PASSTHROUGH_UNTRACKED EMSCRIPTEN_ROOT EMSDK PATH)
 
 if(NOT DEFINED ENV{EMSCRIPTEN_ROOT})

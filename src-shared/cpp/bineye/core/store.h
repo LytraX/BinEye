@@ -38,7 +38,7 @@
 #include <string>
 #include <vector>
 
-namespace bm {
+namespace bineye {
 
 inline constexpr size_t kDefaultChunkSize = 1u << 20; // 1 MiB (task 102)
 
@@ -241,4 +241,4 @@ private:
     friend struct GraveyardGuard;
 };
 
-} // namespace bm
+} // namespace bineye

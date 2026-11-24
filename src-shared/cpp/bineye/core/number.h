@@ -23,7 +23,7 @@
 #include <string_view>
 #include <vector>
 
-namespace bm::number {
+namespace bineye::number {
 
 enum class Kind : uint8_t { Integer = 0, Float = 1, Decimal = 2 };
 inline constexpr unsigned kMaxWidth = 1024;
@@ -111,4 +111,4 @@ TextResult fromText(std::string_view text, const Options& o);
 // The text cut for a message: at most 40 characters, with "…" when cut
 std::string quoteForMessage(std::string_view text);
 
-} // namespace bm::number
+} // namespace bineye::number

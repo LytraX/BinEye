@@ -21,10 +21,9 @@
 
 #include <string>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::encode_qp_decode;
+namespace spec = bineye::bitsmixer::ops::encode_qp_decode;
 
 constexpr size_t kMaxSpaces = 64 * 1024;
 
@@ -172,5 +171,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(encode_qp_decode, QpDecode)

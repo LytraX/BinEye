@@ -6,10 +6,9 @@
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::generate_fill_counter;
+namespace spec = bineye::bitsmixer::ops::generate_fill_counter;
 
 struct Setup {
     size_t width = 1;
@@ -97,5 +96,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(generate_fill_counter, Counter)

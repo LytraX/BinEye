@@ -11,7 +11,7 @@
 #include <string>
 #include <string_view>
 
-namespace bm::record {
+namespace bineye::record {
 
 // UTF-8 of a code point (a surrogate or past U+10FFFF: U+FFFD)
 void appendUtf8(std::string& out, uint32_t cp);
@@ -68,4 +68,4 @@ std::string jsonNumber(std::string_view raw);
 // (`head` bytes at its start, `tail` at its end)
 std::string commentText(std::string_view raw, uint8_t head, uint8_t tail);
 
-} // namespace bm::record
+} // namespace bineye::record

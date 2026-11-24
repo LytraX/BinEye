@@ -1,5 +1,5 @@
 /**
- * The list value's layout (task 131; the engine's core/list.h), read in the page through ordinary
+ * The list value's layout (task 131; the engine's bitsmixer/engine/list.h), read in the page through ordinary
  * windows: the payload (the items' bytes), the index (16 bytes an item: its offset and length in
  * the value; none when the items are a stride), then a 64-byte trailer:
  *

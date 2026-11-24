@@ -1,14 +1,15 @@
 #pragma once
 // Parameters: what a node sends (raw values), checked against the op's spec into a ParamSet that
 // has every parameter, defaults filled in. The generated header gives each op a typed struct read
-// from a ParamSet (bm::ops::<op>::readParams), so op code never looks a parameter up by name.
+// from a ParamSet (bineye::bitsmixer::ops::<op>::readParams), so op code never looks a parameter up
+// by name.
 #include "op_spec.h"
 
 #include <map>
 #include <string>
 #include <vector>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 // A parameter as a host sends it
 struct RawParam {
@@ -49,4 +50,4 @@ private:
 // Checks a bytes length against a constraint; throws InputError (engine.errors.constraint*)
 void checkLength(const std::string& name, const Constraint& c, uint64_t length);
 
-} // namespace bm
+} // namespace bineye::bitsmixer

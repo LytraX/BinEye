@@ -15,10 +15,9 @@
 #include <string>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::text_replace_literal;
+namespace spec = bineye::bitsmixer::ops::text_replace_literal;
 
 // A byte that isn't UTF-8, kept apart from every code point
 constexpr uint32_t kBadByte = 0x110000;
@@ -111,5 +110,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(text_replace_literal, Replace)

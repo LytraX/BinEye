@@ -8,10 +8,9 @@
 
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::bytes_measure_size;
+namespace spec = bineye::bitsmixer::ops::bytes_measure_size;
 
 class Size : public WholeOp {
 public:
@@ -26,5 +25,6 @@ public:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(bytes_measure_size, Size)

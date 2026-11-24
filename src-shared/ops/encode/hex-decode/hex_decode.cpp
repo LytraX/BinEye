@@ -12,10 +12,9 @@
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::encode_hex_decode;
+namespace spec = bineye::bitsmixer::ops::encode_hex_decode;
 
 int hexValue(uint8_t c) {
     if (c >= '0' && c <= '9') return c - '0';
@@ -208,5 +207,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(encode_hex_decode, HexDecode)

@@ -25,7 +25,7 @@
 #include <string>
 #include <vector>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 // An input of the key: a port or a wired parameter, by id, and its value's key (absent: nothing
 // is wired there)
@@ -63,4 +63,4 @@ private:
     ValuePool pool_;
 };
 
-} // namespace bm
+} // namespace bineye::bitsmixer

@@ -1,7 +1,7 @@
 // The path errors (Check a JSONPath's): a table from an error's name to the op's own constant. Included in an op's
-// .cpp after `namespace spec = bm::ops::<op>;`, inside its anonymous namespace.
-const std::map<std::string, bm::ErrorId>& errorIds() {
-    static const std::map<std::string, bm::ErrorId> ids = {
+// .cpp after `namespace spec = bineye::bitsmixer::ops::<op>;`, inside its anonymous namespace.
+const std::map<std::string, bineye::ErrorId>& errorIds() {
+    static const std::map<std::string, bineye::ErrorId> ids = {
         {"pathEmpty", spec::errors::pathEmpty},
         {"pathRoot", spec::errors::pathRoot},
         {"pathExpected", spec::errors::pathExpected},
@@ -48,13 +48,13 @@ const std::map<std::string, bm::ErrorId>& errorIds() {
     return ids;
 }
 
-[[noreturn]] void rethrow(const bm::record::SelectError& e) {
-    std::vector<bm::ErrorValue> values;
+[[noreturn]] void rethrow(const bineye::record::SelectError& e) {
+    std::vector<bineye::ErrorValue> values;
     for (auto& [k, v] : e.values) values.push_back({k, v});
     auto it = errorIds().find(e.name);
     if (e.name == "pathTooMany" || e.name == "xpathTooMany" || e.name == "cssTooMany" ||
         it == errorIds().end()) {
-        throw bm::LimitError(it != errorIds().end() ? it->second : errorIds().begin()->second, std::move(values));
+        throw bineye::LimitError(it != errorIds().end() ? it->second : errorIds().begin()->second, std::move(values));
     }
-    throw bm::InputError(it->second, std::move(values));
+    throw bineye::InputError(it->second, std::move(values));
 }

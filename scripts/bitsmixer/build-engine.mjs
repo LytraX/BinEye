@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Configures and builds the engine on its own (src-shared/cpp/engine), natively or for WebAssembly.
+// Configures and builds the engine on its own (src-shared/cpp: BinEye's shared C++ in bineye/ and
+// BitsMixer's engine in bitsmixer/), natively or for WebAssembly.
 //
 //   node scripts/bitsmixer/build-engine.mjs --build <dir> [--wasm] [--fuzz] [--exclude id,id]
 //        [--config Release] [--triplet <t>] [--vcpkg <root>] [--installed <dir>] [--target <t>]

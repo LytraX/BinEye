@@ -25,7 +25,7 @@
 #include <map>
 #include <string>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 namespace {
 
@@ -654,4 +654,4 @@ void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillR
     bigCancel(t, spillRoot, report);
 }
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

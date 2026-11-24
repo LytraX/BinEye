@@ -11,10 +11,9 @@
 #include <string>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::bridge_number_to_text;
+namespace spec = bineye::bitsmixer::ops::bridge_number_to_text;
 
 class NumberToText : public WholeOp {
 public:
@@ -66,5 +65,6 @@ public:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(bridge_number_to_text, NumberToText)

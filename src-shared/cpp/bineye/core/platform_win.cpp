@@ -8,7 +8,7 @@
 #include <filesystem>
 #include <system_error>
 
-namespace bm::plat {
+namespace bineye::plat {
 
 namespace fs = std::filesystem;
 
@@ -191,6 +191,6 @@ void chunkFree(uint8_t* p, size_t) {
     if (p) VirtualFree(p, 0, MEM_RELEASE);
 }
 
-} // namespace bm::plat
+} // namespace bineye::plat
 
 #endif

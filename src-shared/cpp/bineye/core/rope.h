@@ -17,7 +17,7 @@
 #include <string>
 #include <vector>
 
-namespace bm {
+namespace bineye {
 
 struct Piece {
     ChunkPtr chunk;
@@ -99,4 +99,4 @@ private:
     uint64_t start_ = 0;
 };
 
-} // namespace bm
+} // namespace bineye

@@ -10,10 +10,9 @@
 
 #include <cstring>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::bytes_pad_unpad;
+namespace spec = bineye::bitsmixer::ops::bytes_pad_unpad;
 
 class Unpad : public StreamingOp {
 public:
@@ -92,5 +91,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(bytes_pad_unpad, Unpad)

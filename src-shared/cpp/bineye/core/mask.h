@@ -12,7 +12,7 @@
 #include <cstdint>
 #include <string>
 
-namespace bm {
+namespace bineye {
 
 struct MaskKey {
     uint64_t s0 = 0, s1 = 0;
@@ -57,4 +57,4 @@ bool parseMaskKey(const std::string& hex, MaskKey& out);
 // A fresh key from the OS's random source
 MaskKey randomMaskKey();
 
-} // namespace bm
+} // namespace bineye

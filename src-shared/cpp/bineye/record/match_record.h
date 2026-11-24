@@ -25,7 +25,7 @@
 #include <string>
 #include <string_view>
 
-namespace bm::record {
+namespace bineye::record {
 
 class MatchRecord {
 public:
@@ -56,4 +56,4 @@ private:
     std::string buf_;
 };
 
-} // namespace bm::record
+} // namespace bineye::record

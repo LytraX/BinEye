@@ -22,7 +22,7 @@
 
 #include <string>
 
-namespace bm::test {
+namespace bineye::bitsmixer::test {
 
 // A value generated on demand, seekable: "counter" (byte i is i mod 256), "mix" (each 8-byte word
 // i is splitmix64(seed + i), little-endian) and "base64" (the standard Base64 text of "mix", no
@@ -45,4 +45,4 @@ std::shared_ptr<const InputValue> readInputValue(Store& store, const nlohmann::j
 Graph readGraph(Store& store, const nlohmann::json& g);
 Edit readEdit(Store& store, const nlohmann::json& e);
 
-} // namespace bm::test
+} // namespace bineye::bitsmixer::test

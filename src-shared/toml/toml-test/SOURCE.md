@@ -1,7 +1,7 @@
 # toml-test's files for TOML 1.0.0
 
 Parse TOML's suite (task 124), as data: the engine's runner reads it
-(`src-shared/cpp/engine/tests/suite_tests.cpp`); no code of the suite is used.
+(`src-shared/cpp/bitsmixer/tests/suite_tests.cpp`); no code of the suite is used.
 
 - **From:** https://github.com/toml-lang/toml-test, tag `v2.2.0` (commit
   `ce08da1ddb075d1c7596d663c7fcba9a2ae02c5c`, 2026-04-30): the files its `tests/files-toml-1.0.0`

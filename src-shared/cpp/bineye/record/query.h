@@ -29,7 +29,7 @@
 #include <memory>
 #include <string>
 
-namespace bm::record {
+namespace bineye::record {
 
 class QueryRun {
 public:
@@ -117,4 +117,4 @@ private:
     uint64_t matches_ = 0;
 };
 
-} // namespace bm::record
+} // namespace bineye::record

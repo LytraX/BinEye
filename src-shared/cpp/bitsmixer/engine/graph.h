@@ -32,7 +32,7 @@
 #include <string>
 #include <vector>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 using NodeId = std::string;
 
@@ -222,4 +222,4 @@ private:
 // Throws the OpError a graph check raises
 [[noreturn]] void graphError(ErrorId id, std::vector<ErrorValue> values);
 
-} // namespace bm
+} // namespace bineye::bitsmixer

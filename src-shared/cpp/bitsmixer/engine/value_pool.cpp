@@ -3,7 +3,7 @@
 #include <iterator>
 #include <vector>
 
-namespace bm {
+namespace bineye::bitsmixer {
 
 ValuePool::ValuePool(Store& store) : store_(store) {
     store_.setPressureHandler([this](uint64_t bytes) { return relieve(bytes); });
@@ -94,4 +94,4 @@ bool ValuePool::relieve(uint64_t bytes) {
     return !gone.empty();
 }
 
-} // namespace bm
+} // namespace bineye::bitsmixer

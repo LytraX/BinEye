@@ -27,7 +27,7 @@
 #include <string>
 #include <vector>
 
-namespace bm::text::mojibake {
+namespace bineye::text::mojibake {
 
 // `cancel`, when given, is called every 64 K characters (it may throw)
 uint64_t badness(const std::vector<uint32_t>& cps, const std::function<void()>& cancel = {});
@@ -201,4 +201,4 @@ Fixed fix(const std::vector<uint32_t>& cps, const std::vector<const Encoding*>& 
     return f.take();
 }
 
-} // namespace bm::text::mojibake
+} // namespace bineye::text::mojibake

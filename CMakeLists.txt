@@ -20,7 +20,8 @@ include("${CMAKE_SOURCE_DIR}/cmake/BinEyeMacOS.cmake")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "${BINEYE_MACOS_DEPLOYMENT_TARGET}" CACHE STRING
   "The oldest macOS supported (cmake/BinEyeMacOS.cmake)" FORCE)
 
-# BitsMixer's engine (src-shared/cpp/engine), with its vcpkg feature "engine", and the desktop
+# BitsMixer's engine (src-shared/cpp: bitsmixer/ on BinEye's shared bineye/), with its vcpkg
+# feature "engine", and the desktop
 # host that runs it: BinEye itself started with --engine is the engine process, so the portable
 # exe stays one file and the installers, the MSIX, the snap and the AppImage need nothing new
 # (docs/en/architecture/bitsmixer/HOST.md). Set before project(): vcpkg installs the manifest's
@@ -266,13 +267,13 @@ if(BINEYE_ENGINE)
     COMMENT "Building BitsMixer's self-test page"
     VERBATIM)
   cmrc_add_resource_library(bm_selftest_res
-    ALIAS bm::selftest
+    ALIAS bitsmixer::selftest
     NAMESPACE bmselftest
     WHENCE "${BM_PAGE_DIR}"
     ${BM_PAGE_FILES}
   )
   set_target_properties(bm_selftest_res PROPERTIES EXCLUDE_FROM_ALL TRUE)
-  target_link_libraries(BinEye PRIVATE bm::selftest)
+  target_link_libraries(BinEye PRIVATE bitsmixer::selftest)
 endif()
 
 # On macOS, compile as Objective-C++ to use AppKit

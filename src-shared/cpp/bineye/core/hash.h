@@ -13,7 +13,7 @@
 #include <functional>
 #include <string>
 
-namespace bm {
+namespace bineye {
 
 namespace detail {
 struct HashAccess;
@@ -101,4 +101,4 @@ struct HashAccess {
 };
 } // namespace detail
 
-} // namespace bm
+} // namespace bineye

@@ -24,7 +24,7 @@
 
 #include <algorithm>
 
-namespace bm::record {
+namespace bineye::record {
 
 using namespace convert;
 
@@ -273,4 +273,4 @@ bool YamlRun::step(uint64_t steps, ChunkSink& out) {
     return impl_->run(steps, out);
 }
 
-} // namespace bm::record
+} // namespace bineye::record

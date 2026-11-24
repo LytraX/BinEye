@@ -21,7 +21,7 @@
 #include <string_view>
 #include <vector>
 
-namespace bm::jsonpath {
+namespace bineye::jsonpath {
 
 struct PathError {
     std::string name;
@@ -86,4 +86,4 @@ private:
     std::unique_ptr<State> s_;
 };
 
-} // namespace bm::jsonpath
+} // namespace bineye::jsonpath

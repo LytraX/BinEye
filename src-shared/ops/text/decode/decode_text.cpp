@@ -20,10 +20,9 @@
 #include <string>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::text_encoding_decode;
+namespace spec = bineye::bitsmixer::ops::text_encoding_decode;
 
 // The BOM at the start of `p`, and the encoding it names
 struct Bom {
@@ -196,5 +195,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(text_encoding_decode, DecodeText)

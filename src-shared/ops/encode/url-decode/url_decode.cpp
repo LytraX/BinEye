@@ -8,10 +8,9 @@
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::encode_url_decode;
+namespace spec = bineye::bitsmixer::ops::encode_url_decode;
 
 int hexValue(uint8_t c) {
     if (c >= '0' && c <= '9') return c - '0';
@@ -81,5 +80,6 @@ private:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(encode_url_decode, UrlDecode)

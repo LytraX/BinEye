@@ -1,9 +1,10 @@
 // Pin as a list (task 131; bitsmixer-lists.md 3): the array a pin's path finds, as a list of its
-// items, each the item type the pin's chip says (record/values.h, Query's Values' rules): text,
-// number (the one number reader), bool, or bytes (each item's own range in the source, shared).
-// A Tree monitor's pin (UI.md, "Pins"): internal, the page adds it per pin. Its path must find one
-// array of a JSON, YAML or TOML record; an XML or HTML record has no arrays (Query's Values lists
-// its nodes). An item that doesn't fit stops the pin, naming it, unless Skip leaves it out.
+// items, each the item type the pin's chip says (engine/record_values.h, Query's Values' rules):
+// text, number (the one number reader), bool, or bytes (each item's own range in the source,
+// shared). A Tree monitor's pin (UI.md, "Pins"): internal, the page adds it per pin. Its path must
+// find one array of a JSON, YAML or TOML record; an XML or HTML record has no arrays (Query's
+// Values lists its nodes). An item that doesn't fit stops the pin, naming it, unless Skip leaves it
+// out.
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 #include "record/select.h"
@@ -13,10 +14,9 @@
 #include <string>
 #include <vector>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::parse_path_list;
+namespace spec = bineye::bitsmixer::ops::parse_path_list;
 
 #include "record/pin_errors.inc"
 
@@ -56,7 +56,7 @@ public:
         } catch (const record::SelectError& e) {
             rethrow(e);
         }
-        record::ValuesOptions o;
+        ValuesOptions o;
         o.type = p.itemType == spec::ItemType::number  ? ValueType::Number
                  : p.itemType == spec::ItemType::bool_ ? ValueType::Bool
                  : p.itemType == spec::ItemType::bytes ? ValueType::Bytes
@@ -70,10 +70,10 @@ public:
                       : p.as == spec::As::floating ? number::As::Float
                                                    : number::As::Auto;
         o.skip = p.misfit == spec::Misfit::skip;
-        record::ValuesWriter w(r, ctx.store(), ctx.out(spec::outputs::out), o);
+        ValuesWriter w(r, ctx.store(), ctx.out(spec::outputs::out), o);
         for (uint64_t k = 0; k < array.count; ++k) {
             if ((k & 4095) == 0) ctx.checkCancel();
-            record::ValuesMisfit why;
+            ValuesMisfit why;
             if (w.add(r.child(array, k), nullptr, why)) continue;
             std::vector<ErrorValue> v;
             for (auto& [name, x] : why.values) v.push_back({name, x});
@@ -86,5 +86,6 @@ public:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(parse_path_list, PinList)

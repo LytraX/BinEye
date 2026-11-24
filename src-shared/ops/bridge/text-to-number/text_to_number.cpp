@@ -13,10 +13,9 @@
 
 #include <string>
 
+namespace bineye::bitsmixer {
 namespace {
-
-using namespace bm;
-namespace spec = bm::ops::bridge_text_to_number;
+namespace spec = bineye::bitsmixer::ops::bridge_text_to_number;
 
 ErrorId errorOf(const std::string& why) {
     if (why == "sameMarks") return spec::errors::sameMarks;
@@ -70,5 +69,6 @@ public:
 };
 
 } // namespace
+} // namespace bineye::bitsmixer
 
 BM_OP(bridge_text_to_number, TextToNumber)

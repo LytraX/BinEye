@@ -1,5 +1,5 @@
 /**
- * A custom alphabet's check (task 118), as the engine's (src-shared/cpp/engine/core/alphabet.h):
+ * A custom alphabet's check (task 118), as the engine's (src-shared/cpp/bineye/core/alphabet.h):
  * a text parameter whose spec has `alphabet: { size, exclude }` must be `size` characters, each
  * printable ASCII (! to ~), none twice, none of `exclude` (the padding character). The control
  * shows a failing value red with the op's own error text and doesn't send it; the op checks again.

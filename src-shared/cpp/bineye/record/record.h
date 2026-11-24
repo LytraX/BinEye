@@ -90,7 +90,7 @@
 #include <string_view>
 #include <vector>
 
-namespace bm::record {
+namespace bineye::record {
 
 enum class Kind : uint8_t {
     Null = 0,
@@ -470,4 +470,4 @@ NumberResult numberValue(std::string_view text);
 // The integer or float of a number value, back as text (the tests and the page's preview)
 std::string numberValueText(const std::vector<uint8_t>& value);
 
-} // namespace bm::record
+} // namespace bineye::record

@@ -32,7 +32,7 @@
 #include <string_view>
 #include <vector>
 
-namespace bm::xpath {
+namespace bineye::xpath {
 
 struct XPathError {
     std::string name;
@@ -118,4 +118,4 @@ private:
 std::unique_ptr<Evaluation> evaluate(std::shared_ptr<const Expr> e, const record::Reader& r,
                                      const EvalLimits& limits = {});
 
-} // namespace bm::xpath
+} // namespace bineye::xpath
