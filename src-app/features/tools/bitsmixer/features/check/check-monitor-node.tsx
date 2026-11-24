@@ -48,7 +48,8 @@ import { errorText } from '@/bitsmixer/engine/ops';
 import { checkGraphsOf, engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { outputTypeOf, wiredSource } from '@/bitsmixer/stores/ports';
+import { outputTypeOf } from '@/bitsmixer/stores/ports';
+import { useWiredSource } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useHighlight, recordSources } from '@/bitsmixer/stores/highlight';
 import { useCheckResults, type FailingRow } from '@/bitsmixer/stores/check-results';
 import {
@@ -614,18 +615,19 @@ function InputRow({
 }) {
   const { t: tr } = useTranslation();
   const t = tr as unknown as T;
-  const src = useSheetStore(s => wiredSource(s, { node: check, port: letter }));
+  // The wired output's own value (task 139 fix 1): another output than the source's first (ML-KEM
+  // encapsulate's secret, AES encrypt's Tag) by its own window, as an op's input row reads it
+  const { source: src, result, value } = useWiredSource(check, letter);
   const from = useSheetStore(s => {
     const e = s.edges.find(x => x.to.node === check && x.to.port === letter);
     return e ? s.nodes.find(n => n.id === e.from.node) : undefined;
   });
-  const result = useEngineStore(s => (src ? s.results[src.resultId] : undefined));
   let preview = '';
-  if (src && result && !result.error && src.first) {
+  if (src && value) {
     preview =
       isList(src.type) || src.type === 'record'
         ? ''
-        : valueWords({ type: src.type, head: result.head, size: result.size });
+        : valueWords({ type: src.type, head: value.head, size: value.size });
   } else if (src && result?.error) preview = t(`${K}.inputs.noValue`);
   return (
     <div

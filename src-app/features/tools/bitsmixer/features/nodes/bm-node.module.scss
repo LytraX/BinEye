@@ -399,6 +399,17 @@
   .fileRow {
     padding: 2px 0;
     gap: 4px;
+
+    // Load file… and Clear keep their width and one line (task 139 fix 1): a long name's "from"
+    // mark is what's cut, at the node's least width too
+    .fileButton {
+      flex: none;
+      white-space: nowrap;
+    }
+
+    .fileName {
+      min-width: 0;
+    }
   }
 
   .fileFailure {
@@ -491,6 +502,29 @@
 .fileFrom {
   color: var(--joy-palette-text-tertiary);
   font-size: 0.75rem;
+}
+
+// The File node's name, size and mode (task 139 fix 1): only the name is cut, so the size and the
+// "linked" or "in the sheet" word always show whole, down to the node's least width
+.fileLine {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  max-width: 320px;
+  color: var(--joy-palette-text-primary);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.fileLineName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fileLineFixed {
+  flex: none;
+  white-space: pre;
 }
 
 .fileFailure {

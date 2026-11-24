@@ -1,0 +1,159 @@
+/**
+ * The Check's input rows (task 139 fix 1): an input wired from an op's second output (ML-KEM
+ * encapsulate's shared secret) shows its value as one from a first output does, read by that
+ * port's own window (`useWiredSource`); the strip's result is the node's first output's. An error
+ * on the source shows "no value".
+ */
+import React from 'react';
+import { render, waitFor } from '@testing-library/react';
+import { i18n } from '@i18n';
+import { registerOpTexts } from '@/bitsmixer/engine/ops';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
+import { CheckMonitorNode } from './check-monitor-node';
+
+void i18n;
+
+// Each port's own bytes: what the engine would give a window of it
+const PORTS: Record<string, Uint8Array> = {};
+const asked: string[] = [];
+
+jest.mock('@/bitsmixer/engine/runtime', () => ({
+  ...jest.requireActual('@/bitsmixer/engine/runtime'),
+  runtime: new Proxy(
+    {},
+    {
+      get: (_t, k) =>
+        k === 'ensureClient'
+          ? () =>
+              Promise.resolve({
+                request: (node: string, port: string, _offset: number, length: number) => {
+                  asked.push(`${node}.${port}`);
+                  const bytes = PORTS[`${node}.${port}`];
+                  return {
+                    result: bytes
+                      ? Promise.resolve({ bytes: bytes.slice(0, length), size: bytes.length })
+                      : new Promise(() => undefined),
+                  };
+                },
+              })
+          : () => undefined,
+    }
+  ),
+}));
+
+// A source's state in the header (the document's links, which Jest doesn't load): not read here
+jest.mock('@/bitsmixer/features/nodes/status/source-status', () => ({ SourceStatus: () => null }));
+jest.mock('@/bitsmixer/features/document/links', () => ({ parentDir: (p: string) => p }));
+
+// The canvas: its BaseNode needs the engine's measured layout; only the body is read here
+jest.mock('@features/node-canvas/nodes/base-node', () => ({
+  BaseNode: (p: { children: React.ReactNode }) => <div>{p.children}</div>,
+}));
+jest.mock('@features/node-canvas/engine/engine-context', () => ({
+  useNodeCanvasEngine: () => new Proxy({}, { get: () => () => undefined }),
+  useNodeLayout: () => null,
+}));
+
+beforeAll(() => {
+  registerOpTexts();
+  window.matchMedia = ((q: string) => ({
+    matches: false,
+    media: q,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+  })) as unknown as typeof window.matchMedia;
+});
+
+beforeEach(() => {
+  useSheetStore.getState().reset();
+  useEngineStore.getState().reset();
+  for (const k of Object.keys(PORTS)) delete PORTS[k];
+  asked.length = 0;
+});
+
+const add = (node: Parameters<ReturnType<typeof useSheetStore.getState>['addNode']>[0]) =>
+  useSheetStore.getState().addNode(node, { x: 0, y: 0 });
+const wire = (from: string, fromPort: string, to: string, toPort: string) =>
+  expect(
+    useSheetStore.getState().connect({ node: from, port: fromPort }, { node: to, port: toPort })
+  ).toBe(true);
+
+const strip = (head: Uint8Array, size: number): StripResult => ({
+  head: head.slice(0, 16),
+  size,
+  known: size,
+  state: 'done' as StripResult['state'],
+});
+
+const SECRET = Uint8Array.from({ length: 32 }, (_, i) => (i * 37 + 11) & 0xff);
+const CIPHERTEXT = Uint8Array.from({ length: 1088 }, (_, i) => (i * 5 + 3) & 0xff);
+
+/** An ML-KEM sheet: encapsulate's secret (its second output) into a, decapsulate's (its first) into b */
+function sheet() {
+  const enc = add({ kind: 'op', op: 'pq.mlkem.encapsulate' });
+  const dec = add({ kind: 'op', op: 'pq.mlkem.decapsulate' });
+  const check = add({ kind: 'monitor.check' });
+  wire(enc, 'secret', check, 'a');
+  wire(dec, 'secret', check, 'b');
+  return { enc, dec, check };
+}
+
+function renderCheck(check: string) {
+  const node = useSheetStore.getState().nodes.find(n => n.id === check);
+  if (!node) throw new Error(`no node ${check}`);
+  const props = {
+    node,
+    spacePressed: false,
+    hoveredPointId: null,
+    activePortKey: null,
+    invalidPorts: new Set(),
+    onDragStart: () => undefined,
+    onConnectionMouseDown: () => undefined,
+  } as unknown as React.ComponentProps<typeof CheckMonitorNode>;
+  return render(<CheckMonitorNode {...props} />);
+}
+
+const valueOf = (c: HTMLElement, letter: string) =>
+  c.querySelector(`[data-bm-check-input-value="${letter}"]`)?.textContent ?? null;
+
+describe('the Check’s inputs (task 139 fix 1)', () => {
+  it('an input from a second output shows its value, read by its own window', async () => {
+    const { enc, dec, check } = sheet();
+    // The strip's result is each node's first output: encapsulate's ciphertext
+    PORTS[`${enc}.secret`] = SECRET;
+    PORTS[`${dec}.secret`] = SECRET;
+    useEngineStore.setState({
+      results: { [enc]: strip(CIPHERTEXT, 1088), [dec]: strip(SECRET, 32) },
+    });
+    const { container } = renderCheck(check);
+    await waitFor(() => expect(valueOf(container, 'a')).not.toBe(''));
+    // The same words as b's, from a first output: the secret's bytes, not the ciphertext's
+    expect(valueOf(container, 'a')).toBe(valueOf(container, 'b'));
+    expect(valueOf(container, 'b')).not.toBe('');
+    expect(asked).toContain(`${enc}.secret`);
+    // b is its node's first output: its strip result, no window of its own
+    expect(asked).not.toContain(`${dec}.secret`);
+  });
+
+  it('an error on a second output’s node shows no value', async () => {
+    const { enc, dec, check } = sheet();
+    PORTS[`${enc}.secret`] = SECRET;
+    useEngineStore.setState({
+      results: {
+        [enc]: {
+          ...strip(new Uint8Array(), 0),
+          error: { key: 'ops.pq.mlkem.ekLength', values: {} },
+        },
+        [dec]: strip(SECRET, 32),
+      },
+    });
+    const { container } = renderCheck(check);
+    await waitFor(() => expect(valueOf(container, 'b')).not.toBe(''));
+    expect(valueOf(container, 'a')).toBe('no value');
+    // No window is asked of a node with an error
+    expect(asked).not.toContain(`${enc}.secret`);
+  });
+});

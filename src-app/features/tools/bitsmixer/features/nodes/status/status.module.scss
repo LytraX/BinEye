@@ -227,6 +227,15 @@
   border-radius: 3px;
   padding: 0 2px;
 
+  // A label in a line of text (the File node's name and size): no padding, and its first part
+  // may shrink (the name, cut with an ellipsis) while the line keeps the rest
+  &.flush {
+    display: inline-flex;
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 0;
+  }
+
   &:hover,
   &.open {
     text-decoration: underline dotted;

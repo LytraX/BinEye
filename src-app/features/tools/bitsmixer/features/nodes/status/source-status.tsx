@@ -318,9 +318,12 @@ interface SourceStatusProps {
   variant: 'header' | 'mode';
   /** The mode label's text */
   children?: React.ReactNode;
+  /** A label in a line of text (the File node's name and size, task 139 fix 1): no padding of its
+   * own, so the text stays where it was; a flex box whose parts may shrink (the name's cut) */
+  flush?: boolean;
 }
 
-function SourceStatusComponent({ sourceId, variant, children }: SourceStatusProps) {
+function SourceStatusComponent({ sourceId, variant, children, flush }: SourceStatusProps) {
   const { t } = useTranslation();
   const s = useSourceStore(st => (sourceId ? st.sources[sourceId] : undefined));
   const awaiting = useSourceStore(
@@ -389,7 +392,7 @@ function SourceStatusComponent({ sourceId, variant, children }: SourceStatusProp
         className={
           variant === 'header'
             ? cc([styles.icon, view.alert ? styles.alert : styles.quiet, open && styles.open])
-            : cc([styles.modeLabel, open && styles.open])
+            : cc([styles.modeLabel, flush && styles.flush, open && styles.open])
         }
         role="button"
         aria-label={label}

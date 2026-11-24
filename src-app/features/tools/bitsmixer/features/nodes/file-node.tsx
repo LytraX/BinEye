@@ -125,13 +125,24 @@ function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
       <div className={styles.body}>
         <div className={styles.fileRow}>
           {src && name ? (
-            <span className={styles.fileName} title={name}>
-              {name}
-              {src.size !== null && (
-                <span className={styles.inputSize}> · {formatSize(src.size)}</span>
-              )}
+            <span className={styles.fileLine} title={name} data-bm-file-name={node.id}>
+              {/* The name and size open the source's popover (task 139 fix 1), as the Input's
+                  "from <name>" does: where the file is, Copy path, Show in folder. Only the name
+                  is cut; the size and the mode word always show whole */}
+              <SourceStatus sourceId={node.source} variant="mode" flush>
+                <span className={styles.fileLineName}>{name}</span>
+                {src.size !== null && (
+                  <span className={`${styles.inputSize} ${styles.fileLineFixed}`}>
+                    {' · '}
+                    {formatSize(src.size)}
+                  </span>
+                )}
+              </SourceStatus>
               {(mode === 'embedded' || mode === 'linked') && (
-                <span className={styles.inputSize} data-bm-source-mode={mode}>
+                <span
+                  className={`${styles.inputSize} ${styles.fileLineFixed}`}
+                  data-bm-source-mode={mode}
+                >
                   {' · '}
                   <SourceStatus sourceId={node.source} variant="mode">
                     {t(`tools.bitsmixer.nodes.file.${mode}`)}
