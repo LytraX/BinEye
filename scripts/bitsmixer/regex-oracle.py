@@ -144,6 +144,9 @@ BYTES = [
     ("UTF-8 as its bytes", "\\xc3\\xa9", {}, [b"\xe9 \xc3\xa9"]),
     ("empty matches step a byte", "x*", {}, [b"a\xffxb", b""]),
     ("multi-line anchors", "^\\w+", {"multiLine": True}, [b"one\ntwo\xff\nthree"]),
+    # A [: with no :] after it is a [ of the class, folded with the rest (task 137 fix 1, the
+    # fuzzer's case; RE2 and re read it alike, re with a FutureWarning)
+    ("ignore case, a [: with no :] after it", "x[[:a-c]+", {"ignoreCase": True}, [b"X[:aBc] x:Ca[ xy"]),
 ]
 BYTES_REPLACE = [
     ("NULs to dots", "\\x00", ".", [b"a\x00b\x00\x00c"]),

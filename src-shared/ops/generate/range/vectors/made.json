@@ -693,6 +693,42 @@
       }
     },
     {
+      "name": "past the count limit, a step below From's precision, 1e-25",
+      "params": {
+        "from": "1",
+        "to": "1",
+        "step": "1e-25"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.list.range.errors.tooMany",
+        "values": {
+          "from": "1",
+          "to": "1",
+          "step": "1e-25",
+          "count": "1110223025"
+        }
+      }
+    },
+    {
+      "name": "past the count limit, a step below From's precision, 1e-300",
+      "params": {
+        "from": "1",
+        "to": "1",
+        "step": "1e-300"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.list.range.errors.tooMany",
+        "values": {
+          "from": "1",
+          "to": "1",
+          "step": "1e-300",
+          "count": "more than 18446744073709551615"
+        }
+      }
+    },
+    {
       "name": "not a number",
       "params": {
         "from": "one"

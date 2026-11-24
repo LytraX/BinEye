@@ -57,6 +57,26 @@ double plusTimes(double from, uint64_t i, double step) {
     return sum;
 }
 
+// The count of a float range that's past the limit, as text: the first i whose From + i × Step
+// is beyond To. `within` holds for i = 0 to `known` and is monotone in i (each rounding is), so
+// the first i beyond is found by doubling, then halving: at most 128 tries. Past 2^64 - 1 items
+// the count is said as "more than 18446744073709551615".
+template <class Within>
+std::string countFrom(uint64_t known, const Within& within) {
+    uint64_t lo = known, hi = known;
+    for (;;) {
+        if (hi == UINT64_MAX) return "more than " + std::to_string(UINT64_MAX);
+        hi = hi > UINT64_MAX / 2 ? UINT64_MAX : hi * 2;
+        if (!within(hi)) break;
+        lo = hi;
+    }
+    while (hi - lo > 1) {
+        uint64_t mid = lo + (hi - lo) / 2;
+        (within(mid) ? lo : hi) = mid;
+    }
+    return std::to_string(hi); // items 0 to hi - 1
+}
+
 class Range : public WholeOp {
 public:
     void run(OpContext& ctx) override {
@@ -136,8 +156,23 @@ private:
                 throw tooMany(buf);
             }
             uint64_t n = estimate > 0 ? static_cast<uint64_t>(estimate) : 0;
-            while (n > 0 && !within(n)) --n;
-            while (within(n + 1)) ++n;
+            // The estimate's neighbours, under the run's time limit and cancel. A step far below
+            // From's precision rounds From + i × Step back to From for every i (1 to 1 by 1e-300),
+            // so the walk up stops at the count limit, and the count is then searched for (task
+            // 137 fix 1: before, it walked on for ever)
+            uint64_t walked = 0;
+            auto tick = [&] {
+                if ((++walked & 4095) == 0) ctx.checkCancel();
+            };
+            while (n > 0 && !within(n)) {
+                --n;
+                tick();
+            }
+            while (within(n + 1)) {
+                ++n;
+                tick();
+                if (n >= list::kMaxItems) throw tooMany(countFrom(n, within));
+            }
             count_ = within(0) ? n + 1 : 0;
             if (count_ > list::kMaxItems) throw tooMany(std::to_string(count_));
         }

@@ -187,6 +187,28 @@ def range_items(f, t, s):
         i += 1
 
 
+def range_count_past(f, t, s, known):
+    """A float range's count past the limit (task 137 fix 1): the first i whose f + i * s is
+    beyond t, by doubling then halving (f + i * s is monotone in i); past 2**64 - 1, said so"""
+    within = (lambda x: x <= t) if s > 0 else (lambda x: x >= t)
+    top = 2**64 - 1
+    lo = hi = known
+    while True:
+        if hi == top:
+            return "more than %d" % top
+        hi = min(hi * 2, top)
+        if not within(f + hi * s):
+            break
+        lo = hi
+    while hi - lo > 1:
+        mid = lo + (hi - lo) // 2
+        if within(f + mid * s):
+            lo = mid
+        else:
+            hi = mid
+    return str(hi)
+
+
 def range_cases():
     out = []
     cases = [(1, 10, 1), (0, 9, 3), (0, 10, 3), (10, 1, -1), (10, 1, -3), (5, 5, 1), (5, 4, 1),
@@ -216,6 +238,14 @@ def range_cases():
                 "in": {}, "error": {"key": "generate.list.range.errors.tooMany",
                                     "values": {"from": "0", "to": "1e+09", "step": "1",
                                                "count": "%.0f" % (math.floor((1e9 - 0) / 1.0) + 1)}}})
+    # A step below From's precision (task 137 fix 1): From + i × Step rounds back to From, so the
+    # list runs on far past the limit; its count is searched for, never walked
+    for step in ("1e-25", "1e-300"):
+        out.append({"name": "past the count limit, a step below From's precision, " + step,
+                    "params": {"from": "1", "to": "1", "step": step}, "in": {},
+                    "error": {"key": "generate.list.range.errors.tooMany",
+                              "values": {"from": "1", "to": "1", "step": step,
+                                         "count": range_count_past(1.0, 1.0, float(step), MAX_ITEMS)}}})
     out.append({"name": "not a number", "params": {"from": "one"}, "in": {},
                 "error": {"key": "generate.list.range.errors.notNumber", "values": {"name": "from", "text": "one"}}})
     out = [c for c in out if "sha256" not in c]

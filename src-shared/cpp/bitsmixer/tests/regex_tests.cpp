@@ -212,6 +212,58 @@ void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
                       "\xE0\xC0"
                       "Bb") == "[(0,1)(2,4)]",
                 "regex: Ignore case on bytes, a class's Latin-1 letter stays as it is");
+        // The fuzzer's input (task 137 fix 1, CI run 45369037026): in a class, a [: with no :]
+        // anywhere after it is a [ (RE2's own rule). The fold took it for [:name:] and stopped
+        // the class, and RE2 refused the folded pattern. With Ignore case, Multi-line, on bytes,
+        // its matches are RE2's own case-insensitive Latin-1 ones (the text has no byte past
+        // 7F, where the two differ)
+        {
+            const std::string pat(
+                "-[[:|A-Z\\\x09"
+                "(.\\[0-a-\x00"
+                "[[A[A-Za-z-Za-z]-Za-z]:|A-Za-",
+                48);
+            const std::string text(
+                "[A-Za-z-]-z(d\x01"
+                "@\x00"
+                "'\x00"
+                "'-zZAa\\-]:\\|\x00\x00\x00\x00\x00"
+                "|:\x00\x00\x00\x00\x00"
+                "-Za-z]:|\x00\x00"
+                "\\\x00\x00\x0f\x00\x00\x00\x00"
+                "\\\x00",
+                62);
+            regex::Flags fl;
+            fl.ignoreCase = true;
+            fl.multiLine = true;
+            fl.bytes = true;
+            std::string got = "refused";
+            try {
+                regex::Regex re(pat, fl);
+                got = show(byteSpansOf(re, text));
+            } catch (const regex::RegexError& e) {
+                got = "refused: " + e.name;
+            }
+            RE2::Options o;
+            o.set_encoding(RE2::Options::EncodingLatin1);
+            o.set_case_sensitive(false);
+            o.set_log_errors(false);
+            RE2 ref("(?m)" + pat, o);
+            std::vector<std::pair<uint64_t, uint64_t>> want;
+            for (size_t pos = 0; ref.ok() && pos <= text.size();) {
+                re2::StringPiece m;
+                if (!ref.Match(text, pos, text.size(), RE2::UNANCHORED, &m, 1)) break;
+                size_t b = static_cast<size_t>(m.data() - text.data());
+                want.emplace_back(b, b + m.size());
+                pos = b + (m.empty() ? 1 : m.size());
+            }
+            t.check(ref.ok() && got == show(want) && !want.empty(),
+                    "regex: Ignore case on bytes, a [: with no :] after it is a character (the "
+                    "fuzzer's pattern; got " +
+                        got + ", RE2's " + show(want) + ")");
+            t.check(regex::foldAsciiLetters("[[:a]") == "[[:a\\x41]",
+                    "regex: Ignore case on bytes folds [[:a] as [[:a\\x41]");
+        }
         // A character past U+00FF in a pattern on bytes: byteChar, at it
         try {
             regex::Flags fl;

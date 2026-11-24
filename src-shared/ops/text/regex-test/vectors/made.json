@@ -1185,6 +1185,23 @@
       }
     },
     {
+      "name": "bytes: ignore case, a [: with no :] after it 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "x[[:a-c]+"
+      },
+      "in": {
+        "in": {
+          "hex": "585b3a6142635d20783a43615b207879"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
       "name": "bytes: refused, a character past U+00FF",
       "params": {
         "pattern": "aΩ"

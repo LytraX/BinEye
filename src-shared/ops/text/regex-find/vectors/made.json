@@ -2163,6 +2163,36 @@
       }
     },
     {
+      "name": "bytes: ignore case, a [: with no :] after it 1",
+      "params": {
+        "ignoreCase": true,
+        "pattern": "x[[:a-c]+"
+      },
+      "in": {
+        "in": {
+          "hex": "585b3a6142635d20783a43615b207879"
+        }
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "values": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "585b3a614263"
+              },
+              {
+                "hex": "783a43615b"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "bytes: refused, a character past U+00FF",
       "params": {
         "pattern": "aΩ"

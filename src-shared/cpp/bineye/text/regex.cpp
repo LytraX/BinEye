@@ -845,9 +845,13 @@ std::string foldAsciiLetters(std::string_view p) {
             std::string extra;
             while (j < p.size() && (firstItem || p[j] != ']')) {
                 firstItem = false;
-                if (p[j] == '[' && j + 1 < p.size() && p[j + 1] == ':') {
-                    size_t end = p.find(":]", j + 2);
-                    if (end == std::string_view::npos) break;
+                // [:name:] (RE2 takes it only when a :] follows somewhere: without one, the [ is
+                // a character of the class, as below; task 137 fix 1, found by the fuzzer: the
+                // fold stopped the class there, and RE2 refused what it made)
+                size_t close = std::string_view::npos;
+                if (p[j] == '[' && j + 1 < p.size() && p[j + 1] == ':') close = p.find(":]", j + 2);
+                if (close != std::string_view::npos) {
+                    size_t end = close;
                     std::string_view name = p.substr(j + 2, end - (j + 2));
                     out.append(p.substr(j, end + 2 - j));
                     if (name == "upper" || name == "^upper") extra += "[:lower:]";

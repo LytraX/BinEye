@@ -12,6 +12,7 @@
 #include "core/store.h"
 #include "engine/value_pool.h"
 
+#include <chrono>
 #include <cmath>
 #include <cstring>
 #include <fstream>
@@ -258,6 +259,24 @@ void cancel(Tally& t, const std::string& root) {
         {"in", ropeFromBytes(s, reinterpret_cast<const uint8_t*>(text.data()), text.size())}};
     e = errorOf([&] { runOp(s, *b64, {}, in2, opt); });
     t.check(e == "cancelled", "a cancelled streaming run too (" + e + ")");
+    // A long Range under the time limit (task 137 fix 1; CI run 45344424562's input, From 1 to
+    // 7777777): it ends as limitTime, soon after the limit, never building the whole list. Before
+    // task 136 the fuzz target set no limit, and it ran on to the spill's cap past libFuzzer's 10 s
+    {
+        const OpSpec* range = findOp("generate.list.range");
+        CancelToken deadline;
+        deadline.setDeadline(50);
+        RunOptions o;
+        o.cancel = &deadline;
+        auto t0 = std::chrono::steady_clock::now();
+        e = errorOf([&] { runOp(s, *range, {{"to", RawParam::ofString("7777777")}}, {}, o); });
+        auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                      std::chrono::steady_clock::now() - t0)
+                      .count();
+        t.check(e == "limitTime" && ms < 5000,
+                "Range 1 to 7777777 under a 50 ms limit ends as limitTime (" + e + ", " +
+                    std::to_string(ms) + " ms)");
+    }
     Progress progress;
     RunOptions withProgress;
     withProgress.progress = &progress;
