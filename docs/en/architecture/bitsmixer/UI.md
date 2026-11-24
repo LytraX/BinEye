@@ -384,12 +384,18 @@ sheet then (`BaseNode`'s `portHover`, `ConnectionDot`'s `hover`):
   Wired from XOR."; a kept Check letter: "b: any value in. Not wired: its checks wait until
   something is wired here again.";
 - the types in words (`tools.bitsmixer.ports.types`): bytes, text, a number, true or false, a
-  record, any value, a list of texts; several joined with "or" ("bytes or text").
+  record, any value, a list of texts; several joined with "or" ("bytes or text"). A list's items
+  are the type's own words (`types.items`, task 138 fix 1): "a list of true or false", not the
+  chip's "a list of bools".
 
 **The legend** (`sheets/bitsmixer-sheet/port-legend.tsx`): a small `?` button at the end of the
 canvas's view bar, after the zoom chip, opens it. One panel on the menu's surface: each type's
 shape, a list's outline, a free port against a wired one, an input's and an output's colour, and a
-wire's converter chip. Every shape is `PortShape` on a tile of the node's ground (as on a node), and
+wire's converter chip. **The list row** (task 138 fix 1) says the outline goes on any shape: "A
+list: its item's shape, outlined", beside bytes', text's, true or false's and a number's shapes,
+each outlined, on one strip of node ground 2 px apart; each sample's hover is the ports' own words
+for that list ("A list of bytes", "A list of texts", "A list of true or false", "A list of
+numbers"). Every shape is `PortShape` on a tile of the node's ground (as on a node), and
 the chip has the wire chip's own look (`wireChipClass`), so the legend can't drift from the canvas.
 It takes the focus when it opens; Escape, a press outside it or its button close it, and Escape
 gives the focus back to the button. Its texts are `tools.bitsmixer.ports.legend`.
@@ -2347,7 +2353,8 @@ edge out, a parameter's edge, a kept Check letter, a converter's wire, the stabl
 each port's shape, list outline, strength and hover) and `features/picker/picker-glyphs.test.tsx`
 (the picker's glyphs: the port component, the List input's outline, colours by side, full strength,
 the hovers; the legend: every shape, free and wired, the sides, the chip, Escape and a press
-outside).
+outside; task 138 fix 1: the list row's four outlined shapes and their hovers, each the ports' own
+words for that list, and every type row in the hovers' words).
 
 The task's browser and desktop checks (the chain against known bytes, 2 GiB, the errors, the
 render counts) are scripts in its folder, not CI.
