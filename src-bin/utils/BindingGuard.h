@@ -18,6 +18,7 @@
 //   for the page's own handling; the app shows a short snack when a link cannot be opened
 //   (src-app/ui/markdown-links.tsx).
 
+#include <functional>
 #include <json-c/json.h>
 #include <string>
 #include <utility>
@@ -61,6 +62,33 @@ inline void bindGuarded(webview::webview& w, const std::string& name, Fn body) {
                 result = errorJson("Unexpected error in " + name);
             }
             w.resolve(id, status, result);
+        },
+        nullptr);
+}
+
+// Answers an async binding: callable once, from any thread (webview's resolve dispatches to the UI
+// thread)
+using Done = std::function<void(const std::string&)>;
+
+/**
+ * As bindGuarded, for a body that answers later: it gets the request and a Done, which resolves
+ * the promise (status 0) when it's called, from any thread. A throw from the body itself rejects
+ * the promise as bindGuarded does; the body must call Done exactly once otherwise. Task 139's
+ * open dialog answers from its own thread at the press of Open.
+ */
+template <typename Fn>
+inline void bindGuardedAsync(webview::webview& w, const std::string& name, Fn body) {
+    w.bind(
+        name,
+        [&w, name, body = std::move(body)](const std::string& id, const std::string& req,
+                                           void* /*arg*/) {
+            try {
+                body(req, Done([&w, id](const std::string& result) { w.resolve(id, 0, result); }));
+            } catch (const std::exception& error) {
+                w.resolve(id, 1, errorJson(error.what()));
+            } catch (...) {
+                w.resolve(id, 1, errorJson("Unexpected error in " + name));
+            }
         },
         nullptr);
 }

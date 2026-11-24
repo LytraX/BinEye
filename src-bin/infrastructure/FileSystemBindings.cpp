@@ -12,6 +12,9 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <commdlg.h>
+#include <shobjidl.h>
+#include <functional>
+#include <thread>
 #elif defined(__APPLE__)
 #include <AppKit/AppKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>  // UTType for the dialogs' allowedContentTypes (macOS 11+)
@@ -74,58 +77,132 @@ std::string createPathResponse(bool success, const std::string& path, const std:
     return result;
 }
 
+// The page asks for every file with "*.*" (a File node, an Input's Load file, a link), and the
+// dialogs add their own "All Files" entry: it's listed once (task 139). "*" counts too.
+[[maybe_unused]] static bool isAllFiles(const std::string& filterExtensions) {
+    return filterExtensions == "*.*" || filterExtensions == "*";
+}
+
 #ifdef _WIN32
-std::string showOpenDialog(const std::string& filterName, const std::string& filterExtensions) {
-    OPENFILENAMEW ofn;
-    wchar_t szFile[MAX_PATH] = {0};
+// The dialogs are owned by BinEye's window (task 139): it's disabled while one is open, so nothing
+// behind the dialog takes a click, and the dialog stays above it
+static HWND dialogOwner = nullptr;
 
-    // Build filter string: "FilterName (*.ext1;*.ext2)\0*.ext1;*.ext2\0All Files (*.*)\0*.*\0"
-    std::wstring filterStr;
-    if (!filterName.empty() && !filterExtensions.empty()) {
-        // Convert to wide strings
-        int nameSize = MultiByteToWideChar(CP_UTF8, 0, filterName.c_str(), -1, NULL, 0);
-        std::wstring wFilterName(nameSize - 1, 0);
-        MultiByteToWideChar(CP_UTF8, 0, filterName.c_str(), -1, &wFilterName[0], nameSize);
+static std::wstring wideOf(const std::string& s) {
+    if (s.empty()) return {};
+    int n = MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, NULL, 0);
+    std::wstring w(n > 0 ? n - 1 : 0, 0);
+    if (n > 1) MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, &w[0], n);
+    return w;
+}
 
-        int extSize = MultiByteToWideChar(CP_UTF8, 0, filterExtensions.c_str(), -1, NULL, 0);
-        std::wstring wExtensions(extSize - 1, 0);
-        MultiByteToWideChar(CP_UTF8, 0, filterExtensions.c_str(), -1, &wExtensions[0], extSize);
+static std::string utf8Of(const wchar_t* w) {
+    int n = WideCharToMultiByte(CP_UTF8, 0, w, -1, NULL, 0, NULL, NULL);
+    std::string s(n > 0 ? n - 1 : 0, 0);
+    if (n > 1) WideCharToMultiByte(CP_UTF8, 0, w, -1, &s[0], n, NULL, NULL);
+    return s;
+}
 
-        // Format: "Name (*.ext)\0*.ext\0"
-        filterStr = wFilterName + L" (" + wExtensions + L")";
-        filterStr.push_back(L'\0');
-        filterStr += wExtensions;
-        filterStr.push_back(L'\0');
+namespace {
+// Hears the press of Open: the path goes to the page then, not when Show() returns. Windows' dialog
+// takes 300 to 700 ms more to tear itself down after it (task 139 measured it), which the File node
+// used to wait for.
+class OpenDialogEvents : public IFileDialogEvents {
+public:
+    explicit OpenDialogEvents(std::function<void(const std::string&)> onOk)
+        : onOk_(std::move(onOk)) {}
+    HRESULT __stdcall QueryInterface(REFIID riid, void** out) override {
+        if (riid == IID_IUnknown || riid == __uuidof(IFileDialogEvents)) {
+            *out = static_cast<IFileDialogEvents*>(this);
+            AddRef();
+            return S_OK;
+        }
+        *out = nullptr;
+        return E_NOINTERFACE;
+    }
+    // Lives on the dialog thread's stack, longer than the dialog holds it
+    ULONG __stdcall AddRef() override { return 2; }
+    ULONG __stdcall Release() override { return 1; }
+    HRESULT __stdcall OnFileOk(IFileDialog* dialog) override {
+        IShellItem* item = nullptr;
+        if (SUCCEEDED(dialog->GetResult(&item)) && item) {
+            PWSTR path = nullptr;
+            if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) && path) {
+                onOk_(utf8Of(path));
+                CoTaskMemFree(path);
+            }
+            item->Release();
+        }
+        return S_OK;
+    }
+    HRESULT __stdcall OnFolderChanging(IFileDialog*, IShellItem*) override { return S_OK; }
+    HRESULT __stdcall OnFolderChange(IFileDialog*) override { return S_OK; }
+    HRESULT __stdcall OnSelectionChange(IFileDialog*) override { return S_OK; }
+    HRESULT __stdcall OnShareViolation(IFileDialog*, IShellItem*,
+                                       FDE_SHAREVIOLATION_RESPONSE*) override {
+        return S_OK;
+    }
+    HRESULT __stdcall OnTypeChange(IFileDialog*) override { return S_OK; }
+    HRESULT __stdcall OnOverwrite(IFileDialog*, IShellItem*, FDE_OVERWRITE_RESPONSE*) override {
+        return S_OK;
     }
 
-    // Add "All Files"
-    filterStr += L"All Files (*.*)";
-    filterStr.push_back(L'\0');
-    filterStr += L"*.*";
-    filterStr.push_back(L'\0');
+private:
+    std::function<void(const std::string&)> onOk_;
+};
+} // namespace
 
-    ZeroMemory(&ofn, sizeof(ofn));
-    ofn.lStructSize = sizeof(ofn);
-    ofn.hwndOwner = NULL;
-    ofn.lpstrFile = szFile;
-    ofn.nMaxFile = sizeof(szFile) / sizeof(wchar_t);
-    ofn.lpstrFilter = filterStr.c_str();
-    ofn.nFilterIndex = 1;
-    ofn.lpstrFileTitle = NULL;
-    ofn.nMaxFileTitle = 0;
-    ofn.lpstrInitialDir = NULL;
-    ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
-
-    if (GetOpenFileNameW(&ofn) == TRUE) {
-        // Convert wide string to UTF-8
-        int size_needed = WideCharToMultiByte(CP_UTF8, 0, szFile, -1, NULL, 0, NULL, NULL);
-        std::string path(size_needed - 1, 0);
-        WideCharToMultiByte(CP_UTF8, 0, szFile, -1, &path[0], size_needed, NULL, NULL);
-
-        return createPathResponse(true, path);
-    }
-
-    return createPathResponse(false, "", FSB_ERROR_USER_CANCELLED);
+void showOpenDialogAsync(const std::string& filterName, const std::string& filterExtensions,
+                         std::function<void(const std::string&)> done) {
+    std::thread([filterName, filterExtensions, done = std::move(done)] {
+        // Answered once: at Open, or at the end (cancelled, or a dialog that failed)
+        bool answered = false;
+        auto answer = [&](const std::string& result) {
+            if (answered) return;
+            answered = true;
+            done(result);
+        };
+        HRESULT init = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+        IFileOpenDialog* dialog = nullptr;
+        if (SUCCEEDED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER,
+                                       IID_PPV_ARGS(&dialog)))) {
+            std::wstring name = wideOf(filterName), ext = wideOf(filterExtensions);
+            std::wstring label = name + L" (" + ext + L")";
+            std::vector<COMDLG_FILTERSPEC> types;
+            if (!filterName.empty() && !filterExtensions.empty())
+                types.push_back({label.c_str(), ext.c_str()});
+            // "All Files", unless that's what was asked for
+            if (types.empty() || !isAllFiles(filterExtensions))
+                types.push_back({L"All Files (*.*)", L"*.*"});
+            dialog->SetFileTypes(static_cast<UINT>(types.size()), types.data());
+            FILEOPENDIALOGOPTIONS options = 0;
+            dialog->GetOptions(&options);
+            dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST |
+                               FOS_FILEMUSTEXIST | FOS_NOCHANGEDIR);
+            OpenDialogEvents events(
+                [&](const std::string& path) { answer(createPathResponse(true, path)); });
+            DWORD cookie = 0;
+            bool advised = SUCCEEDED(dialog->Advise(&events, &cookie));
+            // Owned by BinEye's window, from this thread: Show disables it until the dialog ends
+            HRESULT shown = dialog->Show(dialogOwner);
+            if (SUCCEEDED(shown) && !answered) {
+                // Not heard at Open (no events): the result now
+                IShellItem* item = nullptr;
+                if (SUCCEEDED(dialog->GetResult(&item)) && item) {
+                    PWSTR path = nullptr;
+                    if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) && path) {
+                        answer(createPathResponse(true, utf8Of(path)));
+                        CoTaskMemFree(path);
+                    }
+                    item->Release();
+                }
+            }
+            if (advised) dialog->Unadvise(cookie);
+            dialog->Release();
+        }
+        answer(createPathResponse(false, "", FSB_ERROR_USER_CANCELLED));
+        if (SUCCEEDED(init)) CoUninitialize();
+    }).detach();
 }
 
 std::string showSaveDialog(const std::string& suggestedName, const std::string& filterName,
@@ -155,10 +232,12 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
         filterStr.push_back(L'\0');
     }
 
-    filterStr += L"All Files (*.*)";
-    filterStr.push_back(L'\0');
-    filterStr += L"*.*";
-    filterStr.push_back(L'\0');
+    if (filterStr.empty() || !isAllFiles(filterExtensions)) {
+        filterStr += L"All Files (*.*)";
+        filterStr.push_back(L'\0');
+        filterStr += L"*.*";
+        filterStr.push_back(L'\0');
+    }
 
     // Convert default extension
     std::wstring wDefExt;
@@ -170,7 +249,7 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
 
     ZeroMemory(&ofn, sizeof(ofn));
     ofn.lStructSize = sizeof(ofn);
-    ofn.hwndOwner = NULL;
+    ofn.hwndOwner = dialogOwner;
     ofn.lpstrFile = szFile;
     ofn.nMaxFile = sizeof(szFile) / sizeof(wchar_t);
     ofn.lpstrFilter = filterStr.c_str();
@@ -299,8 +378,9 @@ std::string showOpenDialog(const std::string& filterName, const std::string& fil
         NULL
     );
 
-    // Add file filter if provided
-    if (!filterName.empty() && !filterExtensions.empty()) {
+    // Add file filter if provided; every file is the "All Files" filter below (GTK's "*.*" would
+    // also leave out the names without a dot)
+    if (!filterName.empty() && !filterExtensions.empty() && !isAllFiles(filterExtensions)) {
         GtkFileFilter* filter = gtk_file_filter_new();
         gtk_file_filter_set_name(filter, filterName.c_str());
 
@@ -362,7 +442,9 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
         GtkFileFilter* filter = gtk_file_filter_new();
         gtk_file_filter_set_name(filter, filterName.c_str());
 
-        auto extensions = split(filterExtensions, ';');
+        // Every file is "*": GTK's "*.*" leaves out the names without a dot
+        auto extensions =
+            split(isAllFiles(filterExtensions) ? std::string("*") : filterExtensions, ';');
         for (const auto& ext : extensions) {
             gtk_file_filter_add_pattern(filter, ext.c_str());
         }
@@ -538,6 +620,9 @@ std::string writeBinaryFile(const std::string& path, const std::string& base64) 
 }
 
 void registerBindings(webview::webview& w) {
+#ifdef _WIN32
+    if (auto window = w.window(); window.ok()) dialogOwner = static_cast<HWND>(window.value());
+#endif
     // Every binding goes through BindingGuard: an unexpected throw rejects the promise
     // { error } instead of killing the app (HOST.md#bindings). Expected failures stay
     // { success: false, error: code } results.
@@ -545,41 +630,58 @@ void registerBindings(webview::webview& w) {
     // Show open file dialog
     // Args: [filterName, filterExtensions]
     // Example: ["BinEye Files", "*.words.bineye;*.bineye"]
-    BindingGuard::bindGuarded(w, "showOpenDialog", [](const std::string& args) -> std::string {
-        std::string filterName = "All Files";
-        std::string filterExtensions = "*.*";
-
-        // Parse JSON args if provided
-        if (!args.empty() && args != "[]") {
-            json_object* jarr = json_tokener_parse(args.c_str());
-            if (jarr && json_object_get_type(jarr) == json_type_array) {
-                size_t len = json_object_array_length(jarr);
-
-                if (len > 0) {
-                    json_object* jname = json_object_array_get_idx(jarr, 0);
-                    if (json_object_get_type(jname) == json_type_string) {
-                        filterName = json_object_get_string(jname);
-                    }
+    // The open dialog's arguments
+    auto openArgs = [](const std::string& args, std::string& filterName,
+                       std::string& filterExtensions) {
+        filterName = "All Files";
+        filterExtensions = "*.*";
+        if (args.empty() || args == "[]") return;
+        json_object* jarr = json_tokener_parse(args.c_str());
+        if (jarr && json_object_get_type(jarr) == json_type_array) {
+            size_t len = json_object_array_length(jarr);
+            if (len > 0) {
+                json_object* jname = json_object_array_get_idx(jarr, 0);
+                if (json_object_get_type(jname) == json_type_string) {
+                    filterName = json_object_get_string(jname);
                 }
-
-                if (len > 1) {
-                    json_object* jext = json_object_array_get_idx(jarr, 1);
-                    if (json_object_get_type(jext) == json_type_string) {
-                        filterExtensions = json_object_get_string(jext);
-                    }
+            }
+            if (len > 1) {
+                json_object* jext = json_object_array_get_idx(jarr, 1);
+                if (json_object_get_type(jext) == json_type_string) {
+                    filterExtensions = json_object_get_string(jext);
                 }
-
-                json_object_put(jarr);
             }
         }
-
-        std::string result = showOpenDialog(filterName, filterExtensions);
+        if (jarr) json_object_put(jarr);
+    };
+#ifdef _WIN32
+    // Answered at the press of Open, from the dialog's own thread (task 139)
+    BindingGuard::bindGuardedAsync(
+        w, "showOpenDialog", [openArgs](const std::string& args, BindingGuard::Done done) {
+            std::string filterName, filterExtensions;
+            openArgs(args, filterName, filterExtensions);
+            showOpenDialogAsync(filterName, filterExtensions, [done](const std::string& result) {
 #ifdef BINEYE_HAS_ENGINE
-        // A file the user picked may go to BitsMixer's engine (HOST.md, "Files")
-        BitsMixerBindings::approvePickedFile(result);
+                // A file the user picked may go to BitsMixer's engine (HOST.md, "Files")
+                BitsMixerBindings::approvePickedFile(result);
 #endif
-        return result;
-    });
+                done(result);
+            });
+        });
+#else
+    BindingGuard::bindGuarded(w, "showOpenDialog",
+                              [openArgs](const std::string& args) -> std::string {
+                                  std::string filterName, filterExtensions;
+                                  openArgs(args, filterName, filterExtensions);
+                                  std::string result = showOpenDialog(filterName, filterExtensions);
+#ifdef BINEYE_HAS_ENGINE
+                                  // A file the user picked may go to BitsMixer's engine (HOST.md,
+                                  // "Files")
+                                  BitsMixerBindings::approvePickedFile(result);
+#endif
+                                  return result;
+                              });
+#endif
 
     // Show save file dialog
     // Args: [suggestedName, filterName, filterExtensions, defaultExt]

@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cerrno>
 #include <chrono>
 #include <condition_variable>
 #include <cstdio>
@@ -635,15 +636,21 @@ private:
 void watchHost(pid_t host) {
     std::thread([host] {
         int kq = kqueue();
-        if (kq < 0) return;
         struct kevent ev;
         EV_SET(&ev, host, EVFILT_PROC, EV_ADD | EV_ONESHOT, NOTE_EXIT, 0, nullptr);
-        if (kevent(kq, &ev, 1, nullptr, 0, nullptr) < 0) {
-            // Already gone
-            quit(kExitHostGone);
+        if (kq >= 0 && kevent(kq, &ev, 1, nullptr, 0, nullptr) == 0) {
+            struct kevent out;
+            for (;;) {
+                int n = kevent(kq, nullptr, 0, &out, 1, nullptr);
+                if (n > 0) quit(kExitHostGone);
+                if (n < 0 && errno != EINTR) break;
+            }
         }
-        struct kevent out;
-        if (kevent(kq, nullptr, 0, &out, 1, nullptr) > 0) quit(kExitHostGone);
+        // No watch (the kqueue failed, or the host's exit can't be watched): the host is gone only
+        // when this process has another parent. Task 139: a failed kevent used to end a new engine
+        // at once, with the host alive (see bmEngineMain)
+        while (getppid() == host) std::this_thread::sleep_for(std::chrono::milliseconds(250));
+        quit(kExitHostGone);
     }).detach();
 }
 #endif
@@ -696,16 +703,27 @@ int bmEngineMain(int argc, char** argv) {
     prctl(PR_SET_DUMPABLE, 0);
     if (hostPid > 0 && getppid() != static_cast<pid_t>(hostPid)) return kExitHostGone;
 #endif
+    if (channelFd < 0) return kExitProtocol;
+    // Nothing else may write into the channel: stdout goes to /dev/null. And descriptors 0 to 2
+    // are never left free: macOS's spawn closes every one but the channel, so the next open would
+    // take them. Task 139: the host watch's kqueue (its own thread) once got 1 between this open
+    // and the dup2 onto 1, which closed it; its kevent then failed and a new engine quit at once
+    // with kExitHostGone, before its hello (1 of 3 self-tests on the 2011 Mac mini). So this comes
+    // before any thread starts.
+    int devnull = ::open("/dev/null", O_RDWR | O_CLOEXEC);
+    if (devnull >= 0) {
+        for (int fd = 0; fd <= 2; ++fd) {
+            if (fd != devnull && (fd == 1 || fcntl(fd, F_GETFD) == -1)) dup2(devnull, fd);
+        }
+        if (devnull > 2) {
+            ::close(devnull);
+        } else {
+            fcntl(devnull, F_SETFD, 0); // it is 0, 1 or 2 now: kept across an exec, as those are
+        }
+    }
 #ifdef __APPLE__
     if (hostPid > 0) watchHost(static_cast<pid_t>(hostPid));
 #endif
-    if (channelFd < 0) return kExitProtocol;
-    // Nothing else may write into the channel: stdout goes to /dev/null
-    int devnull = ::open("/dev/null", O_RDWR);
-    if (devnull >= 0) {
-        dup2(devnull, 1);
-        ::close(devnull);
-    }
     Channel ch(channelFd, channelFd);
 #endif
     Engine engine(ch);

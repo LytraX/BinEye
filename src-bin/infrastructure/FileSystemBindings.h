@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <string>
 #include <vector>
 #include <webview.h>
@@ -20,7 +21,14 @@ std::string createJsonResponse(bool success, const std::string& data = "", const
 std::string createPathResponse(bool success, const std::string& path = "", const std::string& error = "");
 
 // Platform-specific dialog functions
+#ifdef _WIN32
+// The open dialog on a thread of its own, owned by BinEye's window: `done` gets the path response
+// once, from that thread, as soon as the user presses Open (task 139), or the cancel when it ends
+void showOpenDialogAsync(const std::string& filterName, const std::string& filterExtensions,
+                         std::function<void(const std::string&)> done);
+#else
 std::string showOpenDialog(const std::string& filterName, const std::string& filterExtensions);
+#endif
 std::string showSaveDialog(const std::string& suggestedName, const std::string& filterName,
                            const std::string& filterExtensions, const std::string& defaultExt);
 
