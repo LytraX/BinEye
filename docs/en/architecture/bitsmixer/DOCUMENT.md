@@ -716,7 +716,7 @@ the app's own, appended like any other (a few KB a change). So a crash loses at 
 | | The working copy | The user's file |
 | --- | --- | --- |
 | the desktop | `<app data>/BinEye/bitsmixer/work/<doc id>-<file>.bitsmixer.bineye`, `<file>` 16 hex digits of the file's real path (task 143; the id alone for a document with no file yet), with a note beside it (`<same name>.json`: the id, the name and the file). A copy of the file has the same id and a working copy of its own | **opened in place** (read and written): its embedded entries are read from it; the working copy holds only the manifest and what was embedded since. **Save** appends to the file (the new entries copied in by the engine, the manifest); **Save As** compacts everything into the new file. The working copy goes once the file has it all |
-| the web | the origin's private file system, `bitsmixer/docs/<doc id>.bitsmixer.bineye`, **always complete** (a picked `File` can't be read again after a reload) | **Open** reads the picked `File` and compacts it into the working copy. **Save** compacts the working copy into a scratch file and writes it into the user's file (Chromium: the File System Access handle, with progress above 256 MiB) or **downloads** it (Firefox, Safari) |
+| the web | the origin's private file system, `bitsmixer/docs/<slot>.bitsmixer.bineye`, one slot per (document id, file) (task 143 fix 1, below), **always complete** (a picked `File` can't be read again after a reload) | **Open** reads the picked `File` and compacts it into the working copy. **Save** compacts the working copy into a scratch file and writes it into the user's file (Chromium: the File System Access handle, with progress above 256 MiB) or **downloads** it (Firefox, Safari) |
 | VS Code | the webview's private file system, in the editor's own folder (`bitsmixer/vscode/<key>/work-<generation>`): the manifest and what was embedded since the save, as the desktop's; it is also VS Code's backup (its record and side file, VSCODE.md) | **the extension reads** the file with Node `fs`, and the page **copies** it into its folder as the **base**, read in place. **Save** and **Save As**: the page **compacts** the base and the working copy into a file the extension **writes** to a temp file in the target's folder, flushes and renames over the target (no appended save: the container's code runs in the webview's worker). **Revert** copies the file in again. VS Code owns dirty state, the dialogs and hot exit |
 
 - The toolbar is Words' row: *New*, *Open*, *Save*, *Save As*, the name with a star while the file
@@ -766,11 +766,38 @@ the app's own, appended like any other (a few KB a change). So a crash loses at 
     working-copy op of a run. A note without an id that names a file makes its working copy and
     note that file's; a note with no file stays the id's. Nothing is deleted or overwritten: a
     working copy with no note, or one whose new name is taken, stays as it is.
-  - **The web keeps the id's name** (`bitsmixer/docs/<doc id>`): a browser gives no path, and a
-    picked file's handle is kept by id too. While a tab has the document open, its engine's lock
-    refuses another tab's Open of a copy. Once that tab is closed, an Open of a copy, or of the
-    file itself, writes over the working copy (task 143's report). VS Code's are per editor
-    (`<key>/work-<generation>`, a lock per editor), so two editors never share one.
+  - **The web: a slot per file** (task 143 fix 1; `web-storage.ts`, "slots"). A browser gives no
+    path, but it tells whether two handles are one file (`isSameEntry`). A slot is one file's
+    working copy (`<slot>.bitsmixer.bineye`), its handle (`<slot>\n$doc` in IndexedDB) and whether
+    its working copy has changes the file doesn't (`<slot>\n$dirty`). A document's first slot is
+    its id; another file of the same id gets `<doc id>-<n>`.
+    - An Open with a handle takes the slot whose handle is the same file (one with changes
+      first), else a free one; a file without a handle (a drop, Firefox's input) always gets a
+      free one, so it never takes another slot's working copy. Nothing of another slot is touched.
+    - A slot that keeps changes shows them, as the restore does; any other gets the file
+      compacted into it. When another slot of the document keeps changes, the toolbar says
+      "Unsaved changes of another file of this document are kept", with no dialog.
+    - The slot's working copy is taken before the open document is left: another tab that has
+      the file open refuses it ("This document is open in another BinEye tab"), and nothing is
+      left behind.
+    - The session's record names the slot (`slot`); a record from before names none, read as the
+      id's. An old `<doc id>` working copy with a handle kept under the id is that handle's file's
+      slot already, so nothing moves; one without a handle stays the id's.
+    - Nothing sweeps the working copies: a slot goes only when its own document is left after the
+      toolbar's question (its working copy; its handle stays, so its file's next Open reuses it).
+      Leftovers of files opened without a handle stay until the user opens that file again.
+  - **VS Code's are per editor** (`<key>/work-<generation>`, a lock per editor), so two editors
+    never share one.
+- **One writer per document file** (task 143 fix 1). Windows' sharing mode lets only one process
+  write a working copy or a document. The POSIX host takes an exclusive `flock` when it opens one
+  for writing, held until it closes it, and truncates a new one only once the lock is its own; a
+  second instance is refused ("Resource busy"), so nothing of the first's is written or emptied.
+  Either refusal reads "This document is open in another BinEye window" on the toolbar.
+- **A second instance** (or tab) started while another has the session's document can't have it:
+  it starts a new, untitled sheet and says once "The last document is open in another BinEye
+  window" (tab, on the web). It never opens the other's working copy, and doesn't write the
+  session's record until its own sheet has something. Before task 143 fix 1 its restore threw on
+  the refused open and the sheet stayed empty, with no words (the report, part 3).
 - **Not saved:** cached results (never), monitors' scroll and selection, file ids and handles.
 
 Measured (task 112, a Debug build of the desktop app): a one-node edit on a sheet with a 2 GiB

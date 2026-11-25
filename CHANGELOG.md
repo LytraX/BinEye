@@ -29,6 +29,14 @@ own; their changes are listed under the release they lead to. Versions follow
   it (a copy made in Explorer or Finder, or a file sent and sent back). Opening a file from the
   command line or with a double-click keeps the unsaved changes of the document you had open, and
   opening that document's file again shows them.
+- BitsMixer in the browser keeps each file's unsaved changes apart too: opening a copy of a
+  document, or the same document dropped without its file, no longer replaces the original's
+  unsaved changes, and the toolbar says when another file of the document keeps some. Opening a
+  document another tab has open says so in words.
+- A second BinEye window that starts while another one has the last document open starts a new
+  sheet and says so, where it showed an empty sheet with no words. Two windows never write the
+  same document at once on Linux and macOS either: the second says "This document is open in
+  another BinEye window", as it does on Windows.
 - BitsMixer never saves a sheet whose Input, File or List node has lost its value: the save stops
   and says which node and sheet, and the file stays as it was. An Input, File or List without a
   value says why on the node itself, and one whose value isn't in the document can be typed into
