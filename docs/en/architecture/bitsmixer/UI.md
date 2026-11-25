@@ -123,6 +123,25 @@ built after the server started is found), the stamp is checked again, and the pa
 also watches the engine's sources: the first change that makes the engine stale says so once,
 with the rebuild command, until the engine changes. It never rebuilds the engine itself.
 
+**BitsMixer's modules are never hot-swapped** (task 141 fix 2, `scripts/bitsmixer/lib/hot-reload.ts`).
+A change the dev server would apply as a hot update that runs any module under
+`src-app/features/tools/bitsmixer/` or `src-shared/typescript/bitsmixer/` again (the module itself,
+or anything that imports one of them, however far up) reloads the page instead; the server logs
+"BitsMixer: <file> changed: the page reloads". A stylesheet that isn't a CSS module is still
+swapped in place. Why: BitsMixer's state lives in module singletons (the sheet's stores, the
+sources' store, the document, the engine's client). A hot update runs again only the modules
+between the changed file and a React component, so the page held two documents, each with its own
+sheet stores and sharing the rest. The newer one's start gave up what the page held (the host's
+`page` op), its restore failed on the engine client's replay of the older one's containers, and
+its empty sheet emptied the shared sources' store. The older one, still subscribed, then wrote its
+sheets with no sources into the working copy; the next start opened that, and Save put it into the
+file. This is what lost the user's typed values in 141 fix 2: their desktop debug build loads its
+page from the dev server on the repo every agent edits. A reload loses nothing (the working copy
+has every change 300 ms after it). Two guards stand behind it in the page: a document started in a
+page retires the one before it (`claimPage`: a retired document never writes again), and the
+save's guard (DOCUMENT.md, "A node whose source is missing"). Only a dev page has hot updates: a
+built app (the web's, the desktop's Release, VS Code's) never ran two documents.
+
 The service worker precaches them with the rest of the app (`.wasm` and `.mjs` in its patterns,
 and a cap of 8 MiB a file), so BitsMixer works offline as Words does. The desktop app embeds
 `dist/`, so it carries them too, unused. What they add (task 111, gzip 9):
@@ -746,6 +765,25 @@ it too (`encoding-chip.test.tsx`).
   takes back is committed as an edit (the value follows the text). There is no undo in Hex.
 - Text takes values up to 1 MiB (in memory); a larger one is edited in Hex, and the TEXT chip,
   dimmed, says so on hover.
+
+#### The Input node's states (task 141 fix 2)
+
+An Input always says why it has no value, on the node; "no input" alone is never the answer.
+
+| Its source | The field | The strip |
+| --- | --- | --- |
+| ready | the editor | the value's size and first bytes |
+| not in the document | the editor, empty, and under it in red: "This Input’s value isn’t in the document: type a new one or load a file". The first edit (a key, a paste, Hex or Text) gives it a new, empty inline source (`emptyInlineSource`) and the bytes typed; the field stays (its key follows the old id, `adoptedSources`), so the caret does | "no value: not in the document" |
+| `resolving` (a text's encoding loading, task 135) | "Reading…" | "no value: see above" |
+| `error` | its words: an entry missing from the file ("This embedded input is missing from the file; an antivirus may have removed it"), or the error's own | "no value: see above" |
+| `unsupported-here` | "This needs a newer BinEye", or the encoding this build lacks | "no value: see above" |
+| `missing`, `needs-permission`, `awaiting-approval`, `blocked`, `changed` | the state's line, as its popover has it (the header's glyph opens the actions) | "no value: see above" |
+
+The words are the popover's first line (`useSourceReason`, `source-status.tsx`), so the field and
+the popover never differ. A state with no line of its own (never expected) says its name: "No
+value (error)". The File node shows the same line under its buttons ("This File’s file isn’t in the
+document: choose one" when its source isn't there), and the List input above its strip ("This
+List’s items aren’t in the document: type new ones"; typing gives it a new source).
 
 #### The value the editor holds (`use-input-bytes.ts`, `patched-bytes.ts`)
 

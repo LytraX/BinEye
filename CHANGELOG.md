@@ -25,6 +25,11 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- BitsMixer never saves a sheet whose Input, File or List node has lost its value: the save stops
+  and says which node and sheet, and the file stays as it was. An Input, File or List without a
+  value says why on the node itself, and one whose value isn't in the document can be typed into
+  (or given a file) at once. A file loaded into a node never takes the place of another node's
+  value.
 - The desktop app shows the tool again when its page is reloaded on a tool's address (Words, for
   one): it answered "Not Found" before.
 

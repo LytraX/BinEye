@@ -600,7 +600,8 @@ A reference is written back as it was read; it changes only when the user accept
 
 The glyph sits in the File node's header; its popover has the state's line and actions. A ready
 source's popover opens from the node's mode label. **A broken link never stops a sheet from
-opening** (3.3): the nodes after it say "no input", quietly. The sheet shows one line at its top
+opening** (3.3): the node says why in its own body (the popover's first line, task 141 fix 2), its
+strip says "no value: see above", and the nodes after it say "no input", quietly. The sheet shows one line at its top
 left while sources need the user: "This sheet links to N files. Review…" (a list of their paths
 with *Allow*, *Don't read*, *Allow all*), else "N linked files need your permission" with *Grant*,
 else "N linked files need attention", or "N inputs need attention" when some of them are embedded
@@ -618,6 +619,31 @@ permission is `prompt` (`needs-permission`). Firefox and Safari have no handles:
 the picked `File` for the session, and is `unsupported-here` ("Pick the file again") after a
 reload. Firefox copies a picked linked file into the origin's private file system at once (its
 `File` reads changed bytes under stale metadata); Safari doesn't need to.
+
+### A node whose source is missing (task 141 fix 2)
+
+A typed value is never dropped while a node of any sheet reads it (`dropUnread`, `dropSourcesOf`),
+so a node that names a source the document doesn't hold can only come from a fault. Task 141 fix
+2's was a dev server's hot update: the page ran two documents, and the older one wrote its sheets
+with the sources the newer one had emptied (UI.md, "The build"). Two rules keep such a fault out of
+the files, and a third keeps it from spreading:
+
+- **The save's guard** (`features/document/lost-values.ts`). Before a manifest is written, to the
+  user's file (Save, Save As, the web's and VS Code's saves) or to the working copy, every node
+  that reads a source (Input, File, List) must name one the manifest holds. Otherwise nothing is
+  written, not even an empty working copy, and the toolbar says which node and sheet:
+  - a save: "Input on sheet “Sheet 2” has lost its value: not saved, so the last file stays as it
+    was";
+  - the working copy: "…: changes aren’t kept until it has one, and the last file stays as it was".
+  - With more than one: "Input on sheet “Sheet 2” and 3 more have lost their values: …".
+- **A document opened with such a node** (a file saved before the guard, like the user's in task
+  141 fix 2) opens as it is. Those nodes are recorded at the open (`absentAtOpen`) and written back
+  as they were read, so the rest of the document can still be saved; any other node that loses its
+  source stops the write. The node says so in words and is typed into at once (UI.md, "The Input
+  node's states"). Typing gives it a new, empty inline source; nothing is guessed or recovered.
+- **A new source id never takes one a node names** (`setSourceIdNamed`, read by `newId`). Before,
+  the next id only skipped the store's own, so a file loaded after the loss took `src-1` while
+  another sheet's Input still named `src-1`: that Input showed the file.
 
 ## The patch (task 115)
 
