@@ -88,6 +88,70 @@ The route `/tools/bitsmixer` loads `bitsmixer.tsx` with `React.lazy`, so it is a
 Words never loads BitsMixer or its engine. The sidebar's entry comes after Words', with
 `src-app/assets/bitsmixericon.svg`.
 
+## The start's loader (task 148)
+
+One line that says what the start is doing, over a slim bar, in the window's centre
+(`src-app/ui/start-loader/`, one for the whole app: Words, the index and BitsMixer all end it at
+their first frame). The measured
+stages behind it are in [LOADING.md](../LOADING.md).
+
+**The words, one line that changes:**
+- "Loading BinEye": until the tool's code is there (BitsMixer's chunk; Words and the index are in
+  the main bundle).
+- "Starting the engine": BitsMixer, until the engine answers its hello (the desktop's process, the
+  web's worker and its `.wasm`).
+- "Opening <document>": BitsMixer, until the session's document is restored. The name is the
+  session's, without `.bitsmixer.bineye` ("Opening Untitled"); without one, "Opening the document".
+
+The start ends at the tool's first frame with its document (`tool-painted`); BitsMixer's when its
+engine has answered too (an empty sheet is drawn before the engine is there, and on a slow network
+the `.wasm` is most of the start). Then the loader goes.
+
+**The bar shows only a real measure:**
+- **The web, BitsMixer:** the bytes of BitsMixer's chunk, its CSS, the engine's worker, its glue and
+  its `.wasm` against their sizes from the build (`vite.config.ts` writes them into the main bundle,
+  `start-bytes.ts`): the chunk's files count when they've come (Resource Timing), the `.wasm` as it
+  streams. Then the engine's start and the document's restore as known steps, each weighted by the
+  medians LOADING.md measured (`STEP_WEIGHTS` in `start-status.ts`). The dev server's page has no
+  sizes, so no bar.
+- **The desktop, BitsMixer:** its steps, weighted the same way (the page is on the machine: there are
+  no bytes worth a measure).
+- **Words and the index:** nothing measurable between the main bundle and their first frame: a short
+  segment that travels (the indeterminate state). Never a bar that stops somewhere.
+
+**When it shows:** nothing for the first 700 ms after the HTML drew it (`SHOW_AFTER_MS`; from its
+stylesheet's arrival), so a warm start
+never shows it; once shown, at least 300 ms (`MIN_SHOWN_MS`), so it doesn't blink. The numbers come
+from LOADING.md ("The loader's numbers"): a warm Windows start paints its tool 290 to 650 ms after
+the HTML, the Mac's 90 to 330 ms, so 300 ms (the brief's first guess) would have flashed it on
+most warm Windows starts; a cold one paints at 580 to 960 ms.
+
+**Before React:** index.html draws the first stage itself, in `#root`, with no script
+(`src-shared/typescript/start-loader-html.ts`, which VS Code's page uses too). Its look,
+`start-loader.css`, is inline in index.html (vite.config.ts reads it), so the HTML draws it styled
+from its first frame on the dev server too, whose CSS comes through a script; the bundle has it as
+well, for VS Code's page and React. Its 700 ms are a CSS animation delay. React replaces `#root`'s
+content at its first commit with the same markup (`StartLoaderHost`, mounted once by `App`): the
+same place and size, and the animation delay carried over (negative once the HTML's loader was
+shown), so it doesn't appear twice or jump.
+
+**After the shell:** the loader stays a little above the window's centre (clear of BitsMixer's
+empty-sheet hint) while the shell renders around it:
+the side bar, then BitsMixer's toolbar and tabs, and the sheet under it, while the engine starts and
+the document opens. BitsMixer's toolbar is in BitsMixer's chunk, so it can't come before that chunk.
+
+**A failure** says what failed, with Retry (a reload of the page), and stays: "The engine couldn't be
+loaded: its WebAssembly file didn't arrive" (the web's `.wasm`), or "The engine didn't start". It
+comes from the runtime's `unavailable` (the engine's start failed) or its `failing` (two restarts
+in a row) before the engine has ever answered; after that the sheet's own notice says it
+(`engine-notice.tsx`). A `.wasm` that isn't WebAssembly (a server's page for a missing file) is
+refused at once, and the worker's start has its own deadline (30 s), so it never waits forever.
+
+**Its look:** a small panel in the app's colours (Joy's tokens once React has set them, Joy's own
+dark values before it: the app is dark), a 184 × 3 px track, 13 px text. The panel doesn't take
+pointer events, except a failure's Retry. Reduced motion: no fade, and the indeterminate segment is
+a still track.
+
 ## The build
 
 `scripts/bitsmixer/vite-plugin-bitsmixer.mjs` gives the app two virtual modules:

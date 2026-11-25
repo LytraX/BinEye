@@ -1,0 +1,285 @@
+# The app's start
+
+How long BinEye takes to start on each host, which steps the time goes to, what the app does at
+its start and why, and how to measure it again. Measured in task 148 (November 2026) on one
+Windows 11 PC (WebView2 157, Chrome Beta 159), an M4 Mac mini (macOS 26, WKWebView) and the
+Ubuntu 24.04 Hyper-V VM (WebKitGTK under Xvfb: software rendering, for comparison only). The
+loader that shows these steps is in [bitsmixer/UI.md](bitsmixer/UI.md#the-starts-loader-task-148).
+
+## The stages
+
+The page marks each stage with `performance.mark('bineye:<stage>')` (`src-app/utils/load-marks.ts`).
+The marks stay in the page: the loader reads them, and a measuring script reads them over CDP.
+Nothing sends them anywhere.
+
+| mark | what it is |
+| --- | --- |
+| `main` | the main bundle evaluated (`main.tsx`'s body) |
+| `react-commit` | React's first commit |
+| `bm-chunk`, `bm-ops` | BitsMixer's chunk evaluated, its op table and texts registered |
+| `engine-start` | the engine asked for: the desktop's process, the web's worker |
+| `wasm-fetched` | the web: the engine's `.wasm` in the page |
+| `engine-ready` | the engine answered its hello (the web's worker adds its own steps as the detail) |
+| `doc-restore`, `doc-restored` | BitsMixer's session document restored (its working copy opened) |
+| `tool-painted` | the tool's first frame with its document (Words, BitsMixer, or the index when it stays) |
+| `input-ready` | the first idle moment after it: the page takes input |
+
+Before the page: the process starts, the host opens its window and its web view, and navigates
+(the desktop's own timestamps, from the measuring script's launcher).
+
+## Desktop, Windows
+
+Milliseconds from the process start, median of 5 (min–max). *Cold*: a new app-data folder and a
+new WebView2 data folder. *Warm*: the second start. The starts: `fresh` (a first start: the
+Welcome screen), Words with one empty sheet or 8 sheets, BitsMixer with one empty sheet or 8
+sheets of 5 nodes (both unsaved: the working copy is restored).
+
+**The Release build** (its page built in), before and after task 148's changes:
+
+| start | takes input, before | takes input, after |
+| --- | ---: | ---: |
+| fresh, cold | 3,704 (3,603–3,789) | 1,398 (1,335–1,651) |
+| fresh, warm | 3,550 (3,455–3,616) | 998 (890–1,066) |
+| Words, 1 sheet, cold | 4,181 (4,115–5,108) | 1,554 (1,521–1,687) |
+| Words, 1 sheet, warm | 3,788 (3,638–4,658) | 1,153 (1,071–1,177) |
+| Words, 8 sheets, cold | 4,032 (3,956–4,833) | 1,457 (1,353–1,603) |
+| Words, 8 sheets, warm | 3,634 (3,618–3,715) | 1,104 (1,078–1,118) |
+| BitsMixer, 1 sheet, cold | 5,895 (5,818–7,764) | 1,354 (1,315–1,699) |
+| BitsMixer, 1 sheet, warm | 5,613 (5,494–5,743) | 1,213 (1,194–1,313) |
+| BitsMixer, 8 sheets, cold | 5,907 (5,872–5,989) | 1,524 (1,463–1,819) |
+| BitsMixer, 8 sheets, warm | 5,679 (5,555–5,734) | 1,292 (1,251–1,352) |
+
+BitsMixer with 8 sheets, cold, step by step:
+
+| step | before | after |
+| --- | ---: | ---: |
+| window shown | 767 | 732 |
+| HTML | 733 | 710 |
+| main bundle evaluated | 3,527 | 912 |
+| React's first commit | 3,563 | 954 |
+| first contentful paint | 3,818 | 1,334 |
+| BitsMixer's chunk evaluated | 5,332 | (before React's commit) |
+| engine asked for | 5,434 | 1,071 |
+| engine process started | 5,482 | 1,095 |
+| engine ready | 5,527 | 1,140 |
+| document restored | 5,622 | 1,237 |
+| tool painted | 5,906 | 1,382 |
+| takes input | 5,907 | 1,524 |
+
+**The three biggest costs:**
+- before: the main bundle's download (2.7 s), BitsMixer's chunk (1.8 s), the window (0.75 s);
+- after: the window (0.7–0.8 s: the process, WebView2's environment and browser process), the
+  first paint on a cold WebView2 profile (React's commit to the tool's frame, 0.4–0.5 s; 0.13–0.19
+  s warm: the GPU process starts on the critical path), and the main bundle (its download 0.1 s,
+  its evaluation 40 ms).
+
+**The Debug build against the Vite dev server** (as the app is developed): 712 modules for
+BitsMixer, 500 for Words, from `localhost`.
+
+| start | Vite running a while | Vite just started |
+| --- | ---: | ---: |
+| Words, 8 sheets, cold | 2,281 (2,264–2,302) | 5,324 (4,940–6,513) |
+| BitsMixer, 8 sheets, cold | 2,638 (2,587–2,864) | 7,247 (7,123–7,330) |
+
+A dev server that has just started transforms every module on the first page (3.5 to 3.8 s before
+the main bundle is evaluated); one that has served the page already answers in 0.5 s. The Debug
+build's own numbers didn't change with task 148 (1.7 to 2.8 s with a warm Vite).
+
+## Desktop, macOS and Linux
+
+The Release build, median of 3, from the process start (no window time: there's no CDP):
+
+| start | macOS before | macOS after | Linux VM before | Linux VM after |
+| --- | ---: | ---: | ---: | ---: |
+| fresh, cold | 431 | 446 | 553 | 494 |
+| Words, 8 sheets, cold | 457 | 472 | 751 | 696 |
+| BitsMixer, 8 sheets, cold | 883 | 604 | 1,497 | 1,359 |
+
+Warm starts are within 30 ms of the cold ones on both. WKWebView and WebKitGTK don't ask the
+embedded server for brotli, so the compression below never cost them anything. **The three
+biggest costs** after: macOS: the main bundle (90 ms), the restore (60 ms), BitsMixer's first
+render (60 ms); Linux: the restore (470 ms), BitsMixer's first render (300 ms), the main bundle
+(170 ms).
+
+## The web
+
+Chrome Beta 159, `vite build` served by `vite preview`, milliseconds from the navigation, median
+of 5 (Slow 4G: 3; 3G: 3 before, 1 after). DevTools' presets: Fast 4G (9 Mbps × 0.9, 165 ms),
+Slow 4G (1.6 Mbps × 0.9, 562 ms), 3G (500 kbps × 0.8, 2 s); CPU 4× and 6×. *Cold*: no HTTP cache,
+no service worker; *warm*: the service worker's precache; *hard*: a reload that ignores the cache.
+The throttling is set on every target (the page, the service worker, the engine's worker): CDP's is
+per target, so each one has a link of that speed to itself, where a real one is shared. `vite
+preview` sends the `.wasm` uncompressed (5.0 MB); the site behind Cloudflare would compress it.
+
+| start | takes input, before | after | engine ready, before | after |
+| --- | ---: | ---: | ---: | ---: |
+| Words, no throttling, cold | 192 | 192 | – | – |
+| Words, Slow 4G, cold | 3,845 | 3,961 | – | – |
+| Words, Slow 4G + 4×, cold | 4,985 | 4,702 | – | – |
+| Words, 3G, cold | 13,178 | 13,667 | – | – |
+| Words, any network, warm | 242–253 | 178–181 | – | – |
+| BitsMixer, no throttling, cold | 607 | 343 | 650 | 373 |
+| BitsMixer, no throttling, warm | 700 | 359 | 694 | 353 |
+| BitsMixer, Fast 4G, cold | 1,775 | 1,643 | 7,648 | 7,388 |
+| BitsMixer, Slow 4G, cold | 7,292 | 6,737 | 37,222 | 36,482 |
+| BitsMixer, Slow 4G + 4×, cold | 9,893 | 8,181 | 39,496 | 36,849 |
+| BitsMixer, Slow 4G + 4×, warm | 3,696 | 2,424 | 3,676 | 2,231 |
+| BitsMixer, 3G, cold | 24,904 | 23,500 | 131,554 | 129,598 |
+| BitsMixer, CPU 4×, warm | 3,785 | 2,418 | 3,768 | 2,251 |
+| BitsMixer, CPU 6×, warm | 7,494 | 4,592 | 7,459 | 4,239 |
+| BitsMixer, Slow 4G, hard reload | 4,576 | 6,270 | 5,155 | 6,778 |
+| BitsMixer 8 sheets, no throttling, cold | 744 | 499 | 624 | 374 |
+| BitsMixer 8 sheets, Slow 4G + 4×, cold | 40,747 | 37,785 | 39,486 | 36,888 |
+
+(BitsMixer's empty sheet takes input before its engine is there; the loader waits for both.)
+
+**The three biggest costs** (cold): Words: the main bundle's download (436 KB gzipped: 3.6 s on Slow
+4G, 13 s on 3G), the HTML (one round trip), React's first render. BitsMixer: the `.wasm`'s download
+(5.0 MB here: 29 s on Slow 4G, 103 s on 3G; 1.74 MB gzipped), BitsMixer's chunk (278 KB gzipped,
+3.3 s on Slow 4G), the main bundle. Warm, with a slow CPU: the `.wasm` read from the service
+worker's precache and copied (2.1 s at 4×, before), and its compile (0.3 s at 4×).
+
+**What changed:** the warm starts lost 40 to 45 % (the `.wasm` starts as BitsMixer's chunk is
+evaluated, and is read as it streams); the cold ones 5 to 17 %, the download being most of them.
+**The price:** a hard reload on a slow network is slower (Slow 4G: 4.6 → 6.3 s): BitsMixer's chunk
+and the `.wasm` now load while the main bundle does, and share its bandwidth; and the main bundle
+is 5.5 KB bigger (2.1 KB gzipped: the loader and the start's marks).
+
+**The service worker on a first visit** precaches the whole app (8 MB, the `.wasm` among it) while
+the page loads, its own copy of every file: on a real slow link the two share it, so a cold
+BitsMixer start downloads the `.wasm` twice, and a Words start shares its link with 8 MB it doesn't
+need yet.
+
+## VS Code
+
+VS Code Insiders, a document opened from the command line into BinEye's custom editor (a fresh
+user-data folder; warm: the same folder again), milliseconds from the launch, median of 5:
+
+| document | workbench | webview frame | takes input, before | after |
+| --- | ---: | ---: | ---: | ---: |
+| Words (a fixture), cold | 702 | 2,936 | 3,486 | 3,505 |
+| Words, warm | 532 | 2,120 | 2,650 | 2,644 |
+| BitsMixer, 8 sheets, cold | 652 | 2,872 | 3,823 | 3,844 |
+| BitsMixer, 8 sheets, warm | 532 | 2,087 | 3,005 | 2,918 |
+
+VS Code's own start and its webview's take 2.1 to 2.9 s; the app adds 0.5 s (Words) to 0.9 s
+(BitsMixer: its engine's worker and `.wasm` from the extension's folder). Task 148 changed nothing
+measurable there.
+
+## The loader's numbers
+
+The loader ([bitsmixer/UI.md](bitsmixer/UI.md#the-starts-loader-task-148)) takes its timing and its
+weights from these runs (Windows' Release after task 148, from the HTML's end to the tool's first
+frame, median (min–max)):
+
+| start | cold | warm |
+| --- | ---: | ---: |
+| fresh | 602 (582–624) | 287 (254–376) |
+| Words, 1 sheet | 721 (665–728) | 427 (377–467) |
+| Words, 8 sheets | 671 (587–693) | 371 (346–375) |
+| BitsMixer, 1 sheet | 620 (591–954) | 517 (509–621) |
+| BitsMixer, 8 sheets | 648 (598–718) | 633 (521–646) |
+
+macOS: 90 to 330 ms, cold or warm. So **nothing shows for 700 ms** (`SHOW_AFTER_MS`): no warm
+start measured here reaches it, and 300 ms would have flashed the loader on most warm Windows
+starts. Once shown it stays **at least 300 ms** (`MIN_SHOWN_MS`).
+
+**The bar's weights** (`STEP_WEIGHTS`): the desktop's BitsMixer steps from the cold 8-sheet start
+(React's commit to the engine asked for 120 ms, the engine's start 70, the restore 140, the
+restored sheet to its frame 145); the web's from [The web](#the-web).
+
+## What the start does, and why
+
+- **The desktop serves the page itself, uncompressed** (`Server.cpp`). cpp-httplib's vcpkg port
+  has brotli as a default feature, and with it the server compressed every response again at each
+  start, at brotli's highest quality, for WebView2 (it asks for `br`): 2.7 s for the 1.4 MB main
+  bundle, 1.8 s for BitsMixer's 1 MB chunk. `vcpkg.json` takes cpp-httplib without it (and the
+  three brotli DLLs go). The page is on the machine; compression saves nothing there.
+- **The origin changes at each start** (`localhost:<random port>`, HOST.md "The UI's origin"), so
+  the web view's HTTP cache and code cache never serve a second start: every desktop start compiles
+  the scripts again. That costs about the main bundle's evaluation (40 ms), and the fixed port that
+  would avoid it was rejected for its own reasons (D6).
+- **BitsMixer's chunk loads while React renders the shell.** `main.tsx` knows the start's tool
+  before React does (`startToolNow`: the URL's tool, else what a launch at `/` reopens) and loads
+  BitsMixer's chunk right away. The route (`bitsmixer-route.tsx`) then shows it at once: not
+  `React.lazy`, because a lazy component suspends once even when its module is loaded, and React
+  19 holds a Suspense boundary's content until its fallback has been shown 300 ms. That cost
+  BitsMixer's starts 270 ms on macOS and Linux, and 320 ms on Windows once the chunk came early.
+- **The web fetches the engine's `.wasm` as BitsMixer's chunk is evaluated** (`prefetchEngine`),
+  while React renders the tool and the document starts; the worker takes those bytes. The desktop's
+  engine is a process, started by the document's restore: starting it earlier would race the
+  host's `page` op on a reload (HOST.md "A page's start"), for at most 90 ms.
+- **A missing `.wasm` fails at once, in words.** A server answers a missing file with the app's page
+  (`vite preview`, the site's `.htaccess`): the engine's client checks the bytes are WebAssembly,
+  and the start's loader says the file didn't arrive, with Retry. Before, the worker failed to
+  compile the page and started again, and again.
+- **Nothing else runs before the first frame** that it doesn't need: the engine only for
+  BitsMixer, the byte count only on the web.
+
+## Bigger options, not taken
+
+What part 1 says they'd save; each is a decision of its own.
+
+- **The window before the web view** (the desktop's 0.7–0.8 s to the window): show the window
+  with the app's background as the process starts, and create WebView2's environment meanwhile.
+  It wouldn't make the start shorter, but the app would appear about 0.6 s sooner. A change in the
+  webview fork (`D:\Forks\webview`).
+- **Words in a chunk of its own** and BitsMixer's texts out of the main bundle (66 KB of its English
+  texts' source are in it): a BitsMixer start would skip Words' code and those texts. On the
+  desktop that's a few ms of evaluation; on the web, the bytes at the network's speed.
+- **On-demand engine modules** (the `.wasm` split by op family) and **a smaller engine**: the web's
+  cold BitsMixer start is dominated by the `.wasm` (5.0 MB, 1.74 MB gzipped).
+- **Compression of the `.wasm` on the production site** (Cloudflare may already do it; nothing of
+  BitsMixer is deployed yet to check): 5.0 MB → 1.74 MB gzipped, about 19 s less on Slow 4G.
+- **The service worker's precache without the `.wasm`**, cached at its first use instead: a cold
+  visit would download it once, not twice, and a Words visit not at all (5 MB of the 8). BitsMixer
+  offline would then need one online start first.
+- **The `.wasm` compiled as it streams** (`WebAssembly.compileStreaming`, the `Module` given to the
+  worker): its compile hidden behind the download, up to 0.3 s at 4× CPU, and the browser's code
+  cache for it. The loader's byte count would need the stream teed, which loses the code cache.
+
+## Measuring it again
+
+Before a release, run the same measurements and compare with the tables below. The scripts live in
+`docs/local/tasks/148-load-time-and-loader/scripts/` (local, with the task's evidence); Node is the
+fnm one (`node` below), Windows' PowerShell 7 (`pwsh`) launches the desktop app.
+
+**What a run records.** The page marks its own stages with `performance.mark('bineye:<stage>')`
+(`src-app/utils/load-marks.ts`): `main` (the main bundle evaluated), `react-commit`, `bm-chunk`,
+`bm-ops`, `engine-start`, `wasm-fetched` (the web), `engine-ready` (the engine's hello; the web's
+worker adds its own steps as the mark's detail), `doc-restore`, `doc-restored`, `tool-painted` (the
+tool's first frame with its document) and `input-ready` (the first idle moment after it). The marks
+stay in the page; nothing reads them but the loader and a measuring script over CDP, and nothing
+sends them anywhere. Each run also reads the page's Navigation and Resource Timing, and a Chromium
+trace for the scripts' compile and evaluation and the requests.
+
+**The desktop, Windows (WebView2):** your own builds only, with their own exe name and app data.
+- `make-profiles.mjs <scratch> <Debug exe> <dev port>`: the start profiles, once: `fresh` (a first
+  start: the Welcome screen), `words-empty` (one empty Number sheet), `words-8` (8 sheets),
+  `bm-empty` (one empty BitsMixer sheet, unsaved) and `bm-8` (8 sheets of 5 nodes, unsaved).
+- `measure-desktop.mjs <scratch> <exe> <label> 5 <out> [--profiles …] [--restart-vite]`: five pairs
+  of starts per profile. *Cold*: a new app-data folder from the profile and a new WebView2 data
+  folder (`WEBVIEW2_USER_DATA_FOLDER`). *Warm*: the same folders again. `launch.ps1` starts the exe
+  and takes the process start and the window's first appearance (a visible `webview` window of
+  that process) from the same clock; WebView2's startup trace (`--trace-startup`, through
+  `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`) has the rest. `--restart-vite` restarts your own dev
+  server before each cold start (a Debug build against a Vite that has just started).
+- `summarize.mjs <runs.json>…`: the medians, the spreads and the gaps between the stages.
+
+**The web, Chrome Beta:** `vite build`, served by `vite preview` on a port of your own; Chrome Beta
+with its own profile and CDP (`chrome.ps1`). `measure-web.mjs <cdp> <origin> <label> 5 <out>
+[--conds …] [--paths …]`: per condition (no throttling; DevTools' Fast 4G, Slow 4G and 3G; CPU 4×
+and 6×; Slow 4G with 4×) and path: *cold* (the HTTP cache, Cache Storage and the service worker
+cleared; the origin's other storage kept, so a document stays), *warm* (the service worker's
+precache) and a *hard reload* (`ignoreCache`).
+
+**VS Code Insiders:** `measure-vscode.mjs <scratch> <vsix> <label> 5 <out> <document>…`: the
+custom editor opening a document from the command line, cold (a new user-data folder) and warm.
+
+**macOS and Linux:** no CDP. `prep-posix.sh` makes the build's source from a copy of the tree with
+a scratch-only beacon (`beacon-148.ts`: at the start's end the page asks its own server for
+`/__b148/<its timeline>`, which the host's `debug.log` records) and its own bundle id;
+`build-posix.sh` builds it in `~/t148`, `run-posix.sh` starts it (cold: a new HOME, and on macOS
+WebKit's folders of that bundle id removed, since WebKit keeps them in the real `~/Library`), and
+`posix-runs.mjs` pairs each start with its timeline. On macOS the app is started with `open -n`:
+started from ssh behind other windows, WebKit stops its frames and App Nap its timers.

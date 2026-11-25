@@ -14,6 +14,13 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Changed
 
+- The desktop app starts much faster on Windows: about 1 to 1.5 s to a document, where it took 3.5
+  to 6 s. It no longer compresses its own page again at each start. BitsMixer documents open sooner
+  on every desktop and in the browser too: BitsMixer's code loads while the window draws.
+- A start that takes a while shows what it's doing, in the window's centre: "Loading BinEye",
+  "Starting the engine", "Opening <document>", with a bar only where there's something to measure
+  (in the browser, BitsMixer's download). A quick start shows nothing. If BitsMixer's engine can't
+  start, it says so, with Retry.
 - The desktop app and the installed web app reopen the tool you last had open, Words or
   BitsMixer, with its document; they always reopened Words before. If that tool has nothing to
   reopen, the other one opens when it has a document. Settings and Help don't count: closing the
@@ -25,6 +32,9 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- On Windows, when another program has one of your BitsMixer documents open (a backup tool, an
+  antivirus scan, an editor), BinEye says "This document is open in another BinEye window or
+  another program", where it named only another BinEye window.
 - BitsMixer on the desktop no longer deletes a document's unsaved changes when you open a copy of
   it (a copy made in Explorer or Finder, or a file sent and sent back). Opening a file from the
   command line or with a double-click keeps the unsaved changes of the document you had open, and

@@ -792,10 +792,17 @@ the app's own, appended like any other (a few KB a change). So a crash loses at 
   write a working copy or a document. The POSIX host takes an exclusive `flock` when it opens one
   for writing, held until it closes it, and truncates a new one only once the lock is its own; a
   second instance is refused ("Resource busy"), so nothing of the first's is written or emptied.
-  Either refusal reads "This document is open in another BinEye window" on the toolbar.
+  Either refusal reads "This document is open in another BinEye window" on the toolbar. One
+  exception (task 148): on Windows, a refused open of the user's own document file (the host's
+  `open` and `base`, not a working copy) may be another program's, an antivirus scan, a backup
+  tool or an editor, so it reads "This document is open in another BinEye window or another
+  program". The page tells the two apart by which open was refused (`markDocumentFile`,
+  `inUseKey` in `reopen-reason.ts`). POSIX's refusal comes only from BinEye's own flock, and the
+  working copies live in BinEye's app data, so their words stay.
 - **A second instance** (or tab) started while another has the session's document can't have it:
   it starts a new, untitled sheet and says once "The last document is open in another BinEye
-  window" (tab, on the web). It never opens the other's working copy, and doesn't write the
+  window" (tab, on the web; "…window or another program" on Windows when the refused open was
+  the document file's, task 148). It never opens the other's working copy, and doesn't write the
   session's record until its own sheet has something. Before task 143 fix 1 its restore threw on
   the refused open and the sheet stayed empty, with no words (the report, part 3).
 - **Not saved:** cached results (never), monitors' scroll and selection, file ids and handles.
