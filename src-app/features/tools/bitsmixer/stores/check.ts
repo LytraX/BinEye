@@ -108,7 +108,10 @@ export interface CheckRow {
   quant?: CheckQuant;
   /** `exactly`'s n */
   n?: number;
-  /** contains, starts with, ends with on text; matches regex */
+  /**
+   * Text's =, ≠, <, ≤, >, ≥, contains, starts with, ends with and matches regex: Unicode's simple
+   * case folding. Bytes' =, ≠, contains, starts with, ends with: A–Z and a–z only (task 141 fix 1)
+   */
   ignoreCase?: boolean;
   /** matches regex */
   multiLine?: boolean;
@@ -215,6 +218,20 @@ export function subjectType(type: string, op: CheckOperand, test: CheckTest): st
 }
 
 /** Whether a test compares with something (typed, or another input) */
+/**
+ * Which Ignore case a row's test has (task 141 fix 1): `unicode` (text: simple case folding),
+ * `ascii` (bytes: A–Z and a–z only), or null. Matches regex has its own flags beside its pattern
+ */
+export function caseFold(test: CheckTest, subject: string | undefined): 'unicode' | 'ascii' | null {
+  if (subject === 'text')
+    return ['eq', 'ne', 'lt', 'le', 'gt', 'ge', 'contains', 'starts', 'ends'].includes(test)
+      ? 'unicode'
+      : null;
+  if (subject === 'bytes')
+    return ['eq', 'ne', 'contains', 'starts', 'ends'].includes(test) ? 'ascii' : null;
+  return null;
+}
+
 export function needsAgainst(test: CheckTest): boolean {
   return !['isNumber', 'empty', 'exists', 'missing', 'utf8'].includes(test);
 }
@@ -634,12 +651,13 @@ export function checkGraph(
           op(T, 'text.test.contains', {
             find: typed?.text ?? '',
             where,
-            ignoreCase: !!row.ignoreCase,
+            ...(row.ignoreCase ? { ignoreCase: true } : {}),
           });
         } else {
           op(T, 'bytes.test.contains', {
             pattern: { hex: typedBytesHex(typed?.text ?? '', typed?.form ?? 'hex') ?? '' },
             where,
+            ...(row.ignoreCase ? { ignoreCase: true } : {}),
           });
         }
         wire(left, `${T}.in`);
@@ -671,9 +689,21 @@ export function checkGraph(
           wire(left, `${T}.a`);
           wire(right as string, `${T}.b`);
           out = `${T}.out`;
+        } else if (subject === 'text' && row.ignoreCase) {
+          // Text without case: Compare text folds both, = and ≠ included (no Same for: a fold
+          // can change a character's bytes, so there's no one byte where they differ)
+          op(T, 'text.compare.compare', { operation: test, ignoreCase: true });
+          wire(left, `${T}.a`);
+          wire(right as string, `${T}.b`);
+          out = `${T}.out`;
         } else if (test === 'eq' || test === 'ne') {
-          // Bytes and text: Equal, window by window; its Same for says where they differ
-          op(T, 'bytes.test.equal');
+          // Bytes and text: Equal, window by window; its Same for says where they differ. Bytes'
+          // Ignore ASCII case folds A–Z there
+          op(
+            T,
+            'bytes.test.equal',
+            subject === 'bytes' && row.ignoreCase ? { ignoreCase: true } : {}
+          );
           wire(left, `${T}.a`);
           wire(right as string, `${T}.b`);
           ends.same = T;

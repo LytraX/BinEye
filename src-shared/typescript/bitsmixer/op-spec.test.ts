@@ -126,6 +126,8 @@ describe('BitsMixer ops', () => {
       'bytes.join.concat': 'a → out',
       'parse.record.query': 'in → out',
       'text.encoding.fix-mojibake': 'in → out',
+      // Task 141 fix 1: its Password input made it two ports; its bypass stays the archive's
+      'compress.archive.extract': 'in → out',
     };
     const NONE: Record<string, string> = {
       'generate.fill.counter': 'no input',
@@ -138,6 +140,8 @@ describe('BitsMixer ops', () => {
       'analyse.bytes.frequency': 'bytes in, list out',
       'extract.strings.find': 'several ports, no passThrough',
       'compress.archive.list': 'several ports, no passThrough',
+      // Task 141 fix 1: Detect's note (internal)
+      'compress.archive.detect': 'bytes in, text out',
       // The parsers' second output, Comments (task 127): two ports, none of them bytes
       'parse.json.parse': 'several ports, no passThrough',
       'parse.yaml.parse': 'several ports, no passThrough',

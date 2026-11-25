@@ -65,7 +65,7 @@ describe('BitsMixer settings', () => {
     jest.advanceTimersByTime(100);
     expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({
       sheet: { dragLock: false, insertConverters: true },
-      picker: { width: 232, open: true, folded: [] },
+      picker: { width: 232, open: true, folded: [], pinned: [] },
     });
   });
 
@@ -79,7 +79,7 @@ describe('BitsMixer settings', () => {
 });
 
 describe('the picker in the BitsMixer settings (task 128)', () => {
-  const defaults = { width: 232, open: true, folded: [] };
+  const defaults = { width: 232, open: true, folded: [], pinned: [] };
 
   it('has the picker open at 232 px with nothing folded when nothing is stored', async () => {
     expect((await load()).useBmSettings.getState().picker).toEqual(defaults);
@@ -98,6 +98,7 @@ describe('the picker in the BitsMixer settings (task 128)', () => {
       width: 300,
       open: false,
       folded: ['encode', 'hash'],
+      pinned: [],
     });
     expect(useBmSettings.getState().sheet.dragLock).toBe(false);
   });
@@ -145,7 +146,31 @@ describe('the picker in the BitsMixer settings (task 128)', () => {
     jest.advanceTimersByTime(100);
     expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({
       sheet: { dragLock: true, insertConverters: true },
-      picker: { width: 360, open: true, folded: ['bits'] },
+      picker: { width: 360, open: true, folded: ['bits'], pinned: [] },
     });
+  });
+});
+
+describe('the picker’s pins in the BitsMixer settings (task 141 fix 1)', () => {
+  it('none by default; read in their order, each once, strings only; written after a change', async () => {
+    expect((await load()).useBmSettings.getState().picker.pinned).toEqual([]);
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ picker: { pinned: ['hash.sha2.digest', 3, 'file', 'hash.sha2.digest'] } })
+    );
+    expect((await load()).useBmSettings.getState().picker.pinned).toEqual([
+      'hash.sha2.digest',
+      'file',
+    ]);
+    localStorage.setItem(KEY, JSON.stringify({ picker: { pinned: 'file' } }));
+    expect((await load()).useBmSettings.getState().picker.pinned).toEqual([]);
+    jest.useFakeTimers();
+    const { useBmSettings } = await load();
+    useBmSettings.getState().setPickerSetting('pinned', ['monitor.tree', 'bytes.range.slice']);
+    jest.advanceTimersByTime(100);
+    expect(JSON.parse(localStorage.getItem(KEY) ?? 'null').picker.pinned).toEqual([
+      'monitor.tree',
+      'bytes.range.slice',
+    ]);
   });
 });

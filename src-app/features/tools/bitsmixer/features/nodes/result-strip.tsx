@@ -44,7 +44,10 @@ interface ResultStripProps {
   summary?: React.ReactNode;
   /** The output's type, for a node that isn't an op (task 133: the Number and List inputs) */
   type?: string;
-  /** A note after the size (task 135: Decode text's detected encoding) */
+  /**
+   * A note after the size, or a record's count (task 135: Decode text's detected encoding; task 141
+   * fix 1: List archive's and Extract file's format found on Detect)
+   */
   note?: React.ReactNode;
 }
 
@@ -175,6 +178,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
       <>
         {/* Beside a record's JSON, the count keeps its room, as a size does */}
         <span className={withJson ? styles.stripSize : styles.stripText}>{summary}</span>
+        {note}
         {json.state === 'value' && json.head.length > 0 && (
           <span className={styles.stripText} data-bm-record-json>
             {textLine(json.head, json.size, null)}

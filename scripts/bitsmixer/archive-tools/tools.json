@@ -1,0 +1,83 @@
+[
+  {
+    "name": "7-Zip 24.09, AES-256 (-mem=AES256), deflate",
+    "file": "7z-AES256.zip",
+    "entry": "notes.txt",
+    "source": "notes.txt",
+    "password": "tool pass",
+    "tool": "7-Zip 24.09 on Windows",
+    "facts": "method 99, flags 0x0001"
+  },
+  {
+    "name": "7-Zip 24.09, AES-256, the second entry",
+    "file": "7z-AES256.zip",
+    "entry": "small.txt",
+    "source": "small.txt",
+    "password": "tool pass",
+    "tool": "7-Zip 24.09 on Windows",
+    "facts": "method 99, flags 0x0001"
+  },
+  {
+    "name": "7-Zip 24.09, AES-128 (-mem=AES128)",
+    "file": "7z-AES128.zip",
+    "entry": "notes.txt",
+    "source": "notes.txt",
+    "password": "tool pass",
+    "tool": "7-Zip 24.09 on Windows",
+    "facts": "method 99, flags 0x0001"
+  },
+  {
+    "name": "7-Zip 24.09, ZipCrypto (-mem=ZipCrypto)",
+    "file": "7z-ZipCrypto.zip",
+    "entry": "notes.txt",
+    "source": "notes.txt",
+    "password": "tool pass",
+    "tool": "7-Zip 24.09 on Windows",
+    "facts": "method 8, flags 0x0001"
+  },
+  {
+    "name": "7-Zip 24.09, AES-256, stored (-mm=Copy)",
+    "file": "7z-AES256-stored.zip",
+    "entry": "small.txt",
+    "source": "small.txt",
+    "password": "tool pass",
+    "tool": "7-Zip 24.09 on Windows",
+    "facts": "method 99, flags 0x0001"
+  },
+  {
+    "name": "Info-ZIP's zip -P on macOS, ZipCrypto",
+    "file": "mac-zip-P.zip",
+    "entry": "notes.txt",
+    "source": "notes.txt",
+    "password": "tool pass",
+    "tool": "Zip 3.0 (Apple's) on macOS 26",
+    "facts": "method 8, flags 0x0009"
+  },
+  {
+    "name": "Info-ZIP's zip -P on macOS, ZipCrypto, the second entry",
+    "file": "mac-zip-P.zip",
+    "entry": "small.txt",
+    "source": "small.txt",
+    "password": "tool pass",
+    "tool": "Zip 3.0 (Apple's) on macOS 26",
+    "facts": "method 0, flags 0x0009"
+  },
+  {
+    "name": "Info-ZIP's zip -0 -P on macOS, ZipCrypto, stored",
+    "file": "mac-zip-P-stored.zip",
+    "entry": "small.txt",
+    "source": "small.txt",
+    "password": "tool pass",
+    "tool": "Zip 3.0 (Apple's) on macOS 26",
+    "facts": "method 0, flags 0x0009"
+  },
+  {
+    "name": "Info-ZIP's zip -P from a pipe on macOS: ZipCrypto with a data descriptor",
+    "file": "mac-zip-P-stream.zip",
+    "entry": "-",
+    "source": "notes.txt",
+    "password": "tool pass",
+    "tool": "Zip 3.0 (Apple's) on macOS 26",
+    "facts": "method 8, flags 0x0009"
+  }
+]

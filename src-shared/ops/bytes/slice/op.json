@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "bytes.range.slice",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "bytes",
   "aliases": ["cut", "substring", "take", "skip", "range"],
@@ -13,7 +13,7 @@
       "id": "start",
       "type": "int",
       "default": 0,
-      "min": 0,
+      "min": -9007199254740991,
       "max": 9007199254740991,
       "control": "number",
       "port": { "type": "number" }
@@ -23,7 +23,7 @@
       "id": "length",
       "type": "int",
       "default": 0,
-      "min": 0,
+      "min": -9007199254740991,
       "max": 9007199254740991,
       "control": "number",
       "visibleWhen": { "param": "toEnd", "equals": false },

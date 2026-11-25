@@ -5,7 +5,11 @@ import { AppErrorBoundary } from '@ui/app-error-boundary';
 import { startEmptyAfterCrash } from '@/words/stores/persistence';
 import { startVscodeHost } from '@services/vscode/host';
 import { registerServiceWorker } from '@services/service-worker';
+import { installDialogFolders } from '@utils/dialog-folders';
 import { App } from './app';
+
+// The open and save dialogs start where the last file was opened and saved (task 141 fix 1)
+installDialogFolders();
 
 // In VS Code: listen for the extension's messages and say ready (after the stores have loaded)
 startVscodeHost();

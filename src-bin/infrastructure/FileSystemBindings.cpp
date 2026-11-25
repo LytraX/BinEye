@@ -152,9 +152,18 @@ private:
 };
 } // namespace
 
+// A folder the dialog may start in (task 141 fix 1): one that exists, as a wide path; else empty
+static std::wstring existingFolder(const std::string& folder) {
+    if (folder.empty()) return {};
+    std::wstring w = wideOf(folder);
+    DWORD attr = GetFileAttributesW(w.c_str());
+    if (attr == INVALID_FILE_ATTRIBUTES || !(attr & FILE_ATTRIBUTE_DIRECTORY)) return {};
+    return w;
+}
+
 void showOpenDialogAsync(const std::string& filterName, const std::string& filterExtensions,
-                         std::function<void(const std::string&)> done) {
-    std::thread([filterName, filterExtensions, done = std::move(done)] {
+                         const std::string& folder, std::function<void(const std::string&)> done) {
+    std::thread([filterName, filterExtensions, folder, done = std::move(done)] {
         // Answered once: at Open, or at the end (cancelled, or a dialog that failed)
         bool answered = false;
         auto answer = [&](const std::string& result) {
@@ -179,6 +188,15 @@ void showOpenDialogAsync(const std::string& filterName, const std::string& filte
             dialog->GetOptions(&options);
             dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST |
                                FOS_FILEMUSTEXIST | FOS_NOCHANGEDIR);
+            // The folder of the last file opened (the page keeps it): Windows' own memory is one
+            // folder per executable name, shared by every dialog of every BinEye.exe
+            std::wstring start = existingFolder(folder);
+            IShellItem* at = nullptr;
+            if (!start.empty() &&
+                SUCCEEDED(SHCreateItemFromParsingName(start.c_str(), nullptr, IID_PPV_ARGS(&at)))) {
+                dialog->SetFolder(at);
+                at->Release();
+            }
             OpenDialogEvents events(
                 [&](const std::string& path) { answer(createPathResponse(true, path)); });
             DWORD cookie = 0;
@@ -206,7 +224,9 @@ void showOpenDialogAsync(const std::string& filterName, const std::string& filte
 }
 
 std::string showSaveDialog(const std::string& suggestedName, const std::string& filterName,
-                           const std::string& filterExtensions, const std::string& defaultExt) {
+                           const std::string& filterExtensions, const std::string& defaultExt,
+                           const std::string& folder) {
+    std::wstring start = existingFolder(folder);
     OPENFILENAMEW ofn;
     wchar_t szFile[MAX_PATH] = {0};
 
@@ -256,7 +276,8 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
     ofn.nFilterIndex = 1;
     ofn.lpstrFileTitle = NULL;
     ofn.nMaxFileTitle = 0;
-    ofn.lpstrInitialDir = NULL;
+    // The folder of the last file saved, or the sheet's own (task 141 fix 1)
+    ofn.lpstrInitialDir = start.empty() ? NULL : start.c_str();
     ofn.lpstrDefExt = wDefExt.empty() ? NULL : wDefExt.c_str();
     ofn.Flags = OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR;
 
@@ -300,10 +321,21 @@ static NSArray<UTType*>* allowedTypesFromExtensions(const std::string& filterExt
     return types;
 }
 
+// A folder a panel may start in (task 141 fix 1): one that exists, else nil
+static NSURL* existingFolderURL(const std::string& folder) {
+    if (folder.empty()) return nil;
+    NSString* path = [NSString stringWithUTF8String:folder.c_str()];
+    BOOL dir = NO;
+    if (!path || ![[NSFileManager defaultManager] fileExistsAtPath:path isDirectory:&dir] || !dir)
+        return nil;
+    return [NSURL fileURLWithPath:path isDirectory:YES];
+}
+
 std::string showOpenDialog([[maybe_unused]] const std::string& filterName,
-                           const std::string& filterExtensions) {
+                           const std::string& filterExtensions, const std::string& folder) {
     @autoreleasepool {
         NSOpenPanel* panel = [NSOpenPanel openPanel];
+        if (NSURL* start = existingFolderURL(folder)) panel.directoryURL = start;
         [panel setCanChooseFiles:YES];
         [panel setCanChooseDirectories:NO];
         [panel setAllowsMultipleSelection:NO];
@@ -332,9 +364,10 @@ std::string showOpenDialog([[maybe_unused]] const std::string& filterName,
 std::string showSaveDialog(const std::string& suggestedName,
                            [[maybe_unused]] const std::string& filterName,
                            const std::string& filterExtensions,
-                           [[maybe_unused]] const std::string& defaultExt) {
+                           [[maybe_unused]] const std::string& defaultExt, const std::string& folder) {
     @autoreleasepool {
         NSSavePanel* panel = [NSSavePanel savePanel];
+        if (NSURL* start = existingFolderURL(folder)) panel.directoryURL = start;
 
         // Parse extensions -> the allowed content types; a chosen name keeps one of their
         // extensions, and no other can be typed in
@@ -366,7 +399,14 @@ std::string showSaveDialog(const std::string& suggestedName,
 
 #elif defined(__linux__)
 
-std::string showOpenDialog(const std::string& filterName, const std::string& filterExtensions) {
+// The folder a chooser starts in (task 141 fix 1), when it exists
+static void startIn(GtkWidget* dialog, const std::string& folder) {
+    if (!folder.empty() && g_file_test(folder.c_str(), G_FILE_TEST_IS_DIR))
+        gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dialog), folder.c_str());
+}
+
+std::string showOpenDialog(const std::string& filterName, const std::string& filterExtensions,
+                           const std::string& folder) {
     std::string result;
 
     GtkWidget* dialog = gtk_file_chooser_dialog_new(
@@ -377,6 +417,7 @@ std::string showOpenDialog(const std::string& filterName, const std::string& fil
         "_Open", GTK_RESPONSE_ACCEPT,
         NULL
     );
+    startIn(dialog, folder);
 
     // Add file filter if provided; every file is the "All Files" filter below (GTK's "*.*" would
     // also leave out the names without a dot)
@@ -419,7 +460,8 @@ std::string showOpenDialog(const std::string& filterName, const std::string& fil
 }
 
 std::string showSaveDialog(const std::string& suggestedName, const std::string& filterName,
-                           const std::string& filterExtensions, const std::string& defaultExt) {
+                           const std::string& filterExtensions, const std::string& defaultExt,
+                           const std::string& folder) {
     std::string result;
 
     GtkWidget* dialog = gtk_file_chooser_dialog_new(
@@ -430,6 +472,7 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
         "_Save", GTK_RESPONSE_ACCEPT,
         NULL
     );
+    startIn(dialog, folder);
 
     gtk_file_chooser_set_do_overwrite_confirmation(GTK_FILE_CHOOSER(dialog), TRUE);
 
@@ -496,11 +539,12 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
 
 #else
 // Fallback for unsupported platforms
-std::string showOpenDialog(const std::string&, const std::string&) {
+std::string showOpenDialog(const std::string&, const std::string&, const std::string&) {
     return createPathResponse(false, "", FSB_ERROR_UNSUPPORTED_PLATFORM);
 }
 
-std::string showSaveDialog(const std::string&, const std::string&, const std::string&, const std::string&) {
+std::string showSaveDialog(const std::string&, const std::string&, const std::string&, const std::string&,
+                           const std::string&) {
     return createPathResponse(false, "", FSB_ERROR_UNSUPPORTED_PLATFORM);
 }
 #endif
@@ -632,7 +676,7 @@ void registerBindings(webview::webview& w) {
     // Example: ["BinEye Files", "*.words.bineye;*.bineye"]
     // The open dialog's arguments
     auto openArgs = [](const std::string& args, std::string& filterName,
-                       std::string& filterExtensions) {
+                       std::string& filterExtensions, std::string& folder) {
         filterName = "All Files";
         filterExtensions = "*.*";
         if (args.empty() || args == "[]") return;
@@ -651,6 +695,13 @@ void registerBindings(webview::webview& w) {
                     filterExtensions = json_object_get_string(jext);
                 }
             }
+            // The folder to start in (task 141 fix 1)
+            if (len > 2) {
+                json_object* jfolder = json_object_array_get_idx(jarr, 2);
+                if (json_object_get_type(jfolder) == json_type_string) {
+                    folder = json_object_get_string(jfolder);
+                }
+            }
         }
         if (jarr) json_object_put(jarr);
     };
@@ -658,9 +709,10 @@ void registerBindings(webview::webview& w) {
     // Answered at the press of Open, from the dialog's own thread (task 139)
     BindingGuard::bindGuardedAsync(
         w, "showOpenDialog", [openArgs](const std::string& args, BindingGuard::Done done) {
-            std::string filterName, filterExtensions;
-            openArgs(args, filterName, filterExtensions);
-            showOpenDialogAsync(filterName, filterExtensions, [done](const std::string& result) {
+            std::string filterName, filterExtensions, folder;
+            openArgs(args, filterName, filterExtensions, folder);
+            showOpenDialogAsync(filterName, filterExtensions, folder,
+                                [done](const std::string& result) {
 #ifdef BINEYE_HAS_ENGINE
                 // A file the user picked may go to BitsMixer's engine (HOST.md, "Files")
                 BitsMixerBindings::approvePickedFile(result);
@@ -671,9 +723,10 @@ void registerBindings(webview::webview& w) {
 #else
     BindingGuard::bindGuarded(w, "showOpenDialog",
                               [openArgs](const std::string& args) -> std::string {
-                                  std::string filterName, filterExtensions;
-                                  openArgs(args, filterName, filterExtensions);
-                                  std::string result = showOpenDialog(filterName, filterExtensions);
+                                  std::string filterName, filterExtensions, folder;
+                                  openArgs(args, filterName, filterExtensions, folder);
+                                  std::string result =
+                                      showOpenDialog(filterName, filterExtensions, folder);
 #ifdef BINEYE_HAS_ENGINE
                                   // A file the user picked may go to BitsMixer's engine (HOST.md,
                                   // "Files")
@@ -691,6 +744,7 @@ void registerBindings(webview::webview& w) {
         std::string filterName = "All Files";
         std::string filterExtensions = "*.*";
         std::string defaultExt;
+        std::string folder;
 
         // Parse JSON args if provided
         if (!args.empty() && args != "[]") {
@@ -726,11 +780,20 @@ void registerBindings(webview::webview& w) {
                     }
                 }
 
+                // The folder to start in (task 141 fix 1)
+                if (len > 4) {
+                    json_object* jfolder = json_object_array_get_idx(jarr, 4);
+                    if (json_object_get_type(jfolder) == json_type_string) {
+                        folder = json_object_get_string(jfolder);
+                    }
+                }
+
                 json_object_put(jarr);
             }
         }
 
-        std::string result = showSaveDialog(suggestedName, filterName, filterExtensions, defaultExt);
+        std::string result =
+            showSaveDialog(suggestedName, filterName, filterExtensions, defaultExt, folder);
 #ifdef BINEYE_HAS_ENGINE
         // A path the user chose to save to may hold a BitsMixer document (task 112)
         BitsMixerBindings::approveSaveTarget(result);

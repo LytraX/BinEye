@@ -5,7 +5,7 @@
     "in": { "label": "Archive", "tooltip": "The archive's bytes" },
     "entries": {
       "label": "Entries",
-      "tooltip": "A tree: an array of the entries in the archive's order, each with its name (the full path, as stored), its kind (file, folder or link, with the link's target; tar's devices and FIFOs are special), its size, its method, the time it was modified and its start and end (its data in the archive: the first byte and the byte past its last). A ZIP's also have their compressed size, CRC-32 and whether they're encrypted. A time is ISO 8601: in UTC with a Z, or a ZIP's DOS time with no zone, the local time where it was made"
+      "tooltip": "A tree: an array of the entries in the archive's order, each with its name (the full path, as stored), its kind (file, folder or link, with the link's target; tar's devices and FIFOs are special), its size, its method, the time it was modified and its start and end (its data in the archive: the first byte and the byte past its last). A ZIP's also have their compressed size, CRC-32, whether they're encrypted and how (encryption: none, zipcrypto, aes-128, aes-192, aes-256, or strong for PKWARE's strong encryption; a WinZip AES entry's method is the one under its encryption, and an AE-2 entry's CRC-32 is 00000000, as it's stored). A time is ISO 8601: in UTC with a Z, or a ZIP's DOS time with no zone, the local time where it was made"
     },
     "names": {
       "label": "Names",
@@ -16,8 +16,8 @@
   "params": {
     "format": {
       "label": "Format",
-      "tooltip": "The archive's format. Nothing switches it by itself: bytes of another format fail, saying what they are",
-      "values": { "zip": "ZIP", "tar": "tar" }
+      "tooltip": "Detect reads the signatures only: a tar's first header (ustar's or GNU's magic, its checksum) or a ZIP's end record. It never guesses: an old tar, from before ustar, has no signature, so choose tar for one. ZIP or tar read that format alone, and bytes of another fail, saying what they are",
+      "values": { "detect": "Detect", "zip": "ZIP", "tar": "tar" }
     },
     "maxEntries": {
       "label": "Most entries",
@@ -28,6 +28,11 @@
     "empty": "The input is empty: a {{format}} needs its headers",
     "notFormat": "This isn't a {{format}}: it starts with {{head}}",
     "notFormatIs": "This isn't a {{format}}: it starts with {{head}}, {{other}}",
+    "notFormatTar": "This isn't a ZIP: it's a tar ({{kind}} header at 0). Choose tar, or Detect",
+    "notFormatZip": "This isn't a tar: it's a ZIP (its end record at {{offset}}). Choose ZIP, or Detect",
+    "detectBoth": "This is both a ZIP (an end record at {{offset}}) and a tar ({{kind}} header at 0): choose which to read, ZIP or tar",
+    "detectNone": "This is neither a ZIP nor a tar: it starts with {{head}}. An old tar, from before ustar, has no signature: choose tar to read one",
+    "detectNoneIs": "This is neither a ZIP nor a tar: it starts with {{head}}, {{other}}. An old tar, from before ustar, has no signature: choose tar to read one",
     "noEnd": "This ZIP has no end record in its last 65,557 bytes, where its index ends: it's cut short. Its entries aren't searched for, which would be a guess",
     "multiDisk": "This ZIP is one part of an archive split into several: those aren't read here",
     "cdOutside": "The ZIP's end record puts its central directory at {{offset}}, {{size}} bytes long, past where it can end ({{end}})",
@@ -45,6 +50,8 @@
     "tarLong": "The pax or GNU long-name header at {{offset}} is longer than {{limit}} bytes",
     "tarTruncated": "The tar ends inside the entry or header at {{offset}}: it's cut short",
     "tarLoneZero": "A zero block at {{offset}} with a header after it: a tar ends with two",
+    "aesField": "The WinZip AES extra field at {{offset}} isn't one: an entry with method 99 needs it",
+    "encryptedDirectory": "This ZIP's central directory is encrypted (PKWARE's strong encryption): not read here",
     "limitEntries": "More than {{limit}} entries: raise Most entries"
   }
 }

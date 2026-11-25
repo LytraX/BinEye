@@ -55,6 +55,7 @@ import { useCheckResults, type FailingRow } from '@/bitsmixer/stores/check-resul
 import {
   CHECK_FAILURES,
   CHECK_PASSED,
+  caseFold,
   MAX_ROWS,
   nextLetter,
   needsAgainst,
@@ -746,6 +747,9 @@ function rowLine(t: T, row: CheckRow, typing: Typing): string {
     if (a?.kind === 'input') parts.push(operandWords(t, a.operand));
     else if (a) parts.push(typedWords(row, subject ?? 'text'));
   }
+  const fold = row.ignoreCase ? caseFold(row.test, subject) : null;
+  if (fold)
+    parts.push(t(fold === 'ascii' ? `${K}.typed.ignoringAsciiCase` : `${K}.typed.ignoringCase`));
   return parts.filter(Boolean).join(' ');
 }
 
@@ -1576,6 +1580,7 @@ function AgainstChip({
             update={update}
           />
         )}
+        <CaseToggle row={row} subject={subject} update={update} />
         {row.test === 'within' && (
           <TextField
             value={row.tolerance ?? '0'}
@@ -1681,16 +1686,42 @@ function TypedEditor({
         placeholder={t(`${K}.typed.placeholder`)}
         onChange={text => setTyped({ text })}
       />
-      {subject === 'text' && ['contains', 'starts', 'ends'].includes(row.test) && (
-        <Checkbox
-          size="sm"
-          label={t(`${K}.typed.ignoreCase`)}
-          checked={!!row.ignoreCase}
-          onChange={e => update({ ignoreCase: e.target.checked || undefined })}
-        />
-      )}
       {number && <ReaderChoices row={row} update={update} />}
     </>
+  );
+}
+
+/**
+ * A row's Ignore case (task 141 fix 1): text's by Unicode's simple case folding, on every
+ * comparison; bytes' Ignore ASCII case, A–Z and a–z only. Its hover says which, and how to compare
+ * bytes as text
+ */
+function CaseToggle({
+  row,
+  subject,
+  update,
+}: {
+  row: CheckRow;
+  subject: string | undefined;
+  update: (p: Partial<CheckRow>) => void;
+}) {
+  const { t: tr } = useTranslation();
+  const t = tr as unknown as T;
+  const fold = caseFold(row.test, subject);
+  if (!fold) return null;
+  const ascii = fold === 'ascii';
+  return (
+    <span className={styles.caseToggle} data-bm-check-case={fold}>
+      <Checkbox
+        size="sm"
+        label={t(ascii ? `${K}.typed.ignoreAsciiCase` : `${K}.typed.ignoreCase`)}
+        checked={!!row.ignoreCase}
+        onChange={e => update({ ignoreCase: e.target.checked || undefined })}
+      />
+      <HoverHint
+        hint={() => t(ascii ? `${K}.typed.ignoreAsciiCaseHint` : `${K}.typed.ignoreCaseHint`)}
+      />
+    </span>
   );
 }
 

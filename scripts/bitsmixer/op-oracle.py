@@ -257,10 +257,15 @@ def base58_decode(p, ins):
 
 
 def slice_(p, ins):
+    """Python's slices (task 141 fix 1): b[start:] to the end, b[start:length] for a negative
+    length (that many bytes before the end), else `length` bytes from where b[start:] starts"""
     data, start = ins["in"], p["start"]
-    end = len(data) if p["toEnd"] else start + p["length"]
-    assert start <= end <= len(data), "the range fits (Python's slicing would cut it short)"
-    return data[start:end]
+    if p["toEnd"]:
+        return data[start:]
+    if p["length"] < 0:
+        return data[start:p["length"]]
+    at = len(data) - len(data[start:])
+    return data[at:at + p["length"]]
 
 
 def pad(p, ins):

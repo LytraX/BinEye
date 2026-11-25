@@ -548,3 +548,10 @@
   font-family: var(--font-family-monospace, monospace);
   color: var(--joy-palette-neutral-100);
 }
+
+// A row's Ignore case (task 141 fix 1): the checkbox, with its hover over it
+.caseToggle {
+  position: relative;
+  display: inline-flex;
+  align-self: flex-start;
+}

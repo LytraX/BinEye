@@ -10,11 +10,23 @@
  * it again (the search icon with the search focused); each group folds by its title, except while
  * searching, when every group with a match is open. The width, the rail and the folded groups are
  * preferences (`bm-settings`), not the document's.
+ *
+ * Pins (task 141 fix 1): any entry (an op, a source, a view) is pinned by the pin on its row's
+ * hover, or P on a focused row; pinned entries are a group at the top, in the order they were
+ * pinned, while the search is empty, and keep their pin mark in a search's results. Nothing is
+ * pinned by default; the pins are a preference too (`bm-settings`'s `picker.pinned`).
  */
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import { LuChevronDown, LuPanelLeftClose, LuPanelLeftOpen, LuSearch, LuX } from 'react-icons/lu';
+import {
+  LuChevronDown,
+  LuPanelLeftClose,
+  LuPanelLeftOpen,
+  LuPin,
+  LuSearch,
+  LuX,
+} from 'react-icons/lu';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { FlexyScrollbar } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import { Splitter } from '@ui/controls/splitter';
@@ -40,7 +52,14 @@ import { PortShape } from '@features/node-canvas/ui/connection-dot';
 import { CHECK_FAILURES, CHECK_PASSED } from '@/bitsmixer/stores/check';
 import { isMonitorKind, MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
 import { estimatedSize, freeSpot } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
-import { pickerGroups, searchEntries, toggleFolded, type PickerEntry } from './picker-search';
+import {
+  pickerGroups,
+  pinnedEntries,
+  searchEntries,
+  toggleFolded,
+  togglePinned,
+  type PickerEntry,
+} from './picker-search';
 import styles from './picker.module.scss';
 
 interface Entry extends PickerEntry {
@@ -58,7 +77,7 @@ interface Entry extends PickerEntry {
   outputs: SignaturePort[];
 }
 
-type Group = OpCategory | 'inputs' | 'monitors';
+type Group = OpCategory | 'inputs' | 'monitors' | 'pinned';
 
 const GROUP_ORDER: readonly Group[] = ['inputs', 'monitors', ...CATEGORY_ORDER];
 
@@ -264,7 +283,7 @@ export function Picker() {
   const engine = useNodeCanvasEngine();
   const entries = useEntries();
   const panelId = useId();
-  const { width, open, folded } = useBmSettings(s => s.picker);
+  const { width, open, folded, pinned } = useBmSettings(s => s.picker);
   const setPicker = useBmSettings(s => s.setPickerSetting);
   // The rail's search icon opens the panel with the search focused
   const focusSearch = useRef(false);
@@ -300,10 +319,16 @@ export function Picker() {
   const found = useMemo(() => searchEntries(entries, query), [entries, query]);
   // While searching, the groups come in the order of their best match ("json": Parse first),
   // each keeps the search's order inside it, and all are open; the folding comes back after
-  const groups = useMemo(
-    () => pickerGroups(entries, query, GROUP_ORDER, folded),
-    [entries, query, folded]
-  );
+  const groups = useMemo(() => {
+    const list = pickerGroups<Entry, Group>(entries, query, GROUP_ORDER, folded);
+    // The pinned entries on top while the search is empty (task 141 fix 1)
+    const pins = searching ? [] : pinnedEntries(entries, pinned);
+    return pins.length > 0
+      ? [{ group: 'pinned' as Group, entries: pins, open: !folded.includes('pinned') }, ...list]
+      : list;
+  }, [entries, query, folded, pinned, searching]);
+  const pinnedSet = useMemo(() => new Set(pinned), [pinned]);
+  const togglePin = (key: string) => setPicker('pinned', togglePinned(pinned, key));
   // A new search changes the list's height
   useEffect(measure, [groups, measure]);
 
@@ -468,7 +493,7 @@ export function Picker() {
               <div className={styles.noMatch}>{t('tools.bitsmixer.picker.noMatch', { query })}</div>
             )}
             {groups.map(({ group, entries: list, open: groupOpen }) => {
-              const isOps = group !== 'inputs' && group !== 'monitors';
+              const isOps = group !== 'inputs' && group !== 'monitors' && group !== 'pinned';
               const name = isOps
                 ? t(`tools.bitsmixer.picker.categories.${group}`)
                 : t(`tools.bitsmixer.picker.groups.${group}`);
@@ -518,53 +543,100 @@ export function Picker() {
                     </h3>
                   )}
                   {groupOpen &&
-                    list.map(entry => (
-                      <div
-                        key={entry.key}
-                        role="listitem"
-                        tabIndex={-1}
-                        className={cc([styles.entry, group === 'monitors' && styles.monitorEntry])}
-                        title={[
-                          entry.description,
-                          entry.noteHint ?? entry.note,
-                          t('tools.bitsmixer.picker.addHint'),
-                        ]
-                          .filter(Boolean)
-                          .join('\n')}
-                        style={{ '--entry-color': entry.color } as React.CSSProperties}
-                        data-picker-entry={entry.key}
-                        data-picker-nav
-                        onMouseDown={e => onEntryDown(e, entry)}
-                        onKeyDown={e => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            add(entry);
-                          }
-                        }}
-                      >
-                        {/* A monitor shows its own icon in place of the colour bar (task 120 fix 2) */}
-                        {isMonitorKind(entry.node.kind) ? (
-                          <MonitorIcon kind={entry.node.kind} className={styles.monitorIcon} />
-                        ) : (
-                          <span className={styles.swatch} />
-                        )}
-                        <span className={styles.titles}>
-                          <span className={styles.title}>{entry.title}</span>
-                          {entry.note && <span className={styles.note}>{entry.note}</span>}
-                        </span>
-                        <span className={styles.ports}>
-                          {entry.inputs.map((port, i) => (
-                            <Glyph key={`i${i}`} port={port} />
-                          ))}
-                          {(entry.inputs.length > 0 || entry.outputs.length > 0) && (
-                            <span className={styles.arrow}>→</span>
+                    list.map(entry => {
+                      const isPinned = pinnedSet.has(entry.key);
+                      return (
+                        <div
+                          key={entry.key}
+                          role="listitem"
+                          tabIndex={-1}
+                          className={cc([
+                            styles.entry,
+                            isMonitorKind(entry.node.kind) && styles.monitorEntry,
+                          ])}
+                          title={[
+                            entry.description,
+                            entry.noteHint ?? entry.note,
+                            t('tools.bitsmixer.picker.addHint'),
+                            t(
+                              isPinned
+                                ? 'tools.bitsmixer.picker.unpinHint'
+                                : 'tools.bitsmixer.picker.pinHint'
+                            ),
+                          ]
+                            .filter(Boolean)
+                            .join('\n')}
+                          style={{ '--entry-color': entry.color } as React.CSSProperties}
+                          data-picker-entry={entry.key}
+                          data-picker-pinned={isPinned || undefined}
+                          data-picker-nav
+                          onMouseDown={e => onEntryDown(e, entry)}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              add(entry);
+                            }
+                            // P pins or unpins the focused entry (task 141 fix 1)
+                            if (
+                              (e.key === 'p' || e.key === 'P') &&
+                              !e.ctrlKey &&
+                              !e.metaKey &&
+                              !e.altKey
+                            ) {
+                              e.preventDefault();
+                              togglePin(entry.key);
+                            }
+                          }}
+                        >
+                          {/* A monitor shows its own icon in place of the colour bar (task 120 fix 2) */}
+                          {isMonitorKind(entry.node.kind) ? (
+                            <MonitorIcon kind={entry.node.kind} className={styles.monitorIcon} />
+                          ) : (
+                            <span className={styles.swatch} />
                           )}
-                          {entry.outputs.map((port, i) => (
-                            <Glyph key={`o${i}`} port={port} />
-                          ))}
-                        </span>
-                      </div>
-                    ))}
+                          <span className={styles.titles}>
+                            <span className={styles.title}>{entry.title}</span>
+                            {entry.note && <span className={styles.note}>{entry.note}</span>}
+                          </span>
+                          <span className={styles.ports}>
+                            {entry.inputs.map((port, i) => (
+                              <Glyph key={`i${i}`} port={port} />
+                            ))}
+                            {(entry.inputs.length > 0 || entry.outputs.length > 0) && (
+                              <span className={styles.arrow}>→</span>
+                            )}
+                            {entry.outputs.map((port, i) => (
+                              <Glyph key={`o${i}`} port={port} />
+                            ))}
+                          </span>
+                          {/* The pin: on the row's hover, and always on a pinned row (its mark) */}
+                          <button
+                            type="button"
+                            tabIndex={-1}
+                            className={cc([styles.pin, isPinned && styles.pinOn])}
+                            aria-pressed={isPinned}
+                            aria-label={t(
+                              isPinned
+                                ? 'tools.bitsmixer.picker.unpin'
+                                : 'tools.bitsmixer.picker.pin'
+                            )}
+                            title={t(
+                              isPinned
+                                ? 'tools.bitsmixer.picker.unpin'
+                                : 'tools.bitsmixer.picker.pin'
+                            )}
+                            data-picker-pin={entry.key}
+                            onMouseDown={e => e.stopPropagation()}
+                            onClick={e => {
+                              e.stopPropagation();
+                              togglePin(entry.key);
+                            }}
+                          >
+                            <LuPin aria-hidden />
+                          </button>
+                        </div>
+                      );
+                    })}
                 </section>
               );
             })}

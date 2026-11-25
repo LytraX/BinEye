@@ -55,6 +55,8 @@ void runCipherBench(const std::string& path, uint64_t mib);
 // tests/compress_bench.cpp)
 void runCompressBench(const std::string& path, uint64_t mib);
 void runArchiveBench(const std::string& path, uint64_t mib);
+// The Check's comparing ops with Ignore case off and on (task 141 fix 1, tests/check_bench.cpp)
+void runCheckBench(const std::string& path, uint64_t mib);
 // The regex engine (regex_tests.cpp, task 132): the templates, I-Regexp, replacement templates
 void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 // Doubles as text and back (floats_tests.cpp, task 137 fix 1): floats-vectors.json, and floats.h

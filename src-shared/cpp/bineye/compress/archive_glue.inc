@@ -2,9 +2,13 @@
 // namespace, after its `spec` alias, as op_glue.inc is. Both ops declare the reading errors in
 // their texts.en.json (empty, notFormat, notFormatIs, noEnd, multiDisk, cdOutside, cdShifted,
 // cdHeader, cdCount, zip64, extraField, localHeader, dataOutside, nameNotUtf8, tarChecksum,
-// tarNumber, tarPax, tarLong, tarTruncated, tarLoneZero, limitEntries). Extract file #defines
+// tarNumber, tarPax, tarLong, tarTruncated, tarLoneZero, limitEntries; task 141 fix 1:
+// notFormatTar, notFormatZip, detectBoth, detectNone, detectNoneIs). Extract file #defines
 // BM_ARCHIVE_EXTRACT first and declares the data's errors too (damaged, truncated, trailing,
 // notMethod, badCheck, badCrc, sizeMore, sizeLess, lzmaHeader, window, dictionary, memory).
+//
+// The encryption (compress/zip_crypt.h, task 141 fix 1) is OpenSSL's AES, SHA-1 and our HMAC and
+// PBKDF2 on them; both ops link OpenSSL as every op does.
 //
 // Both ops name every decompressor's factory (a ZIP entry may use any), so they link the four
 // libraries the compression ops already do.
@@ -13,39 +17,88 @@ inline const char* formatWord(bineye::compress::archive::Format f) {
     return f == bineye::compress::archive::Format::Zip ? "ZIP" : "tar";
 }
 
-[[noreturn]] inline void throwArchive(bineye::compress::archive::Format fmt,
-                                      const bineye::compress::archive::Failure& f) {
+// `word`: the format's ("ZIP", "tar"), or Detect's ("ZIP or a tar")
+[[noreturn]] inline void throwArchiveAs(const char* word,
+                                        const bineye::compress::archive::Failure& f) {
     using bineye::compress::archive::Why;
     std::vector<bineye::ErrorValue> v;
     for (auto& [k, x] : f.values) v.push_back({k, x});
+    bool other = false;
+    for (auto& x : v) other = other || x.name == "other";
     switch (f.why) {
-    case Why::Empty: throw bineye::InputError(spec::errors::empty, {{"format", formatWord(fmt)}});
-    case Why::NotFormat: {
-        bool other = false;
-        for (auto& x : v) other = other || x.name == "other";
-        v.insert(v.begin(), {"format", formatWord(fmt)});
+    case Why::Empty:
+        throw bineye::InputError(spec::errors::empty, {{"format", word}});
+    case Why::NotFormat:
+        v.insert(v.begin(), {"format", word});
         throw bineye::InputError(other ? spec::errors::notFormatIs : spec::errors::notFormat, v);
-    }
-    case Why::NoEnd: throw bineye::InputError(spec::errors::noEnd, v);
-    case Why::MultiDisk: throw bineye::InputError(spec::errors::multiDisk, v);
-    case Why::CdOutside: throw bineye::InputError(spec::errors::cdOutside, v);
-    case Why::CdShifted: throw bineye::InputError(spec::errors::cdShifted, v);
-    case Why::CdHeader: throw bineye::InputError(spec::errors::cdHeader, v);
-    case Why::CdCount: throw bineye::InputError(spec::errors::cdCount, v);
-    case Why::Zip64: throw bineye::InputError(spec::errors::zip64, v);
-    case Why::ExtraField: throw bineye::InputError(spec::errors::extraField, v);
-    case Why::LocalHeader: throw bineye::InputError(spec::errors::localHeader, v);
-    case Why::DataOutside: throw bineye::InputError(spec::errors::dataOutside, v);
-    case Why::NameNotUtf8: throw bineye::InputError(spec::errors::nameNotUtf8, v);
-    case Why::TarChecksum: throw bineye::InputError(spec::errors::tarChecksum, v);
-    case Why::TarNumber: throw bineye::InputError(spec::errors::tarNumber, v);
-    case Why::TarPax: throw bineye::InputError(spec::errors::tarPax, v);
-    case Why::TarLong: throw bineye::InputError(spec::errors::tarLong, v);
-    case Why::TarTruncated: throw bineye::InputError(spec::errors::tarTruncated, v);
-    case Why::TarLoneZero: throw bineye::InputError(spec::errors::tarLoneZero, v);
-    case Why::LimitEntries: throw bineye::LimitError(spec::errors::limitEntries, v);
+    case Why::NotFormatTar:
+        throw bineye::InputError(spec::errors::notFormatTar, v);
+    case Why::NotFormatZip:
+        throw bineye::InputError(spec::errors::notFormatZip, v);
+    case Why::DetectBoth:
+        throw bineye::InputError(spec::errors::detectBoth, v);
+    case Why::DetectNone:
+        throw bineye::InputError(other ? spec::errors::detectNoneIs : spec::errors::detectNone, v);
+    case Why::NoEnd:
+        throw bineye::InputError(spec::errors::noEnd, v);
+    case Why::MultiDisk:
+        throw bineye::InputError(spec::errors::multiDisk, v);
+    case Why::CdOutside:
+        throw bineye::InputError(spec::errors::cdOutside, v);
+    case Why::CdShifted:
+        throw bineye::InputError(spec::errors::cdShifted, v);
+    case Why::CdHeader:
+        throw bineye::InputError(spec::errors::cdHeader, v);
+    case Why::CdCount:
+        throw bineye::InputError(spec::errors::cdCount, v);
+    case Why::Zip64:
+        throw bineye::InputError(spec::errors::zip64, v);
+    case Why::ExtraField:
+        throw bineye::InputError(spec::errors::extraField, v);
+    case Why::LocalHeader:
+        throw bineye::InputError(spec::errors::localHeader, v);
+    case Why::DataOutside:
+        throw bineye::InputError(spec::errors::dataOutside, v);
+    case Why::NameNotUtf8:
+        throw bineye::InputError(spec::errors::nameNotUtf8, v);
+    case Why::TarChecksum:
+        throw bineye::InputError(spec::errors::tarChecksum, v);
+    case Why::TarNumber:
+        throw bineye::InputError(spec::errors::tarNumber, v);
+    case Why::TarPax:
+        throw bineye::InputError(spec::errors::tarPax, v);
+    case Why::TarLong:
+        throw bineye::InputError(spec::errors::tarLong, v);
+    case Why::TarTruncated:
+        throw bineye::InputError(spec::errors::tarTruncated, v);
+    case Why::TarLoneZero:
+        throw bineye::InputError(spec::errors::tarLoneZero, v);
+    case Why::LimitEntries:
+        throw bineye::LimitError(spec::errors::limitEntries, v);
+    case Why::AesField:
+        throw bineye::InputError(spec::errors::aesField, v);
+    case Why::EncryptedCd:
+        throw bineye::InputError(spec::errors::encryptedDirectory, v);
     }
     throw bineye::InputError(spec::errors::cdHeader, v);
+}
+
+[[noreturn]] inline void throwArchive(bineye::compress::archive::Format fmt,
+                                      const bineye::compress::archive::Failure& f) {
+    throwArchiveAs(formatWord(fmt), f);
+}
+
+// The format to read: the one chosen, or Detect's, by the signatures alone (archive::detect);
+// Detect's failures are thrown in its words
+inline bineye::compress::archive::Format chooseFormat(spec::Format f, const bineye::Rope& a) {
+    namespace ar = bineye::compress::archive;
+    if (f == spec::Format::zip) return ar::Format::Zip;
+    if (f == spec::Format::tar) return ar::Format::Tar;
+    try {
+        return ar::detect(a).format;
+    } catch (const ar::ArchiveError& x) {
+        throwArchiveAs("ZIP or a tar", x.failure);
+    }
 }
 
 // A decompressor for a ZIP method read here (archive::methodWord), else nullptr. ZIP's LZMA is
@@ -55,12 +108,18 @@ inline std::unique_ptr<bineye::compress::Decoder> newEntryDecoder(uint16_t metho
     namespace a = bineye::compress::archive;
     c::DecodeOptions o;
     switch (method) {
-    case a::kDeflate: return c::makeDeflateDecoder(c::Format::RawDeflate);
-    case a::kBzip2: return c::makeBzip2Decoder();
-    case a::kLzma: return c::makeXzDecoder(c::Format::Lzma, o);
-    case a::kZstd: return c::makeZstdDecoder(o);
-    case a::kXz: return c::makeXzDecoder(c::Format::Xz, o);
-    default: return nullptr;
+    case a::kDeflate:
+        return c::makeDeflateDecoder(c::Format::RawDeflate);
+    case a::kBzip2:
+        return c::makeBzip2Decoder();
+    case a::kLzma:
+        return c::makeXzDecoder(c::Format::Lzma, o);
+    case a::kZstd:
+        return c::makeZstdDecoder(o);
+    case a::kXz:
+        return c::makeXzDecoder(c::Format::Xz, o);
+    default:
+        return nullptr;
     }
 }
 
@@ -78,7 +137,16 @@ enum class DataWhy : uint8_t {
     Window,     // name, window, max (zstd)
     Dictionary, // name, need, max (xz, LZMA): a limit
     Memory,     // name: a limit
+    WrongPassword,
+    WrongPasswordAes,
+    BadMac,
+    EncryptedShort,
 };
+
+// (task 141 fix 1) WrongPassword: ZipCrypto's check byte, or anything wrong after it (its
+// password can pass the check 1 time in 256): name. WrongPasswordAes: AES's verifier: name.
+// BadMac: AES's authentication code: name. EncryptedShort: shorter than its encryption's header
+// and code: name. NoPassword, Strong: before any data (Extract file's own checks)
 
 struct DataError : std::exception {
     DataError(DataWhy w, std::vector<bineye::ErrorValue> v) : why(w), values(std::move(v)) {}
@@ -93,13 +161,38 @@ inline std::string hex8(uint32_t v) {
     return b;
 }
 
+// A stored entry that's encrypted: its decrypted bytes as they are
+class PassThrough : public bineye::compress::Decoder {
+public:
+    Step decode(const uint8_t* in, size_t n, uint8_t* out, size_t room) override {
+        size_t k = std::min(n, room);
+        if (k) std::memcpy(out, in, k);
+        full_ = k == room && n > room;
+        return {k, k};
+    }
+    bool pending() const override { return false; }
+    void finish() override {}
+
+private:
+    bool full_ = false;
+};
+
 // One entry's data through its decompressor, in steps, into `out`: the output is checked against
 // the entry's size as it comes (more than it is fails at once, so a bomb stops at the size the
 // archive gives) and its CRC-32 at the end. A failure names its offset in the archive.
+//
+// An encrypted entry (task 141 fix 1) is decrypted first, with `password`: ZipCrypto's 12-byte
+// header and its check byte, or WinZip AES's salt and verifier, before any data. AES's
+// authentication code is checked in a pass over the encrypted data before the first byte is
+// decrypted, so a damaged entry never reaches the decompressor. AE-2 has no CRC-32 to check.
 class EntryDecode {
 public:
-    EntryDecode(const bineye::Rope& a, const bineye::compress::archive::Entry& e)
-        : a_(a), e_(e), pos_(e.dataStart) {}
+    EntryDecode(const bineye::Rope& a, const bineye::compress::archive::Entry& e,
+                const std::vector<uint8_t>* password = nullptr)
+        : a_(a), e_(e), pos_(e.dataStart), password_(password) {}
+    ~EntryDecode() {
+        if (!plain_.empty()) OPENSSL_cleanse(plain_.data(), plain_.size());
+    }
 
     // About `bytes` of work (in and out); true once the data is whole and checked. Throws
     // DataError
@@ -107,10 +200,12 @@ public:
         namespace c = bineye::compress;
         if (!dec_) begin();
         uint64_t done = 0;
+        if (aes_ && !authenticated_ && !authenticate(ctx, bytes, done)) return false;
         for (;;) {
             bool owes = dec_->pending();
             bool fromHeader = !owes && headerAt_ < header_.size();
-            bool more = headerAt_ < header_.size() || pos_ < e_.dataEnd;
+            bool fromPlain = !owes && !fromHeader && plainAt_ < plainLen_;
+            bool more = headerAt_ < header_.size() || plainAt_ < plainLen_ || pos_ < end_;
             if (!more && !owes) break;
             if (done >= bytes) return false;
             const uint8_t* src = nullptr;
@@ -121,12 +216,17 @@ public:
             } else if (fromHeader) {
                 src = header_.data() + headerAt_;
                 n = header_.size() - headerAt_;
-            } else if (pos_ < e_.dataEnd) {
+            } else if (crypt()) {
+                // Encrypted: the next piece decrypted into its own buffer, then fed from there
+                if (!fromPlain) fillPlain();
+                src = plain_.data() + plainAt_;
+                n = plainLen_ - plainAt_;
+            } else if (pos_ < end_) {
                 span = bineye::SpanPin(a_, pos_);
                 uint64_t skip = pos_ - span.start();
                 src = span.data() + skip;
-                n = static_cast<size_t>(std::min<uint64_t>(
-                    {span.size() - skip, e_.dataEnd - pos_, uint64_t{1} << 20}));
+                n = static_cast<size_t>(
+                    std::min<uint64_t>({span.size() - skip, end_ - pos_, uint64_t{1} << 20}));
             }
             size_t avail;
             uint8_t* dst = out.space(avail);
@@ -147,6 +247,8 @@ public:
                 throw DataError(DataWhy::SizeMore, {{"name", e_.name}, {"said", num(e_.size)}});
             if (fromHeader)
                 headerAt_ += st.in;
+            else if (crypt())
+                plainAt_ += st.in;
             else
                 pos_ += st.in;
             done += st.in + st.out;
@@ -166,7 +268,7 @@ public:
         if (written_ != e_.size)
             throw DataError(DataWhy::SizeLess,
                             {{"name", e_.name}, {"size", num(written_)}, {"said", num(e_.size)}});
-        checkCrc(e_, crc_);
+        if (e_.aeVersion != 2) checkCrc(e_, crc_);
         return true;
     }
 
@@ -180,28 +282,105 @@ public:
 private:
     static std::string num(uint64_t x) { return std::to_string(x); }
 
+    bool crypt() const { return zipCrypto_ || aes_; }
+
     void begin() {
         namespace ar = bineye::compress::archive;
+        namespace zc = bineye::compress::zipcrypt;
         dec_ = newEntryDecoder(e_.method);
+        if (!dec_ && e_.method == ar::kStored) dec_ = std::make_unique<PassThrough>();
+        end_ = e_.dataEnd;
+        uint64_t len = e_.dataEnd - e_.dataStart;
+        if (e_.encryption == ar::Encryption::ZipCrypto) {
+            if (len < zc::kZipCryptoHeader)
+                throw DataError(DataWhy::EncryptedShort, {{"name", e_.name}});
+            uint8_t h[zc::kZipCryptoHeader];
+            a_.read(e_.dataStart, sizeof h, h);
+            zipCrypto_ = std::make_unique<zc::ZipCrypto>(*password_);
+            // APPNOTE 6.1.6: with a data descriptor (bit 3), the check is the time's high byte
+            auto check = static_cast<uint8_t>((e_.flags & 8) ? e_.dosTime >> 8 : e_.crc32 >> 24);
+            if (!zipCrypto_->header(h, check))
+                throw DataError(DataWhy::WrongPassword, {{"name", e_.name}});
+            pos_ = e_.dataStart + zc::kZipCryptoHeader;
+        } else if (e_.encryption != ar::Encryption::None) {
+            int strength =
+                static_cast<int>(e_.encryption) - static_cast<int>(ar::Encryption::Aes128) + 1;
+            size_t salt = zc::aesSalt(strength);
+            if (len < salt + zc::kAesVerifier + zc::kAesMac)
+                throw DataError(DataWhy::EncryptedShort, {{"name", e_.name}});
+            std::vector<uint8_t> sv(salt + zc::kAesVerifier);
+            a_.read(e_.dataStart, sv.size(), sv.data());
+            aes_ = std::make_unique<zc::WinZipAes>(*password_, sv.data(), strength);
+            if (!aes_->verifier(sv.data() + salt))
+                throw DataError(DataWhy::WrongPasswordAes, {{"name", e_.name}});
+            pos_ = e_.dataStart + sv.size();
+            end_ = e_.dataEnd - zc::kAesMac;
+            macAt_ = pos_;
+        }
+        from_ = pos_;
         if (e_.method != ar::kLzma) return;
         // APPNOTE 5.8.8: a version (2 bytes), the properties' size (2, always 5), the properties
         // (lc/lp/pb and the dictionary's size); then LZMA's data. As .lzma's header: the 5
-        // properties, then the size (unknown, all ones, when the end marker is there: bit 1)
+        // properties, then the size (unknown, all ones, when the end marker is there: bit 1).
+        // Encrypted, the header is the decrypted data's first 9 bytes
         uint8_t h[9];
-        if (e_.dataEnd - e_.dataStart < 9 || a_.read(e_.dataStart, 9, h) != 9 ||
-            (h[2] | (h[3] << 8)) != 5)
-            throw DataError(DataWhy::LzmaHeader, {{"name", e_.name}, {"offset", num(e_.dataStart)}});
+        if (end_ - pos_ < 9 || a_.read(pos_, 9, h) != 9)
+            throw DataError(DataWhy::LzmaHeader, {{"name", e_.name}, {"offset", num(pos_)}});
+        if (crypt()) decrypt(h, sizeof h);
+        if ((h[2] | (h[3] << 8)) != 5)
+            throw DataError(DataWhy::LzmaHeader, {{"name", e_.name}, {"offset", num(pos_)}});
         header_.assign(h + 4, h + 9);
         uint64_t size = e_.eos() ? UINT64_MAX : e_.size;
         for (int i = 0; i < 8; ++i) header_.push_back(static_cast<uint8_t>(size >> (8 * i)));
-        pos_ = e_.dataStart + 9;
+        pos_ += 9;
+    }
+
+    void decrypt(uint8_t* p, size_t n) {
+        if (zipCrypto_)
+            zipCrypto_->decrypt(p, n);
+        else
+            aes_->decrypt(p, n);
+    }
+
+    // The next piece of the encrypted data, decrypted (64 KiB at most)
+    void fillPlain() {
+        constexpr size_t kPiece = 64 * 1024;
+        auto n = static_cast<size_t>(std::min<uint64_t>(kPiece, end_ - pos_));
+        if (plain_.size() < kPiece) plain_.resize(kPiece);
+        a_.read(pos_, n, plain_.data());
+        decrypt(plain_.data(), n);
+        pos_ += n;
+        plainAt_ = 0;
+        plainLen_ = n;
+    }
+
+    // AES's authentication code: HMAC-SHA1 of the encrypted data, a span at a time; true once
+    // it's checked against the 10 bytes after the data. Throws DataError (BadMac)
+    bool authenticate(OpContext& ctx, uint64_t bytes, uint64_t& done) {
+        namespace zc = bineye::compress::zipcrypt;
+        while (macAt_ < end_) {
+            if (done >= bytes) return false;
+            bineye::SpanPin span(a_, macAt_);
+            uint64_t skip = macAt_ - span.start();
+            auto n = static_cast<size_t>(
+                std::min<uint64_t>({span.size() - skip, end_ - macAt_, uint64_t{1} << 20}));
+            aes_->authenticate(span.data() + skip, n);
+            macAt_ += n;
+            done += n;
+            ctx.checkCancel();
+        }
+        uint8_t stored[zc::kAesMac];
+        a_.read(end_, sizeof stored, stored);
+        if (!aes_->code(stored)) throw DataError(DataWhy::BadMac, {{"name", e_.name}});
+        authenticated_ = true;
+        return true;
     }
 
     // The offset in the archive of an offset in what the decoder was given (LZMA: its 13 header
-    // bytes stand for the entry's 9)
+    // bytes stand for the entry's 9); `from_` is where its data starts, after an encryption header
     uint64_t at(uint64_t off) const {
-        if (header_.empty()) return e_.dataStart + off;
-        return off < 13 ? e_.dataStart + 4 : e_.dataStart + 9 + (off - 13);
+        if (header_.empty()) return from_ + off;
+        return off < 13 ? from_ + 4 : from_ + 9 + (off - 13);
     }
 
     [[noreturn]] void fail(const bineye::compress::Failure& f) const {
@@ -212,14 +391,16 @@ private:
         case Why::Truncated:
             throw DataError(DataWhy::Truncated, {{"name", e_.name}, {"offset", num(e_.dataEnd)}});
         case Why::NotFormat:
-            throw DataError(DataWhy::NotMethod,
-                            {{"name", e_.name}, {"method", method ? method : ""}, {"head", f.head}});
+            throw DataError(
+                DataWhy::NotMethod,
+                {{"name", e_.name}, {"method", method ? method : ""}, {"head", f.head}});
         case Why::BadCheck:
             throw DataError(DataWhy::BadCheck,
                             {{"name", e_.name}, {"check", f.check}, {"offset", num(at(f.offset))}});
         case Why::Trailing:
-            throw DataError(DataWhy::Trailing,
-                            {{"name", e_.name}, {"count", num(f.count)}, {"offset", num(at(f.offset))}});
+            throw DataError(
+                DataWhy::Trailing,
+                {{"name", e_.name}, {"count", num(f.count)}, {"offset", num(at(f.offset))}});
         case Why::Window:
             throw DataError(DataWhy::Window,
                             {{"name", e_.name}, {"window", num(f.need)}, {"max", num(f.max)}});
@@ -233,11 +414,17 @@ private:
 
     bineye::Rope a_;
     bineye::compress::archive::Entry e_;
-    uint64_t pos_, written_ = 0, since_ = 0;
+    uint64_t pos_, end_ = 0, written_ = 0, since_ = 0, macAt_ = 0, from_ = 0;
     uint32_t crc_ = 0;
     std::vector<uint8_t> header_;
     size_t headerAt_ = 0;
     std::unique_ptr<bineye::compress::Decoder> dec_;
+    const std::vector<uint8_t>* password_;
+    std::unique_ptr<bineye::compress::zipcrypt::ZipCrypto> zipCrypto_;
+    std::unique_ptr<bineye::compress::zipcrypt::WinZipAes> aes_;
+    bool authenticated_ = false;
+    std::vector<uint8_t> plain_;
+    size_t plainAt_ = 0, plainLen_ = 0;
 };
 
 // A ZIP link's target is its data: read when it's short (64 KiB at most; Linux's PATH_MAX is
@@ -280,18 +467,38 @@ inline void readLinkTarget(OpContext& ctx, const bineye::Rope& a,
 #ifdef BM_ARCHIVE_EXTRACT
 [[noreturn]] inline void throwData(const DataError& d) {
     switch (d.why) {
-    case DataWhy::Damaged: throw bineye::InputError(spec::errors::damaged, d.values);
-    case DataWhy::Truncated: throw bineye::InputError(spec::errors::truncated, d.values);
-    case DataWhy::Trailing: throw bineye::InputError(spec::errors::trailing, d.values);
-    case DataWhy::NotMethod: throw bineye::InputError(spec::errors::notMethod, d.values);
-    case DataWhy::BadCheck: throw bineye::InputError(spec::errors::badCheck, d.values);
-    case DataWhy::BadCrc: throw bineye::InputError(spec::errors::badCrc, d.values);
-    case DataWhy::SizeMore: throw bineye::InputError(spec::errors::sizeMore, d.values);
-    case DataWhy::SizeLess: throw bineye::InputError(spec::errors::sizeLess, d.values);
-    case DataWhy::LzmaHeader: throw bineye::InputError(spec::errors::lzmaHeader, d.values);
-    case DataWhy::Window: throw bineye::InputError(spec::errors::window, d.values);
-    case DataWhy::Dictionary: throw bineye::LimitError(spec::errors::dictionary, d.values);
-    case DataWhy::Memory: throw bineye::LimitError(spec::errors::memory, d.values);
+    case DataWhy::Damaged:
+        throw bineye::InputError(spec::errors::damaged, d.values);
+    case DataWhy::Truncated:
+        throw bineye::InputError(spec::errors::truncated, d.values);
+    case DataWhy::Trailing:
+        throw bineye::InputError(spec::errors::trailing, d.values);
+    case DataWhy::NotMethod:
+        throw bineye::InputError(spec::errors::notMethod, d.values);
+    case DataWhy::BadCheck:
+        throw bineye::InputError(spec::errors::badCheck, d.values);
+    case DataWhy::BadCrc:
+        throw bineye::InputError(spec::errors::badCrc, d.values);
+    case DataWhy::SizeMore:
+        throw bineye::InputError(spec::errors::sizeMore, d.values);
+    case DataWhy::SizeLess:
+        throw bineye::InputError(spec::errors::sizeLess, d.values);
+    case DataWhy::LzmaHeader:
+        throw bineye::InputError(spec::errors::lzmaHeader, d.values);
+    case DataWhy::Window:
+        throw bineye::InputError(spec::errors::window, d.values);
+    case DataWhy::Dictionary:
+        throw bineye::LimitError(spec::errors::dictionary, d.values);
+    case DataWhy::Memory:
+        throw bineye::LimitError(spec::errors::memory, d.values);
+    case DataWhy::WrongPassword:
+        throw bineye::InputError(spec::errors::wrongPassword, d.values);
+    case DataWhy::WrongPasswordAes:
+        throw bineye::InputError(spec::errors::wrongPasswordAes, d.values);
+    case DataWhy::BadMac:
+        throw bineye::InputError(spec::errors::badMac, d.values);
+    case DataWhy::EncryptedShort:
+        throw bineye::InputError(spec::errors::encryptedShort, d.values);
     }
     throw bineye::InputError(spec::errors::damaged, d.values);
 }

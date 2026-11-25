@@ -31,6 +31,24 @@ const char* methodWord(uint16_t method) {
     }
 }
 
+const char* encryptionWord(Encryption e) {
+    switch (e) {
+    case Encryption::None:
+        return "none";
+    case Encryption::ZipCrypto:
+        return "zipcrypto";
+    case Encryption::Aes128:
+        return "aes-128";
+    case Encryption::Aes192:
+        return "aes-192";
+    case Encryption::Aes256:
+        return "aes-256";
+    case Encryption::Strong:
+        return "strong";
+    }
+    return "none";
+}
+
 const char* methodName(uint16_t method) {
     // APPNOTE 6.3.10, 4.4.5
     switch (method) {
@@ -142,15 +160,23 @@ Failure notFormat(const Rope& a, Format f) {
     Failure x;
     x.why = Why::NotFormat;
     x.values = {{"head", headHex(head, n)}};
-    std::string other = identify(head, n);
-    if (other.empty() && a.size() >= 263) {
-        uint8_t magic[6];
-        a.read(257, 6, magic);
-        if (std::memcmp(magic, "ustar", 5) == 0 && (magic[5] == 0 || magic[5] == ' '))
-            other = "tar";
+    // What it is instead, when its signature proves it (Detect's own)
+    if (f == Format::Zip) {
+        if (const char* kind = tarSignature(a)) {
+            x.why = Why::NotFormatTar;
+            x.values = {{"kind", kind}};
+            return x;
+        }
+    } else {
+        uint64_t at = 0;
+        if (zipEndRecord(a, at)) {
+            x.why = Why::NotFormatZip;
+            x.values = {{"offset", num(at)}};
+            return x;
+        }
     }
+    std::string other = identify(head, n);
     if (f == Format::Zip && other == "ZIP") other.clear();
-    if (f == Format::Tar && other == "tar") other.clear();
     if (!other.empty()) x.values.emplace_back("other", other);
     return x;
 }
@@ -163,6 +189,30 @@ Failure notFormat(const Rope& a, Format f) {
 }
 
 } // namespace detail
+
+Detected detect(const Rope& archive) {
+    if (archive.size() == 0) detail::fail(Why::Empty, {});
+    const char* kind = detail::tarSignature(archive);
+    uint64_t end = 0;
+    bool zip = detail::zipEndRecord(archive, end);
+    if (kind && zip) detail::fail(Why::DetectBoth, {{"offset", detail::num(end)}, {"kind", kind}});
+    Detected d;
+    if (kind) {
+        d.format = Format::Tar;
+        d.kind = kind;
+        return d;
+    }
+    if (zip) return d;
+    uint8_t head[8] = {};
+    size_t n = archive.read(0, sizeof head, head);
+    // A ZIP's local header with no end record: the ZIP reader's own words (cut short)
+    if (n >= 4 && head[0] == 'P' && head[1] == 'K' && head[2] == 3 && head[3] == 4)
+        detail::fail(Why::NoEnd, {});
+    std::vector<std::pair<std::string, std::string>> v = {{"head", headHex(head, n)}};
+    std::string other = identify(head, n);
+    if (!other.empty()) v.emplace_back("other", other);
+    detail::fail(Why::DetectNone, std::move(v));
+}
 
 std::unique_ptr<Reader> openReader(Format f, const Rope& archive, uint64_t maxEntries) {
     if (archive.size() == 0) detail::fail(Why::Empty, {});

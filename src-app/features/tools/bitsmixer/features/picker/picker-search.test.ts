@@ -1,4 +1,11 @@
-import { pickerGroups, searchEntries, toggleFolded, type PickerEntry } from './picker-search';
+import {
+  pickerGroups,
+  pinnedEntries,
+  searchEntries,
+  toggleFolded,
+  togglePinned,
+  type PickerEntry,
+} from './picker-search';
 
 const entries: PickerEntry[] = [
   {
@@ -145,5 +152,19 @@ describe('operations found by their names (task 133)', () => {
   it('finds it by its name, first', () => {
     expect(searchEntries(math, 'add').map(e => e.key)).toEqual(['math.arithmetic.two#add']);
     expect(searchEntries(math, 'plus')[0].key).toBe('math.arithmetic.two');
+  });
+});
+
+describe('the pins (task 141 fix 1)', () => {
+  it('pinned entries come in the order they were pinned; a key that is no entry is passed over', () => {
+    expect(
+      pinnedEntries(entries, ['monitor.hex', 'gone.op', 'encode.base64.decode']).map(e => e.key)
+    ).toEqual(['monitor.hex', 'encode.base64.decode']);
+  });
+
+  it('a toggle adds at the end, or takes out', () => {
+    expect(togglePinned([], 'a')).toEqual(['a']);
+    expect(togglePinned(['a'], 'b')).toEqual(['a', 'b']);
+    expect(togglePinned(['a', 'b'], 'a')).toEqual(['b']);
   });
 });

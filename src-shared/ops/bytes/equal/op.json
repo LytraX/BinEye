@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "bytes.test.equal",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "bytes",
   "aliases": [
@@ -24,7 +24,7 @@
     { "id": "out", "type": "bool" },
     { "id": "same", "type": "number", "internal": true }
   ],
-  "params": [],
+  "params": [{ "id": "ignoreCase", "type": "bool", "default": false, "control": "toggle" }],
   "shape": "whole",
   "seekable": false,
   "outputSize": { "unknown": true },

@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "bytes.test.contains",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "bytes",
   "aliases": [
@@ -31,7 +31,8 @@
       "values": ["anywhere", "start", "end"],
       "default": "anywhere",
       "control": "segmented"
-    }
+    },
+    { "id": "ignoreCase", "type": "bool", "default": false, "control": "toggle" }
   ],
   "shape": "whole",
   "seekable": false,

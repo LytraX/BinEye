@@ -1,7 +1,9 @@
 import type { BmGraph, BmInputValue } from '@shared/bitsmixer/client/types';
 import type { BmSheet } from '@/bitsmixer/stores/types';
 import {
+  ARCHIVE_DETECT_OP,
   applyEdit,
+  archiveDetectId,
   diffGraphs,
   isHiddenNode,
   lineIndexId,
@@ -146,6 +148,42 @@ describe('projectGraph', () => {
     const s = sheet();
     s.nodes[4] = { id: 'e', x: 0, y: 0, kind: 'file', source: 's2' };
     expect(projectGraph(s).wires).toContainEqual({ from: 'e.out', to: 'a.key' });
+  });
+});
+
+describe('List archive and Extract file on Detect (task 141 fix 1)', () => {
+  const archive = (op: string, format?: string): BmSheet => ({
+    nodes: [
+      { id: 'f', x: 0, y: 0, kind: 'file', source: 's1' },
+      {
+        id: 'x',
+        x: 0,
+        y: 0,
+        kind: 'op',
+        op,
+        params: format ? { format, entry: 'a.txt' } : { entry: 'a.txt' },
+      },
+    ],
+    edges: [{ from: { node: 'f', port: 'out' }, to: { node: 'x', port: 'in' } }],
+  });
+
+  it('adds a hidden Archive format on the same input, for the note', () => {
+    for (const op of ['compress.archive.list', 'compress.archive.extract']) {
+      for (const format of ['detect', undefined]) {
+        const g = projectGraph(archive(op, format));
+        const id = archiveDetectId('x');
+        expect(isHiddenNode(id)).toBe(true);
+        expect(g.nodes[id]).toMatchObject({ type: 'op', op: ARCHIVE_DETECT_OP, params: {} });
+        expect((g.wires ?? []).some(w => w.from === 'f.out' && w.to === `${id}.in`)).toBe(true);
+      }
+    }
+  });
+
+  it('has none when a format is chosen', () => {
+    for (const format of ['zip', 'tar']) {
+      const g = projectGraph(archive('compress.archive.extract', format));
+      expect(g.nodes[archiveDetectId('x')]).toBeUndefined();
+    }
   });
 });
 

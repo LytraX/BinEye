@@ -338,6 +338,24 @@ export function projectGraph(
     };
     wires.push({ from: `${det}.candidates`, to: `${json}.in` });
   }
+  // List archive and Extract file on Detect (task 141 fix 1): a hidden Archive format on the same
+  // input, which the strip names ("found: tar (ustar)"), by the ops' own rule. Not on a list
+  for (const n of sheet.nodes) {
+    if (n.kind !== 'op' || !ARCHIVE_OPS.has(n.op) || (n.params.format ?? 'detect') !== 'detect')
+      continue;
+    const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === 'in');
+    const from = e ? intoEnd(e) : null;
+    if (!e || !from || isList(outputTypeOf(sheet, e.from))) continue;
+    const id = archiveDetectId(n.id);
+    const spec = specOf(ARCHIVE_DETECT_OP);
+    nodes[id] = {
+      type: 'op',
+      op: ARCHIVE_DETECT_OP,
+      ...(spec ? { opVersion: spec.version } : {}),
+      params: {},
+    };
+    wires.push({ from, to: `${id}.in` });
+  }
   // A record's JSON (task 135 fix 1): a hidden Format JSON (minified) on each op's record output
   // and on each record a Text view shows. The strip's preview is its start, a Text view shows it as
   // text, never the record's own bytes (its input, then its index). The engine runs it only when
@@ -501,6 +519,13 @@ const DETECT_OP = 'text.encoding.detect';
 const FORMAT_JSON_OP = 'parse.json.format';
 
 /** Decode text on Detect (task 135): its hidden Detect encoding, and that one's candidates as JSON */
+/** List archive's and Extract file's hidden Archive format, on Detect (task 141 fix 1) */
+export function archiveDetectId(node: string): string {
+  return `${node}~archive`;
+}
+export const ARCHIVE_DETECT_OP = 'compress.archive.detect';
+const ARCHIVE_OPS = new Set(['compress.archive.list', 'compress.archive.extract']);
+
 export function detectId(decode: string): string {
   return `${decode}~detect`;
 }

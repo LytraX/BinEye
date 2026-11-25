@@ -1,17 +1,20 @@
 {
   "title": "Slice",
-  "description": "Takes a range of the bytes: from an offset, to the end or for a length. A range past the end is an error, not a shorter result.",
+  "description": "Takes a range of the bytes, as Python's b[start:end] and Slice list take one: from an offset, to the end or for a length. A negative offset counts from the end (-20: the last 20 bytes); a negative length stops that many bytes before the end. A range past either end stops there: a shorter or an empty result, never an error.",
   "ports": {
     "in": { "label": "Bytes", "tooltip": "The bytes to take a range of" },
     "out": { "label": "Range", "tooltip": "The bytes of the range" }
   },
   "params": {
-    "start": { "label": "Offset", "tooltip": "The first byte of the range, counted from 0" },
+    "start": {
+      "label": "Offset",
+      "tooltip": "The first byte of the range, counted from 0; from the end when negative (-20: the last 20 bytes)"
+    },
     "toEnd": { "label": "To the end", "tooltip": "Take everything from the offset on" },
-    "length": { "label": "Length", "tooltip": "How many bytes to take from the offset" }
+    "length": {
+      "label": "Length",
+      "tooltip": "How many bytes to take from the offset; when negative, the range stops that many bytes before the end (-20: all but the last 20)"
+    }
   },
-  "errors": {
-    "startPastEnd": "The range starts at {{start}}, past the end of the {{size}} bytes",
-    "endPastEnd": "The range ends at {{end}}, past the end of the {{size}} bytes"
-  }
+  "errors": {}
 }

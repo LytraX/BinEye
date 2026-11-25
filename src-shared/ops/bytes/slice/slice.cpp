@@ -1,5 +1,9 @@
-// Slice: the input's bytes [start, start + length), or [start, end). No standard; the vectors are
-// made. A range that doesn't fit is an error with the numbers, never a shorter value.
+// Slice: the input's bytes [start, start + length), or [start, end). Since task 141 fix 1 by
+// Python's rule for b[start:end], as Slice list's: a negative start counts from the end, a
+// negative length stops that many bytes before the end, and an index past either end stops there,
+// so a range that holds nothing is empty, never an error. The vectors are Python's slices
+// (op-oracle.py). A negative value needs the input's size: a run and a seek (readWindow) both see
+// the input whole, so it's always known.
 //
 // A whole op, since its output's size needs the input's. It copies the range through the rope a
 // pinned piece at a time, in steps (WholeOp::step), so it runs on a value of any size under the
@@ -57,24 +61,29 @@ public:
     }
 
 private:
-    // The range [b, e) in the input, checked
+    // An index as Python takes it: from the end when negative, then within [0, size]
+    static uint64_t at(int64_t i, uint64_t size) {
+        if (i < 0) {
+            uint64_t back = static_cast<uint64_t>(-(i + 1)) + 1;
+            return back >= size ? 0 : size - back;
+        }
+        return std::min<uint64_t>(static_cast<uint64_t>(i), size);
+    }
+
+    // The range [b, e) in the input
     static void range(OpContext& ctx, uint64_t& b, uint64_t& e) {
         auto p = spec::readParams(ctx.params);
         uint64_t size = ctx.input(spec::inputs::in).size();
-        b = static_cast<uint64_t>(p.start);
-        if (b > size) {
-            throw InputError(spec::errors::startPastEnd,
-                             {{"start", std::to_string(b)}, {"size", std::to_string(size)}});
-        }
+        b = at(p.start, size);
         if (p.toEnd) {
             e = size;
-            return;
+        } else if (p.length < 0) {
+            e = at(p.length, size);
+        } else {
+            auto n = static_cast<uint64_t>(p.length);
+            e = n >= size - b ? size : b + n;
         }
-        e = b + static_cast<uint64_t>(p.length);
-        if (e > size) {
-            throw InputError(spec::errors::endPastEnd,
-                             {{"end", std::to_string(e)}, {"size", std::to_string(size)}});
-        }
+        if (e < b) e = b;
     }
 
     bool started_ = false;

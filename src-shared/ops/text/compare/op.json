@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "text.compare.compare",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "text",
   "aliases": [
@@ -31,7 +31,8 @@
         "lt": ["text before", "text less than"],
         "gt": ["text after", "text greater than"]
       }
-    }
+    },
+    { "id": "ignoreCase", "type": "bool", "default": false, "control": "toggle" }
   ],
   "shape": "whole",
   "seekable": false,

@@ -29,12 +29,24 @@ constexpr size_t kMaxComment = 65535;
 constexpr uint16_t kExtraZip64 = 0x0001;
 constexpr uint16_t kExtraTime = 0x5455;        // the extended timestamp
 constexpr uint16_t kExtraUnicodePath = 0x7075; // Info-ZIP's Unicode path
+constexpr uint16_t kExtraAes = 0x9901;         // WinZip AES (AE-1, AE-2)
+constexpr uint16_t kExtraStrong = 0x0017;      // PKWARE's strong encryption header
 
 constexpr uint16_t kFlagUtf8 = 1 << 11;
 
 uint64_t addSat(uint64_t a, uint64_t b) {
     return b > std::numeric_limits<uint64_t>::max() - a ? std::numeric_limits<uint64_t>::max()
                                                         : a + b;
+}
+
+// The last end record whose comment reaches the archive's end exactly, in the archive's last
+// bytes (`tail`); SIZE_MAX when there's none
+size_t endIn(const std::vector<uint8_t>& tail) {
+    size_t tailLen = tail.size();
+    if (tailLen < kEndSize) return SIZE_MAX;
+    for (size_t i = tailLen - kEndSize + 1; i-- > 0;)
+        if (le32(&tail[i]) == kEndSig && i + kEndSize + le16(&tail[i + 20]) == tailLen) return i;
+    return SIZE_MAX;
 }
 
 class ZipReader : public Reader {
@@ -49,8 +61,14 @@ public:
         if (count_ >= max_) fail(Why::LimitEntries, {{"limit", num(max_)}});
         uint8_t h[kCentralSize];
         if (cdEnd_ - pos_ < kCentralSize || !readExact(a_, pos_, kCentralSize, h) ||
-            le32(h) != kCentralSig)
+            le32(h) != kCentralSig) {
+            // An encrypted central directory (APPNOTE 7): bit 13 on the first local header
+            uint8_t l[kLocalSize];
+            if (count_ == 0 && readExact(a_, 0, kLocalSize, l) && le32(l) == kLocalSig &&
+                (le16(l + 6) & 0x2000))
+                fail(Why::EncryptedCd, {});
             fail(Why::CdHeader, {{"offset", num(pos_)}});
+        }
         size_t n = le16(h + 28), x = le16(h + 30), c = le16(h + 32);
         if (cdEnd_ - pos_ - kCentralSize < n + x + c) fail(Why::CdHeader, {{"offset", num(pos_)}});
         name_.resize(n);
@@ -67,6 +85,9 @@ public:
         e.size = le32(h + 24);
         e.header = le32(h + 42);
         e.encrypted = (e.flags & 1) != 0;
+        e.dosTime = le16(h + 12);
+        bool strong = (e.flags & 0x40) != 0;
+        bool aesField = false;
         uint8_t host = h[5];
         uint32_t external = le32(h + 38);
         uint16_t time = le16(h + 12), date = le16(h + 14);
@@ -92,6 +113,20 @@ public:
                 if (e.size == 0xFFFFFFFFu) take(e.size);
                 if (e.compressedSize == 0xFFFFFFFFu) take(e.compressedSize);
                 if (e.header == 0xFFFFFFFFu) take(e.header);
+            } else if (id == kExtraAes) {
+                // WinZip AES (AE-1, AE-2): its version, "AE", the strength, the entry's method
+                if (e.method == kAes) {
+                    if (len < 7 || (le16(d) != 1 && le16(d) != 2) || d[2] != 'A' || d[3] != 'E' ||
+                        d[4] < 1 || d[4] > 3)
+                        fail(Why::AesField, {{"offset", num(extraAt + i)}});
+                    e.aeVersion = static_cast<uint8_t>(le16(d));
+                    e.encryption =
+                        static_cast<Encryption>(static_cast<int>(Encryption::Aes128) + d[4] - 1);
+                    e.method = le16(d + 5);
+                    aesField = true;
+                }
+            } else if (id == kExtraStrong) {
+                strong = true;
             } else if (id == kExtraTime && len >= 5 && (d[0] & 1)) {
                 haveTime = true;
                 mtime = static_cast<int32_t>(le32(d + 1));
@@ -104,6 +139,16 @@ public:
                 }
             }
             i += 4u + len;
+        }
+
+        // The encryption: strong (bit 6, or its field), WinZip's AES (its field), else ZipCrypto
+        if (e.encrypted) {
+            if (strong)
+                e.encryption = Encryption::Strong;
+            else if (!aesField && e.method == kAes)
+                fail(Why::AesField, {{"offset", num(extraAt)}});
+            else if (!aesField)
+                e.encryption = Encryption::ZipCrypto;
         }
 
         // The name: UTF-8 when bit 11 says so, or from the Unicode path field; else IBM 437
@@ -166,16 +211,7 @@ private:
         uint64_t tailStart = size - tailLen;
         std::vector<uint8_t> tail(tailLen);
         a_.read(tailStart, tailLen, tail.data());
-        // The last end record whose comment reaches the archive's end exactly
-        size_t at = SIZE_MAX;
-        if (tailLen >= kEndSize) {
-            for (size_t i = tailLen - kEndSize + 1; i-- > 0;) {
-                if (le32(&tail[i]) == kEndSig && i + kEndSize + le16(&tail[i + 20]) == tailLen) {
-                    at = i;
-                    break;
-                }
-            }
-        }
+        size_t at = endIn(tail);
         if (at == SIZE_MAX) {
             uint8_t h[4];
             if (readExact(a_, 0, 4, h) && le32(h) == kLocalSig) fail(Why::NoEnd, {});
@@ -231,6 +267,17 @@ private:
 };
 
 } // namespace
+
+bool zipEndRecord(const Rope& a, uint64_t& at) {
+    uint64_t size = a.size();
+    auto tailLen = static_cast<size_t>(std::min<uint64_t>(size, kMaxComment + kEndSize));
+    std::vector<uint8_t> tail(tailLen);
+    a.read(size - tailLen, tailLen, tail.data());
+    size_t i = endIn(tail);
+    if (i == SIZE_MAX) return false;
+    at = size - tailLen + i;
+    return true;
+}
 
 std::unique_ptr<Reader> openZip(const Rope& a, uint64_t maxEntries) {
     return std::make_unique<ZipReader>(a, maxEntries);

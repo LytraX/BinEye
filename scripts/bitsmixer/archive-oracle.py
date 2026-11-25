@@ -26,6 +26,7 @@
 """
 import bz2
 import hashlib
+import hmac
 import io
 import json
 import lzma
@@ -200,6 +201,17 @@ def zip_listing(data):
         e["modified"] = modified
         e["crc32"] = "%08X" % zi.CRC
         e["encrypted"] = bool(zi.flag_bits & 1)
+        # Task 141 fix 1: how. WinZip AES's method is the one in its field (0x9901)
+        if not zi.flag_bits & 1:
+            e["encryption"] = "none"
+        elif zi.flag_bits & 0x40 or 0x0017 in x:
+            e["encryption"] = "strong"
+        elif zi.compress_type == 99 and 0x9901 in x:
+            a = x[0x9901]
+            e["encryption"] = "aes-%d" % (64 + 64 * a[4])
+            e["method"] = METHODS.get(struct.unpack_from("<H", a, 5)[0], struct.unpack_from("<H", a, 5)[0])
+        else:
+            e["encryption"] = "zipcrypto"
         e["start"] = start
         e["end"] = start + zi.compress_size
         out.append(e)
@@ -569,8 +581,8 @@ def zip_hand():
     """Made by hand (zipfile writes none of these): listed, and each entry's extraction refused"""
     base = Z().add("a.txt", SENTENCE, zipfile.ZIP_DEFLATED).add("b.txt", TEXT).bytes()
     return [
-        ("the encrypted bit", zip_patch_entry(base, 0, flags_or=1), 0, "encrypted",
-         {"name": "a.txt"}),
+        ("the encrypted bit", zip_patch_entry(base, 0, flags_or=1), 0, "noPassword",
+         {"name": "a.txt", "scheme": "ZipCrypto"}),
         ("Deflate64's number (9)", zip_patch_entry(base, 0, method=9), 0, "method",
          {"name": "a.txt", "method": "Deflate64", "number": 9}),
         ("PPMd's number (98)", zip_patch_entry(base, 0, method=98), 0, "method",
@@ -633,8 +645,7 @@ def zip_errors(lc, ec):
     case("not a ZIP: text", SENTENCE, "notFormat", {"format": "ZIP",
                                                     "head": " ".join("%02X" % b for b in SENTENCE[:8])})
     tard = T(tarfile.USTAR_FORMAT, [("a.txt", SENTENCE, {})])
-    case("not a ZIP: a tar", tard, "notFormatIs", {"format": "ZIP", "head": "61 2E 74 78 74 00 00 00",
-                                                   "other": "tar"})
+    case("not a ZIP: a tar", tard, "notFormatTar", {"kind": "ustar"})
     for cut in (4, cd_off + 10, end + 10, len(base) - 1):
         case(f"cut at {cut} of {len(base)}: no end record", base[:cut], "noEnd", {})
     case("cut to 3 bytes", base[:3], "notFormat", {"format": "ZIP", "head": "50 4B 03"})
@@ -927,9 +938,7 @@ def made_tar(lc, ec):
         errs.append((name, data, error, values))
 
     zd = Z().add("a.txt", SENTENCE).bytes()
-    case("not a tar: a ZIP", zd, "notFormatIs",
-         {"format": "tar", "head": " ".join("%02X" % b for b in zd[:8]), "other": "ZIP"},
-         python=True)
+    case("not a tar: a ZIP", zd, "notFormatZip", {"offset": zd.rfind(b"PK\x05\x06")}, python=True)
     case("not a tar: text", SENTENCE * 7, "notFormat",
          {"format": "tar", "head": " ".join("%02X" % b for b in SENTENCE[:8])}, python=True)
     d = patch(two, second + 1, b"Z")
@@ -965,6 +974,501 @@ def made_tar(lc, ec):
     ec.err("tar: no such entry", dict(p, entry="c.txt"), two, "notFound", {"name": "c.txt"})
 
 
+# ---- Detect (task 141 fix 1) --------------------------------------------------------------------
+
+DETECT = "compress.archive.detect"
+DETECT_DIR = os.path.join(OPS, "compress", "archive-detect", "vectors")
+
+
+def tar_signature(data):
+    """A tar's first header by Python's own checks: tarfile.calc_chksums (the unsigned and the
+    signed sum) against its checksum field (tarfile.nti), then ustar's or GNU's magic at 257"""
+    if len(data) < 512:
+        return None
+    h = data[:512]
+    try:
+        stored = tarfile.nti(h[148:156])
+    except tarfile.InvalidHeaderError:
+        return None
+    if stored not in tarfile.calc_chksums(h):
+        return None
+    if h[257:263] == b"ustar\x00":
+        return "ustar"
+    if h[257:265] == b"ustar  \x00":
+        return "GNU"
+    return None
+
+
+def zip_end(data):
+    """The last end record whose comment reaches the end exactly, in the last 65,557 bytes (as
+    APPNOTE 4.3.16 lays it out); its offset, or None. zipfile.is_zipfile agrees when found"""
+    tail_at = max(0, len(data) - (65535 + 22))
+    tail = data[tail_at:]
+    for i in range(len(tail) - 22, -1, -1):
+        if tail[i:i + 4] == b"PK\x05\x06" and i + 22 + struct.unpack("<H", tail[i + 20:i + 22])[0] == len(tail):
+            assert zipfile.is_zipfile(io.BytesIO(data))
+            return tail_at + i
+    return None
+
+
+def detect_py(data):
+    """Detect's rule: ("zip", None), ("tar", kind), or the failure's (key, values)"""
+    if not data:
+        return "empty", {"format": "ZIP or a tar"}
+    kind, end = tar_signature(data), zip_end(data)
+    if kind and end is not None:
+        return "detectBoth", {"offset": end, "kind": kind}
+    if kind:
+        return "tar", kind
+    if end is not None:
+        return "zip", None
+    if data[:4] == b"PK\x03\x04":
+        return "noEnd", {}
+    head = " ".join("%02X" % b for b in data[:8])
+    if data[:2] == b"\x1f\x8b":
+        return "detectNoneIs", {"head": head, "other": "gzip"}
+    return "detectNone", {"head": head}
+
+
+def case_bytes(v):
+    """A case's input as bytes (FILES for its archives)"""
+    if "hex" in v:
+        return bytes.fromhex(v["hex"])
+    if "text" in v:
+        return v["text"].encode("utf-8")
+    if "file" in v:
+        return FILES[v["file"]] if v["file"] in FILES else ours()
+    if "concat" in v:
+        return b"".join(case_bytes(p) for p in v["concat"])
+    if "generate" in v:
+        return generate(v["generate"])
+    raise ValueError(v)
+
+
+def v7(data):
+    """An old tar (before ustar): its magic, version, names and prefix cleared, the checksum made
+    again; tarfile still reads it (it checks the checksum only)"""
+    h = bytearray(data[:512])
+    h[257:512] = bytes(255)
+    h[148:156] = b" " * 8
+    h[148:156] = b"%06o\x00 " % sum(h)
+    return bytes(h) + data[512:]
+
+
+def both_zip_and_tar():
+    """A tar whose one member is a ZIP, the ZIP's comment the tar's padding and zero blocks, so
+    the end record's comment reaches the end: both signatures (tarfile reads it, zipfile finds the
+    ZIP)"""
+    z = Z().add("a.txt", SENTENCE).bytes()
+    pad = (-len(z)) % 512
+    z = z[:-2] + struct.pack("<H", pad + 1024)
+    t = T(tarfile.USTAR_FORMAT, [("inner.zip", z, {})])
+    assert t.endswith(bytes(pad + 1024)) and len(t) == 512 + len(z) + pad + 1024
+    assert tarfile.open(fileobj=io.BytesIO(t)).getnames() == ["inner.zip"]
+    return t
+
+
+def add_detect(lc, ec):
+    """Every 141 archive under Detect: the explicit run's result where Detect finds that format.
+    Then Detect's own cases: both, neither, an old tar, empty, a ZIP cut short"""
+    mirrored = 0
+    for cases in (lc, ec):
+        for c in list(cases.cases):
+            fmt = c["params"].get("format")
+            if fmt not in ("zip", "tar"):
+                continue
+            found = detect_py(case_bytes(c["in"]["in"]))
+            if found[0] != fmt:
+                continue
+            d = {"name": "Detect, " + c["name"], "params": dict(c["params"], format="detect"),
+                 "in": c["in"]}
+            d.update({k: c[k] for k in ("out", "error") if k in c})
+            assert d["name"] not in cases.names
+            cases.names.add(d["name"])
+            cases.cases.append(d)
+            mirrored += 1
+    old = T(tarfile.USTAR_FORMAT, [("a.txt", SENTENCE, {})])
+    old_tar = v7(old)
+    assert tar_read(old_tar, 0) == SENTENCE and tar_signature(old_tar) is None
+    gz = zlib.compressobj(6, zlib.DEFLATED, 31)
+    gzd = gz.compress(SENTENCE) + gz.flush()
+    cut = Z().add("a.txt", SENTENCE).bytes()[:40]
+    both = both_zip_and_tar()
+    for name, data in [("both a ZIP and a tar", both), ("neither: text", SENTENCE),
+                       ("neither: gzip", gzd), ("an old tar, before ustar: no signature", old_tar),
+                       ("a ZIP cut short", cut), ("empty input", b"")]:
+        key, values = detect_py(data)
+        lc.err("Detect: " + name, {"format": "detect"}, data, key, values)
+        ec.err("Detect: " + name, {"format": "detect", "entry": "a.txt"}, data, key, values)
+    # The old tar, read when tar is chosen
+    lc.ok("tar: an old tar, before ustar", {"format": "tar"}, old_tar, list_out(tar_listing(old_tar)))
+    ec.ok("tar: an old tar, before ustar", {"format": "tar", "entry": "a.txt"}, old_tar,
+          {"out": outv(tar_read(old_tar, 0))})
+    return mirrored
+
+
+def detect_cases():
+    """The internal op behind the note: zip, tar-ustar, tar-gnu, or Detect's failures"""
+    dc = Cases(DETECT)
+    gz = zlib.compressobj(6, zlib.DEFLATED, 31)
+    gzd = gz.compress(SENTENCE) + gz.flush()
+    samples = [
+        ("a ZIP", Z().add("a.txt", SENTENCE).bytes()),
+        ("a ZIP with a comment", Z(comment=b"a comment").add("a.txt", SENTENCE).bytes()),
+        ("an empty ZIP", Z().bytes()),
+        ("a ustar tar", T(tarfile.USTAR_FORMAT, [("a.txt", SENTENCE, {})])),
+        ("a GNU tar", T(tarfile.GNU_FORMAT, [("a.txt", SENTENCE, {})])),
+        ("a pax tar (ustar's magic)", T(tarfile.PAX_FORMAT, [("é" * 120, SENTENCE, {})])),
+        ("both a ZIP and a tar", both_zip_and_tar()),
+        ("neither: text", SENTENCE),
+        ("neither: gzip", gzd),
+        ("an old tar, before ustar", v7(T(tarfile.USTAR_FORMAT, [("a.txt", SENTENCE, {})]))),
+        ("a ZIP cut short", Z().add("a.txt", SENTENCE).bytes()[:40]),
+        ("a tar's first header with a bad checksum",
+         patch(T(tarfile.USTAR_FORMAT, [("a.txt", SENTENCE, {})]), 1, b"Z")),
+        ("empty input", b""),
+    ]
+    for name, data in samples:
+        key, values = detect_py(data)
+        if key in ("zip", "tar"):
+            word = "zip" if key == "zip" else "tar-" + values.lower()
+            dc.ok(name, {}, data, {"out": {"text": word}})
+        else:
+            # The note's op words only Detect's own failures: empty and noEnd take no values
+            dc.err(name, {}, data, key, values if key not in ("empty", "noEnd") else None)
+    return dc
+
+
+# ---- Encrypted entries (task 141 fix 1) ---------------------------------------------------------
+
+def _load_cipher():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("cipher_oracle", os.path.join(HERE, "cipher-oracle.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    # Its AES proven first against FIPS 197's and SP 800-38A's vectors, as task 139 did
+    mod.selftest()
+    return mod
+
+
+CIPHER = _load_cipher()
+M32 = 0xFFFFFFFF
+DOS_TIME = (7 << 11) | (8 << 5) | 5   # 07:08:10
+DOS_DATE = ((2024 - 1980) << 9) | (5 << 5) | 6
+
+
+def zc_crc(k, c):
+    """APPNOTE 6.1.5's crc32(k, c): CRC-32's table step without the inversions, from zlib.crc32"""
+    return (~zlib.crc32(bytes([c]), ~k & M32)) & M32
+
+
+class ZipCryptoKeys:
+    """APPNOTE 6.1.5 and 6.1.6: the three keys, updated by each plain byte"""
+
+    def __init__(self, password):
+        self.k = [305419896, 591751049, 878082192]
+        for c in password:
+            self.update(c)
+
+    def update(self, c):
+        k = self.k
+        k[0] = zc_crc(k[0], c)
+        k[1] = ((k[1] + (k[0] & 0xFF)) * 134775813 + 1) & M32
+        k[2] = zc_crc(k[2], k[1] >> 24)
+
+    def byte(self):
+        t = (self.k[2] | 2) & 0xFFFF
+        return ((t * (t ^ 1)) >> 8) & 0xFF
+
+    def encrypt(self, data):
+        out = bytearray()
+        for c in data:
+            out.append(c ^ self.byte())
+            self.update(c)
+        return bytes(out)
+
+
+def aes_ctr_le(key, data):
+    """WinZip's AES-CTR: the counter a 16-byte little-endian number from 1 (cipher-oracle.py's
+    AES)"""
+    a = CIPHER.Aes(key)
+    out = bytearray()
+    for i in range(0, len(data), 16):
+        ks = a.encrypt(((i // 16) + 1).to_bytes(16, "little"))
+        out += bytes(x ^ y for x, y in zip(data[i:i + 16], ks))
+    return bytes(out)
+
+
+def winzip_keys(password, salt, strength):
+    n = 8 + 8 * strength
+    d = hashlib.pbkdf2_hmac("sha1", password, salt, 1000, 2 * n + 2)
+    return d[:n], d[n:2 * n], d[2 * n:]
+
+
+def winzip_encrypt(password, salt, strength, data):
+    """WinZip's AE-x data: salt, verifier, the data in AES-CTR, HMAC-SHA1's first 10 bytes"""
+    key, hkey, ver = winzip_keys(password, salt, strength)
+    ct = aes_ctr_le(key, data)
+    return salt + ver + ct + hmac.new(hkey, ct, "sha1").digest()[:10]
+
+
+def winzip_decrypt(password, payload, strength):
+    """The inverse, every check made: the plain data, or the reason it fails"""
+    s = 4 + 4 * strength
+    salt, ver, ct, mac = payload[:s], payload[s:s + 2], payload[s + 2:-10], payload[-10:]
+    key, hkey, want = winzip_keys(password, salt, strength)
+    if ver != want:
+        return "verifier"
+    if hmac.new(hkey, ct, "sha1").digest()[:10] != mac:
+        return "mac"
+    return aes_ctr_le(key, ct)
+
+
+def raw_deflate(b):
+    c = zlib.compressobj(6, zlib.DEFLATED, -15)
+    return c.compress(b) + c.flush()
+
+
+def zw(entries, encrypted_cd=False):
+    """A ZIP written here, for what zipfile can't write: each entry a dict of name, data, method
+    (0 or 8), enc (None, "zipcrypto", "aes"), password, strength (1-3), ae (1, 2), bit3 (a data
+    descriptor), and damage: crc (a wrong CRC-32 in the headers), flag (bits or'd in), csize (the
+    compressed size cut to this), no_aes_field. Returns the bytes and each entry's facts"""
+    out = bytearray()
+    central = bytearray()
+    facts = []
+    for k, e in enumerate(entries):
+        data, method, enc = e["data"], e.get("method", 0), e.get("enc")
+        comp = raw_deflate(data) if method == 8 else data
+        crc = zlib.crc32(data)
+        flags = e.get("flag", 0) | (8 if e.get("bit3") else 0)
+        extra = b""
+        stored_method = method
+        if enc == "zipcrypto":
+            flags |= 1
+            check = (DOS_TIME >> 8) if e.get("bit3") else (crc >> 24)
+            head = random_bytes(11, 900 + k) + bytes([check])
+            payload = ZipCryptoKeys(e["password"]).encrypt(head + comp)
+        elif enc == "aes":
+            flags |= 1
+            st, ae = e.get("strength", 3), e.get("ae", 2)
+            salt = random_bytes(4 + 4 * st, 700 + k)
+            payload = winzip_encrypt(e["password"], salt, st, comp)
+            assert winzip_decrypt(e["password"], payload, st) == comp
+            stored_method = 99
+            if not e.get("no_aes_field"):
+                extra = struct.pack("<HHH2sBH", 0x9901, 7, ae, b"AE", st, method)
+            if ae == 2:
+                crc = 0
+        else:
+            payload = comp
+        if "crc" in e:
+            crc = e["crc"]
+        csize = len(payload) if "csize" not in e else e["csize"]
+        payload = payload[:csize]
+        name = e["name"].encode()
+        version = 51 if enc == "aes" else 20
+        lh_crc, lh_c, lh_u = (0, 0, 0) if e.get("bit3") else (crc, csize, len(data))
+        lflags = flags | (0x2000 if encrypted_cd and k == 0 else 0)
+        offset = len(out)
+        out += struct.pack("<IHHHHHIIIHH", 0x04034B50, version, lflags, stored_method, DOS_TIME,
+                           DOS_DATE, lh_crc, lh_c, lh_u, len(name), len(extra)) + name + extra
+        start = len(out)
+        out += payload
+        if e.get("bit3"):
+            out += struct.pack("<IIII", 0x08074B50, crc, csize, len(data))
+        central += struct.pack("<IHHHHHHIIIHHHHHII", 0x02014B50, version, version, flags,
+                               stored_method, DOS_TIME, DOS_DATE, crc, csize, len(data), len(name),
+                               len(extra), 0, 0, 0, 0, offset) + name + extra
+        facts.append({"start": start, "end": start + csize, "crc": crc, "csize": csize,
+                      "method": method, "flags": flags})
+    cd_at = len(out)
+    if encrypted_cd:
+        central = bytearray(random_bytes(len(central), 999))
+    out += central
+    out += struct.pack("<IHHHHIIH", 0x06054B50, 0, 0, len(entries), len(entries), len(central),
+                       cd_at, 0)
+    return bytes(out), facts
+
+
+PW = b"correct horse"
+
+
+def crypt_samples():
+    """The encrypted archives that read: (name, the archive, the entry, its password, its bytes,
+    how it's proven)"""
+    small = SENTENCE
+    big = words(70000, 1411)         # past the 64 KiB pieces and the 16 KiB keystream
+    out = []
+    # ZipCrypto: proven by zipfile.read(pwd=)
+    for label, e in [
+        ("ZipCrypto, stored", {"method": 0}),
+        ("ZipCrypto, deflate", {"method": 8}),
+        ("ZipCrypto, deflate, a data descriptor (bit 3: the time's check byte)", {"method": 8, "bit3": True}),
+        ("ZipCrypto, stored, a data descriptor", {"method": 0, "bit3": True}),
+        ("ZipCrypto, deflate, 70,000 bytes", {"method": 8, "data": big}),
+        ("ZipCrypto, stored, 70,000 bytes", {"method": 0, "data": big}),
+        ("ZipCrypto, a UTF-8 password", {"method": 8, "password": "κωδικός".encode()}),
+    ]:
+        pw = e.pop("password", PW)
+        data = e.pop("data", small)
+        z, _ = zw([dict(name="a.txt", data=data, enc="zipcrypto", password=pw, **e),
+                   dict(name="plain.txt", data=TEXT, method=8)])
+        assert zipfile.ZipFile(io.BytesIO(z)).read("a.txt", pwd=pw) == data, label
+        out.append((label, z, "a.txt", pw, data, "zipfile"))
+    # WinZip AES: proven by decrypting back here (zipfile reads no AES); 7-Zip tests them too
+    for st in (1, 2, 3):
+        for ae in (1, 2):
+            for method in (0, 8):
+                label = "AES-%d, AE-%d, %s" % (64 + 64 * st, ae, METHODS[method])
+                z, _ = zw([dict(name="a.txt", data=small, method=method, enc="aes", password=PW,
+                                strength=st, ae=ae), dict(name="plain.txt", data=TEXT)])
+                out.append((label, z, "a.txt", PW, small, "decrypted here"))
+    for label, st, ae, method in [("AES-256, AE-2, deflate, 70,000 bytes", 3, 2, 8),
+                                  ("AES-128, AE-1, stored, 70,000 bytes", 1, 1, 0)]:
+        z, _ = zw([dict(name="a.txt", data=big, method=method, enc="aes", password=PW, strength=st,
+                        ae=ae)])
+        out.append((label, z, "a.txt", PW, big, "decrypted here"))
+    z, _ = zw([dict(name="a.txt", data=small, method=8, enc="aes", password="κωδικός".encode(),
+                    strength=3)])
+    out.append(("AES-256, a UTF-8 password", z, "a.txt", "κωδικός".encode(), small, "decrypted here"))
+    return out
+
+
+def crypt_errors():
+    """The encrypted archives that fail: (name, archive, entry, password or None, error, values)"""
+    errs = []
+    zc, _ = zw([dict(name="a.txt", data=SENTENCE, method=8, enc="zipcrypto", password=PW)])
+    aes, facts = zw([dict(name="a.txt", data=SENTENCE, method=8, enc="aes", password=PW,
+                          strength=3, ae=1)])
+    errs.append(("ZipCrypto, no password", zc, None, "noPassword", {"name": "a.txt", "scheme": "ZipCrypto"}))
+    errs.append(("AES-256, no password", aes, None, "noPassword", {"name": "a.txt", "scheme": "AES-256"}))
+    # A wrong password: the check byte
+    errs.append(("ZipCrypto, a wrong password", zc, b"wrong", "wrongPassword", {"name": "a.txt"}))
+    # A wrong password that passes the check byte (1 in 256): found by trying; the CRC-32 or the
+    # deflate stream fails, in the same words
+    crc = zlib.crc32(SENTENCE)
+    k = 0
+    while True:
+        cand = b"guess%d" % k
+        keys = ZipCryptoKeys(cand)
+        start = 30 + 5
+        head = bytearray(zc[start:start + 12])
+        plain = bytearray()
+        for c in head:
+            p = c ^ keys.byte()
+            keys.update(p)
+            plain.append(p)
+        if plain[11] == crc >> 24:
+            break
+        k += 1
+    try:
+        zipfile.ZipFile(io.BytesIO(zc)).read("a.txt", pwd=cand)
+        raise AssertionError("zipfile read it with the wrong password")
+    except (RuntimeError, zipfile.BadZipFile, zlib.error):
+        pass
+    errs.append(("ZipCrypto, a wrong password that passes the check byte (%s)" % cand.decode(), zc,
+                 cand, "wrongPassword", {"name": "a.txt"}))
+    errs.append(("AES-256, a wrong password", aes, b"wrong", "wrongPasswordAes", {"name": "a.txt"}))
+    # A damaged authentication code, and damaged encrypted data: the code fails
+    d = bytearray(aes)
+    d[facts[0]["end"] - 1] ^= 1
+    errs.append(("AES-256, a damaged authentication code", bytes(d), PW, "badMac", {"name": "a.txt"}))
+    d = bytearray(aes)
+    d[facts[0]["start"] + 20] ^= 0x40
+    errs.append(("AES-256, damaged data", bytes(d), PW, "badMac", {"name": "a.txt"}))
+    # A damaged CRC-32: AE-1 keeps it (its code holds, its CRC doesn't); AE-2 has none to fail
+    bad, _ = zw([dict(name="a.txt", data=SENTENCE, method=8, enc="aes", password=PW, strength=1,
+                      ae=1, crc=0x12345678)])
+    errs.append(("AES-128, AE-1, a damaged CRC-32", bad, PW, "badCrc",
+                 {"name": "a.txt", "crc": "%08X" % zlib.crc32(SENTENCE), "expected": "12345678"}))
+    # ZipCrypto with bit 3: the check is the time's, so a wrong CRC-32 is found after; the same words
+    bad, _ = zw([dict(name="a.txt", data=SENTENCE, method=8, enc="zipcrypto", password=PW, bit3=True,
+                      crc=0x12345678)])
+    errs.append(("ZipCrypto, bit 3, a damaged CRC-32", bad, PW, "wrongPassword", {"name": "a.txt"}))
+    # A salt cut short: the entry shorter than its salt, verifier and code
+    cut, _ = zw([dict(name="a.txt", data=SENTENCE, method=8, enc="aes", password=PW, strength=3,
+                      csize=20)])
+    errs.append(("AES-256, the salt cut short", cut, PW, "encryptedShort", {"name": "a.txt"}))
+    cut, _ = zw([dict(name="a.txt", data=SENTENCE, method=0, enc="zipcrypto", password=PW, csize=8)])
+    errs.append(("ZipCrypto, its header cut short", cut, PW, "encryptedShort", {"name": "a.txt"}))
+    # PKWARE's strong encryption (bit 6): not read
+    strong, _ = zw([dict(name="a.txt", data=SENTENCE, method=8, enc="zipcrypto", password=PW, flag=0x40)])
+    errs.append(("strong encryption's bit", strong, PW, "strongEncryption", {"name": "a.txt"}))
+    return errs
+
+
+def crypt_index_errors():
+    """Failures of the index itself, the same in both ops: (name, archive, error, values)"""
+    out = []
+    no_field, _ = zw([dict(name="a.txt", data=SENTENCE, method=8, enc="aes", password=PW,
+                           no_aes_field=True)])
+    out.append(("method 99 without its WinZip AES field", no_field, "aesField",
+                {"offset": 46 + 5 + no_field.index(b"PK\x01\x02")}))
+    enc_cd, _ = zw([dict(name="a.txt", data=SENTENCE, method=8, enc="zipcrypto", password=PW)],
+                   encrypted_cd=True)
+    out.append(("an encrypted central directory", enc_cd, "encryptedDirectory", {}))
+    return out
+
+
+def add_crypt(lc, ec):
+    p = {"format": "zip"}
+    for label, z, entry, pw, data, how in crypt_samples():
+        lc.ok("ZIP: " + label, p, z, list_out(zip_listing(z)))
+        ec.ok("ZIP: " + label, dict(p, entry=entry), z, {"out": outv(data)},
+              extra_in={"password": hexv(pw)})
+    for label, z, entry, pw, data, how in crypt_samples()[:1]:
+        # A password given to an entry that isn't encrypted: not used
+        ec.ok("ZIP: a password given, the entry not encrypted", dict(p, entry="plain.txt"), z,
+              {"out": outv(TEXT)}, extra_in={"password": hexv(pw)})
+    for label, z, pw, error, values in crypt_errors():
+        extra = {"password": hexv(pw)} if pw is not None else None
+        c = ec.err("ZIP: " + label, dict(p, entry="a.txt"), z, error, values)
+        if extra:
+            c["in"].update(extra)
+    for label, z, error, values in crypt_index_errors():
+        lc.err("ZIP: " + label, p, z, error, values)
+        ec.err("ZIP: " + label, dict(p, entry="a.txt"), z, error, values)
+    for name, z, entry, pw, data in tool_archives():
+        lc.ok("ZIP: " + name, p, z, list_out(zip_listing(z)))
+        ec.ok("ZIP: " + name, dict(p, entry=entry), z, {"out": outv(data)},
+              extra_in={"password": hexv(pw)})
+
+
+TOOLS_DIR = os.path.join(HERE, "archive-tools")
+
+
+def tool_archives():
+    """Archives made by real tools, kept beside this script with what they hold
+    (archive-tools/tools.json): Info-ZIP's zip -P (ZipCrypto, macOS's) and 7-Zip's AES. Each one
+    is proven here first: zipfile.read(pwd=) for ZipCrypto, decrypting back for AES"""
+    path = os.path.join(TOOLS_DIR, "tools.json")
+    if not os.path.exists(path):
+        return []
+    out = []
+    for t in json.load(open(path, encoding="utf-8")):
+        with open(os.path.join(TOOLS_DIR, t["file"]), "rb") as f:
+            z = f.read()
+        pw = t["password"].encode()
+        with open(os.path.join(TOOLS_DIR, t["source"]), "rb") as f:
+            data = f.read()
+        zf = zipfile.ZipFile(io.BytesIO(z))
+        zi = zf.getinfo(t["entry"])
+        if zi.compress_type == 99:
+            x = extras(zi.extra)[0x9901]
+            st, method = x[4], struct.unpack_from("<H", x, 5)[0]
+            n, m = struct.unpack_from("<HH", z, zi.header_offset + 26)
+            start = zi.header_offset + 30 + n + m
+            comp = winzip_decrypt(pw, z[start:start + zi.compress_size], st)
+            assert isinstance(comp, bytes), t
+            plain = zlib.decompress(comp, -15) if method == 8 else comp
+        else:
+            plain = zf.read(zi, pwd=pw)
+        assert plain == data, t
+        out.append((t["name"], z, t["entry"], pw, data))
+    return out
+
+
 SOURCE_LIST = ("Made for task 141 by scripts/bitsmixer/archive-oracle.py: archives made by Python's "
                "zipfile and tarfile, each listing compared field by field with their reading "
                "(APPNOTE 6.3.10's extended timestamp, Unicode path field and Unix links read by "
@@ -976,11 +1480,19 @@ SOURCE_EXTRACT = ("Made for task 141 by scripts/bitsmixer/archive-oracle.py: eve
                   "zstd ones proven by the round trip (Python 3.11 has no zstd)")
 
 
+SOURCE_DETECT = ("Made for task 141 fix 1 by scripts/bitsmixer/archive-oracle.py: Detect's signatures "
+                 "by Python's own checks (tarfile.nti and tarfile.calc_chksums on the first header, "
+                 "ustar's and GNU's magic; the end record found as APPNOTE lays it out, "
+                 "zipfile.is_zipfile agreeing), on archives made by zipfile and tarfile")
+
+
 def all_made():
     lc, ec = Cases(LIST), Cases(EXTRACT)
     made_zip(lc, ec)
     zip_errors(lc, ec)
     made_tar(lc, ec)
+    add_crypt(lc, ec)
+    add_detect(lc, ec)
     return lc, ec
 
 
@@ -1060,8 +1572,10 @@ def main():
         build_ours(args[args.index("--frames") + 1])
         args.append("--write")
     lc, ec = all_made()
+    dc = detect_cases()
     pairs = [(os.path.join(LIST_DIR, "made.json"), doc(SOURCE_LIST, lc)),
-             (os.path.join(EXTRACT_DIR, "made.json"), doc(SOURCE_EXTRACT, ec))]
+             (os.path.join(EXTRACT_DIR, "made.json"), doc(SOURCE_EXTRACT, ec)),
+             (os.path.join(DETECT_DIR, "made.json"), doc(SOURCE_DETECT, dc))]
     g = graph()
     files = dict(FILES)
     files["ours.zip"] = ours()
@@ -1073,10 +1587,11 @@ def main():
             if f:
                 names.add(f)
         return {f: files[f] for f in names}
-    per = {LIST_DIR: used(lc), EXTRACT_DIR: used(ec)}
+    per = {LIST_DIR: used(lc), EXTRACT_DIR: used(ec), DETECT_DIR: used(dc)}
     if "--write" in args:
         os.makedirs(LIST_DIR, exist_ok=True)
-        for folder in (LIST_DIR, EXTRACT_DIR):
+        os.makedirs(DETECT_DIR, exist_ok=True)
+        for folder in (LIST_DIR, EXTRACT_DIR, DETECT_DIR):
             for f in os.listdir(folder):
                 if f.endswith((".zip", ".tar")) and f not in per[folder]:
                     os.remove(os.path.join(folder, f))
@@ -1103,7 +1618,7 @@ def main():
     if json.load(open(GRAPH, encoding="utf-8")) != json.loads(json.dumps(g)):
         bad += 1
         print(f"{os.path.relpath(GRAPH, OPS)} isn't what --write writes")
-    for folder in (LIST_DIR, EXTRACT_DIR):
+    for folder in (LIST_DIR, EXTRACT_DIR, DETECT_DIR):
         have = {f for f in os.listdir(folder) if f.endswith((".zip", ".tar"))}
         if have != set(per[folder]):
             bad += 1
@@ -1113,7 +1628,8 @@ def main():
                 if x.read() != files[f]:
                     bad += 1
                     print(f"{os.path.relpath(folder, OPS)}/{f} isn't what --write writes")
-    print(f"{len(lc.cases)} List archive and {len(ec.cases)} Extract file cases made again, "
+    print(f"{len(lc.cases)} List archive, {len(ec.cases)} Extract file and {len(dc.cases)} Archive "
+          f"format cases made again, "
           f"{bad} files different")
     return 1 if bad else 0
 

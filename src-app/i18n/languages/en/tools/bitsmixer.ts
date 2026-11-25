@@ -8,6 +8,11 @@ export default {
     clear: 'Clear the search',
     noMatch: 'Nothing matches “{{query}}”',
     addHint: 'Click to add, or drag onto the sheet',
+    // The pins (task 141 fix 1)
+    pin: 'Pin to the top',
+    unpin: 'Unpin',
+    pinHint: 'P, or the pin on the right: pin it to the top of the list',
+    unpinHint: 'Pinned to the top: P, or the pin, unpins it',
     // An op's operation, found by its names while searching (task 133): ADD · Arithmetic
     pick: '{{operation}} · {{op}}',
     // The panel (task 128): its edge resizes it, a button closes it to a rail, its groups fold
@@ -20,6 +25,7 @@ export default {
     count_one: '{{count}} entry',
     count_other: '{{count}} entries',
     groups: {
+      pinned: 'Pinned',
       inputs: 'Inputs',
       monitors: 'Monitors',
     },
@@ -408,6 +414,22 @@ export default {
       resize: 'Drag to resize',
     },
     // Decode text on Detect (task 135)
+    // List archive and Extract file on Detect (task 141 fix 1): the strip's note and its hover
+    archive: {
+      found: 'found: {{format}}',
+      formats: {
+        zip: 'ZIP',
+        'tar-ustar': 'tar (ustar)',
+        'tar-gnu': 'tar (GNU)',
+      },
+      hint: {
+        zip: 'Detect found a ZIP’s end record, where its index ends. Choose ZIP to keep it so',
+        'tar-ustar':
+          'Detect found a tar header at 0, ustar’s magic and its checksum right. Choose tar to keep it so',
+        'tar-gnu':
+          'Detect found a tar header at 0, GNU’s magic and its checksum right. Choose tar to keep it so',
+      },
+    },
     detect: {
       detected: 'detected: {{encoding}}',
       title: 'Detected from the first 64 KiB, best first',
@@ -806,6 +828,13 @@ export default {
         count: 'How many',
         index: 'Index',
         ignoreCase: 'Ignore case',
+        ignoreCaseHint:
+          'Upper and lower case match, by Unicode’s simple case folding: every script (Ä and ä, Σ and σ, Д and д), one character to one (ß and SS differ), no locale. < and > compare the folded text',
+        ignoreAsciiCase: 'Ignore ASCII case',
+        ignoreAsciiCaseHint:
+          'A–Z match a–z, and nothing else: bytes aren’t text, so É and é still differ. To compare bytes as Unicode text, decode them first (Decode text) and check the text',
+        ignoringCase: '(ignoring case)',
+        ignoringAsciiCase: '(ignoring ASCII case)',
         reader: 'Read as',
         mark: 'Decimal mark',
         group: 'Group separator',

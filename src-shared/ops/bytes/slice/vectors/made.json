@@ -1,84 +1,546 @@
 {
-  "source": "Made (no standard); every output is from Python's slicing (scripts/bitsmixer/op-oracle.py), the large ones as hashes",
+  "source": "Made (no standard); every output is from Python's slicing (scripts/bitsmixer/op-oracle.py), the large ones as hashes; since task 141 fix 1 every edge (negative offsets and lengths, past either end) is Python's b[start:...] slice",
   "made": true,
   "cases": [
     {
       "name": "all of it",
       "params": {},
-      "in": { "in": { "text": "abcdefgh" } },
-      "out": { "out": { "text": "abcdefgh" } }
+      "in": {
+        "in": {
+          "text": "abcdefgh"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abcdefgh"
+        }
+      }
     },
     {
       "name": "from an offset to the end",
-      "params": { "start": 3 },
-      "in": { "in": { "text": "abcdefgh" } },
-      "out": { "out": { "text": "defgh" } }
+      "params": {
+        "start": 3
+      },
+      "in": {
+        "in": {
+          "text": "abcdefgh"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "defgh"
+        }
+      }
     },
     {
       "name": "an offset and a length",
-      "params": { "start": 2, "toEnd": false, "length": 3 },
-      "in": { "in": { "text": "abcdefgh" } },
-      "out": { "out": { "text": "cde" } }
+      "params": {
+        "start": 2,
+        "toEnd": false,
+        "length": 3
+      },
+      "in": {
+        "in": {
+          "text": "abcdefgh"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "cde"
+        }
+      }
     },
     {
       "name": "the length is ignored to the end",
-      "params": { "start": 6, "length": 1 },
-      "in": { "in": { "text": "abcdefgh" } },
-      "out": { "out": { "text": "gh" } }
+      "params": {
+        "start": 6,
+        "length": 1
+      },
+      "in": {
+        "in": {
+          "text": "abcdefgh"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "gh"
+        }
+      }
     },
     {
       "name": "from the end: nothing",
-      "params": { "start": 8 },
-      "in": { "in": { "text": "abcdefgh" } },
-      "out": { "out": { "text": "" } }
+      "params": {
+        "start": 8
+      },
+      "in": {
+        "in": {
+          "text": "abcdefgh"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
     },
     {
       "name": "a length of 0",
-      "params": { "start": 8, "toEnd": false, "length": 0 },
-      "in": { "in": { "text": "abcdefgh" } },
-      "out": { "out": { "text": "" } }
+      "params": {
+        "start": 8,
+        "toEnd": false,
+        "length": 0
+      },
+      "in": {
+        "in": {
+          "text": "abcdefgh"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
     },
     {
       "name": "4,097 on from 10,007 random bytes",
-      "params": { "start": 4097 },
-      "in": { "in": { "generate": { "pattern": "random", "size": 10007, "seed": 121 } } },
+      "params": {
+        "start": 4097
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 10007,
+            "seed": 121
+          }
+        }
+      },
       "out": {
-        "out": { "sha256": "db8a32abc110ee66daf3b9b5c65648cd89716f1bbabe67d2f202ad688dd08f1b" }
+        "out": {
+          "sha256": "db8a32abc110ee66daf3b9b5c65648cd89716f1bbabe67d2f202ad688dd08f1b"
+        }
       }
     },
     {
       "name": "2 MiB from inside the first chunk of 3 MiB, across chunks",
-      "params": { "start": 1048573, "toEnd": false, "length": 2097160 },
-      "in": { "in": { "generate": { "pattern": "random", "size": 3145733, "seed": 122 } } },
+      "params": {
+        "start": 1048573,
+        "toEnd": false,
+        "length": 2097160
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3145733,
+            "seed": 122
+          }
+        }
+      },
       "out": {
-        "out": { "sha256": "93e2f29c566a9de304a51a2f8f0e18ae16afa950f4916b0eca605ae797717276" }
+        "out": {
+          "sha256": "93e2f29c566a9de304a51a2f8f0e18ae16afa950f4916b0eca605ae797717276"
+        }
       }
     },
     {
-      "name": "an offset past the end",
-      "params": { "start": 9 },
-      "in": { "in": { "text": "abcdefgh" } },
-      "error": {
-        "key": "bytes.range.slice.errors.startPastEnd",
-        "values": { "start": "9", "size": "8" }
+      "name": "an offset past the end: empty, as Python's slice (task 141 fix 1)",
+      "params": {
+        "start": 9
+      },
+      "in": {
+        "in": {
+          "text": "abcdefgh"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
       }
     },
     {
-      "name": "a range past the end",
-      "params": { "start": 5, "toEnd": false, "length": 4 },
-      "in": { "in": { "text": "abcdefgh" } },
-      "error": {
-        "key": "bytes.range.slice.errors.endPastEnd",
-        "values": { "end": "9", "size": "8" }
+      "name": "a range past the end: cut at the end, as Python's slice (task 141 fix 1)",
+      "params": {
+        "start": 5,
+        "toEnd": false,
+        "length": 4
+      },
+      "in": {
+        "in": {
+          "text": "abcdefgh"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "fgh"
+        }
       }
     },
     {
-      "name": "a negative offset",
-      "params": { "start": -1 },
-      "in": { "in": { "text": "abc" } },
-      "error": {
-        "key": "engine.errors.paramRange",
-        "values": { "name": "start", "min": "0", "max": "9007199254740991" }
+      "name": "a negative offset: cut at the end, as Python's slice (task 141 fix 1)",
+      "params": {
+        "start": -1
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "c"
+        }
+      }
+    },
+    {
+      "name": "from the end (task 141 fix 1): the last 20 bytes (-20)",
+      "params": {
+        "start": -20
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "uvwxyz0123456789ABCD"
+        }
+      }
+    },
+    {
+      "name": "from the end (task 141 fix 1): from 4 up to 20 bytes before the end (4, length -20)",
+      "params": {
+        "start": 4,
+        "toEnd": false,
+        "length": -20
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "efghijklmnopqrst"
+        }
+      }
+    },
+    {
+      "name": "from the end (task 141 fix 1): the last byte (-1)",
+      "params": {
+        "start": -1
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "D"
+        }
+      }
+    },
+    {
+      "name": "from the end (task 141 fix 1): -40 on 40 bytes: all of it",
+      "params": {
+        "start": -40
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      }
+    },
+    {
+      "name": "from the end (task 141 fix 1): -41, past the start: from the start",
+      "params": {
+        "start": -41
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      }
+    },
+    {
+      "name": "from the end (task 141 fix 1): 41, past the end: empty",
+      "params": {
+        "start": 41
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "from the end (task 141 fix 1): 4 and a length past the end: to the end",
+      "params": {
+        "start": 4,
+        "toEnd": false,
+        "length": 100
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "efghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      }
+    },
+    {
+      "name": "from the end (task 141 fix 1): -5 and a length of 3",
+      "params": {
+        "start": -5,
+        "toEnd": false,
+        "length": 3
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "9AB"
+        }
+      }
+    },
+    {
+      "name": "from the end (task 141 fix 1): -5 and a length past the end: to the end",
+      "params": {
+        "start": -5,
+        "toEnd": false,
+        "length": 10
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "9ABCD"
+        }
+      }
+    },
+    {
+      "name": "from the end (task 141 fix 1): all but the last byte (length -1)",
+      "params": {
+        "start": 0,
+        "toEnd": false,
+        "length": -1
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABC"
+        }
+      }
+    },
+    {
+      "name": "from the end (task 141 fix 1): length -40 on 40 bytes: empty",
+      "params": {
+        "start": 0,
+        "toEnd": false,
+        "length": -40
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "from the end (task 141 fix 1): length -50, past the start: empty",
+      "params": {
+        "start": 0,
+        "toEnd": false,
+        "length": -50
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "from the end (task 141 fix 1): 30, length -20: the end before the start, empty",
+      "params": {
+        "start": 30,
+        "toEnd": false,
+        "length": -20
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "from the end (task 141 fix 1): -20, length -20: the same index, empty",
+      "params": {
+        "start": -20,
+        "toEnd": false,
+        "length": -20
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "from the end (task 141 fix 1): -25, length -20: 5 bytes",
+      "params": {
+        "start": -25,
+        "toEnd": false,
+        "length": -20
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "pqrst"
+        }
+      }
+    },
+    {
+      "name": "from the end (task 141 fix 1): the least offset (-(2^53 - 1)): all of it",
+      "params": {
+        "start": -9007199254740991
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      }
+    },
+    {
+      "name": "from the end (task 141 fix 1): the least length: empty",
+      "params": {
+        "start": 0,
+        "toEnd": false,
+        "length": -9007199254740991
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "from the end (task 141 fix 1): an empty input, -3",
+      "params": {
+        "start": -3
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "from the end (task 141 fix 1): an empty input, length -3",
+      "params": {
+        "start": 0,
+        "toEnd": false,
+        "length": -3
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "from the end (task 141 fix 1): -1,048,580 up to 7 before the end of 3 MiB, across the chunks",
+      "params": {
+        "start": -1048580,
+        "toEnd": false,
+        "length": -7
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3145728,
+            "seed": 141
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "c5b2d31369d1662203dd7f53f975a600e26b5cd82fa37f75b496d7a6a1583b2d"
+        }
       }
     }
   ]

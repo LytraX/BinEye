@@ -42,13 +42,18 @@ export interface BmSettings {
     open: boolean;
     /** The keys of the groups folded (`inputs`, `monitors`, a category): one not listed is open */
     folded: string[];
+    /**
+     * The entries pinned (task 141 fix 1), by their keys (an op's id, a node's kind such as
+     * `file` or `monitor.tree`), in the order they were pinned: none by default
+     */
+    pinned: string[];
   };
 }
 
 export function defaultBmSettings(): BmSettings {
   return {
     sheet: { dragLock: true, insertConverters: true },
-    picker: { width: PICKER_WIDTH.default, open: true, folded: [] },
+    picker: { width: PICKER_WIDTH.default, open: true, folded: [], pinned: [] },
   };
 }
 
@@ -101,6 +106,7 @@ export function readBmSettings(storage: KeyValueStorage = settingsStorage): BmSe
       width: readWidth(picker.width),
       open: typeof picker.open === 'boolean' ? picker.open : defaults.picker.open,
       folded: readFolded(picker.folded),
+      pinned: readFolded(picker.pinned),
     },
   };
 }

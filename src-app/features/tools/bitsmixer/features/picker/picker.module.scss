@@ -390,3 +390,43 @@
   font-size: 0.8125rem;
   pointer-events: none;
 }
+
+// An entry's pin (task 141 fix 1): the Tree view's pin (LuPin, its size and colours), on the row's
+// hover or its focus; always shown on a pinned row, as its mark, in the Tree pin's amber
+.pin {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--joy-palette-neutral-400);
+  cursor: pointer;
+  font-size: 12px;
+  visibility: hidden;
+
+  &:hover {
+    color: #fbbf24;
+    background-color: rgba(251, 191, 36, 0.12);
+  }
+}
+
+.entry:hover .pin,
+.entry:focus-visible .pin,
+.pinOn {
+  visibility: visible;
+}
+
+.pinOn {
+  color: #fbbf24;
+
+  svg {
+    fill: currentColor;
+    fill-opacity: 0.35;
+  }
+}

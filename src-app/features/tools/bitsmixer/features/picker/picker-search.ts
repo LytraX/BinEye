@@ -90,6 +90,23 @@ export function pickerGroups<E extends PickerEntry & { group: G }, G extends str
     .filter(g => g.entries.length > 0);
 }
 
+/**
+ * The pinned entries (task 141 fix 1), in the order they were pinned: the keys that are entries
+ * (one gone since, an op no longer in this build, is passed over)
+ */
+export function pinnedEntries<E extends PickerEntry>(
+  entries: readonly E[],
+  pinned: readonly string[]
+): E[] {
+  const byKey = new Map(entries.map(e => [e.key, e]));
+  return pinned.map(k => byKey.get(k)).filter((e): e is E => !!e);
+}
+
+/** The pinned keys after one is toggled: added at the end when not pinned, else taken out */
+export function togglePinned(pinned: readonly string[], key: string): string[] {
+  return pinned.includes(key) ? pinned.filter(k => k !== key) : [...pinned, key];
+}
+
 /** The folded groups after a group's title is toggled: added when open, taken out when folded */
 export function toggleFolded(folded: readonly string[], group: string): string[] {
   return folded.includes(group) ? folded.filter(g => g !== group) : [...folded, group];

@@ -958,9 +958,10 @@
         }
       },
       "error": {
-        "key": "compress.archive.extract.errors.encrypted",
+        "key": "compress.archive.extract.errors.noPassword",
         "values": {
-          "name": "a.txt"
+          "name": "a.txt",
+          "scheme": "ZipCrypto"
         }
       }
     },
@@ -1339,11 +1340,9 @@
         }
       },
       "error": {
-        "key": "compress.archive.extract.errors.notFormatIs",
+        "key": "compress.archive.extract.errors.notFormatTar",
         "values": {
-          "format": "ZIP",
-          "head": "61 2E 74 78 74 00 00 00",
-          "other": "tar"
+          "kind": "ustar"
         }
       }
     },
@@ -2416,11 +2415,9 @@
         }
       },
       "error": {
-        "key": "compress.archive.extract.errors.notFormatIs",
+        "key": "compress.archive.extract.errors.notFormatZip",
         "values": {
-          "format": "tar",
-          "head": "50 4B 03 04 14 00 00 00",
-          "other": "ZIP"
+          "offset": "171"
         }
       }
     },
@@ -2640,6 +2637,4440 @@
         "key": "compress.archive.extract.errors.notFound",
         "values": {
           "name": "c.txt"
+        }
+      }
+    },
+    {
+      "name": "ZIP: ZipCrypto, stored",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zipcrypto-stored-1fc5471a.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: ZipCrypto, deflate",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zipcrypto-deflate-f48d6772.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: ZipCrypto, deflate, a data descriptor (bit 3: the time's check byte)",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zipcrypto-deflate-a-data-descriptor-bit-3-the-ti-01904bcf.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: ZipCrypto, stored, a data descriptor",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zipcrypto-stored-a-data-descriptor-bd1afddf.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: ZipCrypto, deflate, 70,000 bytes",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zipcrypto-deflate-70-000-bytes-0a0497ea.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "a0be9b1882136a24cedba589ffd143bd065d1ce2de1e972a95dfc8321c1e1bbd"
+        }
+      }
+    },
+    {
+      "name": "ZIP: ZipCrypto, stored, 70,000 bytes",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zipcrypto-stored-70-000-bytes-854b294b.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "a0be9b1882136a24cedba589ffd143bd065d1ce2de1e972a95dfc8321c1e1bbd"
+        }
+      }
+    },
+    {
+      "name": "ZIP: ZipCrypto, a UTF-8 password",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zipcrypto-a-utf-8-password-9f21da14.zip"
+        },
+        "password": {
+          "hex": "cebacf89ceb4ceb9cebacf8ccf82"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-128, AE-1, stored",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-128-ae-1-stored-ac439b2f.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-128, AE-1, deflate",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-128-ae-1-deflate-79d247d0.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-128, AE-2, stored",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-128-ae-2-stored-018f5884.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-128, AE-2, deflate",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-128-ae-2-deflate-6e07c0c5.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-192, AE-1, stored",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-192-ae-1-stored-082bb5b0.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-192, AE-1, deflate",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-192-ae-1-deflate-57ac395d.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-192, AE-2, stored",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-192-ae-2-stored-98844d29.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-192, AE-2, deflate",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-192-ae-2-deflate-997b74a1.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-256, AE-1, stored",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-256-ae-1-stored-aea3695d.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-256, AE-1, deflate",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-256-ae-1-deflate-a0cca0fb.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-256, AE-2, stored",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-256-ae-2-stored-e3a68503.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-256, AE-2, deflate",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-256-ae-2-deflate-10665a93.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-256, AE-2, deflate, 70,000 bytes",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-256-ae-2-deflate-70-000-bytes-dd0cddc4.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "a0be9b1882136a24cedba589ffd143bd065d1ce2de1e972a95dfc8321c1e1bbd"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-128, AE-1, stored, 70,000 bytes",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-128-ae-1-stored-70-000-bytes-9c72136e.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "a0be9b1882136a24cedba589ffd143bd065d1ce2de1e972a95dfc8321c1e1bbd"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-256, a UTF-8 password",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03043300010063000539a65800000000660000005500000005000b00612e74787401990700020041450308008023500064a61f6f34d6bc6905e4c1d1b8ea9a19f4bf6882ac5a8faddf2534607920ee210cb88c2c7662dc1eaaa8013927b27c3237e76d135cadd6cc468f4eeaec1e6c796173195a593d6527f5130a08f985269bb27582bf12d1712e6ad5ae3d73f43c97925d504b010233003300010063000539a65800000000660000005500000005000b000000000000000000000000000000612e7478740199070002004145030800504b050600000000010001003e000000940000000000"
+        },
+        "password": {
+          "hex": "cebacf89ceb4ceb9cebacf8ccf82"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a password given, the entry not encrypted",
+      "params": {
+        "format": "zip",
+        "entry": "plain.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zipcrypto-stored-1fc5471a.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "ZIP: ZipCrypto, no password",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400010008000539a658d35cb59d560000005500000005000000612e747874a50bcb0a4baacbc920bdb81b12a9325d1118915af94b1f91c35c82d1ea3af1c19865a148212c5707592b2e4c756aa91e2a0368b952fa472ad7a72ea6d552486e9b000a5a5e7fe487bdf268a19cbae0777178de121c9d504b010214001400010008000539a658d35cb59d5600000055000000050000000000000000000000000000000000612e747874504b0506000000000100010033000000790000000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.noPassword",
+        "values": {
+          "name": "a.txt",
+          "scheme": "ZipCrypto"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-256, no password",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03043300010063000539a658d35cb59d660000005500000005000b00612e74787401990700010041450308008023500064a61f6f34d6bc6905e4c1d1096d3ca3915a402832a0ec29d7d27d2607603b5c8787164498fb92dcd22e9f688b24f3b36ba9615f5c514dc859dddd42a67aa0bc4da7b67207d5228d7c7c21bf7b067830bdb7731cc18ee28fab8ec888800d08d654f0504b010233003300010063000539a658d35cb59d660000005500000005000b000000000000000000000000000000612e7478740199070001004145030800504b050600000000010001003e000000940000000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.noPassword",
+        "values": {
+          "name": "a.txt",
+          "scheme": "AES-256"
+        }
+      }
+    },
+    {
+      "name": "ZIP: ZipCrypto, a wrong password",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400010008000539a658d35cb59d560000005500000005000000612e747874a50bcb0a4baacbc920bdb81b12a9325d1118915af94b1f91c35c82d1ea3af1c19865a148212c5707592b2e4c756aa91e2a0368b952fa472ad7a72ea6d552486e9b000a5a5e7fe487bdf268a19cbae0777178de121c9d504b010214001400010008000539a658d35cb59d5600000055000000050000000000000000000000000000000000612e747874504b0506000000000100010033000000790000000000"
+        },
+        "password": {
+          "hex": "77726f6e67"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.wrongPassword",
+        "values": {
+          "name": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "ZIP: ZipCrypto, a wrong password that passes the check byte (guess178)",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400010008000539a658d35cb59d560000005500000005000000612e747874a50bcb0a4baacbc920bdb81b12a9325d1118915af94b1f91c35c82d1ea3af1c19865a148212c5707592b2e4c756aa91e2a0368b952fa472ad7a72ea6d552486e9b000a5a5e7fe487bdf268a19cbae0777178de121c9d504b010214001400010008000539a658d35cb59d5600000055000000050000000000000000000000000000000000612e747874504b0506000000000100010033000000790000000000"
+        },
+        "password": {
+          "hex": "6775657373313738"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.wrongPassword",
+        "values": {
+          "name": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-256, a wrong password",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03043300010063000539a658d35cb59d660000005500000005000b00612e74787401990700010041450308008023500064a61f6f34d6bc6905e4c1d1096d3ca3915a402832a0ec29d7d27d2607603b5c8787164498fb92dcd22e9f688b24f3b36ba9615f5c514dc859dddd42a67aa0bc4da7b67207d5228d7c7c21bf7b067830bdb7731cc18ee28fab8ec888800d08d654f0504b010233003300010063000539a658d35cb59d660000005500000005000b000000000000000000000000000000612e7478740199070001004145030800504b050600000000010001003e000000940000000000"
+        },
+        "password": {
+          "hex": "77726f6e67"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.wrongPasswordAes",
+        "values": {
+          "name": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-256, a damaged authentication code",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03043300010063000539a658d35cb59d660000005500000005000b00612e74787401990700010041450308008023500064a61f6f34d6bc6905e4c1d1096d3ca3915a402832a0ec29d7d27d2607603b5c8787164498fb92dcd22e9f688b24f3b36ba9615f5c514dc859dddd42a67aa0bc4da7b67207d5228d7c7c21bf7b067830bdb7731cc18ee28fab8ec888800d08d654f1504b010233003300010063000539a658d35cb59d660000005500000005000b000000000000000000000000000000612e7478740199070001004145030800504b050600000000010001003e000000940000000000"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.badMac",
+        "values": {
+          "name": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-256, damaged data",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03043300010063000539a658d35cb59d660000005500000005000b00612e74787401990700010041450308008023500064a61f6f34d6bc6905e4c1d1096d3ca3d15a402832a0ec29d7d27d2607603b5c8787164498fb92dcd22e9f688b24f3b36ba9615f5c514dc859dddd42a67aa0bc4da7b67207d5228d7c7c21bf7b067830bdb7731cc18ee28fab8ec888800d08d654f0504b010233003300010063000539a658d35cb59d660000005500000005000b000000000000000000000000000000612e7478740199070001004145030800504b050600000000010001003e000000940000000000"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.badMac",
+        "values": {
+          "name": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-128, AE-1, a damaged CRC-32",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03043300010063000539a658785634125e0000005500000005000b00612e74787401990700010041450108008023500064a61f6f7657f9d184c2640653cb256038aa4544994ebc732b82f025cbf981ebb312987b1d6e048ca536b81cd60c46b4408c04a8f54323bf3ab0e91b406d03d37ed35ebf69cd2e39f3e18636401a060f200abb8246f8e3d4b27d504b010233003300010063000539a658785634125e0000005500000005000b000000000000000000000000000000612e7478740199070001004145010800504b050600000000010001003e0000008c0000000000"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.badCrc",
+        "values": {
+          "name": "a.txt",
+          "crc": "9DB55CD3",
+          "expected": "12345678"
+        }
+      }
+    },
+    {
+      "name": "ZIP: ZipCrypto, bit 3, a damaged CRC-32",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400090008000539a65800000000000000000000000005000000612e747874a50bcb0a4baacbc920bdb8bf89e63e23a9fedd7db60adbee635874876734ab797fc3230e06197c9a9f784c91de0a8979cecb561731edc9e8f57138fcba01518cb2d6539c5d16c7a1755edb3fd63f083f784426366e0e504b0708785634125600000055000000504b010214001400090008000539a658785634125600000055000000050000000000000000000000000000000000612e747874504b0506000000000100010033000000890000000000"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.wrongPassword",
+        "values": {
+          "name": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "ZIP: AES-256, the salt cut short",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03043300010063000539a65800000000140000005500000005000b00612e74787401990700020041450308008023500064a61f6f34d6bc6905e4c1d1096d3ca3504b010233003300010063000539a65800000000140000005500000005000b000000000000000000000000000000612e7478740199070002004145030800504b050600000000010001003e000000420000000000"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedShort",
+        "values": {
+          "name": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "ZIP: ZipCrypto, its header cut short",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400010000000539a658d35cb59d080000005500000005000000612e747874a50bcb0a4baacbc9504b010214001400010000000539a658d35cb59d0800000055000000050000000000000000000000000000000000612e747874504b05060000000001000100330000002b0000000000"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedShort",
+        "values": {
+          "name": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "ZIP: strong encryption's bit",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400410008000539a658d35cb59d560000005500000005000000612e747874a50bcb0a4baacbc920bdb81b12a9325d1118915af94b1f91c35c82d1ea3af1c19865a148212c5707592b2e4c756aa91e2a0368b952fa472ad7a72ea6d552486e9b000a5a5e7fe487bdf268a19cbae0777178de121c9d504b010214001400410008000539a658d35cb59d5600000055000000050000000000000000000000000000000000612e747874504b0506000000000100010033000000790000000000"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.strongEncryption",
+        "values": {
+          "name": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "ZIP: method 99 without its WinZip AES field",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03043300010063000539a65800000000660000005500000005000000612e7478748023500064a61f6f34d6bc6905e4c1d1096d3ca3915a402832a0ec29d7d27d2607603b5c8787164498fb92dcd22e9f688b24f3b36ba9615f5c514dc859dddd42a67aa0bc4da7b67207d5228d7c7c21bf7b067830bdb7731cc18ee28fab8ec888800d08d654f0504b010233003300010063000539a658000000006600000055000000050000000000000000000000000000000000612e747874504b0506000000000100010033000000890000000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.aesField",
+        "values": {
+          "offset": "188"
+        }
+      }
+    },
+    {
+      "name": "ZIP: an encrypted central directory",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400012008000539a658d35cb59d560000005500000005000000612e747874a50bcb0a4baacbc920bdb81b12a9325d1118915af94b1f91c35c82d1ea3af1c19865a148212c5707592b2e4c756aa91e2a0368b952fa472ad7a72ea6d552486e9b000a5a5e7fe487bdf268a19cbae0777178de121c9db0af491f1818482ad72fe94601bf2a34c8a03777f9387fca8430aa40eb11ffbafe73e76530981542a94fa7bb97a6d574af0312504b0506000000000100010033000000790000000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedDirectory",
+        "values": {}
+      }
+    },
+    {
+      "name": "ZIP: 7-Zip 24.09, AES-256 (-mem=AES256), deflate",
+      "params": {
+        "format": "zip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "7-zip-24-09-aes-256-mem-aes256-deflate-1b0cbd32.zip"
+        },
+        "password": {
+          "hex": "746f6f6c2070617373"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "117c2c9d8130365538bc472cb7d1db69b685beebebaf5feefda738effb01c942"
+        }
+      }
+    },
+    {
+      "name": "ZIP: 7-Zip 24.09, AES-256, the second entry",
+      "params": {
+        "format": "zip",
+        "entry": "small.txt"
+      },
+      "in": {
+        "in": {
+          "file": "7-zip-24-09-aes-256-mem-aes256-deflate-1b0cbd32.zip"
+        },
+        "password": {
+          "hex": "746f6f6c2070617373"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "412073686f72742066696c652c20666f722074686520656e63727970746564205a4950732e0a"
+        }
+      }
+    },
+    {
+      "name": "ZIP: 7-Zip 24.09, AES-128 (-mem=AES128)",
+      "params": {
+        "format": "zip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "7-zip-24-09-aes-128-mem-aes128-954c21d5.zip"
+        },
+        "password": {
+          "hex": "746f6f6c2070617373"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "117c2c9d8130365538bc472cb7d1db69b685beebebaf5feefda738effb01c942"
+        }
+      }
+    },
+    {
+      "name": "ZIP: 7-Zip 24.09, ZipCrypto (-mem=ZipCrypto)",
+      "params": {
+        "format": "zip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "7-zip-24-09-zipcrypto-mem-zipcrypto-87ba6039.zip"
+        },
+        "password": {
+          "hex": "746f6f6c2070617373"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "117c2c9d8130365538bc472cb7d1db69b685beebebaf5feefda738effb01c942"
+        }
+      }
+    },
+    {
+      "name": "ZIP: 7-Zip 24.09, AES-256, stored (-mm=Copy)",
+      "params": {
+        "format": "zip",
+        "entry": "small.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b0304330001006300c365795d00000000420000002600000009000b00736d616c6c2e7478740199070002004145030000b62c5dd1a6a6f58f6f2e4829d05821b3893fd4f2361536b2e69f6ad8ad60293a212212d7db0125085619e0f2e805141d2636bdd855098a03b1035bdf124bcfa38371504b01023f00330001006300c365795d00000000420000002600000009002f000000000000002000000000000000736d616c6c2e7478740a00200000000000010018009f42502cca7cdd01000000000000000000000000000000000199070002004145030000504b0506000000000100010066000000740000000000"
+        },
+        "password": {
+          "hex": "746f6f6c2070617373"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "412073686f72742066696c652c20666f722074686520656e63727970746564205a4950732e0a"
+        }
+      }
+    },
+    {
+      "name": "ZIP: Info-ZIP's zip -P on macOS, ZipCrypto",
+      "params": {
+        "format": "zip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "info-zip-s-zip-p-on-macos-zipcrypto-c333db8a.zip"
+        },
+        "password": {
+          "hex": "746f6f6c2070617373"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "117c2c9d8130365538bc472cb7d1db69b685beebebaf5feefda738effb01c942"
+        }
+      }
+    },
+    {
+      "name": "ZIP: Info-ZIP's zip -P on macOS, ZipCrypto, the second entry",
+      "params": {
+        "format": "zip",
+        "entry": "small.txt"
+      },
+      "in": {
+        "in": {
+          "file": "info-zip-s-zip-p-on-macos-zipcrypto-c333db8a.zip"
+        },
+        "password": {
+          "hex": "746f6f6c2070617373"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "412073686f72742066696c652c20666f722074686520656e63727970746564205a4950732e0a"
+        }
+      }
+    },
+    {
+      "name": "ZIP: Info-ZIP's zip -0 -P on macOS, ZipCrypto, stored",
+      "params": {
+        "format": "zip",
+        "entry": "small.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03040a0009000000c965795d8d0ad064320000002600000009001c00736d616c6c2e747874555409000379bc066b79bc066b75780b000104f5010000041400000045883ca5249a573f953014320e328ad6efd90c78f8641e23b15f43e78af5ae1d7c2bcdf40d397b7b16b289eef64b8000ff7e504b07088d0ad0643200000026000000504b01021e030a0009000000c965795d8d0ad0643200000026000000090018000000000000000000a48100000000736d616c6c2e747874555405000379bc066b75780b000104f50100000414000000504b050600000000010001004f000000850000000000"
+        },
+        "password": {
+          "hex": "746f6f6c2070617373"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "412073686f72742066696c652c20666f722074686520656e63727970746564205a4950732e0a"
+        }
+      }
+    },
+    {
+      "name": "ZIP: Info-ZIP's zip -P from a pipe on macOS: ZipCrypto with a data descriptor",
+      "params": {
+        "format": "zip",
+        "entry": "-"
+      },
+      "in": {
+        "in": {
+          "file": "info-zip-s-zip-p-from-a-pipe-on-macos-zipcrypto-9993ff98.zip"
+        },
+        "password": {
+          "hex": "746f6f6c2070617373"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "117c2c9d8130365538bc472cb7d1db69b685beebebaf5feefda738effb01c942"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: stored: files, a folder, an empty file, a UTF-8 name: a.txt",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "stored-files-a-folder-an-empty-file-a-utf-8-name-40895642.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: stored: files, a folder, an empty file, a UTF-8 name: empty.txt",
+      "params": {
+        "format": "detect",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "stored-files-a-folder-an-empty-file-a-utf-8-name-40895642.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: stored: files, a folder, an empty file, a UTF-8 name: dir/",
+      "params": {
+        "format": "detect",
+        "entry": "dir/"
+      },
+      "in": {
+        "in": {
+          "file": "stored-files-a-folder-an-empty-file-a-utf-8-name-40895642.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir/"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: stored: files, a folder, an empty file, a UTF-8 name: dir/text.txt",
+      "params": {
+        "format": "detect",
+        "entry": "dir/text.txt"
+      },
+      "in": {
+        "in": {
+          "file": "stored-files-a-folder-an-empty-file-a-utf-8-name-40895642.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: stored: files, a folder, an empty file, a UTF-8 name: dir/sub/random.bin",
+      "params": {
+        "format": "detect",
+        "entry": "dir/sub/random.bin"
+      },
+      "in": {
+        "in": {
+          "file": "stored-files-a-folder-an-empty-file-a-utf-8-name-40895642.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "18a05df0932836533ecbbd122421fe7f5355c65894d14c46d7de9a7b553485ef"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: stored: files, a folder, an empty file, a UTF-8 name: καλημέρα.txt",
+      "params": {
+        "format": "detect",
+        "entry": "καλημέρα.txt"
+      },
+      "in": {
+        "in": {
+          "file": "stored-files-a-folder-an-empty-file-a-utf-8-name-40895642.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5554462d382c20626974203131"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: deflate: files, a folder, an empty file, a UTF-8 name: a.txt",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "deflate-files-a-folder-an-empty-file-a-utf-8-nam-af2ade0c.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: deflate: files, a folder, an empty file, a UTF-8 name: empty.txt",
+      "params": {
+        "format": "detect",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "deflate-files-a-folder-an-empty-file-a-utf-8-nam-af2ade0c.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: deflate: files, a folder, an empty file, a UTF-8 name: dir/",
+      "params": {
+        "format": "detect",
+        "entry": "dir/"
+      },
+      "in": {
+        "in": {
+          "file": "deflate-files-a-folder-an-empty-file-a-utf-8-nam-af2ade0c.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir/"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: deflate: files, a folder, an empty file, a UTF-8 name: dir/text.txt",
+      "params": {
+        "format": "detect",
+        "entry": "dir/text.txt"
+      },
+      "in": {
+        "in": {
+          "file": "deflate-files-a-folder-an-empty-file-a-utf-8-nam-af2ade0c.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: deflate: files, a folder, an empty file, a UTF-8 name: dir/sub/random.bin",
+      "params": {
+        "format": "detect",
+        "entry": "dir/sub/random.bin"
+      },
+      "in": {
+        "in": {
+          "file": "deflate-files-a-folder-an-empty-file-a-utf-8-nam-af2ade0c.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "18a05df0932836533ecbbd122421fe7f5355c65894d14c46d7de9a7b553485ef"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: deflate: files, a folder, an empty file, a UTF-8 name: καλημέρα.txt",
+      "params": {
+        "format": "detect",
+        "entry": "καλημέρα.txt"
+      },
+      "in": {
+        "in": {
+          "file": "deflate-files-a-folder-an-empty-file-a-utf-8-nam-af2ade0c.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5554462d382c20626974203131"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: bzip2: files, a folder, an empty file, a UTF-8 name: a.txt",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "bzip2-files-a-folder-an-empty-file-a-utf-8-name-e801d37e.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: bzip2: files, a folder, an empty file, a UTF-8 name: empty.txt",
+      "params": {
+        "format": "detect",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "bzip2-files-a-folder-an-empty-file-a-utf-8-name-e801d37e.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: bzip2: files, a folder, an empty file, a UTF-8 name: dir/",
+      "params": {
+        "format": "detect",
+        "entry": "dir/"
+      },
+      "in": {
+        "in": {
+          "file": "bzip2-files-a-folder-an-empty-file-a-utf-8-name-e801d37e.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir/"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: bzip2: files, a folder, an empty file, a UTF-8 name: dir/text.txt",
+      "params": {
+        "format": "detect",
+        "entry": "dir/text.txt"
+      },
+      "in": {
+        "in": {
+          "file": "bzip2-files-a-folder-an-empty-file-a-utf-8-name-e801d37e.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: bzip2: files, a folder, an empty file, a UTF-8 name: dir/sub/random.bin",
+      "params": {
+        "format": "detect",
+        "entry": "dir/sub/random.bin"
+      },
+      "in": {
+        "in": {
+          "file": "bzip2-files-a-folder-an-empty-file-a-utf-8-name-e801d37e.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "18a05df0932836533ecbbd122421fe7f5355c65894d14c46d7de9a7b553485ef"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: bzip2: files, a folder, an empty file, a UTF-8 name: καλημέρα.txt",
+      "params": {
+        "format": "detect",
+        "entry": "καλημέρα.txt"
+      },
+      "in": {
+        "in": {
+          "file": "bzip2-files-a-folder-an-empty-file-a-utf-8-name-e801d37e.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5554462d382c20626974203131"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: lzma: files, a folder, an empty file, a UTF-8 name: a.txt",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "lzma-files-a-folder-an-empty-file-a-utf-8-name-4480bd2e.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: lzma: files, a folder, an empty file, a UTF-8 name: empty.txt",
+      "params": {
+        "format": "detect",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "lzma-files-a-folder-an-empty-file-a-utf-8-name-4480bd2e.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: lzma: files, a folder, an empty file, a UTF-8 name: dir/",
+      "params": {
+        "format": "detect",
+        "entry": "dir/"
+      },
+      "in": {
+        "in": {
+          "file": "lzma-files-a-folder-an-empty-file-a-utf-8-name-4480bd2e.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir/"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: lzma: files, a folder, an empty file, a UTF-8 name: dir/text.txt",
+      "params": {
+        "format": "detect",
+        "entry": "dir/text.txt"
+      },
+      "in": {
+        "in": {
+          "file": "lzma-files-a-folder-an-empty-file-a-utf-8-name-4480bd2e.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: lzma: files, a folder, an empty file, a UTF-8 name: dir/sub/random.bin",
+      "params": {
+        "format": "detect",
+        "entry": "dir/sub/random.bin"
+      },
+      "in": {
+        "in": {
+          "file": "lzma-files-a-folder-an-empty-file-a-utf-8-name-4480bd2e.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "18a05df0932836533ecbbd122421fe7f5355c65894d14c46d7de9a7b553485ef"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: lzma: files, a folder, an empty file, a UTF-8 name: καλημέρα.txt",
+      "params": {
+        "format": "detect",
+        "entry": "καλημέρα.txt"
+      },
+      "in": {
+        "in": {
+          "file": "lzma-files-a-folder-an-empty-file-a-utf-8-name-4480bd2e.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5554462d382c20626974203131"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: deflate level 1: t.txt",
+      "params": {
+        "format": "detect",
+        "entry": "t.txt"
+      },
+      "in": {
+        "in": {
+          "file": "deflate-level-1-294cd5d5.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: deflate level 9: t.txt",
+      "params": {
+        "format": "detect",
+        "entry": "t.txt"
+      },
+      "in": {
+        "in": {
+          "file": "deflate-level-9-fbe95e8d.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a comment of 65,535 bytes: a.txt",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-comment-of-65-535-bytes-f50e575d.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: ZIP64 local headers (force_zip64): a.txt",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zip64-local-headers-force-zip64-4eb330d6.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: ZIP64 local headers (force_zip64): b.txt",
+      "params": {
+        "format": "detect",
+        "entry": "b.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zip64-local-headers-force-zip64-4eb330d6.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: ZIP64 end records and extra fields: a.txt",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zip64-end-records-and-extra-fields-187513f2.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: ZIP64 end records and extra fields: b.bin",
+      "params": {
+        "format": "detect",
+        "entry": "b.bin"
+      },
+      "in": {
+        "in": {
+          "file": "zip64-end-records-and-extra-fields-187513f2.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "18a05df0932836533ecbbd122421fe7f5355c65894d14c46d7de9a7b553485ef"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: data descriptors (an unseekable stream): a.txt",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "data-descriptors-an-unseekable-stream-d1d8f92a.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: data descriptors (an unseekable stream): b.txt",
+      "params": {
+        "format": "detect",
+        "entry": "b.txt"
+      },
+      "in": {
+        "in": {
+          "file": "data-descriptors-an-unseekable-stream-d1d8f92a.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: data descriptors (an unseekable stream): c.txt",
+      "params": {
+        "format": "detect",
+        "entry": "c.txt"
+      },
+      "in": {
+        "in": {
+          "file": "data-descriptors-an-unseekable-stream-d1d8f92a.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: IBM 437 names (no bit 11): café-\u0001.txt",
+      "params": {
+        "format": "detect",
+        "entry": "café-\u0001.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a6586fd73b1c05000000050000000a000000636166822d012e7478746370343337504b03041400000000000539a6583a48a90803000000030000000a000000626f782dc9bb2e747874626f78504b010214001400000000000539a6586fd73b1c05000000050000000a0000000000000000000000800100000000636166822d012e747874504b010214001400000000000539a6583a48a90803000000030000000a000000000000000000000080012d000000626f782dc9bb2e747874504b0506000000000200020070000000580000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6370343337"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: IBM 437 names (no bit 11): box-╔╗.txt",
+      "params": {
+        "format": "detect",
+        "entry": "box-╔╗.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a6586fd73b1c05000000050000000a000000636166822d012e7478746370343337504b03041400000000000539a6583a48a90803000000030000000a000000626f782dc9bb2e747874626f78504b010214001400000000000539a6586fd73b1c05000000050000000a0000000000000000000000800100000000636166822d012e747874504b010214001400000000000539a6583a48a90803000000030000000a000000000000000000000080012d000000626f782dc9bb2e747874504b0506000000000200020070000000580000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "626f78"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: the extended timestamp (0x5455), in UTC: t.txt",
+      "params": {
+        "format": "detect",
+        "entry": "t.txt"
+      },
+      "in": {
+        "in": {
+          "file": "the-extended-timestamp-0x5455-in-utc-ac5de848.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: the extended timestamp (0x5455), in UTC: d.txt",
+      "params": {
+        "format": "detect",
+        "entry": "d.txt"
+      },
+      "in": {
+        "in": {
+          "file": "the-extended-timestamp-0x5455-in-utc-ac5de848.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: an extended timestamp before 1970: t.txt",
+      "params": {
+        "format": "detect",
+        "entry": "t.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a658d35cb59d550000005500000005000900742e747874555405000180cc1efe416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e504b010214001400000000000539a658d35cb59d5500000055000000050009000000000000000000800100000000742e747874555405000180cc1efe504b050600000000010001003c000000810000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: the Unicode path field (0x7075): ünïcödé.txt",
+      "params": {
+        "format": "detect",
+        "entry": "ünïcödé.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a6583e6a6df201000000010000000b001800756e69636f64652e74787475701400011e3caa99c3bc6ec3af63c3b664c3a92e74787475504b010214001400000000000539a6583e6a6df201000000010000000b0018000000000000000000800100000000756e69636f64652e74787475701400011e3caa99c3bc6ec3af63c3b664c3a92e747874504b0506000000000100010051000000420000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "75"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: the Unicode path field with a wrong CRC: the IBM 437 name: unicode.txt",
+      "params": {
+        "format": "detect",
+        "entry": "unicode.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a6583e6a6df201000000010000000b001800756e69636f64652e747874757014000139300000c3bc6ec3af63c3b664c3a92e74787475504b010214001400000000000539a6583e6a6df201000000010000000b0018000000000000000000800100000000756e69636f64652e747874757014000139300000c3bc6ec3af63c3b664c3a92e747874504b0506000000000100010051000000420000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "75"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: Unix's links and modes: target.txt",
+      "params": {
+        "format": "detect",
+        "entry": "target.txt"
+      },
+      "in": {
+        "in": {
+          "file": "unix-s-links-and-modes-ee15d66b.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: Unix's links and modes: link",
+      "params": {
+        "format": "detect",
+        "entry": "link"
+      },
+      "in": {
+        "in": {
+          "file": "unix-s-links-and-modes-ee15d66b.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.link",
+        "values": {
+          "name": "link",
+          "target": "target.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: Unix's links and modes: deflated-link",
+      "params": {
+        "format": "detect",
+        "entry": "deflated-link"
+      },
+      "in": {
+        "in": {
+          "file": "unix-s-links-and-modes-ee15d66b.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.link",
+        "values": {
+          "name": "deflated-link",
+          "target": "dir/target.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a name held twice: same.txt",
+      "params": {
+        "format": "detect",
+        "entry": "same.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-held-twice-56cf0f23.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "746865206669727374"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a name held twice: other.txt",
+      "params": {
+        "format": "detect",
+        "entry": "other.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-held-twice-56cf0f23.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "78"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a name held twice: same.txt (2)",
+      "params": {
+        "format": "detect",
+        "entry": "same.txt",
+        "occurrence": 2
+      },
+      "in": {
+        "in": {
+          "file": "a-name-held-twice-56cf0f23.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "746865207365636f6e64"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: an empty file only: empty",
+      "params": {
+        "format": "detect",
+        "entry": "empty"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a65800000000000000000000000005000000656d707479504b010214001400000000000539a658000000000000000000000000050000000000000000000000800100000000656d707479504b0506000000000100010033000000230000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: dates at DOS's ends: a",
+      "params": {
+        "format": "detect",
+        "entry": "a"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000000210043beb7e80100000001000000010000006161504b03041400000000007dbf9ffff9efbe710100000001000000010000006262504b010214001400000000000000210043beb7e8010000000100000001000000000000000000000080010000000061504b010214001400000000007dbf9ffff9efbe71010000000100000001000000000000000000000080012000000062504b050600000000020002005e000000400000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "61"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: dates at DOS's ends: b",
+      "params": {
+        "format": "detect",
+        "entry": "b"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000000210043beb7e80100000001000000010000006161504b03041400000000007dbf9ffff9efbe710100000001000000010000006262504b010214001400000000000000210043beb7e8010000000100000001000000000000000000000080010000000061504b010214001400000000007dbf9ffff9efbe71010000000100000001000000000000000000000080012000000062504b050600000000020002005e000000400000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "62"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: deflate, 2 MiB and 7 of a counter: counter.bin",
+      "params": {
+        "format": "detect",
+        "entry": "counter.bin"
+      },
+      "in": {
+        "in": {
+          "file": "deflate-2-mib-and-7-of-a-counter-ce9369a5.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "b2d5f25b065cd4f22740b73127adcc37f81d9b94b4e7b3270edbe4782216e122"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: ours: zstd/sentence.txt",
+      "params": {
+        "format": "detect",
+        "entry": "zstd/sentence.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ours.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: ours: zstd/text.txt",
+      "params": {
+        "format": "detect",
+        "entry": "zstd/text.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ours.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "7f59e96de0babfd79c62554eaf259bce72a33c8d7f9878f011cb33b60fb30e56"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: ours: xz/sentence.txt",
+      "params": {
+        "format": "detect",
+        "entry": "xz/sentence.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ours.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: ours: xz/text.txt",
+      "params": {
+        "format": "detect",
+        "entry": "xz/text.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ours.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "7f59e96de0babfd79c62554eaf259bce72a33c8d7f9878f011cb33b60fb30e56"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: the encrypted bit",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "the-encrypted-bit-6e329121.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.noPassword",
+        "values": {
+          "name": "a.txt",
+          "scheme": "ZipCrypto"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: Deflate64's number (9)",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "deflate64-s-number-9-85d4659d.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.method",
+        "values": {
+          "name": "a.txt",
+          "method": "Deflate64",
+          "number": "9"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: PPMd's number (98)",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ppmd-s-number-98-a910230f.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.method",
+        "values": {
+          "name": "a.txt",
+          "method": "PPMd",
+          "number": "98"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a method APPNOTE doesn't name (200)",
+      "params": {
+        "format": "detect",
+        "entry": "b.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-method-appnote-doesn-t-name-200-f94eecfb.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.methodUnknown",
+        "values": {
+          "name": "b.txt",
+          "number": "200"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a name held twice, no occurrence: the first",
+      "params": {
+        "format": "detect",
+        "entry": "same.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-held-twice-56cf0f23.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "746865206669727374"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a name held twice, occurrence 3",
+      "params": {
+        "format": "detect",
+        "entry": "same.txt",
+        "occurrence": 3
+      },
+      "in": {
+        "in": {
+          "file": "a-name-held-twice-56cf0f23.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.notFoundOccurrence",
+        "values": {
+          "name": "same.txt",
+          "count": "2",
+          "occurrence": "3"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: no such entry",
+      "params": {
+        "format": "detect",
+        "entry": "b.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a658d35cb59d550000005500000005000000612e747874416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e504b010214001400000000000539a658d35cb59d5500000055000000050000000000000000000000800100000000612e747874504b0506000000000100010033000000780000000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.notFound",
+        "values": {
+          "name": "b.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a name compared byte for byte",
+      "params": {
+        "format": "detect",
+        "entry": "A.TXT"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a658d35cb59d550000005500000005000000612e747874416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e504b010214001400000000000539a658d35cb59d5500000055000000050000000000000000000000800100000000612e747874504b0506000000000100010033000000780000000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.notFound",
+        "values": {
+          "name": "A.TXT"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: no entry given",
+      "params": {
+        "format": "detect"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a658d35cb59d550000005500000005000000612e747874416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e504b010214001400000000000539a658d35cb59d5500000055000000050000000000000000000000800100000000612e747874504b0506000000000100010033000000780000000000"
+        }
+      },
+      "error": "compress.archive.extract.errors.noEntry"
+    },
+    {
+      "name": "Detect, ZIP: a stored entry's byte changed: its CRC-32",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-stored-entry-s-byte-changed-its-crc-32-dda6f28b.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.badCrc",
+        "values": {
+          "name": "a.txt",
+          "crc": "54D4BD96",
+          "expected": "9DB55CD3"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a deflated entry's byte changed",
+      "params": {
+        "format": "detect",
+        "entry": "b.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-deflated-entry-s-byte-changed-56bae2ee.zip"
+        }
+      },
+      "error": "compress.archive.extract.errors.*"
+    },
+    {
+      "name": "Detect, ZIP: a deflated entry larger than its size",
+      "params": {
+        "format": "detect",
+        "entry": "b.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-deflated-entry-larger-than-its-size-fe5b91e8.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.sizeMore",
+        "values": {
+          "name": "b.txt",
+          "said": "4999"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a deflated entry smaller than its size",
+      "params": {
+        "format": "detect",
+        "entry": "b.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-deflated-entry-smaller-than-its-size-0281f80d.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.sizeLess",
+        "values": {
+          "name": "b.txt",
+          "size": "5000",
+          "said": "5001"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a stored entry whose two sizes differ",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-stored-entry-whose-two-sizes-differ-c5282b01.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.storedSizes",
+        "values": {
+          "name": "a.txt",
+          "size": "86",
+          "compressed": "85"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: an entry past Most output",
+      "params": {
+        "format": "detect",
+        "entry": "b.txt",
+        "maxOutput": 1000
+      },
+      "in": {
+        "in": {
+          "file": "an-entry-past-most-output-0ad7c929.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.mostOutputSize",
+        "values": {
+          "name": "b.txt",
+          "size": "5000",
+          "limit": "1000"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a stored entry of 2 MiB and 7",
+      "params": {
+        "format": "detect",
+        "entry": "big.txt"
+      },
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "hex": "504b03041400000000000539a6586b5538db0700200007002000070000006269672e747874"
+            },
+            {
+              "generate": {
+                "pattern": "words",
+                "size": 2097159,
+                "seed": 141
+              }
+            },
+            {
+              "hex": "504b03041400000000000539a658d35cb59d55000000550000000900000061667465722e747874416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e504b010214001400000000000539a6586b5538db07002000070020000700000000000000000000008001000000006269672e747874504b010214001400000000000539a658d35cb59d550000005500000009000000000000000000000080012c00200061667465722e747874504b050600000000020002006c000000a80020000000"
+            }
+          ]
+        }
+      },
+      "out": {
+        "out": {
+          "generate": {
+            "pattern": "words",
+            "size": 2097159,
+            "seed": 141
+          }
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: after a stored entry of 2 MiB and 7",
+      "params": {
+        "format": "detect",
+        "entry": "after.txt"
+      },
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "hex": "504b03041400000000000539a6586b5538db0700200007002000070000006269672e747874"
+            },
+            {
+              "generate": {
+                "pattern": "words",
+                "size": 2097159,
+                "seed": 141
+              }
+            },
+            {
+              "hex": "504b03041400000000000539a658d35cb59d55000000550000000900000061667465722e747874416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e504b010214001400000000000539a6586b5538db07002000070020000700000000000000000000008001000000006269672e747874504b010214001400000000000539a658d35cb59d550000005500000009000000000000000000000080012c00200061667465722e747874504b050600000000020002006c000000a80020000000"
+            }
+          ]
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a central directory past the end record",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-central-directory-past-the-end-record-08bc3714.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.cdOutside",
+        "values": {
+          "offset": "5144",
+          "size": "103",
+          "end": "5246"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a central directory outside the data",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-central-directory-outside-the-data-2fc35c7a.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.cdOutside",
+        "values": {
+          "offset": "5368",
+          "size": "102",
+          "end": "5246"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: an end record that counts 3 entries for 2",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "an-end-record-that-counts-3-entries-for-2-b146feff.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.cdCount",
+        "values": {
+          "found": "2",
+          "said": "3"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a central directory header that isn't one",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-central-directory-header-that-isn-t-one-8b7cf912.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.cdHeader",
+        "values": {
+          "offset": "5195"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a local header that isn't one",
+      "params": {
+        "format": "detect",
+        "entry": "b.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-local-header-that-isn-t-one-47db0078.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.localHeader",
+        "values": {
+          "offset": "109",
+          "name": "b.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a local header past the entries",
+      "params": {
+        "format": "detect",
+        "entry": "b.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-local-header-past-the-entries-ba84906a.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.localHeader",
+        "values": {
+          "offset": "5246",
+          "name": "b.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: data past the central directory",
+      "params": {
+        "format": "detect",
+        "entry": "b.txt"
+      },
+      "in": {
+        "in": {
+          "file": "data-past-the-central-directory-36124c66.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.dataOutside",
+        "values": {
+          "name": "b.txt",
+          "end": "6144",
+          "cd": "5144"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a split archive's part",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-split-archive-s-part-d0353215.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.multiDisk",
+        "values": {}
+      }
+    },
+    {
+      "name": "Detect, ZIP: bytes before the ZIP (a self-extracting program)",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "bytes-before-the-zip-a-self-extracting-program-9fe21c16.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.cdShifted",
+        "values": {
+          "offset": "5144",
+          "shift": "100"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: an extra field past its length",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "an-extra-field-past-its-length-f169ccbf.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.extraField",
+        "values": {
+          "offset": "5195"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a ZIP64 locator pointing at no record",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-zip64-locator-pointing-at-no-record-cc0de7d9.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.zip64",
+        "values": {
+          "offset": "5"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a ZIP64 extra field too short for its sizes",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-zip64-extra-field-too-short-for-its-sizes-37942758.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.zip64",
+        "values": {
+          "offset": "171"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: bit 11 on a name that isn't UTF-8",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000800000539a6588316dc8c010000000100000006000000ff6b2e74787478504b010214001400000800000539a6588316dc8c0100000001000000060000000000000000000000800100000000ff6b2e747874504b0506000000000100010034000000250000000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.nameNotUtf8",
+        "values": {
+          "offset": "83"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: ustar: files, a folder, links, a FIFO: a.txt",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: ustar: files, a folder, links, a FIFO: dir/",
+      "params": {
+        "format": "detect",
+        "entry": "dir/"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir/"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: ustar: files, a folder, links, a FIFO: dir/text.txt",
+      "params": {
+        "format": "detect",
+        "entry": "dir/text.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: ustar: files, a folder, links, a FIFO: dir/random.bin",
+      "params": {
+        "format": "detect",
+        "entry": "dir/random.bin"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "18a05df0932836533ecbbd122421fe7f5355c65894d14c46d7de9a7b553485ef"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: ustar: files, a folder, links, a FIFO: empty",
+      "params": {
+        "format": "detect",
+        "entry": "empty"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: ustar: files, a folder, links, a FIFO: link",
+      "params": {
+        "format": "detect",
+        "entry": "link"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.link",
+        "values": {
+          "name": "link",
+          "target": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: ustar: files, a folder, links, a FIFO: hard",
+      "params": {
+        "format": "detect",
+        "entry": "hard"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.link",
+        "values": {
+          "name": "hard",
+          "target": "dir/text.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: ustar: files, a folder, links, a FIFO: fifo",
+      "params": {
+        "format": "detect",
+        "entry": "fifo"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.special",
+        "values": {
+          "name": "fifo"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: GNU: files, a folder, links, a FIFO: a.txt",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-files-a-folder-links-a-fifo-c3d923c4.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: GNU: files, a folder, links, a FIFO: dir/",
+      "params": {
+        "format": "detect",
+        "entry": "dir/"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-files-a-folder-links-a-fifo-c3d923c4.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir/"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: GNU: files, a folder, links, a FIFO: dir/text.txt",
+      "params": {
+        "format": "detect",
+        "entry": "dir/text.txt"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-files-a-folder-links-a-fifo-c3d923c4.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: GNU: files, a folder, links, a FIFO: dir/random.bin",
+      "params": {
+        "format": "detect",
+        "entry": "dir/random.bin"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-files-a-folder-links-a-fifo-c3d923c4.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "18a05df0932836533ecbbd122421fe7f5355c65894d14c46d7de9a7b553485ef"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: GNU: files, a folder, links, a FIFO: empty",
+      "params": {
+        "format": "detect",
+        "entry": "empty"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-files-a-folder-links-a-fifo-c3d923c4.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: GNU: files, a folder, links, a FIFO: link",
+      "params": {
+        "format": "detect",
+        "entry": "link"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-files-a-folder-links-a-fifo-c3d923c4.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.link",
+        "values": {
+          "name": "link",
+          "target": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: GNU: files, a folder, links, a FIFO: hard",
+      "params": {
+        "format": "detect",
+        "entry": "hard"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-files-a-folder-links-a-fifo-c3d923c4.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.link",
+        "values": {
+          "name": "hard",
+          "target": "dir/text.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: GNU: files, a folder, links, a FIFO: fifo",
+      "params": {
+        "format": "detect",
+        "entry": "fifo"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-files-a-folder-links-a-fifo-c3d923c4.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.special",
+        "values": {
+          "name": "fifo"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: pax: files, a folder, links, a FIFO: a.txt",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: pax: files, a folder, links, a FIFO: dir/",
+      "params": {
+        "format": "detect",
+        "entry": "dir/"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir/"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: pax: files, a folder, links, a FIFO: dir/text.txt",
+      "params": {
+        "format": "detect",
+        "entry": "dir/text.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: pax: files, a folder, links, a FIFO: dir/random.bin",
+      "params": {
+        "format": "detect",
+        "entry": "dir/random.bin"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "18a05df0932836533ecbbd122421fe7f5355c65894d14c46d7de9a7b553485ef"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: pax: files, a folder, links, a FIFO: empty",
+      "params": {
+        "format": "detect",
+        "entry": "empty"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: pax: files, a folder, links, a FIFO: link",
+      "params": {
+        "format": "detect",
+        "entry": "link"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.link",
+        "values": {
+          "name": "link",
+          "target": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: pax: files, a folder, links, a FIFO: hard",
+      "params": {
+        "format": "detect",
+        "entry": "hard"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.link",
+        "values": {
+          "name": "hard",
+          "target": "dir/text.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: pax: files, a folder, links, a FIFO: fifo",
+      "params": {
+        "format": "detect",
+        "entry": "fifo"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.special",
+        "values": {
+          "name": "fifo"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: ustar: with its record's padding (10,240 bytes): a.txt",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-with-its-record-s-padding-10-240-bytes-1b625b4a.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: ustar: a long name in the prefix: a-long-folder-name-00/a-long-folder-name-01/a-long-folder-na",
+      "params": {
+        "format": "detect",
+        "entry": "a-long-folder-name-00/a-long-folder-name-01/a-long-folder-name-02/a-long-folder-name-03/a-long-folder-name-04/a-long-folder-name-05/a-long-folder-name-06/a-long-folder-name-07/file.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-a-long-name-in-the-prefix-ce03273e.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: GNU: long names and links (L, K): xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "params": {
+        "format": "detect",
+        "entry": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-long-names-and-links-l-k-33890493.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: GNU: long names and links (L, K): l",
+      "params": {
+        "format": "detect",
+        "entry": "l"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-long-names-and-links-l-k-33890493.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.link",
+        "values": {
+          "name": "l",
+          "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: GNU: an mtime before 1970 (base-256): old.txt",
+      "params": {
+        "format": "detect",
+        "entry": "old.txt"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-an-mtime-before-1970-base-256-91cc09c9.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: pax: long and UTF-8 names, an mtime with a fraction: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "params": {
+        "format": "detect",
+        "entry": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+      },
+      "in": {
+        "in": {
+          "file": "pax-long-and-utf-8-names-an-mtime-with-a-fractio-27f23bbf.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: pax: long and UTF-8 names, an mtime with a fraction: ωμέγα.txt",
+      "params": {
+        "format": "detect",
+        "entry": "ωμέγα.txt"
+      },
+      "in": {
+        "in": {
+          "file": "pax-long-and-utf-8-names-an-mtime-with-a-fractio-27f23bbf.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "706178"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: pax: long and UTF-8 names, an mtime with a fraction: t.txt",
+      "params": {
+        "format": "detect",
+        "entry": "t.txt"
+      },
+      "in": {
+        "in": {
+          "file": "pax-long-and-utf-8-names-an-mtime-with-a-fractio-27f23bbf.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: pax: long and UTF-8 names, an mtime with a fraction: n.txt",
+      "params": {
+        "format": "detect",
+        "entry": "n.txt"
+      },
+      "in": {
+        "in": {
+          "file": "pax-long-and-utf-8-names-an-mtime-with-a-fractio-27f23bbf.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6e"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: pax: a global header: a.txt",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "pax-a-global-header-89e37349.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: ustar: ends right after its entry (no zero blocks): a.txt",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-ends-right-after-its-entry-no-zero-blocks-114f6f7d.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: GNU: a size in base-256: a.txt",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-a-size-in-base-256-d67217bc.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: pax: as tarfile writes it: p.txt",
+      "params": {
+        "format": "detect",
+        "entry": "p.txt"
+      },
+      "in": {
+        "in": {
+          "file": "pax-as-tarfile-writes-it-a733a8c3.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: pax: a size over the header's: s.txt",
+      "params": {
+        "format": "detect",
+        "entry": "s.txt"
+      },
+      "in": {
+        "in": {
+          "file": "pax-a-size-over-the-header-s-4f302287.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: an entry of 2 MiB and 7",
+      "params": {
+        "format": "detect",
+        "entry": "big.txt"
+      },
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "hex": "6269672e74787400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000030303030363434003030303030303000303030303030300030303031303030303030370031343631363135313330300030303736353300203000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000757374617200303075000000000000000000000000000000000000000000000000000000000000007500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "generate": {
+                "pattern": "words",
+                "size": 2097159,
+                "seed": 142
+              }
+            },
+            {
+              "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000061667465722e7478740000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000030303030363434003030303030303000303030303030300030303030303030303132350031343631363135313330300030313032313300203000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000757374617200303075000000000000000000000000000000000000000000000000000000000000007500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        }
+      },
+      "out": {
+        "out": {
+          "generate": {
+            "pattern": "words",
+            "size": 2097159,
+            "seed": 142
+          }
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: after an entry of 2 MiB and 7",
+      "params": {
+        "format": "detect",
+        "entry": "after.txt"
+      },
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "hex": "6269672e74787400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000030303030363434003030303030303000303030303030300030303031303030303030370031343631363135313330300030303736353300203000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000757374617200303075000000000000000000000000000000000000000000000000000000000000007500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "generate": {
+                "pattern": "words",
+                "size": 2097159,
+                "seed": 142
+              }
+            },
+            {
+              "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000061667465722e7478740000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000030303030363434003030303030303000303030303030300030303030303030303132350031343631363135313330300030313032313300203000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000757374617200303075000000000000000000000000000000000000000000000000000000000000007500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: a bad checksum in the second header",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-bad-checksum-in-the-second-header-483c7ed1.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.tarChecksum",
+        "values": {
+          "offset": "1024"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: octal garbage in a size",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "octal-garbage-in-a-size-c7e12c7c.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.tarNumber",
+        "values": {
+          "offset": "1024",
+          "field": "size"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: octal garbage in an mtime",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "octal-garbage-in-an-mtime-a0ca9858.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.tarNumber",
+        "values": {
+          "offset": "1024",
+          "field": "mtime"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: cut inside a header",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "cut-inside-a-header-c4d0e329.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.tarTruncated",
+        "values": {
+          "offset": "1024"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: cut inside an entry's data",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "cut-inside-an-entry-s-data-e8405c45.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.tarTruncated",
+        "values": {
+          "offset": "1024"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: cut inside after one zero block",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "cut-inside-after-one-zero-block-4e5e7130.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.tarTruncated",
+        "values": {
+          "offset": "7168"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: a lone zero block",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-lone-zero-block-5e01b1e0.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.tarLoneZero",
+        "values": {
+          "offset": "1024"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: cut inside a pax header's data",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "cut-inside-a-pax-header-s-data-558ea171.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.tarTruncated",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: cut after a pax header",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "cut-after-a-pax-header-29615425.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.tarTruncated",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: a pax record that isn't one",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-pax-record-that-isn-t-one-1fc37b36.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.tarPax",
+        "values": {
+          "offset": "512"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar: no such entry",
+      "params": {
+        "format": "detect",
+        "entry": "c.txt"
+      },
+      "in": {
+        "in": {
+          "file": "most-entries-1-of-2-caf17818.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.notFound",
+        "values": {
+          "name": "c.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: ZipCrypto, stored",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zipcrypto-stored-1fc5471a.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: ZipCrypto, deflate",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zipcrypto-deflate-f48d6772.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: ZipCrypto, deflate, a data descriptor (bit 3: the time's check byte)",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zipcrypto-deflate-a-data-descriptor-bit-3-the-ti-01904bcf.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: ZipCrypto, stored, a data descriptor",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zipcrypto-stored-a-data-descriptor-bd1afddf.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: ZipCrypto, deflate, 70,000 bytes",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zipcrypto-deflate-70-000-bytes-0a0497ea.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "a0be9b1882136a24cedba589ffd143bd065d1ce2de1e972a95dfc8321c1e1bbd"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: ZipCrypto, stored, 70,000 bytes",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zipcrypto-stored-70-000-bytes-854b294b.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "a0be9b1882136a24cedba589ffd143bd065d1ce2de1e972a95dfc8321c1e1bbd"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: ZipCrypto, a UTF-8 password",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zipcrypto-a-utf-8-password-9f21da14.zip"
+        },
+        "password": {
+          "hex": "cebacf89ceb4ceb9cebacf8ccf82"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-128, AE-1, stored",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-128-ae-1-stored-ac439b2f.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-128, AE-1, deflate",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-128-ae-1-deflate-79d247d0.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-128, AE-2, stored",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-128-ae-2-stored-018f5884.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-128, AE-2, deflate",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-128-ae-2-deflate-6e07c0c5.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-192, AE-1, stored",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-192-ae-1-stored-082bb5b0.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-192, AE-1, deflate",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-192-ae-1-deflate-57ac395d.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-192, AE-2, stored",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-192-ae-2-stored-98844d29.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-192, AE-2, deflate",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-192-ae-2-deflate-997b74a1.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-256, AE-1, stored",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-256-ae-1-stored-aea3695d.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-256, AE-1, deflate",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-256-ae-1-deflate-a0cca0fb.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-256, AE-2, stored",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-256-ae-2-stored-e3a68503.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-256, AE-2, deflate",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-256-ae-2-deflate-10665a93.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-256, AE-2, deflate, 70,000 bytes",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-256-ae-2-deflate-70-000-bytes-dd0cddc4.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "a0be9b1882136a24cedba589ffd143bd065d1ce2de1e972a95dfc8321c1e1bbd"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-128, AE-1, stored, 70,000 bytes",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "aes-128-ae-1-stored-70-000-bytes-9c72136e.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "a0be9b1882136a24cedba589ffd143bd065d1ce2de1e972a95dfc8321c1e1bbd"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-256, a UTF-8 password",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03043300010063000539a65800000000660000005500000005000b00612e74787401990700020041450308008023500064a61f6f34d6bc6905e4c1d1b8ea9a19f4bf6882ac5a8faddf2534607920ee210cb88c2c7662dc1eaaa8013927b27c3237e76d135cadd6cc468f4eeaec1e6c796173195a593d6527f5130a08f985269bb27582bf12d1712e6ad5ae3d73f43c97925d504b010233003300010063000539a65800000000660000005500000005000b000000000000000000000000000000612e7478740199070002004145030800504b050600000000010001003e000000940000000000"
+        },
+        "password": {
+          "hex": "cebacf89ceb4ceb9cebacf8ccf82"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a password given, the entry not encrypted",
+      "params": {
+        "format": "detect",
+        "entry": "plain.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zipcrypto-stored-1fc5471a.zip"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: ZipCrypto, no password",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400010008000539a658d35cb59d560000005500000005000000612e747874a50bcb0a4baacbc920bdb81b12a9325d1118915af94b1f91c35c82d1ea3af1c19865a148212c5707592b2e4c756aa91e2a0368b952fa472ad7a72ea6d552486e9b000a5a5e7fe487bdf268a19cbae0777178de121c9d504b010214001400010008000539a658d35cb59d5600000055000000050000000000000000000000000000000000612e747874504b0506000000000100010033000000790000000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.noPassword",
+        "values": {
+          "name": "a.txt",
+          "scheme": "ZipCrypto"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-256, no password",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03043300010063000539a658d35cb59d660000005500000005000b00612e74787401990700010041450308008023500064a61f6f34d6bc6905e4c1d1096d3ca3915a402832a0ec29d7d27d2607603b5c8787164498fb92dcd22e9f688b24f3b36ba9615f5c514dc859dddd42a67aa0bc4da7b67207d5228d7c7c21bf7b067830bdb7731cc18ee28fab8ec888800d08d654f0504b010233003300010063000539a658d35cb59d660000005500000005000b000000000000000000000000000000612e7478740199070001004145030800504b050600000000010001003e000000940000000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.noPassword",
+        "values": {
+          "name": "a.txt",
+          "scheme": "AES-256"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: ZipCrypto, a wrong password",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400010008000539a658d35cb59d560000005500000005000000612e747874a50bcb0a4baacbc920bdb81b12a9325d1118915af94b1f91c35c82d1ea3af1c19865a148212c5707592b2e4c756aa91e2a0368b952fa472ad7a72ea6d552486e9b000a5a5e7fe487bdf268a19cbae0777178de121c9d504b010214001400010008000539a658d35cb59d5600000055000000050000000000000000000000000000000000612e747874504b0506000000000100010033000000790000000000"
+        },
+        "password": {
+          "hex": "77726f6e67"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.wrongPassword",
+        "values": {
+          "name": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: ZipCrypto, a wrong password that passes the check byte (guess178)",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400010008000539a658d35cb59d560000005500000005000000612e747874a50bcb0a4baacbc920bdb81b12a9325d1118915af94b1f91c35c82d1ea3af1c19865a148212c5707592b2e4c756aa91e2a0368b952fa472ad7a72ea6d552486e9b000a5a5e7fe487bdf268a19cbae0777178de121c9d504b010214001400010008000539a658d35cb59d5600000055000000050000000000000000000000000000000000612e747874504b0506000000000100010033000000790000000000"
+        },
+        "password": {
+          "hex": "6775657373313738"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.wrongPassword",
+        "values": {
+          "name": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-256, a wrong password",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03043300010063000539a658d35cb59d660000005500000005000b00612e74787401990700010041450308008023500064a61f6f34d6bc6905e4c1d1096d3ca3915a402832a0ec29d7d27d2607603b5c8787164498fb92dcd22e9f688b24f3b36ba9615f5c514dc859dddd42a67aa0bc4da7b67207d5228d7c7c21bf7b067830bdb7731cc18ee28fab8ec888800d08d654f0504b010233003300010063000539a658d35cb59d660000005500000005000b000000000000000000000000000000612e7478740199070001004145030800504b050600000000010001003e000000940000000000"
+        },
+        "password": {
+          "hex": "77726f6e67"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.wrongPasswordAes",
+        "values": {
+          "name": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-256, a damaged authentication code",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03043300010063000539a658d35cb59d660000005500000005000b00612e74787401990700010041450308008023500064a61f6f34d6bc6905e4c1d1096d3ca3915a402832a0ec29d7d27d2607603b5c8787164498fb92dcd22e9f688b24f3b36ba9615f5c514dc859dddd42a67aa0bc4da7b67207d5228d7c7c21bf7b067830bdb7731cc18ee28fab8ec888800d08d654f1504b010233003300010063000539a658d35cb59d660000005500000005000b000000000000000000000000000000612e7478740199070001004145030800504b050600000000010001003e000000940000000000"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.badMac",
+        "values": {
+          "name": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-256, damaged data",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03043300010063000539a658d35cb59d660000005500000005000b00612e74787401990700010041450308008023500064a61f6f34d6bc6905e4c1d1096d3ca3d15a402832a0ec29d7d27d2607603b5c8787164498fb92dcd22e9f688b24f3b36ba9615f5c514dc859dddd42a67aa0bc4da7b67207d5228d7c7c21bf7b067830bdb7731cc18ee28fab8ec888800d08d654f0504b010233003300010063000539a658d35cb59d660000005500000005000b000000000000000000000000000000612e7478740199070001004145030800504b050600000000010001003e000000940000000000"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.badMac",
+        "values": {
+          "name": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-128, AE-1, a damaged CRC-32",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03043300010063000539a658785634125e0000005500000005000b00612e74787401990700010041450108008023500064a61f6f7657f9d184c2640653cb256038aa4544994ebc732b82f025cbf981ebb312987b1d6e048ca536b81cd60c46b4408c04a8f54323bf3ab0e91b406d03d37ed35ebf69cd2e39f3e18636401a060f200abb8246f8e3d4b27d504b010233003300010063000539a658785634125e0000005500000005000b000000000000000000000000000000612e7478740199070001004145010800504b050600000000010001003e0000008c0000000000"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.badCrc",
+        "values": {
+          "name": "a.txt",
+          "crc": "9DB55CD3",
+          "expected": "12345678"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: ZipCrypto, bit 3, a damaged CRC-32",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400090008000539a65800000000000000000000000005000000612e747874a50bcb0a4baacbc920bdb8bf89e63e23a9fedd7db60adbee635874876734ab797fc3230e06197c9a9f784c91de0a8979cecb561731edc9e8f57138fcba01518cb2d6539c5d16c7a1755edb3fd63f083f784426366e0e504b0708785634125600000055000000504b010214001400090008000539a658785634125600000055000000050000000000000000000000000000000000612e747874504b0506000000000100010033000000890000000000"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.wrongPassword",
+        "values": {
+          "name": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: AES-256, the salt cut short",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03043300010063000539a65800000000140000005500000005000b00612e74787401990700020041450308008023500064a61f6f34d6bc6905e4c1d1096d3ca3504b010233003300010063000539a65800000000140000005500000005000b000000000000000000000000000000612e7478740199070002004145030800504b050600000000010001003e000000420000000000"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedShort",
+        "values": {
+          "name": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: ZipCrypto, its header cut short",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400010000000539a658d35cb59d080000005500000005000000612e747874a50bcb0a4baacbc9504b010214001400010000000539a658d35cb59d0800000055000000050000000000000000000000000000000000612e747874504b05060000000001000100330000002b0000000000"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedShort",
+        "values": {
+          "name": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: strong encryption's bit",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400410008000539a658d35cb59d560000005500000005000000612e747874a50bcb0a4baacbc920bdb81b12a9325d1118915af94b1f91c35c82d1ea3af1c19865a148212c5707592b2e4c756aa91e2a0368b952fa472ad7a72ea6d552486e9b000a5a5e7fe487bdf268a19cbae0777178de121c9d504b010214001400410008000539a658d35cb59d5600000055000000050000000000000000000000000000000000612e747874504b0506000000000100010033000000790000000000"
+        },
+        "password": {
+          "hex": "636f727265637420686f727365"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.strongEncryption",
+        "values": {
+          "name": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: method 99 without its WinZip AES field",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03043300010063000539a65800000000660000005500000005000000612e7478748023500064a61f6f34d6bc6905e4c1d1096d3ca3915a402832a0ec29d7d27d2607603b5c8787164498fb92dcd22e9f688b24f3b36ba9615f5c514dc859dddd42a67aa0bc4da7b67207d5228d7c7c21bf7b067830bdb7731cc18ee28fab8ec888800d08d654f0504b010233003300010063000539a658000000006600000055000000050000000000000000000000000000000000612e747874504b0506000000000100010033000000890000000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.aesField",
+        "values": {
+          "offset": "188"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: an encrypted central directory",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400012008000539a658d35cb59d560000005500000005000000612e747874a50bcb0a4baacbc920bdb81b12a9325d1118915af94b1f91c35c82d1ea3af1c19865a148212c5707592b2e4c756aa91e2a0368b952fa472ad7a72ea6d552486e9b000a5a5e7fe487bdf268a19cbae0777178de121c9db0af491f1818482ad72fe94601bf2a34c8a03777f9387fca8430aa40eb11ffbafe73e76530981542a94fa7bb97a6d574af0312504b0506000000000100010033000000790000000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedDirectory",
+        "values": {}
+      }
+    },
+    {
+      "name": "Detect, ZIP: 7-Zip 24.09, AES-256 (-mem=AES256), deflate",
+      "params": {
+        "format": "detect",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "7-zip-24-09-aes-256-mem-aes256-deflate-1b0cbd32.zip"
+        },
+        "password": {
+          "hex": "746f6f6c2070617373"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "117c2c9d8130365538bc472cb7d1db69b685beebebaf5feefda738effb01c942"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: 7-Zip 24.09, AES-256, the second entry",
+      "params": {
+        "format": "detect",
+        "entry": "small.txt"
+      },
+      "in": {
+        "in": {
+          "file": "7-zip-24-09-aes-256-mem-aes256-deflate-1b0cbd32.zip"
+        },
+        "password": {
+          "hex": "746f6f6c2070617373"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "412073686f72742066696c652c20666f722074686520656e63727970746564205a4950732e0a"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: 7-Zip 24.09, AES-128 (-mem=AES128)",
+      "params": {
+        "format": "detect",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "7-zip-24-09-aes-128-mem-aes128-954c21d5.zip"
+        },
+        "password": {
+          "hex": "746f6f6c2070617373"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "117c2c9d8130365538bc472cb7d1db69b685beebebaf5feefda738effb01c942"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: 7-Zip 24.09, ZipCrypto (-mem=ZipCrypto)",
+      "params": {
+        "format": "detect",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "7-zip-24-09-zipcrypto-mem-zipcrypto-87ba6039.zip"
+        },
+        "password": {
+          "hex": "746f6f6c2070617373"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "117c2c9d8130365538bc472cb7d1db69b685beebebaf5feefda738effb01c942"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: 7-Zip 24.09, AES-256, stored (-mm=Copy)",
+      "params": {
+        "format": "detect",
+        "entry": "small.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b0304330001006300c365795d00000000420000002600000009000b00736d616c6c2e7478740199070002004145030000b62c5dd1a6a6f58f6f2e4829d05821b3893fd4f2361536b2e69f6ad8ad60293a212212d7db0125085619e0f2e805141d2636bdd855098a03b1035bdf124bcfa38371504b01023f00330001006300c365795d00000000420000002600000009002f000000000000002000000000000000736d616c6c2e7478740a00200000000000010018009f42502cca7cdd01000000000000000000000000000000000199070002004145030000504b0506000000000100010066000000740000000000"
+        },
+        "password": {
+          "hex": "746f6f6c2070617373"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "412073686f72742066696c652c20666f722074686520656e63727970746564205a4950732e0a"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: Info-ZIP's zip -P on macOS, ZipCrypto",
+      "params": {
+        "format": "detect",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "info-zip-s-zip-p-on-macos-zipcrypto-c333db8a.zip"
+        },
+        "password": {
+          "hex": "746f6f6c2070617373"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "117c2c9d8130365538bc472cb7d1db69b685beebebaf5feefda738effb01c942"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: Info-ZIP's zip -P on macOS, ZipCrypto, the second entry",
+      "params": {
+        "format": "detect",
+        "entry": "small.txt"
+      },
+      "in": {
+        "in": {
+          "file": "info-zip-s-zip-p-on-macos-zipcrypto-c333db8a.zip"
+        },
+        "password": {
+          "hex": "746f6f6c2070617373"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "412073686f72742066696c652c20666f722074686520656e63727970746564205a4950732e0a"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: Info-ZIP's zip -0 -P on macOS, ZipCrypto, stored",
+      "params": {
+        "format": "detect",
+        "entry": "small.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03040a0009000000c965795d8d0ad064320000002600000009001c00736d616c6c2e747874555409000379bc066b79bc066b75780b000104f5010000041400000045883ca5249a573f953014320e328ad6efd90c78f8641e23b15f43e78af5ae1d7c2bcdf40d397b7b16b289eef64b8000ff7e504b07088d0ad0643200000026000000504b01021e030a0009000000c965795d8d0ad0643200000026000000090018000000000000000000a48100000000736d616c6c2e747874555405000379bc066b75780b000104f50100000414000000504b050600000000010001004f000000850000000000"
+        },
+        "password": {
+          "hex": "746f6f6c2070617373"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "412073686f72742066696c652c20666f722074686520656e63727970746564205a4950732e0a"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: Info-ZIP's zip -P from a pipe on macOS: ZipCrypto with a data descriptor",
+      "params": {
+        "format": "detect",
+        "entry": "-"
+      },
+      "in": {
+        "in": {
+          "file": "info-zip-s-zip-p-from-a-pipe-on-macos-zipcrypto-9993ff98.zip"
+        },
+        "password": {
+          "hex": "746f6f6c2070617373"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "117c2c9d8130365538bc472cb7d1db69b685beebebaf5feefda738effb01c942"
+        }
+      }
+    },
+    {
+      "name": "Detect: both a ZIP and a tar",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "both-a-zip-and-a-tar-387b38be.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.detectBoth",
+        "values": {
+          "offset": "683",
+          "kind": "ustar"
+        }
+      }
+    },
+    {
+      "name": "Detect: neither: text",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.detectNone",
+        "values": {
+          "head": "41 6E 20 61 72 63 68 69"
+        }
+      }
+    },
+    {
+      "name": "Detect: neither: gzip",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "1f8b080000000000000a73cc53482c4acec82c4b55c8c8cf49295648cbcc492db656f0c92c2e81cba403896285cc1220ce4b49add05170ad28294a4c2e012b56c8cf4b5548cd2b29aa542f5648aa2c492dd60300d35cb59d55000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.detectNoneIs",
+        "values": {
+          "head": "1F 8B 08 00 00 00 00 00",
+          "other": "gzip"
+        }
+      }
+    },
+    {
+      "name": "Detect: an old tar, before ustar: no signature",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "an-old-tar-before-ustar-no-signature-447bb322.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.detectNone",
+        "values": {
+          "head": "61 2E 74 78 74 00 00 00"
+        }
+      }
+    },
+    {
+      "name": "Detect: a ZIP cut short",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a658d35cb59d550000005500000005000000612e747874416e206172"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.noEnd",
+        "values": {}
+      }
+    },
+    {
+      "name": "Detect: empty input",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.empty",
+        "values": {
+          "format": "ZIP or a tar"
+        }
+      }
+    },
+    {
+      "name": "tar: an old tar, before ustar",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "an-old-tar-before-ustar-no-signature-447bb322.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
         }
       }
     }

@@ -11,6 +11,10 @@
       "label": "Operation",
       "tooltip": "A = B, A ≠ B, A < B, A ≤ B, A > B, A ≥ B, by code points",
       "values": { "eq": "=", "ne": "≠", "lt": "<", "le": "≤", "gt": ">", "ge": "≥" }
+    },
+    "ignoreCase": {
+      "label": "Ignore case",
+      "tooltip": "On: upper and lower case compare equal, by Unicode's simple case folding (one character to one, every script: K, k and the Kelvin sign match; ß and SS don't), as Contains text and the regex ops fold. < and > compare the folded code points. No locale"
     }
   },
   "errors": {}

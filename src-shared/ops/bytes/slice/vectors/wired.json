@@ -20,6 +20,23 @@
       }
     },
     {
+      "name": "start wired: -1, as made.json's \"a negative offset: cut at the end, as Python's slice (task 141 fix 1)\" types it",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "abc"
+        },
+        "start": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "c"
+        }
+      }
+    },
+    {
       "name": "start wired: 9007199254740992 is out of its range",
       "params": {},
       "in": {
@@ -35,7 +52,7 @@
         "values": {
           "name": "start",
           "value": "9007199254740992",
-          "min": "0",
+          "min": "-9007199254740991",
           "max": "9007199254740991"
         }
       }
@@ -80,6 +97,26 @@
       }
     },
     {
+      "name": "length wired: -20, as made.json's \"from the end (task 141 fix 1): from 4 up to 20 bytes before the end (4, length -20)\" types it",
+      "params": {
+        "start": 4,
+        "toEnd": false
+      },
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+        },
+        "length": {
+          "hex": "00010800ec"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "efghijklmnopqrst"
+        }
+      }
+    },
+    {
       "name": "length wired: 9007199254740992 is out of its range",
       "params": {
         "start": 2,
@@ -98,7 +135,7 @@
         "values": {
           "name": "length",
           "value": "9007199254740992",
-          "min": "0",
+          "min": "-9007199254740991",
           "max": "9007199254740991"
         }
       }

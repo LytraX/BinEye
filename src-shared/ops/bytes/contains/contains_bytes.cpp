@@ -8,16 +8,27 @@
 //   steps of about `bytes` of the input a step.
 // An empty pattern is the node's error, as Find bytes' is. The vectors are made by
 // scripts/bitsmixer/check-oracle.py (Python's `in`, bytes.startswith and bytes.endswith).
+//
+// Ignore ASCII case (task 141 fix 1): the pattern and the input's bytes are compared with A–Z
+// folded to a–z, nothing else. The search is the same KMP over folded bytes; the memchr skip looks
+// for the first byte's two cases when it's a letter (the earlier of two memchr hits).
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 #include <vector>
 
 namespace bineye::bitsmixer {
 namespace {
 namespace spec = bineye::bitsmixer::ops::bytes_test_contains;
+
+constexpr std::array<uint8_t, 256> kLowerAscii = [] {
+    std::array<uint8_t, 256> t{};
+    for (int c = 0; c < 256; ++c) t[c] = static_cast<uint8_t>(c >= 'A' && c <= 'Z' ? c + 32 : c);
+    return t;
+}();
 
 class ContainsBytes : public WholeOp {
 public:
@@ -36,6 +47,8 @@ public:
             if (size >= m) {
                 std::vector<uint8_t> edge(static_cast<size_t>(m));
                 in.read(where_ == spec::Where::start ? 0 : size - m, edge.size(), edge.data());
+                if (fold_)
+                    for (uint8_t& c : edge) c = kLowerAscii[c];
                 yes = edge == pat_;
             }
             ctx.out(spec::outputs::out).put(yes ? 1 : 0);
@@ -51,15 +64,23 @@ public:
             uint64_t at = pos_;
             while (at < end) {
                 if (j_ == 0) {
-                    const void* hit =
-                        std::memchr(d + (at - s0), pat_[0], static_cast<size_t>(end - at));
+                    const uint8_t* from = d + (at - s0);
+                    auto len = static_cast<size_t>(end - at);
+                    const auto* hit = static_cast<const uint8_t*>(std::memchr(from, pat_[0], len));
+                    if (other_ != pat_[0]) {
+                        // The first byte's other case: the earlier hit, in what's before the first
+                        size_t upTo = hit ? static_cast<size_t>(hit - from) : len;
+                        const auto* h2 =
+                            static_cast<const uint8_t*>(std::memchr(from, other_, upTo));
+                        if (h2) hit = h2;
+                    }
                     if (!hit) {
                         at = end;
                         break;
                     }
-                    at = s0 + static_cast<uint64_t>(static_cast<const uint8_t*>(hit) - d);
+                    at = s0 + static_cast<uint64_t>(hit - d);
                 }
-                uint8_t c = d[at - s0];
+                uint8_t c = fold_ ? kLowerAscii[d[at - s0]] : d[at - s0];
                 while (j_ > 0 && pat_[j_] != c) j_ = fail_[j_ - 1];
                 if (pat_[j_] == c) ++j_;
                 ++at;
@@ -82,6 +103,12 @@ private:
         if (p.pattern.empty()) throw InputError(spec::errors::patternEmpty);
         pat_ = p.pattern;
         where_ = p.where;
+        fold_ = p.ignoreCase;
+        if (fold_)
+            for (uint8_t& c : pat_) c = kLowerAscii[c];
+        // memchr's second byte: the first byte's upper case when folding a letter, else itself
+        other_ = fold_ && pat_[0] >= 'a' && pat_[0] <= 'z' ? static_cast<uint8_t>(pat_[0] - 32)
+                                                           : pat_[0];
         fail_.assign(pat_.size(), 0);
         for (size_t k = 1, j = 0; k < pat_.size(); ++k) {
             while (j > 0 && pat_[k] != pat_[j]) j = fail_[j - 1];
@@ -94,7 +121,8 @@ private:
     std::vector<uint8_t> pat_;
     std::vector<size_t> fail_;
     spec::Where where_ = spec::Where::anywhere;
-    bool started_ = false;
+    bool started_ = false, fold_ = false;
+    uint8_t other_ = 0;
     uint64_t pos_ = 0;
     size_t j_ = 0;
 };

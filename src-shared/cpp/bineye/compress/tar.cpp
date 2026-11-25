@@ -107,6 +107,19 @@ std::optional<std::string> paxTime(const std::string& s) {
     return isoUtc(sec, frac);
 }
 
+// A header's checksum: the unsigned sum POSIX gives, or the signed one old tars wrote
+bool sumHolds(const uint8_t* b) {
+    auto stored = number(b + 148, 8);
+    uint64_t unsignedSum = 8 * 32;
+    int64_t signedSum = 8 * 32;
+    for (size_t i = 0; i < kBlock; ++i) {
+        if (i >= 148 && i < 156) continue;
+        unsignedSum += b[i];
+        signedSum += static_cast<int8_t>(b[i]);
+    }
+    return stored && (static_cast<uint64_t>(*stored) == unsignedSum || *stored == signedSum);
+}
+
 class TarReader : public Reader {
 public:
     TarReader(const Rope& a, uint64_t maxEntries) : a_(a), max_(maxEntries) {}
@@ -301,16 +314,7 @@ public:
 
 private:
     void checkSum(const uint8_t* b) {
-        auto stored = number(b + 148, 8);
-        uint64_t unsignedSum = 8 * 32;
-        int64_t signedSum = 8 * 32;
-        for (size_t i = 0; i < kBlock; ++i) {
-            if (i >= 148 && i < 156) continue;
-            unsignedSum += b[i];
-            signedSum += static_cast<int8_t>(b[i]);
-        }
-        if (stored && (static_cast<uint64_t>(*stored) == unsignedSum || *stored == signedSum))
-            return;
+        if (sumHolds(b)) return;
         // The first header decides whether this is a tar at all
         if (pos_ == 0) throw ArchiveError(notFormat(a_, Format::Tar));
         fail(Why::TarChecksum, {{"offset", num(pos_)}});
@@ -355,6 +359,14 @@ private:
 };
 
 } // namespace
+
+const char* tarSignature(const Rope& a) {
+    uint8_t b[kBlock];
+    if (!readExact(a, 0, kBlock, b) || !sumHolds(b)) return nullptr;
+    if (std::memcmp(b + 257, "ustar\0", 6) == 0) return "ustar";
+    if (std::memcmp(b + 257, "ustar  \0", 8) == 0) return "GNU";
+    return nullptr;
+}
 
 std::unique_ptr<Reader> openTar(const Rope& a, uint64_t maxEntries) {
     return std::make_unique<TarReader>(a, maxEntries);

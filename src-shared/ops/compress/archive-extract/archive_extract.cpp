@@ -12,11 +12,13 @@
 #include "bm_ops_gen.h"
 #include "compress/archive.h"
 #include "compress/codec.h"
+#include "compress/zip_crypt.h"
 #include "core/crc32.h"
 #include "engine/op.h"
 #include "text/unicode.h"
 
 #include <algorithm>
+#include <cstring>
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -50,11 +52,17 @@ public:
         ChunkSink& out = ctx.out(spec::outputs::out);
         if (!stored_) {
             try {
-                if (!decode_) decode_ = std::make_unique<EntryDecode>(in.rope(), e_);
+                if (!decode_) decode_ = std::make_unique<EntryDecode>(in.rope(), e_, &password_);
                 bool done = decode_->step(ctx, bytes, out);
                 ctx.progress.set(out.written(), e_.size);
                 return done;
             } catch (const DataError& d) {
+                // ZipCrypto's check byte lets a wrong password through 1 time in 256: anything
+                // wrong after it is that, or damage, in the same words
+                if (e_.encryption == ar::Encryption::ZipCrypto && d.why != DataWhy::Memory &&
+                    d.why != DataWhy::Dictionary && d.why != DataWhy::Window &&
+                    d.why != DataWhy::EncryptedShort)
+                    throw InputError(spec::errors::wrongPassword, {{"name", e_.name}});
                 throwData(d);
             }
         }
@@ -113,12 +121,12 @@ private:
     bool find(OpContext& ctx, const Value& in, uint64_t bytes) {
         if (!reader_) {
             auto p = spec::readParams(ctx.params);
-            fmt_ = p.format == spec::Format::zip ? ar::Format::Zip : ar::Format::Tar;
-            zip_ = fmt_ == ar::Format::Zip;
             name_ = p.entry;
             occurrence_ = static_cast<uint64_t>(p.occurrence);
             max_ = static_cast<uint64_t>(p.maxOutput);
             if (name_.empty()) throw InputError(spec::errors::noEntry);
+            fmt_ = chooseFormat(p.format, in.rope());
+            zip_ = fmt_ == ar::Format::Zip;
             try {
                 reader_ = ar::openReader(fmt_, in.rope(), static_cast<uint64_t>(p.maxEntries));
             } catch (const ar::ArchiveError& x) {
@@ -177,7 +185,15 @@ private:
         case ar::Kind::File:
             break;
         }
-        if (e_.encrypted) throw InputError(spec::errors::encrypted, {{"name", n}});
+        if (e_.encryption == ar::Encryption::Strong)
+            throw InputError(spec::errors::strongEncryption, {{"name", n}});
+        if (e_.encrypted) {
+            // The password: the Password input's bytes, never stored by the op (task 141 fix 1)
+            password_ = bytesOf(ctx.input(spec::inputs::password));
+            if (password_.empty())
+                throw InputError(spec::errors::noPassword,
+                                 {{"name", n}, {"scheme", schemeWord(e_.encryption)}});
+        }
         if (e_.sparse) throw InputError(spec::errors::sparse, {{"name", n}});
         if (!ar::methodWord(e_.method)) {
             std::string number = std::to_string(e_.method);
@@ -186,8 +202,9 @@ private:
                                  {{"name", n}, {"method", m}, {"number", number}});
             throw InputError(spec::errors::methodUnknown, {{"name", n}, {"number", number}});
         }
-        stored_ = e_.method == ar::kStored;
-        if (stored_ && e_.compressedSize != e_.size)
+        // Encrypted, even a stored entry is decrypted: no shared range, no window
+        stored_ = e_.method == ar::kStored && !e_.encrypted;
+        if (stored_ && !e_.encrypted && e_.compressedSize != e_.size)
             throw InputError(spec::errors::storedSizes,
                              {{"name", n},
                               {"size", std::to_string(e_.size)},
@@ -206,6 +223,32 @@ private:
     std::unique_ptr<ar::Reader> reader_;
     ar::Entry e_;
     std::unique_ptr<EntryDecode> decode_;
+    std::vector<uint8_t> password_;
+
+    static std::vector<uint8_t> bytesOf(const Value& v) {
+        std::vector<uint8_t> b(static_cast<size_t>(v.size()));
+        if (!b.empty()) v.read(0, b.size(), b.data());
+        return b;
+    }
+    static const char* schemeWord(ar::Encryption e) {
+        switch (e) {
+        case ar::Encryption::ZipCrypto:
+            return "ZipCrypto";
+        case ar::Encryption::Aes128:
+            return "AES-128";
+        case ar::Encryption::Aes192:
+            return "AES-192";
+        case ar::Encryption::Aes256:
+            return "AES-256";
+        default:
+            return "";
+        }
+    }
+
+public:
+    ~ExtractFile() override {
+        if (!password_.empty()) OPENSSL_cleanse(password_.data(), password_.size());
+    }
 };
 
 } // namespace

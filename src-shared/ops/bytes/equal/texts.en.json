@@ -10,6 +10,11 @@
       "tooltip": "How many bytes from the start A and B share: where they first differ, the shorter one's size when it's the start of the other, or their size when they're equal"
     }
   },
-  "params": {},
+  "params": {
+    "ignoreCase": {
+      "label": "Ignore ASCII case",
+      "tooltip": "On: the letters A–Z match a–z, and nothing else: bytes aren't text, so é and É still differ. To compare as Unicode text, decode the bytes first (Decode text) and use Compare text's Ignore case"
+    }
+  },
   "errors": {}
 }

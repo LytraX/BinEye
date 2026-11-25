@@ -7,6 +7,7 @@ import { diffGraphs, projectGraph as project, checkGraphsOf } from '@/bitsmixer/
 import { nodeFromDoc, nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
 import {
   MAX_ROWS,
+  caseFold,
   propsOf,
   rowNodeId,
   summaryId,
@@ -15,6 +16,7 @@ import {
   uintValueHex,
   whyNotChecked,
   type CheckRow,
+  type CheckTest,
 } from './check';
 import { useSheetStore } from './sheet-store';
 import type { BmSheet, CheckMonitorNode } from './types';
@@ -221,6 +223,97 @@ describe("each row's hidden ops (design 4)", () => {
     expect(typedBytesHex('0x8950,4e47', 'hex')).toBe('89504e47');
     expect(typedBytesHex('PNG', 'text')).toBe('504e47');
     expect(typedBytesHex('8', 'hex')).toBeNull();
+  });
+
+  it('ignore case (task 141 fix 1): text = and < fold through Compare text', () => {
+    const params = (g: BmGraph, n: string) => (g.nodes[n] as { params: object }).params;
+    const eq = projectGraph(
+      sheet([
+        { what: { input: 'a', prop: 'value' }, test: 'eq', against: typed('Ω'), ignoreCase: true },
+      ])
+    );
+    expect(opOf(eq, id('T'))).toBe('text.compare.compare');
+    expect(params(eq, id('T'))).toEqual({ operation: 'eq', ignoreCase: true });
+    expect(wired(eq, 'dec.out', `${id('T')}.a`)).toBe(true);
+    expect(
+      graphsOf(
+        sheet([
+          {
+            what: { input: 'a', prop: 'value' },
+            test: 'eq',
+            against: typed('x'),
+            ignoreCase: true,
+          },
+        ])
+      )
+        .get('c1')
+        ?.rows.get('r1')?.same
+    ).toBeUndefined();
+    const ne = projectGraph(
+      sheet([
+        { what: { input: 'a', prop: 'value' }, test: 'ne', against: typed('x'), ignoreCase: true },
+      ])
+    );
+    expect(params(ne, id('T'))).toEqual({ operation: 'ne', ignoreCase: true });
+    expect(opOf(ne, id('x'))).toBeUndefined();
+    const lt = projectGraph(
+      sheet([
+        { what: { input: 'a', prop: 'value' }, test: 'lt', against: typed('m'), ignoreCase: true },
+      ])
+    );
+    expect(params(lt, id('T'))).toEqual({ operation: 'lt', ignoreCase: true });
+    // Off: the ops and parameters of before
+    const off = projectGraph(
+      sheet([{ what: { input: 'a', prop: 'value' }, test: 'lt', against: typed('m') }])
+    );
+    expect(params(off, id('T'))).toEqual({ operation: 'lt' });
+  });
+
+  it('ignore ASCII case on bytes: Equal and Contains bytes take it; off, the same as before', () => {
+    const params = (g: BmGraph, n: string) => (g.nodes[n] as { params: object }).params;
+    const bytesSheet = (row: Omit<CheckRow, 'id'>) => {
+      const s = sheet([row], ['a']);
+      s.edges = s.edges.map(e =>
+        e.to.node === 'c1' ? { ...e, from: { node: 'f', port: 'out' } } : e
+      );
+      return s;
+    };
+    const what = { input: 'a', prop: 'value' } as const;
+    const hash = 'ABCDEF0123';
+    const eq = projectGraph(
+      bytesSheet({ what, test: 'eq', against: typed(hash, { form: 'text' }), ignoreCase: true })
+    );
+    expect(opOf(eq, id('T'))).toBe('bytes.test.equal');
+    expect(params(eq, id('T'))).toEqual({ ignoreCase: true });
+    expect(wired(eq, 'f.out', `${id('T')}.a`)).toBe(true);
+    const plain = projectGraph(
+      bytesSheet({ what, test: 'eq', against: typed(hash, { form: 'text' }) })
+    );
+    expect(params(plain, id('T'))).toEqual({});
+    const ends = projectGraph(
+      bytesSheet({ what, test: 'ends', against: typed('0123', { form: 'text' }), ignoreCase: true })
+    );
+    expect(opOf(ends, id('T'))).toBe('bytes.test.contains');
+    expect(params(ends, id('T'))).toEqual({
+      pattern: { hex: '30313233' },
+      where: 'end',
+      ignoreCase: true,
+    });
+  });
+
+  it('which rows have Ignore case: text every comparison, bytes = ≠ and the contains', () => {
+    expect(
+      ['eq', 'ne', 'lt', 'le', 'gt', 'ge', 'contains', 'starts', 'ends'].map(t =>
+        caseFold(t as CheckTest, 'text')
+      )
+    ).toEqual(Array(9).fill('unicode'));
+    expect(caseFold('matches', 'text')).toBeNull();
+    expect(
+      ['eq', 'ne', 'contains', 'starts', 'ends'].map(t => caseFold(t as CheckTest, 'bytes'))
+    ).toEqual(Array(5).fill('ascii'));
+    expect(caseFold('lt', 'bytes')).toBeNull();
+    expect(caseFold('eq', 'number')).toBeNull();
+    expect(caseFold('eq', 'bool')).toBeNull();
   });
 
   it('a number within another input: Within, the tolerance typed', () => {

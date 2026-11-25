@@ -1,15 +1,19 @@
 {
   "title": "Extract file",
-  "description": "Gives one entry's bytes from a ZIP or a tar, by its name: a name pinned in List archive's Tree view wires into Entry. A ZIP entry stored, or any tar entry, is a range of the archive: nothing copied, and a window anywhere in it is read at once. A compressed one is decompressed (deflate, bzip2, LZMA, Zstandard, xz), and its CRC-32 and size are checked. Nothing is written to a disk: a name is only a name, and ../ means nothing here",
+  "description": "Gives one entry's bytes from a ZIP or a tar, by its name: a name pinned in List archive's Tree view wires into Entry. A ZIP entry stored, or any tar entry, is a range of the archive: nothing copied, and a window anywhere in it is read at once. A compressed one is decompressed (deflate, bzip2, LZMA, Zstandard, xz), and its CRC-32 and size are checked. An encrypted one (ZipCrypto, WinZip AES) is decrypted with Password, its checks passed before any byte is given. Nothing is written to a disk: a name is only a name, and ../ means nothing here",
   "ports": {
     "in": { "label": "Archive", "tooltip": "The archive's bytes" },
-    "out": { "label": "Bytes", "tooltip": "The entry's bytes, as they were before they went in" }
+    "out": { "label": "Bytes", "tooltip": "The entry's bytes, as they were before they went in" },
+    "password": {
+      "label": "Password",
+      "tooltip": "An encrypted entry's password, as bytes (ZipCrypto or WinZip AES). A text wired in is its UTF-8 bytes, unless its chip says another encoding: the password's encoding is yours to choose, never guessed. The op never stores it: it's kept only where you keep it (an Input node, by its own rules)"
+    }
   },
   "params": {
     "format": {
       "label": "Format",
-      "tooltip": "The archive's format. Nothing switches it by itself: bytes of another format fail, saying what they are",
-      "values": { "zip": "ZIP", "tar": "tar" }
+      "tooltip": "Detect reads the signatures only: a tar's first header (ustar's or GNU's magic, its checksum) or a ZIP's end record. It never guesses: an old tar, from before ustar, has no signature, so choose tar for one. ZIP or tar read that format alone, and bytes of another fail, saying what they are",
+      "values": { "detect": "Detect", "zip": "ZIP", "tar": "tar" }
     },
     "entry": {
       "label": "Entry",
@@ -33,6 +37,11 @@
     "empty": "The input is empty: a {{format}} needs its headers",
     "notFormat": "This isn't a {{format}}: it starts with {{head}}",
     "notFormatIs": "This isn't a {{format}}: it starts with {{head}}, {{other}}",
+    "notFormatTar": "This isn't a ZIP: it's a tar ({{kind}} header at 0). Choose tar, or Detect",
+    "notFormatZip": "This isn't a tar: it's a ZIP (its end record at {{offset}}). Choose ZIP, or Detect",
+    "detectBoth": "This is both a ZIP (an end record at {{offset}}) and a tar ({{kind}} header at 0): choose which to read, ZIP or tar",
+    "detectNone": "This is neither a ZIP nor a tar: it starts with {{head}}. An old tar, from before ustar, has no signature: choose tar to read one",
+    "detectNoneIs": "This is neither a ZIP nor a tar: it starts with {{head}}, {{other}}. An old tar, from before ustar, has no signature: choose tar to read one",
     "noEnd": "This ZIP has no end record in its last 65,557 bytes, where its index ends: it's cut short. Its entries aren't searched for, which would be a guess",
     "multiDisk": "This ZIP is one part of an archive split into several: those aren't read here",
     "cdOutside": "The ZIP's end record puts its central directory at {{offset}}, {{size}} bytes long, past where it can end ({{end}})",
@@ -50,6 +59,8 @@
     "tarLong": "The pax or GNU long-name header at {{offset}} is longer than {{limit}} bytes",
     "tarTruncated": "The tar ends inside the entry or header at {{offset}}: it's cut short",
     "tarLoneZero": "A zero block at {{offset}} with a header after it: a tar ends with two",
+    "aesField": "The WinZip AES extra field at {{offset}} isn't one: an entry with method 99 needs it",
+    "encryptedDirectory": "This ZIP's central directory is encrypted (PKWARE's strong encryption): not read here",
     "limitEntries": "More than {{limit}} entries: raise Most entries",
     "noEntry": "Choose an entry: its name, as List archive gives it",
     "notFound": "No entry {{name}} in the archive",
@@ -58,7 +69,12 @@
     "link": "{{name}} is a link to {{target}}",
     "linkUnread": "{{name}} is a link",
     "special": "{{name}} is a device or a FIFO: it has no data",
-    "encrypted": "{{name}} is encrypted: not read here",
+    "noPassword": "{{name}} is encrypted ({{scheme}}): wire its password into Password",
+    "wrongPassword": "Wrong password, or {{name}} is damaged: its ZipCrypto check or CRC-32 fails, and no byte of it is given",
+    "wrongPasswordAes": "Wrong password for {{name}}: its WinZip AES password check fails",
+    "badMac": "{{name}} fails its WinZip AES authentication code: it's damaged (or the password is wrong), and no byte of it is given",
+    "encryptedShort": "{{name}} is shorter than its encryption's header and check",
+    "strongEncryption": "{{name}} uses PKWARE's strong encryption: not read here",
     "method": "{{name}} is compressed with {{method}} (method {{number}}): not read here",
     "methodUnknown": "{{name}} is compressed with method {{number}}, which APPNOTE doesn't name: not read here",
     "sparse": "{{name}} is a GNU sparse file: not read here",

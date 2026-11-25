@@ -106,14 +106,26 @@ export interface BinEyeHostGlobals {
 
 /** The desktop bindings: functions on `window`, only in the desktop app */
 export interface DesktopBindings {
-  /** Args `[filterName, filterExtensions]`, for example `['BinEye Files', '*.words.bineye;*.bineye']` */
-  showOpenDialog(filterName?: string, filterExtensions?: string): Promise<DialogResult>;
-  /** `defaultExt` without the dot (`words.bineye`); the dialog asks before overwriting */
+  /**
+   * Args `[filterName, filterExtensions, folder]`, for example `['BinEye Files',
+   * '*.words.bineye;*.bineye']`. `folder` (task 141 fix 1): where the dialog starts; one that isn't
+   * a folder is passed over. The app gives the remembered one (utils/dialog-folders.ts)
+   */
+  showOpenDialog(
+    filterName?: string,
+    filterExtensions?: string,
+    folder?: string
+  ): Promise<DialogResult>;
+  /**
+   * `defaultExt` without the dot (`words.bineye`); the dialog asks before overwriting. `folder`:
+   * where it starts, as the open dialog's
+   */
   showSaveDialog(
     suggestedName?: string,
     filterName?: string,
     filterExtensions?: string,
-    defaultExt?: string
+    defaultExt?: string,
+    folder?: string
   ): Promise<DialogResult>;
   /** The file's bytes as a string (no newline translation) */
   readFile(path: string): Promise<ReadFileResult>;

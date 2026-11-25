@@ -572,7 +572,7 @@ int main(int argc, char** argv) {
 #endif
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::string opsDir, only, report, spillRoot, detectReport, detectFile, benchText, mojibakeFile;
-    std::string benchHash, benchCipher, benchCompress, benchArchive;
+    std::string benchHash, benchCipher, benchCompress, benchArchive, benchCheck;
     std::string benchFloats;
     uint64_t benchMib = 1024;
     bool core = false, vectors = false, graphs = false, container = false, htmlOnly = false,
@@ -615,6 +615,8 @@ int main(int argc, char** argv) {
             benchCompress = argv[++i];
         else if (a == "--bench-archive" && i + 1 < argc)
             benchArchive = argv[++i];
+        else if (a == "--bench-check" && i + 1 < argc)
+            benchCheck = argv[++i];
         else if (a == "--bench-floats" && i + 1 < argc)
             benchFloats = argv[++i];
         else if (a == "--bench-mib" && i + 1 < argc)
@@ -665,6 +667,10 @@ int main(int argc, char** argv) {
     }
     if (!benchCompress.empty()) {
         runCompressBench(benchCompress, benchMib);
+        return 0;
+    }
+    if (!benchCheck.empty()) {
+        runCheckBench(benchCheck, benchMib);
         return 0;
     }
     if (!benchArchive.empty()) {

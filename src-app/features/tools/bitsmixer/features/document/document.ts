@@ -70,6 +70,7 @@ import { isRealSheetChange, isRealTabsChange, sheetSnapshot } from './view-chang
 import { fromManifest, toManifest } from './manifest-glue';
 import { UNTITLED, useDocStore } from '@/bitsmixer/stores/doc-store';
 import { OtherDocument, reopenReason } from './reopen-reason';
+import { folderOf } from '@utils/dialog-folders';
 import * as web from './web-storage';
 import * as vs from './vscode-host';
 import {
@@ -1328,7 +1329,9 @@ class Documents {
       name,
       i18n.t('tools.bitsmixer.document.fileType'),
       `*${BITSMIXER_EXTENSION}`,
-      BITSMIXER_EXTENSION.slice(1)
+      BITSMIXER_EXTENSION.slice(1),
+      // A sheet that has a file starts in its own folder (task 141 fix 1)
+      d.path ? folderOf(d.path) : undefined
     );
     if (!r.success || !r.path) return;
     // The file the approvals belong to until now (none: the working copy's)

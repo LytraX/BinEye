@@ -5,7 +5,12 @@
 //
 // The rules both formats keep:
 // - No guessing: the format asked for is the one read. Bytes that aren't it fail, and say what
-//   they are when a header proves it (compress::identify, and tar's "ustar" at 257).
+//   they are when a header proves it (compress::identify; a tar's first header, its magic and
+//   checksum; a ZIP's end record).
+// - Detect (task 141 fix 1) reads fixed signatures only: a tar's first header (ustar's or GNU's
+//   magic at 257, its checksum holding) and a ZIP's end record, found as the ZIP reader finds it.
+//   Both is an error asking to choose; neither says what the start is, and that an old tar (before
+//   ustar) has no signature.
 // - No recovery: ZIP is read from its central directory, found from the end record, as unzip
 //   reads it; with no end record it fails (scanning for local headers would be recovery). tar is
 //   read header by header, each one's checksum checked.
@@ -49,6 +54,14 @@ const char* methodWord(uint16_t method);
 // APPNOTE's name for a method not read here ("Deflate64", "PPMd"), or nullptr when it has none
 const char* methodName(uint16_t method);
 
+// An entry's encryption (task 141 fix 1): ZIP's traditional one (APPNOTE 6.1), WinZip's AES
+// (AE-1, AE-2), or PKWARE's strong encryption (bit 6 or the 0x0017 field), which isn't read here
+enum class Encryption : uint8_t { None, ZipCrypto, Aes128, Aes192, Aes256, Strong };
+// The listing's word: none, zipcrypto, aes-128, aes-192, aes-256, strong
+const char* encryptionWord(Encryption e);
+
+constexpr uint16_t kAes = 99; // WinZip AES's method number; the entry's own is in its extra field
+
 struct Entry {
     std::string name; // the full path, as stored, in UTF-8
     Kind kind = Kind::File;
@@ -64,8 +77,11 @@ struct Entry {
     bool utc = false;
     uint32_t crc32 = 0; // ZIP
     bool encrypted = false;
-    uint16_t flags = 0;  // ZIP's general purpose bits
-    uint64_t header = 0; // the local header (ZIP) or the header block (tar)
+    Encryption encryption = Encryption::None;
+    uint8_t aeVersion = 0; // WinZip AES: 1 (AE-1: the CRC-32 kept) or 2 (AE-2: no CRC-32)
+    uint16_t dosTime = 0;  // ZIP: ZipCrypto's check byte with bit 3 is its high byte
+    uint16_t flags = 0;    // ZIP's general purpose bits
+    uint64_t header = 0;   // the local header (ZIP) or the header block (tar)
     // The entry's data in the archive, [dataStart, dataEnd): known for tar, and for ZIP once
     // located (Reader::locate)
     bool located = false;
@@ -78,6 +94,10 @@ struct Entry {
 enum class Why : uint8_t {
     Empty,        // no byte at all
     NotFormat,    // `head`; `other` when a header proves another format
+    NotFormatTar, // ZIP asked for: a tar's first header is there (`kind`: ustar, GNU)
+    NotFormatZip, // tar asked for: a ZIP's end record is there (`offset`)
+    DetectBoth,   // Detect: both signatures (`offset`, the end record's; `kind`, the tar's)
+    DetectNone,   // Detect: neither (`head`; `other` when a header proves another format)
     NoEnd,        // ZIP: starts as one, no end record in its last 65,557 bytes
     MultiDisk,    // ZIP: a disk number other than 0 (a split archive)
     CdOutside,    // ZIP: the central directory at `offset`, `size` long, past `end`
@@ -96,6 +116,8 @@ enum class Why : uint8_t {
     TarTruncated, // tar: the archive ends inside the entry or header at `offset`
     TarLoneZero,  // tar: a zero block at `offset` with a header after it
     LimitEntries, // more than `limit` entries
+    AesField,     // ZIP: method 99 without a WinZip AES extra field (0x9901) that is one, `offset`
+    EncryptedCd,  // ZIP: the central directory is encrypted (bit 13 on the local header at 0)
 };
 
 struct Failure {
@@ -123,6 +145,15 @@ public:
 
 // `maxEntries`: more is LimitEntries
 std::unique_ptr<Reader> openReader(Format f, const Rope& archive, uint64_t maxEntries);
+
+// What Detect found: the format and, for a tar, its header's kind ("ustar", "GNU"). It reads the
+// first 512 bytes and the last 65,557 at most. Throws ArchiveError (Empty, DetectBoth,
+// DetectNone; NoEnd for a ZIP's local header at 0 with no end record, the ZIP reader's words)
+struct Detected {
+    Format format = Format::Zip;
+    const char* kind = ""; // a tar's
+};
+Detected detect(const Rope& archive);
 
 // ISO 8601 for seconds since 1970 in UTC, with `fraction` digits after the point when given
 std::string isoUtc(int64_t seconds, const std::string& fraction = {});

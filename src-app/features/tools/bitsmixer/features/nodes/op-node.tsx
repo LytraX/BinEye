@@ -41,6 +41,9 @@ import { useRecordFacts } from './record-facts';
 import { RecordChip } from './record-in-view';
 import { COMMENTS_PORT, CommentsStrip } from './comments-strip';
 import { DetectedNote } from './detected-note';
+import { ArchiveNote } from './archive-note';
+
+const ARCHIVE_NOTE_OPS = new Set(['compress.archive.list', 'compress.archive.extract']);
 import styles from './bm-node.module.scss';
 
 const LINE = themeColor('tools.bitsmixer.nodes.line');
@@ -361,8 +364,16 @@ function QueryStripsOn({
  */
 const MatchesStrip = React.forwardRef<
   HTMLDivElement,
-  { nodeId: string; opId: string; port: string; first: boolean; idleText?: string }
->(function MatchesStrip({ nodeId, opId, port, first, idleText }, ref) {
+  {
+    nodeId: string;
+    opId: string;
+    port: string;
+    first: boolean;
+    idleText?: string;
+    /** A note after the count (task 141 fix 1: List archive's format found on Detect) */
+    note?: React.ReactNode;
+  }
+>(function MatchesStrip({ nodeId, opId, port, first, idleText, note }, ref) {
   const { t } = useTranslation();
   const result = useEngineStore(s => s.results[nodeId]);
   const ready = !!result && !result.error && result.state !== 'error';
@@ -377,6 +388,7 @@ const MatchesStrip = React.forwardRef<
       opId={opId}
       {...(first ? {} : { port })}
       {...(idleText !== undefined ? { idleText } : summary !== undefined ? { summary } : {})}
+      {...(note ? { note } : {})}
     />
   );
 });
@@ -505,6 +517,11 @@ function OpBody({
   }, [spec, types, shownIds, outputsShown]);
 
   const isQuery = spec.id === QUERY_OP;
+  // List archive and Extract file on Detect (task 141 fix 1): the format found, on the first strip
+  const archiveNote =
+    ARCHIVE_NOTE_OPS.has(spec.id) && (node.params.format ?? 'detect') === 'detect' ? (
+      <ArchiveNote nodeId={node.id} />
+    ) : null;
   const visible = spec.params.filter(p => shownIds.has(p.id));
   const basic = visible.filter(p => !p.advanced);
   const advanced = visible.filter(p => p.advanced);
@@ -612,6 +629,8 @@ function OpBody({
               opId={spec.id}
               port={p.id}
               first={p.id === spec.outputs[0].id}
+              // List archive on Detect (task 141 fix 1): the format found, on its first strip
+              {...(p.id === spec.outputs[0].id && archiveNote ? { note: archiveNote } : {})}
               {...(pair && p.id !== pair.to
                 ? { idleText: t('tools.bitsmixer.bypass.noValue') }
                 : {})}
@@ -632,6 +651,8 @@ function OpBody({
               {...(spec.id === 'text.encoding.decode' && node.params.encoding === 'detect'
                 ? { note: <DetectedNote nodeId={node.id} /> }
                 : {})}
+              // List archive and Extract file on Detect (task 141 fix 1): the format found
+              {...(p.id === spec.outputs[0].id && archiveNote ? { note: archiveNote } : {})}
             />
           )
         )

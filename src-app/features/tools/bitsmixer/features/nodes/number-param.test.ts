@@ -41,7 +41,9 @@ describe('a number parameter', () => {
 
   it('is signed only when its range has negatives', () => {
     expect(isSigned(rangeOf(param('generate.fill.counter', 'step')))).toBe(true);
-    expect(isSigned(rangeOf(param('bytes.range.slice', 'start')))).toBe(false);
+    // Slice's Offset counts from the end when negative (task 141 fix 1)
+    expect(isSigned(rangeOf(param('bytes.range.slice', 'start')))).toBe(true);
+    expect(isSigned(rangeOf(param('generate.fill.zeros', 'size')))).toBe(false);
     expect(isSigned(rangeOf(param('cipher.rc4.crypt', 'drop')))).toBe(false);
   });
 

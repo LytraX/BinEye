@@ -5,6 +5,9 @@
 // - Modes 2 and 3: then Extract file of each listed name (up to 8, an occurrence from the
 //   parameter bytes) with Most output at 1 MiB: an error, or at most 1 MiB that is the size the
 //   listing gives; a stored entry's windows (runFrom) equal the same windows of its run.
+// - Task 141 fix 1: bit 4 of the mode byte reads with Detect; the second parameter byte gives
+//   Extract file a Password: "correct horse" (bit 0), or the archive's last 4 bytes (bit 1), so
+//   the decryption, its checks and their errors are fuzzed too.
 // The rules: no crash, no leak, no hang, and the limits hold.
 #include "engine/op_spec.h"
 #include "engine/run.h"
@@ -75,10 +78,14 @@ struct Out {
     bool operator==(const Out& o) const { return values == o.values && error == o.error; }
 };
 
+std::vector<uint8_t> gPassword;
+
 RunInputs inputsOf(const std::vector<uint8_t>& in, bool cut, uint8_t seed) {
     RunInputs inputs;
     inputs["in"] = ropeFromBytesCut(store(), in.data(), in.size(),
                                     cut ? cutsOf(in.size(), seed) : std::vector<size_t>{});
+    if (!gPassword.empty())
+        inputs["password"] = ropeFromBytesCut(store(), gPassword.data(), gPassword.size(), {});
     return inputs;
 }
 
@@ -127,10 +134,17 @@ std::vector<Listed> listed(const std::vector<uint8_t>& recordBytes) {
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     if (size < 4) return 0;
-    uint8_t mode = data[0], a = data[1], c = data[3];
+    uint8_t mode = data[0], a = data[1], b = data[2], c = data[3];
     std::vector<uint8_t> in(data + 4, data + size);
     unsigned m = mode % 4;
-    const char* format = m % 2 == 0 ? "zip" : "tar";
+    const char* format = (mode & 0x10) ? "detect" : m % 2 == 0 ? "zip" : "tar";
+    gPassword.clear();
+    if (b & 1) {
+        const char* pw = "correct horse";
+        gPassword.assign(pw, pw + 13);
+    } else if ((b & 2) && in.size() >= 4) {
+        gPassword.assign(in.end() - 4, in.end());
+    }
     auto s = RawParam::ofString;
     RawParams lp{{"format", s(format)}, {"maxEntries", RawParam::ofInt(4096)}};
     Out whole = run("compress.archive.list", lp, in, false, c);

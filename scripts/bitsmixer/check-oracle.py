@@ -8,7 +8,12 @@
 - **Length:** len() of the str: its code points.
 - **Equal:** == on bytes, and how many bytes from the start they share by a plain loop (where
   they first differ, else the shorter one's size).
-- **Compare text:** Python's comparison of str, which is by code points.
+- **Compare text:** Python's comparison of str, which is by code points. Ignore case (task 141 fix
+  1): both texts folded first by CaseFolding.txt's simple folding, text-oracle.py's FOLD (the one
+  that proves Contains text's Ignore case; Python's lower() and casefold() aren't it), then
+  compared as str: equality and order.
+- **Equal and Contains bytes with Ignore ASCII case** (task 141 fix 1): bytes.lower(), which maps
+  A-Z and nothing else, on both sides, then == and the loop, or `in`, startswith and endswith.
 - **Within:** two integers by Python's ints; a float among A and B in Python's floats (binary64,
   float(int) rounding to nearest even as Words' ITOF does), the difference's absolute value then
   compared exactly with the tolerance by fractions.Fraction. The tolerance is read as Text to
@@ -148,6 +153,19 @@ def length_cases():
     return [case(n, {}, {"in": {"text": t}}, {"out": num(len(t))}) for n, t in texts]
 
 
+TEXT = load("text_oracle", "text-oracle.py")
+ARCHIVE = load("archive_oracle", "archive-oracle.py")
+
+
+def folded(t):
+    return "".join(TEXT.FOLD.get(c, c) for c in t)
+
+
+def words_value(size, seed):
+    """The runner's generated `words` (ASCII text) and its bytes"""
+    return {"generate": {"pattern": "words", "size": size, "seed": seed}}, ARCHIVE.words(size, seed)
+
+
 # ---- Equal ---------------------------------------------------------------------------------------
 
 def same_for(a, b):
@@ -192,6 +210,51 @@ def equal_cases():
         cases.append(equal_case(name, ga, a, gb, b))
     gs, s = made(2 * MIB, 5)
     cases.append(equal_case("3 MiB against its first 2 MiB", ga, a, gs, s))
+    cases += equal_fold_cases()
+    return cases
+
+
+def equal_fold_case(name, ia, a, ib, b):
+    la, lb = a.lower(), b.lower()
+    return case(name, {"ignoreCase": True}, {"a": ia, "b": ib},
+                {"out": boolean(la == lb), "same": num(same_for(la, lb))})
+
+
+def equal_fold_cases():
+    """Ignore ASCII case: A-Z and a-z, nothing else (bytes.lower())"""
+    cases = []
+    sha = bytes.fromhex("9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")
+    small = [
+        ("a hex digest against it in upper case", sha.hex().encode(), sha.hex().upper().encode()),
+        ("upper against lower", b"HELLO, World", b"hello, world"),
+        ("a letter differs", b"HELLO", b"HELLA"),
+        ("@ and ` aren't letters", b"@[", b"`{"),
+        ("bytes past ASCII aren't folded", "É".encode("latin-1"), "é".encode("latin-1")),
+        ("UTF-8's É and é differ", "É".encode(), "é".encode()),
+        ("a is the start of b, in another case", b"AB", b"abc"),
+        ("both empty", b"", b""),
+        ("0x41 against 0x61 after 500 bytes", b"\x00" * 500 + b"A", b"\x00" * 500 + b"a"),
+        ("0x41 against 0x62 after 63 bytes (the end of a block)", b"x" * 63 + b"A", b"x" * 63 + b"b"),
+    ]
+    for name, a, b in small:
+        cases.append(equal_fold_case("ignore ASCII case, " + name, raw(a), a, raw(b), b))
+    # 3 MiB of text, one side upper-cased by a run in the middle and at the chunk's edges
+    size = 3 * MIB + 5
+    gw, w = words_value(size, 141)
+    for name, at in [("equal", None), ("across the 1 MiB chunk", MIB - 2), ("at a 64 KiB window's edge", 65535),
+                     ("the last byte", size - 1)]:
+        b = bytearray(w)
+        sets = []
+        if at is not None:
+            for k in range(at, min(size, at + 4)):
+                if 97 <= b[k] <= 122:
+                    sets.append((k, b[k] - 32))
+        # A real difference after the case changes, in all but "equal"
+        diff = [] if name == "equal" else [(size - 1, ord("#"))]
+        gb = {"generate": {"pattern": "words", "size": size, "seed": 141, "set": [list(x) for x in sets + diff]}}
+        for o, v in sets + diff:
+            b[o] = v
+        cases.append(equal_fold_case("ignore ASCII case, 3 MiB of words, " + name, gw, w, gb, bytes(b)))
     return cases
 
 
@@ -202,6 +265,59 @@ OPS_CMP = {"eq": lambda a, b: a == b, "ne": lambda a, b: a != b, "lt": lambda a,
 
 
 def compare_text_cases():
+    return compare_exact_cases() + compare_fold_cases()
+
+
+def compare_fold_cases():
+    """Ignore case: both folded by the simple folding, then compared as str"""
+    pairs = [
+        ("ASCII, other case", "Hello", "hELLO"),
+        ("Z and a: folded, a comes first", "Z", "a"),
+        ("Greek", "ΚΑΛΗΜΈΡΑ ΚΌΣΜΕ", "καλημέρα κόσμε"),
+        ("Greek final sigma against capital sigma", "ΟΔΟΣ", "οδος"),
+        ("Cyrillic", "ПРИВЕТ, МИР", "привет, мир"),
+        ("Kelvin sign (3 bytes) against k (1 byte)", "\u212a", "k"),
+        ("Kelvin sign then more", "\u212aelvin b", "kelvin a"),
+        ("ß isn't SS (simple folding)", "straße", "STRASSE"),
+        ("ẞ (capital sharp s) is ß", "STRAẞE", "straße"),
+        ("Armenian", "ԲԱՐԵՒ", "բարեւ"),
+        ("Deseret (past the BMP)", "\U00010400", "\U00010428"),
+        ("a different letter after a fold", "ÀB", "àc"),
+        ("a is the start of b", "ABC", "abcd"),
+        ("both empty", "", ""),
+        ("a long ASCII run, a letter differs late", "THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG A",
+         "the quick brown fox jumps over the lazy dog b"),
+        ("@ [ ` { aren't letters, eight at a time", "@@@@[[[[````{{{{ABCDEFGH", "````{{{{@@@@[[[[abcdefgh"),
+        ("A to Z and a to z, eight at a time", "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz"),
+        ("equal Greek past 16 bytes, then a fold", "αβγδεζηθικλμνξοπ Σ", "αβγδεζηθικλμνξοπ σ"),
+        ("equal Greek past 16 bytes, then a difference", "αβγδεζηθικλμνξοπρ", "αβγδεζηθικλμνξοπσ"),
+    ]
+    cases = []
+    for name, a, b in pairs:
+        fa, fb = folded(a), folded(b)
+        for op, f in OPS_CMP.items():
+            cases.append(case(f"ignore case, {name}, {op}", {"operation": op, "ignoreCase": True},
+                              {"a": {"text": a}, "b": {"text": b}}, {"out": boolean(f(fa, fb))}))
+    # Folds that change the length, across the store's chunks and the op's 64 KiB blocks: a
+    # Kelvin sign on one side where the other has k, at each edge, then a difference or none
+    for name, size in [("before a 64 KiB block's end", 65534), ("at a 64 KiB block's end", 65535),
+                       ("across the 1 MiB chunk", MIB - 1), ("past 3 MiB", 3 * MIB)]:
+        gw, w = words_value(size, 7)
+        t = w.decode()
+        for tail_a, tail_b, what in [("k end", "K end", "equal"), ("k end a", "K end b", "a differs after")]:
+            a = t + "\u212a" + tail_a
+            b = t + "k" + tail_b
+            fa, fb = folded(a), folded(b)
+            for op in ("eq", "lt", "gt"):
+                cases.append(case(f"ignore case, {what} a Kelvin sign {name}, {op}",
+                                  {"operation": op, "ignoreCase": True},
+                                  {"a": {"concat": [gw, {"text": "\u212a" + tail_a}]},
+                                   "b": {"concat": [gw, {"text": "k" + tail_b}]}},
+                                  {"out": boolean(OPS_CMP[op](fa, fb))}))
+    return cases
+
+
+def compare_exact_cases():
     pairs = [
         ("both empty", "", ""),
         ("a and empty", "a", ""),
@@ -338,6 +454,38 @@ def contains_cases():
     for where in WHERE:
         cases.append(case(f"an empty pattern, {where}", {"pattern": {"hex": ""}, "where": where},
                           {"in": raw(b"abc")}, error="bytes.test.contains.errors.patternEmpty"))
+    # Ignore ASCII case: bytes.lower() on both sides
+    fold = [
+        ("a hex digest's start in upper case", b"9f86d081884c7d659a2feaa0", b"9F86D0"),
+        ("PNG's IHDR as ihdr", png + b"\0\0\0\rIHDR", b"ihdr"),
+        ("upper in the input, lower in the pattern", b"xxHELLOxx", b"hello"),
+        ("a near match in mixed case (KMP)", b"AaBaAbAaAb", b"aabaaab"),
+        ("a letter's other case first, then the letter", b"..Ab..ab", b"aB"),
+        ("a pattern that starts with a digit", b"x1Ax", b"1a"),
+        ("@ isn't `", b"x@x", b"`"),
+        ("UTF-8's É isn't é", "CAFÉ".encode(), "café".encode()),
+    ]
+    for name, data, pat in fold:
+        for where, f in WHERE.items():
+            cases.append(case(f"ignore ASCII case, {name}, {where}",
+                              {"pattern": raw(pat), "where": where, "ignoreCase": True},
+                              {"in": raw(data)}, {"out": boolean(f(data.lower(), pat.lower()))}))
+    size = 3 * MIB + 3
+    gw, w = words_value(size, 99)
+    for name, at in [("across the 1 MiB chunk", MIB - 3), ("at the start", 0), ("at the end", size - 6),
+                     ("not there", None)]:
+        pat = b"QzQzQz"
+        sets = [] if at is None else [(at + k, b"qZqZqZ"[k]) for k in range(6)]
+        data = bytearray(w)
+        for o, v in sets:
+            data[o] = v
+        g = {"generate": {"pattern": "words", "size": size, "seed": 99}}
+        if sets:
+            g["generate"]["set"] = [list(x) for x in sets]
+        for where, f in WHERE.items():
+            cases.append(case(f"ignore ASCII case, 3 MiB of words, {name}, {where}",
+                              {"pattern": raw(pat), "where": where, "ignoreCase": True},
+                              {"in": g}, {"out": boolean(f(bytes(data).lower(), pat.lower()))}))
     return cases
 
 

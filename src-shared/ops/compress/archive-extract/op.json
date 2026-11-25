@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "compress.archive.extract",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "compress",
   "aliases": [
@@ -24,14 +24,17 @@
     "malware"
   ],
   "since": "4.3.0",
-  "inputs": [{ "id": "in", "type": "bytes" }],
+  "inputs": [
+    { "id": "in", "type": "bytes" },
+    { "id": "password", "type": "bytes", "optional": true }
+  ],
   "outputs": [{ "id": "out", "type": "bytes" }],
   "params": [
     {
       "id": "format",
       "type": "enum",
-      "values": ["zip", "tar"],
-      "default": "zip",
+      "values": ["detect", "zip", "tar"],
+      "default": "detect",
       "control": "segmented"
     },
     {
@@ -70,5 +73,6 @@
   "engines": { "native": true, "wasm": true },
   "failsOnInput": true,
   "purity": "pure",
+  "passThrough": { "from": "in", "to": "out" },
   "notes": []
 }

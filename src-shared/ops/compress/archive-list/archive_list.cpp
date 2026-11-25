@@ -8,6 +8,7 @@
 #include "bm_ops_gen.h"
 #include "compress/archive.h"
 #include "compress/codec.h"
+#include "compress/zip_crypt.h"
 #include "core/crc32.h"
 #include "engine/list.h"
 #include "engine/op.h"
@@ -16,6 +17,7 @@
 #include "text/unicode.h"
 
 #include <algorithm>
+#include <cstring>
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -69,7 +71,7 @@ public:
 private:
     void start(OpContext& ctx, const Value& in) {
         auto p = spec::readParams(ctx.params);
-        fmt_ = p.format == spec::Format::zip ? ar::Format::Zip : ar::Format::Tar;
+        fmt_ = chooseFormat(p.format, in.rope());
         zip_ = fmt_ == ar::Format::Zip;
         try {
             reader_ = ar::openReader(fmt_, in.rope(), static_cast<uint64_t>(p.maxEntries));
@@ -105,6 +107,7 @@ private:
         if (zip_) {
             record_->string("crc32", hex8(e.crc32));
             record_->boolean("encrypted", e.encrypted);
+            record_->string("encryption", ar::encryptionWord(e.encryption));
         }
         record_->number("start", e.dataStart);
         record_->number("end", e.dataEnd);
