@@ -1,0 +1,79 @@
+{
+  "title": "Extract file",
+  "description": "Gives one entry's bytes from a ZIP or a tar, by its name: a name pinned in List archive's Tree view wires into Entry. A ZIP entry stored, or any tar entry, is a range of the archive: nothing copied, and a window anywhere in it is read at once. A compressed one is decompressed (deflate, bzip2, LZMA, Zstandard, xz), and its CRC-32 and size are checked. Nothing is written to a disk: a name is only a name, and ../ means nothing here",
+  "ports": {
+    "in": { "label": "Archive", "tooltip": "The archive's bytes" },
+    "out": { "label": "Bytes", "tooltip": "The entry's bytes, as they were before they went in" }
+  },
+  "params": {
+    "format": {
+      "label": "Format",
+      "tooltip": "The archive's format. Nothing switches it by itself: bytes of another format fail, saying what they are",
+      "values": { "zip": "ZIP", "tar": "tar" }
+    },
+    "entry": {
+      "label": "Entry",
+      "tooltip": "The entry's name, its full path as the archive holds it (List archive's name), compared byte for byte"
+    },
+    "occurrence": {
+      "label": "Occurrence",
+      "tooltip": "Which entry of that name, from 1, for an archive that holds a name more than once. A name held twice isn't a guess: 1, the first in the archive's order, is the one given unless this says another"
+    },
+    "maxEntries": {
+      "label": "Most entries",
+      "tooltip": "More entries than this is an error, so a hostile index can't fill the memory"
+    },
+    "maxOutput": {
+      "label": "Most output",
+      "tooltip": "The most bytes an entry may give: one whose size is larger fails before it's read, so a decompression bomb stops at once, by its own words"
+    }
+  },
+  "errors": {
+    "empty": "The input is empty: a {{format}} needs its headers",
+    "notFormat": "This isn't a {{format}}: it starts with {{head}}",
+    "notFormatIs": "This isn't a {{format}}: it starts with {{head}}, {{other}}",
+    "noEnd": "This ZIP has no end record in its last 65,557 bytes, where its index ends: it's cut short. Its entries aren't searched for, which would be a guess",
+    "multiDisk": "This ZIP is one part of an archive split into several: those aren't read here",
+    "cdOutside": "The ZIP's end record puts its central directory at {{offset}}, {{size}} bytes long, past where it can end ({{end}})",
+    "cdShifted": "The ZIP's central directory is {{shift}} bytes later than its end record says ({{offset}}): bytes come before the ZIP (a self-extracting program?), and its offsets aren't moved here",
+    "cdHeader": "No central directory header at {{offset}}, where the ZIP's index goes on",
+    "cdCount": "The ZIP's central directory holds {{found}} entries, and its end record says {{said}}",
+    "zip64": "The ZIP64 record or field at {{offset}} isn't one, or is cut short",
+    "extraField": "The extra field at {{offset}} runs past its length",
+    "localHeader": "No local header at {{offset}}, where the central directory puts {{name}}'s",
+    "dataOutside": "The data of {{name}} would end at {{end}}, past where the entries end (the central directory, at {{cd}})",
+    "nameNotUtf8": "The name at {{offset}} isn't UTF-8 (a ZIP's bit 11 or Unicode path field says it is; a tar's names are read as UTF-8)",
+    "tarChecksum": "The tar header at {{offset}} doesn't match its checksum",
+    "tarNumber": "The tar header at {{offset}}: its {{field}} isn't a number (octal, or GNU's base-256)",
+    "tarPax": "The pax header at {{offset}} has a record that isn't one",
+    "tarLong": "The pax or GNU long-name header at {{offset}} is longer than {{limit}} bytes",
+    "tarTruncated": "The tar ends inside the entry or header at {{offset}}: it's cut short",
+    "tarLoneZero": "A zero block at {{offset}} with a header after it: a tar ends with two",
+    "limitEntries": "More than {{limit}} entries: raise Most entries",
+    "noEntry": "Choose an entry: its name, as List archive gives it",
+    "notFound": "No entry {{name}} in the archive",
+    "notFoundOccurrence": "{{name}} is in the archive {{count}} times, not {{occurrence}}",
+    "folder": "{{name}} is a folder",
+    "link": "{{name}} is a link to {{target}}",
+    "linkUnread": "{{name}} is a link",
+    "special": "{{name}} is a device or a FIFO: it has no data",
+    "encrypted": "{{name}} is encrypted: not read here",
+    "method": "{{name}} is compressed with {{method}} (method {{number}}): not read here",
+    "methodUnknown": "{{name}} is compressed with method {{number}}, which APPNOTE doesn't name: not read here",
+    "sparse": "{{name}} is a GNU sparse file: not read here",
+    "storedSizes": "{{name}} is stored, and its two sizes differ: {{size}} and {{compressed}} bytes",
+    "mostOutputSize": "{{name}} is {{size}} bytes, more than Most output ({{limit}}): raise Most output to read it",
+    "damaged": "The data of {{name}} is damaged at {{offset}}",
+    "truncated": "The data of {{name}} ends at {{offset}}, inside its stream",
+    "trailing": "The data of {{name}} has {{count}} bytes after its stream ends, from {{offset}}",
+    "notMethod": "The data of {{name}} isn't {{method}}: it starts with {{head}}",
+    "badCheck": "The data of {{name}} fails its {{check}} at {{offset}}",
+    "badCrc": "The CRC-32 of {{name}} is {{crc}}, and the archive says {{expected}}: its data is damaged",
+    "sizeMore": "{{name}} gives more than the {{said}} bytes the archive says it has",
+    "sizeLess": "{{name}} gives {{size}} bytes, and the archive says {{said}}",
+    "lzmaHeader": "The LZMA header of {{name}} at {{offset}} isn't one",
+    "window": "{{name}} is a Zstandard frame that asks for a {{window}}-byte window, more than {{max}}",
+    "dictionary": "{{name}} needs a {{need}}-byte dictionary, more than {{max}}",
+    "memory": "There isn't the memory to decompress {{name}} here"
+  }
+}

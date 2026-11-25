@@ -45,6 +45,7 @@ import {
   HASH_TARGET,
   CIPHER_TARGET,
   COMPRESS_TARGET,
+  ARCHIVE_TARGET,
   CSS_TARGET,
   HTML_TARGET,
   JSON5_TARGET,
@@ -90,6 +91,7 @@ function plan() {
     id === HASH_TARGET ||
     id === CIPHER_TARGET ||
     id === COMPRESS_TARGET ||
+    id === ARCHIVE_TARGET ||
     ops.some(o => o.spec.id === id);
   if (a.op) {
     if (!known(a.op)) throw new Error(`no op ${a.op}`);
@@ -123,6 +125,7 @@ function plan() {
       HASH_TARGET,
       CIPHER_TARGET,
       COMPRESS_TARGET,
+      ARCHIVE_TARGET,
     ];
     return { mode: 'all', ops: all, seconds, reasons: ['--all'] };
   }
@@ -545,6 +548,23 @@ async function fuzzOne(id) {
       for (const [i, r] of rests.entries()) {
         const head = Buffer.from([mode, i * 37 + 5, i * 11 + 7, i * 7 + 3]);
         fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([head, r]));
+      }
+    }
+    seeds = k;
+  } else if (id === ARCHIVE_TARGET) {
+    // A mode byte (tests/fuzz_archive.cpp: 0 ZIP, 1 tar listed; 2, 3 each entry extracted too),
+    // three parameter bytes, then the archive: the vectors' own ZIPs and tars, each in its modes
+    fs.mkdirSync(fresh, { recursive: true });
+    const dir = path.join(REPO, 'src-shared', 'ops', 'compress', 'archive-extract', 'vectors');
+    let k = 0;
+    for (const f of fs.readdirSync(dir).sort()) {
+      if (!/\.(zip|tar)$/.test(f)) continue;
+      const body = fs.readFileSync(path.join(dir, f));
+      if (body.length > 64 * 1024) continue;
+      const tar = f.endsWith('.tar') ? 1 : 0;
+      for (const mode of [tar, tar + 2]) {
+        const head = Buffer.from([mode, k * 37 + 5, k * 11 + 7, k * 7 + 3]);
+        fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([head, body]));
       }
     }
     seeds = k;

@@ -1,0 +1,1122 @@
+#!/usr/bin/env python3
+"""The archive ops' vectors (task 141; ENGINE.md, "Archives"), from Python's standard library.
+
+- ZIP: archives made by Python's zipfile with every method it writes (stored, deflate, bzip2,
+  lzma), ZIP64 (force_zip64, and the ZIP64 end records and extra fields made by rewriting one),
+  a 65,535-byte comment, data descriptors (written to an unseekable stream), names in UTF-8 and
+  IBM 437, folders, links, an empty archive and an empty file. Every listing is compared field by
+  field with zipfile's reading (the start of each entry's data from its local header, as
+  zipfile.open finds it), every extraction with zipfile.read.
+- What zipfile doesn't read (Python 3.11) is read here by APPNOTE 6.3.10's rules: the extended
+  timestamp (0x5455) and the Unicode path field (0x7075), Unix's symbolic links, the zstd (93) and
+  xz (95) methods. The zstd and xz entries' data is the Zstandard and XZ compress ops' own output
+  (ours.zip, rebuilt with --frames from the runner's BM_COMPRESS_OUT): the xz entry is read back by
+  Python's lzma, the zstd one by the round trip only (Python 3.11 has no zstd).
+- tar: ustar, GNU (long names and links, base-256) and pax (long names, UTF-8 names, mtimes with a
+  fraction, a global header) made by Python's tarfile, compared with tarfile's reading.
+- Made by hand: an encrypted entry, Deflate64's number, a name held twice, a Unicode path field
+  with a wrong CRC, truncation at each structure, a central directory outside the data, a bad tar
+  checksum, octal garbage. Every expected failure is one Python refuses too, or a rule of the
+  format that Python doesn't keep (said in the case's name and `rule` below).
+
+    python -I scripts/bitsmixer/archive-oracle.py                 checks the vectors files
+    python -I scripts/bitsmixer/archive-oracle.py --write         writes made.json for both ops
+    python -I scripts/bitsmixer/archive-oracle.py --frames <dir>  rebuilds ours.zip from the
+        runner's compressed outputs (BM_COMPRESS_OUT), then --write
+"""
+import bz2
+import hashlib
+import io
+import json
+import lzma
+import os
+import struct
+import sys
+import tarfile
+import warnings
+import zipfile
+import zlib
+
+sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.abspath(__file__))
+OPS = os.path.normpath(os.path.join(HERE, "..", "..", "src-shared", "ops"))
+LIST_DIR = os.path.join(OPS, "compress", "archive-list", "vectors")
+EXTRACT_DIR = os.path.join(OPS, "compress", "archive-extract", "vectors")
+OURS = os.path.join(EXTRACT_DIR, "ours.zip")
+MASK = (1 << 64) - 1
+INLINE_MAX = 2048
+LIST = "compress.archive.list"
+EXTRACT = "compress.archive.extract"
+DT = (2024, 5, 6, 7, 8, 10)
+
+
+# ---- the runner's generated values (compress-oracle.py's) ---------------------------------------
+
+def random_bytes(size, seed):
+    out = bytearray(size)
+    x = (seed * 0x9E3779B97F4A7C15 + 1) & MASK
+    for i in range(0, size, 8):
+        x ^= x >> 12
+        x ^= (x << 25) & MASK
+        x ^= x >> 27
+        v = (x * 0x2545F4914F6CDD1D) & MASK
+        out[i:i + 8] = v.to_bytes(8, "little")[: min(8, size - i)]
+    return bytes(out)
+
+
+WORDS = ("the of and to in is was that for on with as by at from it an be this are or which have not had one were all but they their has been more when there can compress decompress stream block window frame member header check deflate data file bytes text value sheet node wire output input entropy strings offset chunk piece run slice").split()
+
+
+def words(size, seed):
+    if not size:
+        return b""
+    r = random_bytes(size, seed)
+    out = bytearray()
+    i = 0
+    while len(out) < size:
+        out += WORDS[r[i % size] % len(WORDS)].encode() + (b"\n" if r[(i + 1) % size] < 20 else b" ")
+        i += 2
+    return bytes(out[:size])
+
+
+def generate(g):
+    if g["pattern"] == "random":
+        return random_bytes(g["size"], g.get("seed", 0))
+    if g["pattern"] == "counter":
+        return bytes(i & 0xFF for i in range(g["size"]))
+    if g["pattern"] == "words":
+        return words(g["size"], g.get("seed", 0))
+    raise ValueError(g)
+
+
+def value(v, folder):
+    if "hex" in v:
+        return bytes.fromhex(v["hex"])
+    if "text" in v:
+        return v["text"].encode("utf-8")
+    if "file" in v:
+        with open(os.path.join(folder, v["file"]), "rb") as f:
+            return f.read()
+    if "generate" in v:
+        return generate(v["generate"])
+    if "concat" in v:
+        return b"".join(value(p, folder) for p in v["concat"])
+    raise ValueError(v)
+
+
+def fnv(s):
+    h = 1469598103934665603
+    for c in s.encode("utf-8"):
+        h = ((h ^ c) * 1099511628211) & MASK
+    return h
+
+
+def int_value(n):
+    """A number value (ENGINE.md, "The number value"): an integer in the fewest bits it fits"""
+    need = n.bit_length()
+    for w in (8, 16, 32, 64):
+        if need <= w:
+            return (bytes([0, 0, w & 0xFF, w >> 8]) + n.to_bytes(w // 8, "little")).hex()
+    raise ValueError(n)
+
+
+def iso_utc(sec, frac=""):
+    """archive.cpp's isoUtc: days to a civil date (H. Hinnant's algorithm), any year"""
+    days, rem = divmod(sec, 86400)
+    days += 719468
+    era = (days if days >= 0 else days - 146096) // 146097
+    doe = days - era * 146097
+    yoe = (doe - doe // 1460 + doe // 36524 - doe // 146096) // 365
+    y = yoe + era * 400
+    doy = doe - (365 * yoe + yoe // 4 - yoe // 100)
+    mp = (5 * doy + 2) // 153
+    d = doy - (153 * mp + 2) // 5 + 1
+    m = mp + 3 if mp < 10 else mp - 9
+    if m <= 2:
+        y += 1
+    ys = f"{y:04d}" if 0 <= y <= 9999 else f"{y:+05d}"
+    s = f"{ys}-{m:02d}-{d:02d}T{rem // 3600:02d}:{rem // 60 % 60:02d}:{rem % 60:02d}"
+    return s + ("." + frac if frac else "") + "Z"
+
+
+def pax_time(s):
+    neg = s.startswith("-")
+    t = s.lstrip("+-")
+    whole, _, frac = t.partition(".")
+    sec = int(whole)
+    if neg:
+        sec = -sec
+        if frac.strip("0"):
+            sec -= 1
+            frac = str(10 ** len(frac) - int(frac)).rjust(len(frac), "0")
+    return iso_utc(sec, frac)
+
+
+# ---- ZIP, as zipfile reads it, and APPNOTE's fields it doesn't ----------------------------------
+
+METHODS = {0: "stored", 8: "deflate", 12: "bzip2", 14: "lzma", 93: "zstd", 95: "xz"}
+
+
+def extras(extra):
+    out, i = {}, 0
+    while i + 4 <= len(extra):
+        tp, ln = struct.unpack_from("<HH", extra, i)
+        out.setdefault(tp, extra[i + 4:i + 4 + ln])
+        i += 4 + ln
+    return out
+
+
+def zip_listing(data):
+    """Each entry as List archive gives it, from zipfile's reading"""
+    zf = zipfile.ZipFile(io.BytesIO(data))
+    out = []
+    for zi in zf.infolist():
+        x = extras(zi.extra)
+        name = zi.filename
+        if not zi.flag_bits & 0x800 and 0x7075 in x:
+            d = x[0x7075]
+            raw = zi.filename.encode("cp437")
+            if len(d) >= 5 and d[0] == 1 and struct.unpack_from("<I", d, 1)[0] == zlib.crc32(raw):
+                name = d[5:].decode("utf-8")
+        kind, target = "file", None
+        if name.endswith("/"):
+            kind = "folder"
+        elif zi.create_system in (3, 19) and (zi.external_attr >> 16) & 0xF000 == 0xA000:
+            kind = "link"
+            if not zi.flag_bits & 1 and zi.compress_type in (0, 8, 12, 14):
+                target = zf.read(zi).decode("utf-8")
+        if 0x5455 in x and len(x[0x5455]) >= 5 and x[0x5455][0] & 1:
+            modified = iso_utc(struct.unpack_from("<i", x[0x5455], 1)[0])
+        else:
+            modified = "%04d-%02d-%02dT%02d:%02d:%02d" % zi.date_time
+        n, m = struct.unpack_from("<HH", data, zi.header_offset + 26)
+        start = zi.header_offset + 30 + n + m
+        e = {"name": name, "kind": kind}
+        if kind == "link":
+            e["target"] = target
+        e["size"] = zi.file_size
+        e["compressedSize"] = zi.compress_size
+        e["method"] = METHODS.get(zi.compress_type, zi.compress_type)
+        e["modified"] = modified
+        e["crc32"] = "%08X" % zi.CRC
+        e["encrypted"] = bool(zi.flag_bits & 1)
+        e["start"] = start
+        e["end"] = start + zi.compress_size
+        out.append(e)
+    return out
+
+
+def zip_read(data, index):
+    """An entry's bytes: zipfile's, or Python's lzma for xz (95); None for zstd (no oracle)"""
+    zf = zipfile.ZipFile(io.BytesIO(data))
+    zi = zf.infolist()[index]
+    if zi.compress_type == 95:
+        n, m = struct.unpack_from("<HH", data, zi.header_offset + 26)
+        start = zi.header_offset + 30 + n + m
+        b = lzma.decompress(data[start:start + zi.compress_size], format=lzma.FORMAT_XZ)
+        assert zlib.crc32(b) == zi.CRC and len(b) == zi.file_size
+        return b
+    if zi.compress_type == 93:
+        return None
+    return zf.read(zi)
+
+
+def zip_refused(data, index=None):
+    """Whether zipfile refuses the archive, or the entry"""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            zf = zipfile.ZipFile(io.BytesIO(data))
+            infos = zf.infolist()
+            for zi in infos if index is None else [infos[index]]:
+                zf.read(zi)
+    except Exception:  # noqa: BLE001 - any refusal
+        return True
+    return False
+
+
+class Z:
+    """A ZIP made by zipfile, entries in order"""
+
+    def __init__(self, seekable=True, comment=b""):
+        self.buf = io.BytesIO()
+        self.seekable = seekable
+        f = self.buf if seekable else Unseekable(self.buf)
+        self.zf = zipfile.ZipFile(f, "w")
+        self.zf.comment = comment
+
+    def add(self, name, data, method=zipfile.ZIP_STORED, dt=DT, extra=b"", system=None, attr=None,
+            zip64=False, level=None):
+        zi = zipfile.ZipInfo(name, date_time=dt)
+        zi.compress_type = method
+        if level is not None:
+            zi._compresslevel = level
+        zi.extra = extra
+        if system is not None:
+            zi.create_system = system
+        if attr is not None:
+            zi.external_attr = attr
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            if zip64:
+                with self.zf.open(zi, "w", force_zip64=True) as w:
+                    w.write(data)
+            else:
+                self.zf.writestr(zi, data)
+        return self
+
+    def folder(self, name):
+        zi = zipfile.ZipInfo(name, date_time=DT)
+        zi.external_attr = 0o40755 << 16 | 0x10
+        self.zf.writestr(zi, b"")
+        return self
+
+    def bytes(self):
+        self.zf.close()
+        return self.buf.getvalue()
+
+
+class Unseekable(io.RawIOBase):
+    """An unseekable stream: zipfile writes data descriptors (bit 3) to it"""
+
+    def __init__(self, b):
+        self.b = b
+
+    def writable(self):
+        return True
+
+    def write(self, data):
+        return self.b.write(data)
+
+    def seekable(self):
+        return False
+
+    def tell(self):
+        return self.b.tell()
+
+    def flush(self):
+        pass
+
+
+def cd_offsets(data):
+    """The central directory headers' offsets, the end record's and the entries' local headers'"""
+    end = data.rfind(b"PK\x05\x06")
+    cd_size, cd_off = struct.unpack_from("<II", data, end + 12)
+    heads, i = [], cd_off
+    while i < cd_off + cd_size:
+        n, x, c = struct.unpack_from("<HHH", data, i + 28)
+        heads.append(i)
+        i += 46 + n + x + c
+    locals_ = [struct.unpack_from("<I", data, h + 42)[0] for h in heads]
+    return heads, locals_, end
+
+
+def patch(data, at, b):
+    return data[:at] + b + data[at + len(b):]
+
+
+def zip_patch_entry(data, index, flags_or=0, method=None):
+    """The same change in an entry's local and central headers"""
+    heads, locs, _ = cd_offsets(data)
+    for h, f in ((heads[index], 8), (locs[index], 6)):
+        fl = struct.unpack_from("<H", data, h + f)[0] | flags_or
+        data = patch(data, h + f, struct.pack("<H", fl))
+        if method is not None:
+            data = patch(data, h + f + 2, struct.pack("<H", method))
+    return data
+
+
+def zip64_rewrite(data):
+    """The archive with ZIP64's end records and every central header's sizes and offset in a ZIP64
+    extra field (APPNOTE 4.3.14, 4.3.15, 4.5.3), as a writer of large archives makes it"""
+    heads, locs, end = cd_offsets(data)
+    cd_off = heads[0] if heads else struct.unpack_from("<I", data, end + 16)[0]
+    out = bytearray(data[:cd_off])
+    for h in heads:
+        n, x, c = struct.unpack_from("<HHH", data, h + 28)
+        hdr = bytearray(data[h:h + 46])
+        csize, usize = struct.unpack_from("<II", hdr, 20)
+        loc = struct.unpack_from("<I", hdr, 42)[0]
+        z = struct.pack("<HHQQQ", 1, 24, usize, csize, loc)
+        struct.pack_into("<IIHHH", hdr, 20, 0xFFFFFFFF, 0xFFFFFFFF, n, x + len(z), c)
+        struct.pack_into("<I", hdr, 42, 0xFFFFFFFF)
+        name = data[h + 46:h + 46 + n]
+        rest = data[h + 46 + n:h + 46 + n + x + c]
+        out += hdr + name + rest[:x] + z + rest[x:]
+    cd_size = len(out) - cd_off
+    count = len(heads)
+    at64 = len(out)
+    out += struct.pack("<IQHHIIQQQQ", 0x06064B50, 44, 45, 45, 0, 0, count, count, cd_size, cd_off)
+    out += struct.pack("<IIQI", 0x07064B50, 0, at64, 1)
+    comment = data[end + 22:]
+    out += struct.pack("<IHHHHIIH", 0x06054B50, 0, 0, 0xFFFF, 0xFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
+                       len(comment)) + comment
+    return bytes(out)
+
+
+# ---- tar, as tarfile reads it -------------------------------------------------------------------
+
+def tar_listing(data):
+    tf = tarfile.open(fileobj=io.BytesIO(data), mode="r:")
+    out = []
+    for ti in tf.getmembers():
+        name = ti.name + ("/" if ti.isdir() else "")
+        e = {"name": name}
+        has_data = True
+        if ti.isdir():
+            e["kind"], has_data = "folder", False
+        elif ti.issym() or ti.islnk():
+            e["kind"], has_data = "link", False
+            e["target"] = ti.linkname
+        elif ti.ischr() or ti.isblk() or ti.isfifo():
+            e["kind"], has_data = "special", False
+        else:
+            e["kind"] = "file"
+        e["size"] = ti.size
+        e["method"] = "sparse" if ti.issparse() else "stored"
+        e["modified"] = pax_time(ti.pax_headers["mtime"]) if "mtime" in ti.pax_headers \
+            else iso_utc(int(ti.mtime))
+        e["start"] = ti.offset_data
+        e["end"] = ti.offset_data + (ti.size if has_data else 0)
+        out.append(e)
+    return out
+
+
+def tar_read(data, index):
+    tf = tarfile.open(fileobj=io.BytesIO(data), mode="r:")
+    return tf.extractfile(tf.getmembers()[index]).read()
+
+
+def tar_refused(data):
+    try:
+        tf = tarfile.open(fileobj=io.BytesIO(data), mode="r:")
+        for ti in tf.getmembers():
+            if ti.isreg():
+                tf.extractfile(ti).read()
+    except Exception:  # noqa: BLE001 - any refusal
+        return True
+    return False
+
+
+def T(fmt, members, pax=None, record=False):
+    """A tar made by tarfile: (name, data or None for a folder, {type, linkname, mtime}); its
+    record's padding after the two zero blocks cut off unless `record`"""
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w", format=fmt, pax_headers=pax or {}) as tf:
+        for name, data, kw in members:
+            ti = tarfile.TarInfo(name)
+            ti.mtime = kw.get("mtime", 1715000000)
+            ti.mode = 0o644
+            ti.uname = ti.gname = "u"
+            if data is None:
+                ti.type = kw.get("type", tarfile.DIRTYPE)
+                ti.linkname = kw.get("linkname", "")
+                tf.addfile(ti)
+            else:
+                ti.size = len(data)
+                tf.addfile(ti, io.BytesIO(data))
+    b = buf.getvalue()
+    if record:
+        return b
+    end = len(b.rstrip(bytes(1)))
+    return b[:(end + 511) // 512 * 512 + 1024]
+
+
+def tar_header_fix(data, at):
+    """A header's checksum made right again after a change"""
+    h = bytearray(data[at:at + 512])
+    h[148:156] = b" " * 8
+    h[148:156] = b"%06o\x00 " % sum(h)
+    return data[:at] + bytes(h) + data[at + 512:]
+
+
+# ---- the cases ----------------------------------------------------------------------------------
+
+def hexv(b):
+    return {"hex": b.hex()}
+
+
+def outv(b):
+    return {"sha256": hashlib.sha256(b).hexdigest()} if len(b) > INLINE_MAX else hexv(b)
+
+
+# Each archive is a file in both ops' vectors folders (a folder's cases name only its own files);
+# one of a few bytes stays inline
+FILES = {}
+INLINE_INPUT = 256
+
+
+def slug(name):
+    out = "".join(c if c.isalnum() else "-" for c in name.lower())
+    while "--" in out:
+        out = out.replace("--", "-")
+    return out.strip("-")[:48].strip("-")
+
+
+BY_HASH = {}
+
+
+def input_value(name, data):
+    """The archive as a file, named by the first case that uses it"""
+    if len(data) <= INLINE_INPUT:
+        return hexv(data)
+    h = hashlib.sha256(data).hexdigest()
+    if h not in BY_HASH:
+        ext = ".zip" if name.startswith("ZIP") else ".tar"
+        fname = f"{slug(name.split(': ', 1)[-1])}-{h[:8]}{ext}"
+        BY_HASH[h] = fname
+        FILES[fname] = data
+    return {"file": BY_HASH[h]}
+
+
+class Cases:
+    def __init__(self, op):
+        self.op, self.cases, self.names = op, [], set()
+
+    def _new(self, name, params, data, given):
+        assert name not in self.names, name
+        self.names.add(name)
+        c = {"name": name, "params": params,
+             "in": {"in": given if given else input_value(name, data)}}
+        self.cases.append(c)
+        return c
+
+    def ok(self, name, params, data, out, given=None, extra_in=None):
+        c = self._new(name, params, data, given)
+        if extra_in:
+            c["in"].update(extra_in)
+        c["out"] = out
+        return c
+
+    def err(self, name, params, data, error, values=None, given=None):
+        c = self._new(name, params, data, given)
+        key = f"{self.op}.errors.{error}"
+        c["error"] = {"key": key, "values": {k: str(v) for k, v in values.items()}} \
+            if values is not None else key
+        return c
+
+
+def list_out(listing):
+    return {"entries": {"json": listing},
+            "names": {"list": {"type": "text", "items": [{"text": e["name"]} for e in listing]}},
+            "count": {"hex": int_value(len(listing))}}
+
+
+SENTENCE = b"An archive holds files; List archive gives its index, Extract file one entry's bytes."
+TEXT = words(5000, 141)
+RND = random_bytes(4096 + 7, 141)
+
+
+def zip_samples():
+    """(name, archive bytes) made by zipfile, each listed and every entry extracted"""
+    s = []
+    s.append(("empty ZIP", Z().bytes()))
+    for m, mname in ((zipfile.ZIP_STORED, "stored"), (zipfile.ZIP_DEFLATED, "deflate"),
+                     (zipfile.ZIP_BZIP2, "bzip2"), (zipfile.ZIP_LZMA, "lzma")):
+        z = Z().add("a.txt", SENTENCE, m).add("empty.txt", b"", m).folder("dir/")
+        z.add("dir/text.txt", TEXT, m).add("dir/sub/random.bin", RND, m)
+        z.add("καλημέρα.txt", "UTF-8, bit 11".encode(), m)
+        s.append((f"{mname}: files, a folder, an empty file, a UTF-8 name", z.bytes()))
+    for level in (1, 9):
+        s.append((f"deflate level {level}",
+                  Z().add("t.txt", TEXT, zipfile.ZIP_DEFLATED, level=level).bytes()))
+    s.append(("a comment of 65,535 bytes",
+              Z(comment=bytes((i * 7 + 3) % 251 + 1 for i in range(65535)).replace(b"PK", b"pk"))
+              .add("a.txt", SENTENCE).bytes()))
+    s.append(("ZIP64 local headers (force_zip64)",
+              Z().add("a.txt", SENTENCE, zipfile.ZIP_DEFLATED, zip64=True)
+              .add("b.txt", TEXT, zipfile.ZIP_STORED, zip64=True).bytes()))
+    s.append(("ZIP64 end records and extra fields",
+              zip64_rewrite(Z().add("a.txt", SENTENCE, zipfile.ZIP_DEFLATED)
+                            .add("b.bin", RND).bytes())))
+    s.append(("data descriptors (an unseekable stream)",
+              Z(seekable=False).add("a.txt", SENTENCE, zipfile.ZIP_DEFLATED)
+              .add("b.txt", TEXT, zipfile.ZIP_STORED).add("c.txt", TEXT, zipfile.ZIP_BZIP2)
+              .bytes()))
+    # IBM 437: zipfile writes only ASCII without bit 11; the bytes 0x80-0xFF put in by hand
+    raw = Z().add("caf?-\x01.txt", b"cp437").add("box-??.txt", b"box").bytes()
+    raw = raw.replace(b"caf?-\x01", b"caf\x82-\x01").replace(b"box-??", b"box-\xc9\xbb")
+    s.append(("IBM 437 names (no bit 11)", raw))
+    t = struct.pack("<HHBi", 0x5455, 5, 1, 1700000000)
+    s.append(("the extended timestamp (0x5455), in UTC",
+              Z().add("t.txt", SENTENCE, extra=t).add("d.txt", SENTENCE).bytes()))
+    t = struct.pack("<HHBi", 0x5455, 5, 1, -86400 * 365)
+    s.append(("an extended timestamp before 1970", Z().add("t.txt", SENTENCE, extra=t).bytes()))
+    uname = "ünïcödé.txt".encode()
+    up = struct.pack("<HHBI", 0x7075, 5 + len(uname), 1, zlib.crc32(b"unicode.txt")) + uname
+    bad = struct.pack("<HHBI", 0x7075, 5 + len(uname), 1, 12345) + uname
+    s.append(("the Unicode path field (0x7075)", Z().add("unicode.txt", b"u", extra=up).bytes()))
+    s.append(("the Unicode path field with a wrong CRC: the IBM 437 name",
+              Z().add("unicode.txt", b"u", extra=bad).bytes()))
+    s.append(("Unix's links and modes",
+              Z().add("target.txt", SENTENCE, system=3, attr=0o100644 << 16)
+              .add("link", b"target.txt", system=3, attr=0o120777 << 16)
+              .add("deflated-link", b"dir/target.txt", zipfile.ZIP_DEFLATED, system=3,
+                   attr=0o120777 << 16).bytes()))
+    s.append(("a name held twice",
+              Z().add("same.txt", b"the first").add("other.txt", b"x")
+              .add("same.txt", b"the second").bytes()))
+    s.append(("an empty file only", Z().add("empty", b"").bytes()))
+    s.append(("dates at DOS's ends", Z().add("a", b"a", dt=(1980, 1, 1, 0, 0, 0))
+              .add("b", b"b", dt=(2107, 12, 31, 23, 59, 58)).bytes()))
+    big = Z().add("counter.bin", bytes(i & 0xFF for i in range(2 * 1024 * 1024 + 7)),
+                  zipfile.ZIP_DEFLATED).bytes()
+    s.append(("deflate, 2 MiB and 7 of a counter", big))
+    return s
+
+
+def zip_hand():
+    """Made by hand (zipfile writes none of these): listed, and each entry's extraction refused"""
+    base = Z().add("a.txt", SENTENCE, zipfile.ZIP_DEFLATED).add("b.txt", TEXT).bytes()
+    return [
+        ("the encrypted bit", zip_patch_entry(base, 0, flags_or=1), 0, "encrypted",
+         {"name": "a.txt"}),
+        ("Deflate64's number (9)", zip_patch_entry(base, 0, method=9), 0, "method",
+         {"name": "a.txt", "method": "Deflate64", "number": 9}),
+        ("PPMd's number (98)", zip_patch_entry(base, 0, method=98), 0, "method",
+         {"name": "a.txt", "method": "PPMd", "number": 98}),
+        ("a method APPNOTE doesn't name (200)", zip_patch_entry(base, 1, method=200), 1,
+         "methodUnknown", {"name": "b.txt", "number": 200}),
+    ]
+
+
+def ours():
+    """ours.zip: the Zstandard and XZ compress ops' own outputs as entries (93, 95)"""
+    with open(OURS, "rb") as f:
+        return f.read()
+
+
+def build_ours(frames):
+    def frame(op, name):
+        label = f"compress.{op}.compress / compress/{op}-compress/vectors/made.json / {name}"
+        with open(os.path.join(frames, "%016x.bin" % fnv(label)), "rb") as f:
+            return f.read()
+    sentence = b"Compressed data can expand by thousands of times; a decompressor reads it as a stream."
+    text = words(100000, 7)
+    parts = [("zstd/sentence.txt", 93, frame("zstd", "a sentence"), sentence),
+             ("zstd/text.txt", 93, frame("zstd", "100,000 bytes of text"), text),
+             ("xz/sentence.txt", 95, frame("xz", "xz: a sentence"), sentence),
+             ("xz/text.txt", 95, frame("xz", "xz: 100,000 bytes of text"), text)]
+    out, cd = bytearray(), bytearray()
+    for name, method, data, plain in parts:
+        nb = name.encode()
+        crc = zlib.crc32(plain)
+        d, t = 0x5821, 0x3905  # DT
+        at = len(out)
+        out += struct.pack("<IHHHHHIIIHH", 0x04034B50, 63, 0, method, t, d, crc, len(data),
+                           len(plain), len(nb), 0) + nb + data
+        cd += struct.pack("<IHHHHHHIIIHHHHHII", 0x02014B50, 63, 63, 0, method, t, d, crc,
+                          len(data), len(plain), len(nb), 0, 0, 0, 0, 0, at) + nb
+    cd_off = len(out)
+    out += cd + struct.pack("<IHHHHIIH", 0x06054B50, 0, 0, len(parts), len(parts), len(cd),
+                            cd_off, 0)
+    with open(OURS, "wb") as f:
+        f.write(bytes(out))
+    print(f"{os.path.relpath(OURS, OPS)}: {len(out):,} bytes")
+
+
+def zip_errors(lc, ec):
+    """Structures broken or cut: List archive's failures (and Extract file's, the same)"""
+    base = Z().add("a.txt", SENTENCE, zipfile.ZIP_DEFLATED).add("b.txt", TEXT).bytes()
+    heads, locs, end = cd_offsets(base)
+    cd_off = heads[0]
+    cases = []
+
+    def case(name, data, error, values, python=True, rule=None):
+        assert not python or zip_refused(data), name
+        cases.append((name, data, error, values, rule))
+
+    gz = zlib.compressobj(6, zlib.DEFLATED, 31)
+    gzd = gz.compress(SENTENCE) + gz.flush()
+    case("not a ZIP: gzip", gzd, "notFormatIs", {"format": "ZIP", "head": "1F 8B 08 00 00 00 00 00",
+                                                  "other": "gzip"})
+    case("not a ZIP: text", SENTENCE, "notFormat", {"format": "ZIP",
+                                                    "head": " ".join("%02X" % b for b in SENTENCE[:8])})
+    tard = T(tarfile.USTAR_FORMAT, [("a.txt", SENTENCE, {})])
+    case("not a ZIP: a tar", tard, "notFormatIs", {"format": "ZIP", "head": "61 2E 74 78 74 00 00 00",
+                                                   "other": "tar"})
+    for cut in (4, cd_off + 10, end + 10, len(base) - 1):
+        case(f"cut at {cut} of {len(base)}: no end record", base[:cut], "noEnd", {})
+    case("cut to 3 bytes", base[:3], "notFormat", {"format": "ZIP", "head": "50 4B 03"})
+    # The central directory said to be larger than there's room for
+    d = patch(base, end + 12, struct.pack("<I", end - cd_off + 1))
+    case("a central directory past the end record", d, "cdOutside",
+         {"offset": cd_off, "size": end - cd_off + 1, "end": end})
+    d = patch(base, end + 16, struct.pack("<I", len(base) + 100))
+    case("a central directory outside the data", d, "cdOutside",
+         {"offset": len(base) + 100, "size": end - cd_off, "end": end})
+    d = patch(base, end + 10, struct.pack("<H", 3))
+    d = patch(d, end + 8, struct.pack("<H", 3))
+    case("an end record that counts 3 entries for 2", d, "cdCount", {"found": 2, "said": 3},
+         python=False, rule="zipfile doesn't compare the count")
+    d = patch(base, heads[1], b"PK\x09\x09")
+    case("a central directory header that isn't one", d, "cdHeader", {"offset": heads[1]})
+    d = patch(base, locs[1], b"XX\x03\x04")
+    case("a local header that isn't one", d, "localHeader", {"offset": locs[1], "name": "b.txt"})
+    d = patch(base, heads[1] + 42, struct.pack("<I", end))
+    case("a local header past the entries", d, "localHeader", {"offset": end, "name": "b.txt"})
+    big = struct.unpack_from("<I", base, heads[1] + 20)[0]
+    d = patch(base, heads[1] + 20, struct.pack("<I", big + 1000))
+    n = len("b.txt")
+    start = locs[1] + 30 + n
+    case("data past the central directory", d, "dataOutside",
+         {"name": "b.txt", "end": start + big + 1000, "cd": cd_off})
+    d = patch(base, end + 4, struct.pack("<H", 1))
+    case("a split archive's part", d, "multiDisk", {}, python=False,
+         rule="zipfile reads a disk number only in ZIP64's locator")
+    sfx = b"MZ" + bytes(98) + base
+    case("bytes before the ZIP (a self-extracting program)", sfx, "cdShifted",
+         {"offset": cd_off, "shift": 100}, python=False,
+         rule="zipfile moves every offset by the bytes before; here that's said, not guessed")
+    x = bytearray(base)
+    # An extra field longer than the header gives
+    xh = bytearray(base[:heads[0]])
+    case_data = zip_cut_extra(base)
+    case("an extra field past its length", case_data, "extraField",
+         {"offset": heads[0] + 46 + len("a.txt")})
+    z64 = zip64_rewrite(Z().add("a.txt", SENTENCE).bytes())
+    loc_at = z64.rfind(b"PK\x06\x07")
+    at64 = struct.unpack_from("<Q", z64, loc_at + 8)[0]
+    case("a ZIP64 locator pointing at no record", patch(z64, loc_at + 8, struct.pack("<Q", 5)),
+         "zip64", {"offset": 5}, python=False,
+         rule="zipfile reads the record just before the locator, not where the locator says")
+    hz = zip64_rewrite(Z().add("a.txt", SENTENCE).bytes())
+    hh, _, _ = cd_offsets_z64(hz)
+    cut = patch(hz, hh[0] + 46 + 5 + 2, struct.pack("<H", 8))
+    case("a ZIP64 extra field too short for its sizes", cut, "zip64",
+         {"offset": hh[0] + 46 + 5})
+    del x, xh, at64
+    utf = Z().add("ok.txt", b"x").bytes()
+    hu, lu, _ = cd_offsets(utf)
+    bad = patch(utf, hu[0] + 46, b"\xff")
+    bad = patch(bad, lu[0] + 30, b"\xff")
+    bad = zip_patch_entry(bad, 0, flags_or=0x800)
+    case("bit 11 on a name that isn't UTF-8", bad, "nameNotUtf8", {"offset": hu[0] + 46})
+    for name, data, error, values, rule in cases:
+        lc.err(f"ZIP: {name}", {"format": "zip"}, data, error, values)
+        # Extract file reads the whole index, and only its own entry's local header
+        entry = values.get("name", "a.txt") if isinstance(values, dict) else "a.txt"
+        ec.err(f"ZIP: {name}", {"format": "zip", "entry": entry}, data, error, values)
+    # The limit
+    lc.err("ZIP: Most entries 1 of 2", {"format": "zip", "maxEntries": 1}, base, "limitEntries",
+           {"limit": 1})
+    lc.err("ZIP: empty input", {"format": "zip"}, b"", "empty", {"format": "ZIP"})
+
+
+def zip_cut_extra(base):
+    """The first central header's extra field: a 0x5455 field that says 9 bytes, with 5 there"""
+    heads, locs, end = cd_offsets(base)
+    h = heads[0]
+    n, x, c = struct.unpack_from("<HHH", base, h + 28)
+    field = struct.pack("<HHBi", 0x5455, 9, 1, 0)
+    hdr = bytearray(base[h:h + 46])
+    struct.pack_into("<H", hdr, 30, x + len(field))
+    new_cd = bytes(hdr) + base[h + 46:h + 46 + n] + field + base[h + 46 + n:]
+    out = base[:h] + new_cd[:46 + n + len(field)] + base[h + 46 + n:end]
+    cd_size = len(out) - h
+    tail = bytearray(base[end:])
+    struct.pack_into("<II", tail, 12, cd_size, h)
+    return out + bytes(tail)
+
+
+def cd_offsets_z64(data):
+    loc = data.rfind(b"PK\x06\x07")
+    at64 = struct.unpack_from("<Q", data, loc + 8)[0]
+    cd_size, cd_off = struct.unpack_from("<QQ", data, at64 + 40)
+    heads, i = [], cd_off
+    while i < cd_off + cd_size:
+        n, x, c = struct.unpack_from("<HHH", data, i + 28)
+        heads.append(i)
+        i += 46 + n + x + c
+    return heads, None, at64
+
+
+def made_zip(lc, ec):
+    p = {"format": "zip"}
+    for name, data in zip_samples():
+        listing = zip_listing(data)
+        lc.ok(f"ZIP: {name}", p, data, list_out(listing))
+        seen = {}
+        for i, e in enumerate(listing):
+            seen[e["name"]] = seen.get(e["name"], 0) + 1
+            q = dict(p, entry=e["name"])
+            if seen[e["name"]] > 1:
+                q["occurrence"] = seen[e["name"]]
+            label = f"ZIP: {name}: {e['name']}" + (f" ({seen[e['name']]})" if seen[e["name"]] > 1 else "")
+            if e["kind"] == "folder":
+                ec.err(label, q, data, "folder", {"name": e["name"]})
+            elif e["kind"] == "link":
+                ec.err(label, q, data, "link", {"name": e["name"], "target": e["target"]})
+            else:
+                ec.ok(label, q, data, {"out": outv(zip_read(data, i))})
+    # The entries the oracle can't read but the rules can: ours.zip
+    data = ours()
+    listing = zip_listing(data)
+    lc.ok("ZIP: zstd and xz entries, the compression ops' own output", p, data, list_out(listing),
+          given={"file": "ours.zip"})
+    for i, e in enumerate(listing):
+        b = zip_read(data, i)
+        if b is None:
+            # zstd: no oracle in Python 3.11; the expected bytes are the compress op's input,
+            # which the op made this frame from (the round trip)
+            b = words(100000, 7) if "text" in e["name"] else \
+                b"Compressed data can expand by thousands of times; a decompressor reads it as a stream."
+        ec.ok(f"ZIP: ours: {e['name']}", dict(p, entry=e["name"]), data, {"out": outv(b)},
+              given={"file": "ours.zip"})
+    # Made by hand
+    for name, data, i, error, values in zip_hand():
+        listing = zip_listing(data)
+        lc.ok(f"ZIP: {name}", p, data, list_out(listing))
+        assert zip_refused(data, i), name
+        ec.err(f"ZIP: {name}", dict(p, entry=listing[i]["name"]), data, error, values)
+    # A name held twice: no occurrence given is the first; 3 isn't there
+    twice = dict(zip_samples())["a name held twice"]
+    ec.ok("ZIP: a name held twice, no occurrence: the first", dict(p, entry="same.txt"), twice,
+          {"out": hexv(b"the first")})
+    ec.err("ZIP: a name held twice, occurrence 3", dict(p, entry="same.txt", occurrence=3), twice,
+           "notFoundOccurrence", {"name": "same.txt", "count": 2, "occurrence": 3})
+    one = Z().add("a.txt", SENTENCE).bytes()
+    ec.err("ZIP: no such entry", dict(p, entry="b.txt"), one, "notFound", {"name": "b.txt"})
+    ec.err("ZIP: a name compared byte for byte", dict(p, entry="A.TXT"), one, "notFound",
+           {"name": "A.TXT"})
+    ec.err("ZIP: no entry given", p, one, "noEntry")
+    # The data's checks
+    st = Z().add("a.txt", SENTENCE).add("b.txt", TEXT, zipfile.ZIP_DEFLATED).bytes()
+    _, locs, _ = cd_offsets(st)
+    a0 = locs[0] + 30 + 5
+    d = patch(st, a0 + 3, bytes([st[a0 + 3] ^ 1]))
+    assert zip_refused(d, 0)
+    ec.err("ZIP: a stored entry's byte changed: its CRC-32", dict(p, entry="a.txt"), d, "badCrc",
+           {"name": "a.txt", "crc": "%08X" % zlib.crc32(d[a0:a0 + len(SENTENCE)]),
+            "expected": "%08X" % zlib.crc32(SENTENCE)})
+    b0 = locs[1] + 30 + 5
+    comp = zlib.compressobj(6, zlib.DEFLATED, -15)
+    db = comp.compress(TEXT) + comp.flush()
+    d = patch(st, b0 + len(db) // 2, bytes([st[b0 + len(db) // 2] ^ 0x55]))
+    assert zip_refused(d, 1)
+    # Whatever the change breaks first (deflate's codes, or the CRC-32): any of the op's errors
+    ec.err("ZIP: a deflated entry's byte changed", dict(p, entry="b.txt"), d, "*")
+    sz = cd_offsets(st)[0][1] + 24
+    d = patch(st, sz, struct.pack("<I", len(TEXT) - 1))
+    lz = locs[1] + 22
+    d = patch(d, lz, struct.pack("<I", len(TEXT) - 1))
+    assert zip_refused(d, 1)
+    ec.err("ZIP: a deflated entry larger than its size", dict(p, entry="b.txt"), d, "sizeMore",
+           {"name": "b.txt", "said": len(TEXT) - 1})
+    d = patch(st, sz, struct.pack("<I", len(TEXT) + 1))
+    d = patch(d, lz, struct.pack("<I", len(TEXT) + 1))
+    # A rule zipfile doesn't keep: it reads to the stream's end, and checks only the CRC-32
+    assert not zip_refused(d, 1)
+    ec.err("ZIP: a deflated entry smaller than its size", dict(p, entry="b.txt"), d, "sizeLess",
+           {"name": "b.txt", "size": len(TEXT), "said": len(TEXT) + 1})
+    d = patch(st, cd_offsets(st)[0][0] + 24, struct.pack("<I", len(SENTENCE) + 1))
+    # A rule zipfile doesn't keep: a stored entry's two sizes are one size (APPNOTE 4.4.8, 4.4.9)
+    assert not zip_refused(d, 0)
+    ec.err("ZIP: a stored entry whose two sizes differ", dict(p, entry="a.txt"), d,
+           "storedSizes", {"name": "a.txt", "size": len(SENTENCE) + 1,
+                           "compressed": len(SENTENCE)})
+    ec.err("ZIP: an entry past Most output", dict(p, entry="b.txt", maxOutput=1000), st,
+           "mostOutputSize", {"name": "b.txt", "size": len(TEXT), "limit": 1000})
+    # A large stored entry: the archive's headers around generated bytes (2 MiB and 7 of words)
+    gen = {"pattern": "words", "size": 2 * 1024 * 1024 + 7, "seed": 141}
+    body = generate(gen)
+    big = Z().add("big.txt", body).add("after.txt", SENTENCE).bytes()
+    at = big.index(body)
+    given = {"concat": [hexv(big[:at]), {"generate": gen}, hexv(big[at + len(body):])]}
+    lc.ok("ZIP: a stored entry of 2 MiB and 7", p, big, list_out(zip_listing(big)), given=given)
+    ec.ok("ZIP: a stored entry of 2 MiB and 7", dict(p, entry="big.txt"), big,
+          {"out": {"generate": gen}}, given=given)
+    ec.ok("ZIP: after a stored entry of 2 MiB and 7", dict(p, entry="after.txt"), big,
+          {"out": hexv(SENTENCE)}, given=given)
+
+
+def tar_samples():
+    s = []
+    files = [("a.txt", SENTENCE, {}), ("dir", None, {}), ("dir/text.txt", TEXT, {}),
+             ("dir/random.bin", RND, {}), ("empty", b"", {}),
+             ("link", None, {"type": tarfile.SYMTYPE, "linkname": "a.txt"}),
+             ("hard", None, {"type": tarfile.LNKTYPE, "linkname": "dir/text.txt"}),
+             ("fifo", None, {"type": tarfile.FIFOTYPE})]
+    for fmt, fname in ((tarfile.USTAR_FORMAT, "ustar"), (tarfile.GNU_FORMAT, "GNU"),
+                       (tarfile.PAX_FORMAT, "pax")):
+        s.append((f"{fname}: files, a folder, links, a FIFO", T(fmt, files)))
+    s.append(("ustar: with its record's padding (10,240 bytes)",
+              T(tarfile.USTAR_FORMAT, [("a.txt", SENTENCE, {})], record=True)))
+    long = "/".join(["a-long-folder-name-%02d" % i for i in range(8)]) + "/file.txt"
+    s.append(("ustar: a long name in the prefix", T(tarfile.USTAR_FORMAT,
+                                                    [(long[:200], SENTENCE, {})])))
+    longer = "x" * 300 + "/" + "y" * 120
+    s.append(("GNU: long names and links (L, K)",
+              T(tarfile.GNU_FORMAT, [(longer, SENTENCE, {}),
+                                     ("l", None, {"type": tarfile.SYMTYPE, "linkname": longer})])))
+    s.append(("GNU: an mtime before 1970 (base-256)",
+              T(tarfile.GNU_FORMAT, [("old.txt", SENTENCE, {"mtime": -100000})])))
+    s.append(("pax: long and UTF-8 names, an mtime with a fraction",
+              T(tarfile.PAX_FORMAT, [(longer, SENTENCE, {}), ("ωμέγα.txt", b"pax", {}),
+                                     ("t.txt", b"t", {"mtime": 1700000000.25}),
+                                     ("n.txt", b"n", {"mtime": -1.25})])))
+    s.append(("pax: a global header", T(tarfile.PAX_FORMAT, [("a.txt", SENTENCE, {})],
+                                        pax={"comment": "global", "mtime": "1600000000.5"})))
+    s.append(("ustar: empty", T(tarfile.USTAR_FORMAT, [])))
+    one = T(tarfile.USTAR_FORMAT, [("a.txt", SENTENCE, {})])
+    s.append(("ustar: ends right after its entry (no zero blocks)", one[:1024]))
+    # GNU's base-256 for a size, by hand
+    b256 = bytearray(T(tarfile.GNU_FORMAT, [("a.txt", SENTENCE, {})]))
+    b256[124:136] = b"\x80" + len(SENTENCE).to_bytes(11, "big")
+    s.append(("GNU: a size in base-256", tar_header_fix(bytes(b256), 0)))
+    # pax's size over the header's
+    px = bytearray(T(tarfile.PAX_FORMAT, [("p.txt", SENTENCE, {})], pax=None))
+    s.append(("pax: as tarfile writes it", bytes(px)))
+    return s
+
+
+def tar_size_override():
+    """A pax header whose size (85) overrides the header's (0)"""
+    rec = b"%d size=%d\n" % (len(b"00 size=%d\n" % len(SENTENCE)), len(SENTENCE))
+    assert len(rec) == int(rec.split(b" ")[0])
+    hdr = tarfile.TarInfo("././@PaxHeader")
+    hdr.type = tarfile.XHDTYPE
+    hdr.size = len(rec)
+    hdr.mtime = 0
+    buf = hdr.tobuf(tarfile.USTAR_FORMAT) + rec + bytes(-len(rec) % 512)
+    ti = tarfile.TarInfo("s.txt")
+    ti.size = 0
+    ti.mtime = 1715000000
+    h = bytearray(ti.tobuf(tarfile.USTAR_FORMAT))
+    return buf + bytes(h) + SENTENCE + bytes(-len(SENTENCE) % 512) + bytes(1024)
+
+
+def made_tar(lc, ec):
+    p = {"format": "tar"}
+    samples = tar_samples() + [("pax: a size over the header's", tar_size_override())]
+    for name, data in samples:
+        listing = tar_listing(data)
+        lc.ok(f"tar: {name}", p, data, list_out(listing))
+        for i, e in enumerate(listing):
+            q = dict(p, entry=e["name"])
+            label = f"tar: {name}: {e['name'][:60]}"
+            if e["kind"] == "folder":
+                ec.err(label, q, data, "folder", {"name": e["name"]})
+            elif e["kind"] == "link":
+                ec.err(label, q, data, "link", {"name": e["name"], "target": e["target"]})
+            elif e["kind"] == "special":
+                ec.err(label, q, data, "special", {"name": e["name"]})
+            else:
+                ec.ok(label, q, data, {"out": outv(tar_read(data, i))})
+    # Large: 2 MiB and 7 of words, generated
+    gen = {"pattern": "words", "size": 2 * 1024 * 1024 + 7, "seed": 142}
+    body = generate(gen)
+    big = T(tarfile.PAX_FORMAT, [("big.txt", body, {}), ("after.txt", SENTENCE, {})])
+    at = big.index(body)
+    given = {"concat": [hexv(big[:at]), {"generate": gen}, hexv(big[at + len(body):])]}
+    lc.ok("tar: an entry of 2 MiB and 7", p, big, list_out(tar_listing(big)), given=given)
+    ec.ok("tar: an entry of 2 MiB and 7", dict(p, entry="big.txt"), big, {"out": {"generate": gen}},
+          given=given)
+    ec.ok("tar: after an entry of 2 MiB and 7", dict(p, entry="after.txt"), big,
+          {"out": hexv(SENTENCE)}, given=given)
+
+    # Errors: tarfile refuses a bad first header; past it, it stops without a word at a bad
+    # header, a cut one or a lone zero block, which are the rules here (POSIX: each header's
+    # checksum, its numbers, two zero blocks at the end)
+    two = T(tarfile.USTAR_FORMAT, [("a.txt", SENTENCE, {}), ("b.txt", TEXT, {})])
+    second = 512 + 512
+    errs = []
+
+    def case(name, data, error, values, python=False):
+        assert not python or tar_refused(data), name
+        errs.append((name, data, error, values))
+
+    zd = Z().add("a.txt", SENTENCE).bytes()
+    case("not a tar: a ZIP", zd, "notFormatIs",
+         {"format": "tar", "head": " ".join("%02X" % b for b in zd[:8]), "other": "ZIP"},
+         python=True)
+    case("not a tar: text", SENTENCE * 7, "notFormat",
+         {"format": "tar", "head": " ".join("%02X" % b for b in SENTENCE[:8])}, python=True)
+    d = patch(two, second + 1, b"Z")
+    case("a bad checksum in the second header", d, "tarChecksum", {"offset": second})
+    d = bytearray(two)
+    d[second + 124:second + 136] = b"0000012x4\x00\x00\x00"
+    case("octal garbage in a size", tar_header_fix(bytes(d), second), "tarNumber",
+         {"offset": second, "field": "size"})
+    d = bytearray(two)
+    d[second + 136:second + 148] = b"9999999999\x00\x00"
+    case("octal garbage in an mtime", tar_header_fix(bytes(d), second), "tarNumber",
+         {"offset": second, "field": "mtime"})
+    for cut, what in ((second + 100, "a header"), (second + 512 + 1000, "an entry's data"),
+                      (second + 512 + ((len(TEXT) + 511) // 512) * 512 + 512, "after one zero block")):
+        off = second if cut < second + 512 else second
+        if what == "after one zero block":
+            off = cut
+        case(f"cut inside {what}", two[:cut], "tarTruncated", {"offset": off})
+    zero = two[:second] + bytes(512) + two[second:]
+    case("a lone zero block", zero, "tarLoneZero", {"offset": second})
+    pax = T(tarfile.PAX_FORMAT, [("x" * 200, SENTENCE, {})])
+    case("cut inside a pax header's data", pax[:512 + 100], "tarTruncated", {"offset": 0},
+         python=True)
+    case("cut after a pax header", pax[:1024], "tarTruncated", {"offset": 0}, python=True)
+    d = bytearray(pax)
+    d[512:520] = b"9 x=1\n  "
+    case("a pax record that isn't one", bytes(d), "tarPax", {"offset": 512})
+    for name, data, error, values in errs:
+        lc.err(f"tar: {name}", p, data, error, values)
+        ec.err(f"tar: {name}", dict(p, entry="a.txt"), data, error, values)
+    lc.err("tar: Most entries 1 of 2", dict(p, maxEntries=1), two, "limitEntries", {"limit": 1})
+    lc.err("tar: empty input", p, b"", "empty", {"format": "tar"})
+    ec.err("tar: no such entry", dict(p, entry="c.txt"), two, "notFound", {"name": "c.txt"})
+
+
+SOURCE_LIST = ("Made for task 141 by scripts/bitsmixer/archive-oracle.py: archives made by Python's "
+               "zipfile and tarfile, each listing compared field by field with their reading "
+               "(APPNOTE 6.3.10's extended timestamp, Unicode path field and Unix links read by "
+               "the script itself, as Python 3.11's zipfile doesn't); the hand-made archives' "
+               "failures are ones Python refuses too, or rules of the format it doesn't keep")
+SOURCE_EXTRACT = ("Made for task 141 by scripts/bitsmixer/archive-oracle.py: every entry's bytes "
+                  "from Python's zipfile.read and tarfile.extractfile, the xz entries' from Python's "
+                  "lzma; ours.zip's entries are the Zstandard and XZ compress ops' own output, the "
+                  "zstd ones proven by the round trip (Python 3.11 has no zstd)")
+
+
+def all_made():
+    lc, ec = Cases(LIST), Cases(EXTRACT)
+    made_zip(lc, ec)
+    zip_errors(lc, ec)
+    made_tar(lc, ec)
+    return lc, ec
+
+
+GRAPH = os.path.join(OPS, "graphs", "archive.json")
+
+
+def graph():
+    """graphs/archive.json: the evaluator with the archive ops. A stored entry's window is read
+    straight from the archive (a seek, no run); a deflated entry's seek is declined and the value
+    is run instead, once (its later windows don't seek); Query over the listing; a folder's error"""
+    stored = SENTENCE * 100
+    z = Z().add("stored.txt", stored).add("deflated.txt", TEXT, zipfile.ZIP_DEFLATED)
+    data = z.folder("dir/").bytes()
+    assert zip_read(data, 0) == stored and zip_read(data, 1) == TEXT
+    ext = lambda e: {"type": "op", "op": EXTRACT, "opVersion": 1,  # noqa: E731
+                     "params": {"format": "zip", "entry": e}}
+    nodes = {
+        "zip": {"type": "input", "value": hexv(data)},
+        "list": {"type": "op", "op": LIST, "opVersion": 1, "params": {"format": "zip"}},
+        "names": {"type": "op", "op": "parse.record.query", "opVersion": 6,
+                  "params": {"expression": "$[*].name"}},
+        "stored": ext("stored.txt"),
+        "deflated": ext("deflated.txt"),
+        "hash": {"type": "op", "op": "hash.sha2.digest", "opVersion": 1},
+    }
+    wires = [{"from": "zip.out", "to": "list.in"}, {"from": "list.entries", "to": "names.in"},
+             {"from": "zip.out", "to": "stored.in"}, {"from": "zip.out", "to": "deflated.in"},
+             {"from": "deflated.out", "to": "hash.in"}]
+    steps = [
+        {"name": "a stored entry's window: read straight from the archive, no run",
+         "request": {"node": "stored", "offset": 1000, "length": 64},
+         "expect": {"outcome": "value", "out": hexv(stored[1000:1064]),
+                    "seeks": {"stored": 1}, "runs": {"stored": 0}, "status": {"stored": "idle"}}},
+        {"name": "a deflated entry's window: the seek declined, the value run",
+         "request": {"node": "deflated", "offset": 1000, "length": 64},
+         "expect": {"outcome": "value", "out": hexv(TEXT[1000:1064]),
+                    "seeks": {"deflated": 1}, "runs": {"deflated": 1}}},
+        {"name": "its next window: no seek, from the value",
+         "request": {"node": "deflated", "offset": 2000, "length": 64},
+         "expect": {"outcome": "value", "out": hexv(TEXT[2000:2064]),
+                    "seeks": {"deflated": 0}, "runs": {"deflated": 0}}},
+        {"name": "the whole deflated entry, hashed: Python's bytes",
+         "request": {"node": "hash"},
+         "expect": {"outcome": "value", "out": hexv(hashlib.sha256(TEXT).digest()),
+                    "runs": {"deflated": 0, "hash": 1}}},
+        {"name": "Query over the listing: the names",
+         "request": {"node": "names", "port": "count"},
+         "expect": {"outcome": "value", "out": {"hex": int_value(3)}}},
+        {"name": "the stored entry whole",
+         "request": {"node": "stored"},
+         "expect": {"outcome": "value", "out": outv(stored), "size": len(stored)}},
+        {"name": "Entry: the folder", "edit": {"setParam": {"node": "stored", "param": "entry",
+                                                           "value": "dir/"}}},
+        {"name": "a folder's error, from its seek as from a run",
+         "request": {"node": "stored", "offset": 0, "length": 64},
+         "expect": {"outcome": "error", "error": f"{EXTRACT}.errors.folder", "errorNode": "stored"}},
+    ]
+    return {"source": "made (task 141) by scripts/bitsmixer/archive-oracle.py: the archive ops in "
+                      "the evaluator (ENGINE.md, \"Archives\"); the ZIP made by Python's zipfile, "
+                      "every expected byte Python's",
+            "graph": {"nodes": nodes, "wires": wires}, "steps": steps}
+
+
+def doc(source, cases):
+    return {"source": source, "made": True, "cases": cases.cases}
+
+
+def write(path, d):
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(json.dumps(d, indent=1, ensure_ascii=False) + "\n")
+    print(f"{os.path.relpath(path, OPS)}: {len(d['cases'])} cases, {os.path.getsize(path):,} bytes")
+
+
+def main():
+    args = sys.argv[1:]
+    if "--frames" in args:
+        build_ours(args[args.index("--frames") + 1])
+        args.append("--write")
+    lc, ec = all_made()
+    pairs = [(os.path.join(LIST_DIR, "made.json"), doc(SOURCE_LIST, lc)),
+             (os.path.join(EXTRACT_DIR, "made.json"), doc(SOURCE_EXTRACT, ec))]
+    g = graph()
+    files = dict(FILES)
+    files["ours.zip"] = ours()
+
+    def used(cases):
+        names = set()
+        for c in cases.cases:
+            f = c["in"]["in"].get("file")
+            if f:
+                names.add(f)
+        return {f: files[f] for f in names}
+    per = {LIST_DIR: used(lc), EXTRACT_DIR: used(ec)}
+    if "--write" in args:
+        os.makedirs(LIST_DIR, exist_ok=True)
+        for folder in (LIST_DIR, EXTRACT_DIR):
+            for f in os.listdir(folder):
+                if f.endswith((".zip", ".tar")) and f not in per[folder]:
+                    os.remove(os.path.join(folder, f))
+            for f, data in per[folder].items():
+                if folder == EXTRACT_DIR and f == "ours.zip":
+                    continue
+                with open(os.path.join(folder, f), "wb") as out:
+                    out.write(data)
+        for path, d in pairs:
+            write(path, d)
+        with open(GRAPH, "w", encoding="utf-8", newline="") as f:
+            f.write(json.dumps(g, indent=1, ensure_ascii=False) + "\n")
+        print(f"{os.path.relpath(GRAPH, OPS)}: {len(g['steps'])} steps")
+        for folder, fs in per.items():
+            print(f"{os.path.relpath(folder, OPS)}: {len(fs)} archives, "
+                  f"{sum(map(len, fs.values())):,} bytes")
+        return 0
+    bad = 0
+    for path, d in pairs:
+        have = json.load(open(path, encoding="utf-8"))
+        if have != json.loads(json.dumps(d)):
+            bad += 1
+            print(f"{os.path.relpath(path, OPS)} isn't what --write writes")
+    if json.load(open(GRAPH, encoding="utf-8")) != json.loads(json.dumps(g)):
+        bad += 1
+        print(f"{os.path.relpath(GRAPH, OPS)} isn't what --write writes")
+    for folder in (LIST_DIR, EXTRACT_DIR):
+        have = {f for f in os.listdir(folder) if f.endswith((".zip", ".tar"))}
+        if have != set(per[folder]):
+            bad += 1
+            print(f"{os.path.relpath(folder, OPS)}: the archives aren't the ones --write writes")
+        for f in have & set(files):
+            with open(os.path.join(folder, f), "rb") as x:
+                if x.read() != files[f]:
+                    bad += 1
+                    print(f"{os.path.relpath(folder, OPS)}/{f} isn't what --write writes")
+    print(f"{len(lc.cases)} List archive and {len(ec.cases)} Extract file cases made again, "
+          f"{bad} files different")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

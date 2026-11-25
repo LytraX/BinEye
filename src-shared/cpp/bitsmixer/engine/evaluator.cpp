@@ -334,6 +334,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     std::unordered_map<ValueKey, RunPtr, ValueKeyHash> runs; // in progress, or failed
     std::unordered_map<ValueKey, bool, ValueKeyHash> cancelledKeys;
+    // Values whose seekable whole op declined a window (readWindow false, task 141: Extract
+    // file's compressed entry): their windows come from a run, not a seek
+    std::unordered_map<ValueKey, bool, ValueKeyHash> declinedSeeks;
     // Values cut at a limit, by key: the limit's name and value (the cache holds the bytes)
     std::unordered_map<ValueKey, std::pair<std::string, std::string>, ValueKeyHash> cutInfo;
     std::vector<JobPtr> jobs;
@@ -2897,7 +2900,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         Stage& st = *j.stages[0];
         Rope window;
         std::optional<Failure> failure;
-        bool cancelled = false;
+        bool cancelled = false, declined = false;
         try {
             RunInputs given;
             for (auto& [port, r] : st.sides) given[port] = r->produced;
@@ -2947,11 +2950,14 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 uint64_t off = std::min(j.offset, size);
                 uint64_t n = std::min(j.length, size - off);
                 std::vector<uint8_t> buf(static_cast<size_t>(n));
-                if (!w->readWindow(ctx, off, buf.size(), buf.data())) {
-                    throw std::logic_error(st.spec->id + ": readWindow refused a window");
+                // An op may decline a window for this run (its contract): the value is run
+                // instead, below
+                if (w->readWindow(ctx, off, buf.size(), buf.data())) {
+                    sinks[0].write(buf.data(), buf.size());
+                    window = sinks[0].finish();
+                } else {
+                    declined = true;
                 }
-                sinks[0].write(buf.data(), buf.size());
-                window = sinks[0].finish();
                 used = static_cast<size_t>(n / store.config().chunkSize) + 1;
             }
         } catch (const Cancelled&) {
@@ -2961,6 +2967,16 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         std::lock_guard<std::mutex> l(mu);
         auto t = tickets[j.ticket].lock();
+        if (t && t->outcome_ == Ticket::Outcome::Pending && declined && !cancelled && !failure) {
+            // Declined: the ticket joins a run of the value, as a request that can't seek does,
+            // and the value's later windows don't seek
+            size_t port = portOf(t->req_);
+            if (auto vk = valueKey(st.node, 0)) declinedSeeks[*vk] = true;
+            requested[t->id_] = {t->req_.node, port};
+            attach(t, port);
+            notifyAll();
+            return StepResult::Finished;
+        }
         if (t && t->outcome_ == Ticket::Outcome::Pending) {
             if (cancelled) {
                 t->outcome_ = Ticket::Outcome::Cancelled;
@@ -3000,6 +3016,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         // its window from its parameters alone
         if (mainInput(s) < 0 && s.shape != Shape::Whole) return false;
         if (run && (run->complete || run->failed)) return false;
+        if (auto vk = valueKey(node, port); vk && declinedSeeks.count(*vk)) return false;
         uint64_t have = run ? run->produced.size() : 0;
         if (have >= t->req_.offset + t->req_.length) return false;
         // A streaming op seeks only past what a prefix run would reach soon
@@ -3073,21 +3090,28 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 }
             }
         }
+        attach(t, port);
+        return t;
+    }
+
+    // A ticket on a run of its value: planned (in progress, cached, or a new job), and its window
+    // wanted from it
+    void attach(const TicketPtr& t, size_t port) {
+        const Request& rq = t->req_;
         RunPtr run = plan(rq.node, port);
         ticketRuns[t->id_] = run;
         run->tickets.push_back(t->id_);
         if (run->failed) {
             failTickets(*run, &run->failure, false);
-            return t;
+            return;
         }
         deliver(t->id_);
-        if (t->outcome_ != Ticket::Outcome::Pending) return t;
+        if (t->outcome_ != Ticket::Outcome::Pending) return;
         uint64_t end = rq.length == kAll ? kAll : rq.offset + rq.length;
         raiseWant(run, end, rq.priority);
         if (run->job && run->job->phase == Job::Phase::Suspended)
             run->job->phase = Job::Phase::Ready;
         exec.wake();
-        return t;
     }
 
     void dropTicket(uint64_t id, bool cancel) {
@@ -3114,6 +3138,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         rebuildKeys();
         std::unordered_map<ValueKey, bool, ValueKeyHash> live;
         for (auto& [np, k] : outKeys) live[k] = true;
+        for (auto it = declinedSeeks.begin(); it != declinedSeeks.end();)
+            it = live.count(it->first) ? std::next(it) : declinedSeeks.erase(it);
         // A repeating node's passes live while its value does (task 123): an edit elsewhere
         // doesn't stop them
         for (auto& j : jobs) {

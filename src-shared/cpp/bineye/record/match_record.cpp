@@ -58,6 +58,10 @@ void MatchRecord::number(std::string_view name, uint64_t n) {
     member(name, Kind::Number, std::to_string(n), kInteger);
 }
 
+void MatchRecord::boolean(std::string_view name, bool b) {
+    member(name, b ? Kind::True : Kind::False, b ? "true" : "false", 0);
+}
+
 void MatchRecord::null(std::string_view name) {
     member(name, Kind::Null, "null", 0);
 }

@@ -1,0 +1,50 @@
+{
+  "title": "List archive",
+  "description": "Lists the entries of a ZIP or a tar: each one's name, kind, sizes, method, time and where its data is in the archive, for a Tree view that highlights an entry's data in a Hex view. ZIP is read from its central directory, as unzip reads it; tar header by header. Nothing is written to a disk, and nothing is guessed: bytes that aren't the format fail, saying what they are. A .tar.gz is Deflate decompress, then List archive (tar)",
+  "ports": {
+    "in": { "label": "Archive", "tooltip": "The archive's bytes" },
+    "entries": {
+      "label": "Entries",
+      "tooltip": "A tree: an array of the entries in the archive's order, each with its name (the full path, as stored), its kind (file, folder or link, with the link's target; tar's devices and FIFOs are special), its size, its method, the time it was modified and its start and end (its data in the archive: the first byte and the byte past its last). A ZIP's also have their compressed size, CRC-32 and whether they're encrypted. A time is ISO 8601: in UTC with a Z, or a ZIP's DOS time with no zone, the local time where it was made"
+    },
+    "names": {
+      "label": "Names",
+      "tooltip": "A list of the entries' names, in the archive's order"
+    },
+    "count": { "label": "Count", "tooltip": "How many entries" }
+  },
+  "params": {
+    "format": {
+      "label": "Format",
+      "tooltip": "The archive's format. Nothing switches it by itself: bytes of another format fail, saying what they are",
+      "values": { "zip": "ZIP", "tar": "tar" }
+    },
+    "maxEntries": {
+      "label": "Most entries",
+      "tooltip": "More entries than this is an error, so a hostile index can't fill the memory"
+    }
+  },
+  "errors": {
+    "empty": "The input is empty: a {{format}} needs its headers",
+    "notFormat": "This isn't a {{format}}: it starts with {{head}}",
+    "notFormatIs": "This isn't a {{format}}: it starts with {{head}}, {{other}}",
+    "noEnd": "This ZIP has no end record in its last 65,557 bytes, where its index ends: it's cut short. Its entries aren't searched for, which would be a guess",
+    "multiDisk": "This ZIP is one part of an archive split into several: those aren't read here",
+    "cdOutside": "The ZIP's end record puts its central directory at {{offset}}, {{size}} bytes long, past where it can end ({{end}})",
+    "cdShifted": "The ZIP's central directory is {{shift}} bytes later than its end record says ({{offset}}): bytes come before the ZIP (a self-extracting program?), and its offsets aren't moved here",
+    "cdHeader": "No central directory header at {{offset}}, where the ZIP's index goes on",
+    "cdCount": "The ZIP's central directory holds {{found}} entries, and its end record says {{said}}",
+    "zip64": "The ZIP64 record or field at {{offset}} isn't one, or is cut short",
+    "extraField": "The extra field at {{offset}} runs past its length",
+    "localHeader": "No local header at {{offset}}, where the central directory puts {{name}}'s",
+    "dataOutside": "The data of {{name}} would end at {{end}}, past where the entries end (the central directory, at {{cd}})",
+    "nameNotUtf8": "The name at {{offset}} isn't UTF-8 (a ZIP's bit 11 or Unicode path field says it is; a tar's names are read as UTF-8)",
+    "tarChecksum": "The tar header at {{offset}} doesn't match its checksum",
+    "tarNumber": "The tar header at {{offset}}: its {{field}} isn't a number (octal, or GNU's base-256)",
+    "tarPax": "The pax header at {{offset}} has a record that isn't one",
+    "tarLong": "The pax or GNU long-name header at {{offset}} is longer than {{limit}} bytes",
+    "tarTruncated": "The tar ends inside the entry or header at {{offset}}: it's cut short",
+    "tarLoneZero": "A zero block at {{offset}} with a header after it: a tar ends with two",
+    "limitEntries": "More than {{limit}} entries: raise Most entries"
+  }
+}

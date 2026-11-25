@@ -29,6 +29,8 @@
 #include "engine/list.h"
 #include "engine/run.h"
 #include "core/store.h"
+#include "record/format.h"
+#include "record/record.h"
 #include "vectors.h"
 
 #include <nlohmann/json.hpp>
@@ -165,6 +167,34 @@ bool sameList(const Rope& got, const VectorValue& want, std::string& detail) {
     }
 }
 
+// A record output against an expected JSON value (task 141): written as minified JSON by the
+// engine's own writer, then compared as JSON values: numbers by value, members by name
+bool sameRecord(Store& st, const Rope& got, const VectorValue& want, std::string& detail) {
+    try {
+        record::Reader r(got);
+        if (!r.valid()) {
+            detail = "not a record";
+            return false;
+        }
+        ChunkSink sink(st, UINT64_MAX);
+        record::FormatOptions o;
+        o.pretty = false;
+        record::FormatRun run(r, o);
+        while (!run.step(UINT64_MAX, sink)) {
+        }
+        std::vector<uint8_t> text = readRope(sink.finish());
+        auto a = nlohmann::json::parse(text.begin(), text.end());
+        auto b = nlohmann::json::parse(want.json);
+        if (a == b) return true;
+        std::string s(text.begin(), text.end());
+        detail = "the record " + (s.size() > 600 ? s.substr(0, 600) + "..." : s);
+        return false;
+    } catch (const std::exception& e) {
+        detail = std::string("the record: ") + e.what();
+        return false;
+    }
+}
+
 StoreConfig storeConfig(uint64_t budget, size_t chunk, const std::string& spillRoot) {
     StoreConfig c;
     c.memoryBudget = budget;
@@ -256,6 +286,8 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
                     ok = first.sha[static_cast<size_t>(i)] == want.sha256;
                 else if (want.list)
                     ok = sameList(got, want, detail);
+                else if (want.record)
+                    ok = sameRecord(store, got, want, detail);
                 else
                     ok = readRope(got) == want.bytes;
             }
@@ -311,7 +343,7 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
         if (spec.seekableFor(vc.params) && first.errorKey.empty() && !first.crashed) {
             const Rope& full = first.outputs[0];
             uint64_t n = full.size();
-            bool seekOk = true;
+            bool seekOk = true, declined = false;
             std::string where;
             if (spec.shape == Shape::Whole) {
                 // The evaluator cuts a whole op's windows to this size: it must be the output's
@@ -340,8 +372,13 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
                     for (auto& [port, value] : vc.inputs) {
                         inputs[port] = ropeFromBytes(store, value.bytes.data(), value.bytes.size());
                     }
-                    Rope w = runFrom(store, spec, vc.params, inputs, off, len);
-                    std::vector<uint8_t> a = readRope(w), b(static_cast<size_t>(len));
+                    std::optional<Rope> got = runFrom(store, spec, vc.params, inputs, off, len);
+                    // A window the op declines for this run (task 141): the value is run instead
+                    if (!got) {
+                        declined = true;
+                        continue;
+                    }
+                    std::vector<uint8_t> a = readRope(*got), b(static_cast<size_t>(len));
                     full.read(off, b.size(), b.data());
                     if (a != b) {
                         seekOk = false;
@@ -352,7 +389,7 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
                     where = "offset " + std::to_string(off) + ": " + e.what();
                 }
             }
-            record("seek", seekOk, where);
+            record("seek", seekOk, seekOk && declined ? "declined" : where);
         }
         first.outputs.clear(); // the chunks die with their store
     }
@@ -535,7 +572,7 @@ int main(int argc, char** argv) {
 #endif
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::string opsDir, only, report, spillRoot, detectReport, detectFile, benchText, mojibakeFile;
-    std::string benchHash, benchCipher, benchCompress;
+    std::string benchHash, benchCipher, benchCompress, benchArchive;
     std::string benchFloats;
     uint64_t benchMib = 1024;
     bool core = false, vectors = false, graphs = false, container = false, htmlOnly = false,
@@ -576,6 +613,8 @@ int main(int argc, char** argv) {
             benchCipher = argv[++i];
         else if (a == "--bench-compress" && i + 1 < argc)
             benchCompress = argv[++i];
+        else if (a == "--bench-archive" && i + 1 < argc)
+            benchArchive = argv[++i];
         else if (a == "--bench-floats" && i + 1 < argc)
             benchFloats = argv[++i];
         else if (a == "--bench-mib" && i + 1 < argc)
@@ -626,6 +665,10 @@ int main(int argc, char** argv) {
     }
     if (!benchCompress.empty()) {
         runCompressBench(benchCompress, benchMib);
+        return 0;
+    }
+    if (!benchArchive.empty()) {
+        runArchiveBench(benchArchive, benchMib);
         return 0;
     }
     if (!benchText.empty()) {

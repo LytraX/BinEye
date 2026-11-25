@@ -1,0 +1,79 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "compress.archive.extract",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "compress",
+  "aliases": [
+    "zip",
+    "unzip",
+    "tar",
+    "untar",
+    "archive",
+    "extract",
+    "entry",
+    "file",
+    ".zip",
+    ".tar",
+    ".tar.gz",
+    "tgz",
+    "jar",
+    "apk",
+    "docx",
+    "forensics",
+    "malware"
+  ],
+  "since": "4.3.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [
+    {
+      "id": "format",
+      "type": "enum",
+      "values": ["zip", "tar"],
+      "default": "zip",
+      "control": "segmented"
+    },
+    {
+      "id": "entry",
+      "type": "text",
+      "default": "",
+      "control": "text",
+      "port": { "type": "text" }
+    },
+    {
+      "id": "occurrence",
+      "type": "int",
+      "default": 1,
+      "min": 1,
+      "max": 16777216,
+      "control": "stepper"
+    },
+    {
+      "id": "maxEntries",
+      "type": "int",
+      "default": 1000000,
+      "min": 1,
+      "max": 16777216,
+      "control": "number",
+      "advanced": true
+    },
+    {
+      "id": "maxOutput",
+      "type": "int",
+      "default": 4294967296,
+      "min": 1,
+      "max": 1099511627776,
+      "control": "number",
+      "advanced": true
+    }
+  ],
+  "shape": "whole",
+  "seekable": true,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

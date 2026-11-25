@@ -1,0 +1,2647 @@
+{
+  "source": "Made for task 141 by scripts/bitsmixer/archive-oracle.py: every entry's bytes from Python's zipfile.read and tarfile.extractfile, the xz entries' from Python's lzma; ours.zip's entries are the Zstandard and XZ compress ops' own output, the zstd ones proven by the round trip (Python 3.11 has no zstd)",
+  "made": true,
+  "cases": [
+    {
+      "name": "ZIP: stored: files, a folder, an empty file, a UTF-8 name: a.txt",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "stored-files-a-folder-an-empty-file-a-utf-8-name-40895642.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: stored: files, a folder, an empty file, a UTF-8 name: empty.txt",
+      "params": {
+        "format": "zip",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "stored-files-a-folder-an-empty-file-a-utf-8-name-40895642.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "ZIP: stored: files, a folder, an empty file, a UTF-8 name: dir/",
+      "params": {
+        "format": "zip",
+        "entry": "dir/"
+      },
+      "in": {
+        "in": {
+          "file": "stored-files-a-folder-an-empty-file-a-utf-8-name-40895642.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir/"
+        }
+      }
+    },
+    {
+      "name": "ZIP: stored: files, a folder, an empty file, a UTF-8 name: dir/text.txt",
+      "params": {
+        "format": "zip",
+        "entry": "dir/text.txt"
+      },
+      "in": {
+        "in": {
+          "file": "stored-files-a-folder-an-empty-file-a-utf-8-name-40895642.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "ZIP: stored: files, a folder, an empty file, a UTF-8 name: dir/sub/random.bin",
+      "params": {
+        "format": "zip",
+        "entry": "dir/sub/random.bin"
+      },
+      "in": {
+        "in": {
+          "file": "stored-files-a-folder-an-empty-file-a-utf-8-name-40895642.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "18a05df0932836533ecbbd122421fe7f5355c65894d14c46d7de9a7b553485ef"
+        }
+      }
+    },
+    {
+      "name": "ZIP: stored: files, a folder, an empty file, a UTF-8 name: καλημέρα.txt",
+      "params": {
+        "format": "zip",
+        "entry": "καλημέρα.txt"
+      },
+      "in": {
+        "in": {
+          "file": "stored-files-a-folder-an-empty-file-a-utf-8-name-40895642.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5554462d382c20626974203131"
+        }
+      }
+    },
+    {
+      "name": "ZIP: deflate: files, a folder, an empty file, a UTF-8 name: a.txt",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "deflate-files-a-folder-an-empty-file-a-utf-8-nam-af2ade0c.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: deflate: files, a folder, an empty file, a UTF-8 name: empty.txt",
+      "params": {
+        "format": "zip",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "deflate-files-a-folder-an-empty-file-a-utf-8-nam-af2ade0c.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "ZIP: deflate: files, a folder, an empty file, a UTF-8 name: dir/",
+      "params": {
+        "format": "zip",
+        "entry": "dir/"
+      },
+      "in": {
+        "in": {
+          "file": "deflate-files-a-folder-an-empty-file-a-utf-8-nam-af2ade0c.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir/"
+        }
+      }
+    },
+    {
+      "name": "ZIP: deflate: files, a folder, an empty file, a UTF-8 name: dir/text.txt",
+      "params": {
+        "format": "zip",
+        "entry": "dir/text.txt"
+      },
+      "in": {
+        "in": {
+          "file": "deflate-files-a-folder-an-empty-file-a-utf-8-nam-af2ade0c.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "ZIP: deflate: files, a folder, an empty file, a UTF-8 name: dir/sub/random.bin",
+      "params": {
+        "format": "zip",
+        "entry": "dir/sub/random.bin"
+      },
+      "in": {
+        "in": {
+          "file": "deflate-files-a-folder-an-empty-file-a-utf-8-nam-af2ade0c.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "18a05df0932836533ecbbd122421fe7f5355c65894d14c46d7de9a7b553485ef"
+        }
+      }
+    },
+    {
+      "name": "ZIP: deflate: files, a folder, an empty file, a UTF-8 name: καλημέρα.txt",
+      "params": {
+        "format": "zip",
+        "entry": "καλημέρα.txt"
+      },
+      "in": {
+        "in": {
+          "file": "deflate-files-a-folder-an-empty-file-a-utf-8-nam-af2ade0c.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5554462d382c20626974203131"
+        }
+      }
+    },
+    {
+      "name": "ZIP: bzip2: files, a folder, an empty file, a UTF-8 name: a.txt",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "bzip2-files-a-folder-an-empty-file-a-utf-8-name-e801d37e.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: bzip2: files, a folder, an empty file, a UTF-8 name: empty.txt",
+      "params": {
+        "format": "zip",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "bzip2-files-a-folder-an-empty-file-a-utf-8-name-e801d37e.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "ZIP: bzip2: files, a folder, an empty file, a UTF-8 name: dir/",
+      "params": {
+        "format": "zip",
+        "entry": "dir/"
+      },
+      "in": {
+        "in": {
+          "file": "bzip2-files-a-folder-an-empty-file-a-utf-8-name-e801d37e.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir/"
+        }
+      }
+    },
+    {
+      "name": "ZIP: bzip2: files, a folder, an empty file, a UTF-8 name: dir/text.txt",
+      "params": {
+        "format": "zip",
+        "entry": "dir/text.txt"
+      },
+      "in": {
+        "in": {
+          "file": "bzip2-files-a-folder-an-empty-file-a-utf-8-name-e801d37e.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "ZIP: bzip2: files, a folder, an empty file, a UTF-8 name: dir/sub/random.bin",
+      "params": {
+        "format": "zip",
+        "entry": "dir/sub/random.bin"
+      },
+      "in": {
+        "in": {
+          "file": "bzip2-files-a-folder-an-empty-file-a-utf-8-name-e801d37e.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "18a05df0932836533ecbbd122421fe7f5355c65894d14c46d7de9a7b553485ef"
+        }
+      }
+    },
+    {
+      "name": "ZIP: bzip2: files, a folder, an empty file, a UTF-8 name: καλημέρα.txt",
+      "params": {
+        "format": "zip",
+        "entry": "καλημέρα.txt"
+      },
+      "in": {
+        "in": {
+          "file": "bzip2-files-a-folder-an-empty-file-a-utf-8-name-e801d37e.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5554462d382c20626974203131"
+        }
+      }
+    },
+    {
+      "name": "ZIP: lzma: files, a folder, an empty file, a UTF-8 name: a.txt",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "lzma-files-a-folder-an-empty-file-a-utf-8-name-4480bd2e.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: lzma: files, a folder, an empty file, a UTF-8 name: empty.txt",
+      "params": {
+        "format": "zip",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "lzma-files-a-folder-an-empty-file-a-utf-8-name-4480bd2e.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "ZIP: lzma: files, a folder, an empty file, a UTF-8 name: dir/",
+      "params": {
+        "format": "zip",
+        "entry": "dir/"
+      },
+      "in": {
+        "in": {
+          "file": "lzma-files-a-folder-an-empty-file-a-utf-8-name-4480bd2e.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir/"
+        }
+      }
+    },
+    {
+      "name": "ZIP: lzma: files, a folder, an empty file, a UTF-8 name: dir/text.txt",
+      "params": {
+        "format": "zip",
+        "entry": "dir/text.txt"
+      },
+      "in": {
+        "in": {
+          "file": "lzma-files-a-folder-an-empty-file-a-utf-8-name-4480bd2e.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "ZIP: lzma: files, a folder, an empty file, a UTF-8 name: dir/sub/random.bin",
+      "params": {
+        "format": "zip",
+        "entry": "dir/sub/random.bin"
+      },
+      "in": {
+        "in": {
+          "file": "lzma-files-a-folder-an-empty-file-a-utf-8-name-4480bd2e.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "18a05df0932836533ecbbd122421fe7f5355c65894d14c46d7de9a7b553485ef"
+        }
+      }
+    },
+    {
+      "name": "ZIP: lzma: files, a folder, an empty file, a UTF-8 name: καλημέρα.txt",
+      "params": {
+        "format": "zip",
+        "entry": "καλημέρα.txt"
+      },
+      "in": {
+        "in": {
+          "file": "lzma-files-a-folder-an-empty-file-a-utf-8-name-4480bd2e.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5554462d382c20626974203131"
+        }
+      }
+    },
+    {
+      "name": "ZIP: deflate level 1: t.txt",
+      "params": {
+        "format": "zip",
+        "entry": "t.txt"
+      },
+      "in": {
+        "in": {
+          "file": "deflate-level-1-294cd5d5.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "ZIP: deflate level 9: t.txt",
+      "params": {
+        "format": "zip",
+        "entry": "t.txt"
+      },
+      "in": {
+        "in": {
+          "file": "deflate-level-9-fbe95e8d.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a comment of 65,535 bytes: a.txt",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-comment-of-65-535-bytes-f50e575d.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: ZIP64 local headers (force_zip64): a.txt",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zip64-local-headers-force-zip64-4eb330d6.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: ZIP64 local headers (force_zip64): b.txt",
+      "params": {
+        "format": "zip",
+        "entry": "b.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zip64-local-headers-force-zip64-4eb330d6.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "ZIP: ZIP64 end records and extra fields: a.txt",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "zip64-end-records-and-extra-fields-187513f2.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: ZIP64 end records and extra fields: b.bin",
+      "params": {
+        "format": "zip",
+        "entry": "b.bin"
+      },
+      "in": {
+        "in": {
+          "file": "zip64-end-records-and-extra-fields-187513f2.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "18a05df0932836533ecbbd122421fe7f5355c65894d14c46d7de9a7b553485ef"
+        }
+      }
+    },
+    {
+      "name": "ZIP: data descriptors (an unseekable stream): a.txt",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "data-descriptors-an-unseekable-stream-d1d8f92a.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: data descriptors (an unseekable stream): b.txt",
+      "params": {
+        "format": "zip",
+        "entry": "b.txt"
+      },
+      "in": {
+        "in": {
+          "file": "data-descriptors-an-unseekable-stream-d1d8f92a.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "ZIP: data descriptors (an unseekable stream): c.txt",
+      "params": {
+        "format": "zip",
+        "entry": "c.txt"
+      },
+      "in": {
+        "in": {
+          "file": "data-descriptors-an-unseekable-stream-d1d8f92a.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "ZIP: IBM 437 names (no bit 11): café-\u0001.txt",
+      "params": {
+        "format": "zip",
+        "entry": "café-\u0001.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a6586fd73b1c05000000050000000a000000636166822d012e7478746370343337504b03041400000000000539a6583a48a90803000000030000000a000000626f782dc9bb2e747874626f78504b010214001400000000000539a6586fd73b1c05000000050000000a0000000000000000000000800100000000636166822d012e747874504b010214001400000000000539a6583a48a90803000000030000000a000000000000000000000080012d000000626f782dc9bb2e747874504b0506000000000200020070000000580000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6370343337"
+        }
+      }
+    },
+    {
+      "name": "ZIP: IBM 437 names (no bit 11): box-╔╗.txt",
+      "params": {
+        "format": "zip",
+        "entry": "box-╔╗.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a6586fd73b1c05000000050000000a000000636166822d012e7478746370343337504b03041400000000000539a6583a48a90803000000030000000a000000626f782dc9bb2e747874626f78504b010214001400000000000539a6586fd73b1c05000000050000000a0000000000000000000000800100000000636166822d012e747874504b010214001400000000000539a6583a48a90803000000030000000a000000000000000000000080012d000000626f782dc9bb2e747874504b0506000000000200020070000000580000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "626f78"
+        }
+      }
+    },
+    {
+      "name": "ZIP: the extended timestamp (0x5455), in UTC: t.txt",
+      "params": {
+        "format": "zip",
+        "entry": "t.txt"
+      },
+      "in": {
+        "in": {
+          "file": "the-extended-timestamp-0x5455-in-utc-ac5de848.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: the extended timestamp (0x5455), in UTC: d.txt",
+      "params": {
+        "format": "zip",
+        "entry": "d.txt"
+      },
+      "in": {
+        "in": {
+          "file": "the-extended-timestamp-0x5455-in-utc-ac5de848.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: an extended timestamp before 1970: t.txt",
+      "params": {
+        "format": "zip",
+        "entry": "t.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a658d35cb59d550000005500000005000900742e747874555405000180cc1efe416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e504b010214001400000000000539a658d35cb59d5500000055000000050009000000000000000000800100000000742e747874555405000180cc1efe504b050600000000010001003c000000810000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: the Unicode path field (0x7075): ünïcödé.txt",
+      "params": {
+        "format": "zip",
+        "entry": "ünïcödé.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a6583e6a6df201000000010000000b001800756e69636f64652e74787475701400011e3caa99c3bc6ec3af63c3b664c3a92e74787475504b010214001400000000000539a6583e6a6df201000000010000000b0018000000000000000000800100000000756e69636f64652e74787475701400011e3caa99c3bc6ec3af63c3b664c3a92e747874504b0506000000000100010051000000420000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "75"
+        }
+      }
+    },
+    {
+      "name": "ZIP: the Unicode path field with a wrong CRC: the IBM 437 name: unicode.txt",
+      "params": {
+        "format": "zip",
+        "entry": "unicode.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a6583e6a6df201000000010000000b001800756e69636f64652e747874757014000139300000c3bc6ec3af63c3b664c3a92e74787475504b010214001400000000000539a6583e6a6df201000000010000000b0018000000000000000000800100000000756e69636f64652e747874757014000139300000c3bc6ec3af63c3b664c3a92e747874504b0506000000000100010051000000420000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "75"
+        }
+      }
+    },
+    {
+      "name": "ZIP: Unix's links and modes: target.txt",
+      "params": {
+        "format": "zip",
+        "entry": "target.txt"
+      },
+      "in": {
+        "in": {
+          "file": "unix-s-links-and-modes-ee15d66b.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: Unix's links and modes: link",
+      "params": {
+        "format": "zip",
+        "entry": "link"
+      },
+      "in": {
+        "in": {
+          "file": "unix-s-links-and-modes-ee15d66b.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.link",
+        "values": {
+          "name": "link",
+          "target": "target.txt"
+        }
+      }
+    },
+    {
+      "name": "ZIP: Unix's links and modes: deflated-link",
+      "params": {
+        "format": "zip",
+        "entry": "deflated-link"
+      },
+      "in": {
+        "in": {
+          "file": "unix-s-links-and-modes-ee15d66b.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.link",
+        "values": {
+          "name": "deflated-link",
+          "target": "dir/target.txt"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a name held twice: same.txt",
+      "params": {
+        "format": "zip",
+        "entry": "same.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-held-twice-56cf0f23.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "746865206669727374"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a name held twice: other.txt",
+      "params": {
+        "format": "zip",
+        "entry": "other.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-held-twice-56cf0f23.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "78"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a name held twice: same.txt (2)",
+      "params": {
+        "format": "zip",
+        "entry": "same.txt",
+        "occurrence": 2
+      },
+      "in": {
+        "in": {
+          "file": "a-name-held-twice-56cf0f23.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "746865207365636f6e64"
+        }
+      }
+    },
+    {
+      "name": "ZIP: an empty file only: empty",
+      "params": {
+        "format": "zip",
+        "entry": "empty"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a65800000000000000000000000005000000656d707479504b010214001400000000000539a658000000000000000000000000050000000000000000000000800100000000656d707479504b0506000000000100010033000000230000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "ZIP: dates at DOS's ends: a",
+      "params": {
+        "format": "zip",
+        "entry": "a"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000000210043beb7e80100000001000000010000006161504b03041400000000007dbf9ffff9efbe710100000001000000010000006262504b010214001400000000000000210043beb7e8010000000100000001000000000000000000000080010000000061504b010214001400000000007dbf9ffff9efbe71010000000100000001000000000000000000000080012000000062504b050600000000020002005e000000400000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "61"
+        }
+      }
+    },
+    {
+      "name": "ZIP: dates at DOS's ends: b",
+      "params": {
+        "format": "zip",
+        "entry": "b"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000000210043beb7e80100000001000000010000006161504b03041400000000007dbf9ffff9efbe710100000001000000010000006262504b010214001400000000000000210043beb7e8010000000100000001000000000000000000000080010000000061504b010214001400000000007dbf9ffff9efbe71010000000100000001000000000000000000000080012000000062504b050600000000020002005e000000400000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "62"
+        }
+      }
+    },
+    {
+      "name": "ZIP: deflate, 2 MiB and 7 of a counter: counter.bin",
+      "params": {
+        "format": "zip",
+        "entry": "counter.bin"
+      },
+      "in": {
+        "in": {
+          "file": "deflate-2-mib-and-7-of-a-counter-ce9369a5.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "b2d5f25b065cd4f22740b73127adcc37f81d9b94b4e7b3270edbe4782216e122"
+        }
+      }
+    },
+    {
+      "name": "ZIP: ours: zstd/sentence.txt",
+      "params": {
+        "format": "zip",
+        "entry": "zstd/sentence.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ours.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: ours: zstd/text.txt",
+      "params": {
+        "format": "zip",
+        "entry": "zstd/text.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ours.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "7f59e96de0babfd79c62554eaf259bce72a33c8d7f9878f011cb33b60fb30e56"
+        }
+      }
+    },
+    {
+      "name": "ZIP: ours: xz/sentence.txt",
+      "params": {
+        "format": "zip",
+        "entry": "xz/sentence.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ours.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "436f6d7072657373656420646174612063616e20657870616e642062792074686f7573616e6473206f662074696d65733b2061206465636f6d70726573736f7220726561647320697420617320612073747265616d2e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: ours: xz/text.txt",
+      "params": {
+        "format": "zip",
+        "entry": "xz/text.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ours.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "7f59e96de0babfd79c62554eaf259bce72a33c8d7f9878f011cb33b60fb30e56"
+        }
+      }
+    },
+    {
+      "name": "ZIP: the encrypted bit",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "the-encrypted-bit-6e329121.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encrypted",
+        "values": {
+          "name": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "ZIP: Deflate64's number (9)",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "deflate64-s-number-9-85d4659d.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.method",
+        "values": {
+          "name": "a.txt",
+          "method": "Deflate64",
+          "number": "9"
+        }
+      }
+    },
+    {
+      "name": "ZIP: PPMd's number (98)",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ppmd-s-number-98-a910230f.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.method",
+        "values": {
+          "name": "a.txt",
+          "method": "PPMd",
+          "number": "98"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a method APPNOTE doesn't name (200)",
+      "params": {
+        "format": "zip",
+        "entry": "b.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-method-appnote-doesn-t-name-200-f94eecfb.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.methodUnknown",
+        "values": {
+          "name": "b.txt",
+          "number": "200"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a name held twice, no occurrence: the first",
+      "params": {
+        "format": "zip",
+        "entry": "same.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-held-twice-56cf0f23.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "746865206669727374"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a name held twice, occurrence 3",
+      "params": {
+        "format": "zip",
+        "entry": "same.txt",
+        "occurrence": 3
+      },
+      "in": {
+        "in": {
+          "file": "a-name-held-twice-56cf0f23.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.notFoundOccurrence",
+        "values": {
+          "name": "same.txt",
+          "count": "2",
+          "occurrence": "3"
+        }
+      }
+    },
+    {
+      "name": "ZIP: no such entry",
+      "params": {
+        "format": "zip",
+        "entry": "b.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a658d35cb59d550000005500000005000000612e747874416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e504b010214001400000000000539a658d35cb59d5500000055000000050000000000000000000000800100000000612e747874504b0506000000000100010033000000780000000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.notFound",
+        "values": {
+          "name": "b.txt"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a name compared byte for byte",
+      "params": {
+        "format": "zip",
+        "entry": "A.TXT"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a658d35cb59d550000005500000005000000612e747874416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e504b010214001400000000000539a658d35cb59d5500000055000000050000000000000000000000800100000000612e747874504b0506000000000100010033000000780000000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.notFound",
+        "values": {
+          "name": "A.TXT"
+        }
+      }
+    },
+    {
+      "name": "ZIP: no entry given",
+      "params": {
+        "format": "zip"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a658d35cb59d550000005500000005000000612e747874416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e504b010214001400000000000539a658d35cb59d5500000055000000050000000000000000000000800100000000612e747874504b0506000000000100010033000000780000000000"
+        }
+      },
+      "error": "compress.archive.extract.errors.noEntry"
+    },
+    {
+      "name": "ZIP: a stored entry's byte changed: its CRC-32",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-stored-entry-s-byte-changed-its-crc-32-dda6f28b.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.badCrc",
+        "values": {
+          "name": "a.txt",
+          "crc": "54D4BD96",
+          "expected": "9DB55CD3"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a deflated entry's byte changed",
+      "params": {
+        "format": "zip",
+        "entry": "b.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-deflated-entry-s-byte-changed-56bae2ee.zip"
+        }
+      },
+      "error": "compress.archive.extract.errors.*"
+    },
+    {
+      "name": "ZIP: a deflated entry larger than its size",
+      "params": {
+        "format": "zip",
+        "entry": "b.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-deflated-entry-larger-than-its-size-fe5b91e8.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.sizeMore",
+        "values": {
+          "name": "b.txt",
+          "said": "4999"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a deflated entry smaller than its size",
+      "params": {
+        "format": "zip",
+        "entry": "b.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-deflated-entry-smaller-than-its-size-0281f80d.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.sizeLess",
+        "values": {
+          "name": "b.txt",
+          "size": "5000",
+          "said": "5001"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a stored entry whose two sizes differ",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-stored-entry-whose-two-sizes-differ-c5282b01.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.storedSizes",
+        "values": {
+          "name": "a.txt",
+          "size": "86",
+          "compressed": "85"
+        }
+      }
+    },
+    {
+      "name": "ZIP: an entry past Most output",
+      "params": {
+        "format": "zip",
+        "entry": "b.txt",
+        "maxOutput": 1000
+      },
+      "in": {
+        "in": {
+          "file": "an-entry-past-most-output-0ad7c929.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.mostOutputSize",
+        "values": {
+          "name": "b.txt",
+          "size": "5000",
+          "limit": "1000"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a stored entry of 2 MiB and 7",
+      "params": {
+        "format": "zip",
+        "entry": "big.txt"
+      },
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "hex": "504b03041400000000000539a6586b5538db0700200007002000070000006269672e747874"
+            },
+            {
+              "generate": {
+                "pattern": "words",
+                "size": 2097159,
+                "seed": 141
+              }
+            },
+            {
+              "hex": "504b03041400000000000539a658d35cb59d55000000550000000900000061667465722e747874416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e504b010214001400000000000539a6586b5538db07002000070020000700000000000000000000008001000000006269672e747874504b010214001400000000000539a658d35cb59d550000005500000009000000000000000000000080012c00200061667465722e747874504b050600000000020002006c000000a80020000000"
+            }
+          ]
+        }
+      },
+      "out": {
+        "out": {
+          "generate": {
+            "pattern": "words",
+            "size": 2097159,
+            "seed": 141
+          }
+        }
+      }
+    },
+    {
+      "name": "ZIP: after a stored entry of 2 MiB and 7",
+      "params": {
+        "format": "zip",
+        "entry": "after.txt"
+      },
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "hex": "504b03041400000000000539a6586b5538db0700200007002000070000006269672e747874"
+            },
+            {
+              "generate": {
+                "pattern": "words",
+                "size": 2097159,
+                "seed": 141
+              }
+            },
+            {
+              "hex": "504b03041400000000000539a658d35cb59d55000000550000000900000061667465722e747874416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e504b010214001400000000000539a6586b5538db07002000070020000700000000000000000000008001000000006269672e747874504b010214001400000000000539a658d35cb59d550000005500000009000000000000000000000080012c00200061667465722e747874504b050600000000020002006c000000a80020000000"
+            }
+          ]
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "ZIP: not a ZIP: gzip",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "1f8b080000000000000a73cc53482c4acec82c4b55c8c8cf49295648cbcc492db656f0c92c2e81cba403896285cc1220ce4b49add05170ad28294a4c2e012b56c8cf4b5548cd2b29aa542f5648aa2c492dd60300d35cb59d55000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.notFormatIs",
+        "values": {
+          "format": "ZIP",
+          "head": "1F 8B 08 00 00 00 00 00",
+          "other": "gzip"
+        }
+      }
+    },
+    {
+      "name": "ZIP: not a ZIP: text",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.notFormat",
+        "values": {
+          "format": "ZIP",
+          "head": "41 6E 20 61 72 63 68 69"
+        }
+      }
+    },
+    {
+      "name": "ZIP: not a ZIP: a tar",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "not-a-zip-a-tar-057ea695.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.notFormatIs",
+        "values": {
+          "format": "ZIP",
+          "head": "61 2E 74 78 74 00 00 00",
+          "other": "tar"
+        }
+      }
+    },
+    {
+      "name": "ZIP: cut at 4 of 5268: no end record",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b0304"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.noEnd",
+        "values": {}
+      }
+    },
+    {
+      "name": "ZIP: cut at 5154 of 5268: no end record",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "cut-at-5154-of-5268-no-end-record-da60372d.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.noEnd",
+        "values": {}
+      }
+    },
+    {
+      "name": "ZIP: cut at 5256 of 5268: no end record",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "cut-at-5256-of-5268-no-end-record-b9c9c191.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.noEnd",
+        "values": {}
+      }
+    },
+    {
+      "name": "ZIP: cut at 5267 of 5268: no end record",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "cut-at-5267-of-5268-no-end-record-82287444.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.noEnd",
+        "values": {}
+      }
+    },
+    {
+      "name": "ZIP: cut to 3 bytes",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.notFormat",
+        "values": {
+          "format": "ZIP",
+          "head": "50 4B 03"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a central directory past the end record",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-central-directory-past-the-end-record-08bc3714.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.cdOutside",
+        "values": {
+          "offset": "5144",
+          "size": "103",
+          "end": "5246"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a central directory outside the data",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-central-directory-outside-the-data-2fc35c7a.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.cdOutside",
+        "values": {
+          "offset": "5368",
+          "size": "102",
+          "end": "5246"
+        }
+      }
+    },
+    {
+      "name": "ZIP: an end record that counts 3 entries for 2",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "an-end-record-that-counts-3-entries-for-2-b146feff.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.cdCount",
+        "values": {
+          "found": "2",
+          "said": "3"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a central directory header that isn't one",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-central-directory-header-that-isn-t-one-8b7cf912.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.cdHeader",
+        "values": {
+          "offset": "5195"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a local header that isn't one",
+      "params": {
+        "format": "zip",
+        "entry": "b.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-local-header-that-isn-t-one-47db0078.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.localHeader",
+        "values": {
+          "offset": "109",
+          "name": "b.txt"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a local header past the entries",
+      "params": {
+        "format": "zip",
+        "entry": "b.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-local-header-past-the-entries-ba84906a.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.localHeader",
+        "values": {
+          "offset": "5246",
+          "name": "b.txt"
+        }
+      }
+    },
+    {
+      "name": "ZIP: data past the central directory",
+      "params": {
+        "format": "zip",
+        "entry": "b.txt"
+      },
+      "in": {
+        "in": {
+          "file": "data-past-the-central-directory-36124c66.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.dataOutside",
+        "values": {
+          "name": "b.txt",
+          "end": "6144",
+          "cd": "5144"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a split archive's part",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-split-archive-s-part-d0353215.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.multiDisk",
+        "values": {}
+      }
+    },
+    {
+      "name": "ZIP: bytes before the ZIP (a self-extracting program)",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "bytes-before-the-zip-a-self-extracting-program-9fe21c16.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.cdShifted",
+        "values": {
+          "offset": "5144",
+          "shift": "100"
+        }
+      }
+    },
+    {
+      "name": "ZIP: an extra field past its length",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "an-extra-field-past-its-length-f169ccbf.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.extraField",
+        "values": {
+          "offset": "5195"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a ZIP64 locator pointing at no record",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-zip64-locator-pointing-at-no-record-cc0de7d9.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.zip64",
+        "values": {
+          "offset": "5"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a ZIP64 extra field too short for its sizes",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-zip64-extra-field-too-short-for-its-sizes-37942758.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.zip64",
+        "values": {
+          "offset": "171"
+        }
+      }
+    },
+    {
+      "name": "ZIP: bit 11 on a name that isn't UTF-8",
+      "params": {
+        "format": "zip",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000800000539a6588316dc8c010000000100000006000000ff6b2e74787478504b010214001400000800000539a6588316dc8c0100000001000000060000000000000000000000800100000000ff6b2e747874504b0506000000000100010034000000250000000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.nameNotUtf8",
+        "values": {
+          "offset": "83"
+        }
+      }
+    },
+    {
+      "name": "tar: ustar: files, a folder, links, a FIFO: a.txt",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "tar: ustar: files, a folder, links, a FIFO: dir/",
+      "params": {
+        "format": "tar",
+        "entry": "dir/"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir/"
+        }
+      }
+    },
+    {
+      "name": "tar: ustar: files, a folder, links, a FIFO: dir/text.txt",
+      "params": {
+        "format": "tar",
+        "entry": "dir/text.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "tar: ustar: files, a folder, links, a FIFO: dir/random.bin",
+      "params": {
+        "format": "tar",
+        "entry": "dir/random.bin"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "18a05df0932836533ecbbd122421fe7f5355c65894d14c46d7de9a7b553485ef"
+        }
+      }
+    },
+    {
+      "name": "tar: ustar: files, a folder, links, a FIFO: empty",
+      "params": {
+        "format": "tar",
+        "entry": "empty"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "tar: ustar: files, a folder, links, a FIFO: link",
+      "params": {
+        "format": "tar",
+        "entry": "link"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.link",
+        "values": {
+          "name": "link",
+          "target": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "tar: ustar: files, a folder, links, a FIFO: hard",
+      "params": {
+        "format": "tar",
+        "entry": "hard"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.link",
+        "values": {
+          "name": "hard",
+          "target": "dir/text.txt"
+        }
+      }
+    },
+    {
+      "name": "tar: ustar: files, a folder, links, a FIFO: fifo",
+      "params": {
+        "format": "tar",
+        "entry": "fifo"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.special",
+        "values": {
+          "name": "fifo"
+        }
+      }
+    },
+    {
+      "name": "tar: GNU: files, a folder, links, a FIFO: a.txt",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-files-a-folder-links-a-fifo-c3d923c4.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "tar: GNU: files, a folder, links, a FIFO: dir/",
+      "params": {
+        "format": "tar",
+        "entry": "dir/"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-files-a-folder-links-a-fifo-c3d923c4.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir/"
+        }
+      }
+    },
+    {
+      "name": "tar: GNU: files, a folder, links, a FIFO: dir/text.txt",
+      "params": {
+        "format": "tar",
+        "entry": "dir/text.txt"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-files-a-folder-links-a-fifo-c3d923c4.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "tar: GNU: files, a folder, links, a FIFO: dir/random.bin",
+      "params": {
+        "format": "tar",
+        "entry": "dir/random.bin"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-files-a-folder-links-a-fifo-c3d923c4.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "18a05df0932836533ecbbd122421fe7f5355c65894d14c46d7de9a7b553485ef"
+        }
+      }
+    },
+    {
+      "name": "tar: GNU: files, a folder, links, a FIFO: empty",
+      "params": {
+        "format": "tar",
+        "entry": "empty"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-files-a-folder-links-a-fifo-c3d923c4.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "tar: GNU: files, a folder, links, a FIFO: link",
+      "params": {
+        "format": "tar",
+        "entry": "link"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-files-a-folder-links-a-fifo-c3d923c4.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.link",
+        "values": {
+          "name": "link",
+          "target": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "tar: GNU: files, a folder, links, a FIFO: hard",
+      "params": {
+        "format": "tar",
+        "entry": "hard"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-files-a-folder-links-a-fifo-c3d923c4.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.link",
+        "values": {
+          "name": "hard",
+          "target": "dir/text.txt"
+        }
+      }
+    },
+    {
+      "name": "tar: GNU: files, a folder, links, a FIFO: fifo",
+      "params": {
+        "format": "tar",
+        "entry": "fifo"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-files-a-folder-links-a-fifo-c3d923c4.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.special",
+        "values": {
+          "name": "fifo"
+        }
+      }
+    },
+    {
+      "name": "tar: pax: files, a folder, links, a FIFO: a.txt",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "tar: pax: files, a folder, links, a FIFO: dir/",
+      "params": {
+        "format": "tar",
+        "entry": "dir/"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir/"
+        }
+      }
+    },
+    {
+      "name": "tar: pax: files, a folder, links, a FIFO: dir/text.txt",
+      "params": {
+        "format": "tar",
+        "entry": "dir/text.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "tar: pax: files, a folder, links, a FIFO: dir/random.bin",
+      "params": {
+        "format": "tar",
+        "entry": "dir/random.bin"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "18a05df0932836533ecbbd122421fe7f5355c65894d14c46d7de9a7b553485ef"
+        }
+      }
+    },
+    {
+      "name": "tar: pax: files, a folder, links, a FIFO: empty",
+      "params": {
+        "format": "tar",
+        "entry": "empty"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "tar: pax: files, a folder, links, a FIFO: link",
+      "params": {
+        "format": "tar",
+        "entry": "link"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.link",
+        "values": {
+          "name": "link",
+          "target": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "tar: pax: files, a folder, links, a FIFO: hard",
+      "params": {
+        "format": "tar",
+        "entry": "hard"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.link",
+        "values": {
+          "name": "hard",
+          "target": "dir/text.txt"
+        }
+      }
+    },
+    {
+      "name": "tar: pax: files, a folder, links, a FIFO: fifo",
+      "params": {
+        "format": "tar",
+        "entry": "fifo"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-files-a-folder-links-a-fifo-c24a1fcb.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.special",
+        "values": {
+          "name": "fifo"
+        }
+      }
+    },
+    {
+      "name": "tar: ustar: with its record's padding (10,240 bytes): a.txt",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-with-its-record-s-padding-10-240-bytes-1b625b4a.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "tar: ustar: a long name in the prefix: a-long-folder-name-00/a-long-folder-name-01/a-long-folder-na",
+      "params": {
+        "format": "tar",
+        "entry": "a-long-folder-name-00/a-long-folder-name-01/a-long-folder-name-02/a-long-folder-name-03/a-long-folder-name-04/a-long-folder-name-05/a-long-folder-name-06/a-long-folder-name-07/file.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-a-long-name-in-the-prefix-ce03273e.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "tar: GNU: long names and links (L, K): xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "params": {
+        "format": "tar",
+        "entry": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-long-names-and-links-l-k-33890493.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "tar: GNU: long names and links (L, K): l",
+      "params": {
+        "format": "tar",
+        "entry": "l"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-long-names-and-links-l-k-33890493.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.link",
+        "values": {
+          "name": "l",
+          "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+      }
+    },
+    {
+      "name": "tar: GNU: an mtime before 1970 (base-256): old.txt",
+      "params": {
+        "format": "tar",
+        "entry": "old.txt"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-an-mtime-before-1970-base-256-91cc09c9.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "tar: pax: long and UTF-8 names, an mtime with a fraction: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "params": {
+        "format": "tar",
+        "entry": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+      },
+      "in": {
+        "in": {
+          "file": "pax-long-and-utf-8-names-an-mtime-with-a-fractio-27f23bbf.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "tar: pax: long and UTF-8 names, an mtime with a fraction: ωμέγα.txt",
+      "params": {
+        "format": "tar",
+        "entry": "ωμέγα.txt"
+      },
+      "in": {
+        "in": {
+          "file": "pax-long-and-utf-8-names-an-mtime-with-a-fractio-27f23bbf.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "706178"
+        }
+      }
+    },
+    {
+      "name": "tar: pax: long and UTF-8 names, an mtime with a fraction: t.txt",
+      "params": {
+        "format": "tar",
+        "entry": "t.txt"
+      },
+      "in": {
+        "in": {
+          "file": "pax-long-and-utf-8-names-an-mtime-with-a-fractio-27f23bbf.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74"
+        }
+      }
+    },
+    {
+      "name": "tar: pax: long and UTF-8 names, an mtime with a fraction: n.txt",
+      "params": {
+        "format": "tar",
+        "entry": "n.txt"
+      },
+      "in": {
+        "in": {
+          "file": "pax-long-and-utf-8-names-an-mtime-with-a-fractio-27f23bbf.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6e"
+        }
+      }
+    },
+    {
+      "name": "tar: pax: a global header: a.txt",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "pax-a-global-header-89e37349.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "tar: ustar: ends right after its entry (no zero blocks): a.txt",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "ustar-ends-right-after-its-entry-no-zero-blocks-114f6f7d.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "tar: GNU: a size in base-256: a.txt",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "gnu-a-size-in-base-256-d67217bc.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "tar: pax: as tarfile writes it: p.txt",
+      "params": {
+        "format": "tar",
+        "entry": "p.txt"
+      },
+      "in": {
+        "in": {
+          "file": "pax-as-tarfile-writes-it-a733a8c3.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "tar: pax: a size over the header's: s.txt",
+      "params": {
+        "format": "tar",
+        "entry": "s.txt"
+      },
+      "in": {
+        "in": {
+          "file": "pax-a-size-over-the-header-s-4f302287.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "tar: an entry of 2 MiB and 7",
+      "params": {
+        "format": "tar",
+        "entry": "big.txt"
+      },
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "hex": "6269672e74787400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000030303030363434003030303030303000303030303030300030303031303030303030370031343631363135313330300030303736353300203000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000757374617200303075000000000000000000000000000000000000000000000000000000000000007500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "generate": {
+                "pattern": "words",
+                "size": 2097159,
+                "seed": 142
+              }
+            },
+            {
+              "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000061667465722e7478740000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000030303030363434003030303030303000303030303030300030303030303030303132350031343631363135313330300030313032313300203000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000757374617200303075000000000000000000000000000000000000000000000000000000000000007500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        }
+      },
+      "out": {
+        "out": {
+          "generate": {
+            "pattern": "words",
+            "size": 2097159,
+            "seed": 142
+          }
+        }
+      }
+    },
+    {
+      "name": "tar: after an entry of 2 MiB and 7",
+      "params": {
+        "format": "tar",
+        "entry": "after.txt"
+      },
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "hex": "6269672e74787400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000030303030363434003030303030303000303030303030300030303031303030303030370031343631363135313330300030303736353300203000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000757374617200303075000000000000000000000000000000000000000000000000000000000000007500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "generate": {
+                "pattern": "words",
+                "size": 2097159,
+                "seed": 142
+              }
+            },
+            {
+              "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000061667465722e7478740000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000030303030363434003030303030303000303030303030300030303030303030303132350031343631363135313330300030313032313300203000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000757374617200303075000000000000000000000000000000000000000000000000000000000000007500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
+        }
+      }
+    },
+    {
+      "name": "tar: not a tar: a ZIP",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "504b03041400000000000539a658d35cb59d550000005500000005000000612e747874416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e504b010214001400000000000539a658d35cb59d5500000055000000050000000000000000000000800100000000612e747874504b0506000000000100010033000000780000000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.notFormatIs",
+        "values": {
+          "format": "tar",
+          "head": "50 4B 03 04 14 00 00 00",
+          "other": "ZIP"
+        }
+      }
+    },
+    {
+      "name": "tar: not a tar: text",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "not-a-tar-text-6af887e8.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.notFormat",
+        "values": {
+          "format": "tar",
+          "head": "41 6E 20 61 72 63 68 69"
+        }
+      }
+    },
+    {
+      "name": "tar: a bad checksum in the second header",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-bad-checksum-in-the-second-header-483c7ed1.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.tarChecksum",
+        "values": {
+          "offset": "1024"
+        }
+      }
+    },
+    {
+      "name": "tar: octal garbage in a size",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "octal-garbage-in-a-size-c7e12c7c.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.tarNumber",
+        "values": {
+          "offset": "1024",
+          "field": "size"
+        }
+      }
+    },
+    {
+      "name": "tar: octal garbage in an mtime",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "octal-garbage-in-an-mtime-a0ca9858.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.tarNumber",
+        "values": {
+          "offset": "1024",
+          "field": "mtime"
+        }
+      }
+    },
+    {
+      "name": "tar: cut inside a header",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "cut-inside-a-header-c4d0e329.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.tarTruncated",
+        "values": {
+          "offset": "1024"
+        }
+      }
+    },
+    {
+      "name": "tar: cut inside an entry's data",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "cut-inside-an-entry-s-data-e8405c45.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.tarTruncated",
+        "values": {
+          "offset": "1024"
+        }
+      }
+    },
+    {
+      "name": "tar: cut inside after one zero block",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "cut-inside-after-one-zero-block-4e5e7130.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.tarTruncated",
+        "values": {
+          "offset": "7168"
+        }
+      }
+    },
+    {
+      "name": "tar: a lone zero block",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-lone-zero-block-5e01b1e0.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.tarLoneZero",
+        "values": {
+          "offset": "1024"
+        }
+      }
+    },
+    {
+      "name": "tar: cut inside a pax header's data",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "cut-inside-a-pax-header-s-data-558ea171.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.tarTruncated",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "tar: cut after a pax header",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "cut-after-a-pax-header-29615425.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.tarTruncated",
+        "values": {
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "tar: a pax record that isn't one",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-pax-record-that-isn-t-one-1fc37b36.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.tarPax",
+        "values": {
+          "offset": "512"
+        }
+      }
+    },
+    {
+      "name": "tar: no such entry",
+      "params": {
+        "format": "tar",
+        "entry": "c.txt"
+      },
+      "in": {
+        "in": {
+          "file": "most-entries-1-of-2-caf17818.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.notFound",
+        "values": {
+          "name": "c.txt"
+        }
+      }
+    }
+  ]
+}

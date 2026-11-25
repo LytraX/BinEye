@@ -110,6 +110,15 @@ export const FUZZ_COMPRESS = [
   'src-shared/cpp/bineye/compress/',
   'src-shared/ops/compress/',
 ];
+/** The archive ops: hostile ZIPs and tars (tests/fuzz_archive.cpp, task 141) */
+export const ARCHIVE_TARGET = 'archive';
+/** Files only the archive target depends on (the core's changes run it with every op) */
+export const FUZZ_ARCHIVE = [
+  'src-shared/cpp/bitsmixer/tests/fuzz_archive.cpp',
+  'src-shared/cpp/bineye/compress/',
+  'src-shared/ops/compress/archive-list/',
+  'src-shared/ops/compress/archive-extract/',
+];
 /** Files the regex and text targets depend on beside the core's (which run them with every op) */
 export const FUZZ_TEXT = [
   'src-shared/cpp/bineye/text/',
@@ -190,6 +199,7 @@ export function fuzzPlan(base, ops) {
         HASH_TARGET,
         CIPHER_TARGET,
         COMPRESS_TARGET,
+        ARCHIVE_TARGET,
       ],
       reasons: core,
     };
@@ -249,6 +259,13 @@ export function fuzzPlan(base, ops) {
   if (cmp.length) {
     picked.push(COMPRESS_TARGET);
     reasons.push(...cmp);
+  }
+  const arc = files.filter(f =>
+    FUZZ_ARCHIVE.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))
+  );
+  if (arc.length) {
+    picked.push(ARCHIVE_TARGET);
+    reasons.push(...arc);
   }
   const rec = files.filter(f =>
     FUZZ_RECORD.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))

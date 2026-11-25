@@ -25,7 +25,8 @@
 #                     bm-fuzz-regex, bm-fuzz-text: the regex engine and the text ops, task 132;
 #                     bm-fuzz-number: the number reader and the number bridges, task 133;
 #                     bm-fuzz-check: Equal, Contains bytes, Is valid UTF-8, task 134;
-#                     bm-fuzz-compress: the compression ops, task 140)
+#                     bm-fuzz-compress: the compression ops, task 140;
+#                     bm-fuzz-archive: List archive and Extract file, task 141)
 # With BM_SANITIZE=thread (or address), the engine and its runner are built under that sanitizer.
 #
 # Generated code (the op table, from every op.json) goes to the build folder, never into git. The
@@ -139,7 +140,7 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/bm_engine_ops_library.txt"
 
 add_executable(bm-engine-tests
   tests/concurrency_tests.cpp tests/detect_tests.cpp tests/container_tests.cpp tests/convert_tests.cpp tests/core_tests.cpp tests/floats_tests.cpp tests/graph_json.cpp tests/graph_tests.cpp
-  tests/html_tests.cpp tests/jsonpath_tests.cpp tests/lift_tests.cpp tests/patch_tests.cpp tests/regex_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_bench.cpp tests/hash_bench.cpp tests/cipher_bench.cpp tests/compress_bench.cpp tests/text_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
+  tests/html_tests.cpp tests/jsonpath_tests.cpp tests/lift_tests.cpp tests/patch_tests.cpp tests/regex_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_bench.cpp tests/hash_bench.cpp tests/cipher_bench.cpp tests/compress_bench.cpp tests/archive_bench.cpp tests/text_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
 bineye_cpp_settings(bm-engine-tests)
 target_link_libraries(bm-engine-tests PRIVATE bm_engine_session nlohmann_json::nlohmann_json OpenSSL::Crypto)
 if(NOT BM_STANDALONE)
@@ -315,6 +316,14 @@ if(BM_ENGINE_FUZZ)
   target_link_libraries(bm-fuzz-compress PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-compress PRIVATE -fsanitize=fuzzer)
+  endif()
+  # The archive ops: hostile ZIPs and tars into List archive and Extract file (tests/fuzz_archive.cpp,
+  # task 141)
+  add_executable(bm-fuzz-archive tests/fuzz_archive.cpp)
+  bineye_cpp_settings(bm-fuzz-archive)
+  target_link_libraries(bm-fuzz-archive PRIVATE bm_engine)
+  if(NOT MSVC)
+    target_link_options(bm-fuzz-archive PRIVATE -fsanitize=fuzzer)
   endif()
   # A repeating node in the evaluator (tests/fuzz_repeat.cpp, task 123): an op, its mode, an input
   add_executable(bm-fuzz-repeat tests/fuzz_repeat.cpp)

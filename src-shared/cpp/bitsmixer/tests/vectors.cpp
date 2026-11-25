@@ -220,6 +220,19 @@ static VectorValue readValue(const json& v, const fs::path& dir) {
         out.bytes = listBytes(out.itemType, out.items);
         return out;
     }
+    if (v.contains("json")) {
+        out.record = true;
+        out.json = v["json"].dump();
+        return out;
+    }
+    if (v.contains("concat")) {
+        // Parts one after another (task 141): an archive's headers around generated data
+        for (const json& part : v["concat"]) {
+            VectorValue p = readValue(part, dir);
+            out.bytes.insert(out.bytes.end(), p.bytes.begin(), p.bytes.end());
+        }
+        return out;
+    }
     if (v.contains("text")) {
         auto s = v["text"].get<std::string>();
         out.bytes.assign(s.begin(), s.end());
@@ -247,7 +260,8 @@ static VectorValue readValue(const json& v, const fs::path& dir) {
     } else if (v.contains("sha256")) {
         out.sha256 = v["sha256"].get<std::string>();
     } else {
-        throw std::runtime_error("a value needs text, hex, base64, file, generate or sha256");
+        throw std::runtime_error(
+            "a value needs text, hex, base64, file, generate, concat, json or sha256");
     }
     return out;
 }

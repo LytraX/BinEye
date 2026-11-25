@@ -299,8 +299,8 @@ RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const
     return result;
 }
 
-Rope runFrom(Store& store, const OpSpec& spec, const RawParams& params, const RunInputs& inputs,
-             uint64_t offset, uint64_t n) {
+std::optional<Rope> runFrom(Store& store, const OpSpec& spec, const RawParams& params,
+                            const RunInputs& inputs, uint64_t offset, uint64_t n) {
     if (!spec.seekable) throw std::logic_error(spec.id + " isn't seekable");
     PreparedRun pr = prepareRun(spec, params, inputs, effectiveLimits(spec, {}));
     std::vector<ChunkSink> sinks = makeSinks(store, spec, pr.limits);
@@ -321,9 +321,7 @@ Rope runFrom(Store& store, const OpSpec& spec, const RawParams& params, const Ru
     auto* whole = dynamic_cast<WholeOp*>(op.get());
     if (!whole) throw std::logic_error(spec.id + ": a whole op must be a WholeOp");
     std::vector<uint8_t> window(static_cast<size_t>(n));
-    if (!whole->readWindow(ctx, offset, window.size(), window.data())) {
-        throw std::logic_error(spec.id + ": readWindow refused a window");
-    }
+    if (!whole->readWindow(ctx, offset, window.size(), window.data())) return std::nullopt;
     sinks[0].write(window.data(), window.size());
     return sinks[0].finish();
 }

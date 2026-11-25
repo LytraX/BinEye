@@ -5,6 +5,7 @@
 #include "op.h"
 
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -107,9 +108,10 @@ RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const
                 const RunOptions& options = {});
 
 // A seekable op's first output from `offset` on, computed without the prefix: a streaming op
-// starts at its seek point; a whole op reads its window (n bytes) straight from its input
-Rope runFrom(Store& store, const OpSpec& spec, const RawParams& params, const RunInputs& inputs,
-             uint64_t offset, uint64_t n);
+// starts at its seek point; a whole op reads its window (n bytes) straight from its input, or
+// declines it for this run (nullopt: the evaluator runs the value instead, task 141)
+std::optional<Rope> runFrom(Store& store, const OpSpec& spec, const RawParams& params,
+                            const RunInputs& inputs, uint64_t offset, uint64_t n);
 
 // The size a seekable whole op's windows are cut to (WholeOp::windowSize, else the spec's
 // outputSize of the main input; -1 when neither says)

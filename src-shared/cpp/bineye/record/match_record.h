@@ -35,9 +35,11 @@ public:
 
     // A match: the bytes [offset, offset + length) of the source
     void beginMatch(uint64_t offset, uint64_t length);
-    // Its members, in order: a string (JSON-quoted in the block), a whole number, null
+    // Its members, in order: a string (JSON-quoted in the block), a whole number, true or false
+    // (task 141), null
     void string(std::string_view name, std::string_view utf8);
     void number(std::string_view name, uint64_t n);
+    void boolean(std::string_view name, bool b);
     void null(std::string_view name);
     void endMatch();
     uint64_t matches() const { return matches_; }

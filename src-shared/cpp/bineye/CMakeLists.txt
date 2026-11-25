@@ -3,7 +3,7 @@
 # (core/), the text codecs, Detect encoding, Fix mojibake, Unicode and regex (text/), the record's
 # parsers, writers and queries (record/), the digests (hash/) and the ciphers' context (cipher/,
 # task 139), both header-only on OpenSSL, which their users link, and the compression formats
-# (compress/, task 140: zlib-ng, bzip2, liblzma, zstd). Everything is in namespace bineye.
+# (compress/, task 140: zlib-ng, bzip2, liblzma, zstd; and the archives, ZIP and tar, task 141). Everything is in namespace bineye.
 #
 # The boundary: nothing here includes BitsMixer's engine. Its include folder is this one only, so
 # an #include of a bitsmixer/ header fails to compile.
@@ -11,7 +11,8 @@
 # Target:
 #   bineye_shared   a static library
 set(BINEYE_SHARED_SOURCES
-  compress/bzip2.cpp compress/codec.cpp compress/deflate.cpp compress/xz.cpp compress/zstd.cpp
+  compress/archive.cpp compress/bzip2.cpp compress/codec.cpp compress/deflate.cpp compress/tar.cpp
+  compress/xz.cpp compress/zip.cpp compress/zstd.cpp
   core/chunk_sink.cpp core/crc32.cpp core/errors.cpp core/floats.cpp core/hash.cpp core/number.cpp
   core/number_text.cpp core/numeric.cpp core/platform_posix.cpp core/platform_web.cpp
   core/platform_win.cpp core/rope.cpp core/store.cpp core/wide.cpp

@@ -4,6 +4,9 @@ src-app/features/tools/words/features/calculator/export/__fixtures__/** text eol
 # Op vectors' input files are bytes: never converted (some hold CRLF on purpose)
 src-shared/ops/**/vectors/*.txt -text
 src-shared/ops/**/vectors/*.bin -text
+# The archive ops' ZIPs and tars (task 141)
+src-shared/ops/**/vectors/*.zip -text
+src-shared/ops/**/vectors/*.tar -text
 # The standards' encoding data files, byte for byte as downloaded (some have CRLF)
 src-shared/encodings/data/** -text
 # JSONTestSuite's files (task 120), byte for byte as downloaded: some aren't text at all

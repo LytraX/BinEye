@@ -105,6 +105,7 @@ describe('BitsMixer ops', () => {
       'analyse.bytes.entropy': 'several ports, no passThrough',
       'analyse.bytes.frequency': 'bytes in, list out',
       'extract.strings.find': 'several ports, no passThrough',
+      'compress.archive.list': 'several ports, no passThrough',
       // The parsers' second output, Comments (task 127): two ports, none of them bytes
       'parse.json.parse': 'several ports, no passThrough',
       'parse.yaml.parse': 'several ports, no passThrough',
@@ -212,6 +213,7 @@ describe('BitsMixer ops', () => {
       'cipher.aes.decrypt',
       'cipher.chacha20.crypt',
       'cipher.chacha20.poly1305-decrypt',
+      'compress.archive.extract',
       'compress.bzip2.decompress',
       'compress.deflate.decompress',
       'compress.xz.decompress',
