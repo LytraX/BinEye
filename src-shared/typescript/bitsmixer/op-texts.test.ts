@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import ts from 'typescript';
-import { opSpecSchema, opTextsSchema } from './op-spec';
+import { opFileSchema, opTextsSchema } from './op-spec';
 import { buildOpTexts, placeholders, renderOpTextsModule, type TextTree } from './op-texts';
 
 const OPS = path.resolve(__dirname, '../../ops');
@@ -26,7 +26,7 @@ function opDirs(dir = OPS): string[] {
 
 const readJson = (file: string): unknown => JSON.parse(fs.readFileSync(file, 'utf8'));
 const ops = opDirs().map(dir => ({
-  id: opSpecSchema.parse(readJson(path.join(dir, 'op.json'))).id,
+  id: opFileSchema.parse(readJson(path.join(dir, 'op.json'))).id,
   texts: opTextsSchema.parse(readJson(path.join(dir, 'texts.en.json'))),
 }));
 const engine = readJson(path.join(OPS, 'engine.texts.en.json')) as {

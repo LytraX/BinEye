@@ -1290,6 +1290,8 @@ export default {
         '{{target}} takes parsed data: drop here to add a parser between them (Parse JSON, or Parse YAML or Parse TOML when the data is one)',
       tree: '{{target}} takes parsed data (a parser’s output, such as Parse JSON’s); this wire carries {{carries}}',
       types: 'This takes {{takes}}; this wire carries {{carries}}',
+      // Task 140 fix 1: a record refused on a parameter that says what to wire instead
+      instead: '{{why}}. {{instead}}',
       decode:
         'This takes text; this wire carries bytes. Put Decode text between them to choose the encoding',
       toNumber:

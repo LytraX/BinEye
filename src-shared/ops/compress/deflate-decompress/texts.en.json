@@ -23,7 +23,7 @@
     },
     "maxOutput": {
       "label": "Most output",
-      "tooltip": "The most bytes it gives (16 GiB by default, up to 1 TiB); more is an error. Compressed data can expand by thousands of times, and a few KB made on purpose can stand for terabytes (a decompression bomb): this stops it before it fills the memory and the disk"
+      "tooltip": "The most bytes it gives (4 GiB by default, up to 1 TiB); more is an error. Compressed data can expand by thousands of times, and a few KB made on purpose can stand for terabytes (a decompression bomb): this stops it before it fills the memory and the disk"
     }
   },
   "errors": {

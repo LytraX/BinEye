@@ -39,12 +39,7 @@
     },
     {
       "id": "maxOutput",
-      "type": "int",
-      "default": 17179869184,
-      "min": 1,
-      "max": 1099511627776,
-      "control": "number",
-      "advanced": true
+      "shared": "mostOutput"
     }
   ],
   "shape": "streaming",

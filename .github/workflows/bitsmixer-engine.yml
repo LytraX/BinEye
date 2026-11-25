@@ -130,10 +130,11 @@ jobs:
       - name: Licenses
         run: node scripts/bitsmixer/check-licenses.mjs --vcpkg "$VCPKG_ROOT"
 
-      # The trimmed OpenSSL (src-shared/cpp/vcpkg-ports): vcpkg's port at the baseline but
-      # for its one block. A baseline bump fails here until the overlay follows (its README).
-      - name: The OpenSSL overlay matches the baseline
-        run: node scripts/bitsmixer/check-openssl-overlay.mjs --vcpkg "$VCPKG_ROOT"
+      # The overlay ports (src-shared/cpp/vcpkg-ports: the trimmed OpenSSL, zstd without its legacy
+      # decoders): vcpkg's ports at the baseline but for their one block. A baseline bump fails
+      # here until the overlays follow (their README).
+      - name: The vcpkg overlays match the baseline
+        run: node scripts/bitsmixer/check-vcpkg-overlays.mjs --vcpkg "$VCPKG_ROOT"
 
   # The engine and its tests natively, and the ops' imports
   native:

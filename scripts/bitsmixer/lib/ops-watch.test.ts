@@ -30,6 +30,9 @@ describe('the dev server’s watch on the ops', () => {
     expect(isOpFile(opsDir, path.join(opsDir, 'parse/json-parse/texts.en.json'))).toBe(true);
     expect(isOpFile(opsDir, path.join(opsDir, 'parse/json-parse/vectors/made.json'))).toBe(false);
     expect(isOpFile(opsDir, path.join(opsDir, 'texts.en.json'))).toBe(false);
+    // The parameters several ops share (task 140 fix 1), at the root only
+    expect(isOpFile(opsDir, path.join(opsDir, 'shared-params.json'))).toBe(true);
+    expect(isOpFile(opsDir, path.join(opsDir, 'parse/shared-params.json'))).toBe(false);
     expect(isOpFile(opsDir, path.resolve('/repo/src-app/op.json'))).toBe(false);
   });
 

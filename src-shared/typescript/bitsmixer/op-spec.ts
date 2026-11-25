@@ -318,6 +318,55 @@ export const opSpecSchema = z.strictObject({
     .optional(),
 });
 
+/**
+ * A parameter several ops share, by its name in `src-shared/ops/shared-params.json` (task 140 fix
+ * 1: every decompressor's and Extract file's Most output): the op's param is that definition under
+ * its own id. Only the id is the op's, so a change to the definition is made once
+ */
+export const sharedParamRefSchema = z.strictObject({
+  id: z.string().regex(ID),
+  shared: z.string().regex(ID),
+});
+
+/** `src-shared/ops/shared-params.json`: the shared parameters, by name, each a param without its id */
+export const sharedParamsSchema = z.strictObject({
+  $comment: z.string().optional(),
+  params: z.record(z.string().regex(ID), paramSchema.omit({ id: true })),
+});
+
+export type SharedParams = z.infer<typeof sharedParamsSchema>;
+
+/** op.json as it's written: a param may be a shared one's reference (`resolveSharedParams`) */
+export const opFileSchema = opSpecSchema.extend({
+  params: z.array(z.union([paramSchema, sharedParamRefSchema])),
+});
+
+/**
+ * op.json's spec with its shared parameters' references replaced by their definitions; throws on a
+ * name the file doesn't define, and on a reference with more than its id. scripts/bitsmixer/lib/ops.mjs
+ * does the same for the generators
+ * (plain Node: it can't import this file)
+ */
+export function resolveSharedParams(raw: unknown, shared: SharedParams): unknown {
+  const spec = raw as { id?: unknown; params?: unknown };
+  if (!Array.isArray(spec.params)) return raw;
+  return {
+    ...spec,
+    params: spec.params.map((p: Record<string, unknown>) => {
+      if (typeof p?.shared !== 'string') return p;
+      const def = shared.params[p.shared];
+      if (!def) throw new Error(`${String(spec.id)}: no shared parameter "${p.shared}"`);
+      const extra = Object.keys(p).filter(k => k !== 'id' && k !== 'shared');
+      if (extra.length) {
+        throw new Error(
+          `${String(spec.id)}: a shared parameter has only its id (${extra.join(', ')} given)`
+        );
+      }
+      return { id: p.id, ...def };
+    }),
+  };
+}
+
 export type OpSpec = z.infer<typeof opSpecSchema>;
 export type OpParam = z.infer<typeof paramSchema>;
 export type OpPort = z.infer<typeof portSchema>;
@@ -560,6 +609,11 @@ export const opTextsSchema = z.strictObject({
       values: z.record(z.string(), z.string().min(1)).optional(),
       /** What its field says while it's empty (task 139: "Wire Random bytes here") */
       empty: z.string().min(1).optional(),
+      /**
+       * What a wire carrying a record, refused on its port, is told to do instead (task 140 fix 1:
+       * Extract file's Entry, "pin the entry's name"); the drop hint adds it to its words
+       */
+      fromRecord: z.string().min(1).optional(),
     })
   ),
   errors: z.record(z.string().regex(ID), z.string().min(1)),
@@ -602,7 +656,7 @@ export function checkOpTexts(spec: OpSpec, texts: OpTexts): string[] {
  * op-spec.test.ts compares with the committed file.
  */
 export function opSchemaJson(): Record<string, unknown> {
-  const schema = z.toJSONSchema(opSpecSchema, { target: 'draft-2020-12' }) as Record<
+  const schema = z.toJSONSchema(opFileSchema, { target: 'draft-2020-12' }) as Record<
     string,
     unknown
   >;

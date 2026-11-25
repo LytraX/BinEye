@@ -5,17 +5,24 @@
  */
 import { useLayoutEffect, useRef } from 'react';
 import cc from 'classcat';
+import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { dropRefusal, inputByKey, type DropRefusal } from '@/bitsmixer/stores/ports';
-import { opTitle } from '@/bitsmixer/engine/ops';
+import { opText, opTitle } from '@/bitsmixer/engine/ops';
 import styles from './bitsmixer-sheet.module.scss';
 
 type T = ReturnType<typeof useTranslation>['t'];
 
 function carried(t: T, type: string): string {
   return t(`tools.bitsmixer.sheet.carries.${type}`, { defaultValue: type });
+}
+
+/** A parameter's words for a record refused on its port (its texts' `fromRecord`), or null */
+export function fromRecordText(op: string, param: string): string | null {
+  const key = `tools.bitsmixer.ops.${op}.params.${param}.fromRecord`;
+  return i18n.exists(key) ? opText(op, `params.${param}.fromRecord`) : null;
 }
 
 /** The hint's words for a refusal */
@@ -89,6 +96,12 @@ export function DropHint() {
   const below = top < 72;
   const target = nodes.find(n => n.id === to.node);
   const name = target?.kind === 'monitor.tree' ? t('tools.bitsmixer.nodes.tree.title') : '';
+  // A record refused on a parameter that says what to wire instead (task 140 fix 1: Extract file's
+  // Entry, "pin the entry's name")
+  const instead =
+    refusal.kind === 'types' && refusal.carries === 'record' && target?.kind === 'op'
+      ? fromRecordText(target.op, to.port)
+      : null;
   return (
     <div
       ref={ref}
@@ -101,7 +114,12 @@ export function DropHint() {
       data-bm-drop-hint={refusal.kind}
       style={{ left, top }}
     >
-      {dropHintText(t, refusal, name)}
+      {instead
+        ? t('tools.bitsmixer.sheet.drop.instead', {
+            why: dropHintText(t, refusal, name),
+            instead,
+          })
+        : dropHintText(t, refusal, name)}
     </div>
   );
 }

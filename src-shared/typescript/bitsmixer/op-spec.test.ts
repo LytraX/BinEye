@@ -16,6 +16,8 @@ import {
   opSpecSchema,
   opTextsSchema,
   paramShown,
+  resolveSharedParams,
+  sharedParamsSchema,
   type OpSpec,
   type OpTexts,
 } from './op-spec';
@@ -36,6 +38,9 @@ function opDirs(dir = OPS): string[] {
 
 const readJson = (file: string): unknown => JSON.parse(fs.readFileSync(file, 'utf8'));
 
+// The parameters several ops share (task 140 fix 1), resolved before the spec is checked
+const shared = sharedParamsSchema.parse(readJson(path.join(OPS, 'shared-params.json')));
+
 interface Op {
   dir: string;
   rel: string;
@@ -46,7 +51,7 @@ interface Op {
 const ops: Op[] = opDirs().map(dir => ({
   dir,
   rel: path.relative(OPS, dir).split(path.sep).join('/'),
-  spec: opSpecSchema.parse(readJson(path.join(dir, 'op.json'))),
+  spec: opSpecSchema.parse(resolveSharedParams(readJson(path.join(dir, 'op.json')), shared)),
   texts: opTextsSchema.parse(readJson(path.join(dir, 'texts.en.json'))),
 }));
 const engineTexts = readJson(path.join(OPS, 'engine.texts.en.json')) as {
@@ -70,6 +75,33 @@ describe('BitsMixer ops', () => {
     expect(paramShown(spec, indent, { style: 'pretty' })).toBe(true);
     expect(paramShown(spec, indent, { style: 'minified' })).toBe(false);
     expect(paramShown(spec, spec.params[0], {})).toBe(true);
+  });
+
+  it('gives every decompressor and Extract file one Most output (task 140 fix 1)', () => {
+    const most = shared.params.mostOutput;
+    expect(most.default).toBe(2 ** 32);
+    expect(most.max).toBe(2 ** 40);
+    const ids = [
+      'compress.deflate.decompress',
+      'compress.bzip2.decompress',
+      'compress.xz.decompress',
+      'compress.zstd.decompress',
+      'compress.archive.extract',
+    ];
+    for (const id of ids) {
+      const op = ops.find(o => o.spec.id === id);
+      if (!op) throw new Error(id);
+      // Written as the reference, read as the definition
+      const raw = readJson(path.join(op.dir, 'op.json')) as { params: Record<string, unknown>[] };
+      expect(raw.params.find(p => p.id === 'maxOutput')).toEqual({
+        id: 'maxOutput',
+        shared: 'mostOutput',
+      });
+      expect(op.spec.params.find(p => p.id === 'maxOutput')).toEqual({ id: 'maxOutput', ...most });
+    }
+    expect(() =>
+      resolveSharedParams({ id: 'x.y.z', params: [{ id: 'a', shared: 'none' }] }, shared)
+    ).toThrow('no shared parameter "none"');
   });
 
   it('finds the op folders', () => {

@@ -1,7 +1,7 @@
 # vcpkg overlay ports of BitsMixer's engine
 
 `vcpkg-configuration.json` names this folder in `overlay-ports`, so vcpkg builds the ports here
-instead of its own. One port is here: `openssl`.
+instead of its own. Two ports are here: `openssl` and `zstd`.
 
 ## openssl: trimmed to BitsMixer's algorithms
 
@@ -48,7 +48,7 @@ vcpkg_list(APPEND CONFIGURE_OPTIONS
 - Nothing else differs: no patch, no version. `.gitattributes` keeps git from changing the files'
   line endings (vcpkg's patches are whitespace-exact).
 
-`scripts/bitsmixer/check-openssl-overlay.mjs` holds it to that, and the engine's workflow runs it:
+`scripts/bitsmixer/check-vcpkg-overlays.mjs` holds it to that, and the engine's workflow runs it:
 it fails when the overlay's version isn't the baseline's openssl, when any file but `portfile.cmake`
 differs from vcpkg's, when the overlay has a file vcpkg's port doesn't, or when `portfile.cmake`
 differs outside the block.
@@ -63,8 +63,61 @@ file says) makes the check fail until the overlay follows:
    src-shared/cpp/vcpkg-ports`).
 2. Put the block back into `portfile.cmake`, at the same place. If vcpkg's port changed its options
    (a new `enable-` default, a renamed `no-` option), adjust the block, and say so in the commit.
-3. `node scripts/bitsmixer/check-openssl-overlay.mjs --vcpkg <vcpkg at the new baseline>`.
+3. `node scripts/bitsmixer/check-vcpkg-overlays.mjs --vcpkg <vcpkg at the new baseline>`.
 4. Build the engine natively and in WebAssembly and run its tests (`ENGINE.md`, "The checks"): the
    `openssl` line of the report lists the algorithms, the same on every platform.
 5. Measure the size (`scripts/bitsmixer/wasm-size.mjs`) and compare it with the last one in
    `ENGINE.md`.
+
+## zstd: without what the ops never reach
+
+**Why (the user's decision, 2026-11-25, task 140 fix 1):** vcpkg's port builds zstd with
+`ZSTD_LEGACY_SUPPORT=1`, the decoders of the formats before 1.0 (v0.5 to v0.7, level 5), and
+`ZSTD_MULTITHREAD_SUPPORT=1`. BitsMixer's Zstandard ops read and write RFC 8878's frames only: the
+decoder lets only a frame's or a skippable frame's magic number reach zstd
+(`bineye/compress/zstd.cpp`, `magicMatch`), so an old frame was "not Zstandard" before this overlay
+too; and the compressor runs in one thread (`ZSTD_c_nbWorkers` 0). Like the OpenSSL trim, it applies
+to **every triplet**.
+
+**What's dropped**, each through zstd's own CMake options (no source patch), and what each saves of
+the web worker (`bm-engine-worker.wasm`, gzip -9, each option alone against vcpkg's port as it is):
+
+| Option | Saves, gzipped |
+| --- | --- |
+| `ZSTD_LEGACY_SUPPORT=0`: the legacy formats' decoders | 24,485 bytes |
+| `ZSTD_MULTITHREAD_SUPPORT=0`: the multithreaded compressor (`zstdmt`) and its pool | 6,067 bytes |
+
+Measured and **not kept:** `ZSTD_BUILD_DICTBUILDER=0` saves 4 bytes (the linker drops the
+dictionary builder already: nothing calls it), and `ZSTD_BUILD_DEPRECATED` is off in vcpkg's port
+already. Macros that aren't build options (`ZSTD_STRIP_ERROR_STRINGS`, `HUF_FORCE_DECOMPRESS_X1` …)
+aren't used: they'd change the library's behaviour or speed, not only leave out dead code.
+
+**Same bytes:** the compressor's output doesn't change (neither option touches the single-threaded
+compressor), and every vector passes as before.
+
+### The diff against vcpkg's port
+
+`zstd/` is vcpkg's `ports/zstd` at the registry baseline (`9eec002`, zstd 1.5.7, port-version 0),
+byte for byte, with one block added to `portfile.cmake`, between `# BinEye: without` and
+`# BinEye: end`, before `vcpkg_cmake_configure`:
+
+```cmake
+list(APPEND VCPKG_CMAKE_CONFIGURE_OPTIONS
+    -DZSTD_LEGACY_SUPPORT=0
+    -DZSTD_MULTITHREAD_SUPPORT=0
+)
+```
+
+`vcpkg_cmake_configure` puts `VCPKG_CMAKE_CONFIGURE_OPTIONS` after the port's own options, so these
+win over its `-DZSTD_LEGACY_SUPPORT=1` and `-DZSTD_MULTITHREAD_SUPPORT=1` (CMake takes the last `-D`
+of a name), without touching the port's lines. zstd's configure cache shows them
+(`ZSTD_LEGACY_SUPPORT:BOOL=0`, `ZSTD_MULTITHREAD_SUPPORT:BOOL=0`).
+
+**The licence and the version:** the overlay keeps vcpkg's `vcpkg.json` as it is (`BSD-3-Clause OR
+GPL-2.0-only`; BitsMixer takes the BSD side, as `check-licenses.mjs` and the ops' `library.license`
+record), and its version is the baseline's, which `check-vcpkg-overlays.mjs` holds it to. So the
+version-bump check, which reads zstd's version from the baseline, still sees a new zstd.
+
+**When the baseline moves:** as for OpenSSL above, with `ports/zstd`: replace `zstd/` with vcpkg's
+port at the new baseline, put the block back before `vcpkg_cmake_configure`, run the check, build
+and test, and measure.

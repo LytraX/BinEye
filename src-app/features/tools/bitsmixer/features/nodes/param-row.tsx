@@ -152,6 +152,61 @@ function WiredNumber({ nodeId, port }: { nodeId: string; port: string }) {
   );
 }
 
+/**
+ * A wired text's first bytes (`HEAD_BYTES`) as text: a character the head cuts in two is left out,
+ * and a text longer than the head ends in an ellipsis (the field's length counts what it shows)
+ */
+export function wiredText(value: { head: Uint8Array; size: number | null }): string {
+  const whole = value.size !== null && value.size <= value.head.byteLength;
+  const text = new TextDecoder().decode(value.head, { stream: !whole });
+  return whole ? text : `${text}…`;
+}
+
+/**
+ * A text parameter wired from another node (task 140 fix 1: Extract file's Entry from a pinned
+ * name, Query's expression): the wired text in the parameter's own field, disabled, never the
+ * parameter's stored text, which the wire replaces. A list of texts shows the list's summary (the
+ * node runs per item), and a pin with no value its state, as a wired number does.
+ */
+function WiredText({ nodeId, port, label }: { nodeId: string; port: string; label: string }) {
+  const { t } = useTranslation();
+  const { source, result, value } = useWiredSource(nodeId, port);
+  const wiredList = !!source && isList(source.type) && !!result && !result.error;
+  const list = useListFacts(
+    source?.resultId ?? '',
+    source && !source.first ? source.port : undefined,
+    wiredList
+  );
+  if (source?.pin) {
+    const status = pinStatus(result, true, source.resultId);
+    if (status.state !== 'value') {
+      return (
+        <span className={styles.wiredState} data-bm-wired-state={status.state}>
+          {t(`tools.bitsmixer.nodes.wired.pin.${status.state}`)}
+          <HoverHint hint={() => t('tools.bitsmixer.nodes.wired.pinHint')} />
+        </span>
+      );
+    }
+  }
+  if (wiredList) {
+    return list.state === 'value' ? (
+      <span className={styles.wiredState} data-bm-wired-list={list.facts.info.count}>
+        {t('tools.bitsmixer.list.summary', {
+          items: itemsWord(t, list.facts.info.item, list.facts.info.count),
+        })}
+      </span>
+    ) : null;
+  }
+  return (
+    <TextField
+      value={value ? wiredText(value) : ''}
+      label={label}
+      disabled
+      onChange={() => undefined}
+    />
+  );
+}
+
 const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function ParamRow(
   { nodeId, opId, param, value, form: storedForm, wiredFrom, lockedBy = null, onSet },
   ref
@@ -230,7 +285,10 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
     case 'stepper': {
       const min = param.min ?? 0;
       const max = param.max ?? 64;
-      control = (
+      // Wired, the wire's number (task 140 fix 1), not the stepper's own
+      control = wired ? (
+        <WiredNumber nodeId={nodeId} port={param.id} />
+      ) : (
         <span className={styles.stepper}>
           <span className={styles.range}>
             {min} .. {max}
@@ -265,7 +323,15 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
     }
     case 'text': {
       const rule = param.alphabet;
-      control = (
+      // Wired, the wire's value (task 140 fix 1): a number port's as a number (Range's From, Step
+      // and To), a text port's as text (Extract file's Entry, Query's expression)
+      control = wired ? (
+        param.port?.type === 'number' ? (
+          <WiredNumber nodeId={nodeId} port={param.id} />
+        ) : (
+          <WiredText nodeId={nodeId} port={param.id} label={label} />
+        )
+      ) : (
         <TextField
           // A sheet from before the parameter has none: the engine takes the spec's default, so
           // the field shows it

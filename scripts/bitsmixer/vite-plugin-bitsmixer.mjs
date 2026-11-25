@@ -153,6 +153,8 @@ export function bitsmixer({ vscode }) {
     load(id) {
       if (id === '\0' + OPS_ID) {
         // Rebuilt when an op's files change (the dev server reloads the module)
+        // The parameters several ops share (task 140 fix 1) too
+        this.addWatchFile(path.join(OPS_DIR, 'shared-params.json'));
         for (const o of loadOps(OPS_DIR)) {
           this.addWatchFile(path.join(o.dir, 'op.json'));
           this.addWatchFile(path.join(o.dir, 'texts.en.json'));

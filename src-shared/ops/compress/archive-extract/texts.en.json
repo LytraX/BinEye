@@ -13,7 +13,8 @@
     },
     "entry": {
       "label": "Entry",
-      "tooltip": "The entry's name, its full path as the archive holds it (List archive's name), compared byte for byte"
+      "tooltip": "The entry's name, its full path as the archive holds it (List archive's name), compared byte for byte",
+      "fromRecord": "Pin the entry's name instead: in the Tree view, a pin on the entry's name row, not on the whole entry"
     },
     "occurrence": {
       "label": "Occurrence",

@@ -38,9 +38,10 @@ export function findOpDirs(opsDir = OPS_DIR) {
 export function loadOps(opsDir = OPS_DIR, { exclude = [] } = {}) {
   const ops = [];
   const ids = new Map();
+  const shared = loadSharedParams(opsDir);
   for (const dir of findOpDirs(opsDir)) {
     const rel = path.relative(opsDir, dir).split(path.sep).join('/');
-    const spec = readJson(path.join(dir, 'op.json'));
+    const spec = resolveSharedParams(readJson(path.join(dir, 'op.json')), shared, rel);
     if (exclude.includes(spec.id)) continue;
     const textsFile = path.join(dir, 'texts.en.json');
     if (!fs.existsSync(textsFile)) throw new Error(`${rel}: texts.en.json is missing`);
@@ -75,6 +76,33 @@ export function loadOps(opsDir = OPS_DIR, { exclude = [] } = {}) {
     });
   }
   return ops;
+}
+
+/** The parameters several ops share (`shared-params.json` at the ops' root), by name */
+export const SHARED_PARAMS_FILE = 'shared-params.json';
+export function loadSharedParams(opsDir = OPS_DIR) {
+  const file = path.join(opsDir, SHARED_PARAMS_FILE);
+  return fs.existsSync(file) ? (readJson(file).params ?? {}) : {};
+}
+
+/**
+ * An op.json's params with each shared one's reference (`{ "id", "shared": "<name>" }`, task 140
+ * fix 1: Most output) replaced by its definition under the op's id. op-spec.ts's
+ * `resolveSharedParams` is the same for the page and Jest (this file can't import TypeScript)
+ */
+export function resolveSharedParams(spec, shared, rel = spec.id) {
+  if (!Array.isArray(spec.params) || !spec.params.some(p => 'shared' in p)) return spec;
+  const params = spec.params.map(p => {
+    if (!('shared' in p)) return p;
+    const def = shared[p.shared];
+    if (!def) throw new Error(`${rel}: no shared parameter "${p.shared}" (${SHARED_PARAMS_FILE})`);
+    const extra = Object.keys(p).filter(k => k !== 'id' && k !== 'shared');
+    if (extra.length) {
+      throw new Error(`${rel}: a shared parameter has only its id (${extra.join(', ')} given)`);
+    }
+    return { id: p.id, ...def };
+  });
+  return { ...spec, params };
 }
 
 /**

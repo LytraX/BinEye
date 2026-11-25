@@ -77,6 +77,7 @@ add_custom_command(
   COMMAND "${BM_NODE}" "${BM_REPO}/scripts/bitsmixer/gen-op-table.mjs" --out "${BM_GEN_DIR}"
           --ops "${BM_OPS_DIR}" --exclude "${_exclude}"
   DEPENDS ${BM_OP_JSON} ${BM_OP_TEXTS} ${BM_GENERATOR} "${BM_GEN_DIR}/bm_ops_list.txt"
+          "${BM_OPS_DIR}/shared-params.json"
   COMMENT "Generating the BitsMixer op table"
   VERBATIM)
 add_custom_target(bm_ops_generated DEPENDS "${BM_GEN_DIR}/bm_ops_gen.h" "${BM_GEN_DIR}/bm_ops_table.cpp")

@@ -32,10 +32,14 @@ export interface OpsWatchOptions {
 /** The files of an op folder that make the ops module: its spec and its texts */
 const OP_FILES = new Set(['op.json', 'texts.en.json']);
 
-/** Whether `file` is an op's spec or texts, under `opsDir` */
+/** The parameters several ops share, at the ops' root (task 140 fix 1) */
+const SHARED_PARAMS = 'shared-params.json';
+
+/** Whether `file` is an op's spec or texts, or the shared parameters, under `opsDir` */
 export function isOpFile(opsDir: string, file: string): boolean {
   const rel = path.relative(opsDir, path.resolve(file));
   if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return false;
+  if (rel === SHARED_PARAMS) return true;
   return OP_FILES.has(path.basename(rel)) && rel.split(path.sep).length > 1;
 }
 

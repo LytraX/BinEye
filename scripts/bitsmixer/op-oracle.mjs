@@ -16,7 +16,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { generate, random } from './lib/generate.mjs';
-import { OPS_DIR, REPO } from './lib/ops.mjs';
+import { loadSharedParams, OPS_DIR, REPO, resolveSharedParams } from './lib/ops.mjs';
 import { parseHexPaste } from '../../src-app/features/tools/bitsmixer/features/input-editor/paste.ts';
 
 const args = process.argv.slice(2);
@@ -204,7 +204,10 @@ const walk = dir => {
 };
 
 function checkOp(dir) {
-  const spec = JSON.parse(fs.readFileSync(path.join(dir, 'op.json'), 'utf8'));
+  const spec = resolveSharedParams(
+    JSON.parse(fs.readFileSync(path.join(dir, 'op.json'), 'utf8')),
+    loadSharedParams(OPS_DIR)
+  );
   const fn = ORACLES[spec.id];
   if (!fn || (only && spec.id !== only)) return;
   const vdir = path.join(dir, 'vectors');

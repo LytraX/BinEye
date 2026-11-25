@@ -160,6 +160,7 @@ export const FUZZ_CORE = [
   'src-shared/cpp/bitsmixer/CMakeLists.txt',
   'src-shared/cpp/bitsmixer/tests/fuzz_op.cpp',
   'src-shared/ops/op.schema.json',
+  'src-shared/ops/shared-params.json',
   'src-shared/ops/engine.texts.en.json',
   'scripts/bitsmixer/fuzz.mjs',
   'scripts/bitsmixer/build-engine.mjs',
