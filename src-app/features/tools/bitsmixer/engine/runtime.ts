@@ -46,6 +46,7 @@ import { converterId, converterReceiver, isConverterNode } from '@/bitsmixer/sto
 import { isCheckStripNode, ROW_ROLES, rowNodeId, summaryId } from '@/bitsmixer/stores/check';
 import { pinNodeId, textItemId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { valueKeys } from './value-keys';
+import { reportStartFailure } from '@ui/start-loader/start-status';
 
 /** The window a result strip reads (bitsmixer-nodes.md 4.1) */
 export const STRIP_WINDOW = 64 * 1024;
@@ -107,8 +108,11 @@ class Runtime {
     this.started = true;
     this.sync = new GraphSync(() => this.ensureClient(), {
       synced: () => this.refreshAll(),
-      unavailable: error =>
-        useEngineStore.getState().setProblem({ kind: 'unavailable', message: error.message }),
+      unavailable: error => {
+        useEngineStore.getState().setProblem({ kind: 'unavailable', message: error.message });
+        // During the start, the start's loader says it, with Retry (task 148)
+        reportStartFailure(error.message);
+      },
     });
     let last = currentSheet();
     let lastGraph = projectGraph(last);
@@ -254,7 +258,11 @@ class Runtime {
       store.engineGone();
       this.watchStats(false);
       this.goneStreak++;
-      if (this.goneStreak >= 2) store.setProblem({ kind: 'failing', reason: e.reason });
+      if (this.goneStreak >= 2) {
+        store.setProblem({ kind: 'failing', reason: e.reason });
+        // Never started at all: the start's loader says so, with Retry (task 148)
+        reportStartFailure(`the engine stopped: ${e.reason}`);
+      }
     }
   }
 

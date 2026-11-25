@@ -20,6 +20,7 @@ import {
   launchState,
   reopenRouteOnLaunch,
   restoredDocumentIsOpen,
+  startToolNow,
   WORDS_ROUTE,
 } from './start-route';
 import {
@@ -295,5 +296,35 @@ describe("BitsMixer's session record (129 fix 1)", () => {
     expect(launchState().hasBitsMixerDocument).toBe(false);
     localStorage.setItem(BM_SESSION_KEY, '{not json');
     expect(launchState().hasBitsMixerDocument).toBe(false);
+  });
+});
+
+describe('the start tool, known before React renders (task 148)', () => {
+  const desktop = { ...webLaunch, isDesktop: true };
+  it('the URL’s own tool', () => {
+    expect(startToolNow('/tools/bitsmixer', () => webLaunch)).toBe('bitsmixer');
+    expect(startToolNow('/tools/words', () => webLaunch)).toBe('words');
+  });
+
+  it('a launch at / takes the reopen rule: the desktop’s last tool with a document', () => {
+    expect(
+      startToolNow('/', () => ({ ...desktop, hasBitsMixerDocument: true, lastTool: 'bitsmixer' }))
+    ).toBe('bitsmixer');
+    expect(startToolNow('/', () => ({ ...desktop, hasOpenDocument: true }))).toBe('words');
+    // The plain web, a first start and a launch that brings a file stay on the index
+    expect(startToolNow('/', () => ({ ...webLaunch, hasBitsMixerDocument: true }))).toBeNull();
+    expect(startToolNow('/', () => desktop)).toBeNull();
+    expect(
+      startToolNow('/', () => ({
+        ...desktop,
+        hasBitsMixerDocument: true,
+        lastTool: 'bitsmixer',
+        args: { error: null, filePath: 'C:/Cases/a.bitsmixer.bineye' },
+      }))
+    ).toBeNull();
+  });
+
+  it('another route: none', () => {
+    expect(startToolNow('/settings', () => desktop)).toBeNull();
   });
 });

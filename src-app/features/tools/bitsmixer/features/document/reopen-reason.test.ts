@@ -1,5 +1,11 @@
 import { errorOfReply } from '@shared/bitsmixer/client/errors';
-import { OtherDocument, reopenReason } from './reopen-reason';
+import {
+  inUseKey,
+  markDocumentFile,
+  OtherDocument,
+  refusedFile,
+  reopenReason,
+} from './reopen-reason';
 
 /** A host's refusal, as __bmDocFile answers it */
 const host = (code: string, message: string) =>
@@ -55,5 +61,44 @@ describe('reopenReason', () => {
     expect(reopenReason(host('open-failed', 'CreateFile failed (1392)'), other).reason).toBe(
       'other'
     );
+  });
+});
+
+describe('the words of a refused open (task 148)', () => {
+  const windows = () => host('open-failed', 'CreateFile failed (32)');
+  const posix = () => host('open-failed', 'open: Resource busy (another BinEye has it open)');
+  const K = 'tools.bitsmixer.document.';
+
+  it('tells the user’s document file from a working copy', () => {
+    const e = windows();
+    expect(refusedFile(e)).toBe('work');
+    expect(markDocumentFile(e)).toBe(e);
+    expect(refusedFile(e)).toBe('document');
+    expect(refusedFile('a string')).toBe('work');
+  });
+
+  it('Windows, the document file: another BinEye or another program', () => {
+    expect(inUseKey(windows(), 'document', 'desktop', 'failed')).toBe(`${K}failed.inUseOther`);
+    expect(inUseKey(windows(), 'document', 'desktop', 'last')).toBe(`${K}lastInUseOther`);
+    expect(
+      inUseKey(host('open-failed', 'CreateFile failed (33)'), 'document', 'desktop', 'failed')
+    ).toBe(`${K}failed.inUseOther`);
+  });
+
+  it('Windows, a working copy: another BinEye (BinEye’s own file)', () => {
+    expect(inUseKey(windows(), 'work', 'desktop', 'failed')).toBe(`${K}failed.inUse`);
+    expect(inUseKey(windows(), 'work', 'desktop', 'last')).toBe(`${K}lastInUse`);
+  });
+
+  it('POSIX: only BinEye’s flock refuses, whichever file', () => {
+    expect(inUseKey(posix(), 'document', 'desktop', 'failed')).toBe(`${K}failed.inUse`);
+    expect(inUseKey(posix(), 'document', 'desktop', 'last')).toBe(`${K}lastInUse`);
+    expect(inUseKey(posix(), 'work', 'desktop', 'last')).toBe(`${K}lastInUse`);
+  });
+
+  it('the web: another tab', () => {
+    const e = new Error('NoModificationAllowedError: Access Handles cannot be created');
+    expect(inUseKey(e, 'work', 'web', 'failed')).toBe(`${K}failed.inUseTab`);
+    expect(inUseKey(e, 'work', 'web', 'last')).toBe(`${K}lastInUseTab`);
   });
 });

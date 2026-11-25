@@ -8,10 +8,12 @@ import tsconfigPaths from 'vite-tsconfig-paths';
 import rawPlaugin from 'vite-raw-plugin';
 import svgr from 'vite-plugin-svgr';
 import path from 'path';
+import fs from 'fs';
 import pkg from './package.json';
 import { svgIdPrefix } from './scripts/utils/string';
 import { appCfg } from './scripts/utils/app-config';
 import { bitsmixer } from './scripts/bitsmixer/vite-plugin-bitsmixer.mjs';
+import { startLoaderHtml } from './src-shared/typescript/start-loader-html';
 
 // `vite build --mode vscode` (`npm run build:vscode`): the app for the VS Code extension, built into
 // src-vscode/dist. No PWA (service worker, web manifest) and no `public/` files (favicons, app
@@ -67,11 +69,68 @@ export default defineConfig(({ mode }) => {
           version: pkg.version,
           app_bgcolor: appCfg.styles.app.bgcolor,
           devOrigin,
+          // The start's first stage, drawn by the HTML before any script (task 148), with its own
+          // look inline: the dev server's CSS comes through a script, so the markup alone would be
+          // plain text until the main module runs
+          startLoader: startLoaderHtml(),
+          startLoaderCss: fs.readFileSync(
+            path.resolve(__dirname, 'src-app/ui/start-loader/start-loader.css'),
+            'utf8'
+          ),
         },
       }),
       {
         name: 'postprocess',
         enforce: 'post',
+      },
+      // The start's loader counts BitsMixer's files as they come against their sizes from the
+      // build (task 148; src-app/ui/start-loader/start-bytes.ts): written into the bundle here, as
+      // Base64 JSON in place of its token, once every file is known
+      {
+        name: 'bineye-start-sizes',
+        apply: 'build',
+        enforce: 'post',
+        generateBundle(_options, bundle) {
+          const TOKEN = '__BINEYE_START_SIZES__';
+          const sizes: Record<string, number> = {};
+          for (const item of Object.values(bundle)) {
+            const bytes =
+              item.type === 'chunk'
+                ? Buffer.byteLength(item.code)
+                : typeof item.source === 'string'
+                  ? Buffer.byteLength(item.source)
+                  : item.source.byteLength;
+            // BitsMixer's chunk: the one that holds bitsmixer.tsx (its facade id is null: the
+            // module is a dynamic entry with more than its own exports)
+            const bmChunk =
+              item.type === 'chunk' &&
+              item.moduleIds.some(id =>
+                /[\\/]features[\\/]tools[\\/]bitsmixer[\\/]bitsmixer\.tsx$/.test(id)
+              );
+            if (bmChunk) {
+              sizes[item.fileName] = bytes;
+              for (const css of item.viteMetadata?.importedCss ?? []) {
+                const a = bundle[css];
+                if (a?.type === 'asset') {
+                  sizes[css] =
+                    typeof a.source === 'string'
+                      ? Buffer.byteLength(a.source)
+                      : a.source.byteLength;
+                }
+              }
+            }
+            // The engine's worker, its glue and its .wasm
+            if (/(^|\/)(bm-)?engine-worker-[^/]+\.(js|mjs|wasm)$/.test(item.fileName)) {
+              sizes[item.fileName] = bytes;
+            }
+          }
+          const encoded = Buffer.from(JSON.stringify(sizes)).toString('base64');
+          for (const item of Object.values(bundle)) {
+            if (item.type === 'chunk' && item.code.includes(TOKEN)) {
+              item.code = item.code.split(TOKEN).join(encoded);
+            }
+          }
+        },
       },
       !vscode &&
         // The offline worker (web host only): sw.js precaches the whole app and nothing else. The

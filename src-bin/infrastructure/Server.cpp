@@ -15,11 +15,19 @@ std::thread svrThread;
 bool isDev = false;
 int serverPort = 0;
 
-// A simple MIME-type lookup table for common asset extensions
+// A simple MIME-type lookup table for common asset extensions.
+//
+// Nothing is compressed (task 148): the page is on this machine, and cpp-httplib's brotli (a
+// default feature of its vcpkg port, now off in vcpkg.json) compressed every response again at
+// each start, at its highest quality: 2.7 s for the 1.4 MB main bundle and 1.8 s more for
+// BitsMixer's chunk (docs/en/architecture/LOADING.md).
 std::unordered_map<std::string, std::string> mimeTypes = {
     {".html", "text/html"},
     {".htm",  "text/html"},
     {".js",   "application/javascript"},
+    {".mjs",  "text/javascript"},
+    {".wasm", "application/wasm"},
+    {".webmanifest", "application/manifest+json"},
     {".css",  "text/css"},
     {".json", "application/json"},
     {".svg",  "image/svg+xml"},

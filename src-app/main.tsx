@@ -1,12 +1,27 @@
 import '@fontsource/inter';
 import ReactDOM from 'react-dom/client';
-import { isVSCode } from '@utils/system';
+import { isCppBackend, isVSCode } from '@utils/system';
 import { AppErrorBoundary } from '@ui/app-error-boundary';
 import { startEmptyAfterCrash } from '@/words/stores/persistence';
 import { startVscodeHost } from '@services/vscode/host';
 import { registerServiceWorker } from '@services/service-worker';
 import { installDialogFolders } from '@utils/dialog-folders';
+import { markLoad } from '@utils/load-marks';
+import { trackStartBytes } from '@ui/start-loader/start-bytes';
+import { startToolNow } from '@features/index-controller/start-route';
+import { loadBitsMixer } from '@features/tools/bitsmixer-route';
 import { App } from './app';
+
+// The main bundle is evaluated (LOADING.md)
+markLoad('main');
+// The web: the start's loader counts BitsMixer's files against their sizes from the build
+if (!isCppBackend) trackStartBytes();
+// A start that goes to BitsMixer: its chunk loads while React renders the shell (task 148), and
+// evaluated it fetches its engine's .wasm. The route's lazy import is the same module
+if (startToolNow() === 'bitsmixer') {
+  // A failure is the route's to show, when it loads it
+  loadBitsMixer().catch(() => undefined);
+}
 
 // The open and save dialogs start where the last file was opened and saved (task 141 fix 1)
 installDialogFolders();

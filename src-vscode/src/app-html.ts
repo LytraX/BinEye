@@ -3,6 +3,7 @@
  * manifest) or, in development, the Vite dev server, each with its Content Security Policy.
  * `view.ts` gives it the webview's URIs. See docs/en/architecture/HOST.md#loading-the-app.
  */
+import { startLoaderHtml } from '@shared/start-loader-html';
 
 /** The app's entry in the Vite manifest (`dist/.vite/manifest.json`), paths relative to `dist/` */
 export interface AppEntry {
@@ -138,7 +139,7 @@ function page(csp: string, head: string, body = '', tool: WebviewTool = 'words')
 ${head}
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">${startLoaderHtml()}</div>
 ${body}
   </body>
 </html>`;

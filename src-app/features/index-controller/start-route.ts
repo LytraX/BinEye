@@ -12,14 +12,14 @@
  * `use-index-controller-handler.ts`, which opens that file and shows its errors on the index.
  * `AppRoutes` mounts the index at `/`; this decides whether the index stays.
  */
-import { isCppBackend, isPWA, isVSCode } from '@utils/system';
+import { isCppBackend, isPWA, isVSCode, vscodeTool } from '@utils/system';
 import { useDocumentStore } from '@/words/stores/document-store';
 import { useViewStateStore } from '@/words/stores/view-state-store';
 import {
   bmSessionHasDocument,
   readBmSession,
 } from '@features/tools/bitsmixer/features/document/session-record';
-import { BITSMIXER_ROUTE, readLastTool, WORDS_ROUTE, type Tool } from './last-tool';
+import { BITSMIXER_ROUTE, readLastTool, toolOfPath, WORDS_ROUTE, type Tool } from './last-tool';
 
 export { BITSMIXER_ROUTE, WORDS_ROUTE };
 
@@ -83,4 +83,21 @@ export function launchState(): LaunchState {
     hasBitsMixerDocument: bmSessionHasDocument(readBmSession()),
     lastTool: readLastTool(),
   };
+}
+
+/**
+ * The tool this launch shows first, known before React's first render (task 148): its code can
+ * load meanwhile. The URL's own tool, else what a launch at `/` reopens; null for the index, a
+ * launch that brings a file (its first bytes decide), or another route
+ */
+export function startToolNow(
+  pathname: string = location.pathname,
+  state: () => LaunchState = launchState
+): Tool | null {
+  if (isVSCode) return vscodeTool;
+  const own = toolOfPath(pathname);
+  if (own) return own;
+  if (pathname !== '/') return null;
+  const route = reopenRouteOnLaunch(state());
+  return route ? toolOfPath(route) : null;
 }

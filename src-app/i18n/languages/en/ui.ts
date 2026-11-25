@@ -1,3 +1,5 @@
+import { START_LOADING_TEXT } from '@shared/start-loader-html';
+
 export default {
   new: 'New',
   open: 'Open',
@@ -26,5 +28,18 @@ export default {
     resetZoom: 'Reset Zoom',
     centerFit: 'Center & Fit',
     dragLock: 'Drag Lock',
+  },
+  // The start's loader (ui/start-loader; task 148). index.html draws `loading` itself, before any
+  // script (vite.config.ts takes it from here)
+  start: {
+    loading: START_LOADING_TEXT,
+    engine: 'Starting the engine',
+    document: 'Opening {{name}}',
+    documentUnnamed: 'Opening the document',
+    failed: {
+      wasm: 'The engine couldn’t be loaded: its WebAssembly file didn’t arrive',
+      engine: 'The engine didn’t start',
+    },
+    retry: 'Retry',
   },
 };

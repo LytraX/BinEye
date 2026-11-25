@@ -11,6 +11,8 @@ import { showSessionRestoreNotice } from '@/words/stores/session-storage';
 import { VscodeNavigation } from '@services/vscode/vscode-navigation';
 import { HostOpenFile } from '@services/host-open-file';
 import { isVSCode } from '@utils/system';
+import { markLoad } from '@utils/load-marks';
+import { StartLoaderHost } from '@ui/start-loader/start-loader-host';
 import { AppRoutes } from './app-routes';
 import '@i18n';
 import '@styles/snackbar.scss';
@@ -24,6 +26,7 @@ export function App() {
 
   // The session is read when the stores load, before the snackbar exists
   useEffect(showSessionRestoreNotice, []);
+  useEffect(() => markLoad('react-commit'), []);
 
   return (
     <CssVarsProvider defaultMode="dark">
@@ -38,6 +41,8 @@ export function App() {
       <Router basename="/">
         <AppRoutes />
         {isVSCode ? <VscodeNavigation /> : <HostOpenFile />}
+        {/* The start's loader: index.html's first stage, taken over in the same place (task 148) */}
+        <StartLoaderHost />
       </Router>
       <EditPopper />
       <DialogSystem />

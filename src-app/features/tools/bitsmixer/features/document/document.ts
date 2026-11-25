@@ -77,8 +77,18 @@ import { isRealSheetChange, isRealTabsChange, sheetSnapshot } from './view-chang
 import { fromManifest, toManifest } from './manifest-glue';
 import { LostValueError, lostValues, sourcesNamed } from './lost-values';
 import { UNTITLED, useDocStore } from '@/bitsmixer/stores/doc-store';
-import { isInUse, OtherDocument, reopenReason } from './reopen-reason';
+import {
+  inUseKey,
+  isInUse,
+  markDocumentFile,
+  OtherDocument,
+  refusedFile,
+  reopenReason,
+  type InUseFile,
+} from './reopen-reason';
 import { folderOf } from '@utils/dialog-folders';
+import { markLoad, markToolPainted } from '@utils/load-marks';
+import { reportStartFailure, useStartStore } from '@ui/start-loader/start-status';
 import * as web from './web-storage';
 import * as vs from './vscode-host';
 import {
@@ -190,9 +200,7 @@ export function docErrorText(error: unknown): string {
   // Open in another BinEye window or tab (task 143 fix 1): the same words wherever it's refused
   if (isInUse(error)) {
     return i18n.t(
-      hasDesktopHost(globalThis)
-        ? 'tools.bitsmixer.document.failed.inUse'
-        : 'tools.bitsmixer.document.failed.inUseTab'
+      inUseKey(error, refusedFile(error), hasDesktopHost(globalThis) ? 'desktop' : 'web', 'failed')
     );
   }
   if (error instanceof BmError) {
@@ -403,7 +411,24 @@ export class Documents {
     });
     installFocusChecks();
     if (this.host === 'vscode') {
-      void this.run(() => this.startVscode());
+      void this.run(async () => {
+        markLoad('doc-restore');
+        try {
+          await this.startVscode();
+        } catch (error) {
+          // The engine didn't start: the start's loader says so, with Retry, before the start ends
+          if (
+            error instanceof BmError &&
+            (error.code === 'unavailable' || error.code === 'engine-gone')
+          )
+            reportStartFailure(error.message);
+          throw error;
+        } finally {
+          // The start ends whatever the restore did: its failure says itself (the toolbar, the sheet)
+          markLoad('doc-restored');
+          markToolPainted();
+        }
+      });
       return;
     }
     void this.run(async () => {
@@ -420,7 +445,22 @@ export class Documents {
       if (this.host === 'desktop') {
         await docFile(globalThis, { op: 'page' }).catch(() => undefined);
       }
-      await this.restore();
+      markLoad('doc-restore');
+      try {
+        await this.restore();
+      } catch (error) {
+        // The engine didn't start: the start's loader says so, with Retry, before the start ends
+        if (
+          error instanceof BmError &&
+          (error.code === 'unavailable' || error.code === 'engine-gone')
+        )
+          reportStartFailure(error.message);
+        throw error;
+      } finally {
+        // The start ends whatever the restore did: its failure says itself (the toolbar, the sheet)
+        markLoad('doc-restored');
+        markToolPainted();
+      }
     });
   }
 
@@ -988,6 +1028,8 @@ export class Documents {
       await this.reset(createManifest());
       return;
     }
+    // The start's loader: "Opening <document>" (task 148)
+    useStartStore.getState().setDocumentName(session.name);
     useDocStore.getState().set({ busy: 'opening' });
     try {
       this.manifest = { ...createManifest(session.docId) };
@@ -1002,7 +1044,7 @@ export class Documents {
       } catch (error) {
         // Another BinEye window (or tab) has the document open, and holds its working copy (task
         // 143 fix 1): a new sheet here, never the other's working copy
-        if (isInUse(error)) return await this.lastInUse();
+        if (isInUse(error)) return await this.lastInUse(error, 'work');
         // Anything else: the session waits for the user, its working copy kept (task 112 fix 1)
         if (this.host === 'desktop' && session.path) {
           await this.reopenFailed(session, error, true);
@@ -1022,7 +1064,7 @@ export class Documents {
             if (this.host === 'desktop' && session.path) {
               const base = await this.openBase(session.path, true);
               if (!base.ok) {
-                if (isInUse(base.error)) return await this.lastInUse();
+                if (isInUse(base.error)) return await this.lastInUse(base.error, 'document');
                 // The file didn't reopen: the edits stay in the working copy, for the user
                 await this.reopenFailed(session, base.error, true);
                 return;
@@ -1054,7 +1096,7 @@ export class Documents {
       if (!shown && this.host === 'desktop' && session.path) {
         const base = await this.openBase(session.path, false);
         if (!base.ok) {
-          if (isInUse(base.error)) return await this.lastInUse();
+          if (isInUse(base.error)) return await this.lastInUse(base.error, 'document');
           // Never a new Untitled over the session: the user decides (task 112 fix 1)
           await this.reopenFailed(session, base.error, false);
           return;
@@ -1077,16 +1119,13 @@ export class Documents {
    * fix 1): a new, untitled sheet here, said once in words. Nothing of the other's is opened, and
    * the session's record stays the other's (it isn't written until this sheet has something)
    */
-  private async lastInUse(): Promise<void> {
+  private async lastInUse(error: unknown, file: InUseFile): Promise<void> {
     await this.reset(createManifest(), false);
     useDocStore.getState().set({
       message: {
         kind: 'info',
-        text: i18n.t(
-          this.host === 'web'
-            ? 'tools.bitsmixer.document.lastInUseTab'
-            : 'tools.bitsmixer.document.lastInUse'
-        ),
+        // Windows' refusal of the document file itself may be another program's (task 148)
+        text: i18n.t(inUseKey(error, file, this.host === 'web' ? 'web' : 'desktop', 'last')),
       },
     });
   }
@@ -1104,7 +1143,8 @@ export class Documents {
     try {
       r = await docFile(globalThis, { op: 'base', doc: this.docId, docPath: sessionPath });
     } catch (error) {
-      return { ok: false, error };
+      // The user's document file (task 148: the words of a refusal)
+      return { ok: false, error: markDocumentFile(error) };
     }
     const doc = this.nextId('base');
     try {
@@ -1392,7 +1432,9 @@ export class Documents {
       const client = await this.client();
       useDocStore.getState().set({ busy: 'opening', message: null });
       try {
-        const r = await docFile(globalThis, { op: 'open', path });
+        const r = await docFile(globalThis, { op: 'open', path }).catch((error: unknown) => {
+          throw markDocumentFile(error);
+        });
         const doc = this.nextId('base');
         let opened;
         try {
@@ -1695,7 +1737,11 @@ export class Documents {
       await this.persist();
       return this.compactDesktop(path);
     }
-    const opened = await docFile(globalThis, { op: 'open', path, create: true });
+    const opened = await docFile(globalThis, { op: 'open', path, create: true }).catch(
+      (error: unknown) => {
+        throw markDocumentFile(error);
+      }
+    );
     const into = this.nextId('base');
     const fromInfo = await client.docInfo(from.doc);
     const inFrom = new Set(fromInfo.entries.map(e => e.name));

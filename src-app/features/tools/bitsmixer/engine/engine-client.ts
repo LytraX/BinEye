@@ -15,6 +15,8 @@ import { BmError } from '@shared/bitsmixer/client/errors';
 import { createDesktopTransport, hasDesktopHost } from '@shared/bitsmixer/client/desktop';
 import type { BmTransport } from '@shared/bitsmixer/client/types';
 import { WorkerTransport } from '@shared/bitsmixer/web/transport';
+import { markLoad } from '@utils/load-marks';
+import { reportWasmBytes } from '@ui/start-loader/start-bytes';
 import { isVSCode } from '@utils/system';
 
 /** Where the engine runs: the desktop's process or the web's worker */
@@ -30,6 +32,28 @@ export function engineHost(): EngineHost {
 /** The page can run several threads in WebAssembly (it never does yet: WEB.md, "One thread") */
 export function webMultiThreaded(): boolean {
   return false;
+}
+
+/** The .wasm's bytes, read as they come: the start's loader counts them (task 148) */
+async function readWasm(res: Response): Promise<ArrayBuffer> {
+  const reader = res.body?.getReader();
+  if (!reader) return res.arrayBuffer();
+  const parts: Uint8Array[] = [];
+  let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    n += value.byteLength;
+    reportWasmBytes(n);
+  }
+  const out = new Uint8Array(n);
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.byteLength;
+  }
+  return out.buffer;
 }
 
 async function createTransport(): Promise<BmTransport> {
@@ -55,28 +79,87 @@ async function createTransport(): Promise<BmTransport> {
       wasm: async () => {
         const res = await fetch(absolute(assets.wasmUrl));
         if (!res.ok) throw new BmError('unavailable', `the engine's .wasm: HTTP ${res.status}`);
-        return res.arrayBuffer();
+        const bytes = await readWasm(res);
+        if (!isWasm(bytes))
+          throw new BmError('unavailable', "the engine's .wasm isn't WebAssembly");
+        return bytes;
       },
     });
   }
   return new WorkerTransport({
     createWorker: () => new Worker(absolute(assets.workerUrl), { type: 'module' }),
     glue: absolute(assets.glueUrl),
-    wasm: async () => {
-      const res = await fetch(absolute(assets.wasmUrl));
-      if (!res.ok) throw new BmError('unavailable', `the engine's .wasm: HTTP ${res.status}`);
-      return res.arrayBuffer();
+    wasm: () => {
+      // The bytes fetched early (prefetchEngine), else now
+      const early = wasmEarly;
+      wasmEarly = null;
+      return early ?? fetchWasm(absolute(assets.wasmUrl));
     },
+  });
+}
+
+/** Whether the bytes are WebAssembly (its magic number): a server answers a missing file with its page */
+function isWasm(bytes: ArrayBuffer): boolean {
+  const b = new Uint8Array(bytes, 0, Math.min(4, bytes.byteLength));
+  return b.length === 4 && b[0] === 0 && b[1] === 0x61 && b[2] === 0x73 && b[3] === 0x6d;
+}
+
+async function fetchWasm(url: string): Promise<ArrayBuffer> {
+  const res = await fetch(url);
+  if (!res.ok) throw new BmError('unavailable', `the engine's .wasm: HTTP ${res.status}`);
+  const bytes = await readWasm(res);
+  // The web's server (vite preview, the site's .htaccess) answers a missing file with the app's
+  // page: the worker would fail to compile it, and start again, and again (task 148)
+  if (!isWasm(bytes)) {
+    throw new BmError(
+      'unavailable',
+      `the engine's .wasm isn't WebAssembly (${res.headers.get('Content-Type') ?? 'no type'})`
+    );
+  }
+  markLoad('wasm-fetched', { bytes: bytes.byteLength });
+  return bytes;
+}
+
+let wasmEarly: Promise<ArrayBuffer> | null = null;
+
+/**
+ * The web: the engine's .wasm fetched as BitsMixer's chunk is evaluated, while React renders the
+ * tool and the document starts (task 148); the worker's start takes these bytes. Not the desktop
+ * (its engine is a process) nor VS Code (its worker's start fetches it)
+ */
+export function prefetchEngine(): void {
+  if (wasmEarly || started || !engineAssets || isVSCode || hasDesktopHost(globalThis)) return;
+  const early = fetchWasm(new URL(engineAssets.wasmUrl, location.href).href);
+  wasmEarly = early;
+  // A failure: the worker's start fetches it again, and says why if it fails again
+  early.catch(() => {
+    if (wasmEarly === early) wasmEarly = null;
   });
 }
 
 /** The client, started at the first call */
 export function engineClient(): Promise<BmClient> {
   if (!started) {
+    markLoad('engine-start');
     started = createTransport().then(
       t => {
         transport = t;
-        return new BmClient(t);
+        const client = new BmClient(t);
+        // The start's measure (LOADING.md): the first engine that answered its hello
+        const off = client.on(e => {
+          if (e.type === 'engine-started') {
+            // The web's worker says how long its own steps took (the module: the wasm's compile
+            // and instantiate)
+            const ms =
+              t instanceof WorkerTransport ? (t.lastHello.ms as Record<string, number>) : {};
+            markLoad('engine-ready', {
+              startMs: e.startMs,
+              ...Object.fromEntries(Object.entries(ms ?? {}).map(([k, v]) => [`worker.${k}`, v])),
+            });
+            off();
+          }
+        });
+        return client;
       },
       error => {
         // A failed start is tried again at the next call (a desktop host still starting)

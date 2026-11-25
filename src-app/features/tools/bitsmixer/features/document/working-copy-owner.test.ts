@@ -204,7 +204,7 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
   },
 }));
 
-import { Documents } from './document';
+import { docErrorText, Documents } from './document';
 import { BM_SESSION_KEY } from './session-record';
 
 const DOC_ID = 'doc-0123456789abcdef0123456789abcdef';
@@ -446,14 +446,90 @@ describe('a second instance whose session another one has open (task 143 fix 1)'
     expect(ops.some(o => o.op === 'workRemove' || (o.op === 'work' && o.create))).toBe(false);
   });
 
-  it('its file held, no working copy: the same', async () => {
-    disk.files.set(A, withInput('A saved'));
-    session(A, false);
+  // Task 148: only the document file held (no working copy): on Windows any program may hold it
+  it.each([
+    [
+      'Windows',
+      'CreateFile failed (32)',
+      'The last document is open in another BinEye window or another program',
+    ],
+    [
+      'Windows, a lock violation',
+      'CreateFile failed (33)',
+      'The last document is open in another BinEye window or another program',
+    ],
+    [
+      'POSIX',
+      'open: Resource busy (another BinEye has it open)',
+      'The last document is open in another BinEye window',
+    ],
+  ])(
+    '%s: its file held, no working copy: a new sheet, in its own words',
+    async (_os, refusal, words) => {
+      disk.files.set(A, withInput('A saved'));
+      session(A, false);
+      busy.set(A, refusal);
+      await started();
+      expect(useDocStore.getState().reopen).toBeNull();
+      expect(useDocStore.getState().path).toBeNull();
+      expect(useDocStore.getState().message?.text).toBe(words);
+    }
+  );
+
+  // Task 148: the working copy is refused first (BinEye's own file, in its app data): BinEye's words
+  it('Windows: the working copy and the file held: the working copy’s words', async () => {
+    aWithUnsavedWork();
+    session(A, true);
+    busy.set(nameOf(DOC_ID, A), 'CreateFile failed (32)');
     busy.set(A, 'CreateFile failed (32)');
     await started();
-    expect(useDocStore.getState().reopen).toBeNull();
     expect(useDocStore.getState().message?.text).toBe(
       'The last document is open in another BinEye window'
+    );
+  });
+});
+
+describe('an Open refused because the file is held (task 148)', () => {
+  it.each([
+    [
+      'Windows',
+      'CreateFile failed (32)',
+      'This document is open in another BinEye window or another program',
+    ],
+    [
+      'POSIX',
+      'open: Resource busy (another BinEye has it open)',
+      'This document is open in another BinEye window',
+    ],
+  ])('%s: the document file itself', async (_os, refusal, words) => {
+    disk.files.set(A, withInput('A saved'));
+    disk.files.set(B, withInput('B saved'));
+    session(A, false);
+    const d = await started();
+    busy.set(B, refusal);
+    // The toolbar's Open shows its refusal in words (doc-bar.tsx)
+    const text = await d.openPath(B, true).then(
+      () => null,
+      (error: unknown) => docErrorText(error)
+    );
+    expect(text).toBe(words);
+    // The open document stays
+    expect(useDocStore.getState().path).toBe(A);
+  });
+
+  it.each([
+    ['Windows', 'CreateFile failed (32)'],
+    ['POSIX', 'open: Resource busy (another BinEye has it open)'],
+  ])('%s: only its working copy held: BinEye’s words, the file shown', async (_os, refusal) => {
+    aWithUnsavedWork();
+    session(C, false);
+    const d = await started();
+    busy.set(nameOf(DOC_ID, A), refusal);
+    await d.openPath(A, true);
+    expect(useDocStore.getState().path).toBe(A);
+    expect(shown()).toBe('A saved');
+    expect(useDocStore.getState().message?.text).toBe(
+      'This document is open in another BinEye window'
     );
   });
 });

@@ -1224,6 +1224,8 @@ export default {
     // starts a new sheet; another file of this document (the same id) keeps its unsaved changes
     lastInUse: 'The last document is open in another BinEye window',
     lastInUseTab: 'The last document is open in another BinEye tab',
+    // Task 148: Windows refused the document file itself, which any program may hold
+    lastInUseOther: 'The last document is open in another BinEye window or another program',
     otherKept: 'Unsaved changes of another file of this document are kept',
     // The save's guard (task 141 fix 2): a node names a value the document doesn't hold
     lost: {
@@ -1264,6 +1266,8 @@ export default {
       // Task 143 fix 1: refused because another BinEye window (or tab) has it open for writing
       inUse: 'This document is open in another BinEye window',
       inUseTab: 'This document is open in another BinEye tab',
+      // Task 148: Windows refused the document file itself, which any program may hold
+      inUseOther: 'This document is open in another BinEye window or another program',
       failed: 'The file couldn’t be written.',
       notAllowed: 'The browser didn’t allow that. Try again.',
       quota: 'The browser has no room left for this sheet.',

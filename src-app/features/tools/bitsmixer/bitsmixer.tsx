@@ -9,12 +9,18 @@ import { useEffect } from 'react';
 import { NodeCanvasEngineProvider } from '@features/node-canvas/engine/engine-context';
 import { registerOpTexts } from '@/bitsmixer/engine/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import { prefetchEngine } from '@/bitsmixer/engine/engine-client';
 import { documents } from '@/bitsmixer/features/document/document';
 import { listenForOpenRequests } from '@/bitsmixer/features/document/open';
 import { Surface } from '@/bitsmixer/features/surface';
+import { markLoad } from '@utils/load-marks';
 import { installE2eHandle } from './e2e-handle';
 
+markLoad('bm-chunk');
+// The engine's .wasm comes while React renders the tool (task 148)
+prefetchEngine();
 registerOpTexts();
+markLoad('bm-ops');
 installE2eHandle();
 
 export function BitsMixer() {

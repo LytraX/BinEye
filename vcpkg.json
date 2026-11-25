@@ -2,7 +2,7 @@
   "dependencies": [
     "fmt",
     "json-c",
-    "cpp-httplib",
+    { "name": "cpp-httplib", "default-features": false },
     "cmakerc",
     "argparse"
   ],

@@ -26,6 +26,54 @@ export function isInUse(error: unknown): boolean {
   );
 }
 
+const DOCUMENT_FILE = Symbol('the user’s document file');
+
+/**
+ * Marks an error of an open of the user's own document file (the host's `open` and `base`), not of
+ * a working copy (task 148): the words for a refusal tell the two apart. The same error, returned
+ */
+export function markDocumentFile<E>(error: E): E {
+  if (typeof error === 'object' && error !== null) {
+    try {
+      Object.defineProperty(error, DOCUMENT_FILE, { value: true });
+    } catch {
+      // A frozen error: its words are the working copy's
+    }
+  }
+  return error;
+}
+
+/** Which file a refused open was */
+export type InUseFile = 'document' | 'work';
+
+export function refusedFile(error: unknown): InUseFile {
+  return typeof error === 'object' && error !== null && DOCUMENT_FILE in error
+    ? 'document'
+    : 'work';
+}
+
+/**
+ * The words for a document open in another BinEye (task 143 fix 1), or in another program (task
+ * 148). Only Windows' sharing violation of the user's own document file can be another program's:
+ * an antivirus scan, a backup tool or an editor may hold it there. POSIX's refusal comes only from
+ * BinEye's own flock, and the working copies live in BinEye's app data, so those stay BinEye's.
+ * `failed` the words of an open (`failed.inUse…`), `last` the start's (`lastInUse…`)
+ */
+export function inUseKey(
+  error: unknown,
+  file: InUseFile,
+  host: 'desktop' | 'web',
+  kind: 'failed' | 'last'
+): string {
+  const key =
+    kind === 'failed'
+      ? 'tools.bitsmixer.document.failed.inUse'
+      : 'tools.bitsmixer.document.lastInUse';
+  if (host === 'web') return `${key}Tab`;
+  const text = error instanceof Error ? error.message : String(error);
+  return file === 'document' && /\((32|33)\)/.test(text) ? `${key}Other` : key;
+}
+
 export function reopenReason(
   error: unknown,
   otherText: (error: unknown) => string
