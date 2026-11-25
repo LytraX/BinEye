@@ -25,6 +25,10 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- BitsMixer on the desktop no longer deletes a document's unsaved changes when you open a copy of
+  it (a copy made in Explorer or Finder, or a file sent and sent back). Opening a file from the
+  command line or with a double-click keeps the unsaved changes of the document you had open, and
+  opening that document's file again shows them.
 - BitsMixer never saves a sheet whose Input, File or List node has lost its value: the save stops
   and says which node and sheet, and the file stays as it was. An Input, File or List without a
   value says why on the node itself, and one whose value isn't in the document can be typed into

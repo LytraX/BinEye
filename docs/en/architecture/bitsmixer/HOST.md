@@ -19,6 +19,7 @@ src-bin/bitsmixer/
   Process.*         starting, limiting and ending the engine; the regions and files it gets
   EngineHost.*      the host's engine: lazy start, replies, death and restart; documents and links
   Links.*           paths: refused kinds, network paths, real paths; the approvals file
+  WorkCopies.*      the working copies' names by owner (the id and the file), old names moved
   Bindings.*        the page's bindings and events
   Routes.h          one route per webview:
   RouteWebView2.cpp   the SharedBuffer (E)
@@ -137,8 +138,8 @@ path only for what the user chose; the host checks every one.
 | --- | --- |
 | `page` | a page starts (task 119): what the page before it held goes (below, "A page's start") |
 | `open` | the user's document file (approved by the open or save dialog, the command line or the Finder's open event): its handle to the engine |
-| `work`, `workList`, `workMeta`, `workRemove` | the working copies in `<app data>/BinEye/bitsmixer/work/` (by document id only) and their notes; a note may name only an approved path |
-| `base`, `head`, `close`, `stat` | a file's folder; its first bytes (the app's Open); closing an engine file; a link's size and time |
+| `work`, `workList`, `workMeta`, `workRemove`, `workMove` | the working copies in `<app data>/BinEye/bitsmixer/work/` and their notes, named by the document's id and its file (`docPath`, its real path found by the host; task 143, DOCUMENT.md "The working copy"); a note may name only an approved path; `workMove` (*Locate…*, the unsaved edits without their file) never takes a name in use. The old names (`<doc id>.*`) move to their note's file's at the first of these in a run |
+| `base`, `head`, `close`, `stat` | the session's file, from the note of that file's working copy (`docPath`); its first bytes (the app's Open); closing an engine file; a link's size and time |
 | `resolve` | a link's candidates (relative, absolute, same name), DOCUMENT.md's order and rules; answers its state, and its file id when ready. A link not approved is never touched |
 | `allow`, `linkCreated` | an approval (a network path for the session only); a link the user just made, approved with its real path |
 | `approvalsCopy` | the user's own Save As: the document's approvals to the file they saved it to (task 112 fix 1) |

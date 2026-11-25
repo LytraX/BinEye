@@ -715,7 +715,7 @@ the app's own, appended like any other (a few KB a change). So a crash loses at 
 
 | | The working copy | The user's file |
 | --- | --- | --- |
-| the desktop | `<app data>/BinEye/bitsmixer/work/<doc id>.bitsmixer.bineye`, with a note beside it (`<doc id>.json`: the name and the file) | **opened in place** (read and written): its embedded entries are read from it; the working copy holds only the manifest and what was embedded since. **Save** appends to the file (the new entries copied in by the engine, the manifest); **Save As** compacts everything into the new file. The working copy goes once the file has it all |
+| the desktop | `<app data>/BinEye/bitsmixer/work/<doc id>-<file>.bitsmixer.bineye`, `<file>` 16 hex digits of the file's real path (task 143; the id alone for a document with no file yet), with a note beside it (`<same name>.json`: the id, the name and the file). A copy of the file has the same id and a working copy of its own | **opened in place** (read and written): its embedded entries are read from it; the working copy holds only the manifest and what was embedded since. **Save** appends to the file (the new entries copied in by the engine, the manifest); **Save As** compacts everything into the new file. The working copy goes once the file has it all |
 | the web | the origin's private file system, `bitsmixer/docs/<doc id>.bitsmixer.bineye`, **always complete** (a picked `File` can't be read again after a reload) | **Open** reads the picked `File` and compacts it into the working copy. **Save** compacts the working copy into a scratch file and writes it into the user's file (Chromium: the File System Access handle, with progress above 256 MiB) or **downloads** it (Firefox, Safari) |
 | VS Code | the webview's private file system, in the editor's own folder (`bitsmixer/vscode/<key>/work-<generation>`): the manifest and what was embedded since the save, as the desktop's; it is also VS Code's backup (its record and side file, VSCODE.md) | **the extension reads** the file with Node `fs`, and the page **copies** it into its folder as the **base**, read in place. **Save** and **Save As**: the page **compacts** the base and the working copy into a file the extension **writes** to a temp file in the target's folder, flushes and renames over the target (no appended save: the container's code runs in the webview's worker). **Revert** copies the file in again. VS Code owns dirty state, the dialogs and hot exit |
 
@@ -740,7 +740,37 @@ the app's own, appended like any other (a few KB a change). So a crash loses at 
     where;
   - *New sheet*, which alone drops the record and the working copy, asking first when unsaved
     edits would go.
-- Leaving a document (New, Open) asks first when it has changes; its working copy then goes.
+- Leaving a document from the toolbar (New, Open) asks first when it has changes; its working
+  copy then goes. A file handed over (the command line, a double-click, Words' Open, macOS's open
+  event) asks nothing, so on the desktop the document left keeps its working copy (task 143).
+- **A working copy is its file's** (the desktop, task 143). Every byte copy of a file (the
+  Explorer's or the Finder's, a file sent and sent back, Save As) has the same id, since the id is
+  in the manifest. Keyed by the id alone, opening the copy deleted the original's working copy,
+  with no question when another instance had the original open or the copy came from the
+  command line. Now:
+  - the name is the id and a hash of the file's real path, compared as the approvals compare
+    paths (`WorkCopies.h`); the note names the id and the file. A document with no file yet
+    keeps the id alone;
+  - the host finds the name from the file the page names (`docPath`). A file whose real path
+    can't be found (gone, or a junction moved) is matched by the note that names it;
+  - the restore opens the session's file's working copy, a remove touches only its file's, and an
+    Open shows the opened file's own working copy (its changes kept from before: another
+    instance's, a document left with no question, a crash). One the engine can't open, because
+    another instance writes it or it's damaged, stays as it is, and the file is shown alone;
+  - Save As: the working copy this session wrote goes, under the old file's name (or the id's),
+    and the note follows the new file. The old file's note stays; a document with no file had
+    only this session's, and it goes. The id doesn't change;
+  - *Locate…* moves the working copy and its note to the file picked (`workMove`), and back when
+    that file holds another document; *Open the unsaved edits* moves them to the id's name.
+  - **Old names** (`<doc id>.*`, every build before task 143) are moved at the first
+    working-copy op of a run. A note without an id that names a file makes its working copy and
+    note that file's; a note with no file stays the id's. Nothing is deleted or overwritten: a
+    working copy with no note, or one whose new name is taken, stays as it is.
+  - **The web keeps the id's name** (`bitsmixer/docs/<doc id>`): a browser gives no path, and a
+    picked file's handle is kept by id too. While a tab has the document open, its engine's lock
+    refuses another tab's Open of a copy. Once that tab is closed, an Open of a copy, or of the
+    file itself, writes over the working copy (task 143's report). VS Code's are per editor
+    (`<key>/work-<generation>`, a lock per editor), so two editors never share one.
 - **Not saved:** cached results (never), monitors' scroll and selection, file ids and handles.
 
 Measured (task 112, a Debug build of the desktop app): a one-node edit on a sheet with a 2 GiB
@@ -755,6 +785,9 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
   - **The owner is the document's id and the real path of its file** (`"<doc id> <path>"`; task 112
     fix 1). A document with no file yet owns them through its working copy's path. The id alone
     is in the file, so keying by it let any copy of a sheet reuse the original's approvals.
+  - **The desktop's working copies have the same owner** (task 143): the id and the file's real
+    path name each one, so a copy of a sheet never opens, writes or deletes the original's
+    ("The working copy", above).
   - The host takes the document's file from the page (`docPath`) only when the user chose it: an
     open or save dialog, the command line, the Finder, or the session's note. It finds the real
     path itself.
