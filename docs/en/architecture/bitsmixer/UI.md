@@ -439,6 +439,18 @@ op-specific. Top to bottom:
   cache key the same way). A parameter with a `port` has its type's port at the row's left edge,
   faded until wired ("Ports", above); wired, the control shows the wired value, disabled (a bytes
   parameter shows the source's first bytes and its size).
+  - **By the port's type, whatever the control** (task 140 fix 1, `ParamRow`): a `bytes` port's
+    row shows the bytes; a `number` port's the number (`WiredNumber`: "7" and its kind), a
+    stepper's and a text field's too (Range's *From*, *Step* and *To*, Within's *Tolerance*,
+    Caesar's *Shift*); a `text` port's the text in the parameter's own field, disabled
+    (`WiredText`: Extract file's *Entry* from a pinned `name`), cut at the head's 132 bytes with an
+    ellipsis. A list wired in shows its summary ("list · 6 texts"; the node runs per item), and a
+    pin with no value its state. Before, a text field and a stepper kept showing their own value
+    (Extract file's *Entry* "empty" while it extracted the pinned name). Query's *Expression* has
+    its own field (`QueryField`), which already showed the wired text.
+  - **A record dropped on a parameter that has words for it** (its texts' `fromRecord`) is refused
+    with them added: Extract file's *Entry*, "This takes text; this wire carries a record. Pin the
+    entry's name instead: in the Tree view, a pin on the entry's name row, not on the whole entry".
 - **A port follows its row** (task 133 fix 1; `stores/param-rows.ts`):
   - **Level with its label:** a parameter's port is anchored to the row's label
     (`data-bm-param-label`, the ref `ParamRow` forwards; Query's *Expression* label through
@@ -1976,8 +1988,10 @@ found by zip, unzip, tar, untar, archive, `.zip`, `.tar`, `.tar.gz`, tgz, jar, a
     lists it among the parsers it takes), and pins work as on any tree.
   - **Entries' hover** says a ZIP's DOS time is the local time where it was made, with no zone, and
     an extended timestamp's is UTC (its `Z`).
-- **Extract file:** *Format* segmented; *Entry* a text field with a port, so a pinned `name` wires in;
-  *Occurrence* a stepper from 1; *Most entries* and *Most output* (4 GiB) among the advanced rows.
+- **Extract file:** *Format* segmented; *Entry* a text field with a port, so a pinned `name` wires in
+  (wired, the field shows the name, disabled; a pinned whole entry, a record, is refused with words
+  to pin its name); *Occurrence* a stepper from 1; *Most entries* and *Most output* (4 GiB, the
+  decompressors' one definition) among the advanced rows.
   - *Occurrence*'s hover says a name held twice isn't a guess: 1, the first in the archive's order,
     unless it says another.
   - *Most output*'s hover says an entry larger than it fails before it's read, so a bomb stops at
@@ -2013,8 +2027,9 @@ What's new on the page:
   are segmented; the compressors' *Level*, *Preset* and *Block size* are steppers in their ranges
   (Deflate 0 to 9, Zstandard 1 to 19, XZ 0 to 9 with *Extreme*, bzip2 1 to 9); XZ's *Check* (CRC64,
   CRC32, SHA-256, None) is a select shown for xz only (`visibleWhen`); Zstandard's *Checksum* a
-  toggle. Every decompressor has **Most output** among its advanced rows (16 GiB by default, 1 byte
-  to 1 TiB, a number field in bytes); its hover says why it's there: compressed data can expand
+  toggle. Every decompressor has **Most output** among its advanced rows (4 GiB by default since
+  task 140 fix 1, below the web's 8 GiB spill so a bomb stops in its words; 1 byte to 1 TiB, a
+  number field in bytes; `shared-params.json`'s `mostOutput`, Extract file's too); its hover says why it's there: compressed data can expand
   thousands of times, and a few KB made on purpose can stand for terabytes. Past it the node's
   error says so in words ("…a few bytes that expand this far may be a decompression bomb").
 - **The errors in words,** each with its offset: a stream that isn't the format says what its first

@@ -75,9 +75,11 @@ src-shared/
       tests/           the test runner (core tests, vectors, generic checks, graph scenarios,
                        session tests, concurrency tests), the fuzz targets, the benchmarks
     triplets/          the vcpkg triplet of the WebAssembly build
-    vcpkg-ports/       the trimmed OpenSSL, an overlay port for both libraries (its README.md)
+    vcpkg-ports/       overlay ports for both builds: the trimmed OpenSSL, zstd without its legacy
+                       decoders and threads (its README.md)
   ops/
     op.schema.json     the JSON Schema of op.json (generated: don't edit)
+    shared-params.json the parameters several ops share (Most output), by name
     engine.texts.en.json   the engine's own error texts
     <category>/<op>/   one folder per op: op.json, the C++ code, texts.en.json, vectors/
     graphs/            the graph scenarios: graphs, edits, requests and what they must give
@@ -3016,13 +3018,20 @@ cache miss.
   its frame header descriptor and window descriptor, RFC 8878 3.1.1.1.2). **liblzma's memory:** at
   most 256 MiB on every platform (the same answer everywhere): a stream whose dictionary needs more
   is `dictionary`, naming what it needs.
-- **Decompression bombs: *Most output*** (`maxOutput`, an advanced parameter, 16 GiB by default, 1
+- **Decompression bombs: *Most output*** (`maxOutput`, an advanced parameter, 4 GiB by default, 1
   byte to 1 TiB). The spec's `outputBudget` takes no parameter, so the op checks it: one byte past it
   is `mostOutput`, a `LimitError` naming it ("…Raise it if the data is meant to be this large: a
   few bytes that expand this far may be a decompression bomb"). The store's budget and spill still
-  apply as for any op, and come first where they're smaller: the web worker's spill is 8 GiB, so in
-  the browser a bomb read whole stops there (`limitSpill`) before the default *Most output*; the
-  desktop's is 16 GiB.
+  apply as for any op, and come first where they're smaller. **The default is 4 GiB on every
+  platform** (task 140 fix 1; 16 GiB before): below the web worker's 8 GiB spill, so a bomb stops
+  with *Most output*'s words everywhere, never the spill's (`limitSpill`, which named the disk).
+  Anyone decompressing more raises it on the node.
+  - **One definition:** every decompressor's and Extract file's *Most output* is
+    `src-shared/ops/shared-params.json`'s `mostOutput` ("Shared parameters"), so its default and
+    its maximum change in one place. The hovers name the default ("4 GiB by default, up to 1 TiB").
+  - **Saved sheets:** a node is given every parameter's default when it's added, and the manifest
+    saves a node's parameters as they are, so a sheet saved by task 140 holds 16 GiB and reads 16 GiB
+    again; a node added now holds 4 GiB. No `paramsVersion` bump: the stored form didn't change.
 - **Streaming, not seekable:** a window far into the output reads from the start.
 
 **A push bounded by its output** (`StreamingOp::pushSome`, `owes`; "Slices"). One 256 KiB piece of a
@@ -3233,8 +3242,17 @@ two ops out leaves its library out.
 | before (1,440,928) → after (1,721,771) | **+280.8 KB** |
 
 The brief's stop point was 300 KB. zstd's legacy decoders (`ZSTD_LEGACY_SUPPORT=1` in vcpkg's
-port) are dead code here: the op reads only RFC 8878's frames. Turning them off would take an
-overlay of the port or a triplet option; not done, not measured.
+port) were dead code here: the op reads only RFC 8878's frames.
+
+**Task 140 fix 1: zstd without them.** An overlay of vcpkg's zstd port
+(`src-shared/cpp/vcpkg-ports/zstd`, "vcpkg overlays" below) builds it with
+`ZSTD_LEGACY_SUPPORT=0` and `ZSTD_MULTITHREAD_SUPPORT=0`, on every triplet. Each option's saving,
+alone against vcpkg's port, of the worker gzipped: the legacy decoders 24,485 bytes, the
+multithreaded compressor 6,067 bytes; the dictionary builder (`ZSTD_BUILD_DICTBUILDER=0`) 4 bytes,
+so it isn't kept (the linker drops it already). The worker: **1,747,979 → 1,717,381 bytes** gzipped
+with both (−30.6 KB; zstd's share 152.3 → about 122 KB). The compressed bytes and every vector are
+as before: the decoder never let an old frame reach zstd (`magicMatch`: a frame's or a skippable
+frame's magic only), and no vector is in a legacy format.
 
 
 ## Archives (task 141)
@@ -3809,7 +3827,13 @@ it again, and checks the facts hold together.
 OpenSSL is vcpkg's port at the baseline with only BitsMixer's algorithms (`bitsmixer-nodes.md`
 section 6), on every triplet, so native and WebAssembly offer the same ones. The test runner lists
 them on every platform (`openssl` in its report). The folder's `README.md` gives the diff, the
-reasons, and **what to do when the baseline moves**; `check-openssl-overlay.mjs` fails until then.
+reasons, and **what to do when the baseline moves**; `check-vcpkg-overlays.mjs` fails until then.
+
+**zstd** (task 140 fix 1) is the folder's second port: vcpkg's at the baseline, its one block adding
+`-DZSTD_LEGACY_SUPPORT=0 -DZSTD_MULTITHREAD_SUPPORT=0` to `VCPKG_CMAKE_CONFIGURE_OPTIONS` (which
+`vcpkg_cmake_configure` puts after the port's own options, so they win). No source patch. Its
+version stays the baseline's (the check holds every overlay to it), so the version-bump check still
+sees a new zstd. The README gives each option's saving ("The WebAssembly growth" of task 140).
 
 The last measurement (Emscripten 7.0.0, `-Oz`, gzip 9; `wasm-size.mjs`; task 116, 33 ops):
 
@@ -3844,6 +3868,14 @@ its markers differs from vcpkg's port) doesn't allow. It stays. Nothing of the e
 1. **A folder** `src-shared/ops/<category>/<name>/`, where the category is the first part of the id.
 2. **`op.json`:** the spec (`"$schema": "../../op.schema.json"` gives editors the schema). The id is
    `<category>.<family>.<name>`, and it's never renamed or reused. Start at `"version": 1`.
+   - **Shared parameters** (task 140 fix 1): a parameter several ops must hold alike is written
+     `{ "id": "maxOutput", "shared": "mostOutput" }`, the definition in
+     `src-shared/ops/shared-params.json` under the op's id, and nothing else beside the id. Every
+     reader resolves it the same way before it looks at the spec: `lib/ops.mjs`
+     (`resolveSharedParams`: the op table, the texts, the page's ops module, the fuzz targets,
+     `op-oracle.mjs`) and `op-spec.ts` (Jest's ops module and the spec's tests). The op table is
+     generated again when the file changes (CMake), and the dev server reloads the ops. Today one:
+     `mostOutput`, the decompressors' and Extract file's *Most output*.
 3. **`texts.en.json`:** the title, the description, each port's and parameter's label and tooltip,
    each enum value, and each error, with its values as `{{name}}`.
 4. **The code:** `<name>.cpp`, against the interface above: its classes in an anonymous namespace
@@ -3926,7 +3958,7 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | The WebAssembly size per op | `node scripts/bitsmixer/wasm-size.mjs --work <dir> --emsdk <emsdk>` |
 | The store and the evaluator from several threads | `test-engine.mjs --build <dir> --suites concurrency --scale 1` |
 | Under ThreadSanitizer or AddressSanitizer (clang or gcc) | `CC=clang CXX=clang++ build-engine.mjs --build <dir> --sanitize thread` (or `address`), then `test-engine.mjs --build <dir> --suites core,vectors,graphs,concurrency` |
-| The OpenSSL overlay against vcpkg's port | `node scripts/bitsmixer/check-openssl-overlay.mjs --vcpkg <vcpkg>` |
+| The overlay ports (OpenSSL, zstd) against vcpkg's | `node scripts/bitsmixer/check-vcpkg-overlays.mjs --vcpkg <vcpkg>` |
 | The benchmarks (never in CI) | `node scripts/bitsmixer/bench-engine.mjs --build <dir> --work <dir> --json <file>` |
 | The web worker's self-test (WEB.md; never in CI) | `build-web-selftest.mjs --out <page dir> --build <wasm dir>`, then `web-selftest.mjs --page <page dir> --out out.json --work <dir> --browser chrome` (or `firefox`, `vscode`) |
 | Licenses | `node scripts/bitsmixer/check-licenses.mjs --vcpkg <vcpkg>` |
