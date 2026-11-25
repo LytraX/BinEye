@@ -17,4 +17,9 @@ declare module 'virtual:bitsmixer-engine' {
    * null when the build has no WebAssembly engine (the VS Code build, or a build without it)
    */
   export const engineAssets: { workerUrl: string; glueUrl: string; wasmUrl: string } | null;
+  /**
+   * Whether the page keeps the .wasm for offline use (task 148 fix 1; wasm-cache.ts): the web's
+   * production build only (a hashed name, and the offline worker serves the app)
+   */
+  export const engineWasmKept: boolean;
 }

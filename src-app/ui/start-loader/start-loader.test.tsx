@@ -186,6 +186,19 @@ describe('when it shows and goes', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument();
   });
 
+  it('offline with no .wasm kept, it says BitsMixer needs one start online, with Retry', () => {
+    host('/tools/bitsmixer');
+    act(() => {
+      markLoad('bm-chunk');
+      reportStartFailure("the engine's .wasm: offline, and no copy is kept", true);
+    });
+    expect(useStartStore.getState().failure).toEqual({ kind: 'offline' });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'BitsMixer needs to be opened once while online before it works offline'
+    );
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+  });
+
   it('BitsMixer’s start ends when its engine has answered too (an empty sheet is drawn first)', () => {
     expect(startStage(set('bm-chunk', 'doc-restored', 'tool-painted'), 'bitsmixer')).toBe('engine');
     expect(startStage(set('bm-chunk', 'tool-painted', 'engine-ready'), 'bitsmixer')).toBeNull();

@@ -52,6 +52,7 @@ import { hostStorage } from '@utils/store/host-storage';
 import { BM_SESSION_KEY, readBmSession, type BmSessionRecord } from './session-record';
 import { isVSCode } from '@utils/system';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import { isEngineOffline } from '@/bitsmixer/engine/engine-client';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   allSheets,
@@ -421,7 +422,7 @@ export class Documents {
             error instanceof BmError &&
             (error.code === 'unavailable' || error.code === 'engine-gone')
           )
-            reportStartFailure(error.message);
+            reportStartFailure(error.message, isEngineOffline(error));
           throw error;
         } finally {
           // The start ends whatever the restore did: its failure says itself (the toolbar, the sheet)
@@ -454,7 +455,7 @@ export class Documents {
           error instanceof BmError &&
           (error.code === 'unavailable' || error.code === 'engine-gone')
         )
-          reportStartFailure(error.message);
+          reportStartFailure(error.message, isEngineOffline(error));
         throw error;
       } finally {
         // The start ends whatever the restore did: its failure says itself (the toolbar, the sheet)

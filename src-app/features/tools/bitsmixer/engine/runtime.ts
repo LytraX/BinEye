@@ -32,7 +32,7 @@ function linkReadFailed(nodeId: string): void {
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import type { BmSheet } from '@/bitsmixer/stores/types';
 import { converterOf, missingInput } from '@/bitsmixer/stores/ports';
-import { engineClient } from './engine-client';
+import { engineClient, isEngineOffline } from './engine-client';
 import { GraphSync } from './graph-sync';
 import {
   entropyId,
@@ -109,9 +109,12 @@ class Runtime {
     this.sync = new GraphSync(() => this.ensureClient(), {
       synced: () => this.refreshAll(),
       unavailable: error => {
-        useEngineStore.getState().setProblem({ kind: 'unavailable', message: error.message });
+        const offline = isEngineOffline(error);
+        useEngineStore
+          .getState()
+          .setProblem({ kind: 'unavailable', message: error.message, offline });
         // During the start, the start's loader says it, with Retry (task 148)
-        reportStartFailure(error.message);
+        reportStartFailure(error.message, offline);
       },
     });
     let last = currentSheet();

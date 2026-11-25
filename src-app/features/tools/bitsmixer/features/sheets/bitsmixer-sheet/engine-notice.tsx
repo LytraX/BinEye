@@ -1,7 +1,7 @@
 /**
  * The sheet's one notice about the engine, at the canvas's bottom-left, discreet: no engine in this
- * build, or the engine stopped twice in a row (a single restart is invisible: the client replays
- * the graph, HOST.md "A restart").
+ * build (or, on the web offline, no .wasm kept yet), or the engine stopped twice in a row (a single
+ * restart is invisible: the client replays the graph, HOST.md "A restart").
  */
 import { useTranslation } from 'react-i18next';
 import { runtime } from '@/bitsmixer/engine/runtime';
@@ -16,7 +16,11 @@ export function EngineNotice() {
     <div className={styles.notice} role="status">
       <span>
         {problem.kind === 'unavailable'
-          ? t('tools.bitsmixer.engineState.unavailable')
+          ? t(
+              problem.offline
+                ? 'tools.bitsmixer.engineState.offline'
+                : 'tools.bitsmixer.engineState.unavailable'
+            )
           : t('tools.bitsmixer.engineState.failing')}
       </span>
       {problem.kind === 'failing' && (

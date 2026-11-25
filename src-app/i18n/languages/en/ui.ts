@@ -38,6 +38,8 @@ export default {
     documentUnnamed: 'Opening the document',
     failed: {
       wasm: 'The engine couldn’t be loaded: its WebAssembly file didn’t arrive',
+      // The web, offline, with no copy of the engine kept yet (task 148 fix 1)
+      offline: 'BitsMixer needs to be opened once while online before it works offline',
       engine: 'The engine didn’t start',
     },
     retry: 'Retry',

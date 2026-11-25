@@ -49,8 +49,11 @@ export interface StartBytes {
 }
 
 export interface StartFailure {
-  /** What failed: the engine's .wasm didn't arrive, or the engine didn't start */
-  kind: 'wasm' | 'engine';
+  /**
+   * What failed: the engine's .wasm didn't arrive, the browser is offline and no .wasm is kept (the
+   * web: BitsMixer needs one start online first; task 148 fix 1), or the engine didn't start
+   */
+  kind: 'wasm' | 'offline' | 'engine';
 }
 
 interface StartState {
@@ -85,11 +88,14 @@ onLoadMark(() => useStartStore.setState({ marks: new Set(loadMarks()) }));
 
 /**
  * BitsMixer's engine didn't start during the start (its runtime says so): the loader says what
- * failed, with Retry. After the start the sheet's own notice says it (engine-notice.tsx)
+ * failed, with Retry. After the start the sheet's own notice says it (engine-notice.tsx).
+ * `offline`: the engine's client said the browser is offline with no .wasm kept
  */
-export function reportStartFailure(message: string): void {
+export function reportStartFailure(message: string, offline = false): void {
   if (loadMarks().has('engine-ready')) return;
-  useStartStore.getState().fail({ kind: /\.wasm/i.test(message) ? 'wasm' : 'engine' });
+  useStartStore
+    .getState()
+    .fail({ kind: offline ? 'offline' : /\.wasm/i.test(message) ? 'wasm' : 'engine' });
 }
 
 /**

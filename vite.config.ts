@@ -14,6 +14,7 @@ import { svgIdPrefix } from './scripts/utils/string';
 import { appCfg } from './scripts/utils/app-config';
 import { bitsmixer } from './scripts/bitsmixer/vite-plugin-bitsmixer.mjs';
 import { startLoaderHtml } from './src-shared/typescript/start-loader-html';
+import { ENGINE_CACHE } from './src-shared/typescript/engine-cache';
 
 // `vite build --mode vscode` (`npm run build:vscode`): the app for the VS Code extension, built into
 // src-vscode/dist. No PWA (service worker, web manifest) and no `public/` files (favicons, app
@@ -30,6 +31,8 @@ export default defineConfig(({ mode }) => {
     throw new Error(`BINEYE_DEV_PORT must be a port number, not "${env.BINEYE_DEV_PORT}"`);
   }
   const devOrigin = `http://localhost:${devPort}`;
+  // The engine's .wasm in the bundle (its hashed path), for sw-handoff.js (bineye-sw-engine)
+  let engineWasm: string | null = null;
 
   return {
     root: 'src-app',
@@ -132,8 +135,35 @@ export default defineConfig(({ mode }) => {
           }
         },
       },
+      // sw-handoff.js (a public file, copied as it is) gets the engine's cache name and its .wasm's
+      // path, for the update's fetch and the activation's cleanup (task 148 fix 1)
+      !vscode && {
+        name: 'bineye-sw-engine',
+        apply: 'build',
+        enforce: 'post',
+        generateBundle(_options, bundle) {
+          const wasm = Object.keys(bundle).filter(f =>
+            /(^|\/)bm-engine-worker-[^/]+\.wasm$/.test(f)
+          );
+          if (wasm.length > 1) this.error(`more than one engine .wasm: ${wasm.join(', ')}`);
+          engineWasm = wasm[0] ?? null;
+        },
+        writeBundle(options) {
+          const file = path.join(options.dir ?? '', 'sw-handoff.js');
+          const tokens = {
+            "'__BINEYE_ENGINE_CACHE__'": JSON.stringify(ENGINE_CACHE),
+            "'__BINEYE_ENGINE_WASM__'": JSON.stringify(engineWasm),
+          };
+          let code = fs.readFileSync(file, 'utf8');
+          for (const [token, value] of Object.entries(tokens)) {
+            if (!code.includes(token)) this.error(`sw-handoff.js has no ${token}`);
+            code = code.split(token).join(value);
+          }
+          fs.writeFileSync(file, code);
+        },
+      },
       !vscode &&
-        // The offline worker (web host only): sw.js precaches the whole app and nothing else. The
+        // The offline worker (web host only): sw.js precaches the whole app but the engine's .wasm. The
         // app registers it (src-app/services/service-worker.tsx; never in the desktop app) and
         // offers a new deploy with a Reload notice: no skipWaiting, the new worker waits for it.
         // docs/en/architecture/HOST.md#web-and-pwa
@@ -143,9 +173,11 @@ export default defineConfig(({ mode }) => {
           // The icons are in globPatterns already
           includeManifestIcons: false,
           workbox: {
-            // wasm and mjs: BitsMixer's engine (its .wasm is about 1.6 MB, past workbox's 2 MiB
-            // default only with room to grow, so the cap is raised)
-            globPatterns: ['**/*.{js,mjs,wasm,css,html,woff2,png,svg,ico}'],
+            // mjs: BitsMixer's engine glue. Not its .wasm (5 MB, task 148 fix 1): a visit that
+            // never opens BitsMixer doesn't download it; the page keeps it at BitsMixer's first
+            // start, and sw-handoff.js refreshes it at an update (bineye-sw-engine below). The cap
+            // is above workbox's 2 MiB default for the app's own chunks to grow
+            globPatterns: ['**/*.{js,mjs,css,html,woff2,png,svg,ico}'],
             maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
             // Imported by sw.js, not precached; the .vite manifest isn't part of the app
             globIgnores: ['sw-handoff.js', '.vite/**'],
@@ -155,7 +187,7 @@ export default defineConfig(({ mode }) => {
             navigateFallback: 'index.html',
             navigateFallbackDenylist: [/^\/(?:downloads|docs)(?:\/|$)/],
             cleanupOutdatedCaches: true,
-            // No runtime caching: the worker fetches only the site's own precached files
+            // No runtime caching: the page keeps the engine's .wasm itself (wasm-cache.ts)
             runtimeCaching: [],
           },
           manifest: {

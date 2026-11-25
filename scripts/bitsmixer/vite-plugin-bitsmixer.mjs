@@ -184,13 +184,16 @@ export function bitsmixer({ vscode }) {
                 'scripts/bitsmixer/build-engine.mjs --wasm --target bm-engine-worker'
             );
           }
-          return 'export const engineAssets = null;\n';
+          return 'export const engineAssets = null;\nexport const engineWasmKept = false;\n';
         }
         return [
           `import workerUrl from ${JSON.stringify(slash(WORKER) + '?worker&url')};`,
           `import glueUrl from ${JSON.stringify(slash(built.glue) + '?url')};`,
           `import wasmUrl from ${JSON.stringify(slash(built.wasm) + '?url')};`,
           'export const engineAssets = { workerUrl, glueUrl, wasmUrl };',
+          // The web's build keeps its .wasm for offline use (task 148 fix 1): its name is hashed
+          // and its offline worker serves the app; not the dev server's, nor VS Code's
+          `export const engineWasmKept = ${building && !vscode};`,
           '',
         ].join('\n');
       }

@@ -1097,6 +1097,7 @@ export default {
   // The engine, when it can't run
   engineState: {
     unavailable: 'BitsMixer’s engine isn’t in this build of the app, so nothing runs',
+    offline: 'BitsMixer needs to be opened once while online before it works offline',
     failing: 'The engine stopped twice in a row. Results come back once it runs again',
     retry: 'Try again',
   },

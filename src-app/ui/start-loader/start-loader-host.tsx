@@ -87,7 +87,7 @@ export function StartLoaderHost() {
       delayMs={delayMs}
       failure={
         failure && {
-          text: t(failure.kind === 'wasm' ? 'ui.start.failed.wasm' : 'ui.start.failed.engine'),
+          text: t(`ui.start.failed.${failure.kind}`),
           retry: t('ui.start.retry'),
           onRetry: () => location.reload(),
         }
