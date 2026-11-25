@@ -1,9 +1,10 @@
 /**
  * The web's storage for documents (bitsmixer-sources.md 5.4, 6; DOCUMENT.md "Saving on the web"):
- * - the working copies in the origin's private file system, `bitsmixer/docs/<doc id>.bitsmixer.
- *   bineye`, written by the engine worker through a sync access handle;
- * - the file handles (Chromium) in IndexedDB, keyed by (document id, source id): the document's own
- *   file under the id `$doc`, and each linked file. Never in the document's file.
+ * - the working copies in the origin's private file system, `bitsmixer/docs/<slot>.bitsmixer.
+ *   bineye`, one slot per (document id, file) (task 143 fix 1, "slots" below), written by the
+ *   engine worker through a sync access handle;
+ * - the file handles (Chromium) in IndexedDB: the document's own file per slot (`<slot>\n$doc`),
+ *   and each linked file keyed by (document id, source id). Never in the document's file.
  */
 const DB = 'bineye-bitsmixer';
 const STORE = 'handles';
@@ -15,18 +16,19 @@ async function docsDir(): Promise<FileSystemDirectoryHandle> {
   return bm.getDirectoryHandle('docs', { create: true });
 }
 
-export function workName(docId: string): string {
-  return `${docId}.bitsmixer.bineye`;
+/** A slot's working copy's name (a slot: below) */
+export function workName(slot: string): string {
+  return `${slot}.bitsmixer.bineye`;
 }
 
-/** A working copy's handle; null when there's none and `create` is false */
+/** A slot's working copy's handle; null when there's none and `create` is false */
 export async function workHandle(
-  docId: string,
+  slot: string,
   create: boolean
 ): Promise<FileSystemFileHandle | null> {
   const dir = await docsDir();
   try {
-    return await dir.getFileHandle(workName(docId), { create });
+    return await dir.getFileHandle(workName(slot), { create });
   } catch (error) {
     if ((error as Error).name === 'NotFoundError') return null;
     throw error;
@@ -241,6 +243,136 @@ export async function deleteHandle(docId: string, sourceId: string): Promise<voi
   } catch {
     // nothing kept
   }
+}
+
+// ---- slots: a working copy per (document id, file) (task 143 fix 1) -------------------------------
+//
+// Every byte copy of a file has the same document id. A slot is one file's: its working copy
+// (`<slot>.bitsmixer.bineye`), its file's handle (`<slot>\n$doc`) and whether its working copy has
+// changes the file doesn't (`<slot>\n$dirty`). A document's first slot is its id; another file of
+// the same id gets `<doc id>-<n>`. A browser gives no path, but it tells whether two handles are one
+// file (`isSameEntry`): an Open with a handle takes the slot whose handle is the same file, else a
+// free one. A file without a handle (a drop, Firefox's input) is never matched: it gets a free slot.
+// The id's own slot from before (an old working copy, and the handle kept under the id) is simply
+// the first slot: nothing moves. Nothing here removes a slot.
+
+const DIRTY = '$dirty';
+
+function escapeRe(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Whether a name is one of the document's slots: the id, or the id and `-<n>` */
+function slotRe(docId: string): RegExp {
+  return new RegExp(`^${escapeRe(docId)}(?:-(\\d+))?$`);
+}
+
+export interface Slot {
+  slot: string;
+  /** Its file's handle, kept when it was opened or saved with one */
+  handle: FileSystemFileHandle | null;
+  /** Its working copy is there */
+  work: boolean;
+  /** Its working copy has changes its file doesn't; null when not known (a slot from before) */
+  dirty: boolean | null;
+}
+
+async function allKeys(): Promise<IDBValidKey[]> {
+  try {
+    return await tx('readonly', s => s.getAllKeys());
+  } catch {
+    return [];
+  }
+}
+
+/** The document's slots: those with a working copy or a kept handle */
+export async function slotsOf(docId: string): Promise<Slot[]> {
+  const re = slotRe(docId);
+  const names = new Set<string>();
+  const dir = (await docsDir()) as FileSystemDirectoryHandle & { keys(): AsyncIterable<string> };
+  const works = new Set<string>();
+  for await (const name of dir.keys()) {
+    if (!name.endsWith('.bitsmixer.bineye')) continue;
+    const slot = name.slice(0, -'.bitsmixer.bineye'.length);
+    if (re.test(slot)) {
+      works.add(slot);
+      names.add(slot);
+    }
+  }
+  for (const k of await allKeys()) {
+    if (typeof k !== 'string') continue;
+    const [slot, what] = k.split('\n');
+    if (what === DOC_HANDLE && re.test(slot)) names.add(slot);
+  }
+  const out: Slot[] = [];
+  for (const slot of names) {
+    const dirty = await tx(
+      'readonly',
+      s => s.get(`${slot}\n${DIRTY}`) as IDBRequest<unknown>
+    ).catch(() => undefined);
+    out.push({
+      slot,
+      handle: await getHandle(slot, DOC_HANDLE),
+      work: works.has(slot),
+      dirty: typeof dirty === 'boolean' ? dirty : null,
+    });
+  }
+  const n = (s: string) => Number(re.exec(s)?.[1] ?? 0);
+  return out.sort((a, b) => n(a.slot) - n(b.slot));
+}
+
+/** A slot's working copy is kept with or without changes its file doesn't have */
+export async function setSlotDirty(slot: string, dirty: boolean): Promise<void> {
+  try {
+    await tx('readwrite', s => s.put(dirty, `${slot}\n${DIRTY}`));
+  } catch {
+    // not kept: the slot reads as not known, which keeps its working copy
+  }
+}
+
+/** Changes kept in a slot's working copy: true, or not known (a slot from before) */
+export function keepsChanges(s: Slot): boolean {
+  return s.work && s.dirty !== false;
+}
+
+/**
+ * The slot a file opened with `handle` belongs to: the one whose kept handle is the same file (one
+ * with changes first), else a free one (no working copy, no handle). A file with no handle always
+ * gets a free one. `others`: another slot of the document keeps changes (not `leaving`, the open
+ * document's own, whose changes the user just discarded)
+ */
+export async function slotFor(
+  docId: string,
+  handle: FileSystemFileHandle | null,
+  leaving: string | null = null
+): Promise<{ slot: Slot; matched: boolean; others: boolean }> {
+  const slots = await slotsOf(docId);
+  let match: Slot | null = null;
+  if (handle) {
+    for (const s of slots) {
+      if (!s.handle) continue;
+      let same = false;
+      try {
+        same = await s.handle.isSameEntry(handle);
+      } catch {
+        same = false;
+      }
+      if (same && (!match || (keepsChanges(s) && !keepsChanges(match)))) match = s;
+    }
+  }
+  let slot = match;
+  if (!slot) {
+    const taken = new Set(slots.map(s => s.slot));
+    let name = docId;
+    for (let n = 1; taken.has(name); n++) name = `${docId}-${n}`;
+    slot = { slot: name, handle: null, work: false, dirty: null };
+  }
+  const chosen = slot.slot;
+  return {
+    slot,
+    matched: match !== null,
+    others: slots.some(s => s.slot !== chosen && s.slot !== leaving && keepsChanges(s)),
+  };
 }
 
 /** The File System Access API's pickers are here (Chromium) */

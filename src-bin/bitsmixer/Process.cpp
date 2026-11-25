@@ -10,6 +10,7 @@
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/resource.h>
+#include <sys/file.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
@@ -582,7 +583,9 @@ bool openForEngine(const std::string& utf8Path, OpenedFile& f, std::string& erro
 bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, bool& writable,
                       std::string& error) {
     writable = true;
-    int flags = O_RDWR | O_CLOEXEC | O_NONBLOCK | (create ? O_CREAT | O_TRUNC : 0);
+    // Never O_TRUNC here: a file another BinEye holds would be emptied before its lock refused us.
+    // It's truncated once the lock is ours (below)
+    int flags = O_RDWR | O_CLOEXEC | O_NONBLOCK | (create ? O_CREAT : 0);
     int fd = ::open(utf8Path.c_str(), flags, 0644);
     if (fd < 0 && !create && (errno == EACCES || errno == EROFS || errno == EPERM)) {
         writable = false;
@@ -597,6 +600,25 @@ bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, b
         error = "not a regular file";
         ::close(fd);
         return false;
+    }
+    if (writable) {
+        // An exclusive advisory lock while it's open for writing (task 143 fix 1), as Windows'
+        // sharing mode (no FILE_SHARE_WRITE) refuses a second writer: two BinEye instances never
+        // append to one working copy or document. It's the open file description's, so the engine's
+        // duplicate holds it too, until both are closed. A refusal is "Resource busy", the words
+        // the page reads as "open in another BinEye window"
+        if (flock(fd, LOCK_EX | LOCK_NB) != 0) {
+            const int e = errno;
+            ::close(fd);
+            error = e == EWOULDBLOCK ? "open: Resource busy (another BinEye has it open)"
+                                     : "flock: " + std::string(std::strerror(e));
+            return false;
+        }
+        if (create && (ftruncate(fd, 0) != 0 || fstat(fd, &st) != 0)) {
+            error = errnoText("ftruncate");
+            ::close(fd);
+            return false;
+        }
     }
     fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) & ~O_NONBLOCK);
     f.handle = fd;

@@ -13,6 +13,19 @@ export class OtherDocument extends Error {
   }
 }
 
+/**
+ * Another BinEye window or tab has the file open for writing (task 143 fix 1): Windows' sharing
+ * violation ("CreateFile failed (32)", a lock violation 33), the POSIX host's flock ("Resource
+ * busy"), or the web worker's sync access handle that another tab's engine holds
+ * (NoModificationAllowedError). A document's working copy is the app's own file, so that's BinEye
+ */
+export function isInUse(error: unknown): boolean {
+  const text = error instanceof Error ? error.message : String(error);
+  return /\((32|33)\)|Resource busy|NoModificationAllowedError|Access Handles cannot be created/i.test(
+    text
+  );
+}
+
 export function reopenReason(
   error: unknown,
   otherText: (error: unknown) => string

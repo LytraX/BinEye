@@ -84,6 +84,8 @@ bool openForEngine(const std::string& utf8Path, OpenedFile& f, std::string& erro
 // A document's file (task 112): read and written by the engine's container. `create` makes it (or
 // empties it); otherwise an existing regular file, opened read-only when it can't be written
 // (`writable` says which). Windows shares it for reading and deleting only: no other writer.
+// POSIX takes an exclusive flock on a writable one (task 143 fix 1): a second writer is refused,
+// "Resource busy", and nothing of the file is changed (a create truncates only once it holds it).
 bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, bool& writable,
                       std::string& error);
 void closeOpened(OpenedFile& f);

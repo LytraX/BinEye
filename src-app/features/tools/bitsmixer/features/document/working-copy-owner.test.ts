@@ -52,6 +52,11 @@ const disk = {
 /** Every op the page sent the host, in order */
 const ops: Record<string, unknown>[] = [];
 let adopted = false;
+/**
+ * Files another BinEye instance has open for writing (task 143 fix 1), and the words its refusal
+ * has: Windows' sharing violation, or the POSIX host's flock
+ */
+const busy = new Map<string, string>();
 
 /** WorkCopies.h's name, with the path itself for its hash (paths here are plain) */
 const nameOf = (doc: string, path: string) => (path ? `${doc}-${path.toLowerCase()}` : doc);
@@ -95,6 +100,8 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
       return { ok: true };
     case 'open': {
       const path = String(req.path);
+      if (busy.has(path))
+        return { ok: false, error: { code: 'open-failed', message: busy.get(path) } };
       if (req.create) disk.files.set(path, '');
       if (!disk.files.has(path)) return refuse('open-failed');
       return { ok: true, file: handle({ path }), size: 1, writable: true, path };
@@ -104,6 +111,8 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
   switch (req.op) {
     case 'work': {
       const name = nameOf(doc, docPath);
+      if (busy.has(name))
+        return { ok: false, error: { code: 'open-failed', message: busy.get(name) } };
       if (!req.create && !disk.work.has(name)) return refuse('not-found');
       if (req.create) disk.work.set(name, '');
       return { ok: true, file: handle({ work: name }), size: 1, writable: true };
@@ -133,6 +142,8 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
     case 'base': {
       const note = disk.notes.get(nameOf(doc, docPath));
       if (!docPath || !note?.path || !disk.files.has(note.path)) return refuse('not-found');
+      if (busy.has(note.path))
+        return { ok: false, error: { code: 'open-failed', message: busy.get(note.path) } };
       return {
         ok: true,
         file: handle({ path: note.path }),
@@ -277,6 +288,7 @@ beforeEach(() => {
   handles.clear();
   containers.clear();
   adopted = false;
+  busy.clear();
   hostStorage.removeItem(BM_SESSION_KEY);
   useDocStore.getState().set({ message: null, reopen: null, path: null, dirty: false });
 });
@@ -411,3 +423,37 @@ describe('Save As: the working copy follows the new file (task 143)', () => {
 });
 
 export type { ManifestDoc };
+
+describe('a second instance whose session another one has open (task 143 fix 1)', () => {
+  it.each([
+    ['Windows', 'CreateFile failed (32)'],
+    ['POSIX', 'open: Resource busy (another BinEye has it open)'],
+  ])('%s: a new sheet, said once, never the first’s working copy', async (_os, words) => {
+    aWithUnsavedWork();
+    session(A, true);
+    busy.set(nameOf(DOC_ID, A), words);
+    busy.set(A, words);
+    await started();
+    expect(useDocStore.getState().docId).not.toBe(DOC_ID);
+    expect(useDocStore.getState().path).toBeNull();
+    expect(shown()).toBeNull();
+    expect(useDocStore.getState().message?.text).toBe(
+      'The last document is open in another BinEye window'
+    );
+    // The session's record stays the first's, and nothing of A's is written or removed
+    expect(JSON.parse(hostStorage.getItem(BM_SESSION_KEY) ?? '{}').path).toBe(A);
+    expect(work(A)).toBe(withInput('A unsaved work'));
+    expect(ops.some(o => o.op === 'workRemove' || (o.op === 'work' && o.create))).toBe(false);
+  });
+
+  it('its file held, no working copy: the same', async () => {
+    disk.files.set(A, withInput('A saved'));
+    session(A, false);
+    busy.set(A, 'CreateFile failed (32)');
+    await started();
+    expect(useDocStore.getState().reopen).toBeNull();
+    expect(useDocStore.getState().message?.text).toBe(
+      'The last document is open in another BinEye window'
+    );
+  });
+});

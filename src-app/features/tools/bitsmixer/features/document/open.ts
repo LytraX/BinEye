@@ -33,7 +33,7 @@ export async function openRequest(r: OpenRequest, asked = false): Promise<void> 
     return documents.openPath(r.path, asked);
   }
   if ((await kindOfFile(r.file)) === 'words') return refuseWords();
-  return documents.openFile(r.file, r.handle);
+  return documents.openFile(r.file, r.handle, asked);
 }
 
 /** The Open button: the dialog, then the document */
@@ -64,7 +64,7 @@ export async function openDocumentDialog(): Promise<void> {
     } catch {
       return; // cancelled
     }
-    return openRequest({ file: await handle.getFile(), handle });
+    return openRequest({ file: await handle.getFile(), handle }, true);
   }
   // Firefox and Safari: a file input
   const file = await new Promise<File | null>(resolve => {
@@ -75,7 +75,7 @@ export async function openDocumentDialog(): Promise<void> {
     input.oncancel = () => resolve(null);
     input.click();
   });
-  if (file) return openRequest({ file, handle: null });
+  if (file) return openRequest({ file, handle: null }, true);
 }
 
 /** The tool takes the app's Open requests once its document has started */

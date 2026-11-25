@@ -1220,6 +1220,11 @@ export default {
     savedInBrowserHint:
       'Every change is kept in this browser. Save writes the sheet to a file you can keep or share.',
     recovered: 'The last save was cut short; the sheet is as it was before it',
+    // Task 143 fix 1: the session's document is open in another BinEye window (or tab), so this one
+    // starts a new sheet; another file of this document (the same id) keeps its unsaved changes
+    lastInUse: 'The last document is open in another BinEye window',
+    lastInUseTab: 'The last document is open in another BinEye tab',
+    otherKept: 'Unsaved changes of another file of this document are kept',
     // The save's guard (task 141 fix 2): a node names a value the document doesn't hold
     lost: {
       node: { input: 'Input', file: 'File', 'input.list': 'List' },
@@ -1256,6 +1261,9 @@ export default {
       'not-approved': 'BinEye can only use a file you chose. Choose it again.',
       'not-found': 'The file isn’t there any more.',
       'open-failed': 'The file couldn’t be opened. Another program may be using it.',
+      // Task 143 fix 1: refused because another BinEye window (or tab) has it open for writing
+      inUse: 'This document is open in another BinEye window',
+      inUseTab: 'This document is open in another BinEye tab',
       failed: 'The file couldn’t be written.',
       notAllowed: 'The browser didn’t allow that. Try again.',
       quota: 'The browser has no room left for this sheet.',

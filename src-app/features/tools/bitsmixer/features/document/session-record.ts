@@ -20,6 +20,11 @@ export interface BmSessionRecord {
    * before: read as there, so such a record is never taken for an empty one
    */
   work?: boolean;
+  /**
+   * The web: the slot of the document's file (task 143 fix 1; web-storage.ts, "slots"): its
+   * working copy and its handle. Absent in records from before: the document's id, its first slot
+   */
+  slot?: string;
 }
 
 export function readBmSession(storage: KeyValueStorage = hostStorage): BmSessionRecord | null {

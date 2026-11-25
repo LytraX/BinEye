@@ -334,6 +334,13 @@ add_executable(bm-work-tests EXCLUDE_FROM_ALL
 )
 target_link_libraries(bm-work-tests PRIVATE json-c::json-c)
 
+# A document's file open for writing has one writer (task 143 fix 1): Windows' sharing mode, POSIX's
+# flock. Built only when asked for (`--target bm-lock-tests`), never shipped
+add_executable(bm-lock-tests EXCLUDE_FROM_ALL
+  src-bin/bitsmixer/tests/lock_tests.cpp
+  src-bin/bitsmixer/Process.cpp
+)
+
 if(NOT BUILD_PORTABLE)
   target_link_libraries(DevInfo
     PRIVATE

@@ -77,7 +77,7 @@ import { isRealSheetChange, isRealTabsChange, sheetSnapshot } from './view-chang
 import { fromManifest, toManifest } from './manifest-glue';
 import { LostValueError, lostValues, sourcesNamed } from './lost-values';
 import { UNTITLED, useDocStore } from '@/bitsmixer/stores/doc-store';
-import { OtherDocument, reopenReason } from './reopen-reason';
+import { isInUse, OtherDocument, reopenReason } from './reopen-reason';
 import { folderOf } from '@utils/dialog-folders';
 import * as web from './web-storage';
 import * as vs from './vscode-host';
@@ -187,6 +187,14 @@ export function docErrorText(error: unknown): string {
       : i18n.t('tools.bitsmixer.document.container.other', { code: String(error.reason) });
   }
   console.warn('bitsmixer: the document', error);
+  // Open in another BinEye window or tab (task 143 fix 1): the same words wherever it's refused
+  if (isInUse(error)) {
+    return i18n.t(
+      hasDesktopHost(globalThis)
+        ? 'tools.bitsmixer.document.failed.inUse'
+        : 'tools.bitsmixer.document.failed.inUseTab'
+    );
+  }
   if (error instanceof BmError) {
     // A host's refusal keeps its own code as the reason (not-approved, not-found, ...)
     const byReason = `tools.bitsmixer.document.failed.${String(error.reason)}`;
@@ -249,6 +257,13 @@ export class Documents {
    * changes before the old file's working copy goes
    */
   private workOwner = '';
+  /**
+   * The web: the open document's slot (task 143 fix 1; web-storage.ts, "slots"): its file's working
+   * copy and handle, never a copy's of the same id. "" until a document is shown: the id's
+   */
+  private slot = '';
+  /** The web: the slot's changes as last recorded */
+  private slotDirty: boolean | null = null;
   /** Which container holds each entry (engine doc id) */
   private homes = new Map<string, string>();
   /** The manifest read or last written: what the app doesn't show is kept from it */
@@ -321,7 +336,14 @@ export class Documents {
       path: d.path,
       dirty: d.dirty,
       work: this.work !== null,
+      ...(this.host === 'web' ? { slot: this.webSlot() } : {}),
     };
+    // The web: whether the slot's working copy has changes its file doesn't, for an Open of that
+    // file later (another tab's, after this one is closed)
+    if (this.host === 'web' && this.work && this.slotDirty !== d.dirty) {
+      this.slotDirty = d.dirty;
+      void web.setSlotDirty(this.webSlot(), d.dirty);
+    }
     try {
       hostStorage.setItem(BM_SESSION_KEY, JSON.stringify(s));
     } catch (error) {
@@ -576,6 +598,11 @@ export class Documents {
 
   // ---- the working copy ------------------------------------------------------------------------
 
+  /** The web: the open document's slot (its id's own until a file gave it another) */
+  private webSlot(): string {
+    return this.slot || this.docId;
+  }
+
   /** The desktop: the open document's file ("" when it has none yet) */
   private docPathNow(): string {
     return useDocStore.getState().path ?? '';
@@ -613,7 +640,7 @@ export class Documents {
         throw error;
       }
     }
-    const h = await web.workHandle(this.docId, create);
+    const h = await web.workHandle(this.webSlot(), create);
     if (!h) return null;
     return (await client.openFile(h, { writable: true })).file;
   }
@@ -648,7 +675,10 @@ export class Documents {
       this.vsWorkName = '';
       this.vsWorkSize = 0;
     } else {
-      await web.removeEntry(web.workName(this.docId));
+      // The slot's working copy only; its handle stays, so its file's next Open takes this slot
+      await web.removeEntry(web.workName(this.webSlot()));
+      await web.setSlotDirty(this.webSlot(), false);
+      this.slotDirty = false;
     }
   }
 
@@ -961,9 +991,25 @@ export class Documents {
     useDocStore.getState().set({ busy: 'opening' });
     try {
       this.manifest = { ...createManifest(session.docId) };
+      // The web: the session's slot, its file's (task 143 fix 1); a record from before names none
+      this.slot = this.host === 'web' ? (session.slot ?? session.docId) : '';
+      this.slotDirty = null;
       const client = await this.client();
       // The session's file's own working copy: never one of a copy of it (the same id; task 143)
-      const workFile = await this.workFile(false, session.path ?? '');
+      let workFile: string | null;
+      try {
+        workFile = await this.workFile(false, session.path ?? '');
+      } catch (error) {
+        // Another BinEye window (or tab) has the document open, and holds its working copy (task
+        // 143 fix 1): a new sheet here, never the other's working copy
+        if (isInUse(error)) return await this.lastInUse();
+        // Anything else: the session waits for the user, its working copy kept (task 112 fix 1)
+        if (this.host === 'desktop' && session.path) {
+          await this.reopenFailed(session, error, true);
+          return;
+        }
+        throw error;
+      }
       let shown = false;
       if (workFile) {
         const doc = this.nextId('work');
@@ -976,13 +1022,14 @@ export class Documents {
             if (this.host === 'desktop' && session.path) {
               const base = await this.openBase(session.path, true);
               if (!base.ok) {
+                if (isInUse(base.error)) return await this.lastInUse();
                 // The file didn't reopen: the edits stay in the working copy, for the user
                 await this.reopenFailed(session, base.error, true);
                 return;
               }
             }
             if (this.host === 'web')
-              this.fileHandle = await web.getHandle(session.docId, web.DOC_HANDLE);
+              this.fileHandle = await web.getHandle(this.webSlot(), web.DOC_HANDLE);
             useDocStore.getState().set({
               docId: session.docId,
               name: session.name,
@@ -1007,6 +1054,7 @@ export class Documents {
       if (!shown && this.host === 'desktop' && session.path) {
         const base = await this.openBase(session.path, false);
         if (!base.ok) {
+          if (isInUse(base.error)) return await this.lastInUse();
           // Never a new Untitled over the session: the user decides (task 112 fix 1)
           await this.reopenFailed(session, base.error, false);
           return;
@@ -1014,13 +1062,33 @@ export class Documents {
         shown = true;
       }
       if (!shown && this.host === 'web') {
-        this.fileHandle = await web.getHandle(session.docId, web.DOC_HANDLE);
+        this.fileHandle = await web.getHandle(this.webSlot(), web.DOC_HANDLE);
       }
       if (!shown) await this.reset(createManifest());
     } finally {
       useDocStore.getState().set({ busy: null });
     }
     this.writeSession();
+  }
+
+  /**
+   * The session's document is open in another BinEye window (the desktop: another instance holds
+   * its working copy or its file; the web: another tab's engine holds its working copy; task 143
+   * fix 1): a new, untitled sheet here, said once in words. Nothing of the other's is opened, and
+   * the session's record stays the other's (it isn't written until this sheet has something)
+   */
+  private async lastInUse(): Promise<void> {
+    await this.reset(createManifest(), false);
+    useDocStore.getState().set({
+      message: {
+        kind: 'info',
+        text: i18n.t(
+          this.host === 'web'
+            ? 'tools.bitsmixer.document.lastInUseTab'
+            : 'tools.bitsmixer.document.lastInUse'
+        ),
+      },
+    });
   }
 
   /**
@@ -1220,12 +1288,15 @@ export class Documents {
   }
 
   /** An empty document in place of the open one (its file and working copy closed, kept) */
-  private async reset(m: ManifestDoc): Promise<void> {
+  /** `session`: written to the session's record (not while another window has the record's) */
+  private async reset(m: ManifestDoc, session = true): Promise<void> {
     await this.closeContainer(this.work);
     await this.closeContainer(this.base);
     this.work = null;
     this.base = null;
     this.fileHandle = null;
+    this.slot = '';
+    this.slotDirty = null;
     this.homes.clear();
     useDocStore.getState().set({
       docId: m.id,
@@ -1236,7 +1307,7 @@ export class Documents {
       message: null,
     });
     this.show(m);
-    this.writeSession();
+    if (session) this.writeSession();
   }
 
   /** New: an empty, untitled document (the toolbar asked first when there were changes) */
@@ -1261,13 +1332,12 @@ export class Documents {
    * The document the user leaves: its working copy goes when the user was asked (the toolbar asked
    * first when it had changes: they are discarded). The desktop keeps the note of a document that
    * has a file. A document left without a question (a file handed over: the command line, a
-   * double-click, Words' Open; task 143) keeps its working copy on the desktop: its file's next
-   * open shows the changes again (openPath). The web always removes it: its working copies are
-   * the id's, and an Open writes the file's over it.
+   * double-click, Words' Open; task 143) keeps its working copy: its file's next open shows the
+   * changes again (the desktop's openPath; the web's openFile by its slot, task 143 fix 1).
    */
   private async leaveWork(asked: boolean): Promise<void> {
     if (!this.work) return;
-    if (asked || this.host !== 'desktop') {
+    if (asked || this.host === 'vscode') {
       await this.removeWork(!!useDocStore.getState().path);
       return;
     }
@@ -1283,14 +1353,15 @@ export class Documents {
    * engine can't open (another instance writes it, or it's damaged) stays as it is: the file alone
    * is shown. Its manifest when it was opened.
    */
-  private async openOwnWork(path: string): Promise<ManifestDoc | null> {
+  private async openOwnWork(path: string): Promise<ManifestDoc | null | 'inUse'> {
     const client = await this.client();
     let wf: string | null;
     try {
       wf = await this.workFile(false, path);
     } catch (error) {
       console.warn('bitsmixer: the working copy of the file', error);
-      return null;
+      // Another BinEye window holds it (task 143 fix 1): the file alone, and the words for why
+      return isInUse(error) ? 'inUse' : null;
     }
     if (!wf) return null;
     const doc = this.nextId('work');
@@ -1350,16 +1421,20 @@ export class Documents {
         this.manifest = parsed.manifest;
         // This file's own working copy, if one was kept (never a copy's: before task 143 a working
         // copy of the id went here, a copy's original's too)
-        const own = await this.openOwnWork(path);
+        const found = await this.openOwnWork(path);
+        const own = found === 'inUse' ? null : found;
         useDocStore.getState().set({
           docId: parsed.manifest.id,
           name: baseName(path),
           path,
           hasFile: this.base.writable,
           dirty: own !== null,
-          message: opened.truncated
-            ? { kind: 'info', text: i18n.t('tools.bitsmixer.document.recovered') }
-            : null,
+          message:
+            found === 'inUse'
+              ? { kind: 'error', text: i18n.t('tools.bitsmixer.document.failed.inUse') }
+              : opened.truncated
+                ? { kind: 'info', text: i18n.t('tools.bitsmixer.document.recovered') }
+                : null,
         });
         this.show(own ?? parsed.manifest);
         await this.noteWork().catch(() => undefined);
@@ -1370,8 +1445,16 @@ export class Documents {
     });
   }
 
-  /** The web: opens a document from a File (and its handle, where the browser gives one) */
-  openFile(file: File, handle: FileSystemFileHandle | null): Promise<void> {
+  /**
+   * The web: opens a document from a File (and its handle, where the browser gives one). The
+   * document's working copy is its file's slot (task 143 fix 1; web-storage.ts, "slots"): the one
+   * whose kept handle is the same file, else a free one, so a copy of a file (the same id) never
+   * takes the original's. A slot that keeps changes the file doesn't shows them, as the session's
+   * restore does; any other gets the file compacted into it. The slot's working copy is taken
+   * first: another tab that has it open refuses here, before this one leaves anything. `asked`: the
+   * toolbar asked about the open document's changes first (else they're kept, as leaveWork says)
+   */
+  openFile(file: File, handle: FileSystemFileHandle | null, asked = false): Promise<void> {
     return this.run(async () => {
       const client = await this.client();
       useDocStore.getState().set({ busy: 'opening', message: null });
@@ -1391,34 +1474,82 @@ export class Documents {
           await client.closeFile(ref.file);
           throw new Error(readError(parsed.error));
         }
+        const id = parsed.manifest.id;
+        const { slot, others } = await web.slotFor(
+          id,
+          handle,
+          asked && this.work && this.docId === id ? this.webSlot() : null
+        );
+        // The open document's own slot again (its file picked again): its working copy is the one
+        // open here, left below
+        const current = this.work !== null && this.docId === id && this.webSlot() === slot.slot;
+        const takeWork = async (): Promise<string> => {
+          const h = await web.workHandle(slot.slot, true);
+          if (!h) throw new Error('the working copy');
+          return (await client.openFile(h, { writable: true })).file;
+        };
+        let wf: string | null = null;
+        if (!current) {
+          try {
+            wf = await takeWork();
+          } catch (error) {
+            await client.docClose(imp).catch(() => undefined);
+            await client.closeFile(ref.file).catch(() => undefined);
+            throw error;
+          }
+        }
         await this.persistNow();
-        await this.leaveWork(true);
+        await this.leaveWork(asked);
         await this.closeContainer(this.work);
         this.work = null;
         this.homes.clear();
         this.manifest = parsed.manifest;
-        // The working copy: everything, compacted from the File (it can't be read after a reload)
-        const h = await web.workHandle(parsed.manifest.id, true);
-        if (!h) throw new Error('the working copy');
-        const wf = (await client.openFile(h, { writable: true })).file;
+        this.slot = slot.slot;
+        this.slotDirty = null;
+        // Its changes are kept: another tab's, or a document left with no question. The open one's
+        // own are gone when the user discarded them (asked)
+        const keep = current ? !asked : web.keepsChanges(slot);
+        if (!wf) wf = await takeWork();
         const doc = this.nextId('work');
         const t0 = performance.now();
-        await client.docCompact(imp, doc, wf, { manifest: opened.manifest });
+        let kept: ManifestDoc | null = null;
+        if (keep) {
+          try {
+            const r = await client.docOpen(doc, wf, true);
+            const w = parseManifest(r.manifest);
+            if (!w.success) throw new Error(readError(w.error));
+            if (w.manifest.id !== id) throw new Error('another document');
+            for (const e of r.entries) this.homes.set(e.name, doc);
+            kept = w.manifest;
+          } catch (error) {
+            console.warn('bitsmixer: the slot’s working copy; the file instead', error);
+            await client.docClose(doc).catch(() => undefined);
+          }
+        }
+        if (!kept) {
+          // The working copy: everything, compacted from the File (it can't be read after a reload)
+          await client.docCompact(imp, doc, wf, { manifest: opened.manifest });
+          for (const e of opened.entries) this.homes.set(e.name, doc);
+        }
         this.work = { doc, file: wf, writable: true };
-        for (const e of opened.entries) this.homes.set(e.name, doc);
         await client.docClose(imp);
         await client.closeFile(ref.file);
         this.fileHandle = handle;
-        if (handle) await web.putHandle(parsed.manifest.id, web.DOC_HANDLE, handle);
+        if (handle) await web.putHandle(slot.slot, web.DOC_HANDLE, handle);
         useDocStore.getState().set({
-          docId: parsed.manifest.id,
+          docId: id,
           name: file.name,
           path: null,
           hasFile: !!handle,
-          dirty: false,
+          dirty: kept !== null,
+          // Another file of this document keeps its unsaved changes (its own slot): said, never
+          // asked; its file's next Open shows them
+          message: others
+            ? { kind: 'info', text: i18n.t('tools.bitsmixer.document.otherKept') }
+            : null,
           lastWrite: { to: 'work', bytes: opened.fileSize, ms: Math.round(performance.now() - t0) },
         });
-        this.show(parsed.manifest);
+        this.show(kept ?? parsed.manifest);
         this.writeSession();
       } finally {
         useDocStore.getState().set({ busy: null });
@@ -1693,7 +1824,8 @@ export class Documents {
         return; // cancelled
       }
       this.fileHandle = handle;
-      await web.putHandle(this.docId, web.DOC_HANDLE, handle);
+      // The slot follows the file it's saved to (task 143 fix 1): its next Open finds it
+      await web.putHandle(this.webSlot(), web.DOC_HANDLE, handle);
       return this.saveWeb(handle);
     }
     // Firefox and Safari: a download of the compacted copy, streamed from OPFS
