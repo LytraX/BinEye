@@ -1911,6 +1911,21 @@ conversion needs a choice carries a converter, drawn as a chip on the wire
   the pass-through, gone when the types match and back with its defaults, Turn into a node, saved
   and read back, a newer converter kept and not run, an older document), `bm-settings.test.ts`.
 
+### Ignore case (task 141 fix 1)
+
+The against chip's editor has the row's case toggle (`CaseToggle`, `check-monitor-node.tsx`), a
+Joy checkbox with its hover over it, wherever the row's test can fold (`caseFold` in
+`stores/check.ts`):
+
+- **Text:** *Ignore case* on =, ≠, <, ≤, >, ≥, contains, starts with and ends with (matches regex
+  keeps its own three flags). Its hover: Unicode's simple case folding, every script, one
+  character to one (ß and SS differ), no locale. = and ≠ then go through Compare text with
+  *Ignore case*, not Equal (a fold changes bytes, so there's no "differ at byte" word).
+- **Bytes:** *Ignore ASCII case* on =, ≠, contains, starts with and ends with. Its hover: A–Z
+  match a–z and nothing else, and to compare bytes as Unicode text, decode them first.
+- **The row's line** says it: "(ignoring case)", "(ignoring ASCII case)".
+- Off, the hidden ops are those of before: no `ignoreCase` parameter is sent.
+
 ## Hashes, checksums, HMAC and the KDFs (task 136)
 
 The ops are ENGINE.md's ("Hashes, checksums, HMAC and the KDFs"); the page draws them from their
@@ -2017,6 +2032,21 @@ found by zip, unzip, tar, untar, archive, `.zip`, `.tar`, `.tar.gz`, tgz, jar, a
   encrypted entry's errors shown in words; no console errors.
 - **Seen there, not this task's:** *Entry*, wired from a pin, keeps showing its own field (empty)
   rather than the wired name. That's the page's parameter row; it's left as it is.
+
+### Detect, the Password input (task 141 fix 1)
+
+- ***Format*** has **Detect** first, the default for a new node. On Detect the strip says what was
+  found, after the count (List archive) or the size (Extract file): *found: tar (ustar)*, *found:
+  tar (GNU)*, *found: ZIP*, in the strip's note style (Decode text's *detected*), its hover saying
+  how it was found and to choose the format to keep it (`archive-note.tsx`, from the hidden
+  Archive format op). Nothing shows while it runs or when Detect fails: the node's error says why
+  (both, or neither, with the words for an old tar).
+- **Extract file's Password** is an input port: wire an Input (a text is its UTF-8 bytes, the
+  Encode text chip says so and can change it). The op never stores it; **an Input node saves its
+  value in the sheet as it is** (DOCUMENT.md: inline up to 4 KiB, as its text or hex, else
+  embedded in the container), so a password typed into an Input is in the sheet's file in plain.
+- Its errors in words: no password (naming the scheme), a wrong one, a failed code, strong
+  encryption.
 
 ## Compression, Entropy and Strings (task 140)
 
@@ -2452,6 +2482,38 @@ dropped on the sheet** (the web) becomes a File node where it was dropped, opene
 (`engine/files.ts`, shared with the File node). The desktop's webview gives the page no path for a
 dropped file, and its engine opens only what the host opened, so there the open dialog stays the way
 in.
+
+### Pins (task 141 fix 1)
+
+Any entry, an op or a source or a view, can be pinned: a pin (`LuPin`, the Tree view's pin, its
+size and its amber) on the row's right at its hover or focus, or **P** on a focused row. The
+pinned entries are a group at the top, **Pinned**, in the order they were pinned, while the search
+is empty (it folds like the others); while searching they're in the search's order and keep their
+pin, shown on a pinned row always, as its mark. Nothing is pinned by default. They're kept in
+`bm-settings`'s `picker.pinned` (the settings storage: the desktop's storage file, localStorage
+on the web and in VS Code's webview, as the rest of the picker's settings).
+
+## The dialogs' folders (task 141 fix 1)
+
+Every BinEye dialog, Words' and BitsMixer's (`utils/dialog-folders.ts`, installed at start in
+`main.tsx`):
+
+- **The desktop app:** the open dialog starts in the folder of the last file opened, the save
+  dialog in the folder of the last file saved, each kept on its own in the settings
+  (`bineye.dialogs.openFolder`, `bineye.dialogs.saveFolder` in the storage file, HOST.md), so they
+  last across runs. The host's `showOpenDialog` and `showSaveDialog` take the folder as their last
+  argument: Windows' `IFileOpenDialog::SetFolder` and the save dialog's `lpstrInitialDir`, macOS's
+  `directoryURL`, GTK's `gtk_file_chooser_set_current_folder`. A folder that's gone is passed over:
+  the OS's default, silently. A sheet that has a file is saved again (Save As) starting in its own
+  folder.
+  - **Why Windows didn't remember:** its own memory (`ComDlg32\LastVisitedPidlMRU`) is one folder
+    per executable *name*, shared by every dialog of the app (open, save, export, Words') and by
+    every `BinEye.exe` (the installed one, a portable one, a build), so the open dialog came back
+    wherever any of them last went.
+- **The web:** `showOpenFilePicker` and `showSaveFilePicker` get an `id` (`bineye-open`,
+  `bineye-save`), by which Chrome remembers each folder itself. The `<input type=file>` fallback
+  stays the browser's own.
+- **VS Code:** its dialogs start at the document's folder (`bm-editor-provider.ts`), unchanged.
 
 ## The document's toolbar
 

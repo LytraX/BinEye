@@ -18,6 +18,10 @@ own; their changes are listed under the release they lead to. Versions follow
   BitsMixer, with its document; they always reopened Words before. If that tool has nothing to
   reopen, the other one opens when it has a document. Settings and Help don't count: closing the
   app on them reopens the tool you had before.
+- The desktop app's open dialog starts in the folder of the last file you opened, and its save
+  dialog in the folder of the last file you saved, each remembered across runs (Windows, macOS and
+  Linux). In Chrome and Edge the file pickers remember their own folders, one for opening and one
+  for saving.
 
 ### Fixed
 

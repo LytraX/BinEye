@@ -1940,7 +1940,17 @@ matches* (limits that guard a run, not a quantity of the data).
   whatever its fraction, is the node's `engine.errors.wiredFloat` ("Length is a float, 3.5: it takes
   a whole number, never rounded"), and a value out of the range `engine.errors.wiredRange` ("Length
   is 70000: it must be from 0 to 65535"), both naming the parameter and the value. Never clamped,
-  never rounded. An op's own range errors stay its own (Slice past its input's end).
+  never rounded. An op's own range errors stay its own.
+**Slice's negatives (task 141 fix 1):** Slice (`bytes.range.slice`, version 2) takes Python's rule
+for `b[start:end]`, as Slice list does: a negative *Offset* counts from the end (−20: the last 20
+bytes), a negative *Length* stops that many bytes before the end, and an index past either end
+stops there, so a range that holds nothing is empty, never an error (`startPastEnd` and
+`endPastEnd` are gone). A positive *Length* is that many bytes from where the offset lands. Its
+`min` is −(2^53 − 1), wired values too. A negative value needs the input's size: a run and a
+seek (`readWindow`, whose inputs are the produced values) both see the input whole, so it's
+always known. `paramsVersion` stays 1: no stored value was negative. The vectors are Python's
+slices (`op-oracle.py`'s `slice_`).
+
 - Item at's float with no fraction (`1.0`) was taken since task 131; it's refused now with the
   rest, so Item at is version 2.
 - **A list of numbers wired in** follows the lifting rule: paired by position with the other lists,
@@ -2515,6 +2525,44 @@ choices it takes besides the table's ids (Fix mojibake's *Wrong encoding*: `auto
   indexes and codecs +79.9 KB, regex on bytes +5.3 KB, Fix mojibake and Detect encoding with their
   lists +36.3 KB. Its compile time 7.1 to 7.5 ms. Fix 1: 4,022,969 bytes (1,461,882 gzipped,
   +6.3 KB: Fix mojibake's stretches and steps).
+
+### Ignore case on the comparing ops (task 141 fix 1)
+
+Every comparison of the Check monitor can ignore case, by the rule of what's compared:
+
+| Op | Parameter | Folding |
+| --- | --- | --- |
+| Compare text (`text.compare.compare`, version 2) | *Ignore case* (off) | Unicode's simple case folding (`unicode::fold`, CaseFolding.txt's C and S rows), every script, no locale: the one Contains text and the regex ops use. =, ≠ and the orders (<, ≤, >, ≥) compare the folded code points |
+| Equal (`bytes.test.equal`, version 2) | *Ignore ASCII case* (off) | A–Z and a–z only: bytes aren't text. *Same for* is where they first differ once folded |
+| Contains bytes (`bytes.test.contains`, version 2) | *Ignore ASCII case* (off) | the same, anywhere, at the start or at the end |
+
+- **Off is the path of before:** the same loops, and no parameter is added to a graph when it's
+  off (the page sends `ignoreCase` only when it's on), so the cache keys of a Check without it
+  don't change beyond the ops' versions.
+- **Compare text on:** a fold can change a character's UTF-8 length (the Kelvin sign, 3 bytes,
+  folds to k, 1 byte), so the two texts are read side by side at their own byte positions, each
+  through a 64 KiB buffer that keeps a whole sequence ahead across the chunks' edges. ASCII runs
+  are compared 8 bytes at a time, folded in a register; two-byte sequences (Latin, Greek, Cyrillic,
+  Armenian, Hebrew…) fold through a 2,048-entry table made once; equal bytes past ASCII skip 16 at
+  a time, backing up to a sequence's start. A byte that isn't UTF-8 compares as itself, after
+  every code point.
+- **Equal on:** 64-byte blocks compared with memcmp, a differing block folded byte by byte, so
+  equal bytes cost what they did.
+- **Contains bytes on:** the same Knuth-Morris-Pratt over folded bytes; the memchr skip looks for
+  the pattern's first byte in both cases when it's a letter.
+- **Full folding isn't used** (where ß matches SS): CaseFolding.txt's F rows map one character to
+  up to three, 105 of them (81 Greek, 79 of those polytonic Greek Extended with their iota
+  subscripts; 17 Latin: ß, ẞ, İ, ŉ, ǰ, ẖ … and the seven ligatures ﬀ to ﬆ; 6 Armenian, և and
+  ﬓ to ﬗ). It would change only texts holding one of those, and would need a queue of pending
+  code points on each side. The simple folding is the one rule for every op.
+- **Vectors:** `check-oracle.py`, its expected values from `text-oracle.py`'s FOLD (the simple
+  folding read from the UCD, the oracle of Contains text's Ignore case) for Compare text, and
+  `bytes.lower()` (A–Z only) for the bytes ops: Greek, Cyrillic, Armenian, Deseret, the Kelvin
+  sign at a 64 KiB block's edge and across the 1 MiB chunk, ß and ẞ, @ [ ` { (not letters), 3 MiB
+  of the generated `words`.
+- **Speed** (`--bench-check <out.json> [--bench-mib <n>]` in the runner, `tests/check_bench.cpp`,
+  1 GiB each way, a 64 MiB round shared 16 times): see the task's report; off, Equal and Compare
+  text run at memcmp's speed as before.
 
 ## Hashes, checksums, HMAC and the KDFs (task 136)
 
@@ -3264,8 +3312,8 @@ and pax, and GNU's long names) in `src-shared/cpp/bineye/compress/` (`archive.h`
 
 | Op | Id | Parameters (default first) |
 | --- | --- | --- |
-| List archive | `compress.archive.list` | *Format* ZIP, tar; *Most entries* 1,000,000 (1 to 16,777,216, advanced) |
-| Extract file | `compress.archive.extract` | *Format*; *Entry* (a name, a text with a port); *Occurrence* 1; *Most entries*; *Most output* 4 GiB (1 byte to 1 TiB, advanced) |
+| List archive | `compress.archive.list` | *Format* Detect, ZIP, tar (Detect since task 141 fix 1); *Most entries* 1,000,000 (1 to 16,777,216, advanced) |
+| Extract file | `compress.archive.extract` | *Format*; *Entry* (a name, a text with a port); *Occurrence* 1; *Most entries*; *Most output* 4 GiB (1 byte to 1 TiB, advanced); the **Password** input (task 141 fix 1) |
 
 **The rules both keep:**
 
@@ -3273,7 +3321,8 @@ and pax, and GNU's long names) in `src-shared/cpp/bineye/compress/` (`archive.h`
   letter mean nothing here.
 - **No guessing:** *Format* says what's read, and nothing switches it. Bytes that aren't the format
   fail, and say what the header proves (`notFormatIs`, "This isn't a ZIP: it starts with 1F 8B 08
-  00 00 00 00 00, gzip"; `identify()`, and tar's `ustar` at 257 for "tar"), else `notFormat`.
+  00 00 00 00 00, gzip"; `identify()`), else `notFormat`. Since task 141 fix 1 a tar or a ZIP
+  is named by Detect's own signatures (`notFormatTar`, `notFormatZip`, "Detect" below).
 - **No recovery:** a ZIP is read from its central directory only. With no end record it fails
   (`noEnd`): scanning for local headers would be forensic recovery, which BitsMixer doesn't do.
 - **Every failure names its offset** in the archive (or, past the index, the entry's name).
@@ -3458,6 +3507,78 @@ The worker's `.wasm` (gzip -9), built from `3d00e409` (task 140's tree) and from
 → 1,748,082 bytes, **+26,487 (26.5 KB)**; the stop point was 50 KB. No new library: the four decompressors were linked already.
 The growth is the two ops, the ZIP and tar readers, the evaluator's declined seek, and
 `MatchRecord`'s bool.
+
+### Detect (task 141 fix 1)
+
+*Format* has a third value, **Detect**, first and the default (List archive and Extract file,
+version 2). A saved node keeps its stored *Format*: the page stores every parameter, so no
+`paramsVersion` bump.
+
+- **Fixed signatures only** (`archive::detect`, `archive.cpp`), nothing guessed: it reads the
+  first 512 bytes and the last 65,557 at most.
+  - **tar:** block 0 is a header whose checksum holds (the unsigned or the signed sum), with
+    ustar's magic (`ustar\0`) or GNU's (`ustar  \0`) at 257 (`tarSignature`, `tar.cpp`).
+  - **ZIP:** the end record, found as the ZIP reader finds it (`zipEndRecord`, `zip.cpp`: the
+    last whose comment reaches the end exactly).
+  - **Both** (a tar whose last member is a ZIP whose comment is the tar's padding): `detectBoth`,
+    asking to choose, naming both.
+  - **Neither:** `detectNone` (`detectNoneIs` with what `identify()` proves, such as gzip), which
+    says what the start is and that an old tar, from before ustar, has no signature and needs
+    *tar* chosen. A ZIP's local header at 0 with no end record keeps the ZIP reader's `noEnd`.
+- **The explicit choices name what they see:** ZIP chosen on a tar is `notFormatTar` ("This
+  isn't a ZIP: it's a tar (ustar header at 0)"), tar chosen on a ZIP `notFormatZip` ("…: it's a
+  ZIP (its end record at 683)"), by the same signatures.
+- **What Detect found** is shown on the node from an internal op, **Archive format**
+  (`compress.archive.detect`: `zip`, `tar-ustar` or `tar-gnu`), which the page adds on the same
+  input (`graph-glue.ts`, `archiveDetectId`), as Decode text's Detect encoding.
+- **Vectors:** every 141 archive whose signature Python finds as its format is a Detect case with
+  the explicit run's result (List archive 79 → 218 cases, Extract file 146 → 381, with part 3's);
+  hand-made: both, neither (text, gzip), an old v7 tar (no magic, the checksum made again: tar
+  reads it, Detect refuses it), a cut ZIP, empty. The signatures are Python's own checks
+  (`tarfile.nti`, `tarfile.calc_chksums`, the end record's layout with `zipfile.is_zipfile`
+  agreeing).
+
+### Encrypted ZIP entries (task 141 fix 1)
+
+Extract file (version 2) has a **Password** input (bytes, optional): an input, not a parameter, so
+the op never stores it. A text wired in is its UTF-8 bytes (the Encode text chip, its encoding the
+user's). Unwired, or empty, is no password.
+
+| Scheme | How it's read | A wrong password |
+| --- | --- | --- |
+| Traditional PKWARE ("ZipCrypto", APPNOTE 6.1) | three keys from the password through CRC-32's table (`compress/zip_crypt.h`, our own code); a 12-byte header whose last byte is the CRC-32's high byte, or the DOS time's with bit 3 | `wrongPassword`, "Wrong password, or … is damaged", for the check byte and for anything that fails after it (the check passes 1 time in 256: the CRC-32 or the decoder catches it) |
+| WinZip AES, AE-1 and AE-2 (method 99, extra field 0x9901), AES-128, 192, 256 | the salt (8, 12, 16 bytes), PBKDF2-HMAC-SHA1 at 1,000 rounds for the AES key, the HMAC key and the 2-byte verifier; AES-CTR with WinZip's little-endian counter from 1 (OpenSSL's AES-ECB on counter blocks made here); the 10-byte HMAC-SHA1 of the encrypted data | `wrongPasswordAes` at the verifier; `badMac` when the code fails |
+
+- **The checks before bytes:** AES's code is checked in a pass over the encrypted data before
+  anything is decrypted, so a damaged entry never reaches a decompressor. Extract file is a whole
+  op: nothing of a run that fails is published (as GCM's `holdOutput` holds a streaming op's).
+  AE-1 keeps the CRC-32 too; AE-2 has none (its field is 0).
+- **Then the real method** (stored, deflate, …) through task 140's decoders. An encrypted stored
+  entry is decrypted, so it's neither shared nor seekable: its window is declined.
+- **Not read, in words:** PKWARE's strong encryption (bit 6, or the 0x0017 field:
+  `strongEncryption`), an encrypted central directory (bit 13 on the local header at 0 with a
+  central directory that isn't one: `encryptedDirectory`), method 99 without its field
+  (`aesField`), an entry shorter than its encryption's header and code (`encryptedShort`), no
+  password (`noPassword`, naming the scheme).
+- **List archive** (version 2) gives a new member, `encryption`: none, zipcrypto, aes-128, aes-192,
+  aes-256 or strong; `encrypted` is as it was. An AES entry's `method` is the one under its
+  encryption.
+- **Libraries:** OpenSSL's AES and SHA-1 (already linked), `hash/digest.h`'s HMAC and PBKDF2 on
+  them.
+- **Extract file's bypass** is declared (`passThrough` in → out): the Password input made it two
+  ports, and its bypass and Repeat stay the archive's.
+- **Oracles** (`archive-oracle.py`): ZipCrypto archives written by the script's own small writer
+  (`zw`, `zlib.crc32` driving the keys), each read back by `zipfile` with its password, bit 3
+  included; WinZip AES written with `cipher-oracle.py`'s own AES (its FIPS 197 and SP 800-38A
+  self-test first), `hashlib.pbkdf2_hmac` and `hmac`, at AE-1 and AE-2 and the three strengths,
+  each decrypted back with every check. Real tools' archives in `scripts/bitsmixer/archive-tools/`
+  (`tools.json` says which): Info-ZIP's `zip -P` on macOS (ZipCrypto, its data descriptors, a pipe)
+  and 7-Zip 24.09's AES-256, AES-128 and ZipCrypto. 7-Zip also tests the script's own archives.
+  Hand-made: wrong passwords for each scheme (one that passes ZipCrypto's check byte, found by
+  trying), a damaged code, damaged data, a damaged CRC-32 (AE-1 and ZipCrypto with bit 3), a cut
+  salt and header, strong encryption's bit, method 99 without its field, an encrypted central
+  directory. The fuzz target `archive` gives a password from its parameter bytes, and reads with
+  Detect.
 
 ## The graph
 

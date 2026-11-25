@@ -106,3 +106,14 @@ documents' rules. They're the standards List archive and Extract file follow (EN
 | PKWARE's APPNOTE.TXT, the .ZIP File Format Specification, version 6.3.10 | 2022-11-01 | 4.3 (the local header, the central directory, the end records, ZIP64's end record and locator), 4.4 (the fields: the general purpose bits 0, 1, 3 and 11, the methods' numbers in 4.4.5, the sizes, the DOS time and date), 4.5 (the extra fields: ZIP64's 0x0001, the extended timestamp 0x5455 and the Info-ZIP Unicode path field 0x7075 of 4.6), 5.8.8 (LZMA's header), appendix D (IBM 437) |
 | POSIX.1-2017 (IEEE Std 1003.1-2017, The Open Group Base Specifications Issue 7, 2018 edition), the `pax` utility: "ustar Interchange Format" and "pax Interchange Format" (its extended and global headers) | 2018-01-31 | the 512-byte header, its checksum, the typeflags (an unknown one is a regular file), the prefix and name, the octal numbers, the two zero blocks at the end; the `x` and `g` headers' records and their keywords `path`, `linkpath`, `size`, `mtime` |
 | GNU tar's manual, "Basic Tar Format" (GNU tar 1.35) | 2023-07-18 | the `L` and `K` long name and link headers, the base-256 numbers, the old GNU header's magic (`ustar  `) |
+
+## Task 141 fix 1: encrypted ZIP entries
+
+| Standard | Its date | What's used |
+| --- | --- | --- |
+| PKWARE's APPNOTE.TXT 6.3.10, section 6.1, "Traditional PKWARE Encryption" | 2022-11-01 | 6.1.5 (the keys and their update by CRC-32), 6.1.6 (decrypting, the 12-byte header and its check byte: the CRC-32's high byte, or the time's with bit 3); 4.4.4 (bit 6, strong encryption; bit 13, the masked header of an encrypted central directory); 4.5.2's 0x0017 field |
+| WinZip, "AES Encryption Information: Encryption Specification AE-1 and AE-2" | 2009-01-30 (document version 1.04, its last modification, as its copies in libzip and minizip give it; AE-1 since WinZip 9.0 Beta 1, May 2003, AE-2 since Beta 3, January 2004) | the 0x9901 extra field (vendor version, "AE", strength, the actual method), method 99, the salt's lengths, PBKDF2-HMAC-SHA1 at 1,000 iterations and the key, HMAC key and verifier from it, AES-CTR with the little-endian counter from 1, the 10-byte HMAC-SHA1 code, AE-2's CRC of 0 |
+| Unicode's CaseFolding.txt (the UCD's version the tables are from) | as `src-shared/unicode/ucd` | the C and S rows (the simple folding) for Compare text's *Ignore case*; the F rows counted for the report |
+
+The real tools' archives in `scripts/bitsmixer/archive-tools/` were made for this task: Info-ZIP's
+`zip` 3.0 (Apple's) on macOS 26 and 7-Zip 24.09 on Windows, each with its password in `tools.json`.
