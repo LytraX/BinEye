@@ -41,7 +41,10 @@ constexpr const char* kScheme = "bineye-bm";
 // - 3 (task 115): no binding changed, but the engine the host runs takes a patched input
 //   ({ entry | file, patch }) and docSave's `add` from it; a page that sends one needs it, and an
 //   older app refuses it, so the page's check tells that app to rebuild.
-constexpr int kBindingsVersion = 3;
+// - 4 (task 143): __bmDocFile's working-copy ops take the document's file (`docPath`) and name a
+//   working copy by it, and `workMove` is new. A host before it keys them by the id alone: its
+//   `work` would hand a copy of a file its original's working copy, which the page now opens.
+constexpr int kBindingsVersion = 4;
 
 struct Options {
     // The page origins allowed to use the scheme: the app's (the embedded server, or Vite's in a
