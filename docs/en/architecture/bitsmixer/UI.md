@@ -1961,6 +1961,49 @@ from their specs. What's new on the page:
 - **AES-CBC decrypt went:** a sheet with it opens with AES decrypt in CBC mode in its place, its
   wires and values kept (DOCUMENT.md, "Ops that went").
 
+## Archives: List archive and Extract file (task 141)
+
+The ops are ENGINE.md's ("Archives"); the page draws them from their specs. Both are in Compress,
+found by zip, unzip, tar, untar, archive, `.zip`, `.tar`, `.tar.gz`, tgz, jar, apk, docx.
+
+- **List archive:** *Format* is segmented (ZIP, tar); *Most entries* is among the advanced rows (a
+  number field, 1,000,000 by default). Its three outputs are Strings' shape: **Entries** (a tree),
+  **Names** (a list of texts) and **Count**.
+  - A Tree view of Entries shows an object per entry: its name, kind, sizes, method, time, CRC-32
+    and whether it's encrypted (ZIP), and its `start` and `end`.
+  - List archive counts among the parsers (`parserOpIds`, from its spec: a record out of bytes in).
+    So a row's click marks the entry's data in a Hex view of the archive, Query reads Entries (and
+    lists it among the parsers it takes), and pins work as on any tree.
+  - **Entries' hover** says a ZIP's DOS time is the local time where it was made, with no zone, and
+    an extended timestamp's is UTC (its `Z`).
+- **Extract file:** *Format* segmented; *Entry* a text field with a port, so a pinned `name` wires in;
+  *Occurrence* a stepper from 1; *Most entries* and *Most output* (4 GiB) among the advanced rows.
+  - *Occurrence*'s hover says a name held twice isn't a guess: 1, the first in the archive's order,
+    unless it says another.
+  - *Most output*'s hover says an entry larger than it fails before it's read, so a bomb stops at
+    once in its own words.
+- **The scenario:** File → List archive → Tree view. Pin a row's `name` (its value, a text) and
+  wire the pin into Extract file's *Entry* (Extract file's *Archive* from the same File). A Text view
+  or a Hex view on Extract file shows the entry's bytes. For a `.tar.gz`, Deflate decompress (gzip)
+  comes first, and both ops read its output, with *Format* tar.
+- **The errors in words,** each with its offset or the entry's name: what the bytes are when they
+  aren't the format ("This isn't a ZIP: it starts with 1F 8B 08 00 …, gzip"); "notes/ is a folder";
+  "secret.txt is encrypted: not read here"; "… is compressed with Deflate64 (method 9): not read
+  here"; a link "… is a link to …"; a ZIP cut short ("no end record in its last 65,557 bytes …
+  Its entries aren't searched for, which would be a guess"); bytes before a ZIP ("… a
+  self-extracting program? …"); a damaged entry, its CRC-32 against the archive's.
+- **A stored entry's window is at once:** a Hex or Text view scrolled anywhere in a stored entry
+  reads it straight from the archive (0.2 ms in the web worker for a window in the middle of 1 GiB).
+  A compressed entry is decompressed once, its views reading the value.
+- **Proved in Chrome Beta** at 100 % and 200 % (task 141's evidence), 18 checks at each: a ZIP of
+  the task's own files (text deflated and bzip2'd, a stored 600 KB binary, a folder, an encrypted
+  entry) and the same files as a `.tar.gz`. Each was listed (Python's count), queried with
+  `$[*].name`, a pinned name extracted into a Text view (the file's bytes), a row's data marked in
+  the Hex view at Python's offset, a stored entry's window read alone, and the folder's and the
+  encrypted entry's errors shown in words; no console errors.
+- **Seen there, not this task's:** *Entry*, wired from a pin, keeps showing its own field (empty)
+  rather than the wired name. That's the page's parameter row; it's left as it is.
+
 ## Compression, Entropy and Strings (task 140)
 
 The ops are ENGINE.md's ("Compression, Entropy and Strings"); the page draws them from their specs.

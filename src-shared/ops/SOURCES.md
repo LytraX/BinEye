@@ -93,3 +93,16 @@ SHA-256 of each archive, its first 16 hex digits:
   `golden-decompression-errors` files must fail with one of the op's errors. The
   `golden-compression` files are compressed at levels 1, 3 and 19 and must come back (the round
   trip; no oracle for the bytes).
+
+## Task 141: the archive formats
+
+No file is taken from these: every archive in the vectors is made by `scripts/bitsmixer/archive-oracle.py`
+(Python's zipfile and tarfile, or by hand), and the expected values are Python's reading or these
+documents' rules. They're the standards List archive and Extract file follow (ENGINE.md,
+"Archives"):
+
+| Standard | Its date | What's used |
+| --- | --- | --- |
+| PKWARE's APPNOTE.TXT, the .ZIP File Format Specification, version 6.3.10 | 2022-11-01 | 4.3 (the local header, the central directory, the end records, ZIP64's end record and locator), 4.4 (the fields: the general purpose bits 0, 1, 3 and 11, the methods' numbers in 4.4.5, the sizes, the DOS time and date), 4.5 (the extra fields: ZIP64's 0x0001, the extended timestamp 0x5455 and the Info-ZIP Unicode path field 0x7075 of 4.6), 5.8.8 (LZMA's header), appendix D (IBM 437) |
+| POSIX.1-2017 (IEEE Std 1003.1-2017, The Open Group Base Specifications Issue 7, 2018 edition), the `pax` utility: "ustar Interchange Format" and "pax Interchange Format" (its extended and global headers) | 2018-01-31 | the 512-byte header, its checksum, the typeflags (an unknown one is a regular file), the prefix and name, the octal numbers, the two zero blocks at the end; the `x` and `g` headers' records and their keywords `path`, `linkpath`, `size`, `mtime` |
+| GNU tar's manual, "Basic Tar Format" (GNU tar 1.35) | 2023-07-18 | the `L` and `K` long name and link headers, the base-256 numbers, the old GNU header's magic (`ustar  `) |

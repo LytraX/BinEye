@@ -224,7 +224,9 @@ BM_OP(encode_base64_decode, Base64Decode)
   `outputSize` isn't exact for its input, or that has no input, also implements `windowSize`: the
   output's size for this run, which the evaluator cuts its windows to (Slice's range, Concat's two
   sizes, a generator's size parameter). The runner's seek check holds every seekable whole op to
-  it: the window size must be the full output's.
+  it: the window size must be the full output's. `readWindow` may decline a window for a run
+  (false: Extract file's compressed entry, task 141), and the evaluator runs the value instead
+  ("Archives", below).
 - **A `bytes` port takes `text`** (task 120 fix 1; since task 136 the page shows it as an Encode text
   chip at UTF-8, UI.md), an input or a wired parameter: as its UTF-8
   bytes, which is what a `text` value is inside (bitsmixer-nodes.md 1.1), so nothing is converted.
@@ -3235,7 +3237,210 @@ port) are dead code here: the op reads only RFC 8878's frames. Turning them off 
 overlay of the port or a triplet option; not done, not measured.
 
 
-"""
+## Archives (task 141)
+
+`bitsmixer-nodes.md` row 49 and `cyberchef-parity.md`'s Zip/Unzip and Tar/Untar: two ops in the
+`compress` category, on BinEye's own readers of ZIP (APPNOTE 6.3.10) and tar (POSIX.1-2017's ustar
+and pax, and GNU's long names) in `src-shared/cpp/bineye/compress/` (`archive.h`, `zip.cpp`,
+`tar.cpp`). No new library: an entry's data goes through task 140's decoders.
+
+| Op | Id | Parameters (default first) |
+| --- | --- | --- |
+| List archive | `compress.archive.list` | *Format* ZIP, tar; *Most entries* 1,000,000 (1 to 16,777,216, advanced) |
+| Extract file | `compress.archive.extract` | *Format*; *Entry* (a name, a text with a port); *Occurrence* 1; *Most entries*; *Most output* 4 GiB (1 byte to 1 TiB, advanced) |
+
+**The rules both keep:**
+
+- **Nothing is written to a disk.** A name is only a name: `../`, an absolute path or a drive
+  letter mean nothing here.
+- **No guessing:** *Format* says what's read, and nothing switches it. Bytes that aren't the format
+  fail, and say what the header proves (`notFormatIs`, "This isn't a ZIP: it starts with 1F 8B 08
+  00 00 00 00 00, gzip"; `identify()`, and tar's `ustar` at 257 for "tar"), else `notFormat`.
+- **No recovery:** a ZIP is read from its central directory only. With no end record it fails
+  (`noEnd`): scanning for local headers would be forensic recovery, which BitsMixer doesn't do.
+- **Every failure names its offset** in the archive (or, past the index, the entry's name).
+
+### List archive
+
+Strings' shape, port for port: **Entries** (a record of matches, `record/match_record.h`: an array
+of the entries in the archive's order, each object's range its data in the archive, so a Tree
+view's row highlights the data in a Hex view, and the op counts among the parsers), **Names** (a
+list of texts) and **Count**. Each entry's members, in this order:
+
+| Member | ZIP | tar |
+| --- | --- | --- |
+| `name` | the full path, as stored: UTF-8 when bit 11 is set, else the Unicode path field (0x7075) when its CRC-32 is the header name's, else IBM 437 (APPNOTE's appendix D) | the GNU long name (`L`), else ustar's prefix and name (the prefix in a POSIX header only), pax's `path` over either |
+| `kind` | `folder` (a name ending in `/`), `link` (Unix's `S_IFLNK` in the external attributes, made by Unix or OS X), else `file` | `file` (0, 7, NUL, any unknown typeflag, as POSIX says), `folder` (5, or NUL with a `/`), `link` (1 and 2), `special` (3, 4, 6: devices and FIFOs) |
+| `target` | links only: the entry's data, read when it's at most 64 KiB, its method read here, UTF-8 and its CRC-32 holds; else `null` (not read, never a guess) | links only: the link name (GNU's `K`, pax's `linkpath`) |
+| `size` | the central directory's, or ZIP64's | the header's (octal or base-256), or pax's `size` |
+| `compressedSize` | the central directory's | (none) |
+| `method` | `stored`, `deflate`, `bzip2`, `lzma`, `zstd`, `xz` (0, 8, 12, 14, 93, 95), else its number | `stored` (GNU's sparse `S`: `sparse`) |
+| `modified` | the extended timestamp (0x5455) in UTC, `2023-11-14T22:13:20Z`; else the DOS time as stored, with no zone (`2024-05-06T07:08:10`), the local time where it was made: the hover says so | the mtime in UTC; pax's with its fraction's digits as given (`2020-09-13T12:26:40.5Z`) |
+| `crc32` | 8 hex digits, `9DB55CD3` | (none) |
+| `encrypted` | bit 0 | (none) |
+| `start`, `end` | the data's first byte and the byte past its last (a ZIP's after its local header) | |
+
+A whole op in steps (an entry at a time, 256 bytes of the budget each and the bytes read). *Most
+entries* is a `LimitError` (`limitEntries`), as the parsers' *Most values*. List archive isn't run
+per item: a record per item is refused by the lifting rule (`listOfRecords`), as Strings' is.
+
+### ZIP
+
+- **The end record** is searched backwards from the end over its comment (at most 65,535 + 22
+  bytes): the last signature whose comment reaches the archive's end exactly. ZIP64's locator just
+  before it, when it's there, names the ZIP64 end record, whose values are taken.
+- **Its checks, each an error in words:** a split archive's part (`multiDisk`: a disk number other
+  than 0); a central directory outside the area before the end records (`cdOutside`); a central
+  header that isn't one (`cdHeader`); a count that isn't the end record's (`cdCount`); a ZIP64
+  record or field that isn't one or is cut (`zip64`); an extra field past its length
+  (`extraField`, as Python's zipfile has it); a name that says UTF-8 and isn't (`nameNotUtf8`).
+- **Bytes before the ZIP** (a self-extracting program) move every offset. unzip and Python's
+  zipfile shift them; here that's a guess, so it's said instead (`cdShifted`: the central
+  directory is N bytes later than its end record says).
+- **A local header** is read only to find where an entry's data starts (`localHeader` when it isn't
+  one); the data must end before the central directory (`dataOutside`). List archive reads every
+  entry's; Extract file only its own.
+- **Data descriptors** (bit 3) aren't read: the central directory's sizes and CRC-32 are.
+- **ZIP64's extra field** (0x0001) holds the 8-byte values of the fields that are 0xFFFFFFFF, in
+  APPNOTE's order (4.5.3).
+
+### tar
+
+- **Each header's checksum** is checked: the unsigned sum POSIX gives, or the signed one old tars
+  wrote, as Python's tarfile and GNU tar take either. A bad first header means it isn't a tar
+  (`notFormat`); a later one is `tarChecksum`, with its offset.
+- **Numbers:** octal, up to the first NUL, spaces around it (tarfile's rule), or GNU's base-256
+  (first byte 0x80, or 0xFF negative: an mtime before 1970). Anything else is `tarNumber` (the
+  field and the header's offset).
+- **pax:** an extended header (`x`) sets the next entry's `path`, `size`, `mtime` and `linkpath`;
+  a global one (`g`) every entry's after it, an entry's own over it; an empty value takes a key
+  away. A record that isn't `<length> <key>=<value>\n` is `tarPax`. GNU's `L` and `K` give the
+  next entry's long name and link. These headers may hold 1 MiB at most (`tarLong`).
+- **The end:** two zero blocks; what follows them isn't read (tar pads its records with zeros).
+  Data that ends right after a complete entry (its data padded to 512) is taken without them.
+  Anything else is `tarTruncated`, with the offset of the header or entry it cuts; a zero block
+  with a header after it is `tarLoneZero`.
+- **Names are read as UTF-8:** one that isn't fails (`nameNotUtf8`), rather than be shown as
+  something it isn't.
+
+### Extract file
+
+- **The entry:** the *Occurrence*-th whose name is *Entry*, byte for byte. The whole index is read
+  first, as List archive reads it, so a broken one fails the same way in both. A name held twice
+  isn't a guess: *Occurrence* 1 is the first in the archive's order, and the hover says so. A name
+  not there is `notFound` (or `notFoundOccurrence`, with how many there are); no *Entry*,
+  `noEntry`.
+- **What it can't give, in words:** a folder (`folder`), a link (`link`, "a link to …", or
+  `linkUnread` when its target isn't read), a device or FIFO (`special`), an encrypted entry
+  (`encrypted`: not read here), GNU's sparse file (`sparse`), a method not read here by its name
+  and number (`method`: Deflate64 (9), PPMd (98), WinZip's AES (99) and APPNOTE's others) or by its
+  number alone (`methodUnknown`).
+- **ZIP's LZMA (14)** is APPNOTE 5.8.8's: a 2-byte version, the properties' size (5), the
+  properties, then the data. The `.lzma` decoder reads it, given the 13-byte header made from them,
+  its size unknown when bit 1 says the end marker is there. Its failures' offsets are the
+  archive's.
+- **Integrity:** an entry's output is held to its size as it comes (more is `sizeMore` at once, so a
+  bomb stops at the size the archive gives; fewer is `sizeLess`), and to its CRC-32 at the end
+  (`badCrc`, the two values). A decoder's failure is the entry's, at the archive's offset
+  (`damaged`, `truncated`, `trailing`, `notMethod`, `badCheck`), and 140's limits stay
+  (`window`, `dictionary`, `memory`). A stored ZIP entry's two sizes must be one (`storedSizes`).
+- ***Most output*** (4 GiB) is checked before anything is read: an entry whose size is past it
+  fails at once (`mostOutputSize`), and no entry gives more than its size.
+- **A stored entry** (ZIP's method 0, every tar entry) is a range of the archive: the output shares
+  the archive's chunks (no copy). A run checks a ZIP entry's CRC-32, a span at a time.
+- **A whole op:** its output is published when its run ends, so a run never shows a byte of an
+  entry whose check fails.
+- **Seekable:** a window of a stored entry is read straight from the archive (`readWindow`), with
+  no run. Its CRC-32 is a run's to check: a window before a damaged byte is shown, as a
+  decompressor's preview before its failure is. A compressed entry's windows are declined
+  (below), since each would decompress from the start; its value is run once, and its windows come
+  from it. `windowSize` is the entry's size from the index in both cases.
+- It runs per item (the lifting rule: 42 of its vectors as lists of three), so a list of names
+  wired into *Entry* extracts each.
+
+### A window a seekable whole op declines (`readWindow` false)
+
+`WholeOp::readWindow` could always say false ("it can't for this run"), but the evaluator and
+`runFrom` took that as a logic error. Since task 141:
+
+- **The evaluator's seek job** that gets false hands its ticket to a run of the value (`attach`,
+  what a request that can't seek does) and remembers the value's key (`declinedSeeks`, pruned with
+  the graph's keys), so that value's later windows don't try to seek.
+- **`runFrom`** returns nothing for a declined window, and the runner's seek check passes it over:
+  the window size must still be the output's.
+- `graphs/archive.json` holds it to that: a stored entry's window is one seek and no run; a deflated
+  one's is one seek, declined, and one run; its next window neither.
+
+### The vectors
+
+`scripts/bitsmixer/archive-oracle.py` (Python's standard library only; `--write` writes them, without
+it the files are checked to be what it writes):
+
+- **ZIP**, made by Python's zipfile: every method it writes (stored, deflate, bzip2, lzma), deflate's
+  levels, ZIP64 (`force_zip64`'s local headers, and ZIP64's end records and extra fields made by
+  rewriting an archive), a 65,535-byte comment, data descriptors (written to an unseekable stream),
+  names in UTF-8 and IBM 437, folders, Unix links, a name held twice, an empty archive, an empty
+  file, DOS's first and last dates. Listings are compared field by field with zipfile's reading,
+  extractions with `zipfile.read`.
+- **What Python 3.11's zipfile doesn't read** is read by the script itself by APPNOTE's rules: the
+  extended timestamp, the Unicode path field (a right and a wrong CRC), links.
+- **zstd and xz entries** (`ours.zip`): their data is the Zstandard and XZ compress ops' own output
+  (the runner's `BM_COMPRESS_OUT`; `--frames <dir>` rebuilds it). Python's lzma reads the xz ones;
+  the zstd ones are proven by the round trip (Python 3.11 has no zstd).
+- **tar**, made by tarfile: ustar (a name in its prefix), GNU (long names and links, base-256 for a
+  size and an mtime before 1970), pax (long and UTF-8 names, mtimes with fractions, before 1970, a
+  global header, a size over the header's), an empty archive, one with its record's padding, one
+  that ends right after its entry.
+- **Made by hand:** an encrypted entry, Deflate64's, PPMd's and an unnamed method's numbers,
+  truncation at each structure, a central directory outside the data, a bad tar checksum, octal
+  garbage, and the other errors above. Each expected failure is one Python refuses too, or a rule
+  of the format it doesn't keep (the script says which: zipfile doesn't compare the count, a
+  stored entry's two sizes, an entry's size with what it reads, or the ZIP64 locator's offset;
+  tarfile stops without a word at a bad header past the first).
+- **Large ones are generated:** a stored entry of 2 MiB and 7 is the archive's headers around the
+  runner's `words` (a vector value's new `concat`: parts one after another). Each archive is a file
+  in both ops' vectors folders (a folder's cases name only its own files), about 400 KB each.
+- **A record's expected value** is a JSON value (`{"json": …}`, new in the runner): the output is
+  written as minified JSON by the engine's own writer (`record/format.h`) and compared as JSON
+  values, member by member.
+
+225 cases: List archive 79, Extract file 146.
+
+**Fuzz:** the target `archive` (`tests/fuzz_archive.cpp`, `bm-fuzz-archive`): List archive of hostile
+bytes as ZIP and tar, whole and on a rope cut at places, the same outcome both ways; then Extract
+file of the first 8 names (an occurrence from the input) with *Most output* at 1 MiB, the same
+outcome on a cut rope, at most 1 MiB, the listed size, and each window the op gives equal to the
+run's. Seeded with the vectors' archives.
+
+### Speed
+
+`--bench-archive <out.json> [--bench-mib <n>]` in the runner (`tests/archive_bench.cpp`), never in
+CI. Natively on Windows (the Xeon, MSVC), the M4 (clang) and Ubuntu (the Hyper-V VM on the Xeon,
+gcc); WebAssembly in Node 26 on the Xeon.
+
+| Case | Windows | M4 | Ubuntu VM | wasm |
+| --- | --- | --- | --- | --- |
+| List archive, a ZIP of 20,000 entries (2.7 MB; the best of 5 runs) | 48 ms | 22 ms | 35 ms | 57 ms |
+| List archive, a tar of 20,000 entries (20.5 MB) | 42 ms | 20 ms | 37 ms | 59 ms |
+| Extract file, a stored entry of 1 GiB (its CRC-32; the output shares the archive) | 1,732 MB/s | 2,478 MB/s | 2,044 MB/s | 1,562 MB/s |
+| A 64 KiB window at its middle (a seek: no run) | 0.2 ms | under 0.1 ms | 0.1 ms | 0.2 ms |
+| Extract file, a deflated entry (64 MiB of `words` at level 6, in rounds to 1 GiB) | 524 MB/s | 724 MB/s | 475 MB/s | 407 MB/s |
+
+- **The 1 GiB stored entry is real:** its archive is a 64 MiB round of `words` shared 16 times, so
+  neither it nor the output (which shares it) needs memory.
+- **The deflated one runs in rounds:** a 1 GiB output would need the spill past the bench's store,
+  as task 140's decompressors' rounds did. Its rate is the output's, Deflate decompress's own
+  (task 140: 701 MB/s natively) with the CRC-32 and the size checks on top.
+- **Listing a ZIP costs its local headers:** List archive reads each one (20,000 random reads of
+  30 bytes) for where the data starts.
+
+### The WebAssembly growth
+
+The worker's `.wasm` (gzip -9), built from `3d00e409` (task 140's tree) and from this one: 1,721,595
+→ 1,748,082 bytes, **+26,487 (26.5 KB)**; the stop point was 50 KB. No new library: the four decompressors were linked already.
+The growth is the two ops, the ZIP and tar readers, the evaluator's declined seek, and
+`MatchRecord`'s bool.
+
 ## The graph
 
 `graph.h`. A host builds a `Graph` through the C++ API; the tests load one from a JSON form
@@ -3291,7 +3496,9 @@ with a priority, and gets a `Ticket`: the window, or an error, or *cancelled* or
 - **A seekable op computes a window alone** when its inputs are finished: a whole op (Reverse) reads
   its window straight from its input; a streaming one (AES-CBC) starts at its seek point. A
   streaming op seeks only when the window starts past what a prefix run would reach soon (four
-  chunks). A window computed this way isn't a value, so it isn't cached.
+  chunks). A window computed this way isn't a value, so it isn't cached. A whole op that declines
+  the window (`readWindow` false, task 141) has its ticket joined to a run of the value, and the
+  value's later windows don't seek (`declinedSeeks`).
 - **Priorities:** the most urgent ready job runs first, and a job waiting on another lends it its
   priority. A visible monitor's request outranks one off screen.
 - **Pins:** a request with `pin` keeps its window's chunks in memory while its ticket lives, and
@@ -3650,8 +3857,11 @@ its markers differs from vcpkg's port) doesn't allow. It stays. Nothing of the e
    the vectors; Jest checks that every such file is used, and git never converts a `.txt` or
    `.bin` there), or `generate` (`random`, `counter`, `base64`, `hex`; task 134: `set`, `[offset, byte]` pairs
    written over the made bytes, a planted difference or pattern; task 140: `words`, text-like bytes
-   of a fixed list of words). A large expected output
-   is a `sha256`, computed outside the engine. A case can set its own memory `budget`. Every
+   of a fixed list of words), or `concat` (task 141: parts one after another, an archive's headers
+   around generated data). A large expected output
+   is a `sha256`, computed outside the engine. An expected record can be `json` (task 141): the
+   output is written as minified JSON by `record/format.h` and compared with that JSON value,
+   member by member. A case can set its own memory `budget`. Every
    vector needs:
    - the standard's own vectors, cited by section, where there is a standard;
    - cases several units long (a group, a block, a key's length, a word), with a length that isn't
@@ -3708,6 +3918,8 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | The compression ops' vectors (task 140) | `python -I scripts/bitsmixer/compress-oracle.py` (checks every decompress case with Python's `zlib`, `gzip`, `bz2`, `lzma` and its own zstd reader; `--write` writes the made cases, `--standards <dir>` the formats' test files; `--outputs <dir>` decompresses the compressors' outputs, written by the runner to `BM_COMPRESS_OUT=<dir>`) |
 | Entropy's, Byte frequency's and Strings' vectors (task 140) | `python -I scripts/bitsmixer/analyse-oracle.py` (`--write` writes them) |
 | The compression ops', Entropy's, Byte frequency's and Strings' speed (task 140, never in CI) | the runner's `--bench-compress <out.json> [--bench-mib <n>]` |
+| The archive ops' vectors (task 141) | `python -I scripts/bitsmixer/archive-oracle.py` (checks that the vectors, their archives and `graphs/archive.json` are what it writes, from Python's zipfile and tarfile; `--write` writes them, `--frames <dir>` rebuilds `ours.zip` from the runner's `BM_COMPRESS_OUT`) |
+| The archive ops' speed (task 141, never in CI) | the runner's `--bench-archive <out.json> [--bench-mib <n>]` |
 | The version bump | `node scripts/bitsmixer/check-version-bump.mjs --base <ref>` |
 | No side effects in pure ops | `node scripts/bitsmixer/check-op-imports.mjs --build <dir>` |
 | Fuzz targets (libFuzzer + AddressSanitizer) | `build-engine.mjs --build <fuzz dir> --fuzz`, then `node scripts/bitsmixer/fuzz.mjs --build <fuzz dir> --all --seconds 60` (or `--base <ref>`: only what changed, below) |
