@@ -16,7 +16,7 @@ import { pickVscodeFile } from '@/bitsmixer/features/document/vscode-pick';
 import type { DesktopBindings } from '@shared/host/bindings';
 import { openFileInto, type PickedFile } from '@/bitsmixer/engine/files';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { SourceStatus } from './status/source-status';
+import { SourceStatus, useSourceReason } from './status/source-status';
 import { FILE_OUT, type FileNode as FileNodeModel } from '@/bitsmixer/stores/types';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
@@ -60,6 +60,9 @@ function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
   const src = useSourceStore(s => (node.source ? s.sources[node.source] : undefined));
   const name = src && 'name' in src.ref && typeof src.ref.name === 'string' ? src.ref.name : null;
   const mode = src && 'mode' in src.ref ? src.ref.mode : null;
+  // Its source isn't in the document (task 141 fix 2), or has no value: why, on the node
+  const absent = !!node.source && !src;
+  const reason = useSourceReason(src && !src.value ? node.source : null);
   const inputRef = useRef<HTMLInputElement>(null);
   const outRef = useRef<HTMLDivElement>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -150,6 +153,10 @@ function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
                 </span>
               )}
             </span>
+          ) : absent ? (
+            <span className={styles.quiet} data-bm-file-absent={node.id}>
+              {t('tools.bitsmixer.nodes.file.absent')}
+            </span>
           ) : (
             <span className={styles.quiet}>{t('tools.bitsmixer.nodes.file.none')}</span>
           )}
@@ -182,6 +189,11 @@ function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
         {failure && (
           <div className={styles.fileFailure}>
             {t('tools.bitsmixer.nodes.file.failed', { message: failure })}
+          </div>
+        )}
+        {!failure && reason && (
+          <div className={styles.fileFailure} data-bm-file-reason={node.id}>
+            {reason}
           </div>
         )}
       </div>

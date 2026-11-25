@@ -51,7 +51,12 @@ import { BM_SESSION_KEY, readBmSession, type BmSessionRecord } from './session-r
 import { isVSCode } from '@utils/system';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { allSheets, onBeforeSwitch, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import {
+  allSheets,
+  onBeforeSwitch,
+  useSheetsStore,
+  type DocSheet,
+} from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import {
   bytesToHex,
@@ -68,6 +73,7 @@ import {
 } from '@/bitsmixer/features/input-editor/patched-bytes';
 import { isRealSheetChange, isRealTabsChange, sheetSnapshot } from './view-changes';
 import { fromManifest, toManifest } from './manifest-glue';
+import { LostValueError, lostValues, sourcesNamed } from './lost-values';
 import { UNTITLED, useDocStore } from '@/bitsmixer/stores/doc-store';
 import { OtherDocument, reopenReason } from './reopen-reason';
 import { folderOf } from '@utils/dialog-folders';
@@ -170,6 +176,8 @@ function readError(e: ManifestReadError): string {
  * the toolbar as it was)
  */
 export function docErrorText(error: unknown): string {
+  // The save's guard (task 141 fix 2): its own words, the node and its sheet
+  if (error instanceof LostValueError) return error.message;
   if (error instanceof BmError && error.code === 'document') {
     const key = `tools.bitsmixer.document.container.${String(error.reason)}`;
     return i18n.exists(key)
@@ -193,8 +201,35 @@ export function docErrorText(error: unknown): string {
   return i18n.t('tools.bitsmixer.document.failed.other');
 }
 
-class Documents {
+/** The document a page started last (task 141 fix 2): a second one retires the first */
+const LIVE = Symbol.for('bineye.bitsmixer.documents');
+
+/**
+ * The page's document is this one from now on (task 141 fix 2): one started before it in this page
+ * (a hot update ran this module again) retires, so it never writes its sheets again
+ */
+export function claimPage(doc: Documents): void {
+  const g = globalThis as unknown as Record<symbol, Documents | undefined>;
+  const older = g[LIVE];
+  if (older && older !== doc) older.retire();
+  g[LIVE] = doc;
+}
+
+export class Documents {
   private started = false;
+  /**
+   * Another document started in this page after this one (a dev server's hot update ran this module
+   * again, task 141 fix 2): this one never writes again. Its stores may be the new one's, emptied
+   * by its start, while its sheets are its own: a write would put sheets without their sources
+   * into the working copy
+   */
+  private retired = false;
+  /**
+   * The sources the opened document's nodes named but its manifest didn't hold (a file saved before
+   * the save's guard): written as read; any other node naming a source the document doesn't hold
+   * stops the write (lost-values.ts)
+   */
+  private absentAtOpen = new Set<string>();
   /** The desktop host's bindings aren't this page's: no document files are used (task 114) */
   private hostOff = false;
   private queue: Promise<unknown> = Promise.resolve();
@@ -289,8 +324,10 @@ class Documents {
 
   /** At the tool's first mount: the session's document again, or a new one */
   start(): void {
-    if (this.started) return;
+    if (this.started || this.retired) return;
     this.started = true;
+    // One document per page: an older one in this page retires (task 141 fix 2)
+    claimPage(this);
     // Real changes mark the document and go to the working copy; looking around doesn't (task 120
     // fix 1): a pan, a zoom and another tab shown are kept in the stores, so the next write (a real
     // change's, or Save's) takes them, but they write nothing and mark nothing by themselves
@@ -356,8 +393,21 @@ class Documents {
     });
   }
 
+  /** Never writes again: another document started in this page (task 141 fix 2) */
+  retire(): void {
+    this.retired = true;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+  }
+
+  /** Whether another document in this page replaced this one (task 141 fix 2) */
+  get isRetired(): boolean {
+    return this.retired;
+  }
+
   /** The sheet or a source changed: written to the working copy shortly */
   changed(): void {
+    if (this.retired) return;
     // Nothing is written while the session's file waits for the user (its working copy is theirs),
     // nor to a host whose bindings aren't this page's
     if (this.loading || this.reopenSession || this.hostOff) return;
@@ -378,6 +428,7 @@ class Documents {
    * next write (a real change's, or Save's) takes the view as it is then
    */
   viewChanged(): void {
+    if (this.retired) return;
     if (this.loading || this.reopenSession || this.hostOff || this.host === 'vscode') return;
     useDocStore.getState().set({ viewChanged: true });
   }
@@ -463,6 +514,14 @@ class Documents {
       const read = fromManifest(m);
       const sources: Record<string, SourceRuntime> = {};
       for (const ref of read.sources) sources[ref.id] = this.runtimeOf(ref);
+      // Nodes that name a source the manifest doesn't hold (task 141 fix 2): they say so, and
+      // are written as read
+      this.absentAtOpen = new Set(
+        read.sheets
+          .flatMap(sh => sourcesNamed(sh.nodes))
+          .map(n => n.source)
+          .filter(id => !sources[id])
+      );
       useSourceStore.getState().replaceAll(sources);
       useSheetsStore.getState().loadAll(read.sheets, read.activeSheet);
       this.pending.clear();
@@ -568,8 +627,12 @@ class Documents {
    * The manifest of what's on screen now, and the entries it still needs written. `fold`: which
    * patches are written applied into a new entry, those due (`foldDue`) or all (a save)
    */
-  private current(fold: 'due' | 'all' = 'due'): { manifest: ManifestDoc; add: BmDocAdd[] } {
+  private current(
+    fold: 'due' | 'all' = 'due',
+    target: 'save' | 'work' = 'work'
+  ): { manifest: ManifestDoc; add: BmDocAdd[] } {
     const sources = useSourceStore.getState().sources;
+    const sheets = this.guard(target);
     const add: BmDocAdd[] = [];
     const refs: SourceDoc[] = [];
     for (const [id, s] of Object.entries(sources)) {
@@ -614,7 +677,7 @@ class Documents {
       if (p) add.push({ name: p.entry, from: p.from, mask: p.mask });
     }
     return {
-      manifest: toManifest(this.manifest, allSheets(), useSheetsStore.getState().activeId, refs),
+      manifest: toManifest(this.manifest, sheets, useSheetsStore.getState().activeId, refs),
       add,
     };
   }
@@ -650,6 +713,19 @@ class Documents {
     );
     this.pending.set(id, { entry, from: { ...base, patch: first }, mask: seed, before: s.ref });
     return next;
+  }
+
+  /**
+   * The save's guard (task 141 fix 2): no node of any sheet may name a source the document doesn't
+   * hold (but those that did when it was opened), so a fault never reaches the working copy or the
+   * file. The sheets, as they are now
+   */
+  private guard(target: 'save' | 'work'): DocSheet[] {
+    const sheets = allSheets();
+    const held = new Set(Object.keys(useSourceStore.getState().sources));
+    const lost = lostValues(sheets, held, this.absentAtOpen);
+    if (lost.length) throw new LostValueError(lost, target);
+    return sheets;
   }
 
   /** Whether any source still has a patch (a save folds them all first) */
@@ -700,9 +776,11 @@ class Documents {
 
   /** Writes the sheet and new entries into the working copy (made at the first change) */
   private async persist(fold: 'due' | 'all' = 'due'): Promise<void> {
-    if (this.reopenSession) return;
+    if (this.reopenSession || this.retired) return;
     // An Input's edit waiting on its delay goes in first: a fold reads the patch it makes
     flushInputs();
+    // The guard before anything is made: a refused write leaves no empty working copy behind
+    this.guard('work');
     const client = await this.client();
     if (!this.work) {
       const file = await this.workFile(true);
@@ -1249,7 +1327,8 @@ class Documents {
   save(): Promise<void> {
     return this.run(async () => {
       // VS Code saves through its own commands (answerVscode)
-      if (this.reopenSession || this.host === 'vscode') return;
+      if (this.reopenSession || this.retired || this.host === 'vscode') return;
+      this.guard('save');
       await this.persistNow();
       await this.foldAll();
       if (this.host === 'desktop') {
@@ -1263,7 +1342,8 @@ class Documents {
 
   saveAs(): Promise<void> {
     return this.run(async () => {
-      if (this.reopenSession || this.host === 'vscode') return;
+      if (this.reopenSession || this.retired || this.host === 'vscode') return;
+      this.guard('save');
       await this.persistNow();
       await this.foldAll();
       return this.host === 'desktop' ? this.saveAsDesktop() : this.saveAsWeb();
@@ -1276,7 +1356,7 @@ class Documents {
     const client = await this.client();
     useDocStore.getState().set({ busy: 'saving', message: null });
     try {
-      const { manifest, add: waiting } = this.current('all');
+      const { manifest, add: waiting } = this.current('all', 'save');
       const info = await client.docInfo(base.doc);
       const inBase = new Set(info.entries.map(e => e.name));
       const add: BmDocAdd[] = [...waiting];
@@ -1364,7 +1444,7 @@ class Documents {
     } finally {
       this.loading--;
     }
-    const { manifest, add: waiting } = this.current('all');
+    const { manifest, add: waiting } = this.current('all', 'save');
     const from = this.base ?? this.work;
     if (!from) {
       // Nothing written yet: a working copy first, then compacted from it
@@ -1420,7 +1500,7 @@ class Documents {
     // A patch made since the folds before the save is folded into the saved copy only: the
     // working copy keeps it (its pending writes are this copy's, not the working copy's)
     const waiting = new Map(this.pending);
-    const { manifest, add } = this.current('all');
+    const { manifest, add } = this.current('all', 'save');
     this.pending = waiting;
     const info = await client.docInfo(work.doc);
     await client.docCompact(work.doc, out, f.file, {
@@ -1801,7 +1881,7 @@ class Documents {
     await this.foldAll();
     const client = await this.client();
     if (!this.base && !this.work) await this.persist();
-    const { manifest, add: waiting } = this.current('all');
+    const { manifest, add: waiting } = this.current('all', 'save');
     const from = (this.base ?? this.work) as Container;
     const fromInfo = await client.docInfo(from.doc);
     const inFrom = new Set(fromInfo.entries.map(e => e.name));
@@ -1933,4 +2013,3 @@ class Documents {
 }
 
 export const documents = new Documents();
-export type { Documents };

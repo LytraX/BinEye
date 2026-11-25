@@ -20,7 +20,7 @@ import { opText } from '@/bitsmixer/engine/ops';
 import { LIST_LINES_OP } from '@/bitsmixer/engine/graph-glue';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { emptyInlineSource, useSourceStore } from '@/bitsmixer/stores/source-store';
 import {
   FILE_OUT,
   INPUT_DEFAULT_SIZE,
@@ -31,6 +31,7 @@ import {
   type ListMark,
 } from '@/bitsmixer/stores/types';
 import { setTyped } from './input-node';
+import { useSourceReason } from './status/source-status';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor } from './node-look';
 import { portGlyph } from './op-node';
@@ -62,6 +63,9 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
   const outRef = useRef<HTMLDivElement>(null);
   const width = node.width ?? INPUT_DEFAULT_SIZE.width;
   const src = useSourceStore(s => s.sources[node.source]);
+  // Its source isn't in the document (task 141 fix 2): said, and typing gives it a new one
+  const absent = !src;
+  const reason = useSourceReason(src && !src.value ? node.source : null);
   const stored = src?.value && 'hex' in src.value ? textOfHex(src.value.hex) : '';
   // The field's own text while typing; the source follows it
   const [text, setText] = useState(stored);
@@ -210,11 +214,21 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
               onBlur={() => (typing.current = false)}
               onChange={e => {
                 setText(e.target.value);
-                setTyped(node.source, hexOfText(e.target.value), 'text');
+                let source = node.source;
+                if (!useSourceStore.getState().sources[source]) {
+                  source = emptyInlineSource('text');
+                  useSheetStore.getState().setSource(node.id, source);
+                }
+                setTyped(source, hexOfText(e.target.value), 'text');
               }}
             />
           </div>
         </div>
+        {(absent || reason) && (
+          <div className={styles.fileFailure} data-bm-list-reason={node.id}>
+            {absent ? t('tools.bitsmixer.nodes.listInput.absent') : reason}
+          </div>
+        )}
         <ResultStrip ref={outRef} nodeId={node.id} type={type} />
       </div>
     </BmNodeFrame>

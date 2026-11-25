@@ -20,6 +20,7 @@ import type { DesktopBindings } from '@shared/host/bindings';
 import { openFileInto, type PickedFile } from '@/bitsmixer/engine/files';
 import { documents } from '@/bitsmixer/features/document/document';
 import { InputField } from '@/bitsmixer/features/input-editor/input-field';
+import { adoptedSources } from '@/bitsmixer/features/input-editor/use-input-bytes';
 import { hexToBytes, inlineRef, lookOf } from '@/bitsmixer/features/input-editor/input-value';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
@@ -178,8 +179,9 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
         <div ref={bodyRef} className={styles.inputBody} onMouseDown={e => e.stopPropagation()}>
           <InputField
             // Afresh (caret, selection, insert, its line) for another source or another sheet: a
-            // document's node ids are reused, and React would keep the old node's field
-            key={`${node.source}:${loads}`}
+            // document's node ids are reused, and React would keep the old node's field. A source
+            // taken by typing into a missing one keeps the field (task 141 fix 2)
+            key={`${adoptedSources.get(node.source) ?? node.source}:${loads}`}
             nodeId={node.id}
             sourceId={node.source}
             width={shownWidth - BODY_PAD_X * 2}

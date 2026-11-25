@@ -29,7 +29,7 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { useHexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
 import { ROW_BYTES, WINDOW_BYTES } from '@/bitsmixer/features/hex/hex-windows';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { emptyInlineSource, useSourceStore } from '@/bitsmixer/stores/source-store';
 import {
   bytesToHex,
   inlineBytes,
@@ -62,8 +62,13 @@ export type InputBytesState =
   | 'ready'
   /** An entry being read into memory */
   | 'loading'
-  /** The source has no data (missing, an error): its status says why */
-  | 'none';
+  /** The source has no data (missing, an error): the field says why, in the source's words */
+  | 'none'
+  /**
+   * The node names a source the document doesn't hold (task 141 fix 2): an empty value to type
+   * into; the first edit gives the node a new, empty inline source
+   */
+  | 'absent';
 
 export interface InputBytes {
   state: InputBytesState;
@@ -112,6 +117,13 @@ interface Held {
   /** The base bytes read so far, by 4 KiB block: they never change for one base */
   cache?: Map<number, { bytes: Uint8Array; known: Uint8Array }>;
 }
+
+/**
+ * The sources a node took for one the document didn't hold, by the new id: the old id (task 141
+ * fix 2). The Input node keys its field by the old one, so the first keystroke doesn't make a new
+ * field (the caret stays)
+ */
+export const adoptedSources = new Map<string, string>();
 
 /** The base's blocks the editor keeps (1 MiB): what's on screen, and around it */
 const CACHE_BLOCK = 4096;
@@ -162,6 +174,8 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
   lookRef.current = look;
 
   const ready = src?.state === 'ready' && src.value !== null;
+  // Not in the document at all (task 141 fix 2): typed into from nothing
+  const absent = !src;
   const size = src?.size ?? 0;
   const ref = src?.ref;
   const inline = ref && (ref as { mode?: string }).mode === 'inline';
@@ -179,10 +193,11 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
     h !== null &&
     h.sourceId === sourceId &&
     h.loads === loads &&
-    ready &&
-    ref !== undefined &&
-    h.windowed === windowed &&
-    (ref === h.own || sameBytes(h.own, ref, src?.size ?? null, h.bytes.length));
+    ((absent && h.own === null) ||
+      (ready &&
+        ref !== undefined &&
+        h.windowed === windowed &&
+        (ref === h.own || sameBytes(h.own, ref, src?.size ?? null, h.bytes.length))));
   if (h && keep && ref !== h.own) {
     h.own = ref ?? null;
     // The same bytes from another base form (the picked file, then its entry once written)
@@ -190,7 +205,15 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
   }
   if (!keep) {
     held.current = null;
-    if (ready && ref && inline) {
+    if (absent) {
+      held.current = {
+        sourceId,
+        loads,
+        bytes: PatchedBytes.of(new Uint8Array(0)),
+        windowed: false,
+        own: null,
+      };
+    } else if (ready && ref && inline) {
       const b = inlineBytes(ref as Parameters<typeof inlineBytes>[0]);
       if (b) {
         held.current = {
@@ -301,18 +324,35 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
     const bytes = hh.bytes.toBytes();
     if (!bytes) return;
     const store = useSourceStore.getState();
-    const cur = store.sources[sourceId];
-    if (!cur) return;
-    const next = inlineRef(sourceId, bytes, lookRef.current, loadedFrom(cur.ref));
-    documents.forget(sourceId);
+    const cur = store.sources[hh.sourceId];
+    if (!cur) {
+      // The node's source isn't in the document (task 141 fix 2): the first edit gives it a new,
+      // empty inline source, then the bytes typed. Nothing of the old one is guessed
+      if (hh.own !== null) return;
+      const id = emptyInlineSource(lookRef.current.mode);
+      const next = inlineRef(id, bytes, lookRef.current);
+      adoptedSources.set(id, hh.sourceId);
+      hh.sourceId = id;
+      hh.own = next;
+      store.put(id, {
+        ref: next,
+        state: 'ready',
+        value: { hex: bytesToHex(bytes) },
+        size: bytes.length,
+      });
+      useSheetStore.getState().setSource(nodeId, id);
+      return;
+    }
+    const next = inlineRef(hh.sourceId, bytes, lookRef.current, loadedFrom(cur.ref));
+    documents.forget(hh.sourceId);
     hh.own = next;
-    store.put(sourceId, {
+    store.put(hh.sourceId, {
       ref: next,
       state: 'ready',
       value: { hex: bytesToHex(bytes) },
       size: bytes.length,
     });
-  }, [sourceId]);
+  }, [nodeId]);
 
   /**
    * A large value's edits to the engine: the piece table as a patch over the entry, in the
@@ -395,22 +435,37 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
       flush();
       const store = useSourceStore.getState();
       const cur = store.sources[sourceId];
-      if (!cur) return;
+      if (!cur) {
+        // Not in the document (task 141 fix 2): Hex or Text is an edit too, the new source's look
+        const hh = held.current;
+        if (!hh || hh.own !== null) return;
+        const id = emptyInlineSource(next.mode);
+        const r = inlineRef(id, new Uint8Array(0), next);
+        adoptedSources.set(id, hh.sourceId);
+        hh.sourceId = id;
+        hh.own = r;
+        lookRef.current = next;
+        store.put(id, { ref: r, state: 'ready', value: { hex: '' }, size: 0 });
+        useSheetStore.getState().setSource(nodeId, id);
+        return;
+      }
       const r = withLook(cur.ref, next);
       if (held.current) held.current.own = r;
       lookRef.current = next;
       store.patch(sourceId, { ref: r });
     },
-    [flush, sourceId]
+    [flush, sourceId, nodeId]
   );
 
-  const state: InputBytesState = !ready
-    ? 'none'
-    : held.current
-      ? 'ready'
-      : loading || needsLoad
-        ? 'loading'
-        : 'none';
+  const state: InputBytesState = absent
+    ? 'absent'
+    : !ready
+      ? 'none'
+      : held.current
+        ? 'ready'
+        : loading || needsLoad
+          ? 'loading'
+          : 'none';
 
   return {
     state,

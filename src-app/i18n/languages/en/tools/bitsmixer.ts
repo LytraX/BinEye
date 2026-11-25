@@ -270,6 +270,7 @@ export default {
       choose: 'Choose a file…',
       replace: 'Choose another…',
       none: 'No file chosen',
+      absent: 'This File’s file isn’t in the document: choose one',
       output: 'The file’s bytes',
       failed: 'The file couldn’t be opened: {{message}}',
       embedded: 'in the sheet',
@@ -291,6 +292,7 @@ export default {
         'Items you type or paste, one a line: texts, numbers, bools (true or false) or bytes as hex. A large paste is kept in the document',
       output: 'The list of the items',
       placeholder: 'One item a line',
+      absent: 'This List’s items aren’t in the document: type new ones',
       newlineHint:
         'Each line is an item, so a text with a line break in it can’t be typed here: type it as one text in an Input and Split it',
     },
@@ -326,8 +328,11 @@ export default {
       cantHold: '{{encoding}} can’t hold {{chars}}: the value keeps its last bytes until it can',
       largeEdit: 'A large edit: the nodes after it follow once it’s written into the sheet',
       loading: 'Reading…',
-      noValue: 'No value: the node’s status says why',
       resize: 'Drag to resize',
+      // Its source isn't in the document (task 141 fix 2): typing gives it a new, empty value
+      absent: 'This Input’s value isn’t in the document: type a new one or load a file',
+      // A state with no words of its own (never expected): the state's name, never nothing
+      noValueState: 'No value ({{state}})',
     },
     opaque: {
       hint: 'This version of BinEye doesn’t know this node ({{type}}): it’s kept as it is',
@@ -996,6 +1001,9 @@ export default {
   // The result strip (4.1): the size and the first bytes
   strip: {
     noInput: 'no input',
+    // An input node without a value (task 141 fix 2): its body says why, the strip points there
+    noValue: 'no value: see above',
+    absent: 'no value: not in the document',
     noFile: 'no file',
     waiting: 'waiting for {{node}}',
     working: 'working…',
@@ -1212,6 +1220,16 @@ export default {
     savedInBrowserHint:
       'Every change is kept in this browser. Save writes the sheet to a file you can keep or share.',
     recovered: 'The last save was cut short; the sheet is as it was before it',
+    // The save's guard (task 141 fix 2): a node names a value the document doesn't hold
+    lost: {
+      node: { input: 'Input', file: 'File', 'input.list': 'List' },
+      save: '{{node}} on sheet “{{sheet}}” has lost its value: not saved, so the last file stays as it was',
+      saveMore:
+        '{{node}} on sheet “{{sheet}}” and {{count}} more have lost their values: not saved, so the last file stays as it was',
+      work: '{{node}} on sheet “{{sheet}}” has lost its value: changes aren’t kept until it has one, and the last file stays as it was',
+      workMore:
+        '{{node}} on sheet “{{sheet}}” and {{count}} more have lost their values: changes aren’t kept until they have one, and the last file stays as it was',
+    },
     reading: 'Reading the file in: {{done}} of {{total}}',
     // VS Code (VSCODE.md): a restored backup whose file changed underneath
     backupLost:

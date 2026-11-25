@@ -14,6 +14,7 @@ import { runtime, STRIP_BYTES } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { converterOpAt, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { isList } from '@shared/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { ListStripContent } from '@/bitsmixer/features/lists/list-strip';
@@ -80,6 +81,15 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   const status = useEngineStore(s => s.status[nodeId]);
   const cancelled = useEngineStore(s => s.cancelled[nodeId] === true);
   const noInput = useSheetStore(s => missingInput(s, nodeId) !== null);
+  // An input node's own source (task 141 fix 2): without a value its body says why, and the strip
+  // says where to look (or that the value isn't in the document), never "no input"
+  const ownSource = useSheetStore(s => {
+    const n = s.nodes.find(x => x.id === nodeId);
+    return n && (n.kind === 'input' || n.kind === 'file' || n.kind === 'input.list')
+      ? n.source
+      : null;
+  });
+  const ownAbsent = useSourceStore(s => !!ownSource && !s.sources[ownSource]);
   const waitingOn = status?.state === 'waiting' ? status.waitingOn : undefined;
   const waitingTitle = useSheetStore(s =>
     waitingOn ? nodeTitle(s.nodes.find(n => n.id === waitingOn)) : ''
@@ -133,6 +143,12 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   let tone: string | undefined;
   if (idleText !== undefined) {
     content = <span className={styles.stripQuiet}>{idleText}</span>;
+  } else if (noInput && ownSource) {
+    content = (
+      <span className={styles.stripQuiet} data-bm-strip-no-value={ownAbsent ? 'absent' : 'reason'}>
+        {t(ownAbsent ? 'tools.bitsmixer.strip.absent' : 'tools.bitsmixer.strip.noValue')}
+      </span>
+    );
   } else if (noInput) {
     content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.noInput')}</span>;
   } else if (cancelled) {

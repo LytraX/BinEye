@@ -24,7 +24,7 @@ import {
   type ShownSheet,
 } from './sheet-store';
 import { EMPTY_DRAFTS, useParamDrafts, type DraftsSnapshot } from './param-drafts';
-import { useSourceStore } from './source-store';
+import { setSourceIdNamed, useSourceStore } from './source-store';
 import type { BmUiNode } from './types';
 
 /** A sheet of the document: its id, its name, and what it holds */
@@ -226,6 +226,8 @@ function heldRead(source: string): boolean {
 }
 
 setOtherSheetsReader(heldRead);
+// A new source id never takes one a node of any sheet names (task 141 fix 2)
+setSourceIdNamed(id => readsSource(useSheetStore.getState().nodes, id) || heldRead(id));
 
 /** Every sheet of the document in the tabs' order, the active one as it is now */
 export function allSheets(): DocSheet[] {

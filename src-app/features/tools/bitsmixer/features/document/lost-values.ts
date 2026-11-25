@@ -1,0 +1,78 @@
+/**
+ * The save's guard (task 141 fix 2; DOCUMENT.md, "A node whose source is missing"): a manifest
+ * whose node names a source it doesn't hold is never written, to the user's file or to the working
+ * copy. A typed value is never dropped while a node reads it, so such a manifest can only come from
+ * a fault; writing it would put the loss into the file (task 141 fix 2: the user's lost every typed
+ * value that way). The save fails in words instead, and the last file stays as it was.
+ *
+ * A node that already named a missing source when the document was opened (a file saved before
+ * this guard, or damaged) is written as it was read: that loses nothing more, and refusing it would
+ * keep the rest of the document from being saved. It says so on the node (input-field.tsx).
+ */
+import i18n from 'i18next';
+import type { BmUiNode } from '@/bitsmixer/stores/types';
+
+/** A node that reads a source, and the source it names */
+export interface LostValue {
+  sheet: string;
+  node: string;
+  kind: 'input' | 'file' | 'input.list';
+  source: string;
+}
+
+/** The sources a sheet's nodes name, by node */
+export function sourcesNamed(
+  nodes: readonly BmUiNode[]
+): { node: string; kind: LostValue['kind']; source: string }[] {
+  const out: { node: string; kind: LostValue['kind']; source: string }[] = [];
+  for (const n of nodes) {
+    if ((n.kind === 'input' || n.kind === 'file' || n.kind === 'input.list') && n.source)
+      out.push({ node: n.id, kind: n.kind, source: n.source });
+  }
+  return out;
+}
+
+/**
+ * The nodes of these sheets whose source isn't among `held`, leaving out those that named it
+ * already when the document was opened (`absentAtOpen`)
+ */
+export function lostValues(
+  sheets: readonly { displayName: string; nodes: readonly BmUiNode[] }[],
+  held: ReadonlySet<string>,
+  absentAtOpen: ReadonlySet<string> = new Set()
+): LostValue[] {
+  const lost: LostValue[] = [];
+  for (const sheet of sheets) {
+    for (const n of sourcesNamed(sheet.nodes)) {
+      if (held.has(n.source) || absentAtOpen.has(n.source)) continue;
+      lost.push({ sheet: sheet.displayName, ...n });
+    }
+  }
+  return lost;
+}
+
+/** Where the manifest was going: the user's file (a save) or the working copy */
+export type LostTarget = 'save' | 'work';
+
+/** The words: the first node, by its kind and sheet, and how many more */
+export function lostValueText(lost: readonly LostValue[], target: LostTarget): string {
+  const first = lost[0];
+  const node = i18n.t(`tools.bitsmixer.document.lost.node.${first.kind}`);
+  const more = lost.length - 1;
+  return i18n.t(`tools.bitsmixer.document.lost.${target}${more ? 'More' : ''}`, {
+    node,
+    sheet: first.sheet,
+    count: more,
+  });
+}
+
+/** A write refused because a node names a source the document doesn't hold */
+export class LostValueError extends Error {
+  constructor(
+    readonly lost: readonly LostValue[],
+    readonly target: LostTarget
+  ) {
+    super(lostValueText(lost, target));
+    this.name = 'LostValueError';
+  }
+}

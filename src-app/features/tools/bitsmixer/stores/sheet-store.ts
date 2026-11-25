@@ -169,7 +169,10 @@ export interface SheetState extends BmSheet {
   /** Selects a node; `add`: Shift or Ctrl held, the node joins the selection or leaves it */
   select(id: string, add: boolean): void;
   clearSelection(): void;
-  /** Sets the source a file or input node reads (its old one goes when nothing else reads it) */
+  /**
+   * Sets the source a file, input or list input node reads (its old one goes when nothing else
+   * reads it)
+   */
   setSource(id: string, source: string | null): void;
   /**
    * A sheet replacing this one: a document's (an Open, a reopen) or another of the document's
@@ -622,10 +625,18 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
     const before = get().nodes.find(n => n.id === id);
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
-        n.kind === 'file' ? { ...n, source } : n.kind === 'input' && source ? { ...n, source } : n
+        n.kind === 'file'
+          ? { ...n, source }
+          : (n.kind === 'input' || n.kind === 'input.list') && source
+            ? { ...n, source }
+            : n
       ),
     }));
-    if (before && (before.kind === 'file' || before.kind === 'input') && before.source !== source)
+    if (
+      before &&
+      (before.kind === 'file' || before.kind === 'input' || before.kind === 'input.list') &&
+      before.source !== source
+    )
       dropUnread(before.source);
   },
 

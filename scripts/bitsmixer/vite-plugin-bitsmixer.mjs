@@ -27,6 +27,7 @@ import {
 } from './lib/engine-stamp.ts';
 import { watchEngine } from './lib/engine-watch.ts';
 import { watchOps } from './lib/ops-watch.ts';
+import { isPlainStylesheet, reachesBitsMixer } from './lib/hot-reload.ts';
 import { loadEngineTexts, loadOps, REPO } from './lib/ops.mjs';
 import { buildOpTexts } from '../../src-shared/typescript/bitsmixer/op-texts.ts';
 
@@ -136,6 +137,17 @@ export function bitsmixer({ vscode }) {
           },
         }
       );
+    },
+    // BitsMixer's modules are never hot-swapped (task 141 fix 2, lib/hot-reload.ts): a change that
+    // would run any of them again reloads the page, so a page never holds two documents
+    handleHotUpdate({ file, modules, server }) {
+      if (isPlainStylesheet(file) || !reachesBitsMixer(REPO, modules)) return;
+      server.config.logger.info(
+        `BitsMixer: ${slash(path.relative(REPO, file))} changed: the page reloads`,
+        { timestamp: true }
+      );
+      server.ws.send({ type: 'full-reload' });
+      return [];
     },
     // A build stops before it bundles anything when its engine is stale; the dev server only warns
     // (the engine is rebuilt while the C++ changes)

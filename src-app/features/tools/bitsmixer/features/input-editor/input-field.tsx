@@ -28,6 +28,7 @@ import {
 } from '@ui/controls/edge-frame/edge-frame';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { useSourceReason } from '@/bitsmixer/features/nodes/status/source-status';
 import { formatSize } from '@/bitsmixer/utils/format';
 import type { EditState } from './hex-edit-model';
 import { HexEditor } from './hex-editor';
@@ -54,6 +55,8 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
   const ref = useSourceStore(s => s.sources[sourceId]?.ref);
   const look = lookOf(ref);
   const value = useInputBytes(nodeId, sourceId, look);
+  // Why there's no value, in the source's own words (task 141 fix 2)
+  const reason = useSourceReason(value.state === 'none' ? sourceId : null);
   const [editing, setEditing] = useState(false);
   const [insert, setInsert] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
@@ -111,13 +114,20 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
   // Insert mode, while typing in hex: the caret is a bar, and this line says so quietly
   const insertLine =
     editing && insert && mode === 'hex' ? t('tools.bitsmixer.nodes.input.insertOn') : null;
-  const line = value.failure ?? problem?.text ?? hint ?? insertLine;
+  // Not in the document (task 141 fix 2): said until the first edit gives it a value
+  const absentLine = value.state === 'absent' ? t('tools.bitsmixer.nodes.input.absent') : null;
+  const line = value.failure ?? absentLine ?? problem?.text ?? hint ?? insertLine;
 
   let body: React.ReactNode;
   if (value.state === 'loading' || (value.state === 'ready' && !value.bytes)) {
     body = <div className={styles.quiet}>{t('tools.bitsmixer.nodes.input.loading')}</div>;
   } else if (value.state === 'none') {
-    body = <div className={styles.quiet}>{t('tools.bitsmixer.nodes.input.noValue')}</div>;
+    // The source's reason, on the node (task 141 fix 2): never "no value" alone
+    body = (
+      <div className={styles.quiet} data-bm-input-reason>
+        {reason ?? t('tools.bitsmixer.nodes.input.noValueState', { state: 'none' })}
+      </div>
+    );
   } else if (mode === 'hex') {
     body = (
       <HexEditor
@@ -234,8 +244,12 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
       </div>
       {line && (
         <div
-          className={cc([styles.line, (value.failure || problem?.error) && styles.lineProblem])}
+          className={cc([
+            styles.line,
+            (value.failure || problem?.error || absentLine) && styles.lineProblem,
+          ])}
           data-bm-input-line
+          data-bm-input-absent={absentLine ? '' : undefined}
         >
           {line}
         </div>

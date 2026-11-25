@@ -58,12 +58,23 @@ export interface SourceStoreState {
   reset(): void;
 }
 
+/** Whether a node of any sheet names a source id (sheets-store.ts tells) */
+let named: (id: string) => boolean = () => false;
+
+/**
+ * A new source id never takes one a node names (task 141 fix 2): a node whose source the document
+ * doesn't hold keeps its id, and a file loaded elsewhere must not become its value
+ */
+export function setSourceIdNamed(fn: (id: string) => boolean): void {
+  named = fn;
+}
+
 export const useSourceStore = create<SourceStoreState>()((set, get) => ({
   sources: {},
   nextId: 1,
   newId() {
     let n = get().nextId;
-    while (get().sources[`src-${n}`]) n++;
+    while (get().sources[`src-${n}`] || named(`src-${n}`)) n++;
     set({ nextId: n + 1 });
     return `src-${n}`;
   },
@@ -92,6 +103,23 @@ export const useSourceStore = create<SourceStoreState>()((set, get) => ({
     set({ sources: {}, nextId: 1 });
   },
 }));
+
+/**
+ * A node's new, empty inline source (task 141 fix 2): what an Input or a List input gets when its
+ * source isn't in the document and the user types into it. Nothing is guessed or recovered: the
+ * old id stays unread. Its id
+ */
+export function emptyInlineSource(form: 'hex' | 'text'): string {
+  const store = useSourceStore.getState();
+  const id = store.newId();
+  store.put(id, {
+    ref: { id, kind: 'data', kindVersion: 1, mode: 'inline', form, value: '' },
+    state: 'ready',
+    value: { hex: '' },
+    size: 0,
+  });
+  return id;
+}
 
 /** The engine value of a source, or null (no source, or no data) */
 export function sourceValue(id: string | null | undefined): BmInputValue | null {
