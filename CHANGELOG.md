@@ -21,6 +21,11 @@ own; their changes are listed under the release they lead to. Versions follow
   "Starting the engine", "Opening <document>", with a bar only where there's something to measure
   (in the browser, BitsMixer's download). A quick start shows nothing. If BitsMixer's engine can't
   start, it says so, with Retry.
+- The web app's first visit downloads 5 MB less when it doesn't open BitsMixer (1.5 MB, where it
+  took 6.5 MB): BitsMixer's engine now downloads the first time BitsMixer is opened, not with the
+  rest of the app, and a new version downloads it again only for those who have used BitsMixer.
+  Opened once online, BitsMixer works offline as before; offline before that, it says "BitsMixer
+  needs to be opened once while online before it works offline", with Retry.
 - The desktop app and the installed web app reopen the tool you last had open, Words or
   BitsMixer, with its document; they always reopened Words before. If that tool has nothing to
   reopen, the other one opens when it has a document. Settings and Help don't count: closing the

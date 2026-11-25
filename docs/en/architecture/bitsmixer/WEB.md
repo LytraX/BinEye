@@ -7,7 +7,8 @@ engine process (HOST.md). The decisions behind it are task 103's measurements (`
 
 **It ships with the app's web build** since BitsMixer's first UI (task 111): the build bundles the
 worker and copies the engine's glue and `.wasm` (from the engine's WebAssembly build) into `dist/`
-as hashed assets, and the service worker precaches them (UI.md, "The build"). The `.vsix` carries
+as hashed assets. The service worker precaches the worker and the glue; the page keeps the
+`.wasm` at BitsMixer's first start (HOST.md, "Web and PWA"; task 148 fix 1). The `.vsix` carries
 them too since task 113, for BitsMixer's editor in VS Code ([VSCODE.md](VSCODE.md)). The self-test
 still builds into a folder of its own (below).
 

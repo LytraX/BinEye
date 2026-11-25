@@ -145,10 +145,49 @@ evaluated, and is read as it streams); the cold ones 5 to 17 %, the download bei
 and the `.wasm` now load while the main bundle does, and share its bandwidth; and the main bundle
 is 5.5 KB bigger (2.1 KB gzipped: the loader and the start's marks).
 
-**The service worker on a first visit** precaches the whole app (8 MB, the `.wasm` among it) while
-the page loads, its own copy of every file: on a real slow link the two share it, so a cold
-BitsMixer start downloads the `.wasm` twice, and a Words start shares its link with 8 MB it doesn't
-need yet.
+**The service worker on a first visit** precached the whole app (8 MB, the `.wasm` among it) while
+the page loaded. A Words visit downloaded the `.wasm` (5 MB of its 6.5) without using it, and every
+deploy that changed the engine downloaded it again for everyone. A cold BitsMixer visit did *not*
+download it twice, as this page said before task 148 fix 1: Chrome's HTTP cache makes a second
+request for the same URL wait for the first, so the worker's copy was a 145-byte revalidation,
+unthrottled and on Slow 4G alike.
+
+### Since task 148 fix 1: the `.wasm` out of the precache
+
+The worker no longer precaches the `.wasm`; the page keeps it at BitsMixer's first start (HOST.md,
+"Web and PWA"). Same setup as above (Chrome Beta, `vite preview`, CDP's conditions on every target),
+148's build against this one, measured the same day.
+
+**Bytes from the network** (every target: the page, the service worker, the engine's worker; CDP's
+`Network` events, a request seen through two sessions counted once):
+
+| visit | 148 | fix 1 |
+| --- | ---: | ---: |
+| Words, first visit (no throttling; Slow 4G the same) | 6,477,325 | 1,476,111 |
+| BitsMixer, first visit (the `.wasm` once in both) | 6,473,328 | 6,473,739 |
+| A deploy with a new engine, someone who used only Words | 5,723,780 | 722,547 |
+| A deploy with a new engine, someone who used BitsMixer | 5,723,780 (the same precache) | 5,724,336 |
+| BitsMixer offline, after one start online | 0 | 0 |
+
+**Timings**, ms from the navigation, takes input / engine ready, median of 5 (Slow 4G: 3):
+
+| start | 148 | fix 1 |
+| --- | ---: | ---: |
+| Words, no throttling, cold | 200 | 195 |
+| Words, no throttling, warm | 248 | 230 |
+| Words, Slow 4G, cold | 4,215 | 4,024 |
+| Words, Slow 4G, warm | 275 | 239 |
+| BitsMixer, no throttling, cold | 364 / 402 | 363 / 418 |
+| BitsMixer, no throttling, warm | 511 / 496 | 501 / 477 |
+| BitsMixer, Slow 4G, cold | 6,888 / 36,750 | 6,843 / 35,639 |
+| BitsMixer, Slow 4G, warm | 491 / 499 | 474 / 474 |
+
+The starts barely change: each target has a link of its own in CDP's throttling, so the worker's
+precache never slowed the page's downloads here. On a real link, which the two share, a Words
+visit no longer shares it with 5 MB it doesn't need. **The offline worker is ready sooner**: on Slow
+4G, the three cold Words runs (each waiting for the worker before its warm run) took 182 s with 148's
+build and 94 s with this one, about 29 s less per visit. A warm BitsMixer start reads the `.wasm`
+from the page's cache where it read it from the precache: no difference measured.
 
 ## VS Code
 
@@ -213,6 +252,11 @@ restored sheet to its frame 145); the web's from [The web](#the-web).
   (`vite preview`, the site's `.htaccess`): the engine's client checks the bytes are WebAssembly,
   and the start's loader says the file didn't arrive, with Retry. Before, the worker failed to
   compile the page and started again, and again.
+- **The web's `.wasm` is kept at its first use, not precached** (task 148 fix 1; HOST.md, "Web and
+  PWA"): a visit that never opens BitsMixer never downloads it, and a deploy downloads it again
+  only for those who used BitsMixer (the new worker's install). The page keeps it, since a first
+  visit's page isn't the worker's yet. The price: BitsMixer offline needs one start online first,
+  and the loader says so.
 - **Nothing else runs before the first frame** that it doesn't need: the engine only for
   BitsMixer, the byte count only on the web.
 
@@ -231,9 +275,6 @@ What part 1 says they'd save; each is a decision of its own.
   cold BitsMixer start is dominated by the `.wasm` (5.0 MB, 1.74 MB gzipped).
 - **Compression of the `.wasm` on the production site** (Cloudflare may already do it; nothing of
   BitsMixer is deployed yet to check): 5.0 MB → 1.74 MB gzipped, about 19 s less on Slow 4G.
-- **The service worker's precache without the `.wasm`**, cached at its first use instead: a cold
-  visit would download it once, not twice, and a Words visit not at all (5 MB of the 8). BitsMixer
-  offline would then need one online start first.
 - **The `.wasm` compiled as it streams** (`WebAssembly.compileStreaming`, the `Module` given to the
   worker): its compile hidden behind the download, up to 0.3 s at 4× CPU, and the browser's code
   cache for it. The loader's byte count would need the stream teed, which loses the code cache.
@@ -272,6 +313,14 @@ with its own profile and CDP (`chrome.ps1`). `measure-web.mjs <cdp> <origin> <la
 and 6×; Slow 4G with 4×) and path: *cold* (the HTTP cache, Cache Storage and the service worker
 cleared; the origin's other storage kept, so a document stays), *warm* (the service worker's
 precache) and a *hard reload* (`ignoreCache`).
+- **The bytes and the offline cases** (task 148 fix 1):
+  `docs/local/tasks/148-load-time-and-loader.fix1/scripts/proof.mjs <case> <out>` starts its own
+  `vite preview` and a fresh Chrome Beta profile per case, and counts each target's bytes from the
+  network (the worker's target answers through two CDP sessions: count a request once).
+  `FIX1_NET=slow4g` throttles every target. On Windows, keep the profile's path short: past 260
+  characters inside Chrome's CacheStorage, the precache's install fails ("Entry already exists").
+- In Git Bash, set `MSYS_NO_PATHCONV=1` for `--paths /tools/…`: Git Bash turns the path into a
+  Windows one, and every run of that path fails.
 
 **VS Code Insiders:** `measure-vscode.mjs <scratch> <vsix> <label> 5 <out> <document>…`: the
 custom editor opening a document from the command line, cold (a new user-data folder) and warm.
