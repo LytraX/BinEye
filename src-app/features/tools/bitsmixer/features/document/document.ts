@@ -3,8 +3,9 @@
  * a `*.bitsmixer.bineye` container, never lost.
  *
  * - The working copy: every change is appended to a container of the app's own (the desktop:
- *   <app data>/bitsmixer/work/<doc id>.bitsmixer.bineye; the web: the origin's private file
- *   system), so a crash loses nothing. A save there writes a few KB: the manifest, a directory,
+ *   <app data>/bitsmixer/work/<doc id>-<hash of the file>.bitsmixer.bineye, the id alone for a
+ *   document with no file, so a copy of a file never shares the original's (task 143); the web:
+ *   the origin's private file system), so a crash loses nothing. A save there writes a few KB: the manifest, a directory,
  *   and the entries embedded since.
  * - The user's file is written only by Save and Save As:
  *   - the desktop appends a save to it (the entries the working copy has, copied by the engine,
@@ -20,7 +21,8 @@
  *   engine: when the patch passes 4 KiB of bytes (or 1024 pieces), and at every Save and Save As,
  *   so a saved file never has a patch.
  * - Reopening the app opens the session's document again: its working copy when it has changes,
- *   else (the desktop) its file.
+ *   else (the desktop) its file. On the desktop opening a file shows its own working copy's
+ *   changes too, kept when the document was left without a question (a file handed over).
  *
  * Everything that touches the containers runs in one queue, in order.
  */
@@ -240,6 +242,13 @@ export class Documents {
   private base: Container | null = null;
   /** The working copy */
   private work: Container | null = null;
+  /**
+   * The desktop: the file the working copy belongs to ("" for a document with no file yet). The
+   * host names a working copy by the document's id and its file (task 143): a copy of a file has
+   * the same id and a working copy of its own. Kept apart from the store's path, which Save As
+   * changes before the old file's working copy goes
+   */
+  private workOwner = '';
   /** Which container holds each entry (engine doc id) */
   private homes = new Map<string, string>();
   /** The manifest read or last written: what the app doesn't show is kept from it */
@@ -567,8 +576,16 @@ export class Documents {
 
   // ---- the working copy ------------------------------------------------------------------------
 
-  /** Opens a writable file for a container: the desktop's host, or an OPFS handle on the web */
-  private async workFile(create: boolean): Promise<string | null> {
+  /** The desktop: the open document's file ("" when it has none yet) */
+  private docPathNow(): string {
+    return useDocStore.getState().path ?? '';
+  }
+
+  /**
+   * Opens a writable file for a container: the desktop's host, or an OPFS handle on the web. The
+   * desktop's is the working copy of `owner`'s file (the open document's by default)
+   */
+  private async workFile(create: boolean, owner = this.docPathNow()): Promise<string | null> {
     const client = await this.client();
     if (this.host === 'vscode') {
       // A working copy of its own per generation: a backup in flight reads the old one's bytes
@@ -583,7 +600,13 @@ export class Documents {
     }
     if (this.host === 'desktop') {
       try {
-        const r = await docFile(globalThis, { op: 'work', doc: this.docId, create });
+        const r = await docFile(globalThis, {
+          op: 'work',
+          doc: this.docId,
+          docPath: owner,
+          create,
+        });
+        this.workOwner = owner;
         return String(r.file);
       } catch (error) {
         if (!create && error instanceof BmError && error.reason === 'not-found') return null;
@@ -605,12 +628,18 @@ export class Documents {
     });
   }
 
+  /** The working copy goes (its file's only, never a copy's: task 143); `keepNote`: the desktop's note */
   private async removeWork(keepNote: boolean): Promise<void> {
     const w = this.work;
     this.work = null;
     await this.closeContainer(w);
     if (this.host === 'desktop') {
-      await docFile(globalThis, { op: 'workRemove', doc: this.docId, keepMeta: keepNote });
+      await docFile(globalThis, {
+        op: 'workRemove',
+        doc: this.docId,
+        docPath: w ? this.workOwner : this.docPathNow(),
+        keepMeta: keepNote,
+      });
     } else if (this.host === 'vscode') {
       if (this.vsWorkName) {
         vs.unserve(this.vsWorkName);
@@ -933,7 +962,8 @@ export class Documents {
     try {
       this.manifest = { ...createManifest(session.docId) };
       const client = await this.client();
-      const workFile = await this.workFile(false);
+      // The session's file's own working copy: never one of a copy of it (the same id; task 143)
+      const workFile = await this.workFile(false, session.path ?? '');
       let shown = false;
       if (workFile) {
         const doc = this.nextId('work');
@@ -944,7 +974,7 @@ export class Documents {
             this.work = { doc, file: workFile, writable: true };
             for (const e of r.entries) this.homes.set(e.name, doc);
             if (this.host === 'desktop' && session.path) {
-              const base = await this.openBase(true);
+              const base = await this.openBase(session.path, true);
               if (!base.ok) {
                 // The file didn't reopen: the edits stay in the working copy, for the user
                 await this.reopenFailed(session, base.error, true);
@@ -975,7 +1005,7 @@ export class Documents {
         }
       }
       if (!shown && this.host === 'desktop' && session.path) {
-        const base = await this.openBase(false);
+        const base = await this.openBase(session.path, false);
         if (!base.ok) {
           // Never a new Untitled over the session: the user decides (task 112 fix 1)
           await this.reopenFailed(session, base.error, false);
@@ -993,12 +1023,18 @@ export class Documents {
     this.writeSession();
   }
 
-  /** The desktop: the session's file again, through the host's note beside the working copy */
-  private async openBase(withWork: boolean): Promise<{ ok: true } | { ok: false; error: unknown }> {
+  /**
+   * The desktop: the session's file again, through the host's note beside the working copy (the
+   * note of that file: a copy of it has its own)
+   */
+  private async openBase(
+    sessionPath: string,
+    withWork: boolean
+  ): Promise<{ ok: true } | { ok: false; error: unknown }> {
     const client = await this.client();
     let r;
     try {
-      r = await docFile(globalThis, { op: 'base', doc: this.docId });
+      r = await docFile(globalThis, { op: 'base', doc: this.docId, docPath: sessionPath });
     } catch (error) {
       return { ok: false, error };
     }
@@ -1083,19 +1119,27 @@ export class Documents {
       const before = this.reopenSession;
       if (!before) return;
       const moved: Session = { ...before, name: baseName(picked), path: picked };
-      const record = async (s: Session) => {
+      const record = async (s: Session, from: Session) => {
         hostStorage.setItem(BM_SESSION_KEY, JSON.stringify(s));
+        // The working copy is named by its file (task 143): it goes with the record to the file
+        // picked, and back when that file holds another document
+        await docFile(globalThis, {
+          op: 'workMove',
+          doc: s.docId,
+          docPath: from.path ?? '',
+          to: s.path ?? '',
+        }).catch(error => console.warn('bitsmixer: the working copy did not follow', error));
         await docFile(globalThis, {
           op: 'workMeta',
           doc: s.docId,
           meta: { name: s.name, ...(s.path ? { path: s.path } : {}) },
         });
       };
-      await record(moved);
+      await record(moved, before);
       await this.restore();
       const f = useDocStore.getState().reopen;
       if (f?.reason === 'otherDocument') {
-        await record(before);
+        await record(before, moved);
         useDocStore.getState().set({
           name: before.name,
           path: before.path ?? null,
@@ -1111,7 +1155,18 @@ export class Documents {
       const session = this.reopenSession;
       if (!session || !useDocStore.getState().reopen?.hasWork) return;
       const client = await this.client();
-      const wf = await this.workFile(false);
+      // Without the file, the edits are a document with no file: their working copy takes the
+      // id's name (task 143), so the next start finds it by the session that names no file
+      let owner = session.path ?? '';
+      if (this.host === 'desktop' && owner) {
+        try {
+          await docFile(globalThis, { op: 'workMove', doc: session.docId, docPath: owner, to: '' });
+          owner = '';
+        } catch (error) {
+          console.warn('bitsmixer: the working copy kept its file name', error);
+        }
+      }
+      const wf = await this.workFile(false, owner);
       if (!wf) throw new Error(i18n.t('tools.bitsmixer.document.reopen.noEdits'));
       const doc = this.nextId('work');
       let r;
@@ -1145,16 +1200,22 @@ export class Documents {
     });
   }
 
-  /** The user left the document that didn't reopen (New, Open): its record and working copy go */
-  private async dropReopen(): Promise<void> {
+  /**
+   * The user left the document that didn't reopen (New, Open): its record goes, and its working copy
+   * when the user was asked (a file handed over keeps it, as leaveWork does)
+   */
+  private async dropReopen(asked: boolean): Promise<void> {
     const session = this.reopenSession;
     if (!session) return;
     this.reopenSession = null;
     useDocStore.getState().set({ reopen: null });
-    if (this.host === 'desktop') {
-      await docFile(globalThis, { op: 'workRemove', doc: session.docId, keepMeta: false }).catch(
-        () => undefined
-      );
+    if (this.host === 'desktop' && asked) {
+      await docFile(globalThis, {
+        op: 'workRemove',
+        doc: session.docId,
+        docPath: session.path ?? '',
+        keepMeta: false,
+      }).catch(() => undefined);
     }
   }
 
@@ -1178,12 +1239,12 @@ export class Documents {
     this.writeSession();
   }
 
-  /** New: an empty, untitled document */
+  /** New: an empty, untitled document (the toolbar asked first when there were changes) */
   newDocument(): Promise<void> {
     return this.run(async () => {
       if (this.timer) await this.persistNow();
-      await this.dropReopen();
-      await this.leaveWork();
+      await this.dropReopen(true);
+      await this.leaveWork(true);
       await this.reset(createManifest());
     });
   }
@@ -1197,15 +1258,65 @@ export class Documents {
   }
 
   /**
-   * The document the user leaves: its working copy goes (the toolbar asked first when it had
-   * changes: they are discarded). The desktop keeps the note of a document that has a file.
+   * The document the user leaves: its working copy goes when the user was asked (the toolbar asked
+   * first when it had changes: they are discarded). The desktop keeps the note of a document that
+   * has a file. A document left without a question (a file handed over: the command line, a
+   * double-click, Words' Open; task 143) keeps its working copy on the desktop: its file's next
+   * open shows the changes again (openPath). The web always removes it: its working copies are
+   * the id's, and an Open writes the file's over it.
    */
-  private async leaveWork(): Promise<void> {
-    if (this.work) await this.removeWork(!!useDocStore.getState().path);
+  private async leaveWork(asked: boolean): Promise<void> {
+    if (!this.work) return;
+    if (asked || this.host !== 'desktop') {
+      await this.removeWork(!!useDocStore.getState().path);
+      return;
+    }
+    const w = this.work;
+    this.work = null;
+    await this.closeContainer(w);
   }
 
-  /** The desktop: opens the document at a path the user picked (its host approved it) */
-  openPath(path: string): Promise<void> {
+  /**
+   * The desktop: the opened file's own working copy, kept from before (another instance's, a
+   * document left without a question, a crash): the changes shown over the file, as the session's
+   * restore does. Never a copy's: the host names working copies by the file (task 143). One the
+   * engine can't open (another instance writes it, or it's damaged) stays as it is: the file alone
+   * is shown. Its manifest when it was opened.
+   */
+  private async openOwnWork(path: string): Promise<ManifestDoc | null> {
+    const client = await this.client();
+    let wf: string | null;
+    try {
+      wf = await this.workFile(false, path);
+    } catch (error) {
+      console.warn('bitsmixer: the working copy of the file', error);
+      return null;
+    }
+    if (!wf) return null;
+    const doc = this.nextId('work');
+    try {
+      const r = await client.docOpen(doc, wf, true);
+      const parsed = parseManifest(r.manifest);
+      if (!parsed.success) throw new Error(readError(parsed.error));
+      if (parsed.manifest.id !== this.docId) throw new OtherDocument(path);
+      this.work = { doc, file: wf, writable: true };
+      // Its entries are newer than the file's
+      for (const e of r.entries) this.homes.set(e.name, doc);
+      return parsed.manifest;
+    } catch (error) {
+      console.warn('bitsmixer: the working copy of the file stays as it is', error);
+      await client.docClose(doc).catch(() => undefined);
+      await client.closeFile(wf).catch(() => undefined);
+      return null;
+    }
+  }
+
+  /**
+   * The desktop: opens the document at a path the user picked (its host approved it). `asked`: the
+   * toolbar asked first about the open document's changes (Discard); a file handed over (the command
+   * line, a double-click, Words' Open) wasn't, and the open document's working copy is kept
+   */
+  openPath(path: string, asked = false): Promise<void> {
     return this.run(async () => {
       const client = await this.client();
       useDocStore.getState().set({ busy: 'opening', message: null });
@@ -1226,8 +1337,8 @@ export class Documents {
           throw new Error(readError(parsed.error));
         }
         await this.persistNow();
-        await this.dropReopen();
-        await this.leaveWork();
+        await this.dropReopen(asked);
+        await this.leaveWork(asked);
         await this.closeContainer(this.work, String(r.file));
         // The document open already (the session's file reopened at start, then the same file by
         // the command line): the new container reads the same file id, which stays open
@@ -1237,21 +1348,20 @@ export class Documents {
         this.base = { doc, file: String(r.file), writable: r.writable === true };
         for (const e of opened.entries) this.homes.set(e.name, doc);
         this.manifest = parsed.manifest;
-        // A working copy left from another session of this document goes: the file is what's open
-        await docFile(globalThis, { op: 'workRemove', doc: parsed.manifest.id }).catch(
-          () => undefined
-        );
+        // This file's own working copy, if one was kept (never a copy's: before task 143 a working
+        // copy of the id went here, a copy's original's too)
+        const own = await this.openOwnWork(path);
         useDocStore.getState().set({
           docId: parsed.manifest.id,
           name: baseName(path),
           path,
           hasFile: this.base.writable,
-          dirty: false,
+          dirty: own !== null,
           message: opened.truncated
             ? { kind: 'info', text: i18n.t('tools.bitsmixer.document.recovered') }
             : null,
         });
-        this.show(parsed.manifest);
+        this.show(own ?? parsed.manifest);
         await this.noteWork().catch(() => undefined);
         this.writeSession();
       } finally {
@@ -1282,7 +1392,7 @@ export class Documents {
           throw new Error(readError(parsed.error));
         }
         await this.persistNow();
-        await this.leaveWork();
+        await this.leaveWork(true);
         await this.closeContainer(this.work);
         this.work = null;
         this.homes.clear();
@@ -1427,7 +1537,10 @@ export class Documents {
         docPath: fromPath,
         to: r.path,
       }).catch(error => console.warn('bitsmixer: the approvals did not follow the file', error));
-      await this.removeWork(true);
+      // The working copy this session wrote goes (the old file's name, or the id's for a document
+      // with no file yet: task 143); the note follows the new file (noteWork). The old file's
+      // note stays, as it is that file's; a document with no file had only this session's
+      await this.removeWork(fromPath !== '');
       await this.noteWork();
       this.writeSession();
     } finally {

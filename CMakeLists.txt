@@ -223,6 +223,7 @@ if(BINEYE_ENGINE)
     src-bin/bitsmixer/Bindings.cpp
     src-bin/bitsmixer/EngineHost.cpp
     src-bin/bitsmixer/Links.cpp
+    src-bin/bitsmixer/WorkCopies.cpp
     src-bin/bitsmixer/Process.cpp
     src-bin/bitsmixer/SelfTest.cpp
   )
@@ -323,6 +324,15 @@ add_executable(bm-links-tests EXCLUDE_FROM_ALL
   src-bin/bitsmixer/Links.cpp
 )
 target_link_libraries(bm-links-tests PRIVATE json-c::json-c)
+
+# BitsMixer's working copies by owner (task 143: the id and the file's real path; the old names
+# moved): built only when asked for (`--target bm-work-tests`), never shipped
+add_executable(bm-work-tests EXCLUDE_FROM_ALL
+  src-bin/bitsmixer/tests/work_tests.cpp
+  src-bin/bitsmixer/WorkCopies.cpp
+  src-bin/bitsmixer/Links.cpp
+)
+target_link_libraries(bm-work-tests PRIVATE json-c::json-c)
 
 if(NOT BUILD_PORTABLE)
   target_link_libraries(DevInfo

@@ -1,0 +1,413 @@
+/**
+ * A working copy belongs to one file, not only to a document id (task 143). Every byte copy of a
+ * file has the same id (it is in the manifest), and the desktop's working copies were keyed by the
+ * id alone: opening a copy B deleted the unsaved changes of its original A.
+ *
+ * The desktop host is played here (`__bmDocFile`): its work folder names a working copy and its
+ * note by the id and the file, as WorkCopies.h does (the native tests hold the real names and the
+ * real paths), and moves an old-named one ("<doc id>", a note naming a file) to its file's name at
+ * the first working-copy op. The engine's client is played too: a container reads and writes the
+ * manifest of the file or working copy it was opened on. What's checked is the page's side: which
+ * file it names to each op, so a copy's open, the restore and a remove reach only their own.
+ */
+import { i18n } from '@i18n';
+import { parseManifest, serializeManifest, type ManifestDoc } from '@shared/format/bitsmixer';
+import { hostStorage } from '@utils/store/host-storage';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { useDocStore } from '@/bitsmixer/stores/doc-store';
+
+void i18n;
+
+jest.mock('@shared/bitsmixer/client/desktop', () => ({
+  ...jest.requireActual('@shared/bitsmixer/client/desktop'),
+  hasDesktopHost: () => true,
+  hostMatch: () => Promise.resolve('same'),
+}));
+jest.mock('./links', () => ({
+  focusCheck: jest.fn(),
+  installFocusChecks: jest.fn(),
+  linkedRuntime: jest.fn(),
+  relink: jest.fn(),
+  resolveAll: jest.fn(() => Promise.resolve()),
+  setTrusted: jest.fn(),
+}));
+jest.mock('./vscode-host', () => ({ request: jest.fn(), onAsk: jest.fn() }));
+jest.mock('./web-storage', () => ({ getHandle: jest.fn() }));
+
+// ---- the host's work folder and the user's files ----------------------------------------------
+
+interface Note {
+  doc?: string;
+  name: string;
+  path?: string;
+}
+const disk = {
+  /** The user's files: path -> manifest */
+  files: new Map<string, string>(),
+  /** The working copies: name -> manifest ("" while nothing was written) */
+  work: new Map<string, string>(),
+  notes: new Map<string, Note>(),
+};
+/** Every op the page sent the host, in order */
+const ops: Record<string, unknown>[] = [];
+let adopted = false;
+
+/** WorkCopies.h's name, with the path itself for its hash (paths here are plain) */
+const nameOf = (doc: string, path: string) => (path ? `${doc}-${path.toLowerCase()}` : doc);
+
+/** Files the engine holds: id -> a user's file or a working copy */
+const handles = new Map<string, { path?: string; work?: string }>();
+let nextHandle = 1;
+const handle = (h: { path?: string; work?: string }) => {
+  const id = `d${nextHandle++}`;
+  handles.set(id, h);
+  return id;
+};
+const refuse = (code: string) => ({ ok: false, error: { code, message: code } });
+
+function adoptOld(): void {
+  if (adopted) return;
+  adopted = true;
+  for (const [name, note] of [...disk.notes]) {
+    if (note.doc || !note.path) continue;
+    const to = nameOf(name, note.path);
+    if (disk.notes.has(to) || disk.work.has(to)) continue;
+    const w = disk.work.get(name);
+    if (w !== undefined) {
+      disk.work.delete(name);
+      disk.work.set(to, w);
+    }
+    disk.notes.delete(name);
+    disk.notes.set(to, { ...note, doc: name });
+  }
+}
+
+function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
+  ops.push(req);
+  const str = (v: unknown) => (typeof v === 'string' ? v : '');
+  const doc = str(req.doc);
+  const docPath = str(req.docPath);
+  switch (req.op) {
+    case 'page':
+    case 'close':
+    case 'approvalsCopy':
+      return { ok: true };
+    case 'open': {
+      const path = String(req.path);
+      if (req.create) disk.files.set(path, '');
+      if (!disk.files.has(path)) return refuse('open-failed');
+      return { ok: true, file: handle({ path }), size: 1, writable: true, path };
+    }
+  }
+  adoptOld();
+  switch (req.op) {
+    case 'work': {
+      const name = nameOf(doc, docPath);
+      if (!req.create && !disk.work.has(name)) return refuse('not-found');
+      if (req.create) disk.work.set(name, '');
+      return { ok: true, file: handle({ work: name }), size: 1, writable: true };
+    }
+    case 'workMeta': {
+      const meta = req.meta as Note;
+      disk.notes.set(nameOf(doc, meta.path ?? ''), { doc, ...meta });
+      return { ok: true };
+    }
+    case 'workRemove': {
+      const name = nameOf(doc, docPath);
+      disk.work.delete(name);
+      if (!req.keepMeta) disk.notes.delete(name);
+      return { ok: true };
+    }
+    case 'workMove': {
+      const from = nameOf(doc, docPath);
+      const to = nameOf(doc, str(req.to));
+      if (disk.work.has(to)) return refuse('failed');
+      const w = disk.work.get(from);
+      if (w !== undefined) {
+        disk.work.delete(from);
+        disk.work.set(to, w);
+      }
+      return { ok: true };
+    }
+    case 'base': {
+      const note = disk.notes.get(nameOf(doc, docPath));
+      if (!docPath || !note?.path || !disk.files.has(note.path)) return refuse('not-found');
+      return {
+        ok: true,
+        file: handle({ path: note.path }),
+        size: 1,
+        writable: true,
+        path: note.path,
+      };
+    }
+  }
+  return refuse('bad-command');
+}
+(globalThis as unknown as { __bmDocFile: unknown }).__bmDocFile = (req: Record<string, unknown>) =>
+  Promise.resolve(hostDocFile(req));
+
+// ---- the engine: containers over those files ---------------------------------------------------
+
+const containers = new Map<string, string>(); // container -> file id
+const target = (file: string) => handles.get(file) ?? {};
+const readOf = (file: string) => {
+  const t = target(file);
+  return t.path !== undefined ? disk.files.get(t.path) : disk.work.get(t.work ?? '');
+};
+const writeOf = (file: string, manifest: string) => {
+  const t = target(file);
+  if (t.path !== undefined) disk.files.set(t.path, manifest);
+  else disk.work.set(t.work ?? '', manifest);
+};
+jest.mock('@/bitsmixer/engine/runtime', () => ({
+  runtime: {
+    ensureClient: () =>
+      Promise.resolve({
+        docOpen: (doc: string, file: string) => {
+          const m = readOf(file);
+          if (!m) return Promise.reject(new Error('an empty container'));
+          containers.set(doc, file);
+          return Promise.resolve({ manifest: m, entries: [], truncated: false, fileSize: 1 });
+        },
+        docCreate: (doc: string, file: string) => {
+          containers.set(doc, file);
+          return Promise.resolve();
+        },
+        docSave: (doc: string, spec: { manifest: string }) => {
+          writeOf(containers.get(doc) ?? '', spec.manifest);
+          return Promise.resolve({ written: 1, fileSize: 1, entries: [], dead: 0 });
+        },
+        docCompact: (_from: string, into: string, file: string, spec: { manifest: string }) => {
+          containers.set(into, file);
+          writeOf(file, spec.manifest);
+          return Promise.resolve({ written: 1, fileSize: 1, entries: [] });
+        },
+        docInfo: () => Promise.resolve({ entries: [] }),
+        docClose: (doc: string) => {
+          containers.delete(doc);
+          return Promise.resolve();
+        },
+        closeFile: () => Promise.resolve(),
+      }),
+  },
+}));
+
+import { Documents } from './document';
+import { BM_SESSION_KEY } from './session-record';
+
+const DOC_ID = 'doc-0123456789abcdef0123456789abcdef';
+const A = 'C:\\Cases\\A.bitsmixer.bineye';
+const B = 'C:\\Cases\\B.bitsmixer.bineye'; // a byte copy of A: the same id
+const C = 'C:\\Cases\\C.bitsmixer.bineye';
+
+/** A manifest of one sheet with one typed Input */
+function withInput(text: string): string {
+  const m = parseManifest(
+    JSON.stringify({
+      tool: 'bitsmixer',
+      version: 1,
+      id: DOC_ID,
+      activeSheet: 'sheet-1',
+      sheets: [
+        {
+          id: 'sheet-1',
+          displayName: 'Sheet 1',
+          zoom: 1,
+          pan: { x: 0, y: 0 },
+          nodes: [{ id: 'n1', type: 'input', x: 0, y: 0, source: 'src-1' }],
+          edges: [],
+        },
+      ],
+      sources: [
+        { id: 'src-1', kind: 'data', kindVersion: 1, mode: 'inline', form: 'text', value: text },
+      ],
+    })
+  );
+  if (!m.success) throw new Error(`fixture: ${JSON.stringify(m.error)}`);
+  return serializeManifest(m.manifest);
+}
+
+/** What the sheet shows: its Input's text */
+function shown(): string | null {
+  const n = useSheetStore.getState().nodes.find(x => x.kind === 'input') as
+    | { source?: string }
+    | undefined;
+  const ref = n?.source ? useSourceStore.getState().sources[n.source]?.ref : undefined;
+  return ref && 'value' in ref ? String(ref.value) : null;
+}
+
+const work = (path: string) => disk.work.get(nameOf(DOC_ID, path));
+const textOf = (manifest: string | undefined) => {
+  const m = manifest ? parseManifest(manifest) : null;
+  return m?.success ? (m.manifest.sources[0] as { value?: string }).value : undefined;
+};
+const removes = () => ops.filter(o => o.op === 'workRemove').map(o => o.docPath);
+
+/** A's file saved ("A saved"), then edited: "A unsaved work" in A's working copy; B a copy of A */
+function aWithUnsavedWork(): void {
+  disk.files.set(A, withInput('A saved'));
+  disk.files.set(B, withInput('A saved'));
+  disk.files.set(C, withInput('A saved'));
+  disk.work.set(nameOf(DOC_ID, A), withInput('A unsaved work'));
+  disk.notes.set(nameOf(DOC_ID, A), { doc: DOC_ID, name: 'A.bitsmixer.bineye', path: A });
+}
+
+/** The session's record, as the app wrote it; a file's session has its note (written at its open) */
+function session(path: string | null, dirty: boolean): void {
+  if (path && !disk.notes.has(nameOf(DOC_ID, path)))
+    disk.notes.set(nameOf(DOC_ID, path), { doc: DOC_ID, name: 'x', path });
+  hostStorage.setItem(
+    BM_SESSION_KEY,
+    JSON.stringify({ docId: DOC_ID, name: 'x', path, dirty, work: dirty })
+  );
+}
+
+async function started(): Promise<Documents> {
+  const d = new Documents();
+  await (d as unknown as { restore(): Promise<void> }).restore();
+  return d;
+}
+
+beforeEach(() => {
+  disk.files.clear();
+  disk.work.clear();
+  disk.notes.clear();
+  ops.length = 0;
+  handles.clear();
+  containers.clear();
+  adopted = false;
+  hostStorage.removeItem(BM_SESSION_KEY);
+  useDocStore.getState().set({ message: null, reopen: null, path: null, dirty: false });
+});
+
+describe("a copy of a file never touches the original's working copy (task 143)", () => {
+  it('copy B opened beside A, unsaved: A keeps its working copy, and shows it again', async () => {
+    aWithUnsavedWork();
+    session(A, true);
+    const d = await started();
+    expect(shown()).toBe('A unsaved work');
+    // Another instance (or this one after a restart) opens B: no question about A here
+    session(B, false);
+    const d2 = await started();
+    expect(useDocStore.getState().path).toBe(B);
+    expect(shown()).toBe('A saved');
+    expect(useDocStore.getState().dirty).toBe(false);
+    await d2.openPath(B);
+    expect(shown()).toBe('A saved');
+    expect(work(A)).toBe(withInput('A unsaved work'));
+    expect(removes()).not.toContain(A);
+    // A opened again: its changes are there
+    await d2.openPath(A, true);
+    expect(useDocStore.getState().path).toBe(A);
+    expect(shown()).toBe('A unsaved work');
+    expect(useDocStore.getState().dirty).toBe(true);
+    void d;
+  });
+
+  it("the toolbar's Open of B from A (asked: Discard) removes A's own working copy, never B's name", async () => {
+    aWithUnsavedWork();
+    session(A, true);
+    const d = await started();
+    expect(shown()).toBe('A unsaved work');
+    await d.openPath(B, true);
+    expect(shown()).toBe('A saved');
+    // The user discarded A's changes: A's working copy goes, by A's name
+    expect(work(A)).toBeUndefined();
+    expect(removes()).toEqual([A]);
+  });
+
+  it('a file handed over (no question) keeps the open document’s working copy', async () => {
+    aWithUnsavedWork();
+    session(A, true);
+    const d = await started();
+    await d.openPath(C);
+    expect(useDocStore.getState().path).toBe(C);
+    expect(work(A)).toBe(withInput('A unsaved work'));
+    expect(removes()).toEqual([]);
+    await d.openPath(A, true);
+    expect(shown()).toBe('A unsaved work');
+  });
+});
+
+describe('the restore picks the working copy of the session’s file (task 143)', () => {
+  it('a session naming B never opens A’s working copy', async () => {
+    aWithUnsavedWork();
+    session(B, false);
+    await started();
+    expect(useDocStore.getState().path).toBe(B);
+    expect(shown()).toBe('A saved');
+    expect(ops.find(o => o.op === 'work')).toMatchObject({ doc: DOC_ID, docPath: B });
+    expect(ops.find(o => o.op === 'base')).toMatchObject({ doc: DOC_ID, docPath: B });
+  });
+
+  it('a session naming A opens A’s', async () => {
+    aWithUnsavedWork();
+    session(A, true);
+    await started();
+    expect(useDocStore.getState().path).toBe(A);
+    expect(shown()).toBe('A unsaved work');
+    expect(useDocStore.getState().dirty).toBe(true);
+  });
+
+  it('B’s own working copy and A’s, side by side: each restore shows its own', async () => {
+    aWithUnsavedWork();
+    disk.work.set(nameOf(DOC_ID, B), withInput('B unsaved work'));
+    disk.notes.set(nameOf(DOC_ID, B), { doc: DOC_ID, name: 'B.bitsmixer.bineye', path: B });
+    session(B, true);
+    await started();
+    expect(shown()).toBe('B unsaved work');
+    session(A, true);
+    await started();
+    expect(shown()).toBe('A unsaved work');
+  });
+});
+
+describe('a working copy with an old name (before task 143) is its note’s file’s', () => {
+  it('adopted by A (its note’s file), never by B', async () => {
+    disk.files.set(A, withInput('A saved'));
+    disk.files.set(B, withInput('A saved'));
+    // An old build's: "<doc id>" for the working copy and the note, the note naming A
+    disk.work.set(DOC_ID, withInput('A unsaved work'));
+    disk.notes.set(DOC_ID, { name: 'A.bitsmixer.bineye', path: A });
+    session(B, false);
+    await started();
+    expect(shown()).toBe('A saved');
+    expect(disk.work.has(DOC_ID)).toBe(false);
+    expect(work(A)).toBe(withInput('A unsaved work'));
+    session(A, true);
+    await started();
+    expect(shown()).toBe('A unsaved work');
+  });
+
+  it('a note with no file stays the id’s: an untitled document’s session finds it', async () => {
+    disk.work.set(DOC_ID, withInput('untitled work'));
+    disk.notes.set(DOC_ID, { name: 'Untitled.bitsmixer.bineye' });
+    session(null, true);
+    await started();
+    expect(shown()).toBe('untitled work');
+    expect(ops.find(o => o.op === 'work')).toMatchObject({ docPath: '' });
+  });
+});
+
+describe('Save As: the working copy follows the new file (task 143)', () => {
+  it('the old file’s working copy goes, by its own name; the new file has the note', async () => {
+    aWithUnsavedWork();
+    session(A, true);
+    const d = await started();
+    (globalThis as unknown as { showSaveDialog: unknown }).showSaveDialog = () =>
+      Promise.resolve({ success: true, path: C });
+    await d.saveAs();
+    expect(useDocStore.getState().path).toBe(C);
+    expect(textOf(disk.files.get(C))).toBe('A unsaved work');
+    expect(work(A)).toBeUndefined();
+    expect(removes()).toEqual([A]);
+    // A's note stays (it names A); C's names C
+    expect(disk.notes.get(nameOf(DOC_ID, A))?.path).toBe(A);
+    expect(disk.notes.get(nameOf(DOC_ID, C))).toMatchObject({ doc: DOC_ID, path: C });
+    // The id is kept (step 4: no re-id)
+    expect(parseManifest(disk.files.get(C) ?? '').success && d.docId).toBe(DOC_ID);
+  });
+});
+
+export type { ManifestDoc };

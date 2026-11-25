@@ -29,8 +29,10 @@ export interface BmHostWindow {
   __bmOpenFile(path: string): Promise<Json>;
   /**
    * Documents' files (task 112, HOST.md "Documents"): { op: "open", path, writable, create },
-   * { op: "work", doc, create }, { op: "workList" }, { op: "workMeta", doc, meta },
-   * { op: "workRemove", doc }, { op: "close", file }
+   * { op: "work", doc, docPath, create }, { op: "workList" }, { op: "workMeta", doc, meta },
+   * { op: "workRemove", doc, docPath, keepMeta? }, { op: "base", doc, docPath },
+   * { op: "workMove", doc, docPath, to }, { op: "close", file }. A working copy is the document's
+   * id's and its file's (docPath, "" for none; task 143): the host names it by the file's real path
    */
   __bmDocFile?(req: Json): Promise<Json>;
   /**

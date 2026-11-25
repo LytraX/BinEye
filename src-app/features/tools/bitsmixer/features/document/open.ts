@@ -22,11 +22,15 @@ function refuseWords(): void {
   });
 }
 
-/** Opens what a request names (the app's Open, or this tool's) */
-export async function openRequest(r: OpenRequest): Promise<void> {
+/**
+ * Opens what a request names (the app's Open, or this tool's). `asked`: this tool's Open asked
+ * about the open document's changes first; a file handed over wasn't, and the desktop keeps the
+ * open document's working copy (task 143: its file's next open shows the changes)
+ */
+export async function openRequest(r: OpenRequest, asked = false): Promise<void> {
   if ('path' in r) {
     if ((await kindOfPath(r.path)) === 'words') return refuseWords();
-    return documents.openPath(r.path);
+    return documents.openPath(r.path, asked);
   }
   if ((await kindOfFile(r.file)) === 'words') return refuseWords();
   return documents.openFile(r.file, r.handle);
@@ -42,7 +46,8 @@ export async function openDocumentDialog(): Promise<void> {
       `*${BITSMIXER_EXTENSION}`
     );
     if (!r.success || !r.path) return;
-    return openRequest({ path: r.path });
+    // The toolbar's Open: asked first (doc-bar's confirmLeave)
+    return openRequest({ path: r.path }, true);
   }
   if (hasFilePickers()) {
     let handle: FileSystemFileHandle;

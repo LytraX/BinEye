@@ -1,6 +1,7 @@
 #include "EngineHost.h"
 
 #include "Links.h"
+#include "WorkCopies.h"
 
 #include "Channel.h"
 #include "Process.h"
@@ -170,6 +171,7 @@ struct EngineHost::Impl {
     };
     std::set<std::string> saveApproved; // paths from the save dialog
     std::string workDir;
+    bool workAdopted = false; // the old-named working copies moved to their files' (WorkCopies.h)
     bineye::bitsmixer::links::Approvals approvals; // links the user allowed or made (Links.h)
     std::set<std::string> networkAllowed; // network links allowed this session (never kept)
     std::map<std::string, FileRec> files; // by path
@@ -796,8 +798,22 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         std::lock_guard<std::mutex> l(d->mu);
         workDir = d->workDir;
     }
+    // A document with no file yet: its working copy has the id alone for a name (WorkCopies.h),
+    // and owns the document's link approvals until it has a file
     auto workPath = [&](const std::string& doc) {
         return u8path(workDir) / u8path(doc + ".bitsmixer.bineye");
+    };
+    // The working copies of builds before task 143 ("<doc id>.*" for every document), moved once
+    // to their files' names at the first working-copy op of a run (WorkCopies.h, adoptOld)
+    auto adoptOldWork = [&](const std::string& dir) {
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            if (d->workAdopted) return;
+            d->workAdopted = true;
+        }
+        for (const auto& a : bineye::bitsmixer::work::adoptOld(dir))
+            std::fprintf(stderr, "bitsmixer: working copy %s is now %s (%s)\n", a.from.c_str(),
+                         a.to.c_str(), a.work ? "with its note" : "a note");
     };
     // Opens a document's file for the engine and registers it: the reply's JSON
     auto open = [&](const std::string& path, bool create) {
@@ -934,7 +950,11 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         done(r.dump());
         return;
     }
-    if (op == "work" || op == "workMeta" || op == "workRemove" || op == "base") {
+    if (op == "work" || op == "workMeta" || op == "workRemove" || op == "base" ||
+        op == "workMove") {
+        // A working copy belongs to the document's id and its file (task 143; WorkCopies.h): the
+        // page names the file it has (docPath; "" for a document with no file yet), and the host
+        // finds the name from the file's real path, as the approvals' owner (below)
         std::string doc = in.str("doc");
         if (workDir.empty() || !docIdOk(doc)) {
             done(hostError("bad-command", "a working copy needs a document id"));
@@ -942,7 +962,50 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         }
         std::error_code ec;
         fs::create_directories(u8path(workDir), ec);
-        fs::path p = workPath(doc);
+        adoptOldWork(workDir);
+        if (op == "workMove") {
+            // Locate… (the session's file found elsewhere) and the unsaved edits opened without
+            // their file: the working copy and its note go to the other file's name, never over one
+            std::string from = in.str("docPath"), to = in.str("to");
+            {
+                std::lock_guard<std::mutex> l(d->mu);
+                std::string open = u8string(
+                    u8path(workDir) / u8path(bineye::bitsmixer::work::find(workDir, doc, from) +
+                                             bineye::bitsmixer::work::kWorkExt));
+                if (d->files.count(open)) {
+                    done(hostError("failed", "the working copy is open"));
+                    return;
+                }
+            }
+            std::string error;
+            done(bineye::bitsmixer::work::move(workDir, doc, from, to, error)
+                     ? std::string(kOk)
+                     : hostError("failed", error));
+            return;
+        }
+        // The file a note is for: workMeta's own path, else the page's docPath
+        std::string docPath = in.str("docPath");
+        json_object* m = in.get("meta");
+        if (op == "workMeta") {
+            if (!m || json_object_get_type(m) != json_type_object) {
+                done(hostError("bad-command", "workMeta needs { meta: {...} }"));
+                return;
+            }
+            json_object* mp = nullptr;
+            docPath.clear();
+            if (json_object_object_get_ex(m, "path", &mp) &&
+                json_object_get_type(mp) == json_type_string) {
+                docPath = json_object_get_string(mp);
+                std::lock_guard<std::mutex> l(d->mu);
+                if (!d->approved.count(docPath) && !d->saveApproved.count(docPath)) {
+                    done(hostError("not-approved", "a note names only a file the user chose"));
+                    return;
+                }
+            }
+        }
+        const std::string name = bineye::bitsmixer::work::find(workDir, doc, docPath);
+        fs::path p = u8path(workDir) / u8path(name + bineye::bitsmixer::work::kWorkExt);
+        fs::path meta = u8path(workDir) / u8path(name + bineye::bitsmixer::work::kNoteExt);
         if (op == "work") {
             bool create = flag("create");
             if (!create && !fs::exists(p, ec)) {
@@ -952,58 +1015,39 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             done(open(u8string(p), create));
             return;
         }
-        fs::path meta = u8path(workDir) / u8path(doc + ".json");
-        auto readMeta = [&]() {
-            std::ifstream mf(meta, std::ios::binary);
-            std::string text((std::istreambuf_iterator<char>(mf)),
-                             std::istreambuf_iterator<char>());
-            return Json::parse(text);
-        };
         if (op == "base") {
             // The user's file of a document, as its note names it: approved when it was written
             // (workMeta takes only an approved path), so it opens again after a restart
-            Json m = readMeta();
-            std::string path = m.str("path");
-            if (path.empty()) {
+            bineye::bitsmixer::work::Note n;
+            if (docPath.empty() || !bineye::bitsmixer::work::readNote(u8string(meta), n) ||
+                n.path.empty() || (n.hasDoc && n.doc != doc)) {
                 done(hostError("not-found", "this document has no file"));
                 return;
             }
             {
                 std::lock_guard<std::mutex> l(d->mu);
-                d->approved.insert(path);
+                d->approved.insert(n.path);
             }
-            done(open(path, false));
+            done(open(n.path, false));
             return;
         }
         if (op == "workMeta") {
-            json_object* m = in.get("meta");
-            if (!m || json_object_get_type(m) != json_type_object) {
-                done(hostError("bad-command", "workMeta needs { meta: {...} }"));
-                return;
-            }
-            json_object* mp = nullptr;
-            if (json_object_object_get_ex(m, "path", &mp) &&
-                json_object_get_type(mp) == json_type_string) {
-                std::string path = json_object_get_string(mp);
-                std::lock_guard<std::mutex> l(d->mu);
-                if (!d->approved.count(path) && !d->saveApproved.count(path)) {
-                    done(hostError("not-approved", "a note names only a file the user chose"));
-                    return;
-                }
-            }
-            // Atomically: a temp file, then a replace
-            fs::path tmp = meta;
-            tmp += ".tmp";
-            {
-                std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
-                f << json_object_to_json_string_ext(m, JSON_C_TO_STRING_PLAIN);
-            }
-            fs::rename(tmp, meta, ec);
-            done(ec ? hostError("failed", ec.message()) : std::string(kOk));
+            // The note names the document's id and its file (task 143), atomically written
+            bineye::bitsmixer::work::Note n;
+            n.doc = doc;
+            json_object* v = nullptr;
+            if (json_object_object_get_ex(m, "name", &v) &&
+                json_object_get_type(v) == json_type_string)
+                n.name = json_object_get_string(v);
+            n.path = docPath;
+            done(bineye::bitsmixer::work::writeNote(u8string(meta), n)
+                     ? std::string(kOk)
+                     : hostError("failed", "the note wasn't written"));
             return;
         }
         // workRemove: the host's handle closes; the engine closed its own before (closeFile), and
-        // the files are shared for deleting
+        // the files are shared for deleting. Only this file's working copy: a copy of the file
+        // (the same id) has its own
         {
             std::lock_guard<std::mutex> l(d->mu);
             auto it = d->files.find(u8string(p));
@@ -1028,14 +1072,23 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             if (name.size() <= ext.size() ||
                 name.compare(name.size() - ext.size(), ext.size(), ext) != 0)
                 continue;
-            std::string doc = name.substr(0, name.size() - ext.size());
-            if (!docIdOk(doc)) continue;
+            // The name: the id, and the file's hash for a document with a file (task 143); the
+            // note names the id
+            std::string stem = name.substr(0, name.size() - ext.size());
+            if (!docIdOk(stem)) continue;
+            bineye::bitsmixer::work::Note note;
+            std::string doc = bineye::bitsmixer::work::readNote(
+                                  u8string(u8path(workDir) / u8path(stem + ".json")), note) &&
+                                      note.hasDoc
+                                  ? note.doc
+                                  : stem;
             std::error_code se;
             auto size = it->file_size(se);
             json_object* e = json_object_new_object();
             json_object_object_add(e, "doc", json_object_new_string(doc.c_str()));
+            json_object_object_add(e, "name", json_object_new_string(stem.c_str()));
             json_object_object_add(e, "size", json_object_new_int64(static_cast<int64_t>(size)));
-            std::ifstream mf(u8path(workDir) / u8path(doc + ".json"), std::ios::binary);
+            std::ifstream mf(u8path(workDir) / u8path(stem + ".json"), std::ios::binary);
             std::string text((std::istreambuf_iterator<char>(mf)),
                              std::istreambuf_iterator<char>());
             json_object* meta = text.empty() ? nullptr : json_tokener_parse(text.c_str());
