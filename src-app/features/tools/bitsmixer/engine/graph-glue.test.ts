@@ -9,6 +9,7 @@ import {
   lineIndexId,
   lineUnit,
   projectGraph as project,
+  textDetectId,
 } from './graph-glue';
 
 /** The sources' values, as the source store would give them */
@@ -46,6 +47,52 @@ function sheet(): BmSheet {
     ],
   };
 }
+
+describe("a Text view's Auto (task 144)", () => {
+  const withMonitor = (encoding: string, from: string): BmSheet => {
+    const s = sheet();
+    s.nodes.push({ id: 't', x: 0, y: 0, kind: 'monitor.text', width: 1, height: 1, encoding });
+    s.edges.push({ from: { node: from, port: 'out' }, to: { node: 't', port: 'in' } });
+    return s;
+  };
+  const withDetected = (s: BmSheet, detected: Record<string, string>) =>
+    project(s, id => (id ? (VALUES[id] ?? null) : null), {}, {}, {}, {}, {}, undefined, detected);
+
+  it("adds the engine's Detect encoding on the bytes shown, and counts lines once it answered", () => {
+    const g = withDetected(withMonitor('auto', 'b'), {});
+    expect(textDetectId('t')).toBe('t~autoDetect');
+    expect(isHiddenNode('t~autoDetect')).toBe(true);
+    expect(g.nodes['t~autoDetect']).toMatchObject({ type: 'op', op: 'text.encoding.detect' });
+    expect(g.wires).toContainEqual({ from: 'b.out', to: 't~autoDetect.in' });
+    // Never its record: no Format JSON on its Candidates
+    expect((g.wires ?? []).some(w => w.from === 't~autoDetect.candidates')).toBe(false);
+    // No line index until the answer, then in its units
+    expect(g.nodes['t~lines']).toBeUndefined();
+    const utf16 = withDetected(withMonitor('auto', 'b'), { t: 'utf-16le' });
+    expect(utf16.nodes['t~lines']).toMatchObject({ params: { unit: 'utf16le' } });
+    const greek = withDetected(withMonitor('auto', 'b'), { t: 'windows-1253' });
+    expect(greek.nodes['t~lines']).toMatchObject({ params: { unit: 'byte' } });
+  });
+
+  it('never detects on a text, nor with an encoding set by hand', () => {
+    const s = withMonitor('auto', 'x');
+    s.nodes.push({
+      id: 'x',
+      x: 0,
+      y: 0,
+      kind: 'op',
+      op: 'text.encoding.decode',
+      params: { encoding: 'utf-8', invalid: 'replace', bom: 'use' },
+    });
+    s.edges.push({ from: { node: 'f', port: 'out' }, to: { node: 'x', port: 'in' } });
+    const g = withDetected(s, {});
+    expect(g.nodes['t~autoDetect']).toBeUndefined();
+    expect(g.nodes['t~lines']).toMatchObject({ op: 'text.lines.index' });
+    const byHand = withDetected(withMonitor('windows-1253', 'b'), { t: 'utf-16le' });
+    expect(byHand.nodes['t~autoDetect']).toBeUndefined();
+    expect(byHand.nodes['t~lines']).toMatchObject({ params: { unit: 'byte' } });
+  });
+});
 
 describe("a text monitor's line index (task 118)", () => {
   const withMonitor = (encoding: string, from: string, port = 'out'): BmSheet => {

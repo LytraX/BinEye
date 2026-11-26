@@ -4,8 +4,12 @@
  * Every op folder under src-shared/ops (bitsmixer-nodes.md 3.6): the spec is valid, its texts are
  * complete, its vectors are well-formed, and op.schema.json agrees with the zod schema.
  */
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { opSpecs as pageSpecs } from 'virtual:bitsmixer-ops';
 import {
   bypassPair,
   isBypassPair,
@@ -24,6 +28,7 @@ import {
 import { placeholders } from './op-texts';
 
 const OPS = path.resolve(__dirname, '../../ops');
+const REPO = path.resolve(__dirname, '../../..');
 
 function opDirs(dir = OPS): string[] {
   const found: string[] = [];
@@ -102,6 +107,94 @@ describe('BitsMixer ops', () => {
     expect(() =>
       resolveSharedParams({ id: 'x.y.z', params: [{ id: 'a', shared: 'none' }] }, shared)
     ).toThrow('no shared parameter "none"');
+  });
+
+  it('marks the counts of bytes with unit: bytes, read by every reader of the spec (task 144)', () => {
+    const marked = ops
+      .flatMap(o => o.spec.params.filter(p => p.unit === 'bytes').map(p => `${o.spec.id} ${p.id}`))
+      .sort();
+    expect(marked).toEqual(
+      [
+        'analyse.bytes.entropy blockSize',
+        'bits.rotate.bytes amount',
+        'bridge.number.read offset',
+        'bytes.range.slice length',
+        'bytes.range.slice start',
+        'cipher.rc4.crypt drop',
+        'compress.archive.extract maxOutput',
+        'compress.bzip2.decompress maxOutput',
+        'compress.deflate.decompress maxOutput',
+        'compress.xz.decompress maxOutput',
+        'compress.zstd.decompress maxOutput',
+        'generate.fill.pattern size',
+        'generate.fill.zeros size',
+        'generate.random.bytes size',
+        'hash.blake2.blake2b length',
+        'hash.blake2.blake2s length',
+        'hash.blake3.digest length',
+        'hash.shake.digest length',
+        'kdf.hkdf.derive length',
+        'kdf.pbkdf2.derive length',
+        'kdf.scrypt.derive length',
+        'list.split.chunk size',
+      ].sort()
+    );
+    // Every one is a number field's int: the field is what reads sizes
+    for (const o of ops)
+      for (const p of o.spec.params.filter(q => q.unit))
+        expect([o.spec.id, p.id, p.type, p.control]).toEqual([o.spec.id, p.id, 'int', 'number']);
+    // The schema and the rules: bytes only, an int only
+    const found = <T>(x: T | undefined): T => {
+      if (x === undefined) throw new Error('not found');
+      return x;
+    };
+    const slice = found(ops.find(o => o.spec.id === 'bytes.range.slice')).spec;
+    const withUnit = (unit: string, type = 'int') => ({
+      ...slice,
+      params: [{ ...slice.params[0], type, unit }],
+    });
+    expect(opSpecSchema.safeParse(withUnit('bytes')).success).toBe(true);
+    expect(opSpecSchema.safeParse(withUnit('bits')).success).toBe(false);
+    expect(checkOpSpecRules(opSpecSchema.parse(withUnit('bytes', 'number')))).toContainEqual(
+      expect.stringContaining('a unit is an int param')
+    );
+    // The JSON Schema editors use
+    expect(JSON.stringify(opSchemaJson())).toContain('"unit"');
+    // The page's specs (Jest's virtual:bitsmixer-ops, the vite plugin's module in the app)
+    const pageSlice = found(pageSpecs.find(s => s.id === 'bytes.range.slice'));
+    expect(pageSlice.params.find(p => p.id === 'length')?.unit).toBe('bytes');
+    const xz = found(pageSpecs.find(s => s.id === 'compress.xz.decompress'));
+    expect(xz.params.find(p => p.id === 'maxOutput')?.unit).toBe('bytes');
+    // The generators' loader (lib/ops.mjs: the op table, the texts, the vite plugin, fuzz, the
+    // version bump): keeps it, and refuses a unit that isn't an int's bytes
+    const script = (dir: string) =>
+      `import { loadOps } from ${JSON.stringify(pathToFileURL(path.join(REPO, 'scripts/bitsmixer/lib/ops.mjs')).href)};` +
+      `const o = loadOps(${JSON.stringify(dir)}); ` +
+      `console.log(JSON.stringify(o.flatMap(x => x.spec.params.filter(p => p.unit).map(p => x.spec.id + ' ' + p.id))));`;
+    const run = (dir: string) =>
+      spawnSync(process.execPath, ['--input-type=module', '-e', script(dir)], { encoding: 'utf8' });
+    const real = run(OPS);
+    expect(real.status).toBe(0);
+    expect((JSON.parse(real.stdout) as string[]).sort()).toEqual(marked);
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bm-unit-'));
+    try {
+      const dir = path.join(tmp, 'bytes', 'x');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, 'op.json'),
+        JSON.stringify({
+          id: 'bytes.x.y',
+          category: 'bytes',
+          params: [{ id: 'n', type: 'text', default: '', control: 'text', unit: 'bytes' }],
+        })
+      );
+      fs.writeFileSync(path.join(dir, 'texts.en.json'), '{}');
+      const bad = run(tmp);
+      expect(bad.status).not.toBe(0);
+      expect(bad.stderr).toContain('the unit "bytes" is an int param');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 
   it('finds the op folders', () => {

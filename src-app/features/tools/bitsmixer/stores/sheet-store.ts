@@ -36,6 +36,7 @@ import {
   ENTROPY_MONITOR_MIN_SIZE,
   type EntropyMode,
   HEX_MONITOR_MIN_SIZE,
+  TEXT_AUTO,
   TEXT_MONITOR_DEFAULT_SIZE,
   TEXT_MONITOR_MIN_SIZE,
   TREE_MONITOR_DEFAULT_SIZE,
@@ -275,7 +276,8 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
         y: at.y,
         kind: 'monitor.text',
         ...TEXT_MONITOR_DEFAULT_SIZE,
-        encoding: 'utf-8',
+        // A new view detects (task 144); a document's keeps the encoding it was saved with
+        encoding: TEXT_AUTO,
       };
     } else if (node.kind === 'monitor.tree') {
       created = {

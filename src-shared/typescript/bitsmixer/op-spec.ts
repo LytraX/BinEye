@@ -199,6 +199,13 @@ export const paramSchema = z.strictObject({
   max: z.number().optional(),
   step: z.number().optional(),
   advanced: z.boolean().optional(),
+  /**
+   * What an `int` parameter counts (task 144): `bytes`, a size, so its field also reads `1 GiB`,
+   * `1.5 MiB`, `20 kB` and shows the value in the largest IEC unit that divides it. Only the page
+   * reads it: the value, its range and the engine are the same with or without it, so it never
+   * changes an op's version
+   */
+  unit: z.enum(['bytes']).optional(),
   /** Shown only while another parameter has a value (`visibleWhenSchema`) */
   visibleWhen: visibleWhenSchema.optional(),
   constraint: constraintSchema.optional(),
@@ -510,6 +517,7 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
       say(`param "${p.id}": a constraint is for bytes and numbers`);
     }
     if (p.alphabet && p.type !== 'text') say(`param "${p.id}": an alphabet is a text param`);
+    if (p.unit && p.type !== 'int') say(`param "${p.id}": a unit is an int param's`);
     if (p.port && !PORT_TYPES_FOR_PARAM[p.type].includes(p.port.type)) {
       say(`param "${p.id}": a ${p.port.type} port can't carry a ${p.type}`);
     }

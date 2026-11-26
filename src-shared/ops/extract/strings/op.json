@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "extract.strings.find",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "extract",
   "aliases": [
@@ -21,7 +21,8 @@
   "outputs": [
     { "id": "matches", "type": "record" },
     { "id": "values", "type": "list", "typeOf": "in" },
-    { "id": "count", "type": "number" }
+    { "id": "count", "type": "number" },
+    { "id": "truncated", "type": "bool", "internal": true }
   ],
   "params": [
     {

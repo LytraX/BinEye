@@ -86,6 +86,19 @@ describe('the status icon', () => {
     expect(states.map(s => s.kind)).toEqual(['cut', 'singleThreaded']);
   });
 
+  it("an op stopped at its own most (task 144: Strings' Most matches): a note, not an error", () => {
+    const states = statusStates(
+      facts({ spec: b64, status: { state: 'done' }, truncated: { count: 1048576 } })
+    );
+    expect(states).toEqual([{ kind: 'truncated', count: 1048576 }]);
+    expect(iconState(states)?.kind).toBe('truncated');
+    // Not while it runs again
+    const running = statusStates(
+      facts({ spec: b64, status: { state: 'running' }, truncated: { count: 3 } })
+    );
+    expect(running.map(s => s.kind)).not.toContain('truncated');
+  });
+
   it('hides the speed notes when the sheet asks', () => {
     const states = statusStates(facts({ spec: aes, host: 'web', hideSpeedNotes: true }));
     expect(states).toEqual([]);

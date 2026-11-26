@@ -396,8 +396,33 @@ Result detect(const uint8_t* p, size_t n, bool truncated) {
         }
     }
     if (hasZero && utf8()) return res;
-    // 4. Every encoding that reads it without an error, scored
+    // No encoding reads it as text: UTF-8's reading, with its errors, score 0, and why in words
+    auto noReading = [&](std::string why) -> Result& {
+        const Encoding& u8 = *findEncoding("utf-8");
+        Decoder d(u8);
+        Collect c;
+        c.d = &d;
+        d.push(p, n, c);
+        if (!truncated) d.end(c);
+        Candidate cand;
+        cand.encoding = &u8;
+        cand.score = 0;
+        cand.errors = c.errors;
+        cand.why = std::move(why);
+        res.candidates.push_back(cand);
+        res.weak = true;
+        return res;
+    };
+    // A control character: below U+0020 but tab, line feed, carriage return, form feed and escape
+    auto control = [](uint32_t cp) {
+        return cp < 0x20 && cp != 0x09 && cp != 0x0A && cp != 0x0D && cp != 0x0C && cp != 0x1B;
+    };
+    // 4. Every encoding that reads it without an error, scored. A reading with control characters
+    //    in more than 1 % of its characters isn't text (task 144: a binary input; 2. says the same
+    //    of ASCII), as one with an error isn't: the scores weigh only the characters past ASCII, so
+    //    without this a binary's best would be a weak single-byte page
     std::vector<Reading> readings;
+    bool controlled = false;
     for (size_t i = 0; i < encodingCount(); ++i) {
         const Encoding& e = encodingAt(i);
         if (e.kind == Kind::Utf8) continue;
@@ -409,6 +434,12 @@ Result detect(const uint8_t* p, size_t n, bool truncated) {
         d.push(p, n, c);
         if (!truncated) d.end(c);
         if (c.errors) continue;
+        uint64_t controls = 0;
+        for (const Unit& u : c.units) controls += control(u.cp);
+        if (controls * 100 > c.units.size()) {
+            controlled = true;
+            continue;
+        }
         Reading r;
         r.e = &e;
         r.units = std::move(c.units);
@@ -419,20 +450,16 @@ Result detect(const uint8_t* p, size_t n, bool truncated) {
         readings.push_back(std::move(r));
     }
     if (readings.empty()) {
-        // Nothing reads it cleanly: UTF-8's reading, with its errors
-        const Encoding& u8 = *findEncoding("utf-8");
-        Decoder d(u8);
-        Collect c;
-        c.d = &d;
-        d.push(p, n, c);
-        if (!truncated) d.end(c);
-        Candidate cand;
-        cand.encoding = &u8;
-        cand.score = 0;
-        cand.errors = c.errors;
-        cand.why = std::to_string(c.errors) + " errors: no encoding reads it without one";
-        res.candidates.push_back(cand);
-        res.weak = true;
+        // Nothing reads it as text: UTF-8's reading, with its errors
+        Result& r = noReading("");
+        uint64_t bytes = 0;
+        for (size_t i = 0; i < n; ++i) bytes += control(p[i]);
+        r.candidates.back().why =
+            controlled ? pct(static_cast<double>(bytes) / static_cast<double>(n)) +
+                             " control bytes: not text (each encoding that reads it without an "
+                             "error reads control characters)"
+                       : std::to_string(r.candidates.back().errors) +
+                             " errors: no encoding reads it without one";
         return res;
     }
     // Best first; equal scores by the preference order

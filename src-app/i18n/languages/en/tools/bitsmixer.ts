@@ -399,6 +399,18 @@ export default {
       viewOnly: 'A view of the value wired into it: it shows text, it doesn’t change it',
       encoding: 'The encoding the bytes are shown in (the value doesn’t change)',
       textIsUtf8: 'A text value is UTF-8: it shows as it is',
+      /** Auto (task 144): the picker's chip, and the bar's trigger for each answer */
+      auto: 'Auto',
+      autoFound: 'Auto: {{encoding}}',
+      autoNothing: 'Auto: UTF-8, nothing detected',
+      autoUnreadable: 'Auto: UTF-8, {{encoding}} isn’t read here',
+      autoFoundHint:
+        'Detected from the first 64 KiB by Detect encoding: {{encoding}}. A Detect encoding node shows why. Choose an encoding to set one',
+      autoNothingHint:
+        'Detect encoding names no encoding for the first 64 KiB (no encoding reads them as text without errors or control characters), so they’re shown as UTF-8. Choose an encoding to set one',
+      autoUnreadableHint:
+        'Detect encoding named {{encoding}}, which this view can’t decode, so the bytes are shown as UTF-8',
+      autoChipHint: 'Detect the encoding from the first 64 KiB, again whenever the value changes',
       lines_one: '{{count}} line',
       lines_other: '{{count}} lines',
       counting: 'Counting lines… {{done}} of {{size}}',
@@ -1064,6 +1076,9 @@ export default {
     checksFailedHint: 'Click a check to select it',
     limitError: '{{message}}',
     cut: 'Stopped at {{size}}: {{limit}}',
+    // Strings past Most matches (task 144): a note, the runs it gives
+    truncatedRuns:
+      'The first {{count}} runs: the input has more. Raise Most matches or Shortest for the rest',
     limits: {
       outputBudget: 'the output budget of this node',
       time: 'the time limit of this node',

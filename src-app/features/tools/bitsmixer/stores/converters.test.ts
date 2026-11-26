@@ -252,7 +252,7 @@ describe('the converter in the document', () => {
         ...W('n1', 'n2'),
         converter: {
           op: DECODE_TEXT,
-          opVersion: 2,
+          opVersion: 3,
           params: { encoding: 'utf-8', invalid: 'error', bom: 'use' },
         },
       },
@@ -288,7 +288,7 @@ describe('the converter in the document', () => {
     expect(back.edges).toEqual([W('n1', 'n3')]);
     expect(back.convertedEdges?.[0].converter).toEqual({
       op: DECODE_TEXT,
-      opVersion: 2,
+      opVersion: 3,
       params: { encoding: 'windows-1252', invalid: 'error', bom: 'use' },
     });
     expect(back.convertedEdges?.[1].converter.params).toEqual({

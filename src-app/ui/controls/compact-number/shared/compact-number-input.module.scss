@@ -163,6 +163,25 @@
   cursor: pointer;
 }
 
+// A size's chip (task 144, `sizeUnits`): the value in its largest exact IEC unit, as written
+// ("1 GiB", never upper-cased), a little brighter than the other chips; in the error's red while
+// the text being typed isn't a size
+.container .sizeChip {
+  text-transform: none;
+  color: var(--joy-palette-neutral-300);
+  white-space: nowrap;
+}
+
+.container .sizeChipRefused {
+  color: #ef4444;
+}
+
+// A pill with a size chip stays on one line, wider than the field if it must, as its chips are
+// short words: "1,536 KiB | BASE 10 | SIGNED" mustn't break inside a chip
+.pillSizes {
+  white-space: nowrap;
+}
+
 .copyButton {
   @include edge.corner;
 }

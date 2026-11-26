@@ -58,5 +58,16 @@ export interface CompactNumberInputProps {
   spin?: { min: number; max: number; step?: number; bigStep?: number };
   /** A width of its own, in px, instead of the one its bits give (a parameter's row) */
   fixedWidth?: number;
+  /**
+   * A count of bytes (task 144; off when absent): an integer also reads a size typed with a unit
+   * (`1 GiB`, `1.5 MiB`, `20 kB`: size-units.ts), and the pill shows the value in the largest IEC
+   * unit that divides it ("1 GiB"). The value is stored as now; the unit isn't
+   */
+  sizeUnits?: boolean;
+  /**
+   * With `sizeUnits`: why the text being typed isn't a size (`notWhole`: "1.3 KiB"; `notSize`:
+   * "1 G") and that text, or null; so the owner can say it in words beside its range
+   */
+  onSizeProblem?: (problem: { kind: 'notWhole' | 'notSize'; text: string } | null) => void;
   onWidthWillChange?: (widthDelta: number) => void;
 }

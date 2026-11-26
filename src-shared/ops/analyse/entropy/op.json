@@ -28,7 +28,8 @@
       "default": 4096,
       "min": 16,
       "max": 16777216,
-      "control": "number"
+      "control": "number",
+      "unit": "bytes"
     }
   ],
   "shape": "streaming",

@@ -15,7 +15,10 @@ import {
   getFontSize,
   compactNumberDisplayBits,
 } from '../shared/utils';
+import { readSize, sizeHint } from '../shared/size-units';
 import { type CompactNumberInputProps } from './types';
+
+type SizeProblem = 'notWhole' | 'notSize';
 
 export function useCompactNumberInputHandler({
   type,
@@ -33,6 +36,8 @@ export function useCompactNumberInputHandler({
   maxNonAutoWidth,
   fixedWidth,
   spin,
+  sizeUnits = false,
+  onSizeProblem,
   onChange,
   onWidthWillChange,
 }: CompactNumberInputProps) {
@@ -101,6 +106,34 @@ export function useCompactNumberInputHandler({
   const [hoveredBit, setHoveredBit] = useState<number | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
+  // Sizes (task 144, `sizeUnits`): why the typed text isn't one, and the value it reads as
+  const [sizeProblem, setSizeProblem] = useState<SizeProblem | null>(null);
+  const [typedValue, setTypedValue] = useState<bigint | null>(null);
+
+  /**
+   * A typed integer: the field's own forms (an integer, `0x…` in its base) as now, then with
+   * `sizeUnits` a size (`1 GiB`), in the same bounds; its problem when it's neither
+   */
+  const readInteger = useCallback(
+    (text: string, options: Parameters<typeof validateMultibaseNumber>[1]) => {
+      const v = validateMultibaseNumber(text, options);
+      if (!sizeUnits || v.value !== undefined || text.trim() === '') {
+        return { ...v, problem: null as SizeProblem | null };
+      }
+      const size = readSize(text);
+      if (size.kind !== 'bytes') {
+        return { ...v, isValid: false, value: undefined, problem: size.kind as SizeProblem };
+      }
+      const fits = size.value >= v.min && size.value <= v.max;
+      return {
+        ...v,
+        isValid: fits,
+        value: fits ? size.value : undefined,
+        problem: null as SizeProblem | null,
+      };
+    },
+    [sizeUnits]
+  );
   const capturedViewHeightRef = useRef<number | null>(null);
 
   // Store callbacks in refs to avoid triggering effects when they change
@@ -253,11 +286,13 @@ export function useCompactNumberInputHandler({
       if (type === 'integer') {
         // When props are provided, validation is locked to them.
         if (propBits != null && propSigned != null) {
-          const validation = validateMultibaseNumber(newValue, {
+          const validation = readInteger(newValue, {
             base,
             bits: propBits,
             signed: propSigned ? 'signed' : 'unsigned',
           });
+          setSizeProblem(validation.problem);
+          setTypedValue(validation.value ?? null);
           setIsValid(validation.isValid);
           // No adaptation needed.
           return;
@@ -268,11 +303,13 @@ export function useCompactNumberInputHandler({
         // When auto-adapting sign, use signed for validation (more permissive)
         const validationSigned: SignMode =
           propSigned == null ? 'signed' : signed ? 'signed' : 'unsigned';
-        const validation = validateMultibaseNumber(newValue, {
+        const validation = readInteger(newValue, {
           base,
           bits: validationBits,
           signed: validationSigned,
         });
+        setSizeProblem(validation.problem);
+        setTypedValue(validation.value ?? null);
 
         if (validation.value !== undefined) {
           // If auto-adapt mode, calculate required resolution and sign
@@ -322,7 +359,7 @@ export function useCompactNumberInputHandler({
         }
       }
     },
-    [type, propBits, propSigned, base, bits, signed, internalSigned, internalBits]
+    [type, propBits, propSigned, base, bits, signed, internalSigned, internalBits, readInteger]
   );
 
   const handleCommit = useCallback(() => {
@@ -332,13 +369,15 @@ export function useCompactNumberInputHandler({
       // When auto-adapting sign, use signed for validation (more permissive)
       const validationSigned: SignMode =
         propSigned == null ? 'signed' : signed ? 'signed' : 'unsigned';
-      const validation = validateMultibaseNumber(value, {
+      const validation = readInteger(value, {
         base,
         bits: validationBits,
         signed: validationSigned,
       });
 
       if (validation.isValid && validation.value !== undefined) {
+        setSizeProblem(null);
+        setTypedValue(null);
         let finalSigned = signed;
         let finalBits = bits;
 
@@ -443,7 +482,18 @@ export function useCompactNumberInputHandler({
       // Invalid input
       setIsValid(false);
     }
-  }, [type, propBits, propSigned, base, bits, signed, value, committedBits, committedSigned]);
+  }, [
+    type,
+    propBits,
+    propSigned,
+    base,
+    bits,
+    signed,
+    value,
+    committedBits,
+    committedSigned,
+    readInteger,
+  ]);
 
   /**
    * A spin step (task 123 fix 3, `spin` only): from the number typed (or the value while the text
@@ -498,6 +548,8 @@ export function useCompactNumberInputHandler({
         setIsEditing(false);
         setValue(lastValidValue);
         setIsValid(true);
+        setSizeProblem(null);
+        setTypedValue(null);
       }
     },
     [handleCommit, lastValidValue, spin, stepBy]
@@ -508,6 +560,8 @@ export function useCompactNumberInputHandler({
       // Fallback to last valid value on blur if invalid
       setValue(lastValidValue);
       setIsValid(true);
+      setSizeProblem(null);
+      setTypedValue(null);
     } else if (value !== lastValidValue) {
       // Only an edit is committed: focusing and leaving changes nothing (a commit would also
       // narrow an auto-adapting value's resolution)
@@ -532,6 +586,45 @@ export function useCompactNumberInputHandler({
     },
     [locked, type, intValue, bits, signed]
   );
+
+  // The owner hears why a typed text isn't a size, to say it in words
+  const onSizeProblemRef = useRef(onSizeProblem);
+  onSizeProblemRef.current = onSizeProblem;
+  const problemText = sizeProblem ? value.trim() : '';
+  useEffect(() => {
+    onSizeProblemRef.current?.(sizeProblem ? { kind: sizeProblem, text: problemText } : null);
+  }, [sizeProblem, problemText]);
+
+  /**
+   * The pill's size chip (`sizeUnits`): the value in the largest IEC unit that divides it, or the
+   * typed text's, or why that isn't a size; null when there's nothing to say
+   */
+  const sizeChip = useMemo((): { hint: string } | { problem: SizeProblem } | null => {
+    if (!sizeUnits || type !== 'integer') return null;
+    if (isEditing && sizeProblem) return { problem: sizeProblem };
+    let shown: bigint | null;
+    if (isEditing && value !== lastValidValue) shown = typedValue;
+    else {
+      const top = 1n << BigInt(optimalState.bits - 1);
+      shown =
+        optimalState.signed && maskedIntValue & top
+          ? maskedIntValue - (1n << BigInt(optimalState.bits))
+          : maskedIntValue;
+    }
+    const hint = shown === null ? null : sizeHint(shown);
+    return hint === null ? null : { hint };
+  }, [
+    sizeUnits,
+    type,
+    isEditing,
+    sizeProblem,
+    value,
+    lastValidValue,
+    typedValue,
+    optimalState.bits,
+    optimalState.signed,
+    maskedIntValue,
+  ]);
 
   const handleClipboardCopy = useCallback(() => {
     void clipboardManager.writeText(displayValue.toString());
@@ -566,5 +659,6 @@ export function useCompactNumberInputHandler({
     handleBitToggle,
     handleClipboardCopy,
     stepBy,
+    sizeChip,
   };
 }

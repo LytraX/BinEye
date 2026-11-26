@@ -236,21 +236,35 @@ def frequency_cases():
 def strings_cases():
     c = Cases()
 
-    def case(name, data, encoding="ascii", shortest=4, gen=None, values=True, limit=None):
+    def case(name, data, encoding="ascii", shortest=4, gen=None, values=True, limit=None,
+             matches=False):
         d = data if data is not None else generate(gen)
         found = strings_of(d, encoding, shortest)
         params = {"encoding": encoding, "shortest": shortest}
+        # Most matches (task 144): past it, the first `limit` runs and Truncated; the last run given
+        # says truncated and stoppedAt, where the first run not given starts
+        stopped = None
         if limit is not None:
             params["maxMatches"] = limit
             if len(found) > limit:
-                c.add(name, params, data, gen, error={
-                    "key": "extract.strings.find.errors.limitMatches",
-                    "values": {"limit": str(limit)}})
-                return
+                stopped = found[limit][0]
+                found = found[:limit]
         out = {"count": {"hex": int_value(len(found))}}
         if values:
             out["values"] = {"list": {"type": "bytes", "items": [
                 {"hex": d[s:s + n].hex()} for s, n, _ in found]}}
+        if limit is not None:
+            out["truncated"] = {"hex": "01" if stopped is not None else "00"}
+        if matches:
+            rows = []
+            for s, n, wide in found:
+                text = (d[s:s + n:2] if wide else d[s:s + n]).decode("ascii")
+                rows.append({"text": text, "start": s, "end": s + n,
+                             "encoding": "utf-16le" if wide else "ascii"})
+            if stopped is not None:
+                rows[-1]["truncated"] = True
+                rows[-1]["stoppedAt"] = stopped
+            out["matches"] = {"json": rows}
         c.add(name, params, data, gen, out)
 
     bin_ = b"\x00\x01\x02hello\x00\xffworld!\x7f\x80abc\x00tab\there\x00"
@@ -285,8 +299,21 @@ def strings_cases():
     wide_across[4093:4093 + 20] = "across ten".encode("utf-16-le")
     case("a UTF-16LE run across a 4 KiB boundary, odd", bytes(wide_across), "utf16le")
     case("past 1 MiB of random: the count", None, "both", 4, gen=RND, values=False)
-    case("Most matches 2: an error", b"aaaa\x00bbbb\x00cccc", limit=2)
-    case("Most matches 3: three", b"aaaa\x00bbbb\x00cccc", limit=3)
+    case("Most matches 2: the first two, truncated", b"aaaa\x00bbbb\x00cccc", limit=2,
+         matches=True)
+    case("Most matches 3: three, not truncated", b"aaaa\x00bbbb\x00cccc", limit=3, matches=True)
+    case("Most matches 1: the first run only", b"aaaa\x00bbbb\x00cccc", limit=1, matches=True)
+    case("Most matches 1, both: the ASCII run of a start, not its UTF-16LE one",
+         b"\x02" + "AB".encode("utf-16-le"), "both", 1, limit=1, matches=True)
+    case("Most matches 3, both: stopped among a UTF-16LE run's ASCII runs",
+         b"\x02" + "ABCD".encode("utf-16-le"), "both", 1, limit=3, matches=True)
+    case("Most matches 2, the last run at the end: not truncated", b"\x00aaaa\x00bbbb", limit=2,
+         matches=True)
+    case("Most matches 5 over runs across 4 KiB boundaries", bytes(across), limit=5, matches=True)
+    case("past 1 MiB of random, Most matches 1,000: the first 1,000", None, "both", 4, gen=RND,
+         values=False, limit=1000)
+    case("past 1 MiB of random, Most matches 12,806: all of them", None, "both", 4, gen=RND,
+         values=False, limit=12806)
     return c
 
 

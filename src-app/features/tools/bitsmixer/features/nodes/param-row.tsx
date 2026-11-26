@@ -35,6 +35,8 @@ import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
 import { isScalar } from '@/bitsmixer/utils/value-text';
 import { ScalarSummary } from './scalar-value';
+import { readNumber } from '@shared/bitsmixer/number-value';
+import { sizeHint } from '@ui/controls/compact-number/shared/size-units';
 import styles from './bm-node.module.scss';
 
 interface ParamRowProps {
@@ -112,9 +114,18 @@ function WiredBytes({
  * A number parameter wired from another node (Item at's index, task 131 fix 1): the wired value,
  * read as a number ("8", its kind quiet), or a list's summary when a list of numbers is wired (the
  * node runs per item), never the parameter's own stored number, which the wire replaces. A pin
- * with no value shows its state, as a wired bytes parameter does.
+ * with no value shows its state, as a wired bytes parameter does. A count of bytes (`"unit":
+ * "bytes"`, task 144) has the value's largest exact IEC unit beside it ("1 GiB"), never editable.
  */
-function WiredNumber({ nodeId, port }: { nodeId: string; port: string }) {
+function WiredNumber({
+  nodeId,
+  port,
+  bytes = false,
+}: {
+  nodeId: string;
+  port: string;
+  bytes?: boolean;
+}) {
   const { t } = useTranslation();
   const { source, result, value } = useWiredSource(nodeId, port);
   const wiredList = !!source && isList(source.type) && !!result && !result.error;
@@ -148,8 +159,20 @@ function WiredNumber({ nodeId, port }: { nodeId: string; port: string }) {
       {value && source && isScalar(source.type) ? (
         <ScalarSummary type={source.type} bytes={value.head} className={styles.inputScalar} />
       ) : null}
+      {bytes && value && source?.type === 'number' && <WiredSize head={value.head} />}
     </span>
   );
+}
+
+/** A wired count of bytes in its largest exact IEC unit (task 144), quiet, beside the number */
+function WiredSize({ head }: { head: Uint8Array }) {
+  const n = readNumber(head);
+  const hint = n?.kind === 'integer' ? sizeHint(n.value) : null;
+  return hint ? (
+    <span className={cc([styles.scalarKind, styles.wiredSize])} data-bm-wired-size={hint}>
+      {hint}
+    </span>
+  ) : null;
 }
 
 /**
@@ -392,7 +415,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
       break;
     case 'number':
       control = wired ? (
-        <WiredNumber nodeId={nodeId} port={param.id} />
+        <WiredNumber nodeId={nodeId} port={param.id} bytes={param.unit === 'bytes'} />
       ) : (
         <NumberParamField
           nodeId={nodeId}

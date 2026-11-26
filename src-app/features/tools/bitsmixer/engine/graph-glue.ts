@@ -33,7 +33,7 @@ import { flowOf, outputTypeOf } from '@/bitsmixer/stores/ports';
 import { isList, itemOf } from '@shared/bitsmixer/list-types';
 import { passingPair } from '@/bitsmixer/stores/bypass';
 import { engineRepeat } from '@/bitsmixer/stores/repeat';
-import { MONITOR_IN } from '@/bitsmixer/stores/types';
+import { MONITOR_IN, TEXT_AUTO } from '@/bitsmixer/stores/types';
 import type { BmSheet, TreeMonitorNode } from '@/bitsmixer/stores/types';
 import {
   checkNodeId,
@@ -83,7 +83,9 @@ export function projectGraph(
   completes: Record<string, string> = usePinDrafts.getState().completes,
   steps: Record<string, number> = usePinDrafts.getState().steps,
   /** Filled with each Check monitor's hidden graph (task 134), when given */
-  checks?: Map<string, CheckGraph>
+  checks?: Map<string, CheckGraph>,
+  /** The encodings the Text views' Auto found (task 144), for their line index */
+  detected: Record<string, string> = usePinDrafts.getState().detected
 ): BmGraph {
   const nodes: Record<string, BmNode> = {};
   for (const n of sheet.nodes) {
@@ -419,6 +421,25 @@ export function projectGraph(
     // the index (bytes in) would be refused, as it was for a number pin since task 120
     if (type === 'number' || type === 'bool') continue;
     const text = type === 'text';
+    // Auto (task 144): a hidden Detect encoding on the bytes shown (a list's item), whose Encoding
+    // and Found the view reads (never its Candidates, a record that shares the whole input). Never
+    // on a text (UTF-8 already) or a record's JSON
+    let encoding = n.encoding;
+    if (n.encoding === TEXT_AUTO && !text) {
+      const det = textDetectId(n.id);
+      const detSpec = specOf(DETECT_OP);
+      nodes[det] = {
+        type: 'op',
+        op: DETECT_OP,
+        ...(detSpec ? { opVersion: detSpec.version } : {}),
+        params: {},
+      };
+      wires.push({ from: indexed, to: `${det}.in` });
+      // The lines are counted once the encoding is known: in its units, and after the detector,
+      // which a 1 GiB count would otherwise hold up on the web's one thread
+      if (detected[n.id] === undefined) continue;
+      encoding = detected[n.id];
+    }
     const op = text ? 'text.lines.index' : 'bytes.lines.index';
     const spec = specOf(op);
     const id = lineIndexId(n.id);
@@ -426,7 +447,7 @@ export function projectGraph(
       type: 'op',
       op,
       ...(spec ? { opVersion: spec.version } : {}),
-      params: { unit: lineUnit(text ? 'utf-8' : n.encoding) },
+      params: { unit: lineUnit(text ? 'utf-8' : encoding) },
     };
     wires.push({ from: indexed, to: `${id}.in` });
   }
@@ -525,6 +546,11 @@ export function archiveDetectId(node: string): string {
 }
 export const ARCHIVE_DETECT_OP = 'compress.archive.detect';
 const ARCHIVE_OPS = new Set(['compress.archive.list', 'compress.archive.extract']);
+
+/** A Text view's Auto (task 144): its hidden Detect encoding */
+export function textDetectId(monitor: string): string {
+  return `${monitor}~autoDetect`;
+}
 
 export function detectId(decode: string): string {
   return `${decode}~detect`;

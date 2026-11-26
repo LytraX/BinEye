@@ -26,6 +26,7 @@
       "min": 1,
       "max": 32,
       "control": "number",
+      "unit": "bytes",
       "port": {
         "type": "number"
       }

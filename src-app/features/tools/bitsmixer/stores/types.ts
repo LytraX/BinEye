@@ -152,10 +152,20 @@ export interface TextMonitorNode {
   kind: 'monitor.text';
   width: number;
   height: number;
-  /** How a `bytes` value is decoded (an encoding's id); a `text` value is UTF-8 */
+  /**
+   * How a `bytes` value is decoded: an encoding's id, or `auto` (`TEXT_AUTO`, task 144: the
+   * engine's Detect encoding names it); a `text` value is UTF-8
+   */
   encoding: string;
   extra?: Record<string, unknown>;
 }
+
+/**
+ * A Text view's Auto (task 144; UI.md, "The Text view's Auto"): a new view's encoding, detected by
+ * the engine's Detect encoding on the value's first 64 KiB. A document keeps it as `"encoding":
+ * "auto"` (DOCUMENT.md); a view saved with an encoding keeps that encoding
+ */
+export const TEXT_AUTO = 'auto';
 
 /**
  * What a pin's port gives (task 120): fixed when it's made, changed by its chip. A list type (task

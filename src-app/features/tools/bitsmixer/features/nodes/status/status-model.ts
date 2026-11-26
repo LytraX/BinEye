@@ -33,6 +33,11 @@ export type StatusKind =
   | 'sourceError'
   /** Reached: its output stops at a limit, as a prefix */
   | 'cut'
+  /**
+   * Reached (task 144): the op stopped at its own most (Strings' Most matches) and gives what it
+   * found first, its internal Truncated output says; a note, in the cut's tone
+   */
+  | 'truncated'
   /** Reached where an op has no WebAssembly build: none of the first ops */
   | 'desktopOnly'
   /** Reached: the engine's data spills to disk while it works */
@@ -64,6 +69,7 @@ export const STATUS_PRIORITY: readonly StatusKind[] = [
   'draft',
   'sourceError',
   'cut',
+  'truncated',
   'desktopOnly',
   'approval',
   'bypassed',
@@ -104,6 +110,8 @@ export interface StatusFacts {
   repeats?: boolean;
   /** A Check monitor's rows that didn't pass (task 134) */
   failingChecks?: readonly { id: string; label: string; notChecked: boolean }[];
+  /** The op's Truncated output is true (task 144): how many it gave */
+  truncated?: { count: number } | null;
 }
 
 /** A parameter's refused text: its problem, and the value the engine still has */
@@ -134,6 +142,8 @@ export interface StatusState {
   repeat?: BmRepeatFacts;
   /** For running on a node run per item (task 131): `done` and `total` are items */
   items?: boolean;
+  /** For truncated: how many the op gave (task 144) */
+  count?: number;
   /** For checksFailed: the rows that didn't pass */
   checks?: readonly { id: string; label: string; expression?: string; notChecked: boolean }[];
 }
@@ -200,6 +210,7 @@ export function statusStates(f: StatusFacts): StatusState[] {
   if (cut?.limit === 'passes' || cut?.limit === 'passSize')
     states.push({ kind: 'limitError', cut, ...(repeat ? { repeat } : {}) });
   else if (cut) states.push({ kind: 'cut', cut });
+  if (f.truncated && !running) states.push({ kind: 'truncated', count: f.truncated.count });
 
   if (repeat && !running) states.push({ kind: 'repeat', repeat });
 

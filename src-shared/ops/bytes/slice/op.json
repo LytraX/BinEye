@@ -16,6 +16,7 @@
       "min": -9007199254740991,
       "max": 9007199254740991,
       "control": "number",
+      "unit": "bytes",
       "port": { "type": "number" }
     },
     { "id": "toEnd", "type": "bool", "default": true, "control": "toggle" },
@@ -26,6 +27,7 @@
       "min": -9007199254740991,
       "max": 9007199254740991,
       "control": "number",
+      "unit": "bytes",
       "visibleWhen": { "param": "toEnd", "equals": false },
       "port": { "type": "number" }
     }

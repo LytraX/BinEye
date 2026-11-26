@@ -1,0 +1,112 @@
+/**
+ * A Text view's Auto (task 144; UI.md, "The Text view's Auto"): the encoding the engine's Detect
+ * encoding names for the bytes shown, read from the hidden op the page adds on them
+ * (engine/graph-glue.ts, `textDetectId`: the same code as the Detect encoding op and Decode text's
+ * Detect, on the first 64 KiB only). Its Encoding and its internal Found are read, again whenever
+ * the value changes (its key); scrolling asks nothing. Never its Candidates: that record shares the
+ * whole input, and reading it would read all of a 1 GiB file.
+ *
+ * The answer is the detector's, nothing guessed past it:
+ * - **detected:** the encoding it names, when this view can decode it;
+ * - **nothing detected:** Found is false (the detector's own "no encoding reads it as text":
+ *   errors in every reading, or control characters, a binary): UTF-8, said in words;
+ * - **an encoding this view can't decode** (a newer engine's): UTF-8, said in words, with its id.
+ *
+ * The encoding read is also given to the sheet's page state (`usePinDrafts.detected`), so the
+ * view's line index counts in its units.
+ */
+import { useEffect, useState } from 'react';
+import { encodingOf } from '@shared/bitsmixer/encodings/encodings';
+import { BmError } from '@shared/bitsmixer/client/errors';
+import { textDetectId } from '@/bitsmixer/engine/graph-glue';
+import { runtime } from '@/bitsmixer/engine/runtime';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+
+export type AutoEncoding =
+  /** Not answered yet: nothing is laid out, so the view never shows one reading, then another */
+  | { state: 'pending' }
+  /** The detector's encoding, one this view decodes */
+  | { state: 'detected'; id: string }
+  /** No encoding: UTF-8 */
+  | { state: 'nothing' }
+  /** An encoding this view can't decode: UTF-8 */
+  | { state: 'unreadable'; id: string };
+
+/** What Auto reads the bytes in, from the detector's Found and Encoding */
+export function autoFrom(found: boolean, encoding: string): AutoEncoding {
+  if (!found) return { state: 'nothing' };
+  const e = encodingOf(encoding);
+  return e ? { state: 'detected', id: e.id } : { state: 'unreadable', id: encoding };
+}
+
+/** The encoding Auto reads the bytes in: the one detected, else UTF-8 */
+export function autoEncodingId(auto: AutoEncoding): string {
+  return auto.state === 'detected' ? auto.id : 'utf-8';
+}
+
+const PRIORITY = 9;
+const RETRIES = 20;
+const RETRY_MS = 100;
+
+/**
+ * An error that's no answer yet: the request is asked again. The engine may get the request before
+ * the sync has given it the hidden op or its wire (the view asks only when its input is wired)
+ */
+function again(e: BmError): boolean {
+  return (
+    e.code === 'stale' ||
+    e.code === 'cancelled' ||
+    e.key === 'engine.errors.graphUnknownNode' ||
+    e.key === 'engine.errors.inputMissing'
+  );
+}
+
+/** `on`: the view is on Auto and shows bytes */
+export function useAutoEncoding(monitor: string, on: boolean): AutoEncoding {
+  const id = textDetectId(monitor);
+  const key = useEngineStore(s => (on ? s.keys[id] : undefined));
+  const [auto, setAuto] = useState<AutoEncoding>({ state: 'pending' });
+
+  useEffect(() => {
+    if (!on) {
+      setAuto({ state: 'pending' });
+      return;
+    }
+    let gone = false;
+    void runtime.ensureClient().then(async client => {
+      // A request asked before the engine has the hidden op, or one an edit made stale (a new
+      // value) or cancelled, is asked again; a few times at most
+      for (let tries = 0; tries < RETRIES && !gone; tries++) {
+        try {
+          const found = await client.request(id, 'found', 0, 8, { priority: PRIORITY }).result;
+          const enc = await client.request(id, 'encoding', 0, 64, { priority: PRIORITY }).result;
+          if (gone) return;
+          setAuto(autoFrom(found.bytes[0] === 1, new TextDecoder().decode(enc.bytes)));
+          return;
+        } catch (e) {
+          if (e instanceof BmError && again(e)) {
+            await new Promise(r => setTimeout(r, RETRY_MS));
+            continue;
+          }
+          break;
+        }
+      }
+      // No answer (the value failed upstream): UTF-8, as for nothing detected
+      if (!gone) setAuto({ state: 'nothing' });
+    });
+    return () => {
+      gone = true;
+    };
+  }, [id, key, on]);
+
+  // The line index counts in the encoding read
+  useEffect(() => {
+    usePinDrafts
+      .getState()
+      .setDetected(monitor, on && auto.state !== 'pending' ? autoEncodingId(auto) : null);
+  }, [monitor, on, auto]);
+  useEffect(() => () => usePinDrafts.getState().setDetected(monitor, null), [monitor]);
+
+  return auto;
+}

@@ -1,5 +1,6 @@
 import { memo, useCallback, useRef } from 'react';
 import cc from 'classcat';
+import { useTranslation } from 'react-i18next';
 import { TbClipboard as ClipboardIcon } from 'react-icons/tb';
 import { EdgeCorner, EdgePill, EdgeStrip, edgeClasses } from '../../edge-frame/edge-frame';
 import styles from '../shared/compact-number-input.module.scss';
@@ -22,6 +23,7 @@ function CompactNumberInputComponent({
   invalid = false,
   ...props
 }: CompactNumberInputProps) {
+  const { t } = useTranslation();
   const {
     type,
     bits,
@@ -50,6 +52,7 @@ function CompactNumberInputComponent({
     handleBitToggle,
     handleClipboardCopy,
     stepBy,
+    sizeChip,
   } = useCompactNumberInputHandler(props);
 
   // Spin (task 123 fix 3; off without `spin`): the wheel while typed (the keys are the handler's);
@@ -131,6 +134,7 @@ function CompactNumberInputComponent({
       {showAnalysis && (
         <EdgeStrip editing={isEditing}>
           <EdgePill
+            className={sizeChip ? styles.pillSizes : undefined}
             corner={
               <EdgeCorner onClick={handleClipboardCopy}>
                 <ClipboardIcon />
@@ -141,6 +145,25 @@ function CompactNumberInputComponent({
               <span>BIT {hoveredBit + 1}</span>
             ) : (
               <>
+                {/* A size (task 144, `sizeUnits`): the value in its largest exact IEC unit, or
+                      why the text being typed isn't a size */}
+                {sizeChip &&
+                  ('hint' in sizeChip ? (
+                    <span className={styles.sizeChip} data-size-hint={sizeChip.hint}>
+                      {sizeChip.hint}
+                    </span>
+                  ) : (
+                    <span
+                      className={cc([styles.sizeChip, styles.sizeChipRefused])}
+                      data-size-problem={sizeChip.problem}
+                    >
+                      {t(
+                        sizeChip.problem === 'notWhole'
+                          ? 'controls.numberField.sizeNotWholeShort'
+                          : 'controls.numberField.sizeNotSizeShort'
+                      )}
+                    </span>
+                  ))}
                 {/* `{bits} BIT`, not `labels.bits`: two text nodes, as an export scene has
                       always measured this chip */}
                 {showBits && <span>{bits} BIT</span>}

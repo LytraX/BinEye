@@ -36,6 +36,7 @@ import { engineClient, isEngineOffline } from './engine-client';
 import { GraphSync } from './graph-sync';
 import {
   entropyId,
+  textDetectId,
   frequencyId,
   isHiddenNode,
   isPinNode,
@@ -149,8 +150,11 @@ class Runtime {
       const kept = new Set(state.nodes.map(n => n.id));
       for (const n of state.nodes) {
         if (n.kind === 'monitor.tree') for (const p of n.pins) kept.add(pinNodeId(n.id, p.id));
-        // A Text view's item of a list (task 131)
-        if (n.kind === 'monitor.text') kept.add(textItemId(n.id));
+        // A Text view's item of a list (task 131), and its Auto's Detect encoding (task 144)
+        if (n.kind === 'monitor.text') {
+          kept.add(textItemId(n.id));
+          kept.add(textDetectId(n.id));
+        }
         // The Entropy view's ops (task 140)
         if (n.kind === 'monitor.entropy') {
           kept.add(entropyId(n.id));
@@ -171,15 +175,17 @@ class Runtime {
     let probes = usePinDrafts.getState().probes;
     let queries = usePinDrafts.getState().queries;
     let completes = usePinDrafts.getState().completes;
-    // A Text view's item of a list (task 131)
+    // A Text view's item of a list (task 131), the encodings its Auto found (task 144)
     let steps = usePinDrafts.getState().steps;
+    let detected = usePinDrafts.getState().detected;
     usePinDrafts.subscribe(state => {
       if (
         state.drafts === drafts &&
         state.probes === probes &&
         state.queries === queries &&
         state.completes === completes &&
-        state.steps === steps
+        state.steps === steps &&
+        state.detected === detected
       ) {
         return;
       }
@@ -188,6 +194,7 @@ class Runtime {
       queries = state.queries;
       completes = state.completes;
       steps = state.steps;
+      detected = state.detected;
       changed();
     });
     let sources = useSourceStore.getState().sources;

@@ -3,7 +3,10 @@
 // - Encoding: the best candidate's id, as a text (what Decode text's encoding takes);
 // - Candidates: a record (record/match_record.h's shape: an array of objects), each candidate's
 //   encoding, score (0 to 100), errors and why, best first; each object's range is the bytes read,
-//   so a Tree view's row marks them in the input's views.
+//   so a Tree view's row marks them in the input's views;
+// - Found (internal, task 144): false when the detector named no encoding (an empty input, or its
+//   "no encoding reads it as text": UTF-8's reading with score 0). A Text view's Auto reads it and
+//   Encoding, never the record, which shares the whole input.
 // Only the window is read: a value of any size costs its first 64 KiB.
 #include "bm_ops_gen.h"
 #include "engine/op.h"
@@ -29,6 +32,8 @@ public:
         std::string best = r.candidates.empty() ? "utf-8" : r.candidates[0].encoding->id;
         ctx.out(spec::outputs::encoding)
             .write(reinterpret_cast<const uint8_t*>(best.data()), best.size());
+        bool found = !r.candidates.empty() && r.candidates[0].score > 0;
+        ctx.out(spec::outputs::found).put(found ? 1 : 0);
         record::MatchRecord rec(ctx.store(), in.rope(), ctx.limits.outputBudget);
         for (const auto& c : r.candidates) {
             rec.beginMatch(0, n);

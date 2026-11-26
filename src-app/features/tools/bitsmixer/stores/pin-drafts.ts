@@ -75,6 +75,13 @@ interface PinDraftsState {
    */
   steps: Record<string, number>;
   setStep(monitor: string, index: number): void;
+  /**
+   * The encoding a Text view's Auto reads its bytes in, by the monitor's id (task 144): the one
+   * Detect encoding named, or UTF-8 when it named none. The line index counts in its units (a
+   * UTF-16 text's newlines are two bytes). Not saved: the next run detects again
+   */
+  detected: Record<string, string>;
+  setDetected(monitor: string, encoding: string | null): void;
 }
 
 /** A Text view's item of a list (task 131): a hidden Item at on the list wired into it */
@@ -83,6 +90,16 @@ export function textItemId(monitor: string): string {
 }
 
 export const usePinDrafts = create<PinDraftsState>(set => ({
+  detected: {},
+  setDetected(monitor, encoding) {
+    set(s => {
+      if ((s.detected[monitor] ?? null) === encoding) return {};
+      const detected = { ...s.detected };
+      if (encoding === null) delete detected[monitor];
+      else detected[monitor] = encoding;
+      return { detected };
+    });
+  },
   steps: {},
   setStep(monitor, index) {
     set(s => (s.steps[monitor] === index ? {} : { steps: { ...s.steps, [monitor]: index } }));

@@ -22,7 +22,8 @@ import type { TranslationKey } from '@i18n';
 import { errorText, opText, opTitle, specOf, type OpSpec } from '@/bitsmixer/engine/ops';
 import { engineHost, webMultiThreaded } from '@/bitsmixer/engine/engine-client';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { inRun, useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { inRun, useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
+import { readNumber } from '@shared/bitsmixer/number-value';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { liftedPorts, missingInput } from '@/bitsmixer/stores/ports';
@@ -77,6 +78,41 @@ function useRunClock(since: number | undefined): number {
   return now;
 }
 
+/**
+ * An op with an internal `truncated` output (task 144: Strings, past Most matches): whether it's
+ * true for the value shown, and the op's Count then, read again when the value changes
+ */
+function useTruncated(
+  nodeId: string,
+  spec: OpSpec | undefined,
+  result: StripResult | undefined
+): { count: number } | null {
+  const has = !!spec?.outputs.some(o => o.id === 'truncated' && o.internal && o.type === 'bool');
+  const done = has && !!result && result.size !== null && !result.error;
+  const key = done ? (result?.key ?? '') : null;
+  const [value, setValue] = useState<{ count: number } | null>(null);
+  useEffect(() => {
+    setValue(null);
+    if (key === null) return;
+    let gone = false;
+    void runtime.ensureClient().then(async client => {
+      try {
+        const t = await client.request(nodeId, 'truncated', 0, 8, { priority: 8 }).result;
+        if (gone || t.bytes[0] !== 1) return;
+        const c = await client.request(nodeId, 'count', 0, 64, { priority: 8 }).result;
+        const n = readNumber(c.bytes);
+        if (!gone) setValue({ count: n?.kind === 'integer' ? Number(n.value) : 0 });
+      } catch {
+        // No value: no note
+      }
+    });
+    return () => {
+      gone = true;
+    };
+  }, [nodeId, key]);
+  return value;
+}
+
 function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   const status = useEngineStore(s => s.status[nodeId]);
   const result = useEngineStore(s => s.results[nodeId]);
@@ -89,6 +125,8 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   const drafts = useParamDraftsOf(nodeId, spec);
   // A Check monitor's checks that didn't pass (task 134)
   const failingChecks = useCheckResults(s => s.failing[nodeId]);
+  // An op that stopped at its own most (task 144: Strings)
+  const truncated = useTruncated(nodeId, spec, result);
   const now = useRunClock(since);
   // A fused run's nodes take turns at "running": the node stays in its run between its turns
   const running = since !== undefined && inRun(useEngineStore.getState(), nodeId, now);
@@ -115,6 +153,7 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
         bypassed,
         repeats,
         failingChecks,
+        truncated,
       }),
     [
       nodeId,
@@ -128,6 +167,7 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
       bypassed,
       repeats,
       failingChecks,
+      truncated,
     ]
   );
   const runningShown = since !== undefined && now - since >= RUNNING_DELAY_MS;
@@ -278,6 +318,10 @@ export function stateLine(
       return t('tools.bitsmixer.status.cut', {
         size: cutValue(state.cut),
         limit: t(cutLimitKey(state.cut?.limit)),
+      });
+    case 'truncated':
+      return t('tools.bitsmixer.status.truncatedRuns', {
+        count: (state.count ?? 0).toLocaleString('en-US'),
       });
     case 'desktopOnly':
       return t('tools.bitsmixer.status.desktopOnly');
@@ -498,6 +542,7 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
           aria-label={label}
           aria-haspopup="dialog"
           aria-expanded={open && openedAt === 'icon'}
+          data-bm-status-kind={icon.kind}
           data-export="skip"
           onMouseDown={stop}
           onClick={e => {

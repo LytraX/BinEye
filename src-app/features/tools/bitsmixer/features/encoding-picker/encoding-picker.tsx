@@ -39,9 +39,10 @@ export interface EncodingPickerProps {
   panelAttrs?: Record<string, string | boolean>;
   /**
    * A parameter's own choices besides the encodings (task 135: Fix mojibake's Auto, Decode text's
-   * Detect), first, as chips
+   * Detect; task 144: the Text view's Auto), first, as chips. `shown` and `title` are the trigger's
+   * text and hover while it's the value ("Auto: windows-1253"), its label when not given
    */
-  extras?: readonly { id: string; label: string }[];
+  extras?: readonly { id: string; label: string; shown?: string; title?: string }[];
 }
 
 function EncodingPickerComponent({
@@ -150,7 +151,11 @@ function EncodingPickerComponent({
     else setOpen(true);
   };
 
-  const shortName = extra ? extra.label : known ? current.short : value.toUpperCase();
+  const shortName = extra
+    ? (extra.shown ?? extra.label)
+    : known
+      ? current.short
+      : value.toUpperCase();
   const triggerProps = {
     ref: triggerRef,
     'aria-label': label,
@@ -158,7 +163,7 @@ function EncodingPickerComponent({
     'aria-expanded': open,
     'aria-controls': open ? listId : undefined,
     title: extra
-      ? extra.label
+      ? (extra.title ?? extra.label)
       : known
         ? current.name
         : t('tools.bitsmixer.encoding.unknown', { id: value }),

@@ -333,6 +333,7 @@
               "max": { "type": "number" },
               "step": { "type": "number" },
               "advanced": { "type": "boolean" },
+              "unit": { "type": "string", "enum": ["bytes"] },
               "visibleWhen": {
                 "anyOf": [
                   {

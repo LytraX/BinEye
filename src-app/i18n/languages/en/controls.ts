@@ -57,6 +57,13 @@ export default {
     range: 'From {{min}} to {{max}}',
     outOfRange: '{{value}} is outside {{min}} to {{max}}: the node keeps {{kept}}',
     wholeRange: 'A whole number from {{min}} to {{max}}',
+    /** A field that reads sizes (task 144): the pill's word while the typed text isn't one */
+    sizeNotWholeShort: 'not whole bytes',
+    sizeNotSizeShort: 'not a size',
+    /** Its hover: why, then the range */
+    sizeNotWhole: '{{text}} isn’t a whole number of bytes',
+    sizeNotSize:
+      '{{text}} isn’t a size: type a whole number, 0x…, or a number with KiB, MiB, GiB, TiB, kB, MB, GB, TB or B (1.5 MiB)',
     increase: 'Increase',
     decrease: 'Decrease',
   },

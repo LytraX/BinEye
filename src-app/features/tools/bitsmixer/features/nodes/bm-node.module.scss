@@ -236,6 +236,13 @@
   white-space: nowrap;
 }
 
+// A wired count of bytes' largest exact IEC unit (task 144), after its kind, a rule between
+.wiredSize {
+  padding-left: 6px;
+  margin-left: 6px;
+  border-left: 1px solid var(--joy-palette-neutral-700);
+}
+
 // A number or a bool in a Hex or Text view: while its value is read, the view's quiet words
 .monitorEmpty.monitorScalar {
   font-style: normal;

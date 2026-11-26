@@ -23,6 +23,7 @@
       "min": 0,
       "max": 9007199254740991,
       "control": "number",
+      "unit": "bytes",
       "port": { "type": "number" }
     }
   ],

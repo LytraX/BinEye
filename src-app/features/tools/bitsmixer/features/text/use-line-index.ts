@@ -132,9 +132,15 @@ export function useLineIndex(
           if (pending.current !== r) return;
           pending.current = null;
           setCounting(false);
-          // The engine restarted, or the value changed under the request: ask again
-          if (e instanceof BmError && (e.code === 'engine-gone' || e.code === 'stale')) {
-            setTimeout(() => setRetry(n => n + 1), e.code === 'stale' ? 20 : 100);
+          // The engine restarted, or the value changed under the request, or the engine hasn't the
+          // index yet (a Text view's Auto adds it once it has its answer, task 144): ask again
+          if (
+            e instanceof BmError &&
+            (e.code === 'engine-gone' ||
+              e.code === 'stale' ||
+              e.key === 'engine.errors.graphUnknownNode')
+          ) {
+            setTimeout(() => setRetry(n => n + 1), e.code === 'engine-gone' ? 100 : 20);
           }
         }
       );

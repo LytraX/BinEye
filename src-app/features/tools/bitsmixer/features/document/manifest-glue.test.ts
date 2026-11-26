@@ -266,6 +266,32 @@ describe('the sheets and their manifest', () => {
     expect(parseManifest(serializeManifest(out)).success).toBe(true);
   });
 
+  it("keeps a Text view's Auto and a saved encoding as they were (task 144)", () => {
+    const m = manifest();
+    const view = (id: string, encoding?: string) =>
+      ({
+        id,
+        type: 'monitor',
+        monitorType: 'text',
+        x: 0,
+        y: 0,
+        width: 400,
+        height: 200,
+        ...(encoding ? { encoding } : {}),
+      }) as never;
+    m.sheets[0].nodes.push(view('n7', 'auto'), view('n8', 'shift_jis'), view('n9'));
+    const { sheets, activeSheet, sources } = fromManifest(m);
+    // Auto is read as itself; an encoding saved stays; none saved is UTF-8, as before Auto
+    expect(sheets[0].nodes[6]).toMatchObject({ kind: 'monitor.text', encoding: 'auto' });
+    expect(sheets[0].nodes[7]).toMatchObject({ kind: 'monitor.text', encoding: 'shift_jis' });
+    expect(sheets[0].nodes[8]).toMatchObject({ kind: 'monitor.text', encoding: 'utf-8' });
+    const out = toManifest(m, sheets, activeSheet, sources);
+    expect(out.sheets[0].nodes[6]).toMatchObject({ encoding: 'auto' });
+    expect(out.sheets[0].nodes[7]).toMatchObject({ encoding: 'shift_jis' });
+    expect(out.sheets[0].nodes[8]).not.toHaveProperty('encoding');
+    expect(parseManifest(serializeManifest(out)).success).toBe(true);
+  });
+
   it('reads and writes a Tree monitor with its pins, and keeps a newer one opaque (task 120)', () => {
     const m = manifest();
     const pins = [

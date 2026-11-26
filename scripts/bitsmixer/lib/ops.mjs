@@ -50,6 +50,13 @@ export function loadOps(opsDir = OPS_DIR, { exclude = [] } = {}) {
     if (ids.has(spec.id))
       throw new Error(`${rel}: the id ${spec.id} is also ${ids.get(spec.id)}'s`);
     ids.set(spec.id, rel);
+    // A parameter's unit (task 144): only the page reads it (its field reads sizes), so it's
+    // checked here and left in the spec; the engine's table ignores it
+    for (const p of spec.params ?? []) {
+      if (p.unit !== undefined && (p.unit !== 'bytes' || p.type !== 'int')) {
+        throw new Error(`${rel}: param ${p.id}: the unit "bytes" is an int param's only`);
+      }
+    }
     const category = rel.split('/')[0];
     if (spec.id.split('.')[0] !== category || spec.category !== category) {
       throw new Error(`${rel}: the id and the category must start with the folder ${category}`);

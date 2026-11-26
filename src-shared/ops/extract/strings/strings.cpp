@@ -10,6 +10,11 @@
 // UTF-16LE's two alignments can't overlap (a unit's second byte is 0, which no unit starts with),
 // and an ASCII run can sit inside a UTF-16LE one (Shortest 1): the runs wait in `pending_` until
 // no open run can start before them.
+//
+// Most matches (task 144): past it, Strings stops reading and gives the first `maxMatches` runs on
+// all three outputs, never an error. The last run given says so in Matches (`truncated: true`,
+// `stoppedAt`: where the first run not given starts, so every run before it is given), and the
+// internal output Truncated is true, for the node's note. Count is the count given.
 #include "bm_ops_gen.h"
 #include "engine/list.h"
 #include "engine/op.h"
@@ -18,6 +23,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -41,7 +47,7 @@ public:
         if (!record_) start(ctx, in);
         uint64_t size = in.size();
         uint64_t stop = bytes >= size - pos_ ? size : pos_ + bytes;
-        while (pos_ < stop) {
+        while (pos_ < stop && !capped_) {
             ctx.checkCancel();
             SpanPin span = in.span(pos_);
             const uint8_t* d = span.data();
@@ -73,12 +79,12 @@ public:
             release(ctx, in);
             ctx.progress.set(pos_, size);
         }
-        if (pos_ < size) return false;
+        if (pos_ < size && !capped_) return false;
         close(ctx, in, a_, false);
         close(ctx, in, w_[0], true);
         close(ctx, in, w_[1], true);
         release(ctx, in);
-        finish(ctx);
+        finish(ctx, in);
         return true;
     }
 
@@ -133,9 +139,25 @@ private:
         pending_.erase(pending_.begin(), pending_.begin() + static_cast<std::ptrdiff_t>(n));
     }
 
+    // A run in order: written, except the last one Most matches allows, which waits to know
+    // whether another comes after it (then it's written as the truncated one, and reading stops)
     void emit(OpContext& ctx, const Value& in, const Found& f) {
-        if (record_->matches() >= limit_)
-            throw LimitError(spec::errors::limitMatches, {{"limit", std::to_string(limit_)}});
+        if (capped_) return;
+        if (held_) {
+            write(ctx, in, *held_, true, f.start);
+            held_.reset();
+            capped_ = true;
+            return;
+        }
+        if (record_->matches() + 1 >= limit_) {
+            held_ = f;
+            return;
+        }
+        write(ctx, in, f, false, 0);
+    }
+
+    void write(OpContext& ctx, const Value& in, const Found& f, bool truncated,
+               uint64_t stoppedAt) {
         bytes_.resize(static_cast<size_t>(f.bytes));
         in.read(f.start, bytes_.size(), bytes_.data());
         text_.clear();
@@ -146,19 +168,28 @@ private:
         record_->number("start", f.start);
         record_->number("end", f.start + f.bytes);
         record_->string("encoding", f.wide ? "utf-16le" : "ascii");
+        if (truncated) {
+            record_->boolean("truncated", true);
+            record_->number("stoppedAt", stoppedAt);
+        }
         record_->endMatch();
         values_->add(f.start, f.bytes);
         if ((record_->matches() & 1023) == 0) ctx.checkCancel();
     }
 
-    void finish(OpContext& ctx) {
+    void finish(OpContext& ctx, const Value& in) {
+        // The input ended with no run past the last one allowed: it's given as any other
+        if (held_) write(ctx, in, *held_, false, 0);
+        held_.reset();
         record_->finish(ctx.out(spec::outputs::matches));
         values_->finish();
         auto n = record::numberValue(std::to_string(record_->matches()));
         ctx.out(spec::outputs::count).write(n.value.data(), n.value.size());
+        ctx.out(spec::outputs::truncated).put(capped_ ? 1 : 0);
     }
 
-    bool ascii_ = true, wide_ = false;
+    bool ascii_ = true, wide_ = false, capped_ = false;
+    std::optional<Found> held_;
     uint64_t shortest_ = 4, limit_ = 0, pos_ = 0;
     uint8_t prev_ = 0;
     Run a_, w_[2];

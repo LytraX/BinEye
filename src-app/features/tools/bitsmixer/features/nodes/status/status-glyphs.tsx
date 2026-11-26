@@ -53,7 +53,9 @@ export function StatusGlyph({
     case 'limitError':
     case 'draft':
       return <Warning color={colors.warning} />;
+    // A cut; an op stopped at its own most (task 144), a cut too
     case 'cut':
+    case 'truncated':
       // Scissors
       return (
         <Svg>

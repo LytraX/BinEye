@@ -5,7 +5,8 @@
  * never receives the whole value:
  * - **the decoding is the monitor's**, a selector on its bar (the encoding control): a `text`
  *   value is UTF-8; a `bytes` value is decoded here, in the page, with the encodings' table. A
- *   change of it changes what's shown, never the value;
+ *   change of it changes what's shown, never the value. A new view is on Auto (task 144): the
+ *   engine's Detect encoding names the encoding (`use-auto-encoding.ts`), the bar says which;
  * - **line numbers** come from the engine's line index (`use-line-index.ts`), a count of newlines
  *   per block; until a block's count before it is known, its lines show byte offsets;
  * - **the bar:** the size and the lines, the encoding, Go to line, Start, End and Copy; the corner
@@ -51,9 +52,15 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { missingInput, outputTypeOf, portOf, wiredPort } from '@/bitsmixer/stores/ports';
 import {
   MONITOR_IN,
+  TEXT_AUTO,
   TEXT_MONITOR_MIN_SIZE,
   type TextMonitorNode as TextMonitorModel,
 } from '@/bitsmixer/stores/types';
+import {
+  autoEncodingId,
+  useAutoEncoding,
+  type AutoEncoding,
+} from '@/bitsmixer/features/text/use-auto-encoding';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor, headerTextColor, nodeTitle } from './node-look';
@@ -149,9 +156,17 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     endPort && endFirstPort && endPort !== endFirstPort ? endPort : undefined
   );
   const canvas = useNodeCanvasEngine();
-  const enc: TextEncoding = encodingOrDefault(sourceIsText || jsonText ? 'utf-8' : node.encoding);
-  // A CJK encoding's codec is a chunk of its own: nothing is laid out until it's here
-  const encReady = useEncodingReady(enc);
+  // Auto (task 144): on bytes only; a text (and a record's JSON) is UTF-8, as it always was
+  const utf8Only = sourceIsText || jsonText;
+  const autoOn =
+    node.encoding === TEXT_AUTO && !utf8Only && !!source && !noInput && !recordMode && !scalar;
+  const auto = useAutoEncoding(node.id, autoOn);
+  const enc: TextEncoding = encodingOrDefault(
+    utf8Only ? 'utf-8' : autoOn ? autoEncodingId(auto) : node.encoding
+  );
+  // A CJK encoding's codec is a chunk of its own: nothing is laid out until it's here, nor until
+  // Auto has its answer
+  const encReady = useEncodingReady(enc) && !(autoOn && auto.state === 'pending');
 
   const viewHeight = node.height - BAR_HEIGHT;
   const [anchor, setAnchor] = useState<Anchor>({ block: 0, row: 0 });
@@ -221,7 +236,14 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   // Every block is counted, in the background, a chunk at a time: a value of unknown size (a
   // stream) until its counts end
   const wanted = size !== null ? Math.ceil(size / BLOCK) : Number.MAX_SAFE_INTEGER;
-  const index = useLineIndex(node.id, active && !scalar, wanted, size !== null, windows.epoch);
+  // On Auto, once it has its answer (the glue adds the index then, in the encoding's units)
+  const index = useLineIndex(
+    node.id,
+    active && !scalar && !(autoOn && auto.state === 'pending'),
+    wanted,
+    size !== null,
+    windows.epoch
+  );
 
   const cw = charWidth();
   const gutter = gutterChars(index.total, extent);
@@ -515,15 +537,15 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
           <span className={styles.monitorTools} hidden={recordMode || scalar !== null}>
             <span
               className={styles.monitorEncoding}
-              title={
-                sourceIsText || jsonText ? t('tools.bitsmixer.nodes.text.textIsUtf8') : undefined
-              }
+              title={utf8Only ? t('tools.bitsmixer.nodes.text.textIsUtf8') : undefined}
+              data-bm-text-auto={autoOn ? auto.state : undefined}
             >
               <EncodingPicker
                 variant="field"
-                value={enc.id}
+                value={!utf8Only && node.encoding === TEXT_AUTO ? TEXT_AUTO : enc.id}
                 label={t('tools.bitsmixer.nodes.text.encoding')}
-                disabled={sourceIsText || jsonText}
+                disabled={utf8Only}
+                extras={utf8Only ? undefined : autoExtras(t, autoOn ? auto : null)}
                 onPick={id => useSheetStore.getState().setMonitorEncoding(node.id, id)}
               />
             </span>
@@ -635,6 +657,31 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
       </div>
     </BmNodeFrame>
   );
+}
+
+/**
+ * The picker's Auto (task 144): its chip, and while it's the value the bar's words for what the
+ * detector answered ("Auto: windows-1253", "Auto: UTF-8, nothing detected"); just "Auto" while the
+ * answer is coming or there's nothing to detect
+ */
+function autoExtras(
+  t: (key: TranslationKey, v?: Record<string, unknown>) => string,
+  auto: AutoEncoding | null
+): { id: string; label: string; shown: string; title: string }[] {
+  const label = t('tools.bitsmixer.nodes.text.auto');
+  let shown = label;
+  let title = t('tools.bitsmixer.nodes.text.autoChipHint');
+  if (auto?.state === 'detected') {
+    shown = t('tools.bitsmixer.nodes.text.autoFound', { encoding: auto.id });
+    title = t('tools.bitsmixer.nodes.text.autoFoundHint', { encoding: auto.id });
+  } else if (auto?.state === 'nothing') {
+    shown = t('tools.bitsmixer.nodes.text.autoNothing');
+    title = t('tools.bitsmixer.nodes.text.autoNothingHint');
+  } else if (auto?.state === 'unreadable') {
+    shown = t('tools.bitsmixer.nodes.text.autoUnreadable', { encoding: auto.id });
+    title = t('tools.bitsmixer.nodes.text.autoUnreadableHint', { encoding: auto.id });
+  }
+  return [{ id: TEXT_AUTO, label, shown, title }];
 }
 
 export const TextMonitorNode = memo(TextMonitorComponent);

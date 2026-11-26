@@ -11,7 +11,11 @@
       "label": "Values",
       "tooltip": "A list of each run's bytes, as they are in the input (a UTF-16LE run's two bytes a character). Slices of the input, nothing copied"
     },
-    "count": { "label": "Count", "tooltip": "How many runs" }
+    "count": { "label": "Count", "tooltip": "How many runs" },
+    "truncated": {
+      "label": "Truncated",
+      "tooltip": "True when the input has more runs than Most matches: the outputs have the first ones"
+    }
   },
   "params": {
     "encoding": {
@@ -25,10 +29,8 @@
     },
     "maxMatches": {
       "label": "Most matches",
-      "tooltip": "More runs than this is an error, so a short Shortest over a large file can't fill the memory"
+      "tooltip": "Past this many runs, Strings stops reading and gives the first ones, so a short Shortest over a large file can't fill the memory. The last run given then says truncated: true, and stoppedAt, where the first run not given starts"
     }
   },
-  "errors": {
-    "limitMatches": "More than {{limit}} runs: raise Shortest, or raise Most matches"
-  }
+  "errors": {}
 }

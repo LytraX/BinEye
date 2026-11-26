@@ -4,6 +4,10 @@
  * between decimal and hex (kept in the node's forms), and its sign chip only for a parameter that
  * takes negatives. A value outside the spec's range is drawn red, with the range on hover, and
  * isn't sent: the node keeps its last good value (number-param.ts).
+ *
+ * A parameter marked `"unit": "bytes"` (task 144) reads sizes too (`1 GiB`, `-2 KiB`: the shared
+ * control's `sizeUnits`), and its pill shows the value's largest exact IEC unit; a typed text that
+ * isn't a size is said in words in the hover, before the range.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -36,6 +40,12 @@ export function NumberParamField({ nodeId, param, value, form, locked }: NumberP
   // A committed value out of range: shown, red, never stored
   const [pending, setPending] = useState<bigint | null>(null);
   useEffect(() => setPending(null), [value]);
+  // A size typed that isn't one (task 144): why, for the hover
+  const bytes = param.unit === 'bytes';
+  const [sizeProblem, setSizeProblem] = useState<{
+    kind: 'notWhole' | 'notSize';
+    text: string;
+  } | null>(null);
 
   const onChange = useCallback(
     (pattern: bigint, meta?: { signed: boolean; bits: number }) => {
@@ -56,6 +66,15 @@ export function NumberParamField({ nodeId, param, value, form, locked }: NumberP
   );
   const hint = useCallback(() => {
     const limits = { min: range.min.toString(), max: range.max.toString() };
+    if (sizeProblem) {
+      const why = t(
+        sizeProblem.kind === 'notWhole'
+          ? 'controls.numberField.sizeNotWhole'
+          : 'controls.numberField.sizeNotSize',
+        { text: sizeProblem.text }
+      );
+      return `${why}. ${t('controls.numberField.range', limits)}`;
+    }
     return pending === null
       ? t('controls.numberField.range', limits)
       : t('controls.numberField.outOfRange', {
@@ -63,7 +82,7 @@ export function NumberParamField({ nodeId, param, value, form, locked }: NumberP
           value: pending.toString(),
           kept: stored.toString(),
         });
-  }, [pending, range, stored, t]);
+  }, [pending, range, stored, sizeProblem, t]);
 
   return (
     <span className={styles.numberField} data-bm-number-param={param.id}>
@@ -81,6 +100,8 @@ export function NumberParamField({ nodeId, param, value, form, locked }: NumberP
         invalid={pending !== null}
         onChange={onChange}
         onBaseChange={locked ? undefined : onBaseChange}
+        sizeUnits={bytes}
+        onSizeProblem={bytes ? setSizeProblem : undefined}
       />
       <HoverHint hint={hint} placement="top" />
     </span>

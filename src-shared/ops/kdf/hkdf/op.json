@@ -83,6 +83,7 @@
       "min": 1,
       "max": 16320,
       "control": "number",
+      "unit": "bytes",
       "visibleWhen": {
         "param": "mode",
         "in": ["both", "expand"]

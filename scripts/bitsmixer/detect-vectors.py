@@ -80,11 +80,32 @@ def samples(eo=None):
     return out
 
 
+def not_text():
+    """(name, bytes): binary inputs, which the detector says aren't text (task 144: more than 1 % of
+    control bytes); its Encoding is then UTF-8's, the one it names when nothing is text"""
+    x, rnd = 144, bytearray()
+    while len(rnd) < 4096:
+        x = (x * 6364136223846793005 + 1442695040888963407) & ((1 << 64) - 1)
+        rnd.append(x >> 56)
+    exe = bytearray(512)
+    exe[0:2] = b"MZ"
+    exe[0x3C] = 0x80
+    exe[0x4E:0x4E + 38] = b"This program cannot be run in DOS mode"
+    exe[0x80:0x84] = b"PE" + bytes(2)
+    return [("random bytes, 4 KiB: not text", bytes(rnd)),
+            ("an executable's start: not text", bytes(exe) + bytes(rnd[:1024]))]
+
+
 def build():
     cases = []
+    # Found (task 144): an encoding named, but for the binaries (an empty input is ASCII only)
     for name, data, id_ in samples():
         cases.append({"name": name, "params": {}, "in": {"in": {"hex": data.hex()}},
-                      "out": {"encoding": {"text": id_}}})
+                      "out": {"encoding": {"text": id_},
+                              "found": {"hex": "01"}}})
+    for name, data in not_text():
+        cases.append({"name": name, "params": {}, "in": {"in": {"hex": data.hex()}},
+                      "out": {"encoding": {"text": "utf-8"}, "found": {"hex": "00"}}})
     return {"source": ("Made for task 135 (scripts/bitsmixer/detect-vectors.py): each input is made in "
                        "the encoding its case expects, from the corpus (src-shared/encodings/corpus) "
                        "with encoding-oracle.py's codecs; the clear cases only, the task's report "
