@@ -1,5 +1,5 @@
 import { ColorRGBAKey, RGBA } from '@shared/domain/colors';
-import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BlockType } from '@shared/domain/blocks';
 
 export interface CompactNumberInputProps {
   containerRef?: React.Ref<HTMLDivElement | null>;

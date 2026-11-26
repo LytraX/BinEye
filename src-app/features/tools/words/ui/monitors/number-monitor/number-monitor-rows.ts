@@ -1,4 +1,4 @@
-import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BlockType } from '@shared/domain/blocks';
 import type { FloatFormatName } from '@utils/float/formats';
 import { expandConverterOption } from '@utils/integer/convert';
 import {

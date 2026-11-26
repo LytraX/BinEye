@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import cc from 'classcat';
-import { ColorRGBAPart } from '@shared/tools/words/domain/blocks';
+import { ColorRGBAPart } from '@shared/domain/blocks';
 import styles from '../bitnum/header.module.scss';
 
 interface HeaderProps {

@@ -1,4 +1,4 @@
-import { START_LOADING_TEXT } from '@shared/start-loader-html';
+import { START_LOADING_TEXT } from '@shared/ui/start-loader-html';
 
 export default {
   new: 'New',

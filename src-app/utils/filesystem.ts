@@ -1,5 +1,5 @@
 import type { DialogResult, ReadFileResult, WriteResult } from '@shared/host/bindings';
-import { requestPickSaveFile, requestWriteSaveFile } from '@services/vscode/requests';
+import { requestPickSaveFile, requestWriteSaveFile } from '@features/tools/words/vscode/requests';
 import { isCppBackend, isVSCode } from './system';
 
 /**

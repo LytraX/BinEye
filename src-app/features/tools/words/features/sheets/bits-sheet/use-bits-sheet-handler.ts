@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { BitIntResolution, BlockType, FlagOptions } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BlockType, FlagOptions } from '@shared/domain/blocks';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { MinimapScrollPosition } from '@/words/ui/blocks-minimap';
 import { useBitsStore } from '@/words/stores/bits-store';

@@ -1,5 +1,5 @@
 import { memo, useImperativeHandle } from 'react';
-import { BitIntResolution, BlockType, BlockTypes } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BlockType, BlockTypes } from '@shared/domain/blocks';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { BitNum } from '../bitnum';
 import { ColorNum } from '../colornum';

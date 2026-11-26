@@ -9,7 +9,7 @@
  * - `requestBitsMixerOpen` keeps the request until the tool takes it (it loads on navigation).
  */
 import { docFile, hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
-import { DETECT_BYTES, detectFileKind, type FileKind } from '@shared/format/bitsmixer/detect';
+import { DETECT_BYTES, detectFileKind, type FileKind } from '@shared/format/common/detect';
 
 export type OpenRequest = { path: string } | { file: File; handle: FileSystemFileHandle | null };
 

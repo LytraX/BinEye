@@ -1,7 +1,7 @@
 import { nanoid } from 'nanoid';
-import { BitInt } from '@shared/data-access/bitint';
+import { BitInt } from '@shared/tools/words/bitint';
 import type { ColorRGBAKey } from '@shared/domain/colors';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution } from '@shared/domain/blocks';
 import {
   CalculatorNode,
   CalculatorNodeMapperTypes,

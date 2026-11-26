@@ -2,7 +2,7 @@ import { memo, useEffect, useImperativeHandle, useMemo, useState } from 'react';
 import { enqueueSnackbar } from 'notistack';
 import i18n from 'i18next';
 import cc from 'classcat';
-import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BlockType } from '@shared/domain/blocks';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { validateMultibaseNumber } from '@utils/integer/validate';
 import { validateFloatText } from '@utils/float/validate';

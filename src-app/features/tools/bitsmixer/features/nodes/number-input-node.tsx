@@ -11,7 +11,7 @@ import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/p
 import type { TranslationKey } from '@i18n';
 import { CompactNumberInput } from '@ui/controls/compact-number/compact-number-input';
 import { Segmented } from '@ui/controls/segmented/segmented';
-import type { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import type { BitIntResolution } from '@shared/domain/blocks';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   floatPattern,

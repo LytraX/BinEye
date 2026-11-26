@@ -1,5 +1,5 @@
 import { nanoid } from 'nanoid';
-import { DefaultIntConverters } from '@shared/tools/words/domain/blocks';
+import { DefaultIntConverters } from '@shared/domain/blocks';
 import {
   CalculatorNode,
   CalculatorNodeMonitorType,

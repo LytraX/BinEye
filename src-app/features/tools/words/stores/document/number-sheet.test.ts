@@ -1,7 +1,7 @@
-import { BitInt } from '@shared/data-access/bitint';
+import { BitInt } from '@shared/tools/words/bitint';
 import { ColorRGBAByteIndexBE } from '@shared/domain/colors';
 import { NumberSheetV2, Resolution, normalizeNumberDefinitions } from '@shared/format/words';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution } from '@shared/domain/blocks';
 import { createNumberSheet } from './sheets';
 import {
   applyWordOperation,

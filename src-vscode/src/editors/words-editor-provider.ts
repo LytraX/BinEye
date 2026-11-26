@@ -4,7 +4,7 @@ import {
   isReadyMessage,
   readyProtocol,
   VSCODE_PROTOCOL_VERSION,
-} from '@shared/host/vscode-protocol';
+} from '@shared/tools/words/vscode/protocol';
 import { appRoot, getBinEyeContent } from '../view';
 import { logger } from '../utils/logger';
 import { DocumentSync, fileNameOfPath } from './document-sync';
@@ -14,7 +14,7 @@ import { saveFileHost } from './save-file-host';
 
 /**
  * The BinEye editor for `*.words.bineye` text documents. The protocol with the webview is in
- * `src-shared/typescript/host/vscode-protocol.ts`; keeping the editors of a document in step with
+ * `src-shared/typescript/tools/words/vscode/protocol.ts`; keeping the editors of a document in step with
  * it is `DocumentSync`'s job, and saving exports `SaveFileRequests`'s
  * (docs/en/architecture/HOST.md#vs-code).
  */

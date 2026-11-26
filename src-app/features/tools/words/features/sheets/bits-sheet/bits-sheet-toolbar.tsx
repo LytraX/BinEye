@@ -17,7 +17,7 @@ import {
   FlagOption,
   FlagOptions,
   NumberDefinition,
-} from '@shared/tools/words/domain/blocks';
+} from '@shared/domain/blocks';
 import { Resolution } from '@shared/format/words';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { useBitsStore } from '@/words/stores/bits-store';

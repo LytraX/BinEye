@@ -5,7 +5,7 @@
  * Spec: docs/en/architecture/formats/VSCODE_VIEW.md.
  */
 import { nullable, object, record, string } from 'zod/mini';
-import { SessionV2, SessionViewV2, SheetViewV2Schema } from '../session/v2';
+import { SessionV2, SessionViewV2, SheetViewV2Schema } from '../session/schema';
 
 /** The property of VS Code's `getState()` object */
 export const VSCODE_VIEW_KEY = 'bineye.vscode.view';

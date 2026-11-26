@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { render } from '@testing-library/react';
 import type { TranslationKey } from '@i18n';
-import { BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
+import { BitOperation, BitOperations } from '@shared/domain/blocks';
 import { ContextMenu } from '@ui/menu';
 import { nodeAccentColor } from '@/words/features/calculator/node-types/registry';
 import { PaletteEntry, paletteButtonBars } from '@/words/features/calculator/node-types/palette';

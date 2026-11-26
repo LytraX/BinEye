@@ -3,7 +3,7 @@
  * manifest) or, in development, the Vite dev server, each with its Content Security Policy.
  * `view.ts` gives it the webview's URIs. See docs/en/architecture/HOST.md#loading-the-app.
  */
-import { startLoaderHtml } from '@shared/start-loader-html';
+import { startLoaderHtml } from '@shared/ui/start-loader-html';
 
 /** The app's entry in the Vite manifest (`dist/.vite/manifest.json`), paths relative to `dist/` */
 export interface AppEntry {

@@ -25,7 +25,7 @@ async function freshVscodeStores(revision = 1): Promise<Stores> {
   let stores: Stores | undefined;
   await jest.isolateModulesAsync(async () => {
     stores = await import('./index');
-    (await import('@services/vscode/channel')).setLoadedRevision(revision);
+    (await import('@features/tools/words/vscode/channel')).setLoadedRevision(revision);
   });
   if (!stores) throw new Error('stores did not load');
   return stores;

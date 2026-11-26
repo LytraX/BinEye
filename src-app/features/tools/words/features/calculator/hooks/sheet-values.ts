@@ -7,7 +7,7 @@
  * Spec: docs/en/architecture/sheets/calculator/RENDERING_AND_PERFORMANCE.md.
  */
 import { CalculatorSheetV2, NumberSheetV2 } from '@shared/format/words';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import {

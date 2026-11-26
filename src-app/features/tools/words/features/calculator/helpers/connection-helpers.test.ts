@@ -1,4 +1,4 @@
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution } from '@shared/domain/blocks';
 import {
   CalculatorNode,
   CalculatorNodeMapperTypes,

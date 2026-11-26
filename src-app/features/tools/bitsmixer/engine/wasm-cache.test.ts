@@ -5,7 +5,7 @@
  * the offline words (offline and nothing kept; online; kept), and the copy kept with other builds'
  * dropped. CacheStorage is a small fake (Node has none); Node's own Response.
  */
-import { ENGINE_CACHE } from '@shared/engine-cache';
+import { ENGINE_CACHE } from '@shared/tools/bitsmixer/web/engine-cache';
 import {
   cachedWasm,
   dropWasm,

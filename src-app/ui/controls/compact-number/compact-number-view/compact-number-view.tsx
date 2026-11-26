@@ -1,7 +1,7 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { TbClipboard as ClipboardIcon } from 'react-icons/tb';
 import cc from 'classcat';
-import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BlockType } from '@shared/domain/blocks';
 import { ColorRGBAKey, RGBA } from '@shared/domain/colors';
 import { clipboardManager } from '@shared/services/clipboard-manager';
 import { extractRGBAColorPartFromKey } from '@utils/color/extract';

@@ -6,7 +6,7 @@
  * Spec: docs/en/architecture/sheets/calculator/nodes/OPERATION.md, tasks T1 and T2.
  */
 import { OPERATION_FLAGS, OperationFlag } from '@shared/format/words';
-import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BitOperation, BitOperations } from '@shared/domain/blocks';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import type { ComputedValue, PortValues } from '../../hooks/use-node-values';
 import type { ComputeContext, NodeInputs, ValidityContext } from '../types';

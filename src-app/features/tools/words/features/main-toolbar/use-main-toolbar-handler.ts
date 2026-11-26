@@ -6,7 +6,7 @@ import {
 } from '@features/tools/bitsmixer/open-request';
 import { useNavigate } from 'react-router';
 import { fileSystem, FileSystemAdapter, type FileFilter } from '@utils/filesystem';
-import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
+import { tryLoadDocumentData } from '@shared/tools/words/document-loader';
 import { serializeDocument } from '@shared/format/words';
 import { showSnack } from '@shared/ui/snack';
 import {

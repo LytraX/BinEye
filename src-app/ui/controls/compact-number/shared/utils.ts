@@ -1,5 +1,5 @@
 import { i18n } from '@i18n';
-import { BitIntResolution, BlockType } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BlockType } from '@shared/domain/blocks';
 import { printToBase } from '@utils/integer/convert';
 import { printToFloat } from '@utils/float/convert';
 import { FLOAT_FORMATS, FloatFormat, FloatFormatName } from '@utils/float/formats';

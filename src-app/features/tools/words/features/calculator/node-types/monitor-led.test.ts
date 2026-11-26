@@ -3,7 +3,7 @@
  * Spec: docs/en/architecture/sheets/calculator/nodes/MONITOR.md, "LED Monitor".
  */
 import { maskInt } from '@shared/format/common/int-value';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Edge } from '@features/node-canvas/graph/edges';
 import { ComputedValue, computeNodeValues } from '../hooks/use-node-values';

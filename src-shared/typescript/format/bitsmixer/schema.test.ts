@@ -1,10 +1,8 @@
 import {
   embeddedDataVersion,
   BITSMIXER_MIMETYPE,
-  DETECT_BYTES,
   MANIFEST_VERSION,
   createManifest,
-  detectFileKind,
   isEmbedded,
   isKnownNodeDoc,
   isKnownSourceDoc,
@@ -12,6 +10,7 @@ import {
   parseManifest,
   serializeManifest,
 } from './index';
+import { DETECT_BYTES, detectFileKind } from '../common/detect';
 
 /** A manifest with every known kind, unknown fields on each, an opaque node and source */
 function sample(): Record<string, unknown> {

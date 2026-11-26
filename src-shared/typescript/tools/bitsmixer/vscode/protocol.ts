@@ -1,8 +1,8 @@
 /**
  * BitsMixer's messages between its VS Code editor (the extension host, `src-vscode`) and the page
  * in its webview (docs/en/architecture/bitsmixer/VSCODE.md). Words' messages are
- * `host/vscode-protocol.ts` and don't change: a BitsMixer webview never sends them, and a Words
- * webview never sends these. Plain TypeScript, no imports, so both sides bundle it.
+ * `tools/words/vscode/protocol.ts` and don't change: a BitsMixer webview never sends them, and a
+ * Words webview never sends these. Plain TypeScript, no imports, so both sides bundle it.
  *
  * Three kinds of message, each a `{ type, ... }` object:
  * - **requests** from the page, `{ type: 'bm', id, op, ... }`, each answered once by the extension

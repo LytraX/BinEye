@@ -4,11 +4,11 @@
  * `loadDocument` (the text document after any change the webview didn't make), passes the answers
  * to requests on (`requests.ts`), and shows a protocol mismatch or an unreadable document as an
  * error.
- * Spec: docs/en/architecture/HOST.md#vs-code; the protocol: `@shared/host/vscode-protocol`.
+ * Spec: docs/en/architecture/HOST.md#vs-code; the protocol: `@shared/tools/words/vscode/protocol`.
  */
 import i18n from 'i18next';
 import { create } from 'zustand';
-import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
+import { tryLoadDocumentData } from '@shared/tools/words/document-loader';
 import { createEmptyDocument, DocumentV2 } from '@shared/format/words';
 import {
   isLegacyExtensionMessage,
@@ -16,12 +16,12 @@ import {
   isProtocolMismatchMessage,
   LoadDocumentMessage,
   VSCODE_PROTOCOL_VERSION,
-} from '@shared/host/vscode-protocol';
+} from '@shared/tools/words/vscode/protocol';
 import { openDocument } from '@/words/stores';
 import { vscodeApi, vscodeTool } from '@utils/system';
 import pkg from '@root/package.json';
-import { postToExtension, setLoadedRevision } from './channel';
-import { closeRequests, handleExtensionResponse } from './requests';
+import { postToExtension, setLoadedRevision } from '@features/tools/words/vscode/channel';
+import { closeRequests, handleExtensionResponse } from '@features/tools/words/vscode/requests';
 
 export type VscodeHostState =
   /** Before the first `loadDocument` */

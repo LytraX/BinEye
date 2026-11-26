@@ -12,7 +12,7 @@ import {
 } from '@shared/format/words';
 import type { TranslationKey } from '@i18n';
 import { FLOAT_FORMATS } from '@utils/float/formats';
-import { BitOperations } from '@shared/tools/words/domain/blocks';
+import { BitOperations } from '@shared/domain/blocks';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { CompactNumberView } from '@ui/controls/compact-number/compact-number-view';

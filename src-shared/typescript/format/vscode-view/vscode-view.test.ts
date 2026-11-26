@@ -3,14 +3,9 @@
  * view part of a 1.5.4 webview state (expected: the view of its session v2 fixture).
  * Spec: docs/en/architecture/formats/VSCODE_VIEW.md.
  */
-import { parseLegacySession } from './session';
-import {
-  parseVscodeView,
-  serializeVscodeView,
-  VscodeViewV1,
-  vscodeViewFromSession,
-} from './vscode-view';
-import { expectedVscodeView154, readFixtureJson } from './test-utils';
+import { parseLegacySession } from '../session';
+import { parseVscodeView, serializeVscodeView, VscodeViewV1, vscodeViewFromSession } from './index';
+import { expectedVscodeView154, readFixtureJson } from '../test-utils';
 
 const view: VscodeViewV1 = {
   activeSheetId: 'b',

@@ -3,7 +3,7 @@
  * dialog and `workspace.fs`. The extension writes only a file the user picked, for the editor it
  * was picked in, once.
  */
-import { PickSaveFileMessage, WriteSaveFileMessage } from '@shared/host/vscode-protocol';
+import { PickSaveFileMessage, WriteSaveFileMessage } from '@shared/tools/words/vscode/protocol';
 import { SaveFileHost, SaveFileRequests } from './save-file';
 
 const PNG = { name: 'PNG Image', extensions: ['png'] };

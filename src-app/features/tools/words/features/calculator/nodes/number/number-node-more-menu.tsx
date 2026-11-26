@@ -9,7 +9,7 @@ import {
   useDocumentStore,
   useNumberSheetList,
 } from '@/words/stores';
-import { DefaultIntConverters } from '@shared/tools/words/domain/blocks';
+import { DefaultIntConverters } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { isReferencedNumberNode, isValueNumberNode } from '../../node-types/number/model';
 import type { MoreMenuProps } from '@features/node-canvas/kinds/types';

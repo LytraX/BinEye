@@ -22,7 +22,7 @@
  * Spec: docs/en/architecture/STATE_MANAGEMENT.md.
  */
 import debounce from 'lodash.debounce';
-import { sendDocumentChanged } from '@services/vscode/channel';
+import { sendDocumentChanged } from '@features/tools/words/vscode/channel';
 import { flushHostStorage } from '@utils/store/host-storage';
 import { isCppBackend, isVSCode } from '@utils/system';
 import { DocumentData, useDocumentStore } from './document-store';

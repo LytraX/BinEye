@@ -10,7 +10,7 @@
  * Since task 148 fix 3 every web start keeps it too, in the background once the start is over
  * (wasm-background.ts), so every tool works offline once BinEye has been opened online.
  */
-import { ENGINE_CACHE } from '@shared/engine-cache';
+import { ENGINE_CACHE } from '@shared/tools/bitsmixer/web/engine-cache';
 
 /** Whether the bytes are WebAssembly (its magic number): a server answers a missing file with its page */
 export function isWasm(bytes: ArrayBuffer): boolean {

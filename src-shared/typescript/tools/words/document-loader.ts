@@ -1,6 +1,6 @@
 import i18n from 'i18next';
 import { DocumentReadError, DocumentV2, parseDocument } from '@shared/format/words';
-import { BinEyeTools } from '@shared/domain/tools';
+import { BinEyeTools } from '@shared/tools/words/bineye-tools';
 import { showSnack } from '@shared/ui/snack';
 import pkg from '@root/package.json';
 

@@ -6,7 +6,7 @@
  * Spec: docs/en/architecture/sheets/calculator/nodes/OPERATION.md, "Compare", "Width and sign".
  */
 import { CalculatorSheetV2, NodeV2, Resolution } from '@shared/format/words';
-import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BitOperation, BitOperations } from '@shared/domain/blocks';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import type { DocumentData } from '@/words/stores/document-store';
 import type { ComputedValue, PortValues } from '../../hooks/use-node-values';

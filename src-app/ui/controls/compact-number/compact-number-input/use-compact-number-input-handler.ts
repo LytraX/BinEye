@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { BitIntResolution, SignMode } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, SignMode } from '@shared/domain/blocks';
 import { clipboardManager } from '@shared/services/clipboard-manager';
 import { extractRGBAColorPartFromKey } from '@utils/color/extract';
 import { validateMultibaseNumber } from '@utils/integer/validate';

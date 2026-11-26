@@ -7,7 +7,7 @@ import {
   useDocumentStore,
 } from '@/words/stores';
 import { ConverterPicker } from '@/words/ui/num-converter-picker';
-import { DefaultIntConverters } from '@shared/tools/words/domain/blocks';
+import { DefaultIntConverters } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { isKind } from '../../node-types/models';
 import type { MoreMenuProps } from '@features/node-canvas/kinds/types';

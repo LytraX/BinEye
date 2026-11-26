@@ -24,7 +24,7 @@ import {
   shiftWordRightArithmetic,
   shiftWordRightLogical,
   wordMask,
-} from '@shared/data-access/words';
+} from '@shared/tools/words/words';
 
 export type SignMapRecord = Record<string, boolean>;
 

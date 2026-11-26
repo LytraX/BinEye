@@ -1,5 +1,5 @@
 /**
- * Requests to the VS Code extension (`@shared/host/vscode-protocol`): each carries a `requestId`
+ * Requests to the VS Code extension (`@shared/tools/words/vscode/protocol`): each carries a `requestId`
  * that its answer repeats. The host's listener (`host.ts`) hands every message to
  * `handleExtensionResponse`, which settles the matching request. A protocol mismatch rejects the
  * pending requests and every later one. No store imports, like `channel.ts`.
@@ -13,7 +13,7 @@ import {
   PickSaveFileResultMessage,
   WebviewRequestMessage,
   WriteSaveFileResultMessage,
-} from '@shared/host/vscode-protocol';
+} from '@shared/tools/words/vscode/protocol';
 import { postToExtension } from './channel';
 
 /** How long a write may take before the request fails */

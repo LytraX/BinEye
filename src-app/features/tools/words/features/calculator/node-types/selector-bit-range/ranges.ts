@@ -3,7 +3,7 @@
  * port whose id is the range's `id`. Spec: docs/en/architecture/sheets/calculator/nodes/SELECTOR.md.
  */
 import { BIT_RANGE_MAX_END, type BitRange } from '@shared/format/words';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution } from '@shared/domain/blocks';
 import type { PortDescription } from '@features/node-canvas/geometry/ports';
 import type { ComputedValue } from '../../hooks/use-node-values';
 

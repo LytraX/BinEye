@@ -3,7 +3,7 @@
  * filled in with Words' values, contexts, colours and palette groups. See
  * docs/en/architecture/sheets/calculator/NODE_KINDS.md.
  */
-import type { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import type { BitIntResolution } from '@shared/domain/blocks';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { NumberSheetV2 } from '@shared/format/words';
 import type * as Kinds from '@features/node-canvas/kinds/types';

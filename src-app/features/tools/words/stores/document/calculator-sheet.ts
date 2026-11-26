@@ -19,7 +19,7 @@ import {
   StoredFloatRounding,
 } from '@shared/format/words';
 import { maskInt } from '@shared/format/common/int-value';
-import { BitOperations } from '@shared/tools/words/domain/blocks';
+import { BitOperations } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Point } from '@shared/tools/words/domain/sheet';
 import * as graph from '@features/node-canvas/graph/edges';

@@ -6,7 +6,7 @@
  * flags, and the Number monitor's FLOAT row for a tagged bfloat16 value. No output goldens.
  */
 import type { OperationFlag, StoredFloatFormat } from '@shared/format/words';
-import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BitOperation, BitOperations } from '@shared/domain/blocks';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { fabs, fadd, fdiv, ffma, fmax, fmin, fmul, fneg, fsqrt, fsub } from '@utils/float/arith';
 import { randomBits } from '@utils/float/arith-test-utils';

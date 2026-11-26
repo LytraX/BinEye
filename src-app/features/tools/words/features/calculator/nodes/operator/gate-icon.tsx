@@ -1,5 +1,5 @@
 import React, { ComponentType } from 'react';
-import { BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
+import { BitOperation, BitOperations } from '@shared/domain/blocks';
 
 /**
  * The gate, shift and composite icons (GATES.md, "Gate icons" and "Built-in composites"):

@@ -1,4 +1,4 @@
-import { BitInt } from '@shared/data-access/bitint';
+import { BitInt } from '@shared/tools/words/bitint';
 import {
   expandConverterOption,
   expandConverterOptions,

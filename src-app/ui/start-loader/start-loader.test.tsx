@@ -6,7 +6,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { markLoad, resetLoadMarks, type LoadStage } from '@utils/load-marks';
-import { startLoaderHtml, START_LOADING_TEXT } from '@shared/start-loader-html';
+import { startLoaderHtml, START_LOADING_TEXT } from '@shared/ui/start-loader-html';
 import { i18n } from '@i18n';
 import { StartLoaderHost } from './start-loader-host';
 import {

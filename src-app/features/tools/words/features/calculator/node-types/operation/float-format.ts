@@ -4,7 +4,7 @@
  * the compute, the red dots and the body's format control.
  */
 import type { StoredFloatFormat } from '@shared/format/words';
-import { BitOperations } from '@shared/tools/words/domain/blocks';
+import { BitOperations } from '@shared/domain/blocks';
 import { FLOAT_FORMATS, FloatFormat, FloatFormatName } from '@utils/float/formats';
 import type { RoundingMode } from '@utils/float/round';
 import type { PortDescription } from '@features/node-canvas/geometry/ports';

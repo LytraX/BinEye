@@ -1,5 +1,5 @@
 /**
- * The VS Code protocol's guards (vscode-protocol.ts): each accepts its message and refuses
+ * The VS Code protocol's guards (protocol.ts): each accepts its message and refuses
  * anything else, so neither side acts on a malformed or foreign message.
  */
 import {
@@ -16,7 +16,7 @@ import {
   readyProtocol,
   ReadyMessage,
   VSCODE_PROTOCOL_VERSION,
-} from './vscode-protocol';
+} from './protocol';
 
 const load = {
   type: 'loadDocument',

@@ -1,6 +1,6 @@
 import { memo, useCallback } from 'react';
 import { ColorRGBAKey, ColorRGBAKeys } from '@shared/domain/colors';
-import { BitInt } from '@shared/data-access/bitint';
+import { BitInt } from '@shared/tools/words/bitint';
 import { CompactNumberInput } from '@ui/controls/compact-number/compact-number-input';
 import { ColorCircle, ColorView, ColorSlider } from '@ui/controls/color-controls';
 import styles from './color32-mapper.module.scss';

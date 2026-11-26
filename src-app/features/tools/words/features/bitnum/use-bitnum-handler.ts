@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef } from 'react';
-import { BitIntResolution, BitnumOperations } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BitnumOperations } from '@shared/domain/blocks';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { expandConverterOptions } from '@utils/integer/convert';
 import { nextDown, nextUp } from '@utils/float/neighbours';

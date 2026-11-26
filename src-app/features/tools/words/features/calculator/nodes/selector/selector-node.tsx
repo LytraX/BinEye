@@ -1,5 +1,5 @@
 import React, { createRef, useCallback, useMemo, useRef } from 'react';
-import { BitInt } from '@shared/data-access/bitint';
+import { BitInt } from '@shared/tools/words/bitint';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { IntegerWordsSelector } from '@/words/ui/selectors/integer-words-selector/integer-words-selector';
 import { ColorRGBASelector } from '@/words/ui/selectors/color-rgba-selector/color-rgba-selector';

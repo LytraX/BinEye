@@ -1,4 +1,4 @@
-import { BitInt } from '@shared/data-access/bitint';
+import { BitInt } from '@shared/tools/words/bitint';
 import { RGBAColor } from '@shared/domain/colors';
 import { CalculatorNode, CalculatorNodeMonitorTypes } from '@shared/tools/words/domain/nodes';
 import { rgbToHexa } from '@utils/color/convert';

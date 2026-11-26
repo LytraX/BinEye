@@ -3,7 +3,7 @@
  * round trips, detection, the view rules and read errors.
  * Spec: docs/en/architecture/formats/SESSION_V2.md.
  */
-import { parseDocument } from './words';
+import { parseDocument } from '../words';
 import {
   detectSessionVersion,
   legacySessionToV2,
@@ -14,8 +14,8 @@ import {
   SessionV2,
   SessionV2Json,
   toSessionJson,
-} from './session';
-import { readFixture, readFixtureJson } from './test-utils';
+} from './index';
+import { readFixture, readFixtureJson } from '../test-utils';
 
 /** Legacy session fixture → its expected session v2 fixture */
 const LEGACY: [string, () => string, string][] = [

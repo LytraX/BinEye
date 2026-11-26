@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useCallback, useState } from 'react';
 import { useTranslation } from '@i18n';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution } from '@shared/domain/blocks';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';

@@ -1,4 +1,4 @@
-import { BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
+import { BitOperation, BitOperations } from '@shared/domain/blocks';
 import { OperatorNode } from '../../nodes/operator/operator-node';
 import { gateIconKind, gateMenuIcon } from '../../nodes/operator/gate-icon';
 import { MonitorNodeMoreMenu } from '../../nodes/monitor/monitor-node-more-menu';

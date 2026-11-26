@@ -1,4 +1,4 @@
-import type { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import type { BitIntResolution } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type {
   ConnectionPoint,

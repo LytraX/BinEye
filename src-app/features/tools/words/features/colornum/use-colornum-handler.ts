@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution } from '@shared/domain/blocks';
 import { ColorRGBAByteIndexBE } from '@shared/domain/colors';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { useDocumentStore } from '@/words/stores/document-store';

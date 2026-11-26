@@ -6,7 +6,7 @@
  * target width and "Unsigned result", `FCVT`'s target format and its unset state; ports, rows,
  * `create()` and copy text. No output goldens.
  */
-import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution, BitOperation, BitOperations } from '@shared/domain/blocks';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { fcompare, fcvt, FloatPredicate, ftoi, itof } from '@utils/float/arith';
 import { randomBits } from '@utils/float/arith-test-utils';

@@ -4,17 +4,17 @@
  * as it takes, a write times out after 60 s, and a protocol mismatch rejects what is pending and
  * everything after it.
  */
-import { VSCODE_PROTOCOL_VERSION } from '@shared/host/vscode-protocol';
+import { VSCODE_PROTOCOL_VERSION } from '@shared/tools/words/vscode/protocol';
 
 interface Modules {
-  host: typeof import('./host');
+  host: typeof import('@services/vscode/host');
   requests: typeof import('./requests');
 }
 
 async function freshModules(): Promise<Modules> {
   let modules: Modules | undefined;
   await jest.isolateModulesAsync(async () => {
-    modules = { host: await import('./host'), requests: await import('./requests') };
+    modules = { host: await import('@services/vscode/host'), requests: await import('./requests') };
   });
   if (!modules) throw new Error('modules did not load');
   return modules;

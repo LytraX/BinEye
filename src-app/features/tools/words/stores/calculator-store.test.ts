@@ -1,5 +1,5 @@
 import { CalculatorSheetV2, NumberSheetV2 } from '@shared/format/words';
-import { BitOperations } from '@shared/tools/words/domain/blocks';
+import { BitOperations } from '@shared/domain/blocks';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { Edge } from '@features/node-canvas/graph/edges';
 import { useCalculatorStore } from './calculator-store';

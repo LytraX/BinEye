@@ -8,7 +8,7 @@ import {
   SessionViewV2Schema,
   SESSION_FORMAT,
   SESSION_V2_VERSION,
-} from './v2';
+} from './schema';
 
 export const CURRENT_SESSION_VERSION = SESSION_V2_VERSION;
 

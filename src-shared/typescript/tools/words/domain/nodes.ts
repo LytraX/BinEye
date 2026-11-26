@@ -9,7 +9,7 @@ import type {
   StoredFloatFormat,
   StoredFloatRounding,
 } from '@shared/format/words';
-import { BitIntResolution, BitOperation } from './blocks';
+import { BitIntResolution, BitOperation } from '@shared/domain/blocks';
 
 export type CalculatorNodeId = string;
 export const CalculatorNodeTypes = {

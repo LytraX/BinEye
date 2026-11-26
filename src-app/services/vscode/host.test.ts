@@ -6,7 +6,7 @@
  */
 import { readFixture } from '@shared/format/test-utils';
 import { serializeDocument } from '@shared/format/words';
-import { VSCODE_PROTOCOL_VERSION } from '@shared/host/vscode-protocol';
+import { VSCODE_PROTOCOL_VERSION } from '@shared/tools/words/vscode/protocol';
 
 interface Modules {
   host: typeof import('./host');

@@ -3,7 +3,7 @@
  * Spec: docs/en/architecture/sheets/calculator/nodes/COMPOSER.md, Integer Words Composer.
  */
 import { maskInt } from '@shared/format/common/int-value';
-import { BitIntResolution } from '@shared/tools/words/domain/blocks';
+import { BitIntResolution } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Edge, portKey } from '@features/node-canvas/graph/edges';
 import { getInvalidPorts } from '../helpers/connection-helpers';

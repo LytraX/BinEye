@@ -13,8 +13,8 @@ import pkg from './package.json';
 import { svgIdPrefix } from './scripts/utils/string';
 import { appCfg } from './scripts/utils/app-config';
 import { bitsmixer } from './scripts/bitsmixer/vite-plugin-bitsmixer.mjs';
-import { startLoaderHtml } from './src-shared/typescript/start-loader-html';
-import { ENGINE_CACHE } from './src-shared/typescript/engine-cache';
+import { startLoaderHtml } from './src-shared/typescript/ui/start-loader-html';
+import { ENGINE_CACHE } from './src-shared/typescript/tools/bitsmixer/web/engine-cache';
 
 // `vite build --mode vscode` (`npm run build:vscode`): the app for the VS Code extension, built into
 // src-vscode/dist. No PWA (service worker, web manifest) and no `public/` files (favicons, app

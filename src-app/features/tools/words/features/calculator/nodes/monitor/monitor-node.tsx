@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TranslationKey } from '@i18n';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
-import { BitInt } from '@shared/data-access/bitint';
+import { BitInt } from '@shared/tools/words/bitint';
 import { NumberMonitor } from '@/words/ui/monitors/number-monitor/number-monitor';
 import { ColorMonitor } from '@/words/ui/monitors/color-monitor/color-monitor';
 import { BitsMapper } from '@ui/controls/bits-mapper';

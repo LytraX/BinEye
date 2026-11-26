@@ -4,7 +4,7 @@
  * fed a 1-bit `ComputedValue`, prints it, refuses it, or widens it to 8 - and nothing throws.
  * Values only: a file still cannot store 1 bit (`ResolutionSchema` keeps it out).
  */
-import { BitInt } from '@shared/data-access/bitint';
+import { BitInt } from '@shared/tools/words/bitint';
 import { CalculatorNodeSelectorTypes, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { pickResolution } from '@ui/controls/compact-number/shared/utils';
 import { printToBase, integerSignAdjust } from '@utils/integer/convert';

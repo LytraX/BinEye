@@ -11,7 +11,7 @@
 import i18n from 'i18next';
 import { useEffect, useRef } from 'react';
 import { NavigateFunction, useNavigate } from 'react-router';
-import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
+import { tryLoadDocumentData } from '@shared/tools/words/document-loader';
 import { showSnack } from '@shared/ui/snack';
 import { openDocument, useViewStateStore } from '@/words/stores';
 import { FileSystemAdapter } from '@utils/filesystem';
