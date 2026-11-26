@@ -165,6 +165,20 @@ def unique_cases():
                     "out": {"out": lst("number", want)}})
     out.append({"name": "an empty list", "params": {}, "in": {"in": lst("number", [])},
                 "out": {"out": lst("number", [])}})
+    # Task 150, CI run 45805518698's fuzz finding: a list value (its bytes, not items) whose stride's
+    # last item ends at 2^64. Python's integers don't wrap: the end is past the payload, so the
+    # value isn't a list (engine/list.cpp's readInfo)
+    value = bytes.fromhex("ce424d4c310100012a00010000000000000100000000000000000000000000000100"
+                          "00000000000000000000000000000148000000480a0048484848484848487a")
+    t = value[-64:]
+    count, index_offset, stride, base, last_length = struct.unpack("<5Q", t[8:48])
+    assert t[:4] == b"BML1" and stride and len(value) - 64 - index_offset == 0
+    end = base + (count - 1) * stride + last_length
+    assert end == 1 << 64 and end > index_offset
+    out.append({"name": "a list whose stride ends past 2^64 (task 150's fuzz finding)",
+                "params": {}, "in": {"in": {"hex": value.hex()}},
+                "error": {"key": "engine.errors.listInvalid",
+                          "values": {"what": "not a list this BitsMixer reads"}}})
     return out
 
 

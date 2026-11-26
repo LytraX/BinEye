@@ -479,6 +479,21 @@
           }
         }
       }
+    },
+    {
+      "name": "a list whose stride ends past 2^64 (task 150's fuzz finding)",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "ce424d4c310100012a0001000000000000010000000000000000000000000000010000000000000000000000000000000148000000480a0048484848484848487a"
+        }
+      },
+      "error": {
+        "key": "engine.errors.listInvalid",
+        "values": {
+          "what": "not a list this BitsMixer reads"
+        }
+      }
     }
   ]
 }

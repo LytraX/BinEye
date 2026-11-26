@@ -562,6 +562,59 @@ void edges(Tally& t, const std::string& spillRoot, std::ofstream* report) {
     }
 }
 
+// A list whose stride's last item wraps past 2^64 (task 150; CI run 45805518698's fuzz finding,
+// crash-5a18df10f054b539a40bf51aab65b125385be4b9 on list.choose.unique): 256 items of stride 2^56,
+// the last 2^56 long, in a 1-byte payload. base + 255 x stride + lastLength is 2^64, which wrapped
+// to 0 and passed readInfo's "the items end inside the payload", so item 255 asked for 2^56 + 1
+// bytes (ASan's allocation-size-too-big). The fuzzer's input is kept whole: its first byte is the
+// target's cut (fuzz_op.cpp), the rest the list value. Every op with a list input refuses it as
+// listInvalid, as they all read lists through list::Reader.
+void wrappedStride(Tally& t, const std::string& spillRoot, std::ofstream* report) {
+    static const char* kCrash =
+        "f9ce424d4c310100012a00010000000000000100000000000000000000000000000100000000000000"
+        "00000000000000000148000000480a0048484848484848487a";
+    Bytes crash;
+    for (const char* p = kCrash; p[0] && p[1]; p += 2) {
+        crash.push_back(static_cast<uint8_t>(std::stoi(std::string(p, 2), nullptr, 16)));
+    }
+    Store store(liftStore(64u << 20, spillRoot));
+    Rope value = ropeFromBytes(store, crash.data() + 1, crash.size() - 1);
+    bool refused = !list::readInfo(value);
+    t.check(crash.size() == 66 && refused,
+            "a stride whose last item ends at 2^64 isn't a list (readInfo refuses it)");
+    auto line = [&](const std::string& name, const json& result, bool ok) {
+        if (report && *report) {
+            *report << json{{"op", "lift"},
+                            {"case", name},
+                            {"result", result},
+                            {"checks", {{"ok", ok}}}}
+                           .dump()
+                    << "\n";
+        }
+    };
+    line("a stride wrapping past 2^64", {{"refused", refused}}, refused);
+    int ops = 0;
+    for (const OpSpec& spec : opTable()) {
+        if (spec.inputs.empty() || spec.inputs[0].type != ValueType::List) continue;
+        RunInputs in{{spec.inputs[0].id, value}};
+        std::string e;
+        try {
+            runOp(store, spec, {}, in, RunOptions{});
+        } catch (const OpError& err) {
+            e = err.id().name;
+        } catch (const std::exception& err) {
+            e = std::string("other: ") + err.what();
+        }
+        // An op with a second input that's missing may say so first; never anything else
+        bool ok = e == "listInvalid" ||
+                  (spec.inputs.size() > 1 && !e.empty() && e.rfind("other: ", 0) != 0);
+        t.check(ok, spec.id + " refuses the wrapped stride (" + e + ")");
+        ++ops;
+    }
+    t.check(ops >= 10, "the ops with a list input: " + std::to_string(ops));
+    std::printf("wrapped stride: %d ops with a list input refuse it\n", ops);
+}
+
 // A 1 M-item list's cancel: Split a 1 M-line text, URL decode each; the run goes in slices between
 // items, and a cancel lands at the next one
 void bigCancel(Tally& t, const std::string& spillRoot, std::ofstream* report) {
@@ -651,6 +704,7 @@ void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillR
     }
     std::printf("lift rule: %d ops run per item, %d refused\n", ops, refused);
     edges(t, spillRoot, report);
+    wrappedStride(t, spillRoot, report);
     bigCancel(t, spillRoot, report);
 }
 
