@@ -28,6 +28,9 @@ own; their changes are listed under the release they lead to. Versions follow
   the background once the app is ready, so every tool works offline once BinEye has been opened
   online. A visit that goes offline before that download finished says "BitsMixer needs to be
   opened once while online before it works offline" when BitsMixer is opened, with Retry.
+- Switching between Words and BitsMixer is quicker, and each tool comes back as you left it: the
+  sheet's zoom, scroll and selected nodes, and its monitors brought up to date. A tool you've
+  opened stays ready while another one shows; a tool you never open isn't loaded.
 - The desktop app and the installed web app reopen the tool you last had open, Words or
   BitsMixer, with its document; they always reopened Words before. If that tool has nothing to
   reopen, the other one opens when it has a document. Settings and Help don't count: closing the

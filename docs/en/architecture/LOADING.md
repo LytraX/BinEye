@@ -298,6 +298,102 @@ restored sheet to its frame 145); the web's from [The web](#the-web).
 - **Nothing else runs before the first frame** that it doesn't need: the engine only for
   BitsMixer, the byte count only on the web.
 
+## Tools kept alive (task 151)
+
+**A tool stays mounted once it has been visited** (`src-app/ui/app-layout.tsx`). Every route under
+`/tools/<tool>` (Words, BitsMixer, and any later tool, with no list to edit) is mounted at its
+first visit and stays mounted. React's `<Activity mode="hidden">` hides it while another page
+shows. Settings, Help and the index stay plain routes, mounted anew at each visit.
+- **The cost of a switch, before:** each switch unmounted the tool left and mounted the other from
+  nothing, every node, control, monitor and wire in one render, before anything painted. The
+  traces show that time as the page's own scripting, style and layout. The engine took none of it
+  (the desktop's other threads: 0 ms; the web's worker: under 50 ms, in parallel). BitsMixer's
+  engine and document are module singletons and were never started again.
+- **What a hidden tool keeps:** its state, its DOM (`display: none`), its canvas's engine with the
+  zoom, scroll and selection. The tool's element is kept as the same object, so a hidden tool isn't
+  rendered again when the route changes.
+- **What a hidden tool stops:** Activity cleans up its effects, so these are off:
+  - its key shortcuts and window listeners;
+  - its monitors' view requests and refreshes;
+  - its store subscriptions: nothing in it renders while hidden;
+  - BitsMixer's `listenForOpenRequests`. A request made while it's hidden waits in
+    `open-request.ts`, and the tool takes it when it shows, as at its first mount.
+- **What still runs while hidden:** what ran before for a tool that wasn't mounted. That is the
+  module-level code: BitsMixer's graph sync and the engine (a run in progress finishes, and a
+  change to a source re-runs the graph), the linked files' focus checks (`links.ts`), the
+  document's working copy, Words' session storage.
+- **On show:** the effects come back. The monitors ask for their views again and show any change
+  made while hidden, and a waiting open request is handled. The route's fade
+  (`AnimationLayout`'s CSS animation) plays again: an element that goes from `display: none` to
+  shown starts its CSS animations again.
+- **Task 111's rule holds:** a tool never visited isn't mounted, so a session that only uses Words
+  never loads BitsMixer's chunk.
+- **VS Code:** its editors show one tool each. The same layout keeps that tool mounted while
+  Help shows.
+
+**The rule** (decided before the change): keep tools alive only if a hidden tool costs under 50 MB
+of process memory with large documents, and under 20 MB with the empty start sheet.
+
+**The documents:**
+- **Words:** 8 Number sheets and 8 Calculator sheets of 60 nodes each (17 sheets with the first);
+  the last Calculator sheet shown.
+- **BitsMixer:** 100 nodes and 80 wires. 19 groups of Input → Base64 decode → Parse JSON → Tree
+  view, plus a Hex, Text or Entropy view. One File node of a 256 MiB file (text and random
+  bytes) wired to two Hex views, a Text view and an Entropy view.
+- **Empty:** one empty sheet each.
+
+### The memory
+
+Taken after a GC (CDP `HeapProfiler.collectGarbage`, `Runtime.getHeapUsage`,
+`Memory.getDOMCounters`, the renderer's private bytes):
+- **Mounted** is measured before the change: the tool shown, against Settings shown with both
+  tools' code loaded.
+- **Hidden** is measured after the change against before, in the same state. BitsMixer: Words
+  shown, BitsMixer visited. Words: Settings shown, BitsMixer never visited.
+
+| | private MB, mounted | hidden | JS heap MB, mounted | hidden | DOM nodes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| BitsMixer, large, desktop | 33.6 | 32.6 | 22.7 | 21.6 | 9,500 |
+| Words, large, desktop | 18.3 | 8.8 | 8.4 | 8.3 | 4,700 |
+| both hidden, large, desktop | | 45.6 | | 29.7 | 14,200 |
+| BitsMixer, empty, desktop | 2.3–6.0 | 3.9 | 2.2 | 2.2 | 2,700 |
+| Words, empty, desktop | 3.2 | 4.2 | 2.0 | 2.1 | 1,600 |
+| BitsMixer, large, Chrome (production) | 31.7 | 31.9 | 22.6 | 19.0 | 9,500 |
+| Words, large, Chrome (production) | 14.8 | (noise) | 8.4 | 6.0 | 4,500 |
+
+- **Most of the memory is the DOM and the React tree.** BitsMixer's 100 nodes are about 9,500
+  elements and 1,400 listeners. The engine and the document are the same whether the tool is
+  mounted or not.
+- **Hiding saves little** over mounted. `display: none` drops the layout objects, not the DOM or
+  the fibers.
+- **Chrome's private bytes are noisy:** the engine's worker and its `.wasm` memory share the
+  renderer process, and they moved by ±20 MB between two readings of the same state (hidden Words
+  read +30 MB with its heap +6 MB). The JS heap is the steadier figure there.
+- **The dev server's page** (React's development build) took about twice as much: BitsMixer
+  mounted with the large sheet took 60 MB.
+
+### The switch
+
+From the click on the sidebar's button to the frame that has the tool's sheet drawn: a
+`requestAnimationFrame` loop sees its nodes, and the next frame's start is when it painted.
+Median and worst of 10, ms:
+
+| switch | before | after |
+| --- | ---: | ---: |
+| to BitsMixer, desktop (Release) | 290 (365) | 182 (198) |
+| to Words, desktop (Release) | 198 (265) | 115 (198) |
+| to BitsMixer, Chrome (production) | 341 (407) | 266 (399) |
+| to Words, Chrome (production) | 241 (292) | 172 (281) |
+| to BitsMixer, Chrome (dev server) | 799 (826) | 591 (666) |
+| to Words, Chrome (dev server) | 542 (576) | 296 (342) |
+
+- **What's left after the change** is the hidden tool's effects coming back. React runs every
+  layout and passive effect of the tree again on show, and BitsMixer's monitors and node shells
+  render again as their subscriptions and views reconnect: several renders each, 1,800 component
+  renders for the 100-node sheet in the dev server's trace. Nothing renders from the root.
+- **BitsMixer is still slower than Words** (182 against 115 ms on the desktop), from its 100
+  nodes' effects, not from mounting them.
+
 ## Bigger options, not taken
 
 What part 1 says they'd save; each is a decision of its own.
@@ -366,3 +462,18 @@ a scratch-only beacon (`beacon-148.ts`: at the start's end the page asks its own
 WebKit's folders of that bundle id removed, since WebKit keeps them in the real `~/Library`), and
 `posix-runs.mjs` pairs each start with its timeline. On macOS the app is started with `open -n`:
 started from ssh behind other windows, WebKit stops its frames and App Nap its timers.
+
+**The switch and a tool's memory** (task 151): `docs/local/tasks/151-tools-kept-alive/scripts/`.
+- **The measuring script:** `m151.mjs <cdp port> <origin> <label> <out> large|empty [--file <256
+  MiB file>]`, with `--profile <Chrome profile>`, `--prod` (a production page: Words' document
+  copied into its storage by `lsdump.mjs`) or `--desktop <WebView2 folder> --pid <pid>`.
+  - It records the memory in six states (each tool shown, Settings shown, each tool shown again).
+  - It times 10 switches each way, sidebar clicks through CDP's mouse.
+  - It traces one switch each way and sums the main thread's time by kind.
+- **The desktop:** `run-desktop.ps1` starts a fresh copy of your build (new app-data and WebView2
+  folders) with the Words file and runs the script. The host takes only a file its own Open dialog
+  gave, so `pick151.ps1` answers that dialog with the 256 MiB file's path.
+- **Chrome's private bytes** are the renderer's whose command line names your profile. Close other
+  tabs of the same site (`localhost` on any port): they share the process.
+- **A production page served before** may come from the service worker's precache. Unregister it
+  and clear its caches before measuring a new build.
