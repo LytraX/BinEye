@@ -1,6 +1,8 @@
 /**
- * BitsMixer's document format (`*.bitsmixer.bineye`): the manifest's schema and codec, and the
- * type detection the app's Open uses. Spec: docs/en/architecture/bitsmixer/DOCUMENT.md.
+ * BitsMixer's document format (`*.bitsmixer.bineye`): the manifest's schema, reading and writing,
+ * and a new document. Spec: docs/en/architecture/bitsmixer/DOCUMENT.md.
  */
 export * from './schema';
-export * from './codec';
+export * from './parse';
+export * from './serialize';
+export * from './new-document';

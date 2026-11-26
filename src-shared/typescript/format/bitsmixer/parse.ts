@@ -1,15 +1,14 @@
 /**
- * Reading and writing BitsMixer's manifest (schema.ts; DOCUMENT.md, "The manifest"). Reading
- * checks the text's depth before parsing it (the engine caps its size), refuses a newer version,
- * keeps unknown nodes and sources opaque, and normalizes the edges as Words does (an edge to a
- * missing node is dropped; a receiver keeps its first edge). Writing is JSON with a 2-space
- * indent: the manifest stays readable and diffable (`unzip -p sheet manifest.json`).
+ * Reading BitsMixer's manifest (schema.ts; DOCUMENT.md, "The manifest"). Reading checks the
+ * text's depth before parsing it (the engine caps its size), refuses a newer version, keeps unknown
+ * nodes and sources opaque, and normalizes the edges as Words does (an edge to a missing node is
+ * dropped; a receiver keeps its first edge). Writing is serialize.ts, a new document
+ * new-document.ts.
  */
 import {
   EdgeDoc,
   ID_PATTERN,
   MANIFEST_VERSION,
-  MASKING_ALGORITHM,
   ManifestDoc,
   ManifestSchema,
   NodeDoc,
@@ -188,31 +187,5 @@ export function parseManifest(input: unknown): ParseManifestResult {
     success: true,
     manifest: { ...head.data, sheets, sources } as ManifestDoc,
     opaque: { nodes: opaqueNodes, sources: opaqueSources },
-  };
-}
-
-/** The manifest's text: JSON with a 2-space indent, keys in their order */
-export function serializeManifest(m: ManifestDoc): string {
-  return JSON.stringify(m, null, 2);
-}
-
-/** A new document's id: "doc-" and 32 hex digits from the platform's random source */
-export function newDocumentId(): string {
-  const b = new Uint8Array(16);
-  globalThis.crypto.getRandomValues(b);
-  return `doc-${Array.from(b, x => x.toString(16).padStart(2, '0')).join('')}`;
-}
-
-/** An empty document: one sheet, no sources, embedded data masked */
-export function createManifest(id: string = newDocumentId()): ManifestDoc {
-  return {
-    tool: 'bitsmixer',
-    version: MANIFEST_VERSION,
-    id,
-    sheets: [
-      { id: 'sheet-1', displayName: 'Sheet 1', zoom: 1, pan: { x: 0, y: 0 }, nodes: [], edges: [] },
-    ],
-    sources: [],
-    masking: { algorithm: MASKING_ALGORITHM, embedded: true },
   };
 }
