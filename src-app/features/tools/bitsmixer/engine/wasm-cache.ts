@@ -6,8 +6,37 @@
  *
  * The page keeps it, not a runtime rule in the worker: a first visit's page isn't the worker's
  * (no clientsClaim), so a rule would never see BitsMixer's first fetch.
+ *
+ * Since task 148 fix 3 every web start keeps it too, in the background once the start is over
+ * (wasm-background.ts), so every tool works offline once BinEye has been opened online.
  */
 import { ENGINE_CACHE } from '@shared/engine-cache';
+
+/** Whether the bytes are WebAssembly (its magic number): a server answers a missing file with its page */
+export function isWasm(bytes: ArrayBuffer): boolean {
+  const b = new Uint8Array(bytes, 0, Math.min(4, bytes.byteLength));
+  return b.length === 4 && b[0] === 0 && b[1] === 0x61 && b[2] === 0x73 && b[3] === 0x6d;
+}
+
+// The .wasm's downloads and keeps in flight in this page (BitsMixer's start, the background one):
+// the background download waits for them, so a page never downloads it twice
+const inFlight = new Set<Promise<void>>();
+
+/** Tracks a download or a keep of the .wasm until it settles; returns it unchanged */
+export function trackWasmWork<T>(work: Promise<T>): Promise<T> {
+  const settled = work.then(
+    () => undefined,
+    () => undefined
+  );
+  inFlight.add(settled);
+  void settled.then(() => inFlight.delete(settled));
+  return work;
+}
+
+/** Resolves once no download or keep of the .wasm is in flight in this page */
+export async function wasmWorkSettled(): Promise<void> {
+  while (inFlight.size) await Promise.all([...inFlight]);
+}
 
 export interface WasmCacheEnv {
   /** The page's CacheStorage, or undefined where there's none */

@@ -9,7 +9,7 @@
  * The engine restarting (a crash, a trap) is the client's to hide: it replays the graph at the
  * next call (HOST.md, "A restart"). The sheet re-asks what it was waiting for.
  */
-import { engineAssets, engineWasmKept } from 'virtual:bitsmixer-engine';
+import { engineAssets } from 'virtual:bitsmixer-engine';
 import { BmClient } from '@shared/bitsmixer/client/client';
 import { BmError } from '@shared/bitsmixer/client/errors';
 import { createDesktopTransport, hasDesktopHost } from '@shared/bitsmixer/client/desktop';
@@ -18,7 +18,16 @@ import { WorkerTransport } from '@shared/bitsmixer/web/transport';
 import { markLoad } from '@utils/load-marks';
 import { reportWasmBytes } from '@ui/start-loader/start-bytes';
 import { isVSCode } from '@utils/system';
-import { cachedWasm, dropWasm, keepWasm, offlineWithoutWasm } from './wasm-cache';
+import {
+  cachedWasm,
+  dropWasm,
+  isWasm,
+  keepWasm,
+  offlineWithoutWasm,
+  trackWasmWork,
+  wasmWorkSettled,
+} from './wasm-cache';
+import { wasmKeptHere } from './wasm-background';
 
 /** Where the engine runs: the desktop's process or the web's worker */
 export type EngineHost = 'desktop' | 'web';
@@ -99,20 +108,11 @@ async function createTransport(): Promise<BmTransport> {
   });
 }
 
-/** Whether the bytes are WebAssembly (its magic number): a server answers a missing file with its page */
-function isWasm(bytes: ArrayBuffer): boolean {
-  const b = new Uint8Array(bytes, 0, Math.min(4, bytes.byteLength));
-  return b.length === 4 && b[0] === 0 && b[1] === 0x61 && b[2] === 0x73 && b[3] === 0x6d;
-}
-
 /**
- * The web keeps the .wasm in its own cache where the offline worker is in use: the web's production
- * build (`engineWasmKept`; this path is never the desktop's or VS Code's) in a browser with service
- * workers. Without the worker the page doesn't start offline, so a copy would buy nothing; the dev
- * server's .wasm has no hashed name, so a copy would go stale
+ * The web keeps the .wasm in its own cache where the offline worker is in use (wasmKeptHere: the
+ * web's production build in a browser with service workers; never the desktop or VS Code)
  */
-const keepsWasm =
-  engineWasmKept && typeof navigator !== 'undefined' && 'serviceWorker' in navigator;
+const keepsWasm = wasmKeptHere();
 
 /** The reason of the `unavailable` error the page gets offline with no .wasm kept */
 export const ENGINE_OFFLINE = 'offline';
@@ -124,9 +124,18 @@ export function isEngineOffline(error: unknown): boolean {
   );
 }
 
-async function fetchWasm(url: string): Promise<ArrayBuffer> {
-  // The copy kept at an earlier start (task 148 fix 1): no download, offline too
-  const kept = keepsWasm ? await cachedWasm(url) : null;
+function fetchWasm(url: string): Promise<ArrayBuffer> {
+  return keepsWasm ? keptOrFetched(url) : downloadWasm(url, false);
+}
+
+/**
+ * The copy kept at an earlier start (task 148 fix 1) or by a start's background download (fix 3):
+ * no download, offline too. A background download in flight in this page is waited for first,
+ * then read from the cache, so the page never downloads the .wasm twice
+ */
+async function keptOrFetched(url: string): Promise<ArrayBuffer> {
+  await wasmWorkSettled();
+  const kept = await cachedWasm(url);
   if (kept) {
     const bytes = await readWasm(kept).catch(() => null);
     if (bytes && isWasm(bytes)) {
@@ -135,12 +144,16 @@ async function fetchWasm(url: string): Promise<ArrayBuffer> {
     }
     await dropWasm(url);
   }
+  return trackWasmWork(downloadWasm(url, true));
+}
+
+async function downloadWasm(url: string, keep: boolean): Promise<ArrayBuffer> {
   let res: Response;
   try {
     res = await fetch(url);
   } catch (error) {
     // Offline with nothing kept: BitsMixer needs one start online first, and the loader says so
-    if (keepsWasm && (await offlineWithoutWasm(url))) {
+    if (keep && (await offlineWithoutWasm(url))) {
       throw new BmError('unavailable', "the engine's .wasm: offline, and no copy is kept", {
         reason: ENGINE_OFFLINE,
       });
@@ -158,7 +171,7 @@ async function fetchWasm(url: string): Promise<ArrayBuffer> {
     );
   }
   markLoad('wasm-fetched', { bytes: bytes.byteLength, from: 'network' });
-  if (keepsWasm) void keepWasm(url, bytes);
+  if (keep) void trackWasmWork(keepWasm(url, bytes));
   return bytes;
 }
 

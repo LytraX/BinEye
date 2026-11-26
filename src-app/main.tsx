@@ -5,6 +5,7 @@ import { AppErrorBoundary } from '@ui/app-error-boundary';
 import { startEmptyAfterCrash } from '@/words/stores/persistence';
 import { startVscodeHost } from '@services/vscode/host';
 import { registerServiceWorker } from '@services/service-worker';
+import { keepWasmAfterStart } from '@/bitsmixer/engine/wasm-background';
 import { installDialogFolders } from '@utils/dialog-folders';
 import { markLoad } from '@utils/load-marks';
 import { trackStartBytes } from '@ui/start-loader/start-bytes';
@@ -39,3 +40,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 
 // On the web host: the offline worker, and the "new version" notice after a deploy
 registerServiceWorker();
+// The web: BitsMixer's engine kept in the background once the start is over, so every tool works
+// offline once BinEye has been opened online (task 148 fix 3; never the desktop or VS Code)
+keepWasmAfterStart();
