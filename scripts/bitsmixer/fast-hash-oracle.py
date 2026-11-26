@@ -42,6 +42,7 @@ import json
 import os
 import random
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -1190,9 +1191,13 @@ def main():
     for flag, kind in (("--xxhsum", "xxhsum"), ("--7z", "7z")):
         if flag in args:
             t = Tool(args[args.index(flag) + 1], kind)
-            ok = compare_tool(t) and ok
-            if "--sweep" in args:
-                ok = sweep(t, args[args.index("--sweep") + 1]) and ok
+            try:
+                ok = compare_tool(t) and ok
+                if "--sweep" in args:
+                    ok = sweep(t, args[args.index("--sweep") + 1]) and ok
+            finally:
+                # Its inputs' folder (each file is removed after its run; the folder too)
+                shutil.rmtree(t.tmp, ignore_errors=True)
     if not any(a in args for a in ("--standards", "--write", "--xxhsum", "--7z")):
         ok = check()
     print("selftest passed (SMHasher's verification values, the draft's FNV-1a values)")
