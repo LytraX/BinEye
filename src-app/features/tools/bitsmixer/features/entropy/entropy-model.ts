@@ -9,7 +9,7 @@
  * - **Wider than a pixel:** more blocks than the plot's pixels are drawn by each pixel column's
  *   least and greatest entropy, so a spike in one block of thousands isn't lost.
  */
-import { LIST_TRAILER } from '@shared/bitsmixer/list-value';
+import { LIST_TRAILER } from '@shared/tools/bitsmixer/list-value';
 import { ENTROPY_BLOCK_MAX, ENTROPY_BLOCK_MIN } from '@/bitsmixer/stores/types';
 
 /** A number item of Per block: its head and a binary64 */

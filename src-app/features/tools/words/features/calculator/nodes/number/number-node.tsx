@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Typography } from '@mui/joy';
 import cc from 'classcat';
-import { Resolution } from '@shared/format/document';
+import { Resolution } from '@shared/format/words';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { CompactNumberInput } from '@ui/controls/compact-number/compact-number-input';

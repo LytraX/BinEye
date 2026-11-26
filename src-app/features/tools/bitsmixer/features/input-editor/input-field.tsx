@@ -16,7 +16,7 @@ import React, { memo, useCallback, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { TbClipboard as ClipboardIcon } from 'react-icons/tb';
-import { encodingOrDefault } from '@shared/bitsmixer/encodings/encodings';
+import { encodingOrDefault } from '@shared/tools/bitsmixer/encodings/encodings';
 import { clipboardManager } from '@shared/services/clipboard-manager';
 import {
   EdgeChip,

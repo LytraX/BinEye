@@ -38,7 +38,7 @@ import {
   type PinStatus,
 } from './pin-model';
 import { boolShown } from '@/bitsmixer/utils/value-text';
-import { isList } from '@shared/bitsmixer/list-types';
+import { isList } from '@shared/tools/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { itemPreview, itemsWord } from '@/bitsmixer/features/lists/list-strip';
 import { usePathCheck } from './use-path-check';

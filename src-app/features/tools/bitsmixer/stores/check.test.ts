@@ -2,7 +2,7 @@
  * The Check monitor (task 134): what each type offers, each row's hidden ops, the quantifiers, why a
  * row isn't checked, the summary, a wire removed and a source deleted, saving, the row limit.
  */
-import type { BmGraph, BmInputValue, BmNode } from '@shared/bitsmixer/client/types';
+import type { BmGraph, BmInputValue, BmNode } from '@shared/tools/bitsmixer/client/types';
 import { diffGraphs, projectGraph as project, checkGraphsOf } from '@/bitsmixer/engine/graph-glue';
 import { nodeFromDoc, nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
 import {

@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Popper } from '@mui/base/Popper';
-import { encodingOf } from '@shared/bitsmixer/encodings/encodings';
+import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
 import { detectId, detectJsonId } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';

@@ -7,7 +7,7 @@
  * is `true` or `false`. Every place a number or a bool is summarised reads it through here: the
  * strips, the input rows, a wired parameter, the Hex and Text views, a list's items and a pin.
  */
-import { readNumber, type NumberValue } from '@shared/bitsmixer/number-value';
+import { readNumber, type NumberValue } from '@shared/tools/bitsmixer/number-value';
 import { FLOAT_FORMATS } from '@utils/float/formats';
 import { shortestText } from '@utils/float/text';
 

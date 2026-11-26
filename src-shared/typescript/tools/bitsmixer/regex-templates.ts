@@ -4,7 +4,7 @@
  * engine's regex_tests.cpp runs every template's texts through RE2, regex-oracle.py through
  * Python's re). A template fills in a pattern and its flags; the user sees it and can edit it.
  */
-import data from '../../regex/templates.json';
+import data from '../../../regex/templates.json';
 
 export type RegexFlag = 'ignoreCase' | 'multiLine' | 'dotAll';
 

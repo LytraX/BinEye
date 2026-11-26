@@ -2,7 +2,7 @@
 """HTML's named character references (task 129) for Parse HTML and the page's reader, from the
 WHATWG's own table (src-shared/html/entities.json, the HTML Standard's 13.5 as JSON): writes
 src-shared/cpp/bineye/record/html_entities.inc and
-src-shared/typescript/bitsmixer/record/html-entities.ts. Standard library only.
+src-shared/typescript/tools/bitsmixer/record/html-entities.ts. Standard library only.
 
     python -I scripts/bitsmixer/gen-html-entities.py [--check]
 
@@ -18,7 +18,7 @@ import sys
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(REPO, "src-shared", "html", "entities.json")
 OUT_CPP = os.path.join(REPO, "src-shared", "cpp", "bineye", "record", "html_entities.inc")
-OUT_TS = os.path.join(REPO, "src-shared", "typescript", "bitsmixer", "record", "html-entities.ts")
+OUT_TS = os.path.join(REPO, "src-shared", "typescript", "tools", "bitsmixer", "record", "html-entities.ts")
 
 
 def table():

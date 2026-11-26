@@ -6,7 +6,7 @@
 //   op needs no UI code: its folder is enough. The dev server reads the folders again at the next
 //   page load when one is added or removed (lib/ops-watch.ts).
 // - `virtual:bitsmixer-engine`: the URLs of the engine's web worker (bundled by Vite from
-//   src-shared/typescript/bitsmixer/web/engine-worker.ts), its Emscripten glue and its .wasm, which
+//   src-shared/typescript/tools/bitsmixer/web/engine-worker.ts), its Emscripten glue and its .wasm, which
 //   the build copies into dist/ as hashed assets (the service worker precaches them). The glue and
 //   the .wasm come from the WebAssembly build of the engine (build-engine.mjs --wasm --target
 //   bm-engine-worker), in BINEYE_BM_WASM (default build/bm-wasm). Without them the module gives
@@ -29,12 +29,20 @@ import { watchEngine } from './lib/engine-watch.ts';
 import { watchOps } from './lib/ops-watch.ts';
 import { isPlainStylesheet, reachesBitsMixer } from './lib/hot-reload.ts';
 import { loadEngineTexts, loadOps, REPO } from './lib/ops.mjs';
-import { buildOpTexts } from '../../src-shared/typescript/bitsmixer/op-texts.ts';
+import { buildOpTexts } from '../../src-shared/typescript/tools/bitsmixer/op-texts.ts';
 
 const OPS_ID = 'virtual:bitsmixer-ops';
 const ENGINE_ID = 'virtual:bitsmixer-engine';
 const OPS_DIR = path.join(REPO, 'src-shared', 'ops');
-const WORKER = path.join(REPO, 'src-shared', 'typescript', 'bitsmixer', 'web', 'engine-worker.ts');
+const WORKER = path.join(
+  REPO,
+  'src-shared',
+  'typescript',
+  'tools',
+  'bitsmixer',
+  'web',
+  'engine-worker.ts'
+);
 
 const slash = p => p.split(path.sep).join('/');
 

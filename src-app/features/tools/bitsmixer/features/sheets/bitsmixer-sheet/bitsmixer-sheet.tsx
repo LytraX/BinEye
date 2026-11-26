@@ -6,7 +6,7 @@
  */
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { hasDesktopHost } from '@shared/bitsmixer/client/desktop';
+import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import { isVSCode } from '@utils/system';
 import { themeColor } from '@shared/theme/theme';
 import {

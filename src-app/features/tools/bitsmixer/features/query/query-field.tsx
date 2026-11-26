@@ -24,7 +24,7 @@ import cc from 'classcat';
 import { create } from 'zustand';
 import { EdgeFrame } from '@ui/controls/edge-frame/edge-frame';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { FORMAT } from '@shared/bitsmixer/record/record';
+import { FORMAT } from '@shared/tools/bitsmixer/record/record';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { useRecord, type RecordEnd } from '@/bitsmixer/features/tree/use-record';

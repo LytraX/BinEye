@@ -19,7 +19,7 @@ import {
   textOf,
   type PathStep,
   type RecordItem,
-} from '@shared/bitsmixer/record/record';
+} from '@shared/tools/bitsmixer/record/record';
 
 export type RowQueryKind =
   | 'value'

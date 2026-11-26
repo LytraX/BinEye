@@ -8,10 +8,10 @@
  * A new value (the hidden op's key) starts again.
  */
 import { useEffect, useRef, useState } from 'react';
-import { BmError } from '@shared/bitsmixer/client/errors';
-import type { BmErrorInfo, BmRequest } from '@shared/bitsmixer/client/types';
-import { LIST_TRAILER, itemRange, readListTrailer } from '@shared/bitsmixer/list-value';
-import { readNumber } from '@shared/bitsmixer/number-value';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
+import { LIST_TRAILER, itemRange, readListTrailer } from '@shared/tools/bitsmixer/list-value';
+import { readNumber } from '@shared/tools/bitsmixer/number-value';
 import { entropyId, frequencyId } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { ENTROPY_ITEM, itemsOfSize, readEntropies } from './entropy-model';

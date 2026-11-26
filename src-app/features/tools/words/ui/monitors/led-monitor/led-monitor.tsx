@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import type { LedColor } from '@shared/format/document';
+import type { LedColor } from '@shared/format/words';
 import { themeColor } from '@shared/theme/theme';
 import chipStyles from '@ui/controls/compact-number/shared/compact-number-input.module.scss';
 import styles from './led-monitor.module.scss';

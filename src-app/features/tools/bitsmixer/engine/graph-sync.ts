@@ -8,9 +8,9 @@
  * (it shouldn't: the sheet checks types and loops first) leaves `sent` as it was, is logged, and
  * isn't sent again until the sheet changes it.
  */
-import type { BmClient } from '@shared/bitsmixer/client/client';
-import type { BmEdit, BmGraph } from '@shared/bitsmixer/client/types';
-import { BmError } from '@shared/bitsmixer/client/errors';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import type { BmEdit, BmGraph } from '@shared/tools/bitsmixer/client/types';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { applyEdit, diffGraphs } from './graph-glue';
 
 export interface GraphSyncListener {

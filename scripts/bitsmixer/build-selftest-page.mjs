@@ -3,8 +3,8 @@
 //
 //   node scripts/bitsmixer/build-selftest-page.mjs --out <dir>
 //
-// The page is the client (src-shared/typescript/bitsmixer/client/) and the script
-// (src-shared/typescript/bitsmixer/selftest/), as ES modules. No bundler: Node's own type
+// The page is the client (src-shared/typescript/tools/bitsmixer/client/) and the script
+// (src-shared/typescript/tools/bitsmixer/selftest/), as ES modules. No bundler: Node's own type
 // stripping (module.stripTypeScriptTypes, Node 22.13+) turns each .ts into .js, and relative
 // imports get their .js. So the desktop build needs Node only, as the op table's generator does,
 // and the page stays out of the web app's dist/. Non-erasable TypeScript (enums, namespaces,
@@ -15,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const ROOT = path.join(REPO, 'src-shared/typescript/bitsmixer');
+const ROOT = path.join(REPO, 'src-shared/typescript/tools/bitsmixer');
 const DIRS = ['client', 'selftest'];
 
 const args = process.argv.slice(2);

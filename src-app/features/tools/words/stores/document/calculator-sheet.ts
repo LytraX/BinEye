@@ -18,7 +18,7 @@ import {
   Selection,
   StoredFloatFormat,
   StoredFloatRounding,
-} from '@shared/format/document';
+} from '@shared/format/words';
 import { BitOperations } from '@shared/tools/words/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Point } from '@shared/tools/words/domain/sheet';

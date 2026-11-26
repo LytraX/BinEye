@@ -1,5 +1,5 @@
 /**
- * One BitsMixer webview's messages (`@shared/bitsmixer/vscode/protocol`): the page's requests,
+ * One BitsMixer webview's messages (`@shared/tools/bitsmixer/vscode/protocol`): the page's requests,
  * answered by the handler; the extension's asks, answered by the page; events. No `vscode` import:
  * the webview is a `post` function, so this is tested alone.
  */
@@ -13,7 +13,7 @@ import {
   type BmAsk,
   type BmEventMessage,
   type BmRequestMessage,
-} from '@shared/bitsmixer/vscode/protocol';
+} from '@shared/tools/bitsmixer/vscode/protocol';
 
 /** A refusal with a code the page understands (`bad-request`, `not-approved`, `refused`, ...) */
 export class BmHostError extends Error {

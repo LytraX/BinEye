@@ -10,11 +10,11 @@
  * next call (HOST.md, "A restart"). The sheet re-asks what it was waiting for.
  */
 import { engineAssets } from 'virtual:bitsmixer-engine';
-import { BmClient } from '@shared/bitsmixer/client/client';
-import { BmError } from '@shared/bitsmixer/client/errors';
-import { createDesktopTransport, hasDesktopHost } from '@shared/bitsmixer/client/desktop';
-import type { BmTransport } from '@shared/bitsmixer/client/types';
-import { WorkerTransport } from '@shared/bitsmixer/web/transport';
+import { BmClient } from '@shared/tools/bitsmixer/client/client';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { createDesktopTransport, hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
+import type { BmTransport } from '@shared/tools/bitsmixer/client/types';
+import { WorkerTransport } from '@shared/tools/bitsmixer/web/transport';
 import { markLoad } from '@utils/load-marks';
 import { reportWasmBytes } from '@ui/start-loader/start-bytes';
 import { isVSCode } from '@utils/system';

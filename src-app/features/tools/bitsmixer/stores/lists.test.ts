@@ -8,7 +8,7 @@ import { useEngineStore } from './engine-store';
 import { useSourceStore } from './source-store';
 import { canConnect, dropRefusal, flowOf, liftedPorts, outputTypeOf } from './ports';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
-import { howTaken, typing } from '@shared/bitsmixer/list-types';
+import { howTaken, typing } from '@shared/tools/bitsmixer/list-types';
 import { specOf } from '@/bitsmixer/engine/ops';
 
 beforeEach(() => {

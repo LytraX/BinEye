@@ -1,4 +1,4 @@
-import { Resolution } from '@shared/format/document';
+import { Resolution } from '@shared/format/words';
 import {
   getBitLength,
   getRequiredBitsForSigned,

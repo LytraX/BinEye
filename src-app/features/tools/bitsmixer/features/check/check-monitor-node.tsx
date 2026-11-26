@@ -43,7 +43,7 @@ import { TextField } from '@ui/controls/text-field/text-field';
 import { BytesField } from '@ui/controls/bytes-field/bytes-field';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
-import { isList, itemOf } from '@shared/bitsmixer/list-types';
+import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { checkGraphsOf, engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';

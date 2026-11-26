@@ -41,7 +41,7 @@ import {
   enum as zEnum,
   infer as zInfer,
 } from 'zod/mini';
-import { maskInt, readInt } from './int-value';
+import { maskInt, readInt } from '../common/int-value';
 
 export const DOCUMENT_V2_VERSION = 2;
 

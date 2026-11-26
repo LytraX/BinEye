@@ -45,7 +45,7 @@ const globs = [
   'src-shared/ops/**/*.json',
   // JSONTestSuite's files are inputs, kept byte for byte (many aren't JSON at all)
   '!src-shared/ops/**/vectors/jsontestsuite/**',
-  'src-shared/typescript/bitsmixer/**/*.ts',
+  'src-shared/typescript/tools/bitsmixer/**/*.ts',
   'scripts/bitsmixer/**/*.mjs',
   '.github/workflows/bitsmixer-engine.yml',
 ];

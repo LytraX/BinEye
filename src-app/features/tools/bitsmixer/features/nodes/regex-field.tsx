@@ -18,12 +18,16 @@ import cc from 'classcat';
 import { Popper } from '@mui/base/Popper';
 import { EdgeFrame } from '@ui/controls/edge-frame/edge-frame';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { REGEX_FLAGS, templatesFor, type RegexTemplate } from '@shared/bitsmixer/regex-templates';
+import {
+  REGEX_FLAGS,
+  templatesFor,
+  type RegexTemplate,
+} from '@shared/tools/bitsmixer/regex-templates';
 import { errorText, specOf } from '@/bitsmixer/engine/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { outputTypeOf } from '@/bitsmixer/stores/ports';
-import { itemOf } from '@shared/bitsmixer/list-types';
+import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import styles from './regex-field.module.scss';
 
 /** How long after the last key the text becomes the parameter */

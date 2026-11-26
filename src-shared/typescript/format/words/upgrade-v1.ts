@@ -12,8 +12,8 @@ import type {
   NodeV1,
   NumberSheetV1,
 } from '../__frozen__/document-v1';
-import { DOCUMENT_V2_VERSION } from './v2';
-import type { DocumentV2Json, NodeV2Json, SheetV2Json } from './v2';
+import { DOCUMENT_V2_VERSION } from './schema';
+import type { DocumentV2Json, NodeV2Json, SheetV2Json } from './schema';
 
 type EdgeJson = Extract<SheetV2Json, { type: 'calculator' }>['edges'][number];
 

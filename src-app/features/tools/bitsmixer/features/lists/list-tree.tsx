@@ -10,7 +10,7 @@ import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { LuCopy, LuPin } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { LIST_ENTRY, itemRange, type ListInfo } from '@shared/bitsmixer/list-value';
+import { LIST_ENTRY, itemRange, type ListInfo } from '@shared/tools/bitsmixer/list-value';
 import { numberText } from '@/bitsmixer/features/tree/pin-model';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useHighlight } from '@/bitsmixer/stores/highlight';

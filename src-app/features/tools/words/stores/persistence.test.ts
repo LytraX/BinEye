@@ -3,7 +3,7 @@
  * unsaved flag, and the VS Code sync with its load guard. VS Code is a fake `acquireVsCodeApi`
  * installed before fresh store modules load (as the session golden test does).
  */
-import { serializeDocument } from '@shared/format/document';
+import { serializeDocument } from '@shared/format/words';
 import { parseFixture } from './format-test-utils';
 
 const KEY = 'bineye.session';

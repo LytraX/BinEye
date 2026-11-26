@@ -1,7 +1,7 @@
 /**
  * An embedded source's file read again (task 126): Update from the file, Link to this file, and
  * the approval a pick records. The desktop host is played by the rules it shares with VS Code
- * (`@shared/bitsmixer/links/rules`, Links.cpp ported): its approvals and its `resolve`, which
+ * (`@shared/tools/bitsmixer/links/rules`, Links.cpp ported): its approvals and its `resolve`, which
  * touches nothing it hasn't approved.
  */
 import {
@@ -10,8 +10,8 @@ import {
   ownerKey,
   resolveLink,
   type LinkRefInput,
-} from '@shared/bitsmixer/links/rules';
-import type { SourceDoc } from '@shared/format/bitsmixer/manifest';
+} from '@shared/tools/bitsmixer/links/rules';
+import type { SourceDoc } from '@shared/format/bitsmixer/schema';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 
 const DOC = 'doc-0123456789abcdef0123456789abcdef';
@@ -71,7 +71,7 @@ const docFile = jest.fn(async (_w: unknown, req: Record<string, unknown>) => {
   throw new Error(`op ${String(req.op)}`);
 });
 
-jest.mock('@shared/bitsmixer/client/desktop', () => ({
+jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
   docFile: (w: unknown, req: Record<string, unknown>) => docFile(w, req),
 }));
 

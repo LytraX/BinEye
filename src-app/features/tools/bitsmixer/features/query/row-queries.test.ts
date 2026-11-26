@@ -1,4 +1,4 @@
-import { FORMAT, STYLE, type RecordItem } from '@shared/bitsmixer/record/record';
+import { FORMAT, STYLE, type RecordItem } from '@shared/tools/bitsmixer/record/record';
 import { literalOf, rowQueries, stringLiteral } from './row-queries';
 
 const enc = (s: string) => new TextEncoder().encode(s);

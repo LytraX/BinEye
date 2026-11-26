@@ -22,7 +22,7 @@ import {
   textOf,
   XML_STYLE,
   type RecordItem,
-} from '@shared/bitsmixer/record/record';
+} from '@shared/tools/bitsmixer/record/record';
 import { keyRank } from './pin-model';
 import { keyOf } from './tree-view';
 import { nodeAt, type OpenNode } from './tree-rows';

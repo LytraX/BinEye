@@ -3,7 +3,7 @@
  * "Format and width", "Invalid and empty"). Pure functions of the node and its operands, shared by
  * the compute, the red dots and the body's format control.
  */
-import type { StoredFloatFormat } from '@shared/format/document';
+import type { StoredFloatFormat } from '@shared/format/words';
 import { BitOperations } from '@shared/tools/words/domain/blocks';
 import { FLOAT_FORMATS, FloatFormat, FloatFormatName } from '@utils/float/formats';
 import type { RoundingMode } from '@utils/float/round';

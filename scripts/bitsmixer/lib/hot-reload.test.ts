@@ -13,15 +13,15 @@ describe('BitsMixer’s modules are never hot-swapped (task 141 fix 2)', () => {
     expect(
       reachesBitsMixer(repo, [mod('src-app/features/tools/bitsmixer/stores/bm-settings.ts')])
     ).toBe(true);
-    expect(reachesBitsMixer(repo, [mod('src-shared/typescript/bitsmixer/client/client.ts')])).toBe(
-      true
-    );
+    expect(
+      reachesBitsMixer(repo, [mod('src-shared/typescript/tools/bitsmixer/client/client.ts')])
+    ).toBe(true);
   });
 
   it('reloads for a shared module that a BitsMixer module imports, however far up', () => {
     const doc = mod('src-app/features/tools/bitsmixer/features/document/document.ts');
-    const glue = mod('src-shared/typescript/format/bitsmixer/manifest.ts', [
-      mod('src-shared/typescript/format/document/x.ts', [doc]),
+    const glue = mod('src-shared/typescript/format/bitsmixer/schema.ts', [
+      mod('src-shared/typescript/format/words/x.ts', [doc]),
     ]);
     expect(reachesBitsMixer(repo, [glue])).toBe(true);
     // The ops' virtual module has no file: its importers decide

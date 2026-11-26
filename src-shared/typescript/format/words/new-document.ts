@@ -3,7 +3,12 @@
  * untitled document (`serializeDocument(createEmptyDocument())`).
  */
 import { nanoid } from 'nanoid';
-import { DocumentV2, DOCUMENT_V2_VERSION, normalizeNumberDefinitions, NumberSheetV2 } from './v2';
+import {
+  DocumentV2,
+  DOCUMENT_V2_VERSION,
+  normalizeNumberDefinitions,
+  NumberSheetV2,
+} from './schema';
 
 /** The name of the first number sheet of a document ("Number A") */
 export const FIRST_NUMBER_SHEET_NAME = 'Number A';

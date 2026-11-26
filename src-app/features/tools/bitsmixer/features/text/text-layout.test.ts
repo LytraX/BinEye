@@ -1,4 +1,4 @@
-import { encodingOrDefault, loadEncoding } from '@shared/bitsmixer/encodings/encodings';
+import { encodingOrDefault, loadEncoding } from '@shared/tools/bitsmixer/encodings/encodings';
 import { BLOCK, layoutBlock, offsetAtColumn, rowAt, type BlockLayout } from './text-layout';
 
 const utf8 = (s: string) => new TextEncoder().encode(s);

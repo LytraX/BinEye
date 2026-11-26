@@ -12,7 +12,7 @@ import type {
   BmNodeStatus,
   BmLiftFacts,
   BmRepeatFacts,
-} from '@shared/bitsmixer/client/types';
+} from '@shared/tools/bitsmixer/client/types';
 
 /** A node's result strip: what one 64 KB window at offset 0 gave */
 export interface StripResult {

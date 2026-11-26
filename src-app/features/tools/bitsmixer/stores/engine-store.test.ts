@@ -2,7 +2,7 @@
  * A node is busy only while a run of it is live (task 135 fix 1): the orders of messages that left
  * a node spinning for ever, and the ones that must still keep it busy.
  */
-import type { BmNodeStatus } from '@shared/bitsmixer/client/types';
+import type { BmNodeStatus } from '@shared/tools/bitsmixer/client/types';
 import { inRun, RUN_GRACE_MS, useEngineStore } from './engine-store';
 
 const running: BmNodeStatus = { state: 'running' };

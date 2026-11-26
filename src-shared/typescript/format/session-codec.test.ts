@@ -3,7 +3,7 @@
  * round trips, detection, the view rules and read errors.
  * Spec: docs/en/architecture/formats/SESSION_V2.md.
  */
-import { parseDocument } from './document';
+import { parseDocument } from './words';
 import {
   detectSessionVersion,
   legacySessionToV2,

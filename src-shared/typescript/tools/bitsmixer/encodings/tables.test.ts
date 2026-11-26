@@ -12,7 +12,7 @@ import { ENCODING_TABLE } from './tables.gen';
 import { CJK_INDEXES } from './cjk-tables.gen';
 import { encodingOf } from './encodings';
 
-const REPO = path.resolve(__dirname, '../../../..');
+const REPO = path.resolve(__dirname, '../../../../..');
 const built = buildEncodings(REPO);
 
 describe('the generated encoding tables', () => {

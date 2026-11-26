@@ -107,7 +107,7 @@ jobs:
           cache-key: bitsmixer-spec
 
       - name: The spec, the texts and the vectors files
-        run: npx jest src-shared/typescript/bitsmixer
+        run: npx jest src-shared/typescript/tools/bitsmixer
 
       - name: op.schema.json matches the zod schema
         run: node scripts/bitsmixer/write-op-schema.mjs --check

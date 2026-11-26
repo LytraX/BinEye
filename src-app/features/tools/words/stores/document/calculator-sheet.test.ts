@@ -1,4 +1,4 @@
-import { CalculatorSheetV2, NodeV2, OperationFlag } from '@shared/format/document';
+import { CalculatorSheetV2, NodeV2, OperationFlag } from '@shared/format/words';
 import { createCalculatorSheet } from './sheets';
 import {
   addBitRange,

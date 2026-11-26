@@ -6,7 +6,7 @@
  */
 import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { encodingOf, type EncodingId } from '@shared/bitsmixer/encodings/encodings';
+import { encodingOf, type EncodingId } from '@shared/tools/bitsmixer/encodings/encodings';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import {
   drawHexRows,

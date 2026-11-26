@@ -8,7 +8,7 @@ import type {
   Selection,
   StoredFloatFormat,
   StoredFloatRounding,
-} from '@shared/format/document';
+} from '@shared/format/words';
 import { BitIntResolution, BitOperation } from './blocks';
 
 export type CalculatorNodeId = string;

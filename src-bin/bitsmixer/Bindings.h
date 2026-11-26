@@ -34,7 +34,7 @@ constexpr const char* kScheme = "bineye-bm";
 // host"). The page checks it before it uses them: a host without it, or of another version, is
 // one it doesn't match, and BitsMixer says so in words (a debug build loading a newer or older
 // dev server's page). Raised whenever a binding, its arguments or its replies change, with the
-// page's BM_HOST_BINDINGS (src-shared/typescript/bitsmixer/client/desktop.ts). Each version:
+// page's BM_HOST_BINDINGS (src-shared/typescript/tools/bitsmixer/client/desktop.ts). Each version:
 // - 1 (task 114): the bindings above, __bmDocFile's ops as task 113 fix 1 left them. A host
 //   without the field (before task 114) is older.
 // - 2 (task 114 fix 1): __bmReveal, and __bmDocFile's `known`.

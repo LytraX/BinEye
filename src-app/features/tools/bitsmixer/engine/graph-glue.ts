@@ -26,11 +26,17 @@
  * - `diffGraphs` gives the edits in an order the engine accepts: wires out first, then nodes out,
  *   nodes in, parameters and inputs, wires in. Pure, so the order is tested.
  */
-import type { BmEdit, BmGraph, BmInputValue, BmNode, BmWire } from '@shared/bitsmixer/client/types';
-import { encodingOf } from '@shared/bitsmixer/encodings/encodings';
+import type {
+  BmEdit,
+  BmGraph,
+  BmInputValue,
+  BmNode,
+  BmWire,
+} from '@shared/tools/bitsmixer/client/types';
+import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
 import { specOf } from './ops';
 import { flowOf, outputTypeOf } from '@/bitsmixer/stores/ports';
-import { isList, itemOf } from '@shared/bitsmixer/list-types';
+import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { passingPair } from '@/bitsmixer/stores/bypass';
 import { engineRepeat } from '@/bitsmixer/stores/repeat';
 import { MONITOR_IN, TEXT_AUTO } from '@/bitsmixer/stores/types';

@@ -5,7 +5,7 @@
  */
 import i18n from 'i18next';
 import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
-import { DocumentV2, parseDocument, toDocumentJson } from '@shared/format/document';
+import { DocumentV2, parseDocument, toDocumentJson } from '@shared/format/words';
 import { readFixture, readFixtureJson } from './test-utils';
 
 // Uninitialized i18next returns undefined for every key; return the key so errors are tellable

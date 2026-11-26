@@ -237,7 +237,7 @@ function pageHelpers() {
   /** Open a document (its text) and show one of its sheets */
   async function loadDocument(text, sheetId) {
     const { parseDocument } = await mod(
-      `/@fs/${window.__e2eRoot}/src-shared/typescript/format/document/parse.ts`
+      `/@fs/${window.__e2eRoot}/src-shared/typescript/format/words/parse.ts`
     );
     const actions = await mod(STORES + 'sheet-actions.ts');
     const views = await mod(STORES + 'view-state-store.ts');

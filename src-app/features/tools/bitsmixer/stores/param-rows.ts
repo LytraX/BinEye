@@ -6,7 +6,7 @@
  * (task 140). A sheet saved with a wire on a hidden row (133's
  * builds) shows the row, and the setting its saved value, locked; nothing is removed.
  */
-import { paramShown } from '@shared/bitsmixer/op-spec';
+import { paramShown } from '@shared/tools/bitsmixer/op-spec';
 import { opText, type OpSpec } from '@/bitsmixer/engine/ops';
 
 /** A wired parameter's port: by its id (the map op-node.tsx keeps, or any set of ids) */

@@ -8,7 +8,7 @@ import {
   COMPOSER_MAX_BITS,
   COMPOSER_WORD_BITS,
   COMPOSER_WORD_COUNTS,
-} from '@shared/format/document';
+} from '@shared/format/words';
 import type {
   CalculatorNode,
   CalculatorNodeComposerTypes,

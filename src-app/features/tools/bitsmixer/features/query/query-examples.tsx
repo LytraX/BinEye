@@ -10,7 +10,7 @@ import { LuCircleHelp } from 'react-icons/lu';
 import cc from 'classcat';
 import { Popper } from '@mui/base/Popper';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { FORMAT } from '@shared/bitsmixer/record/record';
+import { FORMAT } from '@shared/tools/bitsmixer/record/record';
 import styles from './query-field.module.scss';
 
 export const QUERY_EXAMPLES: readonly { expression: string; key: string }[] = [

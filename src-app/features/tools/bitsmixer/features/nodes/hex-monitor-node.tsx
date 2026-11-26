@@ -8,7 +8,7 @@
  * A view, not a field (the user's first use, 2026-11-19: a hex monitor was taken for an input):
  * a dark header with light text and an eye, no text field anywhere, the bytes on a darker ground.
  */
-import { isList, itemOf } from '@shared/bitsmixer/list-types';
+import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { isScalar } from '@/bitsmixer/utils/value-text';
 import { ListStepper, useListView } from '@/bitsmixer/features/lists/list-stepper';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';

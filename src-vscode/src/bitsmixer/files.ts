@@ -7,7 +7,7 @@
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type { BmOpened } from '@shared/bitsmixer/vscode/protocol';
+import type { BmOpened } from '@shared/tools/bitsmixer/vscode/protocol';
 import { BmHostError } from './channel';
 
 export function isoTime(ms: number): string {

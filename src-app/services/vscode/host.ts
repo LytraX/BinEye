@@ -9,7 +9,7 @@
 import i18n from 'i18next';
 import { create } from 'zustand';
 import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
-import { createEmptyDocument, DocumentV2 } from '@shared/format/document';
+import { createEmptyDocument, DocumentV2 } from '@shared/format/words';
 import {
   isLegacyExtensionMessage,
   isLoadDocumentMessage,

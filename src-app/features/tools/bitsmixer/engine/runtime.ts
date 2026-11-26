@@ -13,9 +13,9 @@
  *   with `engine-gone` are asked again. Two restarts in a row with no result between show a
  *   notice (`problem: failing`).
  */
-import type { BmClient } from '@shared/bitsmixer/client/client';
-import { BmError } from '@shared/bitsmixer/client/errors';
-import type { BmClientEvent, BmInputValue, BmRequest } from '@shared/bitsmixer/client/types';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import type { BmClientEvent, BmInputValue, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { useSheetStore, currentSheet } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 

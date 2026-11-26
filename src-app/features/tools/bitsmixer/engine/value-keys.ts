@@ -6,7 +6,7 @@
  * an edit elsewhere on the sheet (a node added or deleted, another branch changed) leaves it as
  * it was, so what the page shows of the node stays as it is, with nothing asked again.
  */
-import type { BmGraph, BmWire } from '@shared/bitsmixer/client/types';
+import type { BmGraph, BmWire } from '@shared/tools/bitsmixer/client/types';
 
 /** A 53-bit string hash (cyrb53), as 14 hex digits */
 function hash(text: string): string {

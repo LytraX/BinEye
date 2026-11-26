@@ -6,9 +6,9 @@
  * its output doesn't change, and the user edits from a real alphabet. A custom alphabet the user
  * set is kept.
  */
-import type { BmParam } from '@shared/bitsmixer/client/types';
-import { namedAlphabet } from '@shared/bitsmixer/alphabet';
-import { visibleValues, type OpSpec } from '@shared/bitsmixer/op-spec';
+import type { BmParam } from '@shared/tools/bitsmixer/client/types';
+import { namedAlphabet } from '@shared/tools/bitsmixer/alphabet';
+import { visibleValues, type OpSpec } from '@shared/tools/bitsmixer/op-spec';
 
 export function withParam(
   spec: OpSpec | undefined,

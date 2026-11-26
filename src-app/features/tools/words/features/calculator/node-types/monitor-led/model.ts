@@ -1,4 +1,4 @@
-import { LED_COLORS, LedColor } from '@shared/format/document';
+import { LED_COLORS, LedColor } from '@shared/format/words';
 import { CalculatorNode, CalculatorNodeMonitorTypes } from '@shared/tools/words/domain/nodes';
 import { compactNumberText } from '@ui/controls/compact-number/shared/utils';
 import type { ComputedValue } from '../../hooks/use-node-values';

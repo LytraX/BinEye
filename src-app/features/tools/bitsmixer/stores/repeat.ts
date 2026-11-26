@@ -4,8 +4,13 @@
  * engine's rule (`repeatPair`, op-spec.ts, the same as op_spec.h): bypass's pair, on a pure op.
  * Pure.
  */
-import { isBypassPair, repeatPair, type NoRepeat, type OpSpec } from '@shared/bitsmixer/op-spec';
-import type { BmRepeat, BmRepeatFacts } from '@shared/bitsmixer/client/types';
+import {
+  isBypassPair,
+  repeatPair,
+  type NoRepeat,
+  type OpSpec,
+} from '@shared/tools/bitsmixer/op-spec';
+import type { BmRepeat, BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import { specOf } from '@/bitsmixer/engine/ops';
 import type { BmUiNode, OpNode, RepeatMode } from './types';
 

@@ -4,7 +4,7 @@
  * status icon's states.
  */
 import { createManifest, parseManifest } from '@shared/format/bitsmixer';
-import type { BmRepeatFacts } from '@shared/bitsmixer/client/types';
+import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import { repeatReason, specOf } from '@/bitsmixer/engine/ops';
 import { applyEdit, diffGraphs, projectGraph as project } from '@/bitsmixer/engine/graph-glue';
 import { fromManifest, nodeFromDoc, nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';

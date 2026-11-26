@@ -11,7 +11,7 @@
  *   item's members; for an object, its members as `'name'`.
  * - **A name that needs quoting** goes in as `['…']`, with its escapes.
  */
-import { normalizedName } from '@shared/bitsmixer/record/record';
+import { normalizedName } from '@shared/tools/bitsmixer/record/record';
 
 export type CompletionKind = 'member' | 'quoted' | 'bracket';
 

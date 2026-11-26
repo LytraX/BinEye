@@ -7,8 +7,8 @@
  * glyph, a priority, a line), and nothing gives them yet.
  */
 import { converterReceiver } from '@/bitsmixer/stores/converters';
-import type { BmNodeStatus, BmRepeatFacts } from '@shared/bitsmixer/client/types';
-import type { OpSpec } from '@shared/bitsmixer/op-spec';
+import type { BmNodeStatus, BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
+import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { errorKind } from '@/bitsmixer/engine/ops';
 import type { StripResult } from '@/bitsmixer/stores/engine-store';
 

@@ -5,7 +5,7 @@
  * state, the ports, `create`, the copy text and the sheet's value identity are tested here too.
  * Spec: docs/en/architecture/sheets/calculator/nodes/OPERATION.md, "Compare", "Width and sign".
  */
-import { CalculatorSheetV2, NodeV2, Resolution } from '@shared/format/document';
+import { CalculatorSheetV2, NodeV2, Resolution } from '@shared/format/words';
 import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import type { DocumentData } from '@/words/stores/document-store';

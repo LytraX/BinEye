@@ -6,10 +6,10 @@
  * again when the row's result changes (its value key).
  */
 import { useEffect, useState } from 'react';
-import type { BmClient } from '@shared/bitsmixer/client/client';
-import { BmError } from '@shared/bitsmixer/client/errors';
-import type { ListInfo } from '@shared/bitsmixer/list-value';
-import { readNumber } from '@shared/bitsmixer/number-value';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import type { ListInfo } from '@shared/tools/bitsmixer/list-value';
+import { readNumber } from '@shared/tools/bitsmixer/number-value';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { readListInfo, readListItem, ITEM_PREVIEW } from '@/bitsmixer/features/lists/use-list';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';

@@ -7,7 +7,7 @@ import {
 import { useNavigate } from 'react-router';
 import { fileSystem, FileSystemAdapter, type FileFilter } from '@utils/filesystem';
 import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
-import { serializeDocument } from '@shared/format/document';
+import { serializeDocument } from '@shared/format/words';
 import { showSnack } from '@shared/ui/snack';
 import {
   closeDocument,

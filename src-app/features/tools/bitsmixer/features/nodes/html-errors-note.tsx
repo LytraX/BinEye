@@ -16,7 +16,7 @@ import {
   ITEM_SIZE,
   MAX_HTML_ERRORS,
   type HtmlParseError,
-} from '@shared/bitsmixer/record/record';
+} from '@shared/tools/bitsmixer/record/record';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useHighlight } from '@/bitsmixer/stores/highlight';

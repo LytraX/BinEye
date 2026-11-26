@@ -1,5 +1,5 @@
 /**
- * Reading and writing BitsMixer's manifest (manifest.ts; DOCUMENT.md, "The manifest"). Reading
+ * Reading and writing BitsMixer's manifest (schema.ts; DOCUMENT.md, "The manifest"). Reading
  * checks the text's depth before parsing it (the engine caps its size), refuses a newer version,
  * keeps unknown nodes and sources opaque, and normalizes the edges as Words does (an edge to a
  * missing node is dropped; a receiver keeps its first edge). Writing is JSON with a 2-space
@@ -20,7 +20,7 @@ import {
   SourceDoc,
   nodeSchemaOf,
   sourceSchemaOf,
-} from './manifest';
+} from './schema';
 
 export const MANIFEST_MAX_DEPTH = 64;
 

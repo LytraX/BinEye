@@ -11,7 +11,7 @@ import {
   ITEM_SIZE,
   keyTextOf,
   type RecordItem,
-} from '@shared/bitsmixer/record/record';
+} from '@shared/tools/bitsmixer/record/record';
 import { literalOf } from '@/bitsmixer/features/query/row-queries';
 import { isScalarKey, keyRank } from './pin-model';
 import type { RecordView } from './use-record';

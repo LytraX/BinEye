@@ -10,7 +10,7 @@ import {
   DocumentV2,
   DOCUMENT_V2_VERSION,
   SheetV2,
-} from '@shared/format/document';
+} from '@shared/format/words';
 import { SheetId, SheetType, SheetTypes } from '@shared/tools/words/domain/sheet';
 import { numberToAZBase } from '@utils/string';
 

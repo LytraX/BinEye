@@ -6,7 +6,7 @@
  */
 import { useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import type { Resolution } from '@shared/format/document';
+import type { Resolution } from '@shared/format/words';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useDocumentStore } from '@/words/stores/document-store';
 import { OperationNode, targetWidthControlFor } from '../../node-types/operation/model';

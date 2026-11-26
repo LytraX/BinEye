@@ -10,7 +10,7 @@
 import i18n from 'i18next';
 import type { TranslationKey } from '@i18n';
 import { opText, opTitle, specOf, type OpSpec } from '@/bitsmixer/engine/ops';
-import { itemOf, listOf, typing } from '@shared/bitsmixer/list-types';
+import { itemOf, listOf, typing } from '@shared/tools/bitsmixer/list-types';
 import {
   converterOf,
   flowOf,

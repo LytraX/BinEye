@@ -1,5 +1,5 @@
 import { readFixtureJson } from '@shared/format/test-utils';
-import { CalculatorSheetV2, NumberSheetV2, serializeDocument } from '@shared/format/document';
+import { CalculatorSheetV2, NumberSheetV2, serializeDocument } from '@shared/format/words';
 import { useDocumentStore } from './document-store';
 import { createNumberSheet } from './document/sheets';
 import { parseFixture } from './format-test-utils';

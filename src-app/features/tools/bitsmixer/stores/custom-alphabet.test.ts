@@ -1,4 +1,4 @@
-import { NAMED_ALPHABETS } from '@shared/bitsmixer/alphabet';
+import { NAMED_ALPHABETS } from '@shared/tools/bitsmixer/alphabet';
 import { specOf } from '@/bitsmixer/engine/ops';
 import { withParam } from './custom-alphabet';
 import { useSheetStore } from './sheet-store';

@@ -27,7 +27,7 @@ export interface HotModule {
 /** The folders whose modules hold BitsMixer's state, or are run again with it */
 export const BITSMIXER_DIRS = [
   'src-app/features/tools/bitsmixer',
-  'src-shared/typescript/bitsmixer',
+  'src-shared/typescript/tools/bitsmixer',
 ] as const;
 
 const norm = (p: string) => {

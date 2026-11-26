@@ -240,7 +240,7 @@ struct WholeNumber {
 };
 
 // An int parameter's text (task 150), the forms documents use for integers (Words' readInt,
-// src-shared/typescript/format/document/int-value.ts): decimal with an optional minus, or 0x, 0b
+// src-shared/typescript/format/common/int-value.ts): decimal with an optional minus, or 0x, 0b
 // or 0o in either case. Read, NotInt (anything else) or TooBig (past 2^64 - 1)
 enum class TextInt { Read, NotInt, TooBig };
 static TextInt wholeOfText(const std::string& s, WholeNumber& out) {

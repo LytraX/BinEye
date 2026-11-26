@@ -7,7 +7,7 @@ export type { DocumentReadError, ParseDocumentResult } from './parse';
 export { serializeDocument, toDocumentJson } from './serialize';
 export { upgradeV1ToV2 } from './upgrade-v1';
 export { createEmptyDocument, createNumberSheet, FIRST_NUMBER_SHEET_NAME } from './new-document';
-export { intToHex, maskInt, readInt } from './int-value';
+export { intToHex, maskInt, readInt } from '../common/int-value';
 export {
   BIT_RANGE_MAX_END,
   COMPOSER_DEFAULT_WORD_BITS,
@@ -26,7 +26,7 @@ export {
   NODE_SUBTYPES,
   normalizeNumberDefinitions,
   OPERATION_FLAGS,
-} from './v2';
+} from './schema';
 export type {
   BitRange,
   CalculatorSheetV2,
@@ -51,4 +51,4 @@ export type {
   SheetV2,
   StoredFloatFormat,
   StoredFloatRounding,
-} from './v2';
+} from './schema';

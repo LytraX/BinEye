@@ -1,4 +1,4 @@
-import { errorOfReply } from '@shared/bitsmixer/client/errors';
+import { errorOfReply } from '@shared/tools/bitsmixer/client/errors';
 import {
   inUseKey,
   markDocumentFile,

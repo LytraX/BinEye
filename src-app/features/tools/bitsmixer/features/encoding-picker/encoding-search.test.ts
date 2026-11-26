@@ -1,4 +1,4 @@
-import { ENCODINGS } from '@shared/bitsmixer/encodings/encodings';
+import { ENCODINGS } from '@shared/tools/bitsmixer/encodings/encodings';
 import { COMMON_ENCODINGS, grouped, matchingRows, step } from './encoding-search';
 
 const names = (g: string) => g.toUpperCase();

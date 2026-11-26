@@ -5,7 +5,7 @@
  * Spec: docs/en/architecture/STATE_MANAGEMENT.md.
  */
 import { nanoid } from 'nanoid';
-import { DocumentV2, Resolution } from '@shared/format/document';
+import { DocumentV2, Resolution } from '@shared/format/words';
 import { defaultSheetView } from '@shared/format/session';
 import { SheetId, SheetType, SheetTypes } from '@shared/tools/words/domain/sheet';
 import { useDocumentStore } from './document-store';

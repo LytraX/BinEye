@@ -6,8 +6,8 @@
  */
 import React, { forwardRef, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BmError } from '@shared/bitsmixer/client/errors';
-import { decodeTrailer, TRAILER_SIZE } from '@shared/bitsmixer/record/record';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { decodeTrailer, TRAILER_SIZE } from '@shared/tools/bitsmixer/record/record';
 import { opText } from '@/bitsmixer/engine/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';

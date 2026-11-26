@@ -14,8 +14,8 @@
  *   error, or 1 s: the tree never blanks while its value changes (as the hex monitor, 116 fix 2).
  */
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { BmError } from '@shared/bitsmixer/client/errors';
-import type { BmErrorInfo, BmRequest } from '@shared/bitsmixer/client/types';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import {
   COMMENT_SIZE,
   commentsOffset,
@@ -28,7 +28,7 @@ import {
   type RecordComment,
   type RecordItem,
   type RecordTrailer,
-} from '@shared/bitsmixer/record/record';
+} from '@shared/tools/bitsmixer/record/record';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 

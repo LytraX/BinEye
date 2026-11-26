@@ -5,8 +5,8 @@
  * key out of the graph (ENGINE.md, "Generations, cancel, states and progress").
  */
 import { useEffect, useState } from 'react';
-import { BmError } from '@shared/bitsmixer/client/errors';
-import type { BmErrorInfo } from '@shared/bitsmixer/client/types';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { numberText } from '@/bitsmixer/features/tree/pin-model';

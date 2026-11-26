@@ -48,7 +48,7 @@ interface VectorCase {
   out?: { out: { hex?: string } };
 }
 const made = JSON.parse(
-  fs.readFileSync(path.join(__dirname, '../../../ops/parse/xml-parse/vectors/made.json'), 'utf8')
+  fs.readFileSync(path.join(__dirname, '../../../../ops/parse/xml-parse/vectors/made.json'), 'utf8')
 ) as { cases: VectorCase[] };
 
 function recordOf(name: string) {

@@ -19,7 +19,7 @@ import {
   TRAILER_SIZE,
   TRAILER_UTF16BE,
   TRAILER_UTF16LE,
-} from '@shared/bitsmixer/record/record';
+} from '@shared/tools/bitsmixer/record/record';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 

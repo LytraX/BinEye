@@ -16,12 +16,12 @@
  * - **Unchanged** means the same fingerprint (2.2): the same size and quick hash, and above the
  *   192 KiB the quick hash reads whole, the same modification time too.
  */
-import { docFile } from '@shared/bitsmixer/client/desktop';
+import { docFile } from '@shared/tools/bitsmixer/client/desktop';
 import {
   EMBED_DEFAULT_MAX_BYTES,
   type LinkedFileDoc,
   type SourceDoc,
-} from '@shared/format/bitsmixer/manifest';
+} from '@shared/format/bitsmixer/schema';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';

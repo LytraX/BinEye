@@ -1,5 +1,5 @@
-import type { BmClient } from '@shared/bitsmixer/client/client';
-import type { BmEdit, BmGraph } from '@shared/bitsmixer/client/types';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import type { BmEdit, BmGraph } from '@shared/tools/bitsmixer/client/types';
 import { GraphSync } from './graph-sync';
 
 /** A client that records what it's sent; each command takes a turn of the event loop */

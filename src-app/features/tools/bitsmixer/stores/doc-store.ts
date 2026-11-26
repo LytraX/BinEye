@@ -3,7 +3,7 @@
  * lives, whether it has changes the user's file doesn't, and the last save's numbers.
  */
 import { create } from 'zustand';
-import type { HostMatch } from '@shared/bitsmixer/client/desktop';
+import type { HostMatch } from '@shared/tools/bitsmixer/client/desktop';
 
 export interface DocState {
   /** The manifest's id: it keys the working copy, web handles and approvals */

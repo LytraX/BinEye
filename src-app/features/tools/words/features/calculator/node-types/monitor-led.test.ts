@@ -2,7 +2,7 @@
  * The LED monitor: lit and unlit, the chip under the light, its colour, and its copy text.
  * Spec: docs/en/architecture/sheets/calculator/nodes/MONITOR.md, "LED Monitor".
  */
-import { maskInt } from '@shared/format/document';
+import { maskInt } from '@shared/format/words';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Edge } from '@features/node-canvas/graph/edges';

@@ -261,7 +261,7 @@ if(BINEYE_ENGINE)
   # The self-test page (BinEye --bm-selftest): the client and the script as ES modules, built by
   # Node's type stripping into the build folder and embedded; never in dist/, so never on the web
   set(BM_PAGE_DIR "${CMAKE_BINARY_DIR}/bm-selftest")
-  set(BM_TS_DIR "${CMAKE_SOURCE_DIR}/src-shared/typescript/bitsmixer")
+  set(BM_TS_DIR "${CMAKE_SOURCE_DIR}/src-shared/typescript/tools/bitsmixer")
   file(GLOB BM_PAGE_SOURCES CONFIGURE_DEPENDS
     "${BM_TS_DIR}/client/*.ts" "${BM_TS_DIR}/selftest/*.ts" "${BM_TS_DIR}/selftest/*.html")
   list(FILTER BM_PAGE_SOURCES EXCLUDE REGEX "[.]test[.]ts$")

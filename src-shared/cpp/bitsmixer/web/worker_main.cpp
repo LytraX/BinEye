@@ -1,7 +1,7 @@
 // BitsMixer's engine in the web worker (docs/en/architecture/bitsmixer/WEB.md): the session
 // (session/session.h) behind a small C API that the worker's script calls
-// (src-shared/typescript/bitsmixer/web/engine-worker.ts). The desktop's engine process does the
-// same over its pipe (src-bin/bitsmixer/EngineMain.cpp); this is its single-threaded form:
+// (src-shared/typescript/tools/bitsmixer/web/engine-worker.ts). The desktop's engine process does
+// the same over its pipe (src-bin/bitsmixer/EngineMain.cpp); this is its single-threaded form:
 //
 // - one thread: the worker's. Nothing runs by itself; the worker calls bm_pump() between its
 //   messages, one slice at a time (a sliced executor of 1-chunk slices), so a window request or a

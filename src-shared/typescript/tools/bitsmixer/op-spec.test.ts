@@ -27,8 +27,8 @@ import {
 } from './op-spec';
 import { placeholders } from './op-texts';
 
-const OPS = path.resolve(__dirname, '../../ops');
-const REPO = path.resolve(__dirname, '../../..');
+const OPS = path.resolve(__dirname, '../../../ops');
+const REPO = path.resolve(__dirname, '../../../..');
 
 function opDirs(dir = OPS): string[] {
   const found: string[] = [];
@@ -202,7 +202,7 @@ describe('BitsMixer ops', () => {
       if (x === undefined) throw new Error('not found');
       return x;
     };
-    // The spec's reader is Words' readInt (format/document/int-value.ts), in every reader
+    // The spec's reader is Words' readInt (format/common/int-value.ts), in every reader
     const seed = found(ops.find(o => o.spec.id === 'hash.xxhash.digest')).spec;
     const withSeed = (patch: Record<string, unknown>) => ({
       ...seed,

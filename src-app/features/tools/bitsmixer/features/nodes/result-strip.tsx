@@ -15,7 +15,7 @@ import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { converterOpAt, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { isList } from '@shared/bitsmixer/list-types';
+import { isList } from '@shared/tools/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { ListStripContent } from '@/bitsmixer/features/lists/list-strip';
 import { passNote } from '@/bitsmixer/stores/repeat';

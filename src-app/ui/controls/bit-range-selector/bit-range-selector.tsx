@@ -2,7 +2,7 @@ import React from 'react';
 import { Button, IconButton } from '@mui/joy';
 import { LuPlus as AddIcon, LuX as RemoveIcon } from 'react-icons/lu';
 import { useTranslation } from '@i18n';
-import { BIT_RANGE_MAX_END, type BitRange } from '@shared/format/document';
+import { BIT_RANGE_MAX_END, type BitRange } from '@shared/format/words';
 import { CompactNumberInput } from '../compact-number/compact-number-input';
 import styles from './bit-range-selector.module.scss';
 

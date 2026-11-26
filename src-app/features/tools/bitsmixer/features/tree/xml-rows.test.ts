@@ -1,4 +1,4 @@
-import type { RecordItem } from '@shared/bitsmixer/record/record';
+import type { RecordItem } from '@shared/tools/bitsmixer/record/record';
 import { nodeAt, openNode, rowAt, rowOf, setShown, toggle } from './tree-rows';
 import {
   lastIndexedStep,

@@ -18,7 +18,7 @@ import {
   FlagOptions,
   NumberDefinition,
 } from '@shared/tools/words/domain/blocks';
-import { Resolution } from '@shared/format/document';
+import { Resolution } from '@shared/format/words';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { useBitsStore } from '@/words/stores/bits-store';
 import { selectNumberSheet, useDocumentStore } from '@/words/stores/document-store';

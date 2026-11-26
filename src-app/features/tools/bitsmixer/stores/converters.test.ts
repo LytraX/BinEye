@@ -4,7 +4,7 @@
  * engine's graph, Turn into a node, saved and read back, and an older document.
  */
 import { createManifest, parseManifest } from '@shared/format/bitsmixer';
-import type { BmInputValue } from '@shared/bitsmixer/client/types';
+import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import { useSheetStore } from './sheet-store';
 import { useEngineStore } from './engine-store';
 import { useSourceStore } from './source-store';

@@ -4,7 +4,7 @@
  * `documentChanged` carries. No store imports, so `persistence.ts` can use it.
  * Spec: docs/en/architecture/HOST.md#vs-code.
  */
-import { DocumentV2, serializeDocument } from '@shared/format/document';
+import { DocumentV2, serializeDocument } from '@shared/format/words';
 import { WebviewToExtensionMessage } from '@shared/host/vscode-protocol';
 import { vscodeApi } from '@utils/system';
 

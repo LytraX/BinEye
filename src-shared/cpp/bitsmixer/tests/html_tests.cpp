@@ -775,7 +775,8 @@ void runCssVectors(Tally& t, const std::string& opsDir, std::ofstream* report) {
 // The texts and names both readers decode (the page's in Jest): html-text-vectors.json
 void runHtmlTextVectors(Tally& t, const std::string& opsDir) {
     std::string text;
-    const std::string path = opsDir + "/../typescript/bitsmixer/record/html-text-vectors.json";
+    const std::string path =
+        opsDir + "/../typescript/tools/bitsmixer/record/html-text-vectors.json";
     if (!t.check(readAll(path, text), "html-text: " + path + " is there")) return;
     json all = json::parse(text);
     int n = 0, ok = 0;

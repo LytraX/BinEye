@@ -1,8 +1,8 @@
 #pragma once
 // The encoders' alphabets (task 118): the standard ones Base64, Base32 and Base58 take beside
 // RFC 4648's and Bitcoin's, each from its own definition, and the check of a custom one. The page
-// checks a custom alphabet with the same rule (src-shared/typescript/bitsmixer/alphabet.ts) and
-// doesn't send one that fails; the op checks it again, as anything can send a parameter.
+// checks a custom alphabet with the same rule (src-shared/typescript/tools/bitsmixer/alphabet.ts)
+// and doesn't send one that fails; the op checks it again, as anything can send a parameter.
 #include <cstddef>
 #include <cstdint>
 #include <string>

@@ -13,7 +13,7 @@ import {
   serializeDocument,
   toDocumentJson,
   upgradeV1ToV2,
-} from './document';
+} from './words';
 import { DocumentV1Schema } from './__frozen__/document-v1';
 import { listFixtures, readFixture, readFixtureJson } from './test-utils';
 

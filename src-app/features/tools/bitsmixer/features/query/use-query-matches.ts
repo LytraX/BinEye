@@ -6,7 +6,7 @@
  * read while the field doesn't have the focus.
  */
 import { useEffect, useMemo } from 'react';
-import { isContainer } from '@shared/bitsmixer/record/record';
+import { isContainer } from '@shared/tools/bitsmixer/record/record';
 import { useRecord, type RecordEnd } from '@/bitsmixer/features/tree/use-record';
 import {
   MATCHES_MARKED,

@@ -5,7 +5,7 @@
  */
 import { isWordsDocumentData } from '@shared/format/__frozen__/v1-1.5.4';
 import { listFixtures, readFixtureJson } from '@shared/format/test-utils';
-import { serializeDocument } from '@shared/format/document';
+import { serializeDocument } from '@shared/format/words';
 import { addSheet, closeDocument, openDocument, useDocumentStore } from '@/words/stores';
 import { NUMBER_DOCUMENT_FIXTURES, parseFixture } from '@/words/stores/format-test-utils';
 

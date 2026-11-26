@@ -5,7 +5,7 @@
  */
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { EncodingId } from '@shared/bitsmixer/encodings/encodings';
+import type { EncodingId } from '@shared/tools/bitsmixer/encodings/encodings';
 import { EncodingPicker } from '@/bitsmixer/features/encoding-picker/encoding-picker';
 
 export interface EncodingChipProps {

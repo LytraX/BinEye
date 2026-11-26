@@ -1,7 +1,7 @@
 /**
  * Writing v2 documents. Only the current version is written; there are no downgrade writers.
  */
-import { intToHex } from './int-value';
+import { intToHex } from '../common/int-value';
 import {
   CalculatorSheetV2,
   DocumentV2,
@@ -14,7 +14,7 @@ import {
   normalizeNumberDefinitions,
   NumberSheetV2,
   SheetV2Json,
-} from './v2';
+} from './schema';
 
 function numberSheetToJson(sheet: NumberSheetV2): SheetV2Json {
   return {

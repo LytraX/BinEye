@@ -5,7 +5,7 @@
  * an unreadable text is shown and changes nothing.
  */
 import { readFixture } from '@shared/format/test-utils';
-import { serializeDocument } from '@shared/format/document';
+import { serializeDocument } from '@shared/format/words';
 import { VSCODE_PROTOCOL_VERSION } from '@shared/host/vscode-protocol';
 
 interface Modules {

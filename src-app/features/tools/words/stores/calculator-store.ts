@@ -14,7 +14,7 @@ import {
   Resolution,
   StoredFloatFormat,
   StoredFloatRounding,
-} from '@shared/format/document';
+} from '@shared/format/words';
 import { CalculatorNode, CalculatorNodeId } from '@shared/tools/words/domain/nodes';
 import { Point, SheetId } from '@shared/tools/words/domain/sheet';
 import { getNumberNodeIntValue } from '../features/calculator/helpers/node-value-helpers';

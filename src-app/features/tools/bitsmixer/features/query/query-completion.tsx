@@ -23,7 +23,7 @@ import {
   keyTextOf,
   textOf,
   type RecordItem,
-} from '@shared/bitsmixer/record/record';
+} from '@shared/tools/bitsmixer/record/record';
 import { useRecord, type RecordEnd } from '@/bitsmixer/features/tree/use-record';
 import { completeNodeId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import {

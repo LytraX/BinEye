@@ -6,11 +6,11 @@
  * refused on XML and HTML, as `checkXPath` and `checkCss` refuse it) and the count.
  */
 import { act, fireEvent, render } from '@testing-library/react';
-import { FORMAT } from '@shared/bitsmixer/record/record';
+import { FORMAT } from '@shared/tools/bitsmixer/record/record';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import type { BmUiNode } from '@/bitsmixer/stores/types';
-import type { BmParam } from '@shared/bitsmixer/client/types';
+import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { COMMIT_MS, QueryField, committedText, queryShown } from './query-field';
 
 let mockTrailer: { format: number } | null = null;

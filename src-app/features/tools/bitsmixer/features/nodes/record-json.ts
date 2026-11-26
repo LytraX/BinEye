@@ -7,7 +7,7 @@
  * refuses, and the record is said in its own words instead.
  */
 import { useEffect, useState } from 'react';
-import { BmError } from '@shared/bitsmixer/client/errors';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { HEAD_BYTES, runtime } from '@/bitsmixer/engine/runtime';
 import { recordJsonId } from '@/bitsmixer/engine/graph-glue';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';

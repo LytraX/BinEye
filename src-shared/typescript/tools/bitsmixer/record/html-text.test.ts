@@ -44,7 +44,10 @@ describe("HTML's texts and names, as the engine reads them (task 129)", () => {
 
 // A record Parse HTML wrote (its made vectors, src-shared/ops/parse/html-parse/vectors/made.json)
 const made = JSON.parse(
-  fs.readFileSync(path.join(__dirname, '../../../ops/parse/html-parse/vectors/made.json'), 'utf8')
+  fs.readFileSync(
+    path.join(__dirname, '../../../../ops/parse/html-parse/vectors/made.json'),
+    'utf8'
+  )
 ) as { cases: { name: string; out?: { out: { hex: string } } }[] };
 
 function recordOf(name: string): Uint8Array {

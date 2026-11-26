@@ -20,7 +20,7 @@ import {
   loadEncoding,
   type EncodingGroup,
   type EncodingId,
-} from '@shared/bitsmixer/encodings/encodings';
+} from '@shared/tools/bitsmixer/encodings/encodings';
 import { EdgeChip } from '@ui/controls/edge-frame/edge-frame';
 import type { TranslationKey } from '@i18n';
 import { COMMON_ENCODINGS, grouped, matchingRows, step } from './encoding-search';

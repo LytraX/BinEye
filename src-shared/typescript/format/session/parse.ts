@@ -1,7 +1,7 @@
 /**
  * Reading session v2 values.
  */
-import { DocumentReadError, parseDocument } from '../document';
+import { DocumentReadError, parseDocument } from '../words';
 import {
   normalizeView,
   SessionV2,

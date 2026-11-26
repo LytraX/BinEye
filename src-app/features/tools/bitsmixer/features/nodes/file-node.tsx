@@ -10,7 +10,7 @@ import Button from '@mui/joy/Button';
 import { useTranslation } from 'react-i18next';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
-import { hasDesktopHost } from '@shared/bitsmixer/client/desktop';
+import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import { isVSCode } from '@utils/system';
 import { pickVscodeFile } from '@/bitsmixer/features/document/vscode-pick';
 import type { DesktopBindings } from '@shared/host/bindings';

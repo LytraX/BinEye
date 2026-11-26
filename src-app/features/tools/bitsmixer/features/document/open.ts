@@ -4,7 +4,7 @@
  * routes either kind: open-request.ts).
  */
 import i18n from 'i18next';
-import { BITSMIXER_EXTENSION, BITSMIXER_MIMETYPE } from '@shared/format/bitsmixer/manifest';
+import { BITSMIXER_EXTENSION, BITSMIXER_MIMETYPE } from '@shared/format/bitsmixer/schema';
 import type { DesktopBindings } from '@shared/host/bindings';
 import {
   kindOfFile,

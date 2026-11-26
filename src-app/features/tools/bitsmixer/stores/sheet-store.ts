@@ -10,7 +10,7 @@
  * (`use-engine-sync.ts`), which diffs the graph after each change.
  */
 import { create } from 'zustand';
-import type { BmParam } from '@shared/bitsmixer/client/types';
+import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import {
   connect as connectEdge,
   disconnectReceiver,

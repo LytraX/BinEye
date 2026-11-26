@@ -1,5 +1,5 @@
 /** One BitsMixer webview's messages in the extension (channel.ts), without VS Code */
-import { BM_PIECE, BM_VSCODE_PROTOCOL } from '@shared/bitsmixer/vscode/protocol';
+import { BM_PIECE, BM_VSCODE_PROTOCOL } from '@shared/tools/bitsmixer/vscode/protocol';
 import { BmChannel, BmHostError } from './channel';
 
 const flush = (): Promise<void> => new Promise(r => setTimeout(r, 0));

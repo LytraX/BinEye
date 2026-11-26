@@ -1,7 +1,7 @@
 import React from 'react';
 import { Option, Select } from '@mui/joy';
 import { useTranslation } from '@i18n';
-import { COMPOSER_WORD_BITS, COMPOSER_WORD_COUNTS } from '@shared/format/document';
+import { COMPOSER_WORD_BITS, COMPOSER_WORD_COUNTS } from '@shared/format/words';
 import type { ComposerWordBits, ComposerWordCount } from '@shared/tools/words/domain/nodes';
 import {
   ComposerWords,

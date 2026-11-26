@@ -384,7 +384,7 @@ def refusals():
 
 # ---- the texts both readers decode (record.cpp's htmlText and htmlKey; html-text.ts) ---------------
 
-TEXTS = os.path.join(REPO, "src-shared", "typescript", "bitsmixer", "record", "html-text-vectors.json")
+TEXTS = os.path.join(REPO, "src-shared", "typescript", "tools", "bitsmixer", "record", "html-text-vectors.json")
 
 # A text's references, read by Python's html.unescape (the HTML Standard's algorithm and table)
 TEXT_CASES = [

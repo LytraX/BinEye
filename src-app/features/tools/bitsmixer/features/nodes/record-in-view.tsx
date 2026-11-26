@@ -22,7 +22,7 @@ import { MONITOR_IN, type BmUiNode } from '@/bitsmixer/stores/types';
 import type { NewNode } from '@/bitsmixer/stores/sheet-store';
 import { estimatedSize } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
 import { formatSize } from '@/bitsmixer/utils/format';
-import { FORMAT } from '@shared/bitsmixer/record/record';
+import { FORMAT } from '@shared/tools/bitsmixer/record/record';
 import { formatName, type RecordFacts } from './record-facts';
 import styles from './bm-node.module.scss';
 

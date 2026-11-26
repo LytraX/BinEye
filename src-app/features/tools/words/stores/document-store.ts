@@ -24,7 +24,7 @@ import {
   StoredFloatRounding,
   Selection,
   SheetV2,
-} from '@shared/format/document';
+} from '@shared/format/words';
 import { Point, SheetId } from '@shared/tools/words/domain/sheet';
 import { ColorRGBAByteIndexBE, RGB, RGBA } from '@shared/domain/colors';
 import * as sheetsModel from './document/sheets';

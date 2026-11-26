@@ -1,5 +1,5 @@
 // BitsMixer's self-test driver (SelfTest.h): the host's side. The script itself is the page's
-// (src-shared/typescript/bitsmixer/selftest/), so it measures what a page sees.
+// (src-shared/typescript/tools/bitsmixer/selftest/), so it measures what a page sees.
 #include "SelfTest.h"
 
 // httplib.h (through Server.h) before webview.h: on Linux, webview pulls in gtk/X11 headers that

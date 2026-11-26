@@ -19,8 +19,8 @@ import { useDocStore } from '@/bitsmixer/stores/doc-store';
 
 void i18n;
 
-jest.mock('@shared/bitsmixer/client/desktop', () => ({
-  ...jest.requireActual('@shared/bitsmixer/client/desktop'),
+jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
+  ...jest.requireActual('@shared/tools/bitsmixer/client/desktop'),
   hasDesktopHost: () => true,
   hostMatch: () => Promise.resolve('same'),
 }));

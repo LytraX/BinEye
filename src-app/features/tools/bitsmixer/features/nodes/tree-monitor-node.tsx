@@ -11,7 +11,7 @@
  * - **The polish of the other monitors:** the stale layer (a new value keeps the old rows until
  *   it's read), the corner resize, the port on the bar.
  */
-import { isList, itemOf } from '@shared/bitsmixer/list-types';
+import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { ListTree } from '@/bitsmixer/features/lists/list-tree';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
@@ -30,7 +30,7 @@ import {
   sourceText,
   type PathStep,
   type RecordItem,
-} from '@shared/bitsmixer/record/record';
+} from '@shared/tools/bitsmixer/record/record';
 import {
   lastIndexedStep,
   xmlKeyChoice,

@@ -22,8 +22,8 @@
  */
 import i18n from 'i18next';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import type { BmInputValue } from '@shared/bitsmixer/client/types';
-import { INLINE_MAX_BYTES, type SourceDoc } from '@shared/format/bitsmixer/manifest';
+import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
+import { INLINE_MAX_BYTES, type SourceDoc } from '@shared/format/bitsmixer/schema';
 import { documents, onInputFlush } from '@/bitsmixer/features/document/document';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useHexWindows } from '@/bitsmixer/features/hex/use-hex-windows';

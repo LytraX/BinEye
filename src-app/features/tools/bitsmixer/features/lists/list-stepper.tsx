@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import type { ListInfo } from '@shared/bitsmixer/list-value';
+import type { ListInfo } from '@shared/tools/bitsmixer/list-value';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import type { WindowSlice } from '@/bitsmixer/features/hex/use-hex-windows';
 import { readListItem, useListFacts, type ListState } from './use-list';

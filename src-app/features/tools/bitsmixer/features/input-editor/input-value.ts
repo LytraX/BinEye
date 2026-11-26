@@ -15,14 +15,14 @@ import {
   DEFAULT_ENCODING,
   encodingOf,
   type EncodingId,
-} from '@shared/bitsmixer/encodings/encodings';
-import type { BmInputValue } from '@shared/bitsmixer/client/types';
+} from '@shared/tools/bitsmixer/encodings/encodings';
+import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import {
   embeddedDataVersion,
   type EmbeddedDataDoc,
   type InlineDataDoc,
   type SourceDoc,
-} from '@shared/format/bitsmixer/manifest';
+} from '@shared/format/bitsmixer/schema';
 import type { PatchPiece } from './patched-bytes';
 
 export type InputMode = 'hex' | 'text';

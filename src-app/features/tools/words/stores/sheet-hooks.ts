@@ -3,7 +3,7 @@
  * List selectors keep their previous array while the items are equal, so a view re-renders only
  * when what it lists changes (not on every edit of a sheet).
  */
-import { NumberSheetV2, SheetV2 } from '@shared/format/document';
+import { NumberSheetV2, SheetV2 } from '@shared/format/words';
 import { SheetId, SheetType } from '@shared/tools/words/domain/sheet';
 import { DocumentData, selectSheet, useDocumentStore } from './document-store';
 import { useViewStateStore } from './view-state-store';

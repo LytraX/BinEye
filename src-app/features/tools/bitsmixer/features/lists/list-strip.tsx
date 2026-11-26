@@ -5,8 +5,8 @@
  * its first item (`useListFacts`), never the whole list.
  */
 import { useTranslation } from 'react-i18next';
-import type { BmLiftFacts } from '@shared/bitsmixer/client/types';
-import type { ListInfo } from '@shared/bitsmixer/list-value';
+import type { BmLiftFacts } from '@shared/tools/bitsmixer/client/types';
+import type { ListInfo } from '@shared/tools/bitsmixer/list-value';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { numberText } from '@/bitsmixer/features/tree/pin-model';
 import { firstLine, hexPairs } from '@/bitsmixer/utils/format';

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://bineye.lytrax.io/schemas/bitsmixer/op.schema.json",
   "title": "A BitsMixer op's spec (op.json)",
-  "description": "Generated from src-shared/typescript/bitsmixer/op-spec.ts by scripts/bitsmixer/write-op-schema.mjs. Edit the zod schema, not this file.",
+  "description": "Generated from src-shared/typescript/tools/bitsmixer/op-spec.ts by scripts/bitsmixer/write-op-schema.mjs. Edit the zod schema, not this file.",
   "type": "object",
   "properties": {
     "$schema": { "type": "string" },

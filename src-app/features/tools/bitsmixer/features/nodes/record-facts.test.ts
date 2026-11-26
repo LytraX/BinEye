@@ -5,7 +5,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { i18n } from '@i18n';
-import { decodeTrailer, FORMAT, ITEM_SIZE, TRAILER_SIZE } from '@shared/bitsmixer/record/record';
+import {
+  decodeTrailer,
+  FORMAT,
+  ITEM_SIZE,
+  TRAILER_SIZE,
+} from '@shared/tools/bitsmixer/record/record';
 import { answerEnds } from '@/bitsmixer/features/text/use-line-index';
 import { formatName, recordFactsOf } from './record-facts';
 import { recordChipText, recordLineText } from './record-in-view';

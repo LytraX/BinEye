@@ -15,7 +15,7 @@ import {
   enum as zEnum,
   infer as zInfer,
 } from 'zod/mini';
-import type { DocumentV2 } from '../document';
+import type { DocumentV2 } from '../words';
 
 /** The storage key: a localStorage key, or a property of VS Code's `getState()` object */
 export const SESSION_KEY = 'bineye.session';

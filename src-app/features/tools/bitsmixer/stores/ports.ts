@@ -13,7 +13,7 @@ import {
 } from '@features/node-canvas/graph/edges';
 import { passingPair } from './bypass';
 import { specOf } from '@/bitsmixer/engine/ops';
-import { howTaken, isList, itemOf, typing, type Typing } from '@shared/bitsmixer/list-types';
+import { howTaken, isList, itemOf, typing, type Typing } from '@shared/tools/bitsmixer/list-types';
 import { sourceValue } from './source-store';
 import { useEngineStore } from './engine-store';
 import { pinNodeId } from './pin-drafts';

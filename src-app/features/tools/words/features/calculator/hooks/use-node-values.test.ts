@@ -3,7 +3,7 @@ import {
   normalizeNumberDefinitions,
   NumberSheetV2,
   Resolution,
-} from '@shared/format/document';
+} from '@shared/format/words';
 import { BitIntResolution, BitOperations } from '@shared/tools/words/domain/blocks';
 import {
   CalculatorNode,

@@ -15,7 +15,7 @@ import {
   encodingOrDefault,
   type DecodedSegment,
   type EncodingId,
-} from '@shared/bitsmixer/encodings/encodings';
+} from '@shared/tools/bitsmixer/encodings/encodings';
 import { ROW_HEIGHT } from '@/bitsmixer/features/hex/hex-render';
 import type { InputBytes } from './use-input-bytes';
 import styles from './input-editor.module.scss';

@@ -9,8 +9,8 @@ import {
   type OpSpec,
   type OpTexts,
   type SharedParams,
-} from '../../src-shared/typescript/bitsmixer/op-spec';
-import { buildOpTexts } from '../../src-shared/typescript/bitsmixer/op-texts';
+} from '../../src-shared/typescript/tools/bitsmixer/op-spec';
+import { buildOpTexts } from '../../src-shared/typescript/tools/bitsmixer/op-texts';
 
 const OPS_DIR = path.join(__dirname, '..', '..', 'src-shared', 'ops');
 

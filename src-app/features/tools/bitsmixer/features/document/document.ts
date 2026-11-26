@@ -27,10 +27,10 @@
  * Everything that touches the containers runs in one queue, in order.
  */
 import i18n from 'i18next';
-import type { BmClient } from '@shared/bitsmixer/client/client';
-import { BmError } from '@shared/bitsmixer/client/errors';
-import { docFile, hasDesktopHost, hostMatch } from '@shared/bitsmixer/client/desktop';
-import type { BmDocAdd, BmInputValue } from '@shared/bitsmixer/client/types';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { docFile, hasDesktopHost, hostMatch } from '@shared/tools/bitsmixer/client/desktop';
+import type { BmDocAdd, BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import type { DesktopBindings } from '@shared/host/bindings';
 import {
   BITSMIXER_EXTENSION,
@@ -46,8 +46,8 @@ import {
   type ManifestReadError,
   type SourceDoc,
 } from '@shared/format/bitsmixer';
-import { encodingOf, loadEncoding } from '@shared/bitsmixer/encodings/encodings';
-import type { BmAsk, BmInit } from '@shared/bitsmixer/vscode/protocol';
+import { encodingOf, loadEncoding } from '@shared/tools/bitsmixer/encodings/encodings';
+import type { BmAsk, BmInit } from '@shared/tools/bitsmixer/vscode/protocol';
 import { hostStorage } from '@utils/store/host-storage';
 import { BM_SESSION_KEY, readBmSession, type BmSessionRecord } from './session-record';
 import { isVSCode } from '@utils/system';

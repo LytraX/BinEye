@@ -5,7 +5,7 @@
  * Not imported by the app.
  */
 import { tryLoadDocumentData } from '@shared/domain/fs/document-loader';
-import { DocumentV2, NodeV2, SheetV2 } from '@shared/format/document';
+import { DocumentV2, NodeV2, SheetV2 } from '@shared/format/words';
 import { SheetViewV2 } from '@shared/format/session';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { FlagOptions } from '@shared/tools/words/domain/blocks';

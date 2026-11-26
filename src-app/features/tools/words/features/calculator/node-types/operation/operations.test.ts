@@ -5,7 +5,7 @@
  * operations of 4.1 tested against 64-bit typed arrays and exact BigInt properties at every width.
  * Spec: docs/en/architecture/sheets/calculator/nodes/OPERATION.md, tasks T1 and T2.
  */
-import { OPERATION_FLAGS, OperationFlag } from '@shared/format/document';
+import { OPERATION_FLAGS, OperationFlag } from '@shared/format/words';
 import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import type { ComputedValue, PortValues } from '../../hooks/use-node-values';

@@ -11,8 +11,8 @@ import {
   repeatPair,
   type OpParam,
   type OpSpec,
-} from '@shared/bitsmixer/op-spec';
-import type { BmErrorInfo, BmParam } from '@shared/bitsmixer/client/types';
+} from '@shared/tools/bitsmixer/op-spec';
+import type { BmErrorInfo, BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { TranslationKey } from '@i18n';
 
 export type { OpSpec, OpParam };

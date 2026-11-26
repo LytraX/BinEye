@@ -16,8 +16,8 @@ import { themeColor } from '@shared/theme/theme';
 import type { PortGlyph, PortType } from '@features/node-canvas/geometry/ports';
 import { PortShape } from '@features/node-canvas/ui/connection-dot';
 import { hoverType, hoverTypeSentence } from '@/bitsmixer/features/nodes/port-hover';
-import { listOf } from '@shared/bitsmixer/list-types';
-import { encodingOf } from '@shared/bitsmixer/encodings/encodings';
+import { listOf } from '@shared/tools/bitsmixer/list-types';
+import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
 import { wireChipClass } from './wire-chip';
 import styles from './port-legend.module.scss';
 

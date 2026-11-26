@@ -17,7 +17,7 @@ import {
   type ItemKind,
   type PathStep,
   type RecordItem,
-} from '@shared/bitsmixer/record/record';
+} from '@shared/tools/bitsmixer/record/record';
 import type { StripResult } from '@/bitsmixer/stores/engine-store';
 import type { PinType } from '@/bitsmixer/stores/types';
 

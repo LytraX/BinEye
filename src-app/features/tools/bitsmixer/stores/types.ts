@@ -5,8 +5,8 @@
  * of a kind this build doesn't know, kept whole). Positions are top-left corners in world
  * coordinates (the node canvas's rule). The sources themselves are in `source-store.ts`.
  */
-import type { BmParam } from '@shared/bitsmixer/client/types';
-import type { OpaqueNodeDoc } from '@shared/format/bitsmixer/manifest';
+import type { BmParam } from '@shared/tools/bitsmixer/client/types';
+import type { OpaqueNodeDoc } from '@shared/format/bitsmixer/schema';
 import type { Edge } from '@features/node-canvas/graph/edges';
 import type { SizeForm } from './repeat';
 import type { CheckRow } from './check';

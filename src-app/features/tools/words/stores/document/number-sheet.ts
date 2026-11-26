@@ -10,7 +10,7 @@ import {
   NumberDefinition,
   NumberSheetV2,
   Resolution,
-} from '@shared/format/document';
+} from '@shared/format/words';
 import { ColorRGBAByteIndexBE, RGB, RGBA } from '@shared/domain/colors';
 import {
   getColor32,

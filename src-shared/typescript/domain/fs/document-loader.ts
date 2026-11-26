@@ -1,5 +1,5 @@
 import i18n from 'i18next';
-import { DocumentReadError, DocumentV2, parseDocument } from '@shared/format/document';
+import { DocumentReadError, DocumentV2, parseDocument } from '@shared/format/words';
 import { BinEyeTools } from '@shared/domain/tools';
 import { showSnack } from '@shared/ui/snack';
 import pkg from '@root/package.json';
@@ -39,7 +39,7 @@ function errorMessage(error: DocumentReadError): string {
 
 /**
  * Read a document for every entry point (Open, desktop start arguments, VS Code): file text or
- * parsed JSON, any supported version, upgraded to v2 (see @shared/format/document).
+ * parsed JSON, any supported version, upgraded to v2 (see @shared/format/words).
  */
 export function tryLoadDocumentData({
   data,

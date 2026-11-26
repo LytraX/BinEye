@@ -1,7 +1,7 @@
 import { boolean, literal, number, object, union, enum as zEnum, infer as zInfer } from 'zod/mini';
 
 // `1` is a value width only (OPERATION.md, "1-bit values"): 1-bit flags and compare results exist
-// inside the app. A file still cannot store 1 bit - `ResolutionSchema` (format/document/v2.ts) is
+// inside the app. A file still cannot store 1 bit - `ResolutionSchema` (format/words/schema.ts) is
 // the list of widths a file may hold, and it deliberately keeps `1` out.
 export type BitIntResolution = 1 | 8 | 16 | 32 | 64 | 128 | 256 | 512 | 1024;
 

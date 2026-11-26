@@ -5,7 +5,7 @@
  * - an Input node (*Load file…*): always copied in, up to 16 MiB; no link is kept.
  */
 import i18n from 'i18next';
-import { EMBED_DEFAULT_MAX_BYTES } from '@shared/format/bitsmixer/manifest';
+import { EMBED_DEFAULT_MAX_BYTES } from '@shared/format/bitsmixer/schema';
 import { runtime } from './runtime';
 import { documents } from '@/bitsmixer/features/document/document';
 import { linkPicked } from '@/bitsmixer/features/document/links';

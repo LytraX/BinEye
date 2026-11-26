@@ -1,6 +1,6 @@
 import '@i18n';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { encodingOf } from '@shared/bitsmixer/encodings/encodings';
+import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
 import { EncodingChip } from './encoding-chip';
 
 // The encoding menu (task 114 fix 1): it opened by hand with nothing listening for a press

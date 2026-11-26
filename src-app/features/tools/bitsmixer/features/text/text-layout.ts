@@ -26,7 +26,11 @@
  *
  * Pure: the view draws what this returns, and Jest tests it.
  */
-import { carryBytes, type Decoded, type TextEncoding } from '@shared/bitsmixer/encodings/encodings';
+import {
+  carryBytes,
+  type Decoded,
+  type TextEncoding,
+} from '@shared/tools/bitsmixer/encodings/encodings';
 
 export const BLOCK = 64 * 1024;
 export const TAB = 4;

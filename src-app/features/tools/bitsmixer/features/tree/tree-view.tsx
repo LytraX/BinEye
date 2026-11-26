@@ -30,9 +30,9 @@ import {
   textOf,
   XML_STYLE,
   type RecordItem,
-} from '@shared/bitsmixer/record/record';
-import { xmlItemText } from '@shared/bitsmixer/record/xml-text';
-import { htmlKeyText, htmlNamespace } from '@shared/bitsmixer/record/html-text';
+} from '@shared/tools/bitsmixer/record/record';
+import { xmlItemText } from '@shared/tools/bitsmixer/record/xml-text';
+import { htmlKeyText, htmlNamespace } from '@shared/tools/bitsmixer/record/html-text';
 import { rowAt, rowOf, type OpenNode, type TreeRow } from './tree-rows';
 import type { RecordView } from './use-record';
 import { PIN_DRAG } from './pin-drag';

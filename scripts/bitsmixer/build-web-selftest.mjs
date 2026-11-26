@@ -6,7 +6,7 @@
 //        [--emsdk <emsdk> --vcpkg <vcpkg>]   (builds the engine's worker target if it's missing)
 //
 // The folder:
-//   index.html         the page (src-shared/typescript/bitsmixer/web/selftest.html)
+//   index.html         the page (src-shared/typescript/tools/bitsmixer/web/selftest.html)
 //   selftest.js        the page's script: the shared self-test, the client, the worker transport
 //   engine-worker.js   the worker, one file (VS Code makes it a blob: worker, which can't import)
 //   bm-engine.mjs      the engine's Emscripten glue (bm-engine-worker.mjs of the build)
@@ -27,7 +27,7 @@ if (!a.out || !a.build) {
 }
 const out = path.resolve(a.out);
 const build = path.resolve(a.build);
-const WEB = path.join(REPO, 'src-shared', 'typescript', 'bitsmixer', 'web');
+const WEB = path.join(REPO, 'src-shared', 'typescript', 'tools', 'bitsmixer', 'web');
 const dist = path.resolve(REPO, 'dist');
 if (out === dist || out.startsWith(dist + path.sep)) {
   console.error('build-web-selftest: never into dist/ (the app embeds it)');

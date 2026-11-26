@@ -6,7 +6,7 @@
  * goes when the error does.
  */
 import { useEffect } from 'react';
-import type { BmErrorInfo } from '@shared/bitsmixer/client/types';
+import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useHighlight } from '@/bitsmixer/stores/highlight';

@@ -1,4 +1,4 @@
-import type { BmGraph, BmInputValue } from '@shared/bitsmixer/client/types';
+import type { BmGraph, BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import type { BmSheet } from '@/bitsmixer/stores/types';
 import {
   ARCHIVE_DETECT_OP,

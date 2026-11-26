@@ -23,15 +23,15 @@ import { errorText, opText, opTitle, specOf, type OpSpec } from '@/bitsmixer/eng
 import { engineHost, webMultiThreaded } from '@/bitsmixer/engine/engine-client';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { inRun, useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
-import { readNumber } from '@shared/bitsmixer/number-value';
+import { readNumber } from '@shared/tools/bitsmixer/number-value';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { liftedPorts, missingInput } from '@/bitsmixer/stores/ports';
 import { useCheckResults } from '@/bitsmixer/stores/check-results';
 import { passingPair } from '@/bitsmixer/stores/bypass';
 import { REPEAT_MAX_LIMIT, REPEAT_SIZE_LIMIT, repeating } from '@/bitsmixer/stores/repeat';
-import type { BmRepeatFacts } from '@shared/bitsmixer/client/types';
-import { alphabetName } from '@shared/bitsmixer/alphabet';
+import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
+import { alphabetName } from '@shared/tools/bitsmixer/alphabet';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { ProgressRing, StatusGlyph } from './status-glyphs';
 import { RepeatPasses } from './repeat-passes';

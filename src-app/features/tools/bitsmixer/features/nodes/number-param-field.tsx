@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CompactNumberInput } from '@ui/controls/compact-number/compact-number-input';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import type { BmParam } from '@shared/bitsmixer/client/types';
+import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { OpParam } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { TextProblem } from '@ui/controls/compact-number/compact-number-input/types';

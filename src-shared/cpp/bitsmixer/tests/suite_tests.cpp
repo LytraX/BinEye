@@ -1098,7 +1098,8 @@ void runXmlSuite(Tally& t, const std::string& opsDir, std::ofstream* report, Sto
 
 // The scalars both readers run (the page's in Jest): their text from their raw bytes and style
 void runScalarVectors(Tally& t, const std::string& opsDir) {
-    const std::string file = opsDir + "/../typescript/bitsmixer/record/scalar-text-vectors.json";
+    const std::string file =
+        opsDir + "/../typescript/tools/bitsmixer/record/scalar-text-vectors.json";
     std::string text;
     if (!t.check(readFile(file, text), "scalar-text: " + file + " is there")) return;
     json all = json::parse(text);
@@ -1138,7 +1139,7 @@ void runScalarVectors(Tally& t, const std::string& opsDir) {
 // XML's texts both readers decode (the page's in Jest): their text from their raw bytes, as expat
 // gives it (task 125, xml-oracle.py)
 void runXmlTextVectors(Tally& t, const std::string& opsDir) {
-    const std::string file = opsDir + "/../typescript/bitsmixer/record/xml-text-vectors.json";
+    const std::string file = opsDir + "/../typescript/tools/bitsmixer/record/xml-text-vectors.json";
     std::string text;
     if (!t.check(readFile(file, text), "xml-text: " + file + " is there")) return;
     json all = json::parse(text);

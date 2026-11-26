@@ -17,8 +17,8 @@
  *   summary counts it as not passed (`notChecked`). A row whose ops fail (a path that finds a value
  *   of another type, an upstream error) arrives at the summary absent, and counts as not passed too.
  */
-import { itemOf, isList } from '@shared/bitsmixer/list-types';
-import type { BmNode, BmWire, BmParam } from '@shared/bitsmixer/client/types';
+import { itemOf, isList } from '@shared/tools/bitsmixer/list-types';
+import type { BmNode, BmWire, BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { PortRef } from '@features/node-canvas/graph/edges';
 import type { BmSheet, CheckMonitorNode } from './types';
 

@@ -7,7 +7,7 @@ import {
   ENCODINGS,
   type EncodingGroup,
   type TextEncoding,
-} from '@shared/bitsmixer/encodings/encodings';
+} from '@shared/tools/bitsmixer/encodings/encodings';
 
 /** The chips over the list: the encodings most text is in, Greek's and DOS's among them */
 export const COMMON_ENCODINGS: readonly string[] = [

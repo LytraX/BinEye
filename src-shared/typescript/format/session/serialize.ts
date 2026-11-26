@@ -1,7 +1,7 @@
 /**
  * Writing session v2 values. Only the current version is written.
  */
-import { toDocumentJson } from '../document';
+import { toDocumentJson } from '../words';
 import { SessionV2, SessionV2Json, SESSION_FORMAT, SESSION_V2_VERSION, SheetViewV2 } from './v2';
 
 function sheetViewToJson(view: SheetViewV2): SheetViewV2 {

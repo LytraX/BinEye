@@ -1,5 +1,5 @@
 import { shallow } from 'zustand/shallow';
-import { normalizeNumberDefinitions, NumberSheetV2, Resolution } from '@shared/format/document';
+import { normalizeNumberDefinitions, NumberSheetV2, Resolution } from '@shared/format/words';
 import { DefaultIntConverters } from '@shared/tools/words/domain/blocks';
 import { useDocumentStore } from './document-store';
 import { useViewStateStore } from './view-state-store';

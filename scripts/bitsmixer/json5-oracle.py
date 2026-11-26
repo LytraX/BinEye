@@ -845,7 +845,7 @@ def check_format_vectors(write):
 
 # ---- JSON5's texts, for both readers (scalar-text-vectors.json's "json5") -----------------------
 
-SCALARS = os.path.join(REPO, "src-shared", "typescript", "bitsmixer", "record",
+SCALARS = os.path.join(REPO, "src-shared", "typescript", "tools", "bitsmixer", "record",
                        "scalar-text-vectors.json")
 JSON5_STRINGS = [
     "'plain'", '"double"', "'it\\'s'", '"say \\"hi\\""', "'\\x41\\x7e'", "'\\0'", "'\\v\\b\\f\\n\\r\\t'",

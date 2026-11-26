@@ -11,19 +11,19 @@
  *   the origin's private file system at once (its `File` reads changed bytes under stale
  *   metadata, 2.4).
  * - VS Code resolves through its extension (`resolve`, the same rules as the desktop's, ported:
- *   `@shared/bitsmixer/links/rules`), and the file it lets through is copied into the editor's
+ *   `@shared/tools/bitsmixer/links/rules`), and the file it lets through is copied into the editor's
  *   private file system for the engine (vscode-pick.ts). In Restricted Mode every link waits.
  * - A link's reference changes only when the user accepts new data (Reload, Locate, Embed); a link
  *   that breaks is written back as it was read (3.3).
  */
-import { docFile } from '@shared/bitsmixer/client/desktop';
-import type { BmFileRef } from '@shared/bitsmixer/client/types';
+import { docFile } from '@shared/tools/bitsmixer/client/desktop';
+import type { BmFileRef } from '@shared/tools/bitsmixer/client/types';
 import {
   isKnownSourceDoc,
   type EmbeddedFileDoc,
   type LinkedFileDoc,
   type SourceDoc,
-} from '@shared/format/bitsmixer/manifest';
+} from '@shared/format/bitsmixer/schema';
 import type { DesktopBindings } from '@shared/host/bindings';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import type { PickedFile } from '@/bitsmixer/engine/files';

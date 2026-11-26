@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
-import { createEmptyDocument } from '@shared/format/document/new-document';
-import { serializeDocument } from '@shared/format/document/serialize';
+import { createEmptyDocument } from '@shared/format/words/new-document';
+import { serializeDocument } from '@shared/format/words/serialize';
 import { enableLogging, logger } from './utils/logger';
 import { LEGACY_BACKUPS_KEY, LegacyBackups } from './editors/legacy-backups';
 import { BinEyeWordsEditorProvider } from './editors/words-editor-provider';

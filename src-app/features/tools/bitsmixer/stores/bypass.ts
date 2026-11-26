@@ -8,7 +8,7 @@ import {
   isBypassPair,
   type BypassPair,
   type NoBypass,
-} from '@shared/bitsmixer/op-spec';
+} from '@shared/tools/bitsmixer/op-spec';
 import { specOf } from '@/bitsmixer/engine/ops';
 import type { BmUiNode, OpNode } from './types';
 

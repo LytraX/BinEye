@@ -3,7 +3,7 @@
  * host's open says it with the OS's error: Windows' code in parentheses ("CreateFile failed (2)"),
  * POSIX's strerror text ("open: No such file or directory").
  */
-import { BmError } from '@shared/bitsmixer/client/errors';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { ReopenFailure } from '@/bitsmixer/stores/doc-store';
 
 /** The session's file opened, but it holds another document (Locate… picked the wrong one) */

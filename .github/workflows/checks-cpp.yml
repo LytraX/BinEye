@@ -23,7 +23,7 @@ on:
       # BitsMixer: the engine and its ops link into the app, and its self-test page is built in
       - 'src-shared/cpp/**'
       - 'src-shared/ops/**'
-      - 'src-shared/typescript/bitsmixer/**'
+      - 'src-shared/typescript/tools/bitsmixer/**'
       - 'scripts/bitsmixer/**'
       - '.github/workflows/checks-cpp.yml'
       - '.github/actions/setup-vcpkg/**'

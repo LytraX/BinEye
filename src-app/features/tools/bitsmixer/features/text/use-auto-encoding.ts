@@ -16,8 +16,8 @@
  * view's line index counts in its units.
  */
 import { useEffect, useState } from 'react';
-import { encodingOf } from '@shared/bitsmixer/encodings/encodings';
-import { BmError } from '@shared/bitsmixer/client/errors';
+import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { textDetectId } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';

@@ -9,7 +9,7 @@
   processing instruction and the doctype begins, CurrentByteIndex), the ends and the attributes'
   places found by scanning from there, laid out as ENGINE.md's "Records" says; each refused case's
   error, its place written by hand (a marker in the case) and its line and column worked out here.
-- src-shared/typescript/bitsmixer/record/xml-text-vectors.json: every text, CDATA section,
+- src-shared/typescript/tools/bitsmixer/record/xml-text-vectors.json: every text, CDATA section,
   attribute, comment and processing instruction of the accepted cases, its raw bytes and the text
   expat gives for it (the references read, the line ends and the attributes' white space
   normalized): both readers (record/xml_text.cpp, record/xml-text.ts) are held to them.
@@ -27,7 +27,7 @@ import sys
 import xml.parsers.expat as expat
 
 OP_DIR = "src-shared/ops/parse/xml-parse/vectors"
-TEXT_VECTORS = "src-shared/typescript/bitsmixer/record/xml-text-vectors.json"
+TEXT_VECTORS = "src-shared/typescript/tools/bitsmixer/record/xml-text-vectors.json"
 KEY = "parse.xml.parse.errors."
 
 KIND = {"element": 8, "attribute": 9, "text": 10, "cdata": 11, "comment": 12, "pi": 13,

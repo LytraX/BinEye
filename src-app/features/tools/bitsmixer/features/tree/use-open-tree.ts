@@ -12,7 +12,7 @@ import {
   isContainer,
   XML_STYLE,
   type RecordItem,
-} from '@shared/bitsmixer/record/record';
+} from '@shared/tools/bitsmixer/record/record';
 import {
   nodeAt,
   openNode,

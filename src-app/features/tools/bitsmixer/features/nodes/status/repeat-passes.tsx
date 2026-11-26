@@ -7,7 +7,7 @@
  */
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import type { BmRepeatFacts } from '@shared/bitsmixer/client/types';
+import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { formatSize, hexPairs } from '@/bitsmixer/utils/format';
 import type { RepeatMode } from '@/bitsmixer/stores/types';

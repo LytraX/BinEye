@@ -4,13 +4,13 @@
  * each the matched item itself, so its offset and length are the source's (ENGINE.md, "Query").
  * Read through three windows: the trailer, the root, the match's item.
  */
-import type { BmClient } from '@shared/bitsmixer/client/client';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import {
   decodeItem,
   decodeTrailer,
   ITEM_SIZE,
   TRAILER_SIZE,
-} from '@shared/bitsmixer/record/record';
+} from '@shared/tools/bitsmixer/record/record';
 
 export async function readMatchRange(
   client: BmClient,

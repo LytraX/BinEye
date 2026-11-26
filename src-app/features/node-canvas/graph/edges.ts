@@ -10,7 +10,7 @@
  *
  * Spec: docs/en/architecture/node-canvas/README.md#the-graph (Words: sheets/calculator/GRAPH.md).
  */
-import type { Edge, PortRef } from '@shared/format/document';
+import type { Edge, PortRef } from '@shared/format/words';
 
 export type { Edge, PortRef };
 

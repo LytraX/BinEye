@@ -10,7 +10,7 @@ import {
   isContainer,
   ITEM_SIZE,
   type RecordItem,
-} from '@shared/bitsmixer/record/record';
+} from '@shared/tools/bitsmixer/record/record';
 import type { RecordView } from './use-record';
 
 async function itemAt(record: RecordView, index: number): Promise<RecordItem | null> {

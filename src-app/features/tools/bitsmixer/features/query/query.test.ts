@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FORMAT } from '@shared/bitsmixer/record/record';
+import { FORMAT } from '@shared/tools/bitsmixer/record/record';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { parserOpIds, specOf } from '@/bitsmixer/engine/ops';
 import { isDefaultText, queryShown, resetQuery } from './query-field';

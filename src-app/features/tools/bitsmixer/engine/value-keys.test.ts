@@ -1,4 +1,4 @@
-import type { BmInputValue } from '@shared/bitsmixer/client/types';
+import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import { sameResult, useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
 import type { BmSheet, BmUiNode } from '@/bitsmixer/stores/types';
 import { projectGraph as project } from './graph-glue';

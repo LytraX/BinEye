@@ -16,9 +16,9 @@ import type {
   SheetDoc,
   SourceDoc,
   SourceNodeDoc,
-} from '@shared/format/bitsmixer/manifest';
-import { isKnownNodeDoc } from '@shared/format/bitsmixer/manifest';
-import type { BmParam } from '@shared/bitsmixer/client/types';
+} from '@shared/format/bitsmixer/schema';
+import { isKnownNodeDoc } from '@shared/format/bitsmixer/schema';
+import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { DocSheet } from '@/bitsmixer/stores/sheets-store';
 import type { BmEdge, BmUiNode, ParamForm } from '@/bitsmixer/stores/types';
 import { converterOf } from '@/bitsmixer/stores/ports';

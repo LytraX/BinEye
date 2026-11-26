@@ -4,7 +4,7 @@
  * draws nothing in an encoding until this is true.
  */
 import { useEffect, useState } from 'react';
-import { loadEncoding, type TextEncoding } from '@shared/bitsmixer/encodings/encodings';
+import { loadEncoding, type TextEncoding } from '@shared/tools/bitsmixer/encodings/encodings';
 
 export function useEncodingReady(enc: TextEncoding): boolean {
   const [, bump] = useState(0);

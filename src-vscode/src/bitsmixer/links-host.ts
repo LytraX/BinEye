@@ -1,6 +1,6 @@
 /**
  * BitsMixer's links in the extension host (VSCODE.md, "Links"; bitsmixer-sources.md 7): section
- * 7's rules (`@shared/bitsmixer/links/rules`, the desktop's Links.cpp ported), the approvals in the
+ * 7's rules (`@shared/tools/bitsmixer/links/rules`, the desktop's Links.cpp ported), the approvals in the
  * extension's global storage, and the files they let through, opened for the page.
  *
  * - **Approvals** (`<globalStorage>/bitsmixer/approvals.json`, `{ "<owner>": [<path>, ...] }`):
@@ -23,7 +23,7 @@ import {
   resolveLink,
   type LinkPlatform,
   type LinkRefInput,
-} from '@shared/bitsmixer/links/rules';
+} from '@shared/tools/bitsmixer/links/rules';
 import { BmHostError } from './channel';
 import { openFailure, OpenFiles } from './files';
 

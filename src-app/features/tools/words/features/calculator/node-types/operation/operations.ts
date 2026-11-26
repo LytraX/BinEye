@@ -9,7 +9,7 @@ import {
   type OperationFlag,
   type Resolution,
   type StoredFloatFormat,
-} from '@shared/format/document';
+} from '@shared/format/words';
 import { BitIntResolution, BitOperation, BitOperations } from '@shared/tools/words/domain/blocks';
 import { FLOAT_FORMATS } from '@utils/float/formats';
 import type { ComputedValue } from '../../hooks/use-node-values';

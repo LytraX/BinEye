@@ -18,9 +18,9 @@
  *
  * A list of bytes into a text port is decoded per item, as the op runs on a list (task 131).
  */
-import type { BmParam } from '@shared/bitsmixer/client/types';
+import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { PortRef } from '@features/node-canvas/graph/edges';
-import { itemOf } from '@shared/bitsmixer/list-types';
+import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import { defaultParams, specOf } from '@/bitsmixer/engine/ops';
 import type { BmEdge, ConverterOp } from './types';
 

@@ -8,7 +8,7 @@
  * Kept free of imports other than zod: the generator runs it under plain Node.
  */
 import { z } from 'zod';
-import { readInt } from '../format/document/int-value';
+import { readInt } from '../../format/common/int-value';
 
 /** The value types of a port (bitsmixer-nodes.md 1.1) */
 export const VALUE_TYPES = ['bytes', 'text', 'number', 'bool', 'record', 'list', 'image'] as const;
@@ -193,7 +193,7 @@ export const paramSchema = z.strictObject({
   id: z.string().regex(ID),
   type: z.enum(PARAM_TYPES),
   // An int's default, min and max past 2^53 are strings, as Words' documents write integers (task
-  // 150: `"0xFFFFFFFFFFFFFFFF"`, read by Words' readInt, format/document/int-value.ts): a JSON
+  // 150: `"0xFFFFFFFFFFFFFFFF"`, read by Words' readInt, format/common/int-value.ts): a JSON
   // number there isn't exact in every reader
   default: z.union([z.boolean(), z.number(), z.string(), bytesLiteralSchema]),
   control: z.enum(CONTROLS as [keyof typeof CONTROL_TYPES, ...(keyof typeof CONTROL_TYPES)[]]),
@@ -699,7 +699,7 @@ export function opSchemaJson(): Record<string, unknown> {
     $id: 'https://bineye.lytrax.io/schemas/bitsmixer/op.schema.json',
     title: "A BitsMixer op's spec (op.json)",
     description:
-      'Generated from src-shared/typescript/bitsmixer/op-spec.ts by scripts/bitsmixer/write-op-schema.mjs. Edit the zod schema, not this file.',
+      'Generated from src-shared/typescript/tools/bitsmixer/op-spec.ts by scripts/bitsmixer/write-op-schema.mjs. Edit the zod schema, not this file.',
     ...Object.fromEntries(Object.entries(schema).filter(([k]) => k !== '$schema')),
   };
 }

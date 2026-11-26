@@ -42,7 +42,7 @@ describe('a custom alphabet', () => {
 });
 
 describe("the encoders' version 2", () => {
-  const OPS = path.resolve(__dirname, '../../ops/encode');
+  const OPS = path.resolve(__dirname, '../../../ops/encode');
   const spec = (d: string) =>
     JSON.parse(fs.readFileSync(path.join(OPS, d, 'op.json'), 'utf8')) as OpSpec;
   const old: Record<string, Record<string, unknown>[]> = {
@@ -89,7 +89,7 @@ describe("the encoders' version 2", () => {
 // fix 1) is the engine's: read from core/alphabet.h, by the constant each op maps its value to
 describe('the standard alphabets', () => {
   const header = fs.readFileSync(
-    path.resolve(__dirname, '../../cpp/bineye/core/alphabet.h'),
+    path.resolve(__dirname, '../../../cpp/bineye/core/alphabet.h'),
     'utf8'
   );
   const engine = new Map<string, string>();
@@ -118,7 +118,7 @@ describe('the standard alphabets', () => {
   });
 
   it('every op’s choice has letters for each value but Custom', () => {
-    const OPS = path.resolve(__dirname, '../../ops/encode');
+    const OPS = path.resolve(__dirname, '../../../ops/encode');
     for (const d of fs.readdirSync(OPS)) {
       const file = path.join(OPS, d, 'op.json');
       if (!fs.existsSync(file)) continue;

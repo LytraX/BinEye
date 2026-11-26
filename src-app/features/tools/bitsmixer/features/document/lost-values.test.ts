@@ -22,8 +22,8 @@ void i18n;
 /** Every manifest the engine was asked to write, by container */
 const written: { doc: string; manifest: ManifestDoc }[] = [];
 
-jest.mock('@shared/bitsmixer/client/desktop', () => ({
-  ...jest.requireActual('@shared/bitsmixer/client/desktop'),
+jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
+  ...jest.requireActual('@shared/tools/bitsmixer/client/desktop'),
   hasDesktopHost: () => true,
   hostMatch: () => Promise.resolve('same'),
   docFile: jest.fn((_w: unknown, req: { op: string }) =>

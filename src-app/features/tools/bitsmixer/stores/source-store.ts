@@ -12,8 +12,8 @@
  *   nodes after it say "no input", quietly.
  */
 import { create } from 'zustand';
-import type { BmInputValue } from '@shared/bitsmixer/client/types';
-import type { SourceDoc } from '@shared/format/bitsmixer/manifest';
+import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
+import type { SourceDoc } from '@shared/format/bitsmixer/schema';
 
 /** A source's state (bitsmixer-sources.md 1.3) */
 export type SourceState =

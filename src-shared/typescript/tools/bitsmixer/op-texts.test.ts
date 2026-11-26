@@ -11,7 +11,7 @@ import ts from 'typescript';
 import { opFileSchema, opTextsSchema } from './op-spec';
 import { buildOpTexts, placeholders, renderOpTextsModule, type TextTree } from './op-texts';
 
-const OPS = path.resolve(__dirname, '../../ops');
+const OPS = path.resolve(__dirname, '../../../ops');
 
 function opDirs(dir = OPS): string[] {
   const found: string[] = [];

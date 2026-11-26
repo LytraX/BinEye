@@ -9,7 +9,7 @@ import {
   type Resolution,
   type StoredFloatFormat,
   type StoredFloatRounding,
-} from '@shared/format/document';
+} from '@shared/format/words';
 import type { TranslationKey } from '@i18n';
 import { FLOAT_FORMATS } from '@utils/float/formats';
 import { BitOperations } from '@shared/tools/words/domain/blocks';

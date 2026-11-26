@@ -2,7 +2,7 @@
  * The Integer Words Composer's model: ports, values and validity.
  * Spec: docs/en/architecture/sheets/calculator/nodes/COMPOSER.md, Integer Words Composer.
  */
-import { maskInt } from '@shared/format/document';
+import { maskInt } from '@shared/format/words';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Edge, portKey } from '@features/node-canvas/graph/edges';

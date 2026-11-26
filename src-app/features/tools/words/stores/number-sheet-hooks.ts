@@ -6,7 +6,7 @@
  * Spec: docs/en/architecture/STATE_MANAGEMENT.md ("Number sheets").
  */
 import { useShallow } from 'zustand/react/shallow';
-import { NumberDefinition, NumberSheetV2 } from '@shared/format/document';
+import { NumberDefinition, NumberSheetV2 } from '@shared/format/words';
 import {
   BitIntResolution,
   BlockType,

@@ -1,10 +1,10 @@
 // Loads BitsMixer's op folders (src-shared/ops/<category>/<name>/), for the generators and the
 // checks. Dependency-free on purpose: CMake runs the generators with plain Node, before any
-// npm install. The full spec check (zod) is src-shared/typescript/bitsmixer/op-spec.ts.
+// npm install. The full spec check (zod) is src-shared/typescript/tools/bitsmixer/op-spec.ts.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readInt } from '../../../src-shared/typescript/format/document/int-value.ts';
+import { readInt } from '../../../src-shared/typescript/format/common/int-value.ts';
 
 export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 export const OPS_DIR = path.join(REPO, 'src-shared', 'ops');
@@ -38,7 +38,7 @@ export function findOpDirs(opsDir = OPS_DIR) {
  */
 /**
  * An int parameter's default, min or max as a BigInt (task 150), by Words' readInt
- * (src-shared/typescript/format/document/int-value.ts): a safe JSON integer, or a decimal, 0x, 0b
+ * (src-shared/typescript/format/common/int-value.ts): a safe JSON integer, or a decimal, 0x, 0b
  * or 0o string, as documents write integers. Throws for anything else, and for a JSON number past
  * 2^53 (readInt takes none: it isn't exact in every reader, so op.json writes it as a string)
  */

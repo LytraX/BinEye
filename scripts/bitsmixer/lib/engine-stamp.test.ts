@@ -24,7 +24,7 @@ beforeEach(() => {
   put(repo, 'scripts/bitsmixer/gen-op-table.mjs', '// generator\n');
   put(repo, 'scripts/bitsmixer/lib/ops.mjs', '// ops\n');
   put(repo, 'scripts/bitsmixer/lib/notes.txt', 'not the generator\n');
-  put(repo, 'src-shared/typescript/bitsmixer/web/transport.ts', 'export {};\n');
+  put(repo, 'src-shared/typescript/tools/bitsmixer/web/transport.ts', 'export {};\n');
   put(engine, 'bm-engine-worker.mjs', 'glue');
   put(engine, 'bm-engine-worker.wasm', 'wasm');
 });
@@ -53,7 +53,7 @@ it('ships an engine built from the current sources', () => {
   writeStamp(engine, sourcesHash(repo));
   expect(staleReason(engine, repo)).toBeNull();
   // Other sources don't matter
-  put(repo, 'src-shared/typescript/bitsmixer/web/transport.ts', 'export const x = 1;\n');
+  put(repo, 'src-shared/typescript/tools/bitsmixer/web/transport.ts', 'export const x = 1;\n');
   expect(staleReason(engine, repo)).toBeNull();
 });
 

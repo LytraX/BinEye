@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Writes src-shared/ops/op.schema.json (the JSON Schema editors use for op.json) from the zod schema
-// in src-shared/typescript/bitsmixer/op-spec.ts, the one source of the spec's shape.
+// in src-shared/typescript/tools/bitsmixer/op-spec.ts, the one source of the spec's shape.
 // op-spec.test.ts fails when the committed file and the zod schema disagree: run this, then commit.
 //
 //   node scripts/bitsmixer/write-op-schema.mjs [--check]
@@ -26,7 +26,7 @@ registerHooks({
 });
 
 const { opSchemaJson } = await import(
-  pathToFileURL(path.join(REPO, 'src-shared/typescript/bitsmixer/op-spec.ts')).href
+  pathToFileURL(path.join(REPO, 'src-shared/typescript/tools/bitsmixer/op-spec.ts')).href
 );
 
 const file = path.join(OPS_DIR, 'op.schema.json');

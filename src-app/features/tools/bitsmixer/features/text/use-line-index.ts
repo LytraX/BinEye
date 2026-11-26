@@ -6,8 +6,8 @@
  * block's count before it is known, its lines show byte offsets instead (`before` is null).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BmError } from '@shared/bitsmixer/client/errors';
-import type { BmRequest } from '@shared/bitsmixer/client/types';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import type { BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { lineIndexId } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
 

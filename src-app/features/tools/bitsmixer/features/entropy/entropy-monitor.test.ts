@@ -1,4 +1,4 @@
-import type { BmInputValue } from '@shared/bitsmixer/client/types';
+import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import { nodeSchemaOf } from '@shared/format/bitsmixer';
 import { nodeFromDoc, nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
 import { projectGraph as project } from '@/bitsmixer/engine/graph-glue';

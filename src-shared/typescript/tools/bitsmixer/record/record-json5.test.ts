@@ -89,7 +89,7 @@ interface FormatCase {
 const formatCases = (
   JSON.parse(
     fs.readFileSync(
-      path.join(__dirname, '../../../ops/parse/json-format/vectors/dialects.json'),
+      path.join(__dirname, '../../../../ops/parse/json-format/vectors/dialects.json'),
       'utf8'
     )
   ) as { cases: FormatCase[] }

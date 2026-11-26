@@ -8,7 +8,7 @@
  * - The web slices the `File`.
  * - `requestBitsMixerOpen` keeps the request until the tool takes it (it loads on navigation).
  */
-import { docFile, hasDesktopHost } from '@shared/bitsmixer/client/desktop';
+import { docFile, hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import { DETECT_BYTES, detectFileKind, type FileKind } from '@shared/format/bitsmixer/detect';
 
 export type OpenRequest = { path: string } | { file: File; handle: FileSystemFileHandle | null };

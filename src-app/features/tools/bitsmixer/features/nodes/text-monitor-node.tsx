@@ -12,7 +12,7 @@
  * - **the bar:** the size and the lines, the encoding, Go to line, Start, End and Copy; the corner
  *   handle resizes the node, as the hex monitor's does.
  */
-import { isList, itemOf } from '@shared/bitsmixer/list-types';
+import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { ListStepper } from '@/bitsmixer/features/lists/list-stepper';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { textItemId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
@@ -23,7 +23,7 @@ import {
   encodingOrDefault,
   replacedText,
   type TextEncoding,
-} from '@shared/bitsmixer/encodings/encodings';
+} from '@shared/tools/bitsmixer/encodings/encodings';
 import { useEditPopper } from '@ui/edit-popper';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { HoverHint } from '@ui/controls/hint-tooltip';

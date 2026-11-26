@@ -20,7 +20,7 @@ import { ContextMenu } from '@ui/menu';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import { NumberField } from '@ui/controls/number-field/number-field';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { isBypassPair, repeatPair } from '@shared/bitsmixer/op-spec';
+import { isBypassPair, repeatPair } from '@shared/tools/bitsmixer/op-spec';
 import { opText, opTitle, specOf } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {

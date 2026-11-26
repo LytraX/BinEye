@@ -2,7 +2,7 @@
 // bitsmixer/WEB.md, "The platform seam").
 //
 // - Files are handles the worker registers, never paths. The worker's table (Module.bmIO, from
-//   src-shared/typescript/bitsmixer/web/engine-worker.ts) holds:
+//   src-shared/typescript/tools/bitsmixer/web/engine-worker.ts) holds:
 //   - a File or Blob, read in slices with FileReaderSync;
 //   - an OPFS file, through its FileSystemSyncAccessHandle: the inputs it opened, and the spill
 //     file.

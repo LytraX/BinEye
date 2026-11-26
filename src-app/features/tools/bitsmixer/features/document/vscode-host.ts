@@ -1,6 +1,6 @@
 /**
  * The page's side of BitsMixer's VS Code editor (VSCODE.md; the messages are
- * `@shared/bitsmixer/vscode/protocol`): requests to the extension, its asks and events, the
+ * `@shared/tools/bitsmixer/vscode/protocol`): requests to the extension, its asks and events, the
  * files the page serves it (a save, a backup, data saved as a file), and the copies of its files
  * into the private file system, where the engine's worker reads them (WEB.md, "VS Code's files").
  */
@@ -16,7 +16,7 @@ import {
   type BmEventMessage,
   type BmInit,
   type BmRequest,
-} from '@shared/bitsmixer/vscode/protocol';
+} from '@shared/tools/bitsmixer/vscode/protocol';
 import { vscodeApi } from '@utils/system';
 
 /** The extension's refusal of a request: its code (`missing`, `not-approved`, `restricted`, ...) */

@@ -2,8 +2,8 @@
 // (and by scripts/jest/bitsmixer-*.ts under Jest)
 
 declare module 'virtual:bitsmixer-ops' {
-  import type { OpSpec } from '@shared/bitsmixer/op-spec';
-  import type { TextTree } from '@shared/bitsmixer/op-texts';
+  import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
+  import type { TextTree } from '@shared/tools/bitsmixer/op-texts';
 
   /** Every op's spec (src-shared/ops/<category>/<op>/op.json), sorted by id */
   export const opSpecs: OpSpec[];

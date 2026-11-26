@@ -15,8 +15,8 @@
  * `ShownWindows`).
  */
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { BmError } from '@shared/bitsmixer/client/errors';
-import type { BmErrorInfo, BmRequest } from '@shared/bitsmixer/client/types';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { MAX_OFFSET, planWindows, ShownWindows, WINDOW_BYTES, type HexView } from './hex-windows';

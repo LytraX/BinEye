@@ -5,9 +5,9 @@
  * when the node's value key changes (task 125 fix 2).
  */
 import { useEffect, useState } from 'react';
-import { BmError } from '@shared/bitsmixer/client/errors';
-import type { BmClient } from '@shared/bitsmixer/client/client';
-import type { BmErrorInfo } from '@shared/bitsmixer/client/types';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import {
   entryOffset,
   itemRange,
@@ -15,7 +15,7 @@ import {
   LIST_TRAILER,
   readListTrailer,
   type ListInfo,
-} from '@shared/bitsmixer/list-value';
+} from '@shared/tools/bitsmixer/list-value';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 

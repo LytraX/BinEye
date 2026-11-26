@@ -2,7 +2,7 @@
  * A Number's sign and width after an edit of one of its rows (task 84): the sign chip, a decimal,
  * a format row's pattern, a word at the current width.
  */
-import { Resolution } from '@shared/format/document';
+import { Resolution } from '@shared/format/words';
 import { integerSignAdjust } from '@utils/integer/convert';
 import { numberMonitorRows } from '@/words/ui/monitors/number-monitor/number-monitor-rows';
 import { numberNodeEntry, NumberNodeEntryState } from './number/entry';

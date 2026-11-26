@@ -3,14 +3,14 @@
 //
 //   node scripts/bitsmixer/gen-op-texts.mjs --out <file.ts>
 //
-// The logic is src-shared/typescript/bitsmixer/op-texts.ts (Node runs it with its type stripping),
+// The logic is src-shared/typescript/tools/bitsmixer/op-texts.ts (Node runs it with its type stripping),
 // tested by op-texts.test.ts. Wiring the module into src-app/i18n waits for the UI.
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadEngineTexts, loadOps, REPO, writeIfChanged } from './lib/ops.mjs';
 
 const { buildOpTexts, renderOpTextsModule } = await import(
-  pathToFileURL(path.join(REPO, 'src-shared/typescript/bitsmixer/op-texts.ts')).href
+  pathToFileURL(path.join(REPO, 'src-shared/typescript/tools/bitsmixer/op-texts.ts')).href
 );
 
 const args = process.argv.slice(2);

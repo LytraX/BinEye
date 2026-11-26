@@ -6,7 +6,7 @@
  * - VS Code: the extension, with VS Code's `revealFileInOS`;
  * - the web: never (a browser gives the page no path).
  */
-import { hasDesktopHost, revealFile } from '@shared/bitsmixer/client/desktop';
+import { hasDesktopHost, revealFile } from '@shared/tools/bitsmixer/client/desktop';
 import { isVSCode } from '@utils/system';
 import { documents } from './document';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';

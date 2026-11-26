@@ -12,7 +12,7 @@
  * A pin's item is found by the engine: a hidden `parse.path.bytes` op with the pin's path
  * (`<tree>~copy`, engine/graph-glue.ts) gives the item's own bytes, and is taken away after.
  */
-import { BmError } from '@shared/bitsmixer/client/errors';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import {
   FORMAT,
   isMarkup,
@@ -20,7 +20,7 @@ import {
   textOf,
   unescapeJson,
   type RecordItem,
-} from '@shared/bitsmixer/record/record';
+} from '@shared/tools/bitsmixer/record/record';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { copyNodeId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 

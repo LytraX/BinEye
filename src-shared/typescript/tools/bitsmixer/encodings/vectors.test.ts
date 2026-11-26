@@ -53,7 +53,7 @@ interface VectorCase {
   encode?: EncodeCase;
 }
 
-const file = path.resolve(__dirname, '../../../encodings/vectors.json');
+const file = path.resolve(__dirname, '../../../../encodings/vectors.json');
 const vectors = JSON.parse(fs.readFileSync(file, 'utf8')) as { cases: VectorCase[] };
 const bytes = (h: string) => Uint8Array.from(Buffer.from(h, 'hex'));
 const hex = (b: Uint8Array) => Buffer.from(b).toString('hex');
