@@ -2169,6 +2169,2346 @@
       }
     },
     {
+      "name": "a 1-byte key, ECB PKCS #7: 0 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "9b"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ea7128d5fd8cf783"
+        }
+      }
+    },
+    {
+      "name": "a 1-byte key, ECB PKCS #7: 9 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "9b"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "52f2118eb684f5a5b9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "17855d54cb884c461bb38c7bc296ee7a"
+        }
+      }
+    },
+    {
+      "name": "a 1-byte key, ECB PKCS #7: 65 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "9b"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "8c643647e6996220e982d462d7e9fee64918f36dbb5f817618d2c3f203457fdfc3af051c22ea4dab5e166d991c9fc09eaab833ce5dcef9b4c902ee38ff2b3cb71b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "332e6ce4e6472011191cadaedd8a7ebbbdd76b9d367ca8a5805d2ca4436338a46e502478d03c3c28f52a2fd0c087a8b547eb9e66d60a6b03ff04be0a47a59c6ee46e9ef4d3292f39"
+        }
+      }
+    },
+    {
+      "name": "a 1-byte key, ECB no padding: 0 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "9b"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 1-byte key, ECB no padding: 16 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "9b"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "65e7197f90f4914de49f71502fccab06"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ae485a618dc54da602150a57036b2b7a"
+        }
+      }
+    },
+    {
+      "name": "a 1-byte key, ECB no padding: 64 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "9b"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "81359c40dc31596a55c8bee579b3195122cf028386d972ef56b0194399dcc7b3ee88a21844c03cebfaea51d964027ba4dcdfc1063418fee80824052f54bfc855"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3dd060743c9c2ba8e0ca24921a534b5f80c3218f684d588a4bec3529f11072c3cae58eec8298f9b14272964673decdc7f3dd23a67fd5a4609306d5e73cf5e0a6"
+        }
+      }
+    },
+    {
+      "name": "a 1-byte key, CBC PKCS #7: 0 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "9b"
+        },
+        "iv": {
+          "hex": "52bd38e0bfac14d5"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b437318deb5a7d1d"
+        }
+      }
+    },
+    {
+      "name": "a 1-byte key, CBC PKCS #7: 9 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "9b"
+        },
+        "iv": {
+          "hex": "52bd38e0bfac14d5"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "e211b1ac06caa2f391"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7062304bb8a241c03facbc5f258a9ec2"
+        }
+      }
+    },
+    {
+      "name": "a 1-byte key, CBC PKCS #7: 65 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "9b"
+        },
+        "iv": {
+          "hex": "52bd38e0bfac14d5"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "47a62859aca92ec8a91bd8f1ac3344854e6ebc0f678be76d7f22e9ef5d39faab88f477d8d9d2640f17e09821110d40f4be979b7fd33ffd8670cbdfb253e26502af"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "aabe3780651fae9b09495e35e07d3a55a7625262332fbbd6425587cf7d1d06825fe415115204582b3140cbf4ce1aad5da2423d36529888531f155e70ee140e82b21dbd667c63134f"
+        }
+      }
+    },
+    {
+      "name": "a 1-byte key, CBC no padding: 0 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "9b"
+        },
+        "iv": {
+          "hex": "41d43af63d08acd9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 1-byte key, CBC no padding: 16 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "9b"
+        },
+        "iv": {
+          "hex": "41d43af63d08acd9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "af450aa78dbd1b2d9736f5183d1ac499"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "519be42245cebe1e447d6d25e326f744"
+        }
+      }
+    },
+    {
+      "name": "a 1-byte key, CBC no padding: 64 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "9b"
+        },
+        "iv": {
+          "hex": "41d43af63d08acd9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "fc9a874fa75fdb5425ba205ea7190662e966a8c253abdd402c5628c26a2277ba10b8c4ae2fcf2015d64a860f8f292edb79ee3f94e27e2f61d663bc2380fc2a4b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "546beecea9832741a088b6d63de60469d38b1b2fdc0a9be9edc13d2d633dcf10d2dd30eaed5e50fc81dc153875ecc8e5fcee0f9a0eb974a2b99154625462cc59"
+        }
+      }
+    },
+    {
+      "name": "a 1-byte key, CFB: 0 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "9b"
+        },
+        "iv": {
+          "hex": "f9aa410e8285d67e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 1-byte key, CFB: 9 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "9b"
+        },
+        "iv": {
+          "hex": "f9aa410e8285d67e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "128d48789fad00ac2e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2100bec41a8ffd1193"
+        }
+      }
+    },
+    {
+      "name": "a 1-byte key, CFB: 65 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "9b"
+        },
+        "iv": {
+          "hex": "f9aa410e8285d67e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "02eb5ec91613ba7d1f1137fcaae383b3662fb3411f9d9d943ea81fb383df89495a0200d958b277ad01edae45b9f33415d9de15963b286c7b6692dbdc1a3ab92b1b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3166a875933147c0fde1768be12d5768f063b4c3a3da825b023001ebc1a098736629d974953b383da85f3c0dee8770e2a3897c125fca6908bb840f464c63fc0cc8"
+        }
+      }
+    },
+    {
+      "name": "a 1-byte key, OFB: 0 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "9b"
+        },
+        "iv": {
+          "hex": "1dd69e7dc6f07a94"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 1-byte key, OFB: 9 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "9b"
+        },
+        "iv": {
+          "hex": "1dd69e7dc6f07a94"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "07826193b9d65b30d9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "926d9ac24b2c3f3c9f"
+        }
+      }
+    },
+    {
+      "name": "a 1-byte key, OFB: 65 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "9b"
+        },
+        "iv": {
+          "hex": "1dd69e7dc6f07a94"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a5d2f41135410fc24d8add57281df2e98845a7ed1f45b2a593e6154f4f6952b33f822f5ea09cf8b4fb0f491e0084792cf6bcbe0bf309c7aabfaa8940305efc1091"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "303d0f40c7bb6bce0bff70e3558eff3fa640b0c114d9336291c41bf205e0e5753d7ea28f46b76e9f6dd391312986983b085990837d5ae84f3c7fb8487c3876784f"
+        }
+      }
+    },
+    {
+      "name": "a 2-byte key, ECB PKCS #7: 0 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "68fc"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9811a0189e44edb6"
+        }
+      }
+    },
+    {
+      "name": "a 2-byte key, ECB PKCS #7: 9 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "68fc"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "12c9458dc54c803c7a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "35124f0af864097c11d0e21e07f2d67c"
+        }
+      }
+    },
+    {
+      "name": "a 2-byte key, ECB PKCS #7: 65 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "68fc"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "505d9ed432398303509159abcbca7f87ddf922b0e33b4de6a8790ce92d7dee23098556ef295117547d842225b8740104facd2abf320be8e37a2fc0695f7abe7ffa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "23c1761aecdc2a24674e331d283a1b24a1f057c09e68d863145459eb18f90cc2f131b788bcd79044379ae77de93218d6fef8fba841bc7e041a208ca00ae3f3caa14593a741eca37c"
+        }
+      }
+    },
+    {
+      "name": "a 2-byte key, ECB no padding: 0 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "68fc"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 2-byte key, ECB no padding: 16 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "68fc"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "785e3f9e94a87fbc8d398b08a4a70b4c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d3104b256ab986e1fe5a032dcef3149f"
+        }
+      }
+    },
+    {
+      "name": "a 2-byte key, ECB no padding: 64 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "68fc"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "88845794c7abb01b23cfe6952e632159342c434830adde97d3a65c9497465fc4cb48e90cb64fcf2088cb635076651c448a2fa8820233700c3431db2534247b2e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "450868083f3266fdb1caeaae77ef74fa673c1f89dabe2cdf8a6c52592b56218108c3fde810298f511161e20fcb6b725281f7519cdb1734c168aa3fd0c536676a"
+        }
+      }
+    },
+    {
+      "name": "a 2-byte key, CBC PKCS #7: 0 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "68fc"
+        },
+        "iv": {
+          "hex": "52bd38e0bfac14d5"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "426de42fa489eea4"
+        }
+      }
+    },
+    {
+      "name": "a 2-byte key, CBC PKCS #7: 9 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "68fc"
+        },
+        "iv": {
+          "hex": "52bd38e0bfac14d5"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "f2036ecc0ac4ce1d8a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "313f6edaf11203fffec8d4317151f24c"
+        }
+      }
+    },
+    {
+      "name": "a 2-byte key, CBC PKCS #7: 65 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "68fc"
+        },
+        "iv": {
+          "hex": "52bd38e0bfac14d5"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "ded31b603052f5ee9be915118fec43f51c762e1ad26cfd1f7c18c3a109756f3a6e09c1e2362446e2d2bb92f136956e9ec754380a1422d204502c7779c78510493a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3697d90ce031628bfec9cef131046764b8ae81dad1b7f91727a03a08fb788e340faef1943478253954e99806cf73a8a245b59af28fda07426e55054892f5dea03a90e1a5a3126d7e"
+        }
+      }
+    },
+    {
+      "name": "a 2-byte key, CBC no padding: 0 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "68fc"
+        },
+        "iv": {
+          "hex": "41d43af63d08acd9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 2-byte key, CBC no padding: 16 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "68fc"
+        },
+        "iv": {
+          "hex": "41d43af63d08acd9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "e1c458b8c901869d3d91f73e678caced"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9f351e4f26199845af8bab9a7c389bb9"
+        }
+      }
+    },
+    {
+      "name": "a 2-byte key, CBC no padding: 64 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "68fc"
+        },
+        "iv": {
+          "hex": "41d43af63d08acd9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "1d39a59cc8448683acfa1b36a181ff4b241665ec635b0fa4da6d7300f187609978167c2103f0bdf78a87cf5b1d4440874d529f56f783d59a913ac38de44f5e0e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d6e8c9e98256fd0ffb4faea402a0196c0b90ee083a3d11a06970f2273756b1a24cf546159f9596008743d50dce93abd9fe96381c7a6f26850665e332aaeb622e"
+        }
+      }
+    },
+    {
+      "name": "a 2-byte key, CFB: 0 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "68fc"
+        },
+        "iv": {
+          "hex": "f9aa410e8285d67e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 2-byte key, CFB: 9 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "68fc"
+        },
+        "iv": {
+          "hex": "f9aa410e8285d67e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "12a1d79207df6a98b2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "12307fdb1323714295"
+        }
+      }
+    },
+    {
+      "name": "a 2-byte key, CFB: 65 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "68fc"
+        },
+        "iv": {
+          "hex": "f9aa410e8285d67e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "290f05d714a70010ccfa39b9c6131b7f273d4803f0ce61b68dd99e18e11d599985aad470cb3dd9e06f70ceea9a5c025b698894a95d32b4987c6e5e57d7f74a99e7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "299ead9e005b1bca15610b182acfd37e75a6bdc092f669babaaa8d43e47dc56273991b71b63369bc7465e6e2c588b88e6220ff8dc7b8c9de23853dd7c5c745912a"
+        }
+      }
+    },
+    {
+      "name": "a 2-byte key, OFB: 0 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "68fc"
+        },
+        "iv": {
+          "hex": "1dd69e7dc6f07a94"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 2-byte key, OFB: 9 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "68fc"
+        },
+        "iv": {
+          "hex": "1dd69e7dc6f07a94"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c649d261be8289789d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "42ad8157564a2914c5"
+        }
+      }
+    },
+    {
+      "name": "a 2-byte key, OFB: 65 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "68fc"
+        },
+        "iv": {
+          "hex": "1dd69e7dc6f07a94"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "14d298ba7bdf2a3d84523fb05a066c52dd6ea9367095a977e92580c8da2ccd32886178a28e534a5d801b245f808d9c9fed8363b4a2b3af0ea59e7f7a2b34f7513d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9036cb8c93178a51dca4cb6fe43a9b838a3eebd71f2e49045d998165e9f685340a35c6b40f7664c48824cc1d3f8fa36507bfb98036b755196e77c34a098a340d1a"
+        }
+      }
+    },
+    {
+      "name": "a 3-byte key, ECB PKCS #7: 0 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "759870"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "25cb7f37de523343"
+        }
+      }
+    },
+    {
+      "name": "a 3-byte key, ECB PKCS #7: 9 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "759870"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "6213a62124a96c1402"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cc8ae42588af522be2a68a4b2ed4f8d6"
+        }
+      }
+    },
+    {
+      "name": "a 3-byte key, ECB PKCS #7: 65 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "759870"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "2d8cd86ed9c2429dced41a382201b05308f140213581a55b9dacfccc54d77fb511b822a756cc0da573c007b69a91a82b92d38cfd52bb51ea75d4b691dc79ceb38a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "12f13aa8e9335aecc3e0dc8559a8ababc338960a0116312d7f35dde2a8e3e87726db0bb14041b380ebc6173389c42674fd75530917051d919fd659f94fcc2b0556d89673a286002c"
+        }
+      }
+    },
+    {
+      "name": "a 3-byte key, ECB no padding: 0 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "759870"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 3-byte key, ECB no padding: 16 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "759870"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "3f6b97a0b34b42398173289e47aff942"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fb72519b198f713400807a0d7ff29c23"
+        }
+      }
+    },
+    {
+      "name": "a 3-byte key, ECB no padding: 64 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "759870"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "47a62859aca92ec8a91bd8f1ac3344854e6ebc0f678be76d7f22e9ef5d39faab88f477d8d9d2640f17e09821110d40f4be979b7fd33ffd8670cbdfb253e26502"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "af5de3521932b5ca7a0cb78eb7173874f9c49f69b8b898469a63cf6900d76f6b31982726e63f55867d368fba7fe3e6a744242ca8085d0b43464ed4787ca54572"
+        }
+      }
+    },
+    {
+      "name": "a 3-byte key, CBC PKCS #7: 0 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "759870"
+        },
+        "iv": {
+          "hex": "52bd38e0bfac14d5"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "37fe591bb859c929"
+        }
+      }
+    },
+    {
+      "name": "a 3-byte key, CBC PKCS #7: 9 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "759870"
+        },
+        "iv": {
+          "hex": "52bd38e0bfac14d5"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "a99e49b9f903ac2349"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ca4675ec10c80937e6c14e99261604e7"
+        }
+      }
+    },
+    {
+      "name": "a 3-byte key, CBC PKCS #7: 65 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "759870"
+        },
+        "iv": {
+          "hex": "52bd38e0bfac14d5"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "e18bf49151e57804b9ab4b22ec53a0d92b629065da2dc27762021ed100cce1aa38c8a53f77c7d297ca5a493efc493ab9c35bef1f12880d0778f5a534240ae8bacb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3e97bb04cef596c9eccebf6e10da039f75a86a6817e969a161a929aabbb598b9f6987a03e582a9e60a50ea3687ebdb9288444df68ceca3cb422351e3d6d3b34bab9fec5be9643101"
+        }
+      }
+    },
+    {
+      "name": "a 3-byte key, CBC no padding: 0 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "759870"
+        },
+        "iv": {
+          "hex": "41d43af63d08acd9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 3-byte key, CBC no padding: 16 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "759870"
+        },
+        "iv": {
+          "hex": "41d43af63d08acd9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "094d863bbf7d616c1f1242e8f2a9e293"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dafef8b2f3e039bd1c45cbd7e3819785"
+        }
+      }
+    },
+    {
+      "name": "a 3-byte key, CBC no padding: 64 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "759870"
+        },
+        "iv": {
+          "hex": "41d43af63d08acd9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "02eb5ec91613ba7d1f1137fcaae383b3662fb3411f9d9d943ea81fb383df89495a0200d958b277ad01edae45b9f33415d9de15963b286c7b6692dbdc1a3ab92b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fbfeda14f55f9eba709c0072c4af7c100708032432dfdaa308ae81025014b124ae89d9136992ebb9ff34b64ccc42485f6e346ede6c2c82aae0dc41a967473279"
+        }
+      }
+    },
+    {
+      "name": "a 3-byte key, CFB: 0 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "759870"
+        },
+        "iv": {
+          "hex": "f9aa410e8285d67e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 3-byte key, CFB: 9 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "759870"
+        },
+        "iv": {
+          "hex": "f9aa410e8285d67e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "6bdb78fa4877934320"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ef48c0662bd7f11053"
+        }
+      }
+    },
+    {
+      "name": "a 3-byte key, CFB: 65 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "759870"
+        },
+        "iv": {
+          "hex": "f9aa410e8285d67e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "552e8d649d61f5eb54fe835aff6929c97a23b8938a7c0fd0e1aa31a8dfca91ca799c840536828c80e16eacb5b06052548f79e78c618bcb09a77d3f3e488e5d5ee3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d1bd35f8fec197b890458c5502c92ce0469ecb532a97d699017b9284c9f636ef4cf76c5faed3fa16710ffec840d54de90554b4dc7776529ae51c9bc4094af850b5"
+        }
+      }
+    },
+    {
+      "name": "a 3-byte key, OFB: 0 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "759870"
+        },
+        "iv": {
+          "hex": "1dd69e7dc6f07a94"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 3-byte key, OFB: 9 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "759870"
+        },
+        "iv": {
+          "hex": "1dd69e7dc6f07a94"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5d255431a7aa18dd53"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9d3f56663299aecf54"
+        }
+      }
+    },
+    {
+      "name": "a 3-byte key, OFB: 65 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "759870"
+        },
+        "iv": {
+          "hex": "1dd69e7dc6f07a94"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "94c76db260e55715b3c30eafc658094d9e9bbdb413db350abaa45410319f0cee94aede6ed80d1d10c76b01f620dda25e876b0e2e7151b5b238a0155aff5729ef06"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "54dd6fe5f5d6e107b40a35a3d22486fa1c85d71df352d79094d24cbff8466f295713b2f282c610ad886725ca9f8f28456c93fadd1aa1b795398cadbf779feda6a6"
+        }
+      }
+    },
+    {
+      "name": "a 57-byte key, ECB PKCS #7: 0 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "9d0a72df06d032f76e51994211b051a0b41fda670b791df10e18a17c316109f3d3c5ae3ce7825e909405e4c661e77e2f17cc9d3e5dc1efe9b6"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9d4c80128ef88b47"
+        }
+      }
+    },
+    {
+      "name": "a 57-byte key, ECB PKCS #7: 9 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "9d0a72df06d032f76e51994211b051a0b41fda670b791df10e18a17c316109f3d3c5ae3ce7825e909405e4c661e77e2f17cc9d3e5dc1efe9b6"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "832fd7159af495db3c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cc377189d1a0c75b2e0a61c704c0fbf3"
+        }
+      }
+    },
+    {
+      "name": "a 57-byte key, ECB PKCS #7: 65 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "9d0a72df06d032f76e51994211b051a0b41fda670b791df10e18a17c316109f3d3c5ae3ce7825e909405e4c661e77e2f17cc9d3e5dc1efe9b6"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "2b9c24b268da3d20acb8dce02a01eb3dc9cd8777133049a314b43ffdae32ed5b29ce2d7379b7255bab97a425e518ce2e0032bffdc26faad95d5f4937a8dd8fccd0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "624fe3ce97b1453ca79acc2fa56f77aa564b67ff0958959149f81c5e07dddbf57c0b1f2859b264f97004534c53eae2738508c45c68ea6e4cf01ecec4b967f98ee068f44ad30ab9d8"
+        }
+      }
+    },
+    {
+      "name": "a 57-byte key, ECB no padding: 0 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "9d0a72df06d032f76e51994211b051a0b41fda670b791df10e18a17c316109f3d3c5ae3ce7825e909405e4c661e77e2f17cc9d3e5dc1efe9b6"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 57-byte key, ECB no padding: 16 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "9d0a72df06d032f76e51994211b051a0b41fda670b791df10e18a17c316109f3d3c5ae3ce7825e909405e4c661e77e2f17cc9d3e5dc1efe9b6"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "34c5aa9228004a15d990ea1ad3ef3082"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9984cc310bb5a7bff00397d566ec28fe"
+        }
+      }
+    },
+    {
+      "name": "a 57-byte key, ECB no padding: 64 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "9d0a72df06d032f76e51994211b051a0b41fda670b791df10e18a17c316109f3d3c5ae3ce7825e909405e4c661e77e2f17cc9d3e5dc1efe9b6"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "0b9b2be7c3bb661d5681a4665828ce1c39cd90a665141f33c55cf8b0e42cfa593181a5b2d9fde94cc8eec40cb5d56a451dbc1616fc7f1ecf1252776759636770"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9adb816a2ee8af8ab2d5cd0f27981848a75f6589b8e59b14854a926597ddb3a2c32990ad95dec2cc6819342376a40bf7a4fc0fa7944e03ac8cfc3d32eb02414e"
+        }
+      }
+    },
+    {
+      "name": "a 57-byte key, CBC PKCS #7: 0 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "9d0a72df06d032f76e51994211b051a0b41fda670b791df10e18a17c316109f3d3c5ae3ce7825e909405e4c661e77e2f17cc9d3e5dc1efe9b6"
+        },
+        "iv": {
+          "hex": "52bd38e0bfac14d5"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e1a5195670dca709"
+        }
+      }
+    },
+    {
+      "name": "a 57-byte key, CBC PKCS #7: 9 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "9d0a72df06d032f76e51994211b051a0b41fda670b791df10e18a17c316109f3d3c5ae3ce7825e909405e4c661e77e2f17cc9d3e5dc1efe9b6"
+        },
+        "iv": {
+          "hex": "52bd38e0bfac14d5"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "2e5b658bacd75f035a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7b0a5bf17ef013dd3085ad7b72fddfea"
+        }
+      }
+    },
+    {
+      "name": "a 57-byte key, CBC PKCS #7: 65 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "9d0a72df06d032f76e51994211b051a0b41fda670b791df10e18a17c316109f3d3c5ae3ce7825e909405e4c661e77e2f17cc9d3e5dc1efe9b6"
+        },
+        "iv": {
+          "hex": "52bd38e0bfac14d5"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "0b497a43492a8ba0dba4d50878ea32f86a2e2a6f97bd426018de6160031206f2c53b841a788220d146a08942d5adc5e8af948d2670371e126858103430bbac514a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a4a694fc155e09c6f1e453fd033ed06ddc8e34ff47afb0445bdac93c2e92492719b64ab320a6af3a5efd4b20b5fea6493fe71f860cc5ec1c78a41616be1a6efb027eb0ca51f48f80"
+        }
+      }
+    },
+    {
+      "name": "a 57-byte key, CBC no padding: 0 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "9d0a72df06d032f76e51994211b051a0b41fda670b791df10e18a17c316109f3d3c5ae3ce7825e909405e4c661e77e2f17cc9d3e5dc1efe9b6"
+        },
+        "iv": {
+          "hex": "41d43af63d08acd9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 57-byte key, CBC no padding: 16 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "9d0a72df06d032f76e51994211b051a0b41fda670b791df10e18a17c316109f3d3c5ae3ce7825e909405e4c661e77e2f17cc9d3e5dc1efe9b6"
+        },
+        "iv": {
+          "hex": "41d43af63d08acd9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "e25655ddea8175b495c03a3d103539cf"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0c27bc3a48affdc3f58f3499e9f31ee5"
+        }
+      }
+    },
+    {
+      "name": "a 57-byte key, CBC no padding: 64 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "9d0a72df06d032f76e51994211b051a0b41fda670b791df10e18a17c316109f3d3c5ae3ce7825e909405e4c661e77e2f17cc9d3e5dc1efe9b6"
+        },
+        "iv": {
+          "hex": "41d43af63d08acd9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "7c8cd314b6eb92a6df8444977a2d7626abc5965e2805b49291f4d1c3492b40b0e5e54315d9bc0dd3c2d72ddd53f8f52376c72f0ee1e15218539486f76bdc2284"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4d164447f2be0470bc6101c8d0c200a4c6d5452fa8e65d0987ef7ad80a34266bb7c66341c9ed32127e1cb2f6d981fa32a0ed7f96b13ebcea8de0d9785eaf9e07"
+        }
+      }
+    },
+    {
+      "name": "a 57-byte key, CFB: 0 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "9d0a72df06d032f76e51994211b051a0b41fda670b791df10e18a17c316109f3d3c5ae3ce7825e909405e4c661e77e2f17cc9d3e5dc1efe9b6"
+        },
+        "iv": {
+          "hex": "f9aa410e8285d67e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 57-byte key, CFB: 9 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "9d0a72df06d032f76e51994211b051a0b41fda670b791df10e18a17c316109f3d3c5ae3ce7825e909405e4c661e77e2f17cc9d3e5dc1efe9b6"
+        },
+        "iv": {
+          "hex": "f9aa410e8285d67e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "65a735aad31abcf165"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b9ed6c27e3ec1572f6"
+        }
+      }
+    },
+    {
+      "name": "a 57-byte key, CFB: 65 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "9d0a72df06d032f76e51994211b051a0b41fda670b791df10e18a17c316109f3d3c5ae3ce7825e909405e4c661e77e2f17cc9d3e5dc1efe9b6"
+        },
+        "iv": {
+          "hex": "f9aa410e8285d67e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "38b504b15df248a3f66c0eccaeec82d71190175ac12f64ab0fd97c39fb7917124197ba25f4342218331f8ce229f63640697938be444ad0265057d38bfa676b497b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e4ff5d3c6d04e120637b836189852c12ca0bead2f8d77d026b392f6d735d938f201b346ad1b1f7d06655132a42d461d3355fdb936c35fca37f2434b9510092c41f"
+        }
+      }
+    },
+    {
+      "name": "a 57-byte key, OFB: 0 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "9d0a72df06d032f76e51994211b051a0b41fda670b791df10e18a17c316109f3d3c5ae3ce7825e909405e4c661e77e2f17cc9d3e5dc1efe9b6"
+        },
+        "iv": {
+          "hex": "1dd69e7dc6f07a94"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 57-byte key, OFB: 9 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "9d0a72df06d032f76e51994211b051a0b41fda670b791df10e18a17c316109f3d3c5ae3ce7825e909405e4c661e77e2f17cc9d3e5dc1efe9b6"
+        },
+        "iv": {
+          "hex": "1dd69e7dc6f07a94"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "aec0816070b9ec890a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "500c6ed998815342e8"
+        }
+      }
+    },
+    {
+      "name": "a 57-byte key, OFB: 65 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "9d0a72df06d032f76e51994211b051a0b41fda670b791df10e18a17c316109f3d3c5ae3ce7825e909405e4c661e77e2f17cc9d3e5dc1efe9b6"
+        },
+        "iv": {
+          "hex": "1dd69e7dc6f07a94"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0e6d83fc5b027185fcf287bf131de88b2df89c25a65d73c4c6a0b188193f62ca670b2d48fa957509a8e1b58575759298a25da7d0671590fda1913d3caed7f021c5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f0a16c45b33ace4e1e402c5ec79fb83c33219255ca706f8938849988ac67bb41c570d3613abff9d51fa960c31075521d6382cbd4bbd237141dcd91a93a2b46ee14"
+        }
+      }
+    },
+    {
+      "name": "a 64-byte key, ECB PKCS #7: 0 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "10d9901acd4c354916e9005ebd4d4315f132ccd3a02430c39fb94dfeeb6a65e8859068ea67c6b6b293ace7077ffefde92c427f7d8dcbb46cd20b193fda026eb6"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a957bf4a56b817d0"
+        }
+      }
+    },
+    {
+      "name": "a 64-byte key, ECB PKCS #7: 9 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "10d9901acd4c354916e9005ebd4d4315f132ccd3a02430c39fb94dfeeb6a65e8859068ea67c6b6b293ace7077ffefde92c427f7d8dcbb46cd20b193fda026eb6"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "76aa2f7d85a19353fe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66dc709ccef863300f8aac6be38d9966"
+        }
+      }
+    },
+    {
+      "name": "a 64-byte key, ECB PKCS #7: 65 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "10d9901acd4c354916e9005ebd4d4315f132ccd3a02430c39fb94dfeeb6a65e8859068ea67c6b6b293ace7077ffefde92c427f7d8dcbb46cd20b193fda026eb6"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "38e6e8854541c973196f4d63c216c00a2f602ff267d34c14aade65b75a32b6bfadd3e3223a4b4cc2fdbecb48dcdef7a0b155f50d7f89fc18cbdcfe139528680750"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "353b11601c0dd1cd4d365bef300d744f57a65144e437d03d2a12bb98294016e9edec2ab526206a44a70bb99a089ae7441d8de1ccbc4d4c80d96d68c996ad3e8d9fc393c5da9fe5ed"
+        }
+      }
+    },
+    {
+      "name": "a 64-byte key, ECB no padding: 0 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "10d9901acd4c354916e9005ebd4d4315f132ccd3a02430c39fb94dfeeb6a65e8859068ea67c6b6b293ace7077ffefde92c427f7d8dcbb46cd20b193fda026eb6"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 64-byte key, ECB no padding: 16 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "10d9901acd4c354916e9005ebd4d4315f132ccd3a02430c39fb94dfeeb6a65e8859068ea67c6b6b293ace7077ffefde92c427f7d8dcbb46cd20b193fda026eb6"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "f34d3ea70e6ae61e1a013069ce723e60"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9bcd2fa2fc9b5de1fc0feb51145c99a7"
+        }
+      }
+    },
+    {
+      "name": "a 64-byte key, ECB no padding: 64 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "10d9901acd4c354916e9005ebd4d4315f132ccd3a02430c39fb94dfeeb6a65e8859068ea67c6b6b293ace7077ffefde92c427f7d8dcbb46cd20b193fda026eb6"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "c65006058f0eba2d5ffd84fa19057954591a40161ffd4946020f3d54fe682512f3942e1c2219c9079e3a80d680e8e9f098ba5cdbfd7805da0263fd963ba82938"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1886502398fd87cf47b4d44c58478b3795fd0a9fd4b708f2d1e2a92e3ce01bda3e17c3b211ec83dec396b0e246eeef33342a519ee28d1b55755741bf02ec3cb4"
+        }
+      }
+    },
+    {
+      "name": "a 64-byte key, CBC PKCS #7: 0 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "10d9901acd4c354916e9005ebd4d4315f132ccd3a02430c39fb94dfeeb6a65e8859068ea67c6b6b293ace7077ffefde92c427f7d8dcbb46cd20b193fda026eb6"
+        },
+        "iv": {
+          "hex": "52bd38e0bfac14d5"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "56a9f7d70fcb5992"
+        }
+      }
+    },
+    {
+      "name": "a 64-byte key, CBC PKCS #7: 9 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "10d9901acd4c354916e9005ebd4d4315f132ccd3a02430c39fb94dfeeb6a65e8859068ea67c6b6b293ace7077ffefde92c427f7d8dcbb46cd20b193fda026eb6"
+        },
+        "iv": {
+          "hex": "52bd38e0bfac14d5"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "3732fb3c60ec43d924"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "97910101237257a724cc7fc5ea0afe9d"
+        }
+      }
+    },
+    {
+      "name": "a 64-byte key, CBC PKCS #7: 65 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "10d9901acd4c354916e9005ebd4d4315f132ccd3a02430c39fb94dfeeb6a65e8859068ea67c6b6b293ace7077ffefde92c427f7d8dcbb46cd20b193fda026eb6"
+        },
+        "iv": {
+          "hex": "52bd38e0bfac14d5"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "58f2bae0a6cc9f10ce14a7a439fbb3ac2d18b6b4a671fbc75e3dbe0b6bb6daf2b051bbf300b9f88b07ac25181fc23ab729820faf10e890c9add174c17c83d05a6c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9c1d87de22f604bb92e41aa00bffd4e4a1929800ef4e5f0e20347d328f58e095eaa366b0f5b872c3b47d9349150b26ec2b2ab3a26132c3ebdfc4b0c3cc2807b9e7093f054b05818d"
+        }
+      }
+    },
+    {
+      "name": "a 64-byte key, CBC no padding: 0 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "10d9901acd4c354916e9005ebd4d4315f132ccd3a02430c39fb94dfeeb6a65e8859068ea67c6b6b293ace7077ffefde92c427f7d8dcbb46cd20b193fda026eb6"
+        },
+        "iv": {
+          "hex": "41d43af63d08acd9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 64-byte key, CBC no padding: 16 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "10d9901acd4c354916e9005ebd4d4315f132ccd3a02430c39fb94dfeeb6a65e8859068ea67c6b6b293ace7077ffefde92c427f7d8dcbb46cd20b193fda026eb6"
+        },
+        "iv": {
+          "hex": "41d43af63d08acd9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "7e40740e4ea54e22d14e0c5af5e69e38"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f956d2c8b0a61c100e9282ec783be351"
+        }
+      }
+    },
+    {
+      "name": "a 64-byte key, CBC no padding: 64 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "10d9901acd4c354916e9005ebd4d4315f132ccd3a02430c39fb94dfeeb6a65e8859068ea67c6b6b293ace7077ffefde92c427f7d8dcbb46cd20b193fda026eb6"
+        },
+        "iv": {
+          "hex": "41d43af63d08acd9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "07905d6dbe30009fdec79af2ee7cf82fd51e920e7e8e4fad513a3ce3f7a686a6d9806722035d27b6c856b2fcf2b1260163d68a36b03296b5183093ea678c1dc1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "22dac1e30a7c8bb8eda34c3cad0e47e59d267592e14896801e415951d22bb51dfcaa74198f0fc6961e229d8b2c161e6c5c548d74e9598d49be5d35b455d698e0"
+        }
+      }
+    },
+    {
+      "name": "a 64-byte key, CFB: 0 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "10d9901acd4c354916e9005ebd4d4315f132ccd3a02430c39fb94dfeeb6a65e8859068ea67c6b6b293ace7077ffefde92c427f7d8dcbb46cd20b193fda026eb6"
+        },
+        "iv": {
+          "hex": "f9aa410e8285d67e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 64-byte key, CFB: 9 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "10d9901acd4c354916e9005ebd4d4315f132ccd3a02430c39fb94dfeeb6a65e8859068ea67c6b6b293ace7077ffefde92c427f7d8dcbb46cd20b193fda026eb6"
+        },
+        "iv": {
+          "hex": "f9aa410e8285d67e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "de15a17758fc6f6719"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f10bffe1feeb986b47"
+        }
+      }
+    },
+    {
+      "name": "a 64-byte key, CFB: 65 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "10d9901acd4c354916e9005ebd4d4315f132ccd3a02430c39fb94dfeeb6a65e8859068ea67c6b6b293ace7077ffefde92c427f7d8dcbb46cd20b193fda026eb6"
+        },
+        "iv": {
+          "hex": "f9aa410e8285d67e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c1641766a3a4408d63f9d00412173e678b96d4a6d8ee8c5fd38c335ea6579c44dbac98500c2322e3959ed95cb674d2252fdab57c70d3deadeb7f29dd85c3e910e7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ee7a49f005b3b7817015e88ed25ef8c50005a1ed9816dde66d431e46c578c1b31e5fb9714dd9b38a0d4b792b2a048f34f89d9bfd67bc10920e6261cd22d43bd876"
+        }
+      }
+    },
+    {
+      "name": "a 64-byte key, OFB: 0 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "10d9901acd4c354916e9005ebd4d4315f132ccd3a02430c39fb94dfeeb6a65e8859068ea67c6b6b293ace7077ffefde92c427f7d8dcbb46cd20b193fda026eb6"
+        },
+        "iv": {
+          "hex": "1dd69e7dc6f07a94"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 64-byte key, OFB: 9 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "10d9901acd4c354916e9005ebd4d4315f132ccd3a02430c39fb94dfeeb6a65e8859068ea67c6b6b293ace7077ffefde92c427f7d8dcbb46cd20b193fda026eb6"
+        },
+        "iv": {
+          "hex": "1dd69e7dc6f07a94"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5064c2de2574e45d98"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c4099f3b60d99e51de"
+        }
+      }
+    },
+    {
+      "name": "a 64-byte key, OFB: 65 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "10d9901acd4c354916e9005ebd4d4315f132ccd3a02430c39fb94dfeeb6a65e8859068ea67c6b6b293ace7077ffefde92c427f7d8dcbb46cd20b193fda026eb6"
+        },
+        "iv": {
+          "hex": "1dd69e7dc6f07a94"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1e2e7c69a80c180bdbb22c276c513da19d519e439e84f710f17bc54c6d811786642d04a2830a4b16634e9bb1c17fe07aaa627991ba33ecb5b8b7a7cdc299df314c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8a43218ceda162079dd791f93033bef464319522aa2355cd196a2a2825a77fae58b63eb9ea2851f678bdbea52e3486573432a500166aff4b230d69f768c0c5cbda"
+        }
+      }
+    },
+    {
+      "name": "a 72-byte key, ECB PKCS #7: 0 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "20dc26094d9f15e19ae7be5dd030ac3f3c54bd37129bf2f37a82eb59f804fb80ef85113b0ad9628e56e287573e8190509ab0deb04a0685cbfd1b18f66ac731d4fd2e3dcee21b04d3"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5d3defb69babd67a"
+        }
+      }
+    },
+    {
+      "name": "a 72-byte key, ECB PKCS #7: 9 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "20dc26094d9f15e19ae7be5dd030ac3f3c54bd37129bf2f37a82eb59f804fb80ef85113b0ad9628e56e287573e8190509ab0deb04a0685cbfd1b18f66ac731d4fd2e3dcee21b04d3"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "38e6e8854541c97319"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d05bc70914e557f356359e95fa8fbd13"
+        }
+      }
+    },
+    {
+      "name": "a 72-byte key, ECB PKCS #7: 65 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "20dc26094d9f15e19ae7be5dd030ac3f3c54bd37129bf2f37a82eb59f804fb80ef85113b0ad9628e56e287573e8190509ab0deb04a0685cbfd1b18f66ac731d4fd2e3dcee21b04d3"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "ac68250f09cd3fc031d44f22b894ee2d9ec6eb2bbc653a8d454ae001317591e1625dc78309646844f615a6dbd8a9e0588b48b0828830cac9940a57704125aca2ac"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1e23123b6ad1da657ecabb4bdf5fcd820342e69cbeb198f677546396ece607ba5a2522ee3e42771d4864e828c05baa2d1fc3eb3f460cbe9e79600628adb294ebae66b99be38583a6"
+        }
+      }
+    },
+    {
+      "name": "a 72-byte key, ECB no padding: 0 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "20dc26094d9f15e19ae7be5dd030ac3f3c54bd37129bf2f37a82eb59f804fb80ef85113b0ad9628e56e287573e8190509ab0deb04a0685cbfd1b18f66ac731d4fd2e3dcee21b04d3"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 72-byte key, ECB no padding: 16 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "20dc26094d9f15e19ae7be5dd030ac3f3c54bd37129bf2f37a82eb59f804fb80ef85113b0ad9628e56e287573e8190509ab0deb04a0685cbfd1b18f66ac731d4fd2e3dcee21b04d3"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "088055918742cd8bf60c384edbc3f9b9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "600bcaddd65a494bdf80e61d9d27f771"
+        }
+      }
+    },
+    {
+      "name": "a 72-byte key, ECB no padding: 64 bytes",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "20dc26094d9f15e19ae7be5dd030ac3f3c54bd37129bf2f37a82eb59f804fb80ef85113b0ad9628e56e287573e8190509ab0deb04a0685cbfd1b18f66ac731d4fd2e3dcee21b04d3"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "b4d0703480f245e303162a130ffff2b1ad8995b5a29b3088f3ba4ea1220aeea24cb0cf8f06aefa2b7cf9ed8ccf57184649857b332a38d9542e504d22f39df80f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8e48e9b52c857b2b589280f9cf37014e8340445f9664982fbdd711aa4dfde2f7633e221c95cd092317dbd9a43ab1ac4b985ebc507890dd2921ee6ba1ed34c53a"
+        }
+      }
+    },
+    {
+      "name": "a 72-byte key, CBC PKCS #7: 0 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "20dc26094d9f15e19ae7be5dd030ac3f3c54bd37129bf2f37a82eb59f804fb80ef85113b0ad9628e56e287573e8190509ab0deb04a0685cbfd1b18f66ac731d4fd2e3dcee21b04d3"
+        },
+        "iv": {
+          "hex": "52bd38e0bfac14d5"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "79861b1ed8293500"
+        }
+      }
+    },
+    {
+      "name": "a 72-byte key, CBC PKCS #7: 9 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "20dc26094d9f15e19ae7be5dd030ac3f3c54bd37129bf2f37a82eb59f804fb80ef85113b0ad9628e56e287573e8190509ab0deb04a0685cbfd1b18f66ac731d4fd2e3dcee21b04d3"
+        },
+        "iv": {
+          "hex": "52bd38e0bfac14d5"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "58f2bae0a6cc9f10ce"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2e0126e3ae0b4bd04d51e18a039b2547"
+        }
+      }
+    },
+    {
+      "name": "a 72-byte key, CBC PKCS #7: 65 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "20dc26094d9f15e19ae7be5dd030ac3f3c54bd37129bf2f37a82eb59f804fb80ef85113b0ad9628e56e287573e8190509ab0deb04a0685cbfd1b18f66ac731d4fd2e3dcee21b04d3"
+        },
+        "iv": {
+          "hex": "52bd38e0bfac14d5"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "10f61c82a5d9fa02f8fbf3e639bd404438542b41e73664452eab4b0e6e234b713571e92b4bfbe12045c0b0fe983336866a579e3e4f2ecd38cfa9b6890df5529686"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8189b95882dc9c3a2b31af608770e21569e5518d78851dafe641856900ce6a64c6e8acd02e5475cc5fce4897d4aaa2abfa5bc25e6b6cc572b8a43cbbe4dda080c43d12beaeca807a"
+        }
+      }
+    },
+    {
+      "name": "a 72-byte key, CBC no padding: 0 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "20dc26094d9f15e19ae7be5dd030ac3f3c54bd37129bf2f37a82eb59f804fb80ef85113b0ad9628e56e287573e8190509ab0deb04a0685cbfd1b18f66ac731d4fd2e3dcee21b04d3"
+        },
+        "iv": {
+          "hex": "41d43af63d08acd9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 72-byte key, CBC no padding: 16 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "20dc26094d9f15e19ae7be5dd030ac3f3c54bd37129bf2f37a82eb59f804fb80ef85113b0ad9628e56e287573e8190509ab0deb04a0685cbfd1b18f66ac731d4fd2e3dcee21b04d3"
+        },
+        "iv": {
+          "hex": "41d43af63d08acd9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "f69dedaf698532c848221ccda4422de3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1666f75a96e09029bddbbd63dc6fe9f1"
+        }
+      }
+    },
+    {
+      "name": "a 72-byte key, CBC no padding: 64 bytes",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "20dc26094d9f15e19ae7be5dd030ac3f3c54bd37129bf2f37a82eb59f804fb80ef85113b0ad9628e56e287573e8190509ab0deb04a0685cbfd1b18f66ac731d4fd2e3dcee21b04d3"
+        },
+        "iv": {
+          "hex": "41d43af63d08acd9"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "1f66208809105427c3ae9a0ef4f46abada3dbb5fd19a85c7023cd874e3955826d9e869d0549e8ed376f8e4c2a47e59546b76a02bc456ca0a834406a8e3dcb199"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "db7df841610e45ce7625ae7a4ce3dcc315323902252de4063a44d1b76fcdd4556102f0d3049b791e2ae3bfb31287c914cfb7ba6c2bd5f4c558c6acdeb0c60635"
+        }
+      }
+    },
+    {
+      "name": "a 72-byte key, CFB: 0 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "20dc26094d9f15e19ae7be5dd030ac3f3c54bd37129bf2f37a82eb59f804fb80ef85113b0ad9628e56e287573e8190509ab0deb04a0685cbfd1b18f66ac731d4fd2e3dcee21b04d3"
+        },
+        "iv": {
+          "hex": "f9aa410e8285d67e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 72-byte key, CFB: 9 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "20dc26094d9f15e19ae7be5dd030ac3f3c54bd37129bf2f37a82eb59f804fb80ef85113b0ad9628e56e287573e8190509ab0deb04a0685cbfd1b18f66ac731d4fd2e3dcee21b04d3"
+        },
+        "iv": {
+          "hex": "f9aa410e8285d67e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c1641766a3a4408d63"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5953da44a3777236ab"
+        }
+      }
+    },
+    {
+      "name": "a 72-byte key, CFB: 65 bytes",
+      "params": {
+        "mode": "cfb",
+        "key": {
+          "hex": "20dc26094d9f15e19ae7be5dd030ac3f3c54bd37129bf2f37a82eb59f804fb80ef85113b0ad9628e56e287573e8190509ab0deb04a0685cbfd1b18f66ac731d4fd2e3dcee21b04d3"
+        },
+        "iv": {
+          "hex": "f9aa410e8285d67e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9c522b19007cec2249d15cc35710b8fbb0ab1d71d70a1e83cc1ba1192512d8bf72be7250b84b63f011f90295147cb329b42800513d10dc43ebe599ec6b2aaa6cdc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0465e63b00afde997fd5c20e63fd931f4ea41d914dd4d751562b30b09dec1d3374c9e3416748f257fbf07114e1d01342d721e6bf755059d646850d62c107577c55"
+        }
+      }
+    },
+    {
+      "name": "a 72-byte key, OFB: 0 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "20dc26094d9f15e19ae7be5dd030ac3f3c54bd37129bf2f37a82eb59f804fb80ef85113b0ad9628e56e287573e8190509ab0deb04a0685cbfd1b18f66ac731d4fd2e3dcee21b04d3"
+        },
+        "iv": {
+          "hex": "1dd69e7dc6f07a94"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "a 72-byte key, OFB: 9 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "20dc26094d9f15e19ae7be5dd030ac3f3c54bd37129bf2f37a82eb59f804fb80ef85113b0ad9628e56e287573e8190509ab0deb04a0685cbfd1b18f66ac731d4fd2e3dcee21b04d3"
+        },
+        "iv": {
+          "hex": "1dd69e7dc6f07a94"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1e2e7c69a80c180bdb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c25b65ac8b5dd6aa94"
+        }
+      }
+    },
+    {
+      "name": "a 72-byte key, OFB: 65 bytes",
+      "params": {
+        "mode": "ofb",
+        "key": {
+          "hex": "20dc26094d9f15e19ae7be5dd030ac3f3c54bd37129bf2f37a82eb59f804fb80ef85113b0ad9628e56e287573e8190509ab0deb04a0685cbfd1b18f66ac731d4fd2e3dcee21b04d3"
+        },
+        "iv": {
+          "hex": "1dd69e7dc6f07a94"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "671d9b54d7768af0a1ca4c0d3e4f57df0c6fd77084a7e7f91db175655ea63fa0cffb7ab9cbb82084981e17472ba93ad75aef905a3401caae7072313ef264c695a4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bb688291f4274451ee8fdbae1d9d7a942d6aa2a05071fd77dfb208033a9696260530e5b79a28dc947e312cb9f45278f4c2a53e5ef2c6313d5bd4b2c3ff244adbf8"
+        }
+      }
+    },
+    {
       "name": "a 0-byte key",
       "params": {
         "mode": "cbc",
@@ -2190,16 +4530,16 @@
         "values": {
           "name": "key",
           "actual": "0",
-          "expected": "4 to 56"
+          "expected": "1 to 72"
         }
       }
     },
     {
-      "name": "a 3-byte key",
+      "name": "a 73-byte key",
       "params": {
         "mode": "cbc",
         "key": {
-          "hex": "c83f07"
+          "hex": "c83f078274f4ac2ac03d6efc9c4d3a62b866f68f05a55f81e62f3c5dff7511e50e621f12fe99252751bbe92a0325710486a29072a1b620823c5979b2e68adf72e56780fcf705a7e71b"
         },
         "iv": {
           "hex": "6245e4418edb26f7"
@@ -2215,17 +4555,17 @@
         "key": "engine.errors.constraintLen",
         "values": {
           "name": "key",
-          "actual": "3",
-          "expected": "4 to 56"
+          "actual": "73",
+          "expected": "1 to 72"
         }
       }
     },
     {
-      "name": "a 57-byte key",
+      "name": "a 100-byte key",
       "params": {
         "mode": "cbc",
         "key": {
-          "hex": "c83f078274f4ac2ac03d6efc9c4d3a62b866f68f05a55f81e62f3c5dff7511e50e621f12fe99252751bbe92a0325710486a29072a1b620823c"
+          "hex": "c83f078274f4ac2ac03d6efc9c4d3a62b866f68f05a55f81e62f3c5dff7511e50e621f12fe99252751bbe92a0325710486a29072a1b620823c5979b2e68adf72e56780fcf705a7e71b58aa54b60ad2ceacca5f38604ac8bfae94297a08383595dfe8508d"
         },
         "iv": {
           "hex": "6245e4418edb26f7"
@@ -2241,17 +4581,17 @@
         "key": "engine.errors.constraintLen",
         "values": {
           "name": "key",
-          "actual": "57",
-          "expected": "4 to 56"
+          "actual": "100",
+          "expected": "1 to 72"
         }
       }
     },
     {
-      "name": "a 64-byte key",
+      "name": "a 1-byte key",
       "params": {
         "mode": "cbc",
         "key": {
-          "hex": "c83f078274f4ac2ac03d6efc9c4d3a62b866f68f05a55f81e62f3c5dff7511e50e621f12fe99252751bbe92a0325710486a29072a1b620823c5979b2e68adf72"
+          "hex": "23"
         },
         "iv": {
           "hex": "6245e4418edb26f7"
@@ -2263,12 +4603,9 @@
           "hex": "121c3ecff9dc1620fc65809e306a03b8d73497b98e380223"
         }
       },
-      "error": {
-        "key": "engine.errors.constraintLen",
-        "values": {
-          "name": "key",
-          "actual": "64",
-          "expected": "4 to 56"
+      "out": {
+        "out": {
+          "hex": "57762503abacf386da66be28622e9db0d8874336adab7595daf715a25ce7d769"
         }
       }
     },
@@ -2361,6 +4698,52 @@
       "out": {
         "out": {
           "hex": "2ed319b5d7efb9c30617eee4f880265dc5eea68830f00dc35a10d741f7f33839"
+        }
+      }
+    },
+    {
+      "name": "a 57-byte key",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "7c92d57f33df66512d5898cd7a39e5b4d685ea83158680493ea901f611fb32e0067f542cf9c9924d9a44339352d5808d8078c1b177a80999b7"
+        },
+        "iv": {
+          "hex": "6245e4418edb26f7"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "121c3ecff9dc1620fc65809e306a03b8d73497b98e380223"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9e8b437f471ba9a8adfc6b02925b834e3c5d555bc4cd4191e98142ae1bfff11d"
+        }
+      }
+    },
+    {
+      "name": "a 72-byte key",
+      "params": {
+        "mode": "cbc",
+        "key": {
+          "hex": "b127b75711ac450de22d55c2e5d8fbcd64082446ba43163fc3c051583e4439fbb55b3ee74175e3210fb91aba5e7710bfd068f39b15935d39deedc3305a17f96d5256ddf6c5435087"
+        },
+        "iv": {
+          "hex": "6245e4418edb26f7"
+        },
+        "padding": "pkcs7"
+      },
+      "in": {
+        "in": {
+          "hex": "121c3ecff9dc1620fc65809e306a03b8d73497b98e380223"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c087b038e330028a784aca3d6435280bf732c47c4f05f8914c6e897966ab998b"
         }
       }
     },

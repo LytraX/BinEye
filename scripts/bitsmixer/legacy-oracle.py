@@ -3,7 +3,7 @@
 DES and Triple DES, Blowfish.
 
     python -I scripts/bitsmixer/legacy-oracle.py                       # checks every case
-    python -I scripts/bitsmixer/legacy-oracle.py --write               # writes the made cases
+    python -I scripts/bitsmixer/legacy-oracle.py --write [--blowfish]  # writes the made cases
     python -I scripts/bitsmixer/legacy-oracle.py --standards <dir>     # writes the standards' cases
     python -I scripts/bitsmixer/legacy-oracle.py --openssl <openssl> [--sweep <ops copy>]
 
@@ -556,9 +556,11 @@ def cipher64(op, p, data):
                 "size": str(len(key))})
         c = Des3(key)
     else:
-        if not 4 <= len(key) <= 56:
+        # 1 to 72 bytes, as OpenSSL's BF_set_key (task 146 fix 1): the reference's key schedule
+        # takes the key's bytes cyclically into the 18 words, so past 72 nothing more is used
+        if not 1 <= len(key) <= 72:
             raise OracleError("engine.errors.constraintLen",
-                              {"name": "key", "actual": str(len(key)), "expected": "4 to 56"})
+                              {"name": "key", "actual": str(len(key)), "expected": "1 to 72"})
         c = Blowfish(key)
     mode = p.get("mode", "cbc")
     iv = p.get("iv", bytes(8))
@@ -1112,19 +1114,10 @@ def std_blowfish(d):
     assert len(enc) == 34, len(enc)
     sk = text[text.index("set_key test data"):text.index("chaining mode test data")]
     data = bytes.fromhex(re.search(r"data\[8\]= ([0-9A-F]{16})", sk).group(1))
-    short = 0
     for c, k in re.findall(r"c=([0-9A-F]{16}) k\[\s*\d+\]=([0-9A-F]+)", sk):
         key, ct = bytes.fromhex(k), bytes.fromhex(c)
         must(Blowfish(key).encrypt(data), ct, "Blowfish set_key %d" % len(key))
         prm = {"mode": "ecb", "key": hexv(key), "padding": "none"}
-        if len(key) < 4:
-            # Under the ops' 4 bytes: the engine refuses the key (the set's value checked above)
-            short += 1
-            err = {"key": "engine.errors.constraintLen",
-                   "values": {"name": "key", "actual": str(len(key)), "expected": "4 to 56"}}
-            enc.append(case("set_key, a %d-byte key (refused)" % len(key), prm,
-                            {"in": hexv(data)}, error=err))
-            continue
         enc.append(case("set_key, a %d-byte key" % len(key), prm, {"in": hexv(data)},
                         {"out": hexv(ct)}))
         dec.append(case("set_key, a %d-byte key" % len(key), prm, {"in": hexv(ct)},
@@ -1148,9 +1141,8 @@ def std_blowfish(d):
         enc.append(case("Chaining: " + label, prm, {"in": hexv(pt)}, {"out": hexv(ct)}))
         dec.append(case("Chaining: " + label, prm, {"in": hexv(ct)}, {"out": hexv(pt)}))
     src = ("Eric Young's Blowfish test vectors (schneier.com, vectors-2.txt): the ECB set (taken "
-           "from the DES validation tests), set_key with keys of 1 to 24 bytes (the 1- to 3-byte "
-           "ones refused by the ops' 4-byte minimum, their values checked by the oracle), and the "
-           "CBC, CFB64 and OFB64 chaining examples")
+           "from the DES validation tests), set_key with keys of 1 to 24 bytes (all 24 taken since "
+           "task 146 fix 1), and the CBC, CFB64 and OFB64 chaining examples")
     return {"cipher/blowfish-encrypt/vectors/eric-young.json": {"source": src, "cases": enc},
             "cipher/blowfish-decrypt/vectors/eric-young.json": {"source": src, "cases": dec}}
 
@@ -1261,9 +1253,9 @@ def err(e):
     return {"key": e.key, "values": e.values}
 
 
-def made_ciphers():
+def made_ciphers(families=(True, False)):
     files = {}
-    for des in (True, False):
+    for des in families:
         fam = "des" if des else "blowfish"
         enc_op, dec_op = "cipher.%s.encrypt" % fam, "cipher.%s.decrypt" % fam
         enc, dec, trips = [], [], []
@@ -1309,6 +1301,29 @@ def made_ciphers():
             trips.append({"name": tag, "there": there, "back": back,
                           "sizes": [0, 1, 7, 8, 9, 4095, 4096, 4097, 65537, 1048577],
                           "seed": 1500 + n})
+        if not des:
+            # Task 146 fix 1: keys of 1, 2, 3, 57, 64 and 72 bytes in every mode, both ways
+            for klen in (1, 2, 3, 57, 64, 72):
+                for n, (v, mode, padding) in enumerate(combos(False)):
+                    key = random_bytes(klen, 1530 + klen)
+                    iv = random_bytes(8, 1540 + n)
+                    p = cparams(v, mode, padding, key, iv)
+                    pv = {"mode": mode, "key": key, "iv": iv, "padding": padding or "pkcs7"}
+                    for size in ((0, 16, 64) if padding == "none" else (0, 9, 65)):
+                        data = random_bytes(size, 1550 + 7 * klen + 13 * n + size)
+                        name = "a %d-byte key, %s: %d bytes" % (klen, label(v, mode, padding), size)
+                        ct = cipher64(enc_op, pv, data)
+                        enc.append(case(name, p, {"in": hexv(data)}, {"out": hexv(ct)}))
+                        dec.append(case(name, p, {"in": hexv(ct)}, {"out": hexv(data)}))
+            for klen in (1, 72):
+                for n, (v, mode, padding) in enumerate(combos(False)):
+                    if mode in ("ecb", "cbc") and padding == "none":
+                        continue
+                    p = cparams(v, mode, padding, random_bytes(klen, 1560 + klen),
+                                random_bytes(8, 1570 + n))
+                    trips.append({"name": "a %d-byte key, %s" % (klen, label(v, mode, padding)),
+                                  "there": {"params": p}, "back": {"op": dec_op, "params": p},
+                                  "sizes": [0, 1, 7, 8, 9, 4097, 65537], "seed": 1580 + klen + n})
         enc += cipher_errors(enc_op, des)
         dec += cipher_errors(dec_op, des)
         files["cipher/%s-encrypt/vectors/made.json" % fam] = {"source": MADE_SOURCE, "made": True,
@@ -1317,9 +1332,10 @@ def made_ciphers():
                                                               "cases": dec}
         files["cipher/%s-encrypt/roundtrips.json" % fam] = {
             "source": "Made: random bytes through %s encrypt and %s decrypt with the same "
-                      "parameters, in every %smode and padding that takes any length" % (
+                      "parameters, in every %smode and padding that takes any length%s" % (
                           "DES" if des else "Blowfish", "DES" if des else "Blowfish",
-                          "variant, " if des else ""),
+                          "variant, " if des else "",
+                          "" if des else ", and with keys of 1 and 72 bytes (task 146 fix 1)"),
             "trips": trips}
     return files
 
@@ -1348,10 +1364,11 @@ def cipher_errors(op, des):
         add("a 12-byte key", cparams("des", "cbc", "pkcs7", random_bytes(12, 1515), iv), data)
         add("an empty key", cparams("des", "ecb", "pkcs7", b"", iv), data)
     else:
-        for klen in (0, 3, 57, 64):
+        # Task 146 fix 1: 1 to 72 bytes; 0 and 73 refused
+        for klen in (0, 73, 100):
             add("a %d-byte key" % klen, cparams(None, "cbc", "pkcs7", random_bytes(klen, 1516),
                                                 iv), data)
-        for klen in (4, 5, 55, 56):
+        for klen in (1, 4, 5, 55, 56, 57, 72):
             add("a %d-byte key" % klen, cparams(None, "cbc", "pkcs7",
                                                 random_bytes(klen, 1517 + klen), iv), data)
     v = "des" if des else None
@@ -1409,11 +1426,15 @@ def cipher_errors(op, des):
     return out
 
 
-def made():
+def made(blowfish_only=False):
     files = {}
-    files.update(made_digests())
-    files.update(made_hmac_pbkdf2())
-    files.update(made_ciphers())
+    if blowfish_only:
+        # Task 146 fix 1: Blowfish's files alone (the others' are unchanged by it)
+        files.update(made_ciphers((False,)))
+    else:
+        files.update(made_digests())
+        files.update(made_hmac_pbkdf2())
+        files.update(made_ciphers())
     write_files({k: v for k, v in files.items() if not k.endswith("roundtrips.json")})
     for k, v in files.items():
         if k.endswith("roundtrips.json"):
@@ -1692,7 +1713,7 @@ def main():
     if "--standards" in args:
         standards(args[args.index("--standards") + 1])
     if "--write" in args:
-        made()
+        made("--blowfish" in args)
     ok = check()
     if "--openssl" in args:
         o = OpenSsl(args[args.index("--openssl") + 1])

@@ -1,5 +1,5 @@
 {
-  "source": "Made: random bytes through Blowfish encrypt and Blowfish decrypt with the same parameters, in every mode and padding that takes any length",
+  "source": "Made: random bytes through Blowfish encrypt and Blowfish decrypt with the same parameters, in every mode and padding that takes any length, and with keys of 1 and 72 bytes (task 146 fix 1)",
   "trips": [
     {
       "name": "ECB PKCS #7",
@@ -110,6 +110,226 @@
       },
       "sizes": [0, 1, 7, 8, 9, 4095, 4096, 4097, 65537, 1048577],
       "seed": 1505
+    },
+    {
+      "name": "a 1-byte key, ECB PKCS #7",
+      "there": {
+        "params": {
+          "mode": "ecb",
+          "key": {
+            "hex": "57"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "back": {
+        "op": "cipher.blowfish.decrypt",
+        "params": {
+          "mode": "ecb",
+          "key": {
+            "hex": "57"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4097, 65537],
+      "seed": 1581
+    },
+    {
+      "name": "a 1-byte key, CBC PKCS #7",
+      "there": {
+        "params": {
+          "mode": "cbc",
+          "key": {
+            "hex": "57"
+          },
+          "iv": {
+            "hex": "a2e849137334f780"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "back": {
+        "op": "cipher.blowfish.decrypt",
+        "params": {
+          "mode": "cbc",
+          "key": {
+            "hex": "57"
+          },
+          "iv": {
+            "hex": "a2e849137334f780"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4097, 65537],
+      "seed": 1583
+    },
+    {
+      "name": "a 1-byte key, CFB",
+      "there": {
+        "params": {
+          "mode": "cfb",
+          "key": {
+            "hex": "57"
+          },
+          "iv": {
+            "hex": "7c92d57f33df6651"
+          }
+        }
+      },
+      "back": {
+        "op": "cipher.blowfish.decrypt",
+        "params": {
+          "mode": "cfb",
+          "key": {
+            "hex": "57"
+          },
+          "iv": {
+            "hex": "7c92d57f33df6651"
+          }
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4097, 65537],
+      "seed": 1585
+    },
+    {
+      "name": "a 1-byte key, OFB",
+      "there": {
+        "params": {
+          "mode": "ofb",
+          "key": {
+            "hex": "57"
+          },
+          "iv": {
+            "hex": "8e6ebbe7f7a4803d"
+          }
+        }
+      },
+      "back": {
+        "op": "cipher.blowfish.decrypt",
+        "params": {
+          "mode": "ofb",
+          "key": {
+            "hex": "57"
+          },
+          "iv": {
+            "hex": "8e6ebbe7f7a4803d"
+          }
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4097, 65537],
+      "seed": 1586
+    },
+    {
+      "name": "a 72-byte key, ECB PKCS #7",
+      "there": {
+        "params": {
+          "mode": "ecb",
+          "key": {
+            "hex": "6bdb78fa48779343204b608f73a62f484f51a258737d7e5157f3b4b5013223f0bfc677bcc0a980ed70c25f869c338af5f6f4e5ee6417db6cc2a545d038ab10701238ecb2f7c444be"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "back": {
+        "op": "cipher.blowfish.decrypt",
+        "params": {
+          "mode": "ecb",
+          "key": {
+            "hex": "6bdb78fa48779343204b608f73a62f484f51a258737d7e5157f3b4b5013223f0bfc677bcc0a980ed70c25f869c338af5f6f4e5ee6417db6cc2a545d038ab10701238ecb2f7c444be"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4097, 65537],
+      "seed": 1652
+    },
+    {
+      "name": "a 72-byte key, CBC PKCS #7",
+      "there": {
+        "params": {
+          "mode": "cbc",
+          "key": {
+            "hex": "6bdb78fa48779343204b608f73a62f484f51a258737d7e5157f3b4b5013223f0bfc677bcc0a980ed70c25f869c338af5f6f4e5ee6417db6cc2a545d038ab10701238ecb2f7c444be"
+          },
+          "iv": {
+            "hex": "a2e849137334f780"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "back": {
+        "op": "cipher.blowfish.decrypt",
+        "params": {
+          "mode": "cbc",
+          "key": {
+            "hex": "6bdb78fa48779343204b608f73a62f484f51a258737d7e5157f3b4b5013223f0bfc677bcc0a980ed70c25f869c338af5f6f4e5ee6417db6cc2a545d038ab10701238ecb2f7c444be"
+          },
+          "iv": {
+            "hex": "a2e849137334f780"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4097, 65537],
+      "seed": 1654
+    },
+    {
+      "name": "a 72-byte key, CFB",
+      "there": {
+        "params": {
+          "mode": "cfb",
+          "key": {
+            "hex": "6bdb78fa48779343204b608f73a62f484f51a258737d7e5157f3b4b5013223f0bfc677bcc0a980ed70c25f869c338af5f6f4e5ee6417db6cc2a545d038ab10701238ecb2f7c444be"
+          },
+          "iv": {
+            "hex": "7c92d57f33df6651"
+          }
+        }
+      },
+      "back": {
+        "op": "cipher.blowfish.decrypt",
+        "params": {
+          "mode": "cfb",
+          "key": {
+            "hex": "6bdb78fa48779343204b608f73a62f484f51a258737d7e5157f3b4b5013223f0bfc677bcc0a980ed70c25f869c338af5f6f4e5ee6417db6cc2a545d038ab10701238ecb2f7c444be"
+          },
+          "iv": {
+            "hex": "7c92d57f33df6651"
+          }
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4097, 65537],
+      "seed": 1656
+    },
+    {
+      "name": "a 72-byte key, OFB",
+      "there": {
+        "params": {
+          "mode": "ofb",
+          "key": {
+            "hex": "6bdb78fa48779343204b608f73a62f484f51a258737d7e5157f3b4b5013223f0bfc677bcc0a980ed70c25f869c338af5f6f4e5ee6417db6cc2a545d038ab10701238ecb2f7c444be"
+          },
+          "iv": {
+            "hex": "8e6ebbe7f7a4803d"
+          }
+        }
+      },
+      "back": {
+        "op": "cipher.blowfish.decrypt",
+        "params": {
+          "mode": "ofb",
+          "key": {
+            "hex": "6bdb78fa48779343204b608f73a62f484f51a258737d7e5157f3b4b5013223f0bfc677bcc0a980ed70c25f869c338af5f6f4e5ee6417db6cc2a545d038ab10701238ecb2f7c444be"
+          },
+          "iv": {
+            "hex": "8e6ebbe7f7a4803d"
+          }
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4097, 65537],
+      "seed": 1657
     }
   ]
 }

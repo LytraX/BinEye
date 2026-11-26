@@ -1,6 +1,6 @@
 {
   "title": "Blowfish encrypt",
-  "description": "Encrypts with Blowfish (Schneier, 1993), a 64-bit block and a key of 4 to 56 bytes, in ECB, CBC, CFB (64-bit) or OFB, as OpenSSL's bf-ecb, bf-cbc, bf-cfb and bf-ofb. For reading what old tools wrote: its 64-bit block repeats past a few gigabytes under one key. ECB gives equal ciphertext for equal plaintext blocks.",
+  "description": "Encrypts with Blowfish (Schneier, 1993), a 64-bit block and a key of 1 to 72 bytes (the standard says 4 to 56), in ECB, CBC, CFB (64-bit) or OFB, as OpenSSL's bf-ecb, bf-cbc, bf-cfb and bf-ofb. For reading what old tools wrote: its 64-bit block repeats past a few gigabytes under one key. ECB gives equal ciphertext for equal plaintext blocks.",
   "ports": {
     "in": {
       "label": "Plaintext",
@@ -24,7 +24,7 @@
     },
     "key": {
       "label": "Key",
-      "tooltip": "4 to 56 bytes (32 to 448 bits). A password goes through PBKDF2, scrypt or HKDF first. It can be wired from another node"
+      "tooltip": "1 to 72 bytes. Blowfish's own range is 4 to 56 bytes (32 to 448 bits); 1 to 3 and 57 to 72 are taken because other tools take them (OpenSSL, old PHP mcrypt code). Past 56 bytes a key doesn't add strength in every bit: its last bytes mix into fewer of the cipher's subkeys. A password goes through PBKDF2, scrypt or HKDF first. It can be wired from another node"
     },
     "iv": {
       "label": "IV",

@@ -10,7 +10,7 @@
 //   signature cut from them (each of the set's own length, or not): an error or an output, never
 //   a crash; the AEADs' tags never match by chance.
 // - Modes 12 to 14 (task 146): DES and 3DES (each variant, ECB, CBC, CFB, OFB, PKCS #7 or none, a
-//   weak key now and then) and Blowfish (a key of 4 to 56 bytes) there and back, whole and in
+//   weak key now and then) and Blowfish (a key of 1 to 72 bytes) there and back, whole and in
 //   pieces; DES and Blowfish decrypt of hostile bytes, whole and in pieces the same, refused only
 //   for not whole blocks or a bad padding.
 // The rules: no crash, no leak, no hang.
@@ -276,7 +276,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
             p["variant"] = s(variants[v]);
             p["key"] = bytes(key);
         } else {
-            p["key"] = bytes(stream(seed, 4 + a % 53));
+            p["key"] = bytes(stream(seed, 1 + a % 72));
         }
         if (b % 4 != 0) p["iv"] = bytes(stream(seed + 1, 8));
         if (b % 4 < 2) p["padding"] = s(a & 8 ? "none" : "pkcs7");
@@ -295,7 +295,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
             p["variant"] = s("tdes3key");
             p["key"] = bytes(stream(seed, 24));
         } else {
-            p["key"] = bytes(stream(seed, 4 + b % 53));
+            p["key"] = bytes(stream(seed, 1 + b % 72));
         }
         if (b % 4 != 0) p["iv"] = bytes(stream(seed + 1, 8));
         if (b % 4 < 2) p["padding"] = s(a & 2 ? "none" : "pkcs7");

@@ -1,5 +1,5 @@
 {
-  "source": "Eric Young's Blowfish test vectors (schneier.com, vectors-2.txt): the ECB set (taken from the DES validation tests), set_key with keys of 1 to 24 bytes (the 1- to 3-byte ones refused by the ops' 4-byte minimum, their values checked by the oracle), and the CBC, CFB64 and OFB64 chaining examples",
+  "source": "Eric Young's Blowfish test vectors (schneier.com, vectors-2.txt): the ECB set (taken from the DES validation tests), set_key with keys of 1 to 24 bytes (all 24 taken since task 146 fix 1), and the CBC, CFB64 and OFB64 chaining examples",
   "cases": [
     {
       "name": "ECB 0",
@@ -678,6 +678,66 @@
       "out": {
         "out": {
           "hex": "ffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "set_key, a 1-byte key",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "f0"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "f9ad597c49db005e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fedcba9876543210"
+        }
+      }
+    },
+    {
+      "name": "set_key, a 2-byte key",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "f0e1"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "e91d21c1d961a6d6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fedcba9876543210"
+        }
+      }
+    },
+    {
+      "name": "set_key, a 3-byte key",
+      "params": {
+        "mode": "ecb",
+        "key": {
+          "hex": "f0e1d2"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "e9c2b70a1bc65cf3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fedcba9876543210"
         }
       }
     },
