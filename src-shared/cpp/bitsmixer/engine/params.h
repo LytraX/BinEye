@@ -13,15 +13,20 @@ namespace bineye::bitsmixer {
 
 // A parameter as a host sends it
 struct RawParam {
-    enum class Kind : uint8_t { Bool, Int, Number, String, Bytes } kind = Kind::Bool;
+    // UInt (task 150): a whole number past INT64_MAX, to 2^64 - 1 (a JSON number nlohmann reads
+    // as unsigned); an int parameter also takes a String of its digits (decimal, 0x, 0b, 0o), as
+    // the page writes a value past 2^53
+    enum class Kind : uint8_t { Bool, Int, Number, String, Bytes, UInt } kind = Kind::Bool;
     bool b = false;
     int64_t i = 0;
+    uint64_t u = 0;
     double d = 0;
     std::string s;
     std::vector<uint8_t> bytes;
 
     static RawParam ofBool(bool v);
     static RawParam ofInt(int64_t v);
+    static RawParam ofUInt(uint64_t v); // an Int when it fits int64_t
     static RawParam ofNumber(double v);
     static RawParam ofString(std::string v);
     static RawParam ofBytes(std::vector<uint8_t> v);

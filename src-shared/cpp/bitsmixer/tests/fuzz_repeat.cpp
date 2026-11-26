@@ -58,9 +58,20 @@ RawParam pickParam(const ParamSpec& s, Reader& r) {
         return RawParam::ofBool(b & 1);
     case ParamType::Int:
     case ParamType::Number: {
-        int64_t lo = s.hasMin ? static_cast<int64_t>(s.min) : 0;
-        int64_t hi = s.hasMax ? static_cast<int64_t>(s.max) : 64;
-        return RawParam::ofInt(lo + static_cast<int64_t>(b) % (hi - lo + 1));
+        // From the exact bounds of an int (task 150; a uint64 range from its bottom), a span
+        // that can't overflow
+        int64_t lo = s.type == ParamType::Int ? (s.hasMin ? s.imin : 0)
+                                              : (s.hasMin ? static_cast<int64_t>(s.min) : 0);
+        uint64_t span =
+            s.type == ParamType::Int && s.uintRange ? s.umax - static_cast<uint64_t>(s.imin)
+            : s.type == ParamType::Int
+                ? (s.hasMax ? static_cast<uint64_t>(s.imax) - static_cast<uint64_t>(lo)
+                            : static_cast<uint64_t>(64 - lo))
+                : static_cast<uint64_t>((s.hasMax ? static_cast<int64_t>(s.max) : 64) - lo);
+        if (span > 255) span = 255;
+        uint64_t at = static_cast<uint64_t>(lo) + b % (span + 1);
+        return s.type == ParamType::Int && s.uintRange ? RawParam::ofUInt(at)
+                                                       : RawParam::ofInt(static_cast<int64_t>(at));
     }
     case ParamType::Bytes: {
         size_t len = b % 33;

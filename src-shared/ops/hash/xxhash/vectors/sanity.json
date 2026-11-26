@@ -5,7 +5,7 @@
       "name": "XXH32, seed 0 (0x0)",
       "params": {
         "variant": "xxh32",
-        "seed": "0"
+        "seed": 0
       },
       "generate": {
         "pattern": "xxhsanity"
@@ -4179,7 +4179,7 @@
       "name": "XXH32, seed 2654435761 (0x9E3779B1)",
       "params": {
         "variant": "xxh32",
-        "seed": "2654435761"
+        "seed": 2654435761
       },
       "generate": {
         "pattern": "xxhsanity"
@@ -8353,7 +8353,7 @@
       "name": "XXH64, seed 0 (0x0)",
       "params": {
         "variant": "xxh64",
-        "seed": "0"
+        "seed": 0
       },
       "generate": {
         "pattern": "xxhsanity"
@@ -12527,7 +12527,7 @@
       "name": "XXH64, seed 2654435761 (0x9E3779B1)",
       "params": {
         "variant": "xxh64",
-        "seed": "2654435761"
+        "seed": 2654435761
       },
       "generate": {
         "pattern": "xxhsanity"
@@ -16701,7 +16701,7 @@
       "name": "XXH3-64, seed 0 (0x0)",
       "params": {
         "variant": "xxh3v64",
-        "seed": "0"
+        "seed": 0
       },
       "generate": {
         "pattern": "xxhsanity"
@@ -20875,7 +20875,7 @@
       "name": "XXH3-64, seed 11400714785074694797 (0x9E3779B185EBCA8D)",
       "params": {
         "variant": "xxh3v64",
-        "seed": "11400714785074694797"
+        "seed": "0x9e3779b185ebca8d"
       },
       "generate": {
         "pattern": "xxhsanity"
@@ -25049,7 +25049,7 @@
       "name": "XXH3-128, seed 0 (0x0)",
       "params": {
         "variant": "xxh3v128",
-        "seed": "0"
+        "seed": 0
       },
       "generate": {
         "pattern": "xxhsanity"
@@ -29223,7 +29223,7 @@
       "name": "XXH3-128, seed 2654435761 (0x9E3779B1)",
       "params": {
         "variant": "xxh3v128",
-        "seed": "2654435761"
+        "seed": 2654435761
       },
       "generate": {
         "pattern": "xxhsanity"
@@ -33397,7 +33397,7 @@
       "name": "XXH3-128, seed 11400714785074694797 (0x9E3779B185EBCA8D)",
       "params": {
         "variant": "xxh3v128",
-        "seed": "11400714785074694797"
+        "seed": "0x9e3779b185ebca8d"
       },
       "generate": {
         "pattern": "xxhsanity"

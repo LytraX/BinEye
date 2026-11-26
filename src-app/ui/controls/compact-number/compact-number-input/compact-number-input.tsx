@@ -11,14 +11,28 @@ import { useCompactNumberInputHandler } from './use-compact-number-input-handler
 import { useSpinWheel } from './compact-spin';
 import { type CompactNumberInputProps, type TextProblemKind } from './types';
 
-/** The pill's word for why a typed text isn't read (a size's, task 144; a prefix's, task 150) */
-const PROBLEM_SHORT = {
-  notWhole: 'controls.numberField.sizeNotWholeShort',
-  notSize: 'controls.numberField.sizeNotSizeShort',
-  prefixDigits: 'controls.numberField.prefixDigitsShort',
-  prefixEmpty: 'controls.numberField.prefixEmptyShort',
-  prefixUnit: 'controls.numberField.prefixUnitShort',
-} as const satisfies Record<TextProblemKind, string>;
+/**
+ * The pill's word for why a typed text isn't read (a size's, task 144; a prefix's, task 150, by its
+ * base): short, as the pill is the field's width
+ */
+function problemShort(problem: TextProblemKind, base?: number) {
+  switch (problem) {
+    case 'notWhole':
+      return 'controls.numberField.sizeNotWholeShort' as const;
+    case 'notSize':
+      return 'controls.numberField.sizeNotSizeShort' as const;
+    case 'prefixDigits':
+      return base === 2
+        ? ('controls.numberField.prefixDigitsShort2' as const)
+        : base === 8
+          ? ('controls.numberField.prefixDigitsShort8' as const)
+          : ('controls.numberField.prefixDigitsShort16' as const);
+    case 'prefixEmpty':
+      return 'controls.numberField.prefixEmptyShort' as const;
+    case 'prefixUnit':
+      return 'controls.numberField.prefixUnitShort' as const;
+  }
+}
 
 function CompactNumberInputComponent({
   containerRef,
@@ -167,7 +181,7 @@ function CompactNumberInputComponent({
                       className={cc([styles.sizeChip, styles.sizeChipRefused])}
                       data-size-problem={sizeChip.problem}
                     >
-                      {t(PROBLEM_SHORT[sizeChip.problem], { base: sizeChip.base })}
+                      {t(problemShort(sizeChip.problem, sizeChip.base))}
                     </span>
                   ))}
                 {/* `{bits} BIT`, not `labels.bits`: two text nodes, as an export scene has

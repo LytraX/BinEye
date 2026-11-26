@@ -3,14 +3,11 @@
 // value is hashed in the evaluator's slices and never held. The digest is xxHash's canonical form
 // (XXH*_canonicalFromHash: big-endian, XXH128's high half first), what xxhsum prints.
 //
-// The seed is a text parameter shown by the number control (it reaches 2^64 - 1, past what a JSON
-// number holds exactly), read by the one number reader, so a typed 0x… and a wired number are read
-// alike. It must be a whole number from 0 to the variant's largest (2^32 - 1 for XXH32, 2^64 - 1
-// for the others): anything else is the node's error in words, never cut.
+// The seed is an int from 0 to 2^64 - 1 (task 150: the engine's uint64 range, a value past 2^53
+// written as a string by the page, as documents write integers), so the engine refuses anything
+// else in words, typed or wired. XXH32 takes 0 to 2^32 - 1: a larger seed is the node's error,
+// never cut.
 #include "bm_ops_gen.h"
-#include "core/number.h"
-#include "core/numeric.h"
-#include "core/wide.h"
 #include "engine/op.h"
 
 #include <xxhash.h>
@@ -36,26 +33,11 @@ const char* nameOf(spec::Variant v) {
     return "XXH64";
 }
 
-uint64_t readSeed(const std::string& text, spec::Variant v) {
-    number::TextResult r = number::fromText(text, number::Options{});
-    if (!r.why.empty())
-        throw InputError(spec::errors::seedNotNumber, {{"text", number::quoteForMessage(text)}});
-    numeric::Num n;
-    unsigned kind = 0;
-    numeric::read(r.value.data(), r.value.size(), n, kind);
-    if (n.kind != number::Kind::Integer)
-        throw InputError(spec::errors::seedFloat, {{"value", number::text(r.value)}});
-    const bool narrow = v == spec::Variant::xxh32;
-    if (!wide::fits(n.i, narrow ? 32 : 64, false))
-        throw InputError(spec::errors::seedRange,
-                         {{"value", wide::toDecimal(n.i)},
-                          {"variant", nameOf(v)},
-                          {"max", narrow ? "4294967295 (0xFFFFFFFF)"
-                                         : "18446744073709551615 (0xFFFFFFFFFFFFFFFF)"}});
-    uint8_t le[8];
-    wide::toPattern(n.i, 64, le);
-    uint64_t seed = 0;
-    for (int i = 7; i >= 0; --i) seed = seed << 8 | le[i];
+uint64_t checkSeed(uint64_t seed, spec::Variant v) {
+    if (v == spec::Variant::xxh32 && seed > UINT32_MAX)
+        throw InputError(spec::errors::seedRange, {{"value", std::to_string(seed)},
+                                                   {"variant", nameOf(v)},
+                                                   {"max", "4294967295 (0xFFFFFFFF)"}});
     return seed;
 }
 
@@ -67,7 +49,7 @@ public:
         release();
         auto p = spec::readParams(ctx.params);
         v_ = p.variant;
-        uint64_t seed = readSeed(p.seed, v_);
+        uint64_t seed = checkSeed(p.seed, v_);
         switch (v_) {
         case spec::Variant::xxh32:
             s32_ = XXH32_createState();

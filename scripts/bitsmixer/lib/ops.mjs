@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readInt } from '../../../src-shared/typescript/format/document/int-value.ts';
 
 export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 export const OPS_DIR = path.join(REPO, 'src-shared', 'ops');
@@ -35,6 +36,18 @@ export function findOpDirs(opsDir = OPS_DIR) {
  * The ops: { dir, rel, spec, texts, sources, vectors }. Throws on what would break the generated
  * code: a missing texts file, a duplicate id, an id whose category isn't its folder's.
  */
+/**
+ * An int parameter's default, min or max as a BigInt (task 150), by Words' readInt
+ * (src-shared/typescript/format/document/int-value.ts): a safe JSON integer, or a decimal, 0x, 0b
+ * or 0o string, as documents write integers. Throws for anything else, and for a JSON number past
+ * 2^53 (readInt takes none: it isn't exact in every reader, so op.json writes it as a string)
+ */
+export function intOfSpec(v, what) {
+  const n = readInt(v);
+  if (n === null) throw new Error(`${what}: not an integer (past 2^53, a string such as "0x…")`);
+  return n;
+}
+
 export function loadOps(opsDir = OPS_DIR, { exclude = [] } = {}) {
   const ops = [];
   const ids = new Map();
@@ -56,9 +69,12 @@ export function loadOps(opsDir = OPS_DIR, { exclude = [] } = {}) {
       if (p.unit !== undefined && (p.unit !== 'bytes' || p.type !== 'int')) {
         throw new Error(`${rel}: param ${p.id}: the unit "bytes" is an int param's only`);
       }
-      // A text parameter shown by the number control (task 149): its range in bits, page-only too
-      if (p.maxBits !== undefined && (p.type !== 'text' || p.control !== 'number')) {
-        throw new Error(`${rel}: param ${p.id}: maxBits is a text param's shown as a number`);
+      // An int's default, min and max (task 150): a safe JSON integer, or past 2^53 a string of
+      // an integer as documents write one (decimal, 0x, 0b, 0o), never a JSON number past 2^53
+      if (p.type === 'int') {
+        for (const k of ['default', 'min', 'max']) {
+          if (p[k] !== undefined) intOfSpec(p[k], `${rel}: param ${p.id}'s ${k}`);
+        }
       }
     }
     const category = rel.split('/')[0];

@@ -41,10 +41,11 @@
     },
     {
       "id": "seed",
-      "type": "text",
-      "default": "0",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": "0xFFFFFFFFFFFFFFFF",
       "control": "number",
-      "maxBits": 64,
       "port": { "type": "number" }
     }
   ],

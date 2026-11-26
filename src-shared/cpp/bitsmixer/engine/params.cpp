@@ -3,6 +3,7 @@
 #include "text/encodings.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <sstream>
 #include <stdexcept>
@@ -180,6 +181,14 @@ RawParam RawParam::ofInt(int64_t v) {
     return r;
 }
 
+RawParam RawParam::ofUInt(uint64_t v) {
+    if (v <= static_cast<uint64_t>(INT64_MAX)) return ofInt(static_cast<int64_t>(v));
+    RawParam r;
+    r.kind = Kind::UInt;
+    r.u = v;
+    return r;
+}
+
 RawParam RawParam::ofNumber(double v) {
     RawParam r;
     r.kind = Kind::Number;
@@ -223,6 +232,55 @@ void checkLength(const std::string& name, const Constraint& c, uint64_t length) 
     }
 }
 
+// A whole number as a sign and a magnitude, exact to 2^64 - 1 either way
+struct WholeNumber {
+    bool negative = false;
+    uint64_t magnitude = 0;
+    bool pattern = false; // written 0x, 0b or 0o: a bit pattern, as Words writes integers
+};
+
+// An int parameter's text (task 150), the forms documents use for integers (Words' readInt,
+// src-shared/typescript/format/document/int-value.ts): decimal with an optional minus, or 0x, 0b
+// or 0o in either case. Read, NotInt (anything else) or TooBig (past 2^64 - 1)
+enum class TextInt { Read, NotInt, TooBig };
+static TextInt wholeOfText(const std::string& s, WholeNumber& out) {
+    size_t at = 0;
+    unsigned base = 10;
+    out = {};
+    if (s.size() > 2 && s[0] == '0' && std::isalpha(static_cast<unsigned char>(s[1]))) {
+        char c = static_cast<char>(std::tolower(static_cast<unsigned char>(s[1])));
+        base = c == 'x' ? 16 : c == 'b' ? 2 : c == 'o' ? 8 : 0;
+        if (!base) return TextInt::NotInt;
+        out.pattern = true;
+        at = 2;
+    } else if (!s.empty() && s[0] == '-') {
+        out.negative = true;
+        at = 1;
+    }
+    if (at == s.size()) return TextInt::NotInt;
+    bool tooBig = false;
+    for (; at < s.size(); ++at) {
+        int d = std::isdigit(static_cast<unsigned char>(s[at])) ? s[at] - '0'
+                : std::isxdigit(static_cast<unsigned char>(s[at]))
+                    ? std::tolower(static_cast<unsigned char>(s[at])) - 'a' + 10
+                    : 99;
+        if (d >= static_cast<int>(base)) return TextInt::NotInt;
+        if (out.magnitude > (UINT64_MAX - static_cast<uint64_t>(d)) / base) tooBig = true;
+        out.magnitude = out.magnitude * base + static_cast<uint64_t>(d);
+    }
+    if (tooBig) return TextInt::TooBig;
+    if (out.negative && out.magnitude == 0) out.negative = false;
+    return TextInt::Read;
+}
+
+// An int parameter's range as the message gives it, exact
+static std::string intMin(const ParamSpec& p) {
+    return std::to_string(p.imin);
+}
+static std::string intMax(const ParamSpec& p) {
+    return p.uintRange ? std::to_string(p.umax) : std::to_string(p.imax);
+}
+
 static ParamValue checkOne(const ParamSpec& p, const RawParam& r) {
     auto typeError = [&] {
         return InputError(engine_errors::paramType,
@@ -234,21 +292,71 @@ static ParamValue checkOne(const ParamSpec& p, const RawParam& r) {
         if (r.kind != RawParam::Kind::Bool) throw typeError();
         v.b = r.b;
         break;
-    case ParamType::Int:
+    case ParamType::Int: {
+        // Exact at any size (task 150): an int64, a uint64 past it, a whole double, or the digits
+        // of one as text; the range compared as integers, never as doubles
+        WholeNumber w;
+        if (r.kind == RawParam::Kind::Int) {
+            w.negative = r.i < 0;
+            w.magnitude = w.negative ? 0 - static_cast<uint64_t>(r.i) : static_cast<uint64_t>(r.i);
+        } else if (r.kind == RawParam::Kind::UInt) {
+            w.magnitude = r.u;
+        } else if (r.kind == RawParam::Kind::Number) {
+            if (std::floor(r.d) != r.d || !std::isfinite(r.d)) throw typeError();
+            if (std::fabs(r.d) >= 18446744073709551616.0) {
+                throw InputError(engine_errors::paramRange,
+                                 {{"name", p.id}, {"min", intMin(p)}, {"max", intMax(p)}});
+            }
+            w.negative = r.d < 0;
+            w.magnitude = static_cast<uint64_t>(std::fabs(r.d));
+        } else if (r.kind == RawParam::Kind::String) {
+            TextInt t = wholeOfText(r.s, w);
+            if (t == TextInt::NotInt) throw typeError();
+            if (t == TextInt::TooBig) {
+                throw InputError(engine_errors::paramRange,
+                                 {{"name", p.id}, {"min", intMin(p)}, {"max", intMax(p)}});
+            }
+        } else {
+            throw typeError();
+        }
+        bool ok;
+        if (p.uintRange) {
+            ok = !w.negative && w.magnitude >= static_cast<uint64_t>(p.imin) &&
+                 w.magnitude <= p.umax;
+            v.i = static_cast<int64_t>(w.magnitude);
+        } else if (w.pattern && w.magnitude > static_cast<uint64_t>(INT64_MAX)) {
+            // Words' "0x…" of a negative int64 is its 64-bit two's complement (intToHex, as the
+            // page writes a value past 2^53): 0x8000000000000000 is -2^63
+            int64_t s = static_cast<int64_t>(w.magnitude);
+            ok = s >= p.imin && s <= p.imax;
+            v.i = s;
+            w.negative = true;
+            w.magnitude = 0 - w.magnitude;
+        } else {
+            uint64_t limit = w.negative ? uint64_t{1} << 63 : static_cast<uint64_t>(INT64_MAX);
+            ok = w.magnitude <= limit;
+            int64_t s = w.negative ? static_cast<int64_t>(0 - w.magnitude)
+                                   : static_cast<int64_t>(w.magnitude);
+            ok = ok && s >= p.imin && s <= p.imax;
+            v.i = s;
+        }
+        if (!ok) {
+            throw InputError(engine_errors::paramRange,
+                             {{"name", p.id}, {"min", intMin(p)}, {"max", intMax(p)}});
+        }
+        v.d = w.negative ? -static_cast<double>(w.magnitude) : static_cast<double>(w.magnitude);
+        break;
+    }
     case ParamType::Number: {
         double d;
         if (r.kind == RawParam::Kind::Int)
             d = static_cast<double>(r.i);
+        else if (r.kind == RawParam::Kind::UInt)
+            d = static_cast<double>(r.u);
         else if (r.kind == RawParam::Kind::Number)
             d = r.d;
         else
             throw typeError();
-        if (p.type == ParamType::Int) {
-            if (r.kind == RawParam::Kind::Number && (std::floor(d) != d || !std::isfinite(d))) {
-                throw typeError();
-            }
-            v.i = r.kind == RawParam::Kind::Int ? r.i : static_cast<int64_t>(d);
-        }
         v.d = d;
         if ((p.hasMin && d < p.min) || (p.hasMax && d > p.max)) {
             throw InputError(engine_errors::paramRange,

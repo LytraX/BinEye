@@ -22,15 +22,7 @@ import type { OpParam } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { TextProblem } from '@ui/controls/compact-number/compact-number-input/types';
 import type { NumberParamBase, ParamForm } from '@/bitsmixer/stores/types';
-import {
-  baseOf,
-  commit,
-  fromCommitted,
-  isSigned,
-  isTextNumber,
-  rangeOf,
-  storedToBigInt,
-} from './number-param';
+import { baseOf, commit, fromCommitted, isSigned, rangeOf, storedToBigInt } from './number-param';
 import styles from './bm-node.module.scss';
 
 /**
@@ -61,9 +53,7 @@ export function NumberParamField({ nodeId, param, value, form, locked }: NumberP
   const { t } = useTranslation();
   const range = useMemo(() => rangeOf(param), [param]);
   const signed = isSigned(range);
-  // A text parameter (task 149: a 64-bit seed) keeps its value as decimal digits
-  const asText = isTextNumber(param);
-  const stored = storedToBigInt(value) ?? 0n;
+  const stored = storedToBigInt(value, range) ?? 0n;
   // A committed value out of range: shown, red, never stored
   const [pending, setPending] = useState<bigint | null>(null);
   useEffect(() => setPending(null), [value]);
@@ -73,7 +63,7 @@ export function NumberParamField({ nodeId, param, value, form, locked }: NumberP
 
   const onChange = useCallback(
     (pattern: bigint, meta?: { signed: boolean; bits: number }) => {
-      const r = commit(fromCommitted(pattern, meta), range, asText);
+      const r = commit(fromCommitted(pattern, meta), range);
       if ('store' in r) {
         setPending(null);
         useSheetStore.getState().setParam(nodeId, param.id, r.store);
@@ -81,7 +71,7 @@ export function NumberParamField({ nodeId, param, value, form, locked }: NumberP
         setPending(r.pending);
       }
     },
-    [nodeId, param.id, range, asText]
+    [nodeId, param.id, range]
   );
   const onBaseChange = useCallback(
     (base: number) =>

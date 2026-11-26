@@ -197,6 +197,44 @@ describe('BitsMixer ops', () => {
     }
   });
 
+  it('writes an int’s bounds past 2^53 as strings, read exactly by every reader (task 150)', () => {
+    const found = <T>(x: T | undefined): T => {
+      if (x === undefined) throw new Error('not found');
+      return x;
+    };
+    // The spec's reader is Words' readInt (format/document/int-value.ts), in every reader
+    const seed = found(ops.find(o => o.spec.id === 'hash.xxhash.digest')).spec;
+    const withSeed = (patch: Record<string, unknown>) => ({
+      ...seed,
+      params: seed.params.map(p => (p.id === 'seed' ? { ...p, ...patch } : p)),
+    });
+    expect(checkOpSpecRules(opSpecSchema.parse(withSeed({})))).toEqual([]);
+    // A JSON number past 2^53 isn't exact in every reader: refused, write it as a string
+    expect(checkOpSpecRules(opSpecSchema.parse(withSeed({ max: 2 ** 64 })))).toContainEqual(
+      expect.stringContaining('write it as a string')
+    );
+    expect(
+      checkOpSpecRules(opSpecSchema.parse(withSeed({ max: '0x1' + '0'.repeat(16) })))
+    ).toContainEqual(expect.stringContaining('inside 64 bits'));
+    expect(checkOpSpecRules(opSpecSchema.parse(withSeed({ min: -1 })))).toContainEqual(
+      expect.stringContaining('starts at 0 or more')
+    );
+    expect(checkOpSpecRules(opSpecSchema.parse(withSeed({ default: '0x10' })))).toEqual([]);
+    // The page's specs keep the string; the generators' loader reads it
+    const pageSeed = found(pageSpecs.find(s => s.id === 'generate.random.bytes')).params;
+    expect(found(pageSeed.find(p => p.id === 'seed')).max).toBe('0xFFFFFFFFFFFFFFFF');
+    const script =
+      `import { intOfSpec } from ${JSON.stringify(pathToFileURL(path.join(REPO, 'scripts/bitsmixer/lib/ops.mjs')).href)};` +
+      `console.log(String(intOfSpec('0xFFFFFFFFFFFFFFFF', 'x')));` +
+      `try { intOfSpec(2 ** 64, 'the max'); } catch (e) { console.log(e.message); }`;
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+      encoding: 'utf8',
+    });
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain('18446744073709551615');
+    expect(r.stdout).toContain('the max: not an integer (past 2^53, a string');
+  });
+
   it('finds the op folders', () => {
     expect(ops.length).toBeGreaterThanOrEqual(3);
   });

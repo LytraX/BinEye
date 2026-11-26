@@ -114,6 +114,8 @@ auto guarded(F f) -> decltype(f()) {
 
 RawParam readRawParam(const json& v) {
     if (v.is_boolean()) return RawParam::ofBool(v.get<bool>());
+    // Past INT64_MAX (task 150): nlohmann reads a JSON integer to 2^64 - 1 as unsigned
+    if (v.is_number_unsigned()) return RawParam::ofUInt(v.get<uint64_t>());
     if (v.is_number_integer()) return RawParam::ofInt(v.get<int64_t>());
     if (v.is_number()) return RawParam::ofNumber(v.get<double>());
     if (v.is_string()) return RawParam::ofString(v.get<std::string>());

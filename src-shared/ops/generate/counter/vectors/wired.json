@@ -19,22 +19,22 @@
       }
     },
     {
-      "name": "start wired: 9007199254740992 is out of its range",
+      "name": "start wired: 18446744073709551616 is out of its range",
       "params": {
         "count": 4
       },
       "in": {
         "start": {
-          "hex": "000040000000000000002000"
+          "hex": "0000800000000000000000000100000000000000"
         }
       },
       "error": {
         "key": "engine.errors.wiredRange",
         "values": {
           "name": "start",
-          "value": "9007199254740992",
+          "value": "18446744073709551616",
           "min": "0",
-          "max": "9007199254740991"
+          "max": "18446744073709551615"
         }
       }
     },
@@ -93,23 +93,23 @@
       }
     },
     {
-      "name": "step wired: 9007199254740992 is out of its range",
+      "name": "step wired: 9223372036854775808 is out of its range",
       "params": {
         "width": "w16",
         "count": 3
       },
       "in": {
         "step": {
-          "hex": "000040000000000000002000"
+          "hex": "000040000000000000000080"
         }
       },
       "error": {
         "key": "engine.errors.wiredRange",
         "values": {
           "name": "step",
-          "value": "9007199254740992",
-          "min": "-9007199254740991",
-          "max": "9007199254740991"
+          "value": "9223372036854775808",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807"
         }
       }
     },

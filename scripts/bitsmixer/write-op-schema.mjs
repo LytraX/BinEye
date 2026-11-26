@@ -5,9 +5,25 @@
 //
 //   node scripts/bitsmixer/write-op-schema.mjs [--check]
 import fs from 'node:fs';
+import { registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { OPS_DIR, REPO } from './lib/ops.mjs';
+
+// op-spec.ts imports Words' int-value.ts (task 150) as the bundlers resolve it, without its
+// extension; Node needs one: a relative import from a .ts file with none is that file's .ts
+registerHooks({
+  resolve(specifier, context, next) {
+    if (
+      /^\.\.?\//.test(specifier) &&
+      !path.extname(specifier) &&
+      context.parentURL?.endsWith('.ts')
+    ) {
+      return next(`${specifier}.ts`, context);
+    }
+    return next(specifier, context);
+  },
+});
 
 const { opSchemaJson } = await import(
   pathToFileURL(path.join(REPO, 'src-shared/typescript/bitsmixer/op-spec.ts')).href

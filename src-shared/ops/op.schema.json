@@ -329,12 +329,11 @@
                 "type": "array",
                 "items": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" }
               },
-              "min": { "type": "number" },
-              "max": { "type": "number" },
+              "min": { "anyOf": [{ "type": "number" }, { "type": "string" }] },
+              "max": { "anyOf": [{ "type": "number" }, { "type": "string" }] },
               "step": { "type": "number" },
               "advanced": { "type": "boolean" },
               "unit": { "type": "string", "enum": ["bytes"] },
-              "maxBits": { "type": "integer", "minimum": 1, "maximum": 1024 },
               "visibleWhen": {
                 "anyOf": [
                   {

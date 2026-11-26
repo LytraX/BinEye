@@ -8,6 +8,7 @@
  * Kept free of imports other than zod: the generator runs it under plain Node.
  */
 import { z } from 'zod';
+import { readInt } from '../format/document/int-value';
 
 /** The value types of a port (bitsmixer-nodes.md 1.1) */
 export const VALUE_TYPES = ['bytes', 'text', 'number', 'bool', 'record', 'list', 'image'] as const;
@@ -64,9 +65,7 @@ export const CONTROL_TYPES = {
   segmented: ['enum'],
   toggle: ['bool'],
   stepper: ['int'],
-  // A text parameter too (task 149): a whole number past 2^53 (xxHash's 64-bit seed), written as
-  // its decimal digits; `maxBits` gives its range
-  number: ['int', 'number', 'text'],
+  number: ['int', 'number'],
   bytes: ['bytes'],
   text: ['text'],
   regex: ['regex'],
@@ -193,12 +192,15 @@ export const bytesLiteralSchema = z.union([
 export const paramSchema = z.strictObject({
   id: z.string().regex(ID),
   type: z.enum(PARAM_TYPES),
+  // An int's default, min and max past 2^53 are strings, as Words' documents write integers (task
+  // 150: `"0xFFFFFFFFFFFFFFFF"`, read by Words' readInt, format/document/int-value.ts): a JSON
+  // number there isn't exact in every reader
   default: z.union([z.boolean(), z.number(), z.string(), bytesLiteralSchema]),
   control: z.enum(CONTROLS as [keyof typeof CONTROL_TYPES, ...(keyof typeof CONTROL_TYPES)[]]),
   /** An enum's values; an encoding's choices besides the table's ids (task 135: auto, detect) */
   values: z.array(z.string().regex(ID)).min(1).optional(),
-  min: z.number().optional(),
-  max: z.number().optional(),
+  min: z.union([z.number(), z.string()]).optional(),
+  max: z.union([z.number(), z.string()]).optional(),
   step: z.number().optional(),
   advanced: z.boolean().optional(),
   /**
@@ -208,12 +210,6 @@ export const paramSchema = z.strictObject({
    * changes an op's version
    */
   unit: z.enum(['bytes']).optional(),
-  /**
-   * A text parameter shown by the number control (task 149): a whole number from 0 to 2^maxBits − 1,
-   * stored as its decimal digits, so it can pass 2^53 (xxHash's 64-bit seed). The page's field
-   * keeps to that range; the op reads the text and checks its own
-   */
-  maxBits: z.number().int().min(1).max(1024).optional(),
   /** Shown only while another parameter has a value (`visibleWhenSchema`) */
   visibleWhen: visibleWhenSchema.optional(),
   constraint: constraintSchema.optional(),
@@ -503,12 +499,34 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
     if (p.type === 'bool' && typeof p.default !== 'boolean') {
       say(`param "${p.id}": the default must be a boolean`);
     }
-    if (p.type === 'int' || p.type === 'number') {
-      if (typeof p.default !== 'number') say(`param "${p.id}": the default must be a number`);
-      else {
-        if (p.type === 'int' && !Number.isInteger(p.default)) {
-          say(`param "${p.id}": the default must be an integer`);
+    if (p.type === 'int') {
+      // Exact (task 150): a safe JSON integer, or an integer string (decimal, 0x, 0b, 0o), the
+      // range inside 64 bits (int64, or 0 to 2^64 - 1)
+      const of = (v: unknown, what: string): bigint | null => {
+        if (typeof v === 'number' && !Number.isSafeInteger(v)) {
+          say(`param "${p.id}": the ${what} isn't exact as a JSON number: write it as a string`);
+          return null;
         }
+        const n = readInt(v);
+        if (n === null) say(`param "${p.id}": the ${what} must be an integer`);
+        return n;
+      };
+      const d = of(p.default, 'default');
+      const lo = p.min === undefined ? null : of(p.min, 'min');
+      const hi = p.max === undefined ? null : of(p.max, 'max');
+      if (d !== null && lo !== null && d < lo) say(`param "${p.id}": the default < min`);
+      if (d !== null && hi !== null && d > hi) say(`param "${p.id}": the default > max`);
+      if ((lo ?? 0n) < -(2n ** 63n) || (hi ?? 0n) > 2n ** 64n - 1n) {
+        say(`param "${p.id}": the range must be inside 64 bits`);
+      }
+      if (hi !== null && hi > 2n ** 63n - 1n && (lo ?? -1n) < 0n) {
+        say(`param "${p.id}": a range past 2^63 - 1 starts at 0 or more`);
+      }
+    } else if (p.type === 'number') {
+      if (typeof p.default !== 'number') say(`param "${p.id}": the default must be a number`);
+      else if (typeof p.min === 'string' || typeof p.max === 'string') {
+        say(`param "${p.id}": a number's min and max are numbers`);
+      } else {
         if (p.min !== undefined && p.default < p.min) say(`param "${p.id}": the default < min`);
         if (p.max !== undefined && p.default > p.max) say(`param "${p.id}": the default > max`);
       }
@@ -526,19 +544,6 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
     }
     if (p.alphabet && p.type !== 'text') say(`param "${p.id}": an alphabet is a text param`);
     if (p.unit && p.type !== 'int') say(`param "${p.id}": a unit is an int param's`);
-    // A number typed as text (task 149): its range in bits, and a default of decimal digits in it
-    if (p.type === 'text' && p.control === 'number') {
-      if (p.maxBits === undefined) say(`param "${p.id}": a text number needs maxBits`);
-      else if (
-        typeof p.default !== 'string' ||
-        !/^\d+$/.test(p.default) ||
-        BigInt(p.default) >= 1n << BigInt(p.maxBits)
-      ) {
-        say(`param "${p.id}": the default must be decimal digits under 2^maxBits`);
-      }
-    } else if (p.maxBits !== undefined) {
-      say(`param "${p.id}": maxBits is a text param's shown by the number control`);
-    }
     if (p.port && !PORT_TYPES_FOR_PARAM[p.type].includes(p.port.type)) {
       say(`param "${p.id}": a ${p.port.type} port can't carry a ${p.type}`);
     }

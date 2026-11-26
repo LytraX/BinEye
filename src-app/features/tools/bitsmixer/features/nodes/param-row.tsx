@@ -306,8 +306,8 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
       );
       break;
     case 'stepper': {
-      const min = param.min ?? 0;
-      const max = param.max ?? 64;
+      const min = Number(param.min ?? 0);
+      const max = Number(param.max ?? 64);
       // Wired, the wire's number (task 140 fix 1), not the stepper's own
       control = wired ? (
         <WiredNumber nodeId={nodeId} port={param.id} />

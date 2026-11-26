@@ -1,11 +1,12 @@
 /**
  * A number parameter's field with prefixes (task 150): typed in its decimal base, `0x…` is read,
  * stored and its base chip turns to 16 (kept in the node's forms); xxHash's seed, a text number
- * (task 149's `maxBits`), takes 0xFFFFFFFFFFFFFFFF exactly through BigInt and refuses one more;
+ * (task 150: an int to 2^64 − 1), takes 0xFFFFFFFFFFFFFFFF exactly through BigInt and refuses one more;
  * 0b and 0o keep their bases through a save and a load.
  */
 import '@i18n';
 import { act, fireEvent, render } from '@testing-library/react';
+import { createManifest, parseManifest, serializeManifest } from '@shared/format/bitsmixer';
 import { specOf } from '@/bitsmixer/engine/ops';
 import { nodeFromDoc, nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -56,11 +57,11 @@ describe('a number parameter’s prefixes', () => {
       .addNode({ kind: 'op', op: 'hash.xxhash.digest' }, { x: 0, y: 0 });
     render(<Field id={id} param="seed" />);
     typeIn('0xFFFFFFFFFFFFFFFF');
-    expect(opNode(id).params.seed).toBe('18446744073709551615');
+    expect(opNode(id).params.seed).toBe('0xffffffffffffffff');
     expect(opNode(id).forms).toEqual({ seed: 'hex' });
     expect(root().textContent).toContain('BASE 16');
     typeIn('0x10000000000000000');
-    expect(opNode(id).params.seed).toBe('18446744073709551615');
+    expect(opNode(id).params.seed).toBe('0xffffffffffffffff');
   });
 
   it('reads 0x400 in a byte parameter as 1024 (1 KiB)', () => {
@@ -82,7 +83,12 @@ describe('a number parameter’s prefixes', () => {
     typeIn('0b1010');
     expect(opNode(id).params.start).toBe(10);
     expect(opNode(id).forms).toEqual({ start: 'bin' });
-    const back = nodeFromDoc(JSON.parse(JSON.stringify(nodeToDoc(opNode(id)))));
+    // Through the document's own parser, as a saved file is opened
+    const m = createManifest('doc-150');
+    m.sheets[0].nodes = [nodeToDoc(opNode(id))];
+    const parsed = parseManifest(serializeManifest(m));
+    if (!parsed.success) throw new Error(JSON.stringify(parsed.error));
+    const back = nodeFromDoc(parsed.manifest.sheets[0].nodes[0]);
     expect(back.kind === 'op' && back.forms).toEqual({ start: 'bin' });
     typeIn('0o17');
     expect(opNode(id).params.start).toBe(15);

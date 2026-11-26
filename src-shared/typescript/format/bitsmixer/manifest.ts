@@ -53,7 +53,9 @@ const Id = string().check(refine(v => ID_PATTERN.test(v), 'an id is 1..64 letter
 const Xy = looseObject({ x: number(), y: number() });
 
 export const ParamSchema = union([boolean(), number(), string(), looseObject({ hex: string() })]);
-const Form = zEnum(['hex', 'text']);
+// A bytes parameter's form (hex, text), or a number parameter's base: hex 16, and since task 150
+// bin 2 and oct 8 (a prefix typed sets them)
+const Form = zEnum(['hex', 'text', 'bin', 'oct']);
 
 // ---- nodes ---------------------------------------------------------------------------------
 

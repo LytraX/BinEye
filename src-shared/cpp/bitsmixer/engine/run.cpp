@@ -130,11 +130,12 @@ PreparedRun prepareRun(const OpSpec& spec, const RawParams& raw, const RunInputs
             if (r.value.kind == number::Kind::Float)
                 throw InputError(engine_errors::wiredFloat, {{"name", name}, {"value", shown}});
             auto range = [&] {
-                return InputError(engine_errors::wiredRange,
-                                  {{"name", name},
-                                   {"value", shown},
-                                   {"min", std::to_string(static_cast<int64_t>(p->min))},
-                                   {"max", std::to_string(static_cast<int64_t>(p->max))}});
+                return InputError(
+                    engine_errors::wiredRange,
+                    {{"name", name},
+                     {"value", shown},
+                     {"min", std::to_string(p->imin)},
+                     {"max", p->uintRange ? std::to_string(p->umax) : std::to_string(p->imax)}});
             };
             // Two's complement, little-endian: past 64 bits it must be a sign extension
             const std::vector<uint8_t>& b = r.value.bits;
@@ -145,9 +146,16 @@ PreparedRun prepareRun(const OpSpec& spec, const RawParams& raw, const RunInputs
             if (b.size() < 8 && neg) u |= ~uint64_t{0} << (8 * b.size());
             for (size_t k = 8; k < b.size(); ++k)
                 if (b[k] != (neg ? 0xFF : 0x00)) throw range();
+            // The range compared as integers (task 150): a uint64 parameter (a seed to 2^64 - 1)
+            // takes a value past INT64_MAX, every other one an int64
+            if (p->uintRange) {
+                if (neg || u < static_cast<uint64_t>(p->imin) || u > p->umax) throw range();
+                merged[name] = RawParam::ofUInt(u);
+                continue;
+            }
             int64_t v = static_cast<int64_t>(u);
             if (!neg && v < 0) throw range();
-            if (static_cast<double>(v) < p->min || static_cast<double>(v) > p->max) throw range();
+            if (v < p->imin || v > p->imax) throw range();
             merged[name] = RawParam::ofInt(v);
             continue;
         }

@@ -64,10 +64,15 @@ export default {
     sizeNotWhole: '{{text}} isn’t a whole number of bytes',
     sizeNotSize:
       '{{text}} isn’t a size: type a whole number, 0x…, or a number with KiB, MiB, GiB, TiB, kB, MB, GB, TB or B (1.5 MiB)',
-    /** A prefix typed (task 150): the pill's word, then the hover's words */
-    prefixDigitsShort: 'not base-{{base}} digits',
+    /**
+     * A prefix typed (task 150): the pill's word, as short as a size's (the pill is the field's
+     * width), then the hover's words
+     */
+    prefixDigitsShort16: 'not hex',
+    prefixDigitsShort2: 'not binary',
+    prefixDigitsShort8: 'not octal',
     prefixEmptyShort: 'no digits',
-    prefixUnitShort: 'a prefix takes no unit',
+    prefixUnitShort: 'no units',
     prefixDigits: '{{text}} isn’t a base-{{base}} number: {{found}} isn’t one of its digits',
     prefixEmpty: '{{text}} has no digits after its prefix',
     prefixUnit: '{{text}}: a size takes no prefix (type 16 MiB, or 0x1000000)',

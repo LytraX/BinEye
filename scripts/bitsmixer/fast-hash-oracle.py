@@ -641,35 +641,59 @@ class OracleError(Exception):
         self.key, self.values = key, values
 
 
-def seed_of(text, variant):
-    """xxHash's Seed as the op reads it: a whole number, decimal or 0x hex, 0 to the variant's
-    largest; else the op's error in words"""
-    t = text.strip()
-    if re.fullmatch(r"[+-]?(0[xX][0-9a-fA-F]+|\d+)", t):
-        neg = t.startswith("-")
-        body = t.lstrip("+-")
-        n = int(body, 16) if body[:2].lower() == "0x" else int(body)
-        n = -n if neg else n
-    elif re.fullmatch(r"[+-]?(\d+\.\d*|\.\d+|\d+(\.\d*)?[eE][+-]?\d+)", t):
-        raise OracleError("hash.xxhash.digest.errors.seedFloat", {"value": repr(float(t))})
+# An int parameter's value as documents write it (task 150; Words' readInt): a JSON integer, or
+# a string of decimal digits (an optional minus), 0x, 0b or 0o
+INT_TEXT = re.compile(r"(-?\d+|0[xX][0-9a-fA-F]+|0[bB][01]+|0[oO][0-7]+)")
+SEED_RANGE = {"name": "seed", "min": "0", "max": str(M64)}
+
+
+def seed_param(value):
+    """A seed as the page and the sheet write it (task 150): a JSON number to 2^53 - 1, past it
+    "0x" and lowercase hex, as Words writes integers"""
+    return value if abs(value) <= 2 ** 53 - 1 else "0x%x" % value if value >= 0 else str(value)
+
+
+def seed_of(value, variant):
+    """xxHash's Seed as the engine reads it (task 150): an int parameter from 0 to 2^64 - 1 (a
+    number, or an integer's text; anything else engine.errors.paramType, out of the range
+    paramRange); then XXH32 takes 0 to 2^32 - 1 (the op's seedRange)"""
+    if isinstance(value, bool) or isinstance(value, float) and value != int(value):
+        raise OracleError("engine.errors.paramType", {"name": "seed", "type": "int"})
+    if isinstance(value, (int, float)):
+        n = int(value)
+    elif isinstance(value, str) and INT_TEXT.fullmatch(value):
+        n = int(value, 0) if value[:2].lower() in ("0x", "0b", "0o") else int(value)
     else:
-        raise OracleError("hash.xxhash.digest.errors.seedNotNumber", {"text": text})
-    narrow = variant == "xxh32"
-    top = M32 if narrow else M64
-    if not 0 <= n <= top:
+        raise OracleError("engine.errors.paramType", {"name": "seed", "type": "int"})
+    if not 0 <= n <= M64:
+        raise OracleError("engine.errors.paramRange", dict(SEED_RANGE))
+    return xxh32_seed(n, variant)
+
+
+def xxh32_seed(n, variant):
+    if variant == "xxh32" and n > M32:
         raise OracleError("hash.xxhash.digest.errors.seedRange", {
-            "value": str(n), "variant": XXH_NAMES[variant],
-            "max": "4294967295 (0xFFFFFFFF)" if narrow else
-                   "18446744073709551615 (0xFFFFFFFFFFFFFFFF)"})
+            "value": str(n), "variant": XXH_NAMES[variant], "max": "4294967295 (0xFFFFFFFF)"})
     return n
 
 
+def wired_seed(n, variant):
+    """A number wired into the seed (the engine's wired int): a float refused, an integer outside
+    0 to 2^64 - 1 refused naming it, then XXH32's own range"""
+    if isinstance(n, float):
+        shown = repr(n)
+        raise OracleError("engine.errors.wiredFloat", {"name": "seed", "value": shown})
+    if not 0 <= n <= M64:
+        raise OracleError("engine.errors.wiredRange", dict(SEED_RANGE, value=str(n)))
+    return xxh32_seed(n, variant)
+
+
 def xxhash_op(p, ins):
-    seed = p.get("seed", "0")
-    if isinstance(seed, (bytes, bytearray)):  # wired: the number value's text
-        n = number_of(seed)
-        seed = repr(n) if isinstance(n, float) else str(n)
-    return xxhash(p.get("variant", "xxh64"), ins["in"], seed_of(str(seed), p.get("variant", "xxh64")))
+    variant = p.get("variant", "xxh64")
+    seed = p.get("seed", 0)
+    if isinstance(seed, (bytes, bytearray)):  # wired: the number value
+        return xxhash(variant, ins["in"], wired_seed(number_of(seed), variant))
+    return xxhash(variant, ins["in"], seed_of(seed, variant))
 
 
 def murmur_op(p, ins):
@@ -771,7 +795,7 @@ def std_sanity(d):
                         name, ln, seed, xxhash(variant, _SANITY[:ln], seed).hex()))
                 digests.append(h)
             series.append({"name": "%s, seed %d (0x%X)" % (XXH_NAMES[variant], seed, seed),
-                           "params": {"variant": variant, "seed": str(seed)},
+                           "params": {"variant": variant, "seed": seed_param(seed)},
                            "generate": {"pattern": "xxhsanity"}, "from": 0, "hex": digests})
     doc = {"source": "xxHash's tests/sanity_test_vectors.h (Yann Collet, BSD-2-Clause; tag v0.8.4 "
                      "of github.com/Cyan4973/xxHash, the same file as v0.8.3's), downloaded "
@@ -917,18 +941,19 @@ def made_xxhash():
         for ln in LENGTHS + [BIG]:
             data = random_bytes(ln, 149 + ln)
             for seed in ([0] if ln == BIG else SEEDS32 if variant == "xxh32" else SEEDS64):
-                p = {"variant": variant, "seed": str(seed)}
+                p = {"variant": variant, "seed": seed_param(seed)}
                 cases.append(case("%s, seed %d, %d bytes" % (XXH_NAMES[variant], seed, ln), p,
                                   gen(ln, 149 + ln), {"hex": xxhash(variant, data, seed).hex()}))
-        # The seed typed in hex reads as the number
+        # The seed written in hex reads as the number (as a hand-made sheet may write it)
         p = {"variant": variant, "seed": "0xFFFFFFFF"}
         data = random_bytes(65, 7)
         cases.append(case("%s, seed 0xFFFFFFFF (hex)" % XXH_NAMES[variant], p, gen(65, 7),
                           {"hex": xxhash(variant, data, M32).hex()}))
     errors = []
-    bad = [("xxh32", "4294967296"), ("xxh32", "18446744073709551615"), ("xxh64", "18446744073709551616"),
-           ("xxh3v64", "-1"), ("xxh3v128", "340282366920938463463374607431768211455"),
-           ("xxh64", "1.5"), ("xxh32", "2.5"), ("xxh64", "abc"), ("xxh3v128", "")]
+    bad = [("xxh32", 4294967296), ("xxh32", "0xffffffffffffffff"), ("xxh64", "0x10000000000000000"),
+           ("xxh64", "18446744073709551616"), ("xxh3v64", -1),
+           ("xxh3v128", "340282366920938463463374607431768211455"),
+           ("xxh64", 1.5), ("xxh32", "2.5"), ("xxh64", "abc"), ("xxh3v128", ""), ("xxh64", "-0x1")]
     for variant, s in bad:
         try:
             seed_of(s, variant)
@@ -946,13 +971,16 @@ def made_xxhash():
         c = {"name": "%s, seed wired: %d" % (XXH_NAMES[variant], n), "params": {"variant": variant},
              "in": {"in": gen(100, 3), "seed": {"hex": int_value(n).hex()}}}
         try:
-            c["out"] = {"out": {"hex": xxhash(variant, data, seed_of(str(n), variant)).hex()}}
+            c["out"] = {"out": {"hex": xxhash(variant, data, wired_seed(n, variant)).hex()}}
         except OracleError as e:
             c["error"] = err(e)
         wired.append(c)
     c = {"name": "XXH64, seed wired: the float 1.5 is refused", "params": {"variant": "xxh64"},
-         "in": {"in": gen(100, 3), "seed": {"hex": float_value(1.5).hex()}},
-         "error": {"key": "hash.xxhash.digest.errors.seedFloat", "values": {"value": "1.5"}}}
+         "in": {"in": gen(100, 3), "seed": {"hex": float_value(1.5).hex()}}}
+    try:
+        wired_seed(1.5, "xxh64")
+    except OracleError as e:
+        c["error"] = err(e)
     wired.append(c)
     write_doc("hash/xxhash/vectors/wired.json", {"source": MADE, "made": True, "cases": wired})
 
@@ -1158,13 +1186,13 @@ def sweep(t, out_dir):
                 failures += 1
                 print("DIFFERENT %s %d bytes: %s %s, the oracle %s" % (v, n, t.kind, g, mine))
             cases.append(case("sweep %s, seed 0, %d bytes" % (XXH_NAMES[v], n),
-                              {"variant": v, "seed": "0"}, gen(n, 1490 + n), {"hex": mine}))
+                              {"variant": v, "seed": 0}, gen(n, 1490 + n), {"hex": mine}))
         seeds = [1, M32, rnd & M32] if v == "xxh32" else [1, M32, M64, rnd]
         for seed in seeds:
             for n in (0, 3, 8, 16, 17, 128, 129, 240, 241, 1024, 1 << 20):
                 d = random_bytes(n, 1490 + n)
                 cases.append(case("sweep %s, seed %d, %d bytes" % (XXH_NAMES[v], seed, n),
-                                  {"variant": v, "seed": str(seed)}, gen(n, 1490 + n),
+                                  {"variant": v, "seed": seed_param(seed)}, gen(n, 1490 + n),
                                   {"hex": xxhash(v, d, seed).hex()}))
     print("%s sweep: %d lengths x %d variants compared, %d different; %d cases for the engine" % (
         t.kind, len(lengths), len(t.variants()), failures, len(cases)))

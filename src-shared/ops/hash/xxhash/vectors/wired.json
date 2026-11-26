@@ -138,11 +138,12 @@
         }
       },
       "error": {
-        "key": "hash.xxhash.digest.errors.seedRange",
+        "key": "engine.errors.wiredRange",
         "values": {
-          "value": "18446744073709551616",
-          "variant": "XXH64",
-          "max": "18446744073709551615 (0xFFFFFFFFFFFFFFFF)"
+          "name": "seed",
+          "min": "0",
+          "max": "18446744073709551615",
+          "value": "18446744073709551616"
         }
       }
     },
@@ -164,11 +165,12 @@
         }
       },
       "error": {
-        "key": "hash.xxhash.digest.errors.seedRange",
+        "key": "engine.errors.wiredRange",
         "values": {
-          "value": "-1",
-          "variant": "XXH64",
-          "max": "18446744073709551615 (0xFFFFFFFFFFFFFFFF)"
+          "name": "seed",
+          "min": "0",
+          "max": "18446744073709551615",
+          "value": "-1"
         }
       }
     },
@@ -190,8 +192,9 @@
         }
       },
       "error": {
-        "key": "hash.xxhash.digest.errors.seedFloat",
+        "key": "engine.errors.wiredFloat",
         "values": {
+          "name": "seed",
           "value": "1.5"
         }
       }

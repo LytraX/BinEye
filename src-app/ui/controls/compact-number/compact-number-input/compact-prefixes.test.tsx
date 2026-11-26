@@ -147,7 +147,7 @@ describe('CompactNumberInput prefixes', () => {
     typeIn('0x1G');
     expect(onChange).not.toHaveBeenCalled();
     expect(problem()).toBe('prefixDigits');
-    expect(chip()).toContain('not base-16 digits');
+    expect(chip()).toContain('not hex');
     expect(onProblem).toHaveBeenLastCalledWith({
       kind: 'prefixDigits',
       text: '0x1G',

@@ -40,7 +40,20 @@ RawParam pickParam(const ParamSpec& s, Reader& r) {
                                            : s.values[b % s.values.size()]);
     case ParamType::Bool:
         return RawParam::ofBool(b & 1);
-    case ParamType::Int:
+    case ParamType::Int: {
+        // A uint64 range (task 150: a seed to 2^64 - 1): its bottom, its top, or one past it
+        if (s.uintRange) {
+            if (b == 255) return RawParam::ofString(std::to_string(s.umax) + "0");
+            if (b < 128) return RawParam::ofUInt(static_cast<uint64_t>(s.imin) + b);
+            return RawParam::ofUInt(s.umax - (b - 128u));
+        }
+        // From one under the range to one past it, from its exact bounds (never overflowing)
+        int64_t lo = s.hasMin ? (s.imin == INT64_MIN ? s.imin : s.imin - 1) : -2;
+        int64_t hi = s.hasMax ? (s.imax == INT64_MAX ? s.imax : s.imax + 1) : 300;
+        uint64_t span = static_cast<uint64_t>(hi) - static_cast<uint64_t>(lo);
+        uint64_t k = span == UINT64_MAX ? b : b % (span + 1);
+        return RawParam::ofInt(static_cast<int64_t>(static_cast<uint64_t>(lo) + k));
+    }
     case ParamType::Number: {
         int64_t lo = s.hasMin ? static_cast<int64_t>(s.min) - 1 : -2;
         int64_t hi = s.hasMax ? static_cast<int64_t>(s.max) + 1 : 300;

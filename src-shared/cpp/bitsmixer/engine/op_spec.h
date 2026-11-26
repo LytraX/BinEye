@@ -119,6 +119,12 @@ struct ParamSpec {
     ParamValue defaultValue;
     bool hasMin = false, hasMax = false;
     double min = 0, max = 0;
+    // An int's range, exact (task 150: a bound past 2^53 isn't one in a double). `uintRange`: the
+    // range passes 2^63 - 1 (xxHash's and Random's seeds to 2^64 - 1, Counter's start), so the
+    // value is a uint64_t, held as its bits in ParamValue::i, from imin (never negative) to umax
+    int64_t imin = INT64_MIN, imax = INT64_MAX;
+    bool uintRange = false;
+    uint64_t umax = 0;
     Constraint constraint;
     bool wirable = false; // it has a port
     ValueType portType = ValueType::Bytes;

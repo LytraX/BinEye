@@ -561,6 +561,26 @@ def number_value(data):
     return int.from_bytes(body, "little", signed=bool(signed))
 
 
+def spec_int(v):
+    """An int parameter's value or bound as op.json and the sheets write it (task 150, Words'
+    readInt): a JSON integer, or a string of decimal digits (an optional minus), 0x, 0b or 0o"""
+    if isinstance(v, int):
+        return v
+    t = str(v)
+    return int(t, 0) if t[:2].lower() in ("0x", "0b", "0o") else int(t)
+
+
+def int_params(spec, params):
+    """The case's int parameters as Python's integers (a value past 2^53 is a string)"""
+    for q in spec["params"]:
+        if q["type"] == "int" and isinstance(params.get(q["id"]), str):
+            try:
+                params[q["id"]] = spec_int(params[q["id"]])
+            except ValueError:
+                pass  # not an int: the engine refuses it (a refusal case)
+    return params
+
+
 def wired(spec, ins):
     """The case's wired parameters (task 133's wired.json: a number on a parameter's port) as
     (params, refusal): an integer in the parameter's range is its value; out of range or a float is
@@ -579,7 +599,7 @@ def wired(spec, ins):
             continue
         if isinstance(n, float):
             refusal = refusal or ("engine.errors.wiredFloat", k)
-        elif not int(q["min"]) <= n <= int(q["max"]):
+        elif not spec_int(q["min"]) <= n <= spec_int(q["max"]):
             refusal = refusal or ("engine.errors.wiredRange", k)
         else:
             params[k] = n
@@ -636,6 +656,7 @@ def main():
                 ins = {k: value(v, vdir) for k, v in case["in"].items()}
                 # A number wired to a parameter's port (task 133's wired.json) is its value, or
                 # the engine's refusal
+                int_params(spec, params)
                 wired_params, refusal = wired(spec, ins)
                 params.update(wired_params)
                 if "out" not in case:

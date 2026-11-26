@@ -28,7 +28,7 @@
       "type": "int",
       "default": 0,
       "min": 0,
-      "max": 9007199254740991,
+      "max": "0xFFFFFFFFFFFFFFFF",
       "control": "number",
       "port": { "type": "number" }
     },
@@ -36,8 +36,8 @@
       "id": "step",
       "type": "int",
       "default": 1,
-      "min": -9007199254740991,
-      "max": 9007199254740991,
+      "min": "-9223372036854775808",
+      "max": "0x7FFFFFFFFFFFFFFF",
       "control": "number",
       "port": { "type": "number" }
     },

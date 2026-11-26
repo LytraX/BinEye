@@ -24,12 +24,10 @@
     },
     "seed": {
       "label": "Seed",
-      "tooltip": "A whole number, 0 by default: 0 to 4294967295 for XXH32, 0 to 18446744073709551615 (2^64 − 1) for the others; typed in decimal or hex. A seed too big for the variant is an error, never cut"
+      "tooltip": "A whole number, 0 by default: 0 to 4294967295 for XXH32, 0 to 18446744073709551615 (2^64 − 1) for the others; typed in decimal, or hex with 0x. A seed too big for the variant is an error, never cut"
     }
   },
   "errors": {
-    "seedNotNumber": "Seed “{{text}}” isn't a number",
-    "seedFloat": "Seed is a float, {{value}}: it takes a whole number, never rounded",
     "seedRange": "Seed is {{value}}: {{variant}} takes a seed from 0 to {{max}}"
   }
 }

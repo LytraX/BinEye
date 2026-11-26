@@ -27,7 +27,7 @@
       "out": { "out": { "hex": "0000000100000000ffffffff" } }
     },
     {
-      "name": "64-bit little-endian from the largest start",
+      "name": "64-bit little-endian from 2^53 - 1",
       "params": { "width": "w64", "start": 9007199254740991, "step": 9007199254740991, "count": 4 },
       "in": {},
       "out": {
@@ -55,6 +55,72 @@
       "params": { "count": 0 },
       "in": {},
       "out": { "out": { "text": "" } }
+    },
+    {
+      "name": "64-bit from 2^64 - 1 by -2^63 (task 150)",
+      "params": {
+        "width": "w64",
+        "start": "0xffffffffffffffff",
+        "step": "-9223372036854775808",
+        "count": 4
+      },
+      "in": {},
+      "out": {
+        "out": { "hex": "ffffffffffffffffffffffffffffff7fffffffffffffffffffffffffffffff7f" }
+      }
+    },
+    {
+      "name": "64-bit big-endian from 2^63 by 2^63 - 1",
+      "params": {
+        "width": "w64",
+        "order": "big",
+        "start": "0x8000000000000000",
+        "step": "0x7fffffffffffffff",
+        "count": 5
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "hex": "8000000000000000ffffffffffffffff7ffffffffffffffefffffffffffffffd7ffffffffffffffc"
+        }
+      }
+    },
+    {
+      "name": "32-bit words from 2^64 - 2: each the start's low bits",
+      "params": { "width": "w32", "start": "0xfffffffffffffffe", "step": 1, "count": 4 },
+      "in": {},
+      "out": { "out": { "hex": "feffffffffffffff0000000001000000" } }
+    },
+    {
+      "name": "a start past 2^64 - 1 is refused",
+      "params": { "start": "0x10000000000000000" },
+      "in": {},
+      "error": {
+        "key": "engine.errors.paramRange",
+        "values": { "name": "start", "min": "0", "max": "18446744073709551615" }
+      }
+    },
+    {
+      "name": "a step past 2^63 - 1 is refused",
+      "params": { "step": "9223372036854775808" },
+      "in": {},
+      "error": {
+        "key": "engine.errors.paramRange",
+        "values": { "name": "step", "min": "-9223372036854775808", "max": "9223372036854775807" }
+      }
+    },
+    {
+      "name": "the step -2^63 as the page writes it, 0x8000000000000000",
+      "params": {
+        "width": "w64",
+        "start": "0xffffffffffffffff",
+        "step": "0x8000000000000000",
+        "count": 4
+      },
+      "in": {},
+      "out": {
+        "out": { "hex": "ffffffffffffffffffffffffffffff7fffffffffffffffffffffffffffffff7f" }
+      }
     }
   ]
 }

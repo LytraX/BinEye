@@ -100,6 +100,14 @@ def small(c):
     return '"generate"' not in text and '"sha256"' not in text and '"file"' not in text
 
 
+def spec_int(v):
+    """A bound as op.json writes it (task 150): a JSON integer, or past 2^53 a string of decimal
+    digits, 0x, 0b or 0o (Words' readInt)"""
+    if isinstance(v, int):
+        return v
+    return int(v, 0) if v[:2].lower() in ("0x", "0b", "0o") else int(v)
+
+
 def make(folder):
     spec, cases = load(folder)
     params = {p["id"]: p for p in spec["params"]}
@@ -128,7 +136,7 @@ def make(folder):
                     "params": base, "in": wired, "out": c["out"]})
         # A signed parameter: a negative value too, from a case that types one
         negative = [(nf, nc) for nf, nc in typed if nc["params"].get(pid, 0) < 0]
-        if int(p["min"]) < 0 and negative:
+        if spec_int(p["min"]) < 0 and negative:
             nf, nc = negative[0]
             nv = nc["params"][pid]
             nins = dict(nc.get("in", {}))
@@ -136,8 +144,9 @@ def make(folder):
             out.append({"name": "%s wired: %d, as %s's \"%s\" types it" % (pid, nv, nf, nc["name"]),
                         "params": {k: x for k, x in nc["params"].items() if k != pid},
                         "in": nins, "out": nc["out"]})
-        lo, hi = int(p["min"]), int(p["max"])
-        bad = hi + 1 if hi < (1 << 62) else lo - 1
+        # One past the top, whatever its width (task 150: 2^64 past a seed's 2^64 - 1)
+        lo, hi = spec_int(p["min"]), spec_int(p["max"])
+        bad = hi + 1
         rng = dict(ins)
         rng[pid] = {"hex": int_value(bad).hex()}
         out.append({"name": "%s wired: %d is out of its range" % (pid, bad), "params": base,

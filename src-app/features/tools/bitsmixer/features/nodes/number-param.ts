@@ -2,14 +2,19 @@
  * A `number` parameter's value (bitsmixer-nodes.md 4.2, `number`: an `int` or `number` parameter in
  * the compact number input). Pure, for the control and its tests.
  *
- * - The control holds a BigInt, so a value is exact whatever its size; the sheet and the engine
- *   get a JSON number, and every value the spec allows is one exactly: a parameter's range is at
- *   most ±(2^53 − 1), the largest integer a JSON number holds exactly (Random's largest seed).
+ * - The control holds a BigInt, so a value is exact whatever its size. Words' way (task 150;
+ *   DOCUMENT_V2.md, "Integers", by its own int-value.ts): the sheet and the engine get a JSON
+ *   number up to ±(2^53 − 1), the largest integer a JSON number holds exactly, and past it
+ *   `intToHex`'s `"0x…"` of the 64-bit value (a negative one as its two's complement), read back
+ *   with `readInt` (a JSON number, decimal, 0x, 0b, 0o) and, for a parameter that takes
+ *   negatives, `maskInt` to 64 bits read signed. An `int`'s range is the spec's, exact
+ *   (`"0xFFFFFFFFFFFFFFFF"`: xxHash's and Random's seeds), int64's when it has none.
  * - A value outside the range is never sent: the node keeps its last good value, and the control
  *   shows the typed one in red until it is in range.
  * - The base is the node's `forms[param]`: `"hex"` for base 16, absent for decimal (DOCUMENT.md,
  *   "The manifest").
  */
+import { intToHex, maskInt, readInt } from '@shared/format/document';
 import type { OpParam } from '@/bitsmixer/engine/ops';
 import type { NumberParamBase, ParamForm } from '@/bitsmixer/stores/types';
 
@@ -21,21 +26,26 @@ export interface NumberRange {
   max: bigint;
 }
 
-/**
- * A text parameter shown by the number control (task 149: xxHash's seed): a whole number stored as
- * its decimal digits, so its range (0 to 2^maxBits − 1) can pass 2^53
- */
-export function isTextNumber(param: Partial<Pick<OpParam, 'type'>>): boolean {
-  return param.type === 'text';
-}
+/** An int64's range: an `int` parameter's when its spec gives none */
+const INT64_MIN = -(2n ** 63n);
+const INT64_MAX = 2n ** 63n - 1n;
 
-/** The parameter's range, from its spec, inside what a JSON number holds exactly (a text number: its bits) */
-export function rangeOf(
-  param: Partial<Pick<OpParam, 'min' | 'max' | 'type' | 'maxBits'>>
-): NumberRange {
-  if (isTextNumber(param)) return { min: 0n, max: (1n << BigInt(param.maxBits ?? 64)) - 1n };
-  const min = param.min === undefined ? -MAX_EXACT : BigInt(Math.ceil(param.min));
-  const max = param.max === undefined ? MAX_EXACT : BigInt(Math.floor(param.max));
+/**
+ * The parameter's range, from its spec, exact (task 150): an `int`'s bounds as the spec writes
+ * them (a number, or past 2^53 an integer string), int64's where absent; a `number`'s inside what a
+ * JSON number holds exactly
+ */
+export function rangeOf(param: Partial<Pick<OpParam, 'min' | 'max' | 'type'>>): NumberRange {
+  if (param.type !== 'number') {
+    return {
+      min: (param.min === undefined ? null : readInt(param.min)) ?? INT64_MIN,
+      max: (param.max === undefined ? null : readInt(param.max)) ?? INT64_MAX,
+    };
+  }
+  const lo = typeof param.min === 'number' ? param.min : undefined;
+  const hi = typeof param.max === 'number' ? param.max : undefined;
+  const min = lo === undefined ? -MAX_EXACT : BigInt(Math.ceil(lo));
+  const max = hi === undefined ? MAX_EXACT : BigInt(Math.floor(hi));
   return {
     min: min < -MAX_EXACT ? -MAX_EXACT : min,
     max: max > MAX_EXACT ? MAX_EXACT : max,
@@ -51,23 +61,28 @@ export function isSigned(range: NumberRange): boolean {
   return range.min < 0n;
 }
 
-/** The stored value (a JSON number, or a string from a hand-made sheet) as a BigInt; null if not an integer */
-export function storedToBigInt(value: unknown): bigint | null {
-  if (typeof value === 'number' && Number.isInteger(value)) return BigInt(value);
-  if (typeof value === 'string' && /^-?\d+$/.test(value)) return BigInt(value);
-  return null;
+/**
+ * The stored value as a BigInt, by Words' `readInt` (task 150): a safe JSON number, or a string of
+ * decimal digits, 0x, 0b or 0o (a value past 2^53; a hand-made sheet's); null if not an integer.
+ * For a parameter that takes negatives (`range`), a 64-bit pattern reads signed, as `toStored`
+ * writes a negative one (`0x8000000000000000` is −2^63)
+ */
+export function storedToBigInt(value: unknown, range?: NumberRange): bigint | null {
+  const n = readInt(value);
+  if (n === null || !range || !isSigned(range)) return n;
+  return BigInt.asIntN(64, maskInt(n, 64));
 }
 
 /**
- * The number to store for a value in range. Exact: the range is inside ±(2^53 − 1), so Number()
- * can't round it; a value outside throws rather than being rounded.
+ * What to store for a value in range (task 150, Words' way): a JSON number up to ±(2^53 − 1),
+ * exact; past it `intToHex`'s `"0x…"` of its 64 bits (a negative as its two's complement, read
+ * back signed by `storedToBigInt`). A value outside the range throws rather than being stored
  */
-export function toStored(value: bigint, range: NumberRange): number {
+export function toStored(value: bigint, range: NumberRange): number | string {
   if (!inRange(value, range))
     throw new RangeError(`${value} is outside ${range.min}..${range.max}`);
-  const n = Number(value);
-  if (BigInt(n) !== value) throw new RangeError(`${value} isn't exact as a number`);
-  return n;
+  if (value >= -MAX_EXACT && value <= MAX_EXACT) return Number(value);
+  return intToHex(value, 64);
 }
 
 /**
@@ -89,8 +104,8 @@ export function baseOf(form: ParamForm | undefined): NumberParamBase {
 /** What a commit does: store the value, or keep it pending (out of range) */
 export type CommitResult = { store: number | string } | { pending: bigint };
 
-/** A text number (task 149) is stored as its decimal digits, exact at any size */
-export function commit(value: bigint, range: NumberRange, asText = false): CommitResult {
+/** A value in range is stored (past 2^53 as a string, `toStored`); one outside stays pending */
+export function commit(value: bigint, range: NumberRange): CommitResult {
   if (!inRange(value, range)) return { pending: value };
-  return { store: asText ? value.toString() : toStored(value, range) };
+  return { store: toStored(value, range) };
 }

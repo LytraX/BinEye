@@ -11,7 +11,7 @@
 //                           name), make()
 //   <out>/bm_ops_table.cpp  bineye::bitsmixer::opTable(): every op's spec, and the readParams() bodies
 import path from 'node:path';
-import { cppName, literalBytes, loadOps, OPS_DIR, writeIfChanged } from './lib/ops.mjs';
+import { cppName, intOfSpec, literalBytes, loadOps, OPS_DIR, writeIfChanged } from './lib/ops.mjs';
 
 const args = process.argv.slice(2);
 const arg = name => {
@@ -123,12 +123,39 @@ function constraint(c) {
   return `{{${set.join(', ')}}, ${min}, ${max}, ${c.multipleOf ?? 0}}`;
 }
 
-function defaultValue(p) {
+const INT64_MIN = -(2n ** 63n);
+const INT64_MAX = 2n ** 63n - 1n;
+
+/**
+ * An int parameter's range, exact (task 150): op.json's min and max (a number, or past 2^53 a
+ * string as documents write integers), int64's where absent; `wide` when it passes INT64_MAX (the
+ * value is then a uint64_t, from a min that is never negative)
+ */
+function intRange(p, rel) {
+  const lo = p.min === undefined ? INT64_MIN : intOfSpec(p.min, `${rel}: ${p.id}'s min`);
+  const hi = p.max === undefined ? INT64_MAX : intOfSpec(p.max, `${rel}: ${p.id}'s max`);
+  const wide = hi > INT64_MAX;
+  if (wide && lo < 0n) fail(`${rel}: ${p.id}: a range past 2^63 - 1 can't take negatives`);
+  if (hi > 2n ** 64n - 1n || lo < INT64_MIN) fail(`${rel}: ${p.id}: past 64 bits`);
+  return { lo, hi, wide };
+}
+
+/** A C++ integer literal of an int64_t or a uint64_t */
+function intLiteral(v, unsigned) {
+  if (unsigned) return `UINT64_C(${v})`;
+  if (v === INT64_MIN) return 'INT64_MIN';
+  return `INT64_C(${v})`;
+}
+
+function defaultValue(p, rel) {
   switch (p.type) {
     case 'bool':
       return `v.b = ${p.default ? 'true' : 'false'};`;
-    case 'int':
-      return `v.i = ${p.default}; v.d = ${p.default};`;
+    case 'int': {
+      const d = intOfSpec(p.default, `${rel}: ${p.id}'s default`);
+      const { wide } = intRange(p, rel);
+      return `v.i = static_cast<int64_t>(${intLiteral(d, wide)}); v.d = ${Number(d)}.0;`;
+    }
     case 'number':
       return `v.d = ${p.default};`;
     case 'bytes': {
@@ -189,7 +216,13 @@ for (const { rel, spec, texts } of ops) {
   }
   header += `struct Params {\n`;
   for (const p of spec.params) {
-    const type = p.type === 'enum' ? pascal(p.id) : CPP_FIELD[p.type];
+    // An int past INT64_MAX is a uint64_t (task 150)
+    const type =
+      p.type === 'enum'
+        ? pascal(p.id)
+        : p.type === 'int' && intRange(p, rel).wide
+          ? 'uint64_t'
+          : CPP_FIELD[p.type];
     header += `    ${type} ${p.id}{};\n`;
   }
   header += `};\nParams readParams(const ParamSet& set);\nstd::unique_ptr<Op> make();\n}  // namespace ${ns}\n`;
@@ -200,6 +233,8 @@ for (const { rel, spec, texts } of ops) {
     if (p.type === 'enum')
       readers += `    p.${p.id} = static_cast<${pascal(p.id)}>(set.enumIndex(${i}));\n`;
     else if (p.type === 'bool') readers += `    p.${p.id} = set.at(${i}).b;\n`;
+    else if (p.type === 'int' && intRange(p, rel).wide)
+      readers += `    p.${p.id} = static_cast<uint64_t>(set.at(${i}).i);\n`;
     else if (p.type === 'int') readers += `    p.${p.id} = set.at(${i}).i;\n`;
     else if (p.type === 'number') readers += `    p.${p.id} = set.at(${i}).d;\n`;
     else if (p.type === 'bytes') readers += `    p.${p.id} = set.at(${i}).bytes;\n`;
@@ -239,11 +274,24 @@ for (const { rel, spec, texts } of ops) {
   for (const p of spec.params) {
     table += `        {\n            ParamSpec p;\n            p.id = ${str(p.id)};\n            p.type = ParamType::${PARAM_TYPE[p.type]};\n`;
     if (p.values) table += `            p.values = {${p.values.map(str).join(', ')}};\n`;
-    table += `            ParamValue& v = p.defaultValue;\n            ${defaultValue(p)}\n`;
-    if (p.min !== undefined)
-      table += `            p.hasMin = true;\n            p.min = ${p.min};\n`;
-    if (p.max !== undefined)
-      table += `            p.hasMax = true;\n            p.max = ${p.max};\n`;
+    table += `            ParamValue& v = p.defaultValue;\n            ${defaultValue(p, rel)}\n`;
+    if (p.type === 'int') {
+      // Exact (task 150); the doubles too, for what reads a range as a number
+      const { lo, hi, wide } = intRange(p, rel);
+      if (p.min !== undefined)
+        table += `            p.hasMin = true;\n            p.min = ${Number(lo)}.0;\n`;
+      if (p.max !== undefined)
+        table += `            p.hasMax = true;\n            p.max = ${Number(hi)}.0;\n`;
+      table += `            p.imin = ${intLiteral(lo, false)};\n`;
+      if (wide)
+        table += `            p.uintRange = true;\n            p.umax = ${intLiteral(hi, true)};\n`;
+      else table += `            p.imax = ${intLiteral(hi, false)};\n`;
+    } else {
+      if (p.min !== undefined)
+        table += `            p.hasMin = true;\n            p.min = ${p.min};\n`;
+      if (p.max !== undefined)
+        table += `            p.hasMax = true;\n            p.max = ${p.max};\n`;
+    }
     if (p.constraint) table += `            p.constraint = ${constraint(p.constraint)};\n`;
     if (p.port) {
       table += `            p.wirable = true;\n            p.portType = ValueType::${VALUE_TYPE[p.port.type]};\n`;

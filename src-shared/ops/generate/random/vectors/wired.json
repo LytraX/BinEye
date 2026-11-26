@@ -67,22 +67,22 @@
       }
     },
     {
-      "name": "seed wired: 9007199254740992 is out of its range",
+      "name": "seed wired: 18446744073709551616 is out of its range",
       "params": {
         "size": 0
       },
       "in": {
         "seed": {
-          "hex": "000040000000000000002000"
+          "hex": "0000800000000000000000000100000000000000"
         }
       },
       "error": {
         "key": "engine.errors.wiredRange",
         "values": {
           "name": "seed",
-          "value": "9007199254740992",
+          "value": "18446744073709551616",
           "min": "0",
-          "max": "9007199254740991"
+          "max": "18446744073709551615"
         }
       }
     },
