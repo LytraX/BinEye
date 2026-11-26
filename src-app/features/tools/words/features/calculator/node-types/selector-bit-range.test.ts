@@ -2,7 +2,7 @@
  * The Bit Range selector's model: ranges and their limits, ports, values and validity.
  * Spec: docs/en/architecture/sheets/calculator/nodes/SELECTOR.md §3.
  */
-import { maskInt } from '@shared/format/words';
+import { maskInt } from '@shared/format/common/int-value';
 import { BitIntResolution } from '@shared/tools/words/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Edge, portKey } from '@features/node-canvas/graph/edges';

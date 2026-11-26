@@ -4,7 +4,8 @@
 import type { $ZodIssue } from 'zod/v4/core';
 import { DocumentV1Schema, DOCUMENT_V1_VERSION } from '../__frozen__/document-v1';
 import { upgradeV1ToV2 } from './upgrade-v1';
-import { DocumentV2, DocumentV2Schema, DOCUMENT_V2_VERSION, INVALID_VALUE_ISSUE } from './schema';
+import { INVALID_VALUE_ISSUE } from '../common/int-schema';
+import { DocumentV2, DocumentV2Schema, DOCUMENT_V2_VERSION } from './schema';
 
 export const CURRENT_DOCUMENT_VERSION = DOCUMENT_V2_VERSION;
 

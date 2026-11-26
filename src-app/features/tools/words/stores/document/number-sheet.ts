@@ -5,12 +5,12 @@
  * colour outside the resolution changes nothing.
  */
 import {
-  maskInt,
   normalizeNumberDefinitions,
   NumberDefinition,
   NumberSheetV2,
   Resolution,
 } from '@shared/format/words';
+import { maskInt } from '@shared/format/common/int-value';
 import { ColorRGBAByteIndexBE, RGB, RGBA } from '@shared/domain/colors';
 import {
   getColor32,

@@ -14,7 +14,7 @@
  * - The base is the node's `forms[param]`: `"hex"` for base 16, absent for decimal (DOCUMENT.md,
  *   "The manifest").
  */
-import { intToHex, maskInt, readInt } from '@shared/format/words';
+import { intToHex, maskInt, readInt } from '@shared/format/common/int-value';
 import type { OpParam } from '@/bitsmixer/engine/ops';
 import type { NumberParamBase, ParamForm } from '@/bitsmixer/stores/types';
 

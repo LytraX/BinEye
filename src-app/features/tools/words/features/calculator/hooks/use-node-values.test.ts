@@ -1,9 +1,5 @@
-import {
-  maskInt,
-  normalizeNumberDefinitions,
-  NumberSheetV2,
-  Resolution,
-} from '@shared/format/words';
+import { normalizeNumberDefinitions, NumberSheetV2, Resolution } from '@shared/format/words';
+import { maskInt } from '@shared/format/common/int-value';
 import { BitIntResolution, BitOperations } from '@shared/tools/words/domain/blocks';
 import {
   CalculatorNode,

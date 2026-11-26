@@ -41,12 +41,10 @@ import {
   enum as zEnum,
   infer as zInfer,
 } from 'zod/mini';
-import { maskInt, readInt } from '../common/int-value';
+import { maskInt } from '../common/int-value';
+import { IntSchema } from '../common/int-schema';
 
 export const DOCUMENT_V2_VERSION = 2;
-
-/** Marks the issue of an integer that can't be read (see parse.ts) */
-export const INVALID_VALUE_ISSUE = 'bineye.invalidValue';
 
 export const ResolutionSchema = union([
   literal(8),
@@ -60,24 +58,6 @@ export const ResolutionSchema = union([
 ]);
 
 export type Resolution = zInfer<typeof ResolutionSchema>;
-
-/** An integer as found in a document, read as a bigint (not masked yet) */
-const IntSchema = pipe(
-  union([string(), number()]),
-  transform((value, ctx) => {
-    const result = readInt(value);
-    if (result === null) {
-      ctx.issues.push({
-        code: 'custom',
-        message: 'Not an integer',
-        input: value,
-        params: { [INVALID_VALUE_ISSUE]: true },
-      });
-      return NEVER;
-    }
-    return result;
-  })
-);
 
 const SignMapSchema = record(string(), boolean());
 
