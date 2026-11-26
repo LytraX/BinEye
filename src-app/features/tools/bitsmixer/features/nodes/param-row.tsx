@@ -25,7 +25,7 @@ import { opText, type OpParam } from '@/bitsmixer/engine/ops';
 import { STRIP_BYTES } from '@/bitsmixer/engine/runtime';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import type { BytesForm } from '@/bitsmixer/stores/types';
+import type { ParamForm } from '@/bitsmixer/stores/types';
 import { EncodingPicker } from '@/bitsmixer/features/encoding-picker/encoding-picker';
 import { pinStatus } from '@/bitsmixer/features/tree/pin-model';
 import { NumberParamField } from './number-param-field';
@@ -44,7 +44,7 @@ interface ParamRowProps {
   opId: string;
   param: OpParam;
   value: BmParam;
-  form?: BytesForm;
+  form?: ParamForm;
   /** The node wired into the parameter's port, when it is */
   wiredFrom: string | null;
   /**
@@ -334,7 +334,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
       ) : (
         <BytesField
           hex={hex}
-          form={storedForm ?? 'hex'}
+          form={storedForm === 'text' ? 'text' : 'hex'}
           constraint={param.constraint?.len}
           label={label}
           {...(empty ? { placeholder: empty } : {})}

@@ -42,7 +42,7 @@ describe('CompactNumberInput sizes', () => {
           noWrap
           fixedWidth={168}
           sizeUnits={sizes}
-          onSizeProblem={onProblem}
+          onTextProblem={onProblem}
           onChange={(v, meta) => {
             // The owner's reading of a pattern: signed at its width
             const n =

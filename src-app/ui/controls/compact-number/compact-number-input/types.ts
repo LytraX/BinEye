@@ -42,7 +42,11 @@ export interface CompactNumberInputProps {
   ) => void;
   /** Makes the sign chip a toggle (as `CompactNumberView`'s): called with the other sign */
   onSignChange?: (signed: boolean) => void;
-  /** Makes the base chip a toggle between 10 and 16: called with the other base */
+  /**
+   * Makes the base chip a toggle between 10 and 16: called with the other base. A number typed
+   * with a prefix (`0x1F`, `0b1010`, `0o17`; task 150) calls it with the prefix's base on commit,
+   * so what was typed stays as typed
+   */
   onBaseChange?: (base: number) => void;
   /**
    * The value isn't one its owner takes (a parameter out of its range): the view is drawn as an
@@ -65,9 +69,28 @@ export interface CompactNumberInputProps {
    */
   sizeUnits?: boolean;
   /**
-   * With `sizeUnits`: why the text being typed isn't a size (`notWhole`: "1.3 KiB"; `notSize`:
-   * "1 G") and that text, or null; so the owner can say it in words beside its range
+   * Why the text being typed isn't read, and that text, or null; so the owner can say it in words
+   * beside its range. With `sizeUnits`, a size's (`notWhole`: "1.3 KiB"; `notSize`: "1 G"); in every
+   * integer field, a prefix's (task 150: `prefixDigits` "0x1G", with the digit `found`;
+   * `prefixEmpty` "0x"; `prefixUnit` "0x10 MiB"), with the prefix's `base`
    */
-  onSizeProblem?: (problem: { kind: 'notWhole' | 'notSize'; text: string } | null) => void;
+  onTextProblem?: (problem: TextProblem | null) => void;
   onWidthWillChange?: (widthDelta: number) => void;
+}
+
+/** Why a typed integer isn't read: a size's (task 144) or a prefix's (task 150) */
+export type TextProblemKind =
+  | 'notWhole'
+  | 'notSize'
+  | 'prefixDigits'
+  | 'prefixEmpty'
+  | 'prefixUnit';
+
+export interface TextProblem {
+  kind: TextProblemKind;
+  text: string;
+  /** A prefix's base (16, 2, 8) */
+  base?: number;
+  /** The first character that isn't one of its digits (`prefixDigits`) */
+  found?: string;
 }

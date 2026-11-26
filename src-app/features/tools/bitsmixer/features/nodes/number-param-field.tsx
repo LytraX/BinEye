@@ -8,6 +8,10 @@
  * A parameter marked `"unit": "bytes"` (task 144) reads sizes too (`1 GiB`, `-2 KiB`: the shared
  * control's `sizeUnits`), and its pill shows the value's largest exact IEC unit; a typed text that
  * isn't a size is said in words in the hover, before the range.
+ *
+ * Every number parameter reads `0x1F`, `0b1010` and `0o17` (task 150, the shared control's
+ * prefixes): the base chip turns to the prefix's base (kept in the node's forms: `hex`, `bin`,
+ * `oct`), and a prefix that isn't read is said in words in the hover, before the range.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +20,8 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { BmParam } from '@shared/bitsmixer/client/types';
 import type { OpParam } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import type { BytesForm } from '@/bitsmixer/stores/types';
+import type { TextProblem } from '@ui/controls/compact-number/compact-number-input/types';
+import type { NumberParamBase, ParamForm } from '@/bitsmixer/stores/types';
 import {
   baseOf,
   commit,
@@ -34,11 +39,20 @@ import styles from './bm-node.module.scss';
  */
 const FIELD_WIDTH = 168;
 
+/** The hover's words for a typed text that isn't read */
+const PROBLEM_WORDS = {
+  notWhole: 'controls.numberField.sizeNotWhole',
+  notSize: 'controls.numberField.sizeNotSize',
+  prefixDigits: 'controls.numberField.prefixDigits',
+  prefixEmpty: 'controls.numberField.prefixEmpty',
+  prefixUnit: 'controls.numberField.prefixUnit',
+} as const satisfies Record<TextProblem['kind'], string>;
+
 interface NumberParamFieldProps {
   nodeId: string;
   param: OpParam;
   value: BmParam;
-  form?: BytesForm;
+  form?: ParamForm;
   /** Another input decides it: shown, not editable */
   locked: boolean;
 }
@@ -53,12 +67,9 @@ export function NumberParamField({ nodeId, param, value, form, locked }: NumberP
   // A committed value out of range: shown, red, never stored
   const [pending, setPending] = useState<bigint | null>(null);
   useEffect(() => setPending(null), [value]);
-  // A size typed that isn't one (task 144): why, for the hover
+  // A typed text that isn't read (a size, task 144; a prefix, task 150): why, for the hover
   const bytes = param.unit === 'bytes';
-  const [sizeProblem, setSizeProblem] = useState<{
-    kind: 'notWhole' | 'notSize';
-    text: string;
-  } | null>(null);
+  const [textProblem, setTextProblem] = useState<TextProblem | null>(null);
 
   const onChange = useCallback(
     (pattern: bigint, meta?: { signed: boolean; bits: number }) => {
@@ -74,18 +85,23 @@ export function NumberParamField({ nodeId, param, value, form, locked }: NumberP
   );
   const onBaseChange = useCallback(
     (base: number) =>
-      useSheetStore.getState().setNumberBase(nodeId, param.id, base === 16 ? 16 : 10),
+      useSheetStore
+        .getState()
+        .setNumberBase(
+          nodeId,
+          param.id,
+          ([2, 8, 16].includes(base) ? base : 10) as NumberParamBase
+        ),
     [nodeId, param.id]
   );
   const hint = useCallback(() => {
     const limits = { min: range.min.toString(), max: range.max.toString() };
-    if (sizeProblem) {
-      const why = t(
-        sizeProblem.kind === 'notWhole'
-          ? 'controls.numberField.sizeNotWhole'
-          : 'controls.numberField.sizeNotSize',
-        { text: sizeProblem.text }
-      );
+    if (textProblem) {
+      const why = t(PROBLEM_WORDS[textProblem.kind], {
+        text: textProblem.text,
+        base: textProblem.base,
+        found: textProblem.found,
+      });
       return `${why}. ${t('controls.numberField.range', limits)}`;
     }
     return pending === null
@@ -95,7 +111,7 @@ export function NumberParamField({ nodeId, param, value, form, locked }: NumberP
           value: pending.toString(),
           kept: stored.toString(),
         });
-  }, [pending, range, stored, sizeProblem, t]);
+  }, [pending, range, stored, textProblem, t]);
 
   return (
     <span className={styles.numberField} data-bm-number-param={param.id}>
@@ -114,7 +130,7 @@ export function NumberParamField({ nodeId, param, value, form, locked }: NumberP
         onChange={onChange}
         onBaseChange={locked ? undefined : onBaseChange}
         sizeUnits={bytes}
-        onSizeProblem={bytes ? setSizeProblem : undefined}
+        onTextProblem={setTextProblem}
       />
       <HoverHint hint={hint} placement="top" />
     </span>

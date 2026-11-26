@@ -11,7 +11,7 @@
  *   "The manifest").
  */
 import type { OpParam } from '@/bitsmixer/engine/ops';
-import type { BytesForm } from '@/bitsmixer/stores/types';
+import type { NumberParamBase, ParamForm } from '@/bitsmixer/stores/types';
 
 /** The largest integer a JSON number holds exactly: 2^53 − 1 */
 export const MAX_EXACT = 2n ** 53n - 1n;
@@ -81,9 +81,9 @@ export function fromCommitted(pattern: bigint, meta?: { signed: boolean; bits: n
   return pattern & top ? pattern - (1n << width) : pattern;
 }
 
-/** The base a parameter is shown in, from the node's forms */
-export function baseOf(form: BytesForm | undefined): 10 | 16 {
-  return form === 'hex' ? 16 : 10;
+/** The base a parameter is shown in, from the node's forms (decimal for one it doesn't know) */
+export function baseOf(form: ParamForm | undefined): NumberParamBase {
+  return form === 'hex' ? 16 : form === 'bin' ? 2 : form === 'oct' ? 8 : 10;
 }
 
 /** What a commit does: store the value, or keep it pending (out of range) */

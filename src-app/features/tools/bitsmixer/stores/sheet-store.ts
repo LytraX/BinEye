@@ -28,6 +28,8 @@ import {
   BmSheet,
   BmUiNode,
   BytesForm,
+  formOfBase,
+  type NumberParamBase,
   HEX_MONITOR_DEFAULT_SIZE,
   ENTROPY_BLOCK_DEFAULT,
   ENTROPY_BLOCK_MAX,
@@ -153,7 +155,7 @@ export interface SheetState extends BmSheet {
   moveCheckRow(check: string, row: string, to: number): void;
   duplicateCheckRow(check: string, row: string): string | null;
   /** A number parameter's base, kept in the node's forms: "hex" for 16, nothing for 10 */
-  setNumberBase(id: string, param: string, base: 10 | 16): void;
+  setNumberBase(id: string, param: string, base: NumberParamBase): void;
   setAdvanced(id: string, shown: boolean): void;
   /**
    * Bypasses ops or turns them on (task 122): saved in the document, so an edit like a
@@ -555,7 +557,8 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
       nodes: mapNode(s.nodes, id, n => {
         if (n.kind !== 'op') return n;
         const forms = { ...n.forms };
-        if (base === 16) forms[param] = 'hex';
+        const form = formOfBase(base);
+        if (form) forms[param] = form;
         else delete forms[param];
         return { ...n, forms };
       }),

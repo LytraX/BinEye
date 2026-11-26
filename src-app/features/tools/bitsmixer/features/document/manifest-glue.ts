@@ -20,7 +20,7 @@ import type {
 import { isKnownNodeDoc } from '@shared/format/bitsmixer/manifest';
 import type { BmParam } from '@shared/bitsmixer/client/types';
 import type { DocSheet } from '@/bitsmixer/stores/sheets-store';
-import type { BmEdge, BmUiNode, BytesForm } from '@/bitsmixer/stores/types';
+import type { BmEdge, BmUiNode, ParamForm } from '@/bitsmixer/stores/types';
 import { converterOf } from '@/bitsmixer/stores/ports';
 import {
   DECODE_TEXT,
@@ -132,7 +132,7 @@ export function nodeFromDoc(n: NodeDoc): BmUiNode {
         kind: 'op',
         op: replaced?.op ?? o.op,
         params: { ...(o.params as Record<string, BmParam>), ...replaced?.params },
-        ...(o.forms ? { forms: o.forms as Record<string, BytesForm> } : {}),
+        ...(o.forms ? { forms: o.forms as Record<string, ParamForm> } : {}),
         ...(o.advanced !== undefined ? { advanced: o.advanced } : {}),
         // Only `true` bypasses (task 122): off is the field's absence, and anything else reads as
         // off, so a wrong value never fails a document

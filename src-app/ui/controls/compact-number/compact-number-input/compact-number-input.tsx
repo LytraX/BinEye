@@ -9,7 +9,16 @@ import { CompactNumberColorView } from '../shared/compact-number-color-view';
 import { compactNumberLabels } from '../shared/utils';
 import { useCompactNumberInputHandler } from './use-compact-number-input-handler';
 import { useSpinWheel } from './compact-spin';
-import { type CompactNumberInputProps } from './types';
+import { type CompactNumberInputProps, type TextProblemKind } from './types';
+
+/** The pill's word for why a typed text isn't read (a size's, task 144; a prefix's, task 150) */
+const PROBLEM_SHORT = {
+  notWhole: 'controls.numberField.sizeNotWholeShort',
+  notSize: 'controls.numberField.sizeNotSizeShort',
+  prefixDigits: 'controls.numberField.prefixDigitsShort',
+  prefixEmpty: 'controls.numberField.prefixEmptyShort',
+  prefixUnit: 'controls.numberField.prefixUnitShort',
+} as const satisfies Record<TextProblemKind, string>;
 
 function CompactNumberInputComponent({
   containerRef,
@@ -53,7 +62,7 @@ function CompactNumberInputComponent({
     handleClipboardCopy,
     stepBy,
     sizeChip,
-  } = useCompactNumberInputHandler(props);
+  } = useCompactNumberInputHandler({ ...props, onBaseChange });
 
   // Spin (task 123 fix 3; off without `spin`): the wheel while typed (the keys are the handler's);
   // nothing drawn
@@ -88,7 +97,8 @@ function CompactNumberInputComponent({
   }, [onSignChange, signed]);
 
   const handleBaseClick = useCallback(() => {
-    onBaseChange?.(props.base === 16 ? 10 : 16);
+    // Decimal and hex; a base a prefix set (2, 8: task 150) goes back to decimal
+    onBaseChange?.(props.base === 10 ? 16 : 10);
   }, [onBaseChange, props.base]);
 
   return (
@@ -157,11 +167,7 @@ function CompactNumberInputComponent({
                       className={cc([styles.sizeChip, styles.sizeChipRefused])}
                       data-size-problem={sizeChip.problem}
                     >
-                      {t(
-                        sizeChip.problem === 'notWhole'
-                          ? 'controls.numberField.sizeNotWholeShort'
-                          : 'controls.numberField.sizeNotSizeShort'
-                      )}
+                      {t(PROBLEM_SHORT[sizeChip.problem], { base: sizeChip.base })}
                     </span>
                   ))}
                 {/* `{bits} BIT`, not `labels.bits`: two text nodes, as an export scene has

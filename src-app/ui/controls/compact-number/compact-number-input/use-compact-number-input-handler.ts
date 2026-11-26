@@ -16,9 +16,11 @@ import {
   compactNumberDisplayBits,
 } from '../shared/utils';
 import { readSize, sizeHint } from '../shared/size-units';
-import { type CompactNumberInputProps } from './types';
+import { readPrefixed, withoutDigitSeparators } from '../shared/prefixes';
+import { type CompactNumberInputProps, type TextProblem, type TextProblemKind } from './types';
 
-type SizeProblem = 'notWhole' | 'notSize';
+/** Why a typed text isn't read, without the text */
+type Problem = Omit<TextProblem, 'text'>;
 
 export function useCompactNumberInputHandler({
   type,
@@ -37,7 +39,8 @@ export function useCompactNumberInputHandler({
   fixedWidth,
   spin,
   sizeUnits = false,
-  onSizeProblem,
+  onTextProblem,
+  onBaseChange,
   onChange,
   onWidthWillChange,
 }: CompactNumberInputProps) {
@@ -106,31 +109,43 @@ export function useCompactNumberInputHandler({
   const [hoveredBit, setHoveredBit] = useState<number | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
-  // Sizes (task 144, `sizeUnits`): why the typed text isn't one, and the value it reads as
-  const [sizeProblem, setSizeProblem] = useState<SizeProblem | null>(null);
+  // Why the typed text isn't read (a size's, task 144; a prefix's, task 150), and the value it
+  // reads as
+  const [textProblem, setTextProblem] = useState<Problem | null>(null);
   const [typedValue, setTypedValue] = useState<bigint | null>(null);
 
   /**
-   * A typed integer: the field's own forms (an integer, `0x…` in its base) as now, then with
-   * `sizeUnits` a size (`1 GiB`), in the same bounds; its problem when it's neither
+   * A typed integer: the field's own forms (an integer, `0x…` in its base; `_` between digits) as
+   * before, then a prefix's (`0x1F`, `0b1010`, `0o17`: prefixes.ts, with the base it sets), then
+   * with `sizeUnits` a size (`1 GiB`), in the same bounds; its problem when it's none of them
    */
   const readInteger = useCallback(
     (text: string, options: Parameters<typeof validateMultibaseNumber>[1]) => {
-      const v = validateMultibaseNumber(text, options);
-      if (!sizeUnits || v.value !== undefined || text.trim() === '') {
-        return { ...v, problem: null as SizeProblem | null };
+      const v = validateMultibaseNumber(withoutDigitSeparators(text), options);
+      const read = (
+        isValid: boolean,
+        value: bigint | undefined,
+        problem: Problem | null = null,
+        prefixBase: number | null = null
+      ) => ({ ...v, isValid, value, problem, prefixBase });
+      if (v.value !== undefined || text.trim() === '') return read(v.isValid, v.value);
+      const prefixed = readPrefixed(text);
+      if (prefixed.kind === 'number') {
+        const fits = prefixed.value >= v.min && prefixed.value <= v.max;
+        return read(fits, prefixed.value, null, prefixed.base);
       }
+      if (prefixed.kind !== 'none') {
+        return read(false, undefined, {
+          kind: prefixed.kind,
+          base: prefixed.base,
+          ...(prefixed.kind === 'prefixDigits' ? { found: prefixed.found } : {}),
+        });
+      }
+      if (!sizeUnits) return read(v.isValid, v.value);
       const size = readSize(text);
-      if (size.kind !== 'bytes') {
-        return { ...v, isValid: false, value: undefined, problem: size.kind as SizeProblem };
-      }
+      if (size.kind !== 'bytes') return read(false, undefined, { kind: size.kind });
       const fits = size.value >= v.min && size.value <= v.max;
-      return {
-        ...v,
-        isValid: fits,
-        value: fits ? size.value : undefined,
-        problem: null as SizeProblem | null,
-      };
+      return read(fits, fits ? size.value : undefined);
     },
     [sizeUnits]
   );
@@ -139,10 +154,12 @@ export function useCompactNumberInputHandler({
   // Store callbacks in refs to avoid triggering effects when they change
   const onChangeRef = useRef(onChange);
   const onWidthWillChangeRef = useRef(onWidthWillChange);
+  const onBaseChangeRef = useRef(onBaseChange);
   useEffect(() => {
     onChangeRef.current = onChange;
     onWidthWillChangeRef.current = onWidthWillChange;
-  }, [onChange, onWidthWillChange]);
+    onBaseChangeRef.current = onBaseChange;
+  }, [onChange, onWidthWillChange, onBaseChange]);
 
   // Derive display value directly - no useState flicker!
   const displayValue = useMemo(() => {
@@ -291,7 +308,7 @@ export function useCompactNumberInputHandler({
             bits: propBits,
             signed: propSigned ? 'signed' : 'unsigned',
           });
-          setSizeProblem(validation.problem);
+          setTextProblem(validation.problem);
           setTypedValue(validation.value ?? null);
           setIsValid(validation.isValid);
           // No adaptation needed.
@@ -308,7 +325,7 @@ export function useCompactNumberInputHandler({
           bits: validationBits,
           signed: validationSigned,
         });
-        setSizeProblem(validation.problem);
+        setTextProblem(validation.problem);
         setTypedValue(validation.value ?? null);
 
         if (validation.value !== undefined) {
@@ -376,7 +393,7 @@ export function useCompactNumberInputHandler({
       });
 
       if (validation.isValid && validation.value !== undefined) {
-        setSizeProblem(null);
+        setTextProblem(null);
         setTypedValue(null);
         let finalSigned = signed;
         let finalBits = bits;
@@ -411,10 +428,15 @@ export function useCompactNumberInputHandler({
         setEditingBits(null);
         setEditingSigned(null);
 
+        // A prefix's base (task 150) becomes the field's when its owner keeps one: the text stays
+        // as typed
+        const nextBase =
+          validation.prefixBase !== null && onBaseChangeRef.current ? validation.prefixBase : base;
+
         // Update display value with final sign and bits
         const finalDisplayValue = printToBase({
           value: validation.value,
-          base,
+          base: nextBase,
           signed: finalSigned,
           bits: finalBits,
         });
@@ -433,6 +455,7 @@ export function useCompactNumberInputHandler({
           bits: finalBits,
           source: 'text',
         });
+        if (nextBase !== base) onBaseChangeRef.current?.(nextBase);
         return;
       }
 
@@ -548,7 +571,7 @@ export function useCompactNumberInputHandler({
         setIsEditing(false);
         setValue(lastValidValue);
         setIsValid(true);
-        setSizeProblem(null);
+        setTextProblem(null);
         setTypedValue(null);
       }
     },
@@ -560,7 +583,7 @@ export function useCompactNumberInputHandler({
       // Fallback to last valid value on blur if invalid
       setValue(lastValidValue);
       setIsValid(true);
-      setSizeProblem(null);
+      setTextProblem(null);
       setTypedValue(null);
     } else if (value !== lastValidValue) {
       // Only an edit is committed: focusing and leaving changes nothing (a commit would also
@@ -587,21 +610,38 @@ export function useCompactNumberInputHandler({
     [locked, type, intValue, bits, signed]
   );
 
-  // The owner hears why a typed text isn't a size, to say it in words
-  const onSizeProblemRef = useRef(onSizeProblem);
-  onSizeProblemRef.current = onSizeProblem;
-  const problemText = sizeProblem ? value.trim() : '';
+  // The owner hears why a typed text isn't read, to say it in words
+  const onTextProblemRef = useRef(onTextProblem);
+  onTextProblemRef.current = onTextProblem;
+  const problemText = textProblem ? value.trim() : '';
+  const problemKind = textProblem?.kind;
+  const problemBase = textProblem?.base;
+  const problemFound = textProblem?.found;
   useEffect(() => {
-    onSizeProblemRef.current?.(sizeProblem ? { kind: sizeProblem, text: problemText } : null);
-  }, [sizeProblem, problemText]);
+    onTextProblemRef.current?.(
+      problemKind
+        ? {
+            kind: problemKind,
+            text: problemText,
+            ...(problemBase !== undefined ? { base: problemBase } : {}),
+            ...(problemFound !== undefined ? { found: problemFound } : {}),
+          }
+        : null
+    );
+  }, [problemKind, problemBase, problemFound, problemText]);
 
   /**
-   * The pill's size chip (`sizeUnits`): the value in the largest IEC unit that divides it, or the
-   * typed text's, or why that isn't a size; null when there's nothing to say
+   * The pill's chip: why the text being typed isn't read (any integer field), else with
+   * `sizeUnits` the value in the largest IEC unit that divides it, or the typed text's; null when
+   * there's nothing to say
    */
-  const sizeChip = useMemo((): { hint: string } | { problem: SizeProblem } | null => {
-    if (!sizeUnits || type !== 'integer') return null;
-    if (isEditing && sizeProblem) return { problem: sizeProblem };
+  const sizeChip = useMemo(():
+    | { hint: string }
+    | { problem: TextProblemKind; base?: number }
+    | null => {
+    if (type !== 'integer') return null;
+    if (isEditing && textProblem) return { problem: textProblem.kind, base: textProblem.base };
+    if (!sizeUnits) return null;
     let shown: bigint | null;
     if (isEditing && value !== lastValidValue) shown = typedValue;
     else {
@@ -617,7 +657,7 @@ export function useCompactNumberInputHandler({
     sizeUnits,
     type,
     isEditing,
-    sizeProblem,
+    textProblem,
     value,
     lastValidValue,
     typedValue,

@@ -14,6 +14,21 @@ import type { CheckRow } from './check';
 /** How a bytes parameter is typed in its field: as hex digits or as UTF-8 text */
 export type BytesForm = 'hex' | 'text';
 
+/**
+ * A parameter's form in the node's `forms`: a bytes parameter's (`BytesForm`), or a number
+ * parameter's base: `hex` 16, `bin` 2, `oct` 8 (task 150: a prefix typed sets them), decimal when
+ * absent. A form a build doesn't know reads as the default (decimal, hex for bytes)
+ */
+export type ParamForm = BytesForm | 'bin' | 'oct';
+
+/** The bases a number parameter is shown in (2 and 8: task 150, a prefix typed) */
+export type NumberParamBase = 2 | 8 | 10 | 16;
+
+/** The node's form for a number parameter's base (none for decimal) */
+export function formOfBase(base: number): ParamForm | null {
+  return base === 16 ? 'hex' : base === 2 ? 'bin' : base === 8 ? 'oct' : null;
+}
+
 export interface OpNode {
   id: string;
   x: number;
@@ -27,7 +42,7 @@ export interface OpNode {
    * The form each bytes parameter is shown in (hex when absent), and each number parameter's base
    * ("hex": 16; decimal when absent)
    */
-  forms?: Record<string, BytesForm>;
+  forms?: Record<string, ParamForm>;
   /** The advanced parameters are shown */
   advanced?: boolean;
   /**
