@@ -54,6 +54,9 @@ own; their changes are listed under the release they lead to. Versions follow
 - On Windows, when another program has one of your BitsMixer documents open (a backup tool, an
   antivirus scan, an editor), BinEye says "This document is open in another BinEye window or
   another program", where it named only another BinEye window.
+- Reloading the page in the desktop app (Ctrl+R, or Reload in the right-click menu) brings back the
+  BitsMixer document you had open, with its unsaved changes. With a large document it often said
+  "The last document is open in another BinEye window" and started a new sheet instead.
 - BitsMixer on the desktop no longer deletes a document's unsaved changes when you open a copy of
   it (a copy made in Explorer or Finder, or a file sent and sent back). Opening a file from the
   command line or with a double-click keeps the unsaved changes of the document you had open, and

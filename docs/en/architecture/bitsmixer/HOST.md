@@ -172,6 +172,20 @@ session (`document.ts`). The host then:
 3. answers once the engine has ended, so the engine's `gone` event reaches the page before the
    answer, never in the middle of the restore that follows. The next command starts a new engine.
 
+**Ended means the engine's process has exited** (task 143 fix 2), not that its channel closed.
+Until then the host waited for the channel: a large engine (hundreds of MB, a document of many
+sheets and embedded sources) closes its channel well before its other handles, so the dying
+engine still held its duplicates of the working copy and the document file when the restore
+opened them. Windows refused that open (`CreateFile failed (32)`), and the reload's restore said
+"The last document is open in another BinEye window" and started a new sheet, on every other
+reload: the new sheet's engine was small and ended at once. POSIX's exit closes the descriptors
+one by one after the memory, so the lock (`flock`) could outlive the channel there too. Now
+`died()` marks the engine `exited` once it has been reaped, and `page` waits for that (up to
+15 s; past that it says so in the log and answers anyway). An engine that ended by itself just
+before (a crash, its limit) and is still going is waited for the same way. `bm-page-tests` drives
+the host as a page does, with a 1.5 GiB engine killed while busy: on HEAD before the fix, 12 of 12
+answers came while the engine's process still existed.
+
 Approvals stay: they're the app run's (a path picked, handed over or saved to). Why not reuse the
 handles the host has instead: that's what it already does, and it isn't enough. The old page's
 containers stay open in the engine, so a later close of that file by the new page (a Save As
