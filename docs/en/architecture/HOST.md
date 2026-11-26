@@ -20,9 +20,19 @@ the app start and work offline. It is the only host with one.
   caching rule and fetches only the site's own files. Navigations get the precached `index.html`
   (the router takes it from there), except `/downloads/…` and `/docs/…`, which always go to the
   network: they are the server's own folders, not app routes.
-- **The engine's `.wasm` is kept at its first use** (5 MB; task 148 fix 1), so a visit that never
-  opens BitsMixer never downloads it:
-  - **The page keeps it.** BitsMixer's start reads it from the `bineye-engine` cache
+- **The engine's `.wasm` (5 MB) isn't precached; the page keeps it** (task 148 fix 1), and every
+  start keeps it once the start is over (fix 3), so every tool works offline once BinEye has been
+  opened online:
+  - **After every start** (`src-app/features/tools/bitsmixer/engine/wasm-background.ts`, from
+    `main.tsx`): a start of any tool, in a tab or the installed app, downloads it in the
+    background when this build's copy isn't kept. It waits for the tool to take input (the
+    `input-ready` mark; 15 s for a page that isn't a tool) and an idle moment
+    (`requestIdleCallback`, 5 s timeout), so it never competes with the start. It's a
+    low-priority fetch, kept with the same checks as below. A download already in flight in the
+    page (BitsMixer's own) is waited for, and BitsMixer's start waits for a background one, so a
+    page never downloads it twice. A failure (offline, the server) is silent and tried again at
+    the next start.
+  - **BitsMixer's start** reads it from the cache too. BitsMixer's start reads it from the `bineye-engine` cache
     (`src-app/features/tools/bitsmixer/engine/wasm-cache.ts`), else downloads it (once: the
     download it starts as BitsMixer's chunk is evaluated) and keeps it there. Only bytes that are
     WebAssembly are kept. Its name is hashed, so a copy is never stale, and keeping a copy drops
@@ -31,12 +41,14 @@ the app start and work offline. It is the only host with one.
     the web's production build (`engineWasmKept` from `virtual:bitsmixer-engine`), where a worker
     serves the app; never the dev server's, the desktop's or VS Code's.
   - **At an update** (`src-app/public/sw-handoff.js`): the new worker's install fetches the new
-    build's `.wasm` only when `bineye-engine` holds another build's, so whoever used BitsMixer
-    still has it offline after the Reload, and nobody else downloads it. A failed fetch doesn't
+    build's `.wasm` only when `bineye-engine` holds another build's, so it's there offline after
+    the Reload. Since fix 3 that's everyone who has opened BinEye once the background download
+    finished. A failed fetch doesn't
     fail the install: BitsMixer then downloads it at its next start. The activation removes every
     other build's copy. The build writes the cache's name and the `.wasm`'s path into
     `sw-handoff.js` (`bineye-sw-engine` in `vite.config.ts`).
-  - **Offline with no copy kept**, BitsMixer needs one start online first. The start's loader says
+  - **Offline with no copy kept** (since fix 3, only a first visit that goes offline before the
+    background download finished), BitsMixer needs one start online first. The start's loader says
     "BitsMixer needs to be opened once while online before it works offline", with Retry (the
     sheet's notice says the same). It's told from the browser being offline (`navigator.onLine`)
     with nothing in `bineye-engine`, never from a timeout; any other failed download is retried.

@@ -287,8 +287,14 @@ restored sheet to its frame 145); the web's from [The web](#the-web).
 - **The web's `.wasm` is kept at its first use, not precached** (task 148 fix 1; HOST.md, "Web and
   PWA"): a visit that never opens BitsMixer never downloads it, and a deploy downloads it again
   only for those who used BitsMixer (the new worker's install). The page keeps it, since a first
-  visit's page isn't the worker's yet. The price: BitsMixer offline needs one start online first,
-  and the loader says so.
+  visit's page isn't the worker's yet.
+- **Every web start keeps the `.wasm` once the start is over** (task 148 fix 3): in the
+  background, after the tool takes input and at an idle moment, at low priority, when this build's
+  copy isn't kept. So every tool works offline once BinEye has been opened online. A first visit
+  to Words still downloads it (6.5 MB in all, as before fix 1), but after the start: on Slow 4G
+  the start's requests end at 3.9 s, Words takes input at 4.0 s, and the `.wasm` goes from 4.0 to
+  33.6 s. The start doesn't change: Words cold, 202 → 200 ms with no throttling and 3,966 → 3,968
+  ms on Slow 4G (fix 1 → fix 3, medians of 5 and 3). A second start fetches nothing.
 - **Nothing else runs before the first frame** that it doesn't need: the engine only for
   BitsMixer, the byte count only on the web.
 

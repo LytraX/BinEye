@@ -142,8 +142,8 @@ the document opens. BitsMixer's toolbar is in BitsMixer's chunk, so it can't com
 
 **A failure** says what failed, with Retry (a reload of the page), and stays: "The engine couldn't be
 loaded: its WebAssembly file didn't arrive" (the web's `.wasm`), "BitsMixer needs to be opened once
-while online before it works offline" (the web, offline with no `.wasm` kept yet: HOST.md, "Web and
-PWA"; task 148 fix 1), or "The engine didn't start". It
+while online before it works offline" (the web, offline with no `.wasm` kept yet, a first visit's
+background download not finished: HOST.md, "Web and PWA"; task 148 fixes 1 and 3), or "The engine didn't start". It
 comes from the runtime's `unavailable` (the engine's start failed) or its `failing` (two restarts
 in a row) before the engine has ever answered; after that the sheet's own notice says it
 (`engine-notice.tsx`). A `.wasm` that isn't WebAssembly (a server's page for a missing file) is
@@ -209,8 +209,8 @@ save's guard (DOCUMENT.md, "A node whose source is missing"). Only a dev page ha
 built app (the web's, the desktop's Release, VS Code's) never ran two documents.
 
 The service worker precaches the worker and the glue with the rest of the app (`.mjs` in its
-patterns). Not the `.wasm` since task 148 fix 1: the page keeps it at BitsMixer's first start, so
-BitsMixer works offline once it has been opened online (HOST.md, "Web and PWA"). The desktop app embeds
+patterns). Not the `.wasm` since task 148 fix 1: the page keeps it, after every start since fix 3, so
+BitsMixer works offline once BinEye has been opened online (HOST.md, "Web and PWA"). The desktop app embeds
 `dist/`, so it carries them too, unused. What they add (task 111, gzip 9):
 
 | File | Size | Gzipped |
