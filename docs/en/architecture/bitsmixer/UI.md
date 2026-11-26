@@ -2385,12 +2385,11 @@ The ops are ENGINE.md's ("The fast hashes"); the page draws them from their spec
 Hash ops.
 
 - **xxHash:** *Variant* a select (XXH32, XXH64, XXH3-64, XXH3-128; XXH64 by default, as xxhsum's);
-  *Seed* a number field with a port. The seed reaches 2^64 − 1, so it's a text parameter the number
-  field shows (`maxBits`, ENGINE.md "How to add an op"): typed in decimal, or in hex after its BASE
-  chip is switched to 16 (the base is kept in the node's forms, as every number field's); stored as
-  its decimal digits, so 18446744073709551615 is exact. Past 2^64 − 1 the field is red with the
-  range in its hover and nothing is stored (`number-param.ts`'s `rangeOf` and `commit` for a text
-  number). XXH32's own 0 to 4294967295 is the op's: a bigger seed is the node's error in words
+  *Seed* a number field with a port, an `int` from 0 to 2^64 − 1 (task 150: it was a text
+  parameter with `maxBits` in 149; "Integers past 2^53" below): typed in decimal, in hex after its
+  BASE chip is switched to 16, or with `0x` in any base (the chip turns to 16); stored exactly,
+  `"0xffffffffffffffff"` past 2^53. Past 2^64 − 1 the field is red with the range in its hover and
+  nothing is stored. XXH32's own 0 to 4294967295 is the op's: a bigger seed is the node's error in words
   ("Seed is 4294967296: XXH32 takes a seed from 0 to 4294967295 (0xFFFFFFFF)"), on the strip and in
   the status popover. The field is 168 px, as Random's seed: 20 decimal digits fit at its smallest
   font.
@@ -2403,6 +2402,51 @@ Hash ops.
 - **The picker** finds them by their aliases: "xxhash", "xxh", "xxh32", "xxh64", "xxh3", "xxh128",
   "xxhsum", "murmur", "murmurhash", "mmh3", "fnv", "fnv1a", "fowler noll vo", and "fast hash",
   "non-cryptographic" and "checksum" for all three.
+
+## Prefixes and integers past 2^53 (task 150)
+
+### Number fields read 0x, 0b and 0o
+
+- **Where:** the shared control, `CompactNumberInput` (`ui/controls/compact-number/`,
+  `shared/prefixes.ts`), so every integer field has it: Words' and BitsMixer's.
+- **What it reads:** `0x1F`, `0b1010`, `0o17`, the prefix in either case, in a field of any base,
+  with a leading `-` where the field's range takes negatives (`-0x10`); `_` between two digits
+  (`0xFFFF_FFFF`, and `1_000` in the field's own base), as C++, Python and JavaScript write them.
+  Exact at any width (BigInt).
+- **After the field's own forms:** a text the field's base reads as it is stays the field's, so
+  `0b12` in a hex field is 0xB12 (as task 144's `1B` is 0x1B) and `0x…` in a hex field is its own.
+  A prefix is read when the field's base can't read the text. With `sizeUnits`, sizes come after
+  the prefixes.
+- **The base chip:** on commit the prefix's base becomes the field's (`onBaseChange` with 16, 2 or
+  8), so the text stays as typed. A field whose owner keeps no base reads the number and shows it in
+  its own base. The chip's toggle goes from 2 or 8 back to decimal, and between 10 and 16 as before.
+  BitsMixer keeps 2 and 8 in the node's `forms` (`bin`, `oct`; DOCUMENT.md).
+- **Refused in words,** in every integer field: the pill says `not hex` (`not binary`,
+  `not octal`), `no digits` or `no units` in red while it's typed (as short as a size's word: the
+  pill is the field's width and is cut past it), and the owner hears why
+  (`onTextProblem`, which replaces 144's `onSizeProblem`). A BitsMixer parameter's hover says it
+  before the range: "0x1G isn't a base-16 number: G isn't one of its digits", "0x has no digits
+  after its prefix", "0x10 MiB: a size takes no prefix (type 16 MiB, or 0x1000000)". A value past
+  the range is the field's, as for any number ("… is outside 0 to 18446744073709551615: the node
+  keeps …").
+
+### Integers past 2^53
+
+- **Words' way, with Words' code:** an `int` parameter's value is a BigInt on the page and, in the
+  sheet, the document and the engine's bindings, a JSON number up to ±(2^53 − 1) and past it
+  `intToHex`'s `"0x…"` of its 64 bits (`src-shared/typescript/format/document/int-value.ts`, as a
+  Words document writes its integers; `number-param.ts`'s `toStored`). A negative one is its two's
+  complement (`"0x8000000000000000"` is −2^63). Read back with `readInt` (a JSON number, decimal,
+  0x, 0b, 0o) and, for a parameter that takes negatives, `maskInt` to 64 bits read signed
+  (`storedToBigInt`).
+- **The range** is the spec's, exact: op.json writes a bound past 2^53 as a string
+  (`"max": "0xFFFFFFFFFFFFFFFF"`; ENGINE.md, "How to add an op"); int64's when the spec gives none.
+- **Lifted in task 150:** xxHash's and Random's *Seed* (to 2^64 − 1), Counter's *Start* (to
+  2^64 − 1) and *Step* (−2^63 to 2^63 − 1). The fields are 168 px: 20 decimal digits fit at the
+  smallest font.
+- **Old documents** load unchanged: their JSON numbers are read as before, and 149's decimal seed
+  (`"18446744073709551615"`) is one of `readInt`'s forms. No migration: an old value's stored form
+  is still valid.
 
 ## The status icon and progress
 

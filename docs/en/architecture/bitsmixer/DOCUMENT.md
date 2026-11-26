@@ -249,8 +249,9 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
   - `sizeForm` (123 fix 3, optional, only with `maxSize`): how the Repeat popover shows the size
     limit, as it was typed: `"dec"`, `"hex"`, or a unit (`"B"`, `"KiB"`, `"MiB"`, `"GiB"`,
     `"TiB"`, `"PiB"`); absent, its largest unit. It's the page's alone: the engine never gets it,
-    so changing it runs nothing. It isn't in `forms`: that map's schema takes only `"hex"` and
-    `"text"`, so a unit there would make an older build refuse the document. A build from 123 fix
+    so changing it runs nothing. It isn't in `forms`: that map's schema takes only its forms
+    (`"hex"`, `"text"`, and since task 150 `"bin"` and `"oct"`), so a unit there would make an
+    older build refuse the document. A build from 123 fix
     1 or 2 drops it on save (it reads `repeat` field by field), and the limit itself is kept.
   - **Written** with every field when on; off is the field's absence, so a document without repeat
     is written as before 123.
@@ -382,14 +383,22 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
   - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; a build
     before task 140 doesn't know `monitorType: "entropy"`, and keeps it the same way, its wires with
     it.
-- **An op's `params` and `forms`:** `params` holds every parameter's value, an integer as a JSON
-  number (every op's range stays within ±(2^53 − 1), so it's exact). `forms` holds how a
-  parameter is shown, by its id:
+- **An op's `params` and `forms`:** `params` holds every parameter's value, an integer as Words'
+  documents hold one (task 150; Words' `int-value.ts`, DOCUMENT_V2.md "Integers"): a JSON number up
+  to ±(2^53 − 1), and past it `"0x"` and lowercase hex of its 64 bits (`intToHex`; a negative as its
+  two's complement, `"0x8000000000000000"` −2^63). Read with `readInt` (a JSON number, decimal, 0x,
+  0b, 0o strings), so a document from before task 150 (JSON numbers only, and 149's decimal seed
+  `"18446744073709551615"`) reads unchanged; no migration. A build before task 150 reads a value
+  past 2^53 as a string it doesn't take: its field shows 0 and its engine refuses the string
+  (`paramType`), until the field is edited. `forms` holds how a parameter is shown, by its id:
   - a `bytes` parameter: `"hex"` or `"text"` (hex when absent);
-  - a `number` parameter's base (task 116 fix 1): `"hex"` for base 16, absent for decimal.
+  - a `number` parameter's base (task 116 fix 1): `"hex"` for base 16, `"bin"` for 2 and `"oct"`
+    for 8 (task 150: a prefix typed sets them), absent for decimal.
 
   It's how the parameter is shown, never its value: a number parameter's value is the same in
-  either base. No format change: `forms` already took `"hex"`.
+  any base. `"bin"` and `"oct"` are new in the schema's `forms` (task 150): a build before it
+  refuses a document that has one, as any value its schema doesn't know; BitsMixer's documents
+  haven't shipped yet (4.3.0).
 - **Source kinds:** `file` (`linked` or `embedded`) and `data` (an Input node's bytes: `inline`
   up to 4 KiB, else `embedded`; a file loaded into it is copied, never linked: its `name`, and
   since task 114 fix 1 its `origin`).

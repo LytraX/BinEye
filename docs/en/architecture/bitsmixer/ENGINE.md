@@ -1925,6 +1925,39 @@ the Number and List inputs (UI.md), Number to text, Is number, Filter, Sort, Uni
 Contains text (part 0). Every op is a single-value op where it can be, so lists run item by item by
 the lifting rule; Filter, Sort, Unique and the reducers take their lists whole.
 
+### Integers past 2^53
+
+An `int` parameter is exact to 64 bits (task 150), Words' way, with Words' code
+(`src-shared/typescript/format/document/int-value.ts`), so a feature is never cut because a JSON
+number can't hold its value:
+
+- **The spec** writes a bound or a default past 2^53 as a string, read by `readInt` ("How to add an
+  op"). The generator (`gen-op-table.mjs`) gives `ParamSpec` its range exactly: `imin` and `imax`,
+  or with a range past 2^63 − 1 `uintRange` and `umax`, where the op's field is a `uint64_t` (its
+  bits in `ParamValue::i`). The doubles `min` and `max` stay for what reads a range as a number.
+- **The page** holds the value as a BigInt and writes it, in the sheet, the document and the
+  bindings, as a JSON number up to ±(2^53 − 1) and past it `intToHex`'s `"0x…"` of its 64 bits (a
+  negative as its two's complement: `"0x8000000000000000"` is −2^63). UI.md, "Integers past 2^53".
+- **The engine** (`params.cpp`) takes an int as an int64 JSON number, a JSON number past
+  INT64_MAX (nlohmann reads it as unsigned: `RawParam::Kind::UInt`), a whole double, or a string
+  of `readInt`'s forms (decimal with a minus, 0x, 0b, 0o). A `0x`, `0b` or `0o` string for a
+  parameter that takes negatives is a 64-bit pattern, as Words reads masked hex; a decimal one keeps
+  its sign. The range is compared as integers; out of it is `paramRange` with the exact bounds
+  (`0` to `18446744073709551615`), anything else `paramType`. A wire past INT64_MAX: "Wired integer
+  parameters".
+- **The cache key** hashes a raw value past INT64_MAX too, and only then, so every other key is as
+  it was.
+- **Lifted:** xxHash's and Random's *Seed* (0 to 2^64 − 1), Counter's *Start* (0 to 2^64 − 1) and
+  *Step* (−2^63 to 2^63 − 1). Their code read the field as a `uint64_t` already, so no op's code or
+  version changed but xxHash's (new since 4.2.0). Vectors: the new tops and refusals (Random's
+  `made.json` and `wired.json`, Counter's, xxHash's from `fast-hash-oracle.py`), their outputs from
+  Python's integers (`op-oracle.py`), 2^64 wired and refused (`wired-oracle.py`).
+- **Kept as they are,** each a limit of what it counts rather than of a JSON number: the byte
+  offsets and lengths at ±(2^53 − 1) (8 PiB, past any value the store holds; lifting them is a
+  per-op overflow review, task 150's report), counts and limits under 2^32. The Number input's
+  value is its decimal text, exact to 1024 bits, and a number value is binary to 1024 bits; the
+  page reads both as BigInt. Range's *From*, *To* and *Step* are texts read by the one reader.
+
 ### Wired integer parameters
 
 Every integer parameter that is a size, a count, an offset, a length, an amount, a shift or an
@@ -1936,6 +1969,9 @@ Length; the new ones (Read number's Offset, Number to text's Count, Shift's Amou
 too. Left out: the parsers' depth and item limits and the regex ops', Query's and Find bytes' *Most
 matches* (limits that guard a run, not a quantity of the data).
 
+- **A range past 2^63 − 1** (task 150: a seed to 2^64 − 1): the wired integer is a `uint64_t`,
+  from the parameter's bottom to 2^64 − 1; 2^64 is `wiredRange`. Ranges are compared as integers,
+  never as doubles.
 - **The rule** (`run.cpp`, `prepareRun`): a wired integer must be in the parameter's range; a float,
   whatever its fraction, is the node's `engine.errors.wiredFloat` ("Length is a float, 3.5: it takes
   a whole number, never rounded"), and a value out of the range `engine.errors.wiredRange` ("Length
@@ -3846,14 +3882,13 @@ streaming, `since` 4.3.0, version 1.
 
 ### The seed
 
-- **xxHash's *Seed*** reaches 2^64 − 1, past a JSON number's exact 2^53 and past the engine's
-  `int64_t` `int`: it's a `text` parameter shown by the number field (`"maxBits": 64`, "How to add
-  an op"), stored as its decimal digits. The op reads it with the one number reader
-  (`number::fromText`, so `0x…` reads too, and a wired number arrives as its text) and refuses in
-  words, never cuts: `seedRange` ("Seed is 4294967296: XXH32 takes a seed from 0 to 4294967295
-  (0xFFFFFFFF)"; a negative too), `seedFloat` ("Seed is a float, 1.5: it takes a whole number,
-  never rounded"), `seedNotNumber`. The page's field keeps the value to 0 to 2^64 − 1 (red past
-  it, never stored), so only XXH32's narrower range reaches the op from a typed value.
+- **xxHash's *Seed*** reaches 2^64 − 1: since task 150 an `int` from 0 to
+  `"0xFFFFFFFFFFFFFFFF"` ("Integers past 2^53"), a `uint64_t` in the op. The engine refuses what
+  isn't in that range or isn't an integer, typed (`paramRange`, `paramType`) or wired
+  (`wiredRange`, `wiredFloat`). The op's own error is XXH32's narrower range: `seedRange` ("Seed is
+  4294967296: XXH32 takes a seed from 0 to 4294967295 (0xFFFFFFFF)"). Task 149 made it a `text`
+  parameter with `maxBits` and errors of its own (`seedFloat`, `seedNotNumber`); both are gone,
+  and the op is still version 1 (new since 4.2.0).
 - **MurmurHash3's *Seed*** is an `int` 0 to 4294967295; a wired number out of that range or a
   float is the engine's `wiredRange` or `wiredFloat`.
 - **XXH3's custom secret** isn't offered (the brief's question): no tool people compare with takes
@@ -4403,14 +4438,13 @@ and the legacy provider as absent.
      HKDF, PBKDF2 and scrypt, Chunk's *Size*, and *Most output*. Byte counts drawn as steppers
      (Pad's and Unpad's *Block*, Reverse's *Unit*, AES's *Tag length*) aren't: a stepper isn't a
      number field.
-   - **A number past 2^53** (task 149): an `int` holds what a JSON number holds exactly (the page's
-     range stops at ±(2^53 − 1); the engine's `int` is an `int64_t`). A wider whole number is a
-     `text` parameter with `"control": "number"` and **`"maxBits"`**: the page shows it in the
-     number field (decimal or, with its BASE chip, hex), keeps it to 0 to 2^maxBits − 1 and stores
-     its decimal digits; a `"port": { "type": "number" }` brings a wired number as its text (as
-     Range's From, To and Step); the op reads it with the one number reader and refuses, in its own
-     words, what it doesn't take. `maxBits` is page-only, as `unit` is (`op-spec.ts` and
-     `lib/ops.mjs` check it's a text number's). Today one: xxHash's *Seed* (64).
+   - **A number past 2^53** (task 150, "Integers past 2^53"): an `int`'s `default`, `min` and
+     `max` are a JSON number up to ±(2^53 − 1) and past it a string, as Words' documents write
+     integers (`"max": "0xFFFFFFFFFFFFFFFF"`, `"min": "-9223372036854775808"`), read by Words'
+     `readInt` everywhere (`op-spec.ts`, `lib/ops.mjs`'s `intOfSpec`, the page); a JSON number past
+     2^53 is refused (it isn't exact in every reader). The range is inside 64 bits: int64, or from
+     0 or more to 2^64 − 1, where the op's field is a `uint64_t`. Task 149's `maxBits` (a text
+     parameter shown by the number field) is gone: xxHash's seed is an `int`.
 3. **`texts.en.json`:** the title, the description, each port's and parameter's label and tooltip,
    each enum value, and each error, with its values as `{{name}}`.
 4. **The code:** `<name>.cpp`, against the interface above: its classes in an anonymous namespace
@@ -4495,7 +4529,7 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | The version bump | `node scripts/bitsmixer/check-version-bump.mjs --base <ref>` |
 | No side effects in pure ops | `node scripts/bitsmixer/check-op-imports.mjs --build <dir>` |
 | Fuzz targets (libFuzzer + AddressSanitizer) | `build-engine.mjs --build <fuzz dir> --fuzz`, then `node scripts/bitsmixer/fuzz.mjs --build <fuzz dir> --all --seconds 60` (or `--base <ref>`: only what changed, below) |
-| The WebAssembly size per op | `node scripts/bitsmixer/wasm-size.mjs --work <dir> --emsdk <emsdk>` |
+| The WebAssembly size per op | `node scripts/bitsmixer/wasm-size.mjs --work <dir> --emsdk <emsdk> --base <ref>` (the ops changed since the ref) or `--all` (every op, about one build each) |
 | The store and the evaluator from several threads | `test-engine.mjs --build <dir> --suites concurrency --scale 1` |
 | Under ThreadSanitizer or AddressSanitizer (clang or gcc) | `CC=clang CXX=clang++ build-engine.mjs --build <dir> --sanitize thread` (or `address`), then `test-engine.mjs --build <dir> --suites core,vectors,graphs,concurrency` |
 | The overlay ports (OpenSSL, zstd) against vcpkg's | `node scripts/bitsmixer/check-vcpkg-overlays.mjs --vcpkg <vcpkg>` |
@@ -4553,6 +4587,33 @@ byte read back is checked. It's what the sanitizer builds run. A ticket late by 
 and prints the evaluator's state (`Evaluator::describe()`: every job and its phase, every run with
 its job, readers, waiters and tickets); a watchdog ends the process if the shutdown then takes over
 90 s, so a hang shows as this test's failure, not as CI's deadline.
+
+### The wasm job's sizes
+
+`bitsmixer-engine.yml`'s `wasm` job ends with "The size each op adds to the .wasm"
+(`wasm-size.mjs`): the engine's `.wasm` (`bm-engine-wasm`) with every op, gzipped, and an op's
+share, the size with every op minus the size without it. One build per op measured, so measuring
+every op on every push grew with each op added: 78.5 of the job's 83 minutes in the last full run
+(`b48c0741`, 144 builds of about 33 s each on `bineye-linux`).
+
+- **On a push or a PR** (task 150), only the ops whose folder's built files changed are measured
+  (`--base`): its `.cpp`, `.h`, `op.json` or `texts.en.json`, not its vectors. The base is the
+  version bump's: the push's `before`, or the PR's base (`lib/changes.mjs`'s `changedFiles` and
+  `opFolder`). Shared code that changed outside an op's folder isn't chased: the whole engine's
+  size covers it. The build count is 1 plus the ops changed (`wasm-size.mjs` prints each build's
+  minutes and the total).
+- **No op changed:** the step says so and gives only the whole engine. A push that creates the
+  branch has no commit before it: the same.
+- **Every op** (`--all`, also the engine with no op, the core): the manual run's input
+  `sizes: all`, about 85 minutes:
+  `gh workflow run bitsmixer-engine.yml --ref feature/bitsmixer -f sizes=all` (add `-f runners=self`
+  for the self-hosted runners). `workflow_dispatch` works only once the workflow is on the default
+  branch, as the fuzz job's `minutes`.
+- **The 100 KB limit:** an op measured whose share is over 100 KB gzipped is listed ("needs the
+  size-ok label"), as before; the table goes to the run's summary.
+- **The job's timeout:** 30 minutes (150 with `sizes: all`). About 5 minutes go to the steps before
+  the size step and about half a minute to each build there: a push changing a few ops takes about
+  10 minutes. 149's three ops and the whole engine built in 4.3 minutes on this PC.
 
 ### The fuzz job
 

@@ -44,6 +44,14 @@ own; their changes are listed under the release they lead to. Versions follow
   sizes: type `1 GiB`, `1.5 MiB`, `20 kB` or `-2 KiB`, and the field shows the number with its unit
   beside it ("1 GiB"). A size that isn't a whole number of bytes, or a unit it doesn't know, is
   refused in words.
+- Number fields read the usual prefixes, in Words and BitsMixer: type `0x1F`, `0b1010` or `0o17`
+  in a field of any base, upper or lower case, with a minus where the field takes negatives, and
+  `_` between digits (`0xFFFF_FFFF`). The field turns to the prefix's base, so what you typed stays
+  as you typed it. Digits the prefix doesn't have (`0x1G`), a prefix with no digits, or a size after
+  a prefix (`0x10 MiB`) are refused in words.
+- BitsMixer's Random takes a seed up to 2^64 − 1 and Counter a start up to 2^64 − 1 and a step from
+  −2^63 to 2^63 − 1, where both stopped at 2^53 − 1. A document keeps such a number exactly, as
+  Words' documents do.
 - BitsMixer's Strings on a large input gives the first runs it finds (1,048,576 by default) and
   says that the input has more, where it used to fail with "More than 1048576 runs".
 - BitsMixer's Detect encoding, and Decode text on Detect, say a binary input isn't text, where they
@@ -53,7 +61,7 @@ own; their changes are listed under the release they lead to. Versions follow
   CBC, CFB and OFB, on the desktop and in the browser. HMAC and PBKDF2 offer MD4, RIPEMD-160 and
   Whirlpool too. A weak DES key works, as the standard says, and the node's status notes it.
 - BitsMixer has the fast non-cryptographic hashes: xxHash (XXH32, XXH64, XXH3-64 and XXH3-128, in
-  the form xxhsum prints, with a seed up to 2^64 − 1, typed in decimal or hex), MurmurHash3 (x86_32,
+  the form xxhsum prints, with a seed up to 2^64 − 1, typed in decimal or with 0x), MurmurHash3 (x86_32,
   x86_128, x64_128, with a 32-bit seed) and FNV (FNV-1 and FNV-1a, 32 and 64 bits). A large file is
   hashed as it's read, never held whole.
 
