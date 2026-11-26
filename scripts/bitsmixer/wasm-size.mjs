@@ -4,28 +4,61 @@
 // is the size with every op minus the size without it (its code, and what only it pulls in from
 // its library).
 //
-//   node scripts/bitsmixer/wasm-size.mjs --work <dir> [--emsdk <dir>] [--vcpkg <root>]
-//        [--installed <dir>] [--json <file>] [--limit-kb 100]
+//   node scripts/bitsmixer/wasm-size.mjs --work <dir> (--base <ref> | --all) [--emsdk <dir>]
+//        [--vcpkg <root>] [--installed <dir>] [--json <file>] [--limit-kb 100]
 //
-// Builds the engine once with every op and once without each op, under --work. Shares over
-// --limit-kb gzipped are listed (CI: they need a maintainer's "size-ok" label).
+// --base <ref>: the engine with every op, and once without each op whose folder's code changed
+//   since <ref> (its .cpp, .h, op.json or texts.en.json; its vectors aren't built in). Shared code
+//   outside an op's folder isn't chased: the whole engine's size covers it. No op changed: only
+//   the whole engine. (CI on a push or a PR, task 150.)
+// --all: also the engine with no op (the core), and once without every op: about one build per
+//   op, over an hour (CI's manual run with sizes: all).
+// Shares over --limit-kb gzipped are listed (CI: they need a maintainer's "size-ok" label).
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { changedFiles, isCommit, opFolder } from './lib/changes.mjs';
 import { loadOps, REPO } from './lib/ops.mjs';
 import { log, parseArgs, run } from './lib/toolchain.mjs';
 
 const a = parseArgs();
-if (!a.work) {
+if (!a.work || (!a.base && !a.all) || (a.base && a.all)) {
   console.error(
-    'usage: wasm-size.mjs --work <dir> [--emsdk <dir>] [--vcpkg <root>] [--json <file>]'
+    'usage: wasm-size.mjs --work <dir> (--base <ref> | --all) [--emsdk <dir>] [--vcpkg <root>]' +
+      ' [--json <file>]'
   );
   process.exit(2);
 }
 const work = path.resolve(a.work);
 const limitKb = Number(a['limit-kb'] ?? 100);
-const ops = loadOps().map(o => o.spec.id);
+const ops = loadOps();
 
+/** The ops whose folder's built files changed since `base` */
+function changedOps(base, list = ops) {
+  return list
+    .filter(op =>
+      changedFiles(base, [opFolder(op)]).some(
+        f => !f.includes('/vectors/') && /(\.cpp|\.h|\/op\.json|\/texts\.en\.json)$/.test(f)
+      )
+    )
+    .map(op => op.spec.id);
+}
+
+let measured;
+if (a.all) {
+  measured = ops.map(o => o.spec.id);
+  log(`every op: ${measured.length}`);
+} else {
+  if (!isCommit(a.base)) throw new Error(`the base ${a.base} isn't a commit here (fetch it first)`);
+  measured = changedOps(a.base);
+  log(
+    measured.length
+      ? `the ops changed since ${a.base}: ${measured.join(', ')}`
+      : `no op changed since ${a.base}: only the whole engine`
+  );
+}
+
+let builds = 0;
 function build(name, exclude) {
   const dir = path.join(work, name);
   const args = [
@@ -38,19 +71,28 @@ function build(name, exclude) {
   ];
   for (const k of ['emsdk', 'vcpkg', 'installed']) if (a[k]) args.push(`--${k}`, a[k]);
   if (exclude.length) args.push('--exclude', exclude.join(','));
+  const started = Date.now();
   if (run(process.execPath, args, { timeoutMin: 70, env: process.env })) {
     throw new Error(`the ${name} build failed`);
   }
+  builds++;
+  log(`${name}: built in ${((Date.now() - started) / 60000).toFixed(1)} min`);
   const wasm = fs.readFileSync(path.join(dir, 'bm-engine-wasm.wasm'));
   return { raw: wasm.length, gzip: zlib.gzipSync(wasm, { level: 9 }).length };
 }
 
+const started = Date.now();
 const all = build('all', []);
 log(`every op: ${all.raw} bytes, ${all.gzip} gzipped`);
-const empty = build('none', ops);
-log(`no op: ${empty.raw} bytes, ${empty.gzip} gzipped`);
+const empty = a.all
+  ? build(
+      'none',
+      ops.map(o => o.spec.id)
+    )
+  : null;
+if (empty) log(`no op: ${empty.raw} bytes, ${empty.gzip} gzipped`);
 const shares = [];
-for (const id of ops) {
+for (const id of measured) {
   const without = build(`without-${id}`, [id]);
   shares.push({ op: id, raw: all.raw - without.raw, gzip: all.gzip - without.gzip });
 }
@@ -58,9 +100,23 @@ for (const id of ops) {
 const kb = n => `${(n / 1024).toFixed(1)} KB`;
 console.log('\n| | .wasm | gzipped |\n|---|---|---|');
 console.log(`| the engine with every op | ${kb(all.raw)} | ${kb(all.gzip)} |`);
-console.log(`| the engine with no op (the core) | ${kb(empty.raw)} | ${kb(empty.gzip)} |`);
+if (empty)
+  console.log(`| the engine with no op (the core) | ${kb(empty.raw)} | ${kb(empty.gzip)} |`);
 for (const s of shares) console.log(`| ${s.op} adds | ${kb(s.raw)} | ${kb(s.gzip)} |`);
+if (!a.all) {
+  console.log(
+    shares.length
+      ? `\nMeasured: the ops changed since ${a.base}. Every op: the manual run with sizes: all.`
+      : `\nNo op changed since ${a.base}: only the whole engine. Every op: the manual run with sizes: all.`
+  );
+}
 const over = shares.filter(s => s.gzip > limitKb * 1024);
 for (const s of over)
   console.log(`OVER ${limitKb} KB gzipped: ${s.op} (${kb(s.gzip)}): needs the size-ok label`);
-if (a.json) fs.writeFileSync(a.json, `${JSON.stringify({ all, empty, shares }, null, 2)}\n`);
+log(`${builds} build(s) in ${((Date.now() - started) / 60000).toFixed(1)} min`);
+if (a.json) {
+  fs.writeFileSync(
+    a.json,
+    `${JSON.stringify({ base: a.base ?? null, all, empty, measured, shares }, null, 2)}\n`
+  );
+}

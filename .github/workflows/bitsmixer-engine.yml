@@ -42,6 +42,11 @@ on:
         description: The fuzz job's long run, minutes per op (every op, with -fork); empty fuzzes what changed against base
         type: string
         default: ''
+      sizes:
+        description: The wasm job's sizes, the ops changed against base or every op (about 85 minutes)
+        type: choice
+        options: [changed, all]
+        default: changed
   # The weekly long fuzz run (the fuzz job). GitHub runs schedules only from the default branch, so
   # this starts once the file is on master; the other jobs don't run on it.
   schedule:
@@ -210,12 +215,16 @@ jobs:
     if: github.event_name != 'schedule'
     needs: native
     runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
-    timeout-minutes: 90
+    # About 5 minutes to the size step, then about half a minute a build on the self-hosted runner
+    # (task 150): a few changed ops take about 10 minutes in all. Every op's size (the manual
+    # run's sizes: all) builds the engine once per op, about 85 minutes
+    timeout-minutes: ${{ inputs.sizes == 'all' && 150 || 30 }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # the sizes compare with the base
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -264,11 +273,30 @@ jobs:
             node scripts/bitsmixer/compare-reports.mjs "$r" "$RUNNER_TEMP/report-wasm.jsonl"
           done
 
+      # The whole engine, and the size each op adds: on a push or a PR only the ops whose folder
+      # changed against the version bump's base (the commit before the push, the PR's base); the
+      # manual run's sizes: all measures every op. A push that creates the branch has no commit
+      # before it: only the whole engine.
       - name: The size each op adds to the .wasm
+        env:
+          SIZES: ${{ inputs.sizes || 'changed' }}
+          BASE: ${{ github.base_ref || inputs.base }}
+          BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
         run: |
-          node scripts/bitsmixer/wasm-size.mjs --work "$RUNNER_TEMP/size" --vcpkg "$VCPKG_ROOT" \
-            --installed "$RUNNER_TEMP/vcpkg-wasm" | tee "$RUNNER_TEMP/size.txt"
-          grep '^|' "$RUNNER_TEMP/size.txt" >> "$GITHUB_STEP_SUMMARY"
+          set -o pipefail
+          if [ "$SIZES" = "all" ]; then
+            which=(--all)
+          elif [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            echo "A new branch: no commit before this push to compare with"
+            which=(--base HEAD)
+          elif [ -n "$BEFORE" ]; then
+            which=(--base "$BEFORE")
+          else
+            which=(--base "origin/$BASE")
+          fi
+          node scripts/bitsmixer/wasm-size.mjs --work "$RUNNER_TEMP/size" "${which[@]}" \
+            --vcpkg "$VCPKG_ROOT" --installed "$RUNNER_TEMP/vcpkg-wasm" | tee "$RUNNER_TEMP/size.txt"
+          grep -E '^(\||Measured|No op|OVER)' "$RUNNER_TEMP/size.txt" >> "$GITHUB_STEP_SUMMARY"
 
   # The engine and every suite under ThreadSanitizer and AddressSanitizer, the concurrency tests
   # included (pins, evictions and edits from several threads)
