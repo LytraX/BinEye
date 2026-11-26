@@ -1707,7 +1707,10 @@ Values and the list pin as numbers (`bitsmixer-lists.md` 5.1a).
   be slices of the input and join back to it, Join's output the items with its separator, the op
   per item its separate runs (Skip leaving out the items whose runs fail), and Text to number per
   item with Skip the reader's numbers, numbers and skipped adding up. It runs with every op when
-  the core changes, alone when its harness does.
+  the core changes, alone when its harness does. The op per item and its separate runs have the
+  engine's 1 s time limit, as an op's target (task 153): the target leaves wirable parameters at
+  their defaults, so PBKDF2 ran its 600,000 iterations, about 1 s natively and 57 s under
+  AddressSanitizer with Whirlpool, twice. A run past the limit ends the input's checks there.
 - **Speed** (task 131's report, natively, the sliced executor at 256 KiB pieces, best of 3): Split
   of a 100 MB text into 1,972,502 lines 141 ms; URL decode over 1 M items 1,382 ms against 34 ms
   for one run over the same bytes joined, 1.35 µs an item; one item changed of 100 k runs that item,
@@ -1997,7 +2000,9 @@ slices (`op-oracle.py`'s `slice_`).
 - **The vectors** (`scripts/bitsmixer/wired-oracle.py`, each op's `vectors/wired.json`, 66 cases):
   for each parameter a typed case of the op's own vectors with the parameter wired instead (its
   expected output that case's), a signed parameter's negative value too, one past the range and one
-  float, refused naming the parameter.
+  float, refused naming the parameter. The typed case is the one the committed `wired.json` names,
+  while it exists; else the first in a fixed order, `made.json` first, then the files by name (task
+  153: 146's `legacy.json`, before `made.json` by name, had changed PBKDF2's choice).
 
 ### The number value's reading, and the wide integers (`core/wide.h`)
 
@@ -4360,7 +4365,9 @@ checks the scenario files):
 
 The fuzz target `repeat` (`tests/fuzz_repeat.cpp`) picks an op with a bytes or text pair, its
 parameters, the mode and an input, runs the node on the sliced executor, gives another pass and runs
-it again, and checks the facts hold together.
+it again, and checks the facts hold together. The node has the engine's 1 s time limit, as an op's
+target (task 153): up to 12 passes of an op slow by design at its defaults (PBKDF2's 600,000
+iterations), twice, went past libFuzzer's `-timeout`.
 
 ## OpenSSL, trimmed
 
