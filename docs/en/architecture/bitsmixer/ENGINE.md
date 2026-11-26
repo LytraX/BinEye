@@ -3814,6 +3814,157 @@ and its parts left out with `--exclude`):
 | all seven ops together | 11.4 KB |
 | after: 1,754,513 gzipped | **+26.8 KB** |
 
+## The fast hashes (task 149)
+
+The non-cryptographic hashes other software checks with: xxHash (zstd's and LZ4's frames, rsync,
+databases, caches), MurmurHash3 and FNV. Each op's description says it in one line: "Fast, not for
+security: anyone can make two inputs with the same hash". No status note. HMAC and PBKDF2 don't
+offer them (none is a keyed hash of that kind).
+
+| Op | Id | What | Parameters |
+| --- | --- | --- | --- |
+| xxHash | `hash.xxhash.digest` | XXH32, XXH64, XXH3-64, XXH3-128 (vcpkg's `xxhash` 0.8.4, the library the chunk store already links) | *Variant* (`xxh32`, `xxh64` the default as xxhsum's, `xxh3v64`, `xxh3v128`); *Seed*, 0 by default, a whole number up to 2^32 − 1 for XXH32, 2^64 − 1 for the others, with a number port |
+| MurmurHash3 | `hash.murmur3.digest` | Austin Appleby's x86_32, x86_128, x64_128, the engine's own (`bineye/hash/murmur3.h`) | *Variant* (`x86v32` the default, `x86v128`, `x64v128`); *Seed*, a 32-bit `int` with a number port |
+| FNV | `hash.fnv.digest` | Fowler, Noll and Vo's FNV-1 and FNV-1a, 32 and 64 bits, the engine's own (`bineye/hash/fnv.h`) | *Variant* (`fnv1v32`, `fnv1av32` the default, `fnv1v64`, `fnv1av64`) |
+
+The enums' ids are lower-case letters and digits (the generator's C++ identifiers), not the brief's
+`xxh3-64` or `x86-32`; their labels are XXH3-64, x86_32, FNV-1a 32 and so on. Every op is
+streaming, `since` 4.3.0, version 1.
+
+### The outputs, as other tools show them
+
+- **xxHash: the canonical form,** `XXH32_canonicalFromHash`, `XXH64_canonicalFromHash`,
+  `XXH128_canonicalFromHash`: big-endian, XXH128's high half first; what `xxhsum` prints and other
+  tools compare (7-Zip's XXH64 too). Read number, big-endian and unsigned, gives the number
+  `XXH64()` returns.
+- **MurmurHash3: the bytes the reference writes to its `out` buffer,** its state words
+  little-endian: 4 bytes for x86_32, h1 to h4 for x86_128, h1 and h2 for x64_128. Python's
+  `mmh3.hash` shows x86_32 as a signed 32-bit number: Read number (int32, signed, little-endian)
+  gives it ("hello" at seed 0: `47fa8b24`, 613153351). `mmh3.hash128` shows x64_128 as an unsigned
+  128-bit number: Read number (int128, unsigned, little-endian). The output port's hover says so.
+- **FNV: big-endian,** as the authors write their test values (FNV-1a 32 of "a" is `e40c292c`).
+
+### The seed
+
+- **xxHash's *Seed*** reaches 2^64 − 1, past a JSON number's exact 2^53 and past the engine's
+  `int64_t` `int`: it's a `text` parameter shown by the number field (`"maxBits": 64`, "How to add
+  an op"), stored as its decimal digits. The op reads it with the one number reader
+  (`number::fromText`, so `0x…` reads too, and a wired number arrives as its text) and refuses in
+  words, never cuts: `seedRange` ("Seed is 4294967296: XXH32 takes a seed from 0 to 4294967295
+  (0xFFFFFFFF)"; a negative too), `seedFloat` ("Seed is a float, 1.5: it takes a whole number,
+  never rounded"), `seedNotNumber`. The page's field keeps the value to 0 to 2^64 − 1 (red past
+  it, never stored), so only XXH32's narrower range reaches the op from a typed value.
+- **MurmurHash3's *Seed*** is an `int` 0 to 4294967295; a wired number out of that range or a
+  float is the engine's `wiredRange` or `wiredFloat`.
+- **XXH3's custom secret** isn't offered (the brief's question): no tool people compare with takes
+  one on its command line (`xxhsum` has no seed or secret option either), and a secret is 136 bytes
+  or more of a program's own; whoever uses one hashes their own data with it. If it's wanted, it's a
+  *Secret* bytes parameter on XXH3's two variants (`XXH3_*_reset_withSecret`).
+
+### Streaming
+
+- **xxHash** runs on the library's own state API (`XXH32_update`, `XXH64_update`,
+  `XXH3_64bits_update`, `XXH3_128bits_update`), its state from `XXH*_createState`: a 1 GiB value is
+  hashed in the evaluator's slices and never held.
+- **MurmurHash3's tail and length are only known at the end.** The reference hashes a whole buffer:
+  its blocks (4 bytes for x86_32, 16 for the others), then the tail, then the length mixed into the
+  finalization. The op keeps only the part of a block a piece ends in (at most 15 bytes), completes
+  it with the next piece's first bytes, and does the tail and the length when the input ends. The
+  length the reference mixes in is its `int len`; here the x86 variants take it modulo 2^32 (their
+  state words are 32 bits) and x64_128 the whole 64-bit length, as Python's `mmh3` does; the
+  reference says nothing past 2^31 − 1 bytes.
+- **FNV** is one byte at a time: its state is the hash.
+- The runner feeds every vector whole, in 1-, 7-byte and 4 KiB pieces and uneven ropes, and as a
+  list of three (the lifting rule); SMHasher's verification (below) runs each hash in 7-byte pieces
+  at random cut points, so every remainder length is crossed.
+
+### The vectors
+
+| Op | The standards' cases | Made | Wired | Errors among them |
+| --- | ---: | ---: | ---: | --- |
+| xxHash | 37,449 | 682 | 8 | 9 typed seeds refused, 3 wired |
+| MurmurHash3 | 3: Python mmh3's README's examples; and SMHasher's 3 verification values (the runner, below) | 303 | 4 | 2 wired |
+| FNV | 828 | 84 | | |
+
+- **xxHash's 37,449:** the library's `tests/sanity_test_vectors.h`, every length 0 to 4,160 of its
+  sanity buffer at its seeds: XXH32 8,322 (seeds 0 and 2654435761), XXH64 8,322 and XXH3-64 8,322
+  (the same two), XXH128 12,483 (those and 0x9E3779B185EBCA8D), as a `series`. The custom-secret
+  tables are left out.
+- **FNV's 828:** Noll's `test_fnv.c` (203 strings × FNV-1 and FNV-1a, 32 and 64 bits: 812) and
+  draft-eastlake-fnv-35's FNV-1a values (4 strings, with and without their NUL, 32 and 64: 16).
+- **The oracle, `scripts/bitsmixer/fast-hash-oracle.py`** (Python's standard library only): its own
+  xxHash (XXH32, XXH64, XXH3's paths for 0 to 16, 17 to 128, 129 to 240 bytes and the long loop,
+  the seeded secret) written from the library's reference, its own MurmurHash3 from
+  `MurmurHash3.cpp` (whole buffers, as the reference does) and its own FNV. Before anything it
+  checks itself (`selftest`): SMHasher's three verification values, the draft's FNV-1a values; and
+  `--standards` checks every sanity value and every `test_fnv.c` value as it reads them (all equal).
+  The made cases: lengths 0 to 65,537 around each block and path, 1,048,583 bytes (generated), the
+  seeds 0, 1, 2^32 − 1, 2^64 − 1 (and one fixed other) where the variant takes them, typed and
+  wired, and the refusals. `op-oracle.py` runs its oracles too (`_FAST.ORACLES`).
+- **MurmurHash3's proof the files can't hold:** SMHasher's `VerificationTest` (keys 0, 0 1, … of 0
+  to 255 bytes hashed with the seed 256 − i, the 256 hashes hashed with seed 0, its first 4 bytes
+  little-endian) through the op itself (`tests/fast_hash_tests.cpp`, in the runner's vectors phase
+  and its report): Murmur3A (x86_32) `B0F57EE3`, Murmur3C (x86_128) `B3ECE62A`, Murmur3F (x64_128)
+  `6384BA69`, as SMHasher's `main.cpp` table has them.
+- **xxhsum, the second oracle for xxHash** (`fast-hash-oracle.py --xxhsum`, installed tools only:
+  `-H0` XXH32, `-H1` XXH64, `-H3` XXH3-64, `-H2` XXH3-128; it has no seed option, so seed 0): every
+  committed case at seed 0 (16,788) and the sweep, every length 0 to 300 and 1 MiB made at the time,
+  never committed. `--sweep <dir>` also writes those cases, and the seeds 1, 2^32 − 1, 2^64 − 1 and
+  a random one per run (printed) at the paths' edges, as `sweep.json` into a copy of `src-shared` for
+  the runner. **`--7z`** does XXH64 the same way with 7-Zip's `h -scrcXXH64` (it prints the
+  canonical form) where xxhsum isn't installed.
+- **Not committed past about 1 MB:** the 1 MiB inputs are generated; the sweep is made at test time.
+  `sanity.json` is 1.18 MB: the 37,449 digests themselves, published values that can't be
+  generated, as a series (as plain cases it would be about 7 MB).
+
+### Speed
+
+`--bench-hash` on 1 GiB (the runner's: 64 MiB of random bytes repeated), beside CRC-32 and BLAKE3
+for scale. In MB/s, measured 2026-11-26: Windows on the Xeon w7-3465X; the M4 Pro (macOS 26); the
+Ubuntu 24.04 Hyper-V VM on the same Xeon (while the Windows test runs were going, so some of its
+numbers are low); the WebAssembly runner in Node 26 on the Xeon.
+
+| Case | Xeon, Windows | M4 Pro | Ubuntu VM | WebAssembly |
+| --- | ---: | ---: | ---: | ---: |
+| XXH32 | 5,225 | 5,329 | 5,560 | 3,767 |
+| XXH64 | 6,948 | 24,565 | 8,020 | 4,190 |
+| XXH3-64 | 8,723 | 18,964 | 9,977 | 6,363 |
+| XXH3-128 | 8,754 | 19,003 | 10,395 | 6,249 |
+| MurmurHash3 x86_32 | 1,555 | 3,206 | 2,924 | 975 |
+| MurmurHash3 x86_128 | 1,893 | 2,998 | 5,179 | 2,133 |
+| MurmurHash3 x64_128 | 2,125 | 4,178 | 5,709 | 2,623 |
+| FNV-1 32 | 791 | 1,067 | 779 | 789 |
+| FNV-1a 32 | 790 | 1,074 | 774 | 790 |
+| FNV-1 64 | 776 | 1,076 | 496 | 792 |
+| FNV-1a 64 | 764 | 1,076 | 782 | 792 |
+| CRC-32/ISO-HDLC, for scale | 1,396 | 2,245 | 1,621 | 890 |
+| BLAKE3, for scale | 4,623 | 2,379 | 5,077 | 389 |
+
+- **xxHash is vcpkg's library as built:** on x86-64 its XXH3 is SSE2 (vcpkg's `xxhash` has no
+  runtime dispatch; the chunk store dispatches its own one-shot XXH3-128, `core/hash_isa.cpp`, but
+  not the streaming state API); on the M4, NEON. XXH3 with AVX2 would be about twice as fast
+  natively on the Xeon: a follow-up if it's needed. In the browser, a 1 GiB file's XXH3-128 took
+  2.7 s (Chrome Beta, the File node to the digest).
+- **FNV is a multiply per byte,** a dependency chain, about 1.3 ns a byte everywhere: it isn't for
+  large data.
+
+### The WebAssembly growth
+
+The worker (`bm-engine-worker.wasm`, gzip -9; the task's `wasm-parts.sh`: the tree with each op
+left out, `--exclude`):
+
+| | .wasm | gzipped |
+| --- | ---: | ---: |
+| before (HEAD's tree, `3f965ab7`; the same as the tree with the three ops left out) | 5,115,718 | 1,754,740 |
+| without xxHash | 5,125,283 | 1,756,579 |
+| without MurmurHash3 | 5,156,012 | 1,764,041 |
+| without FNV | 5,157,399 | 1,765,423 |
+| after | 5,161,493 | 1,766,436 (**+11.4 KB**) |
+
+xxHash's share is 9.6 KB (the library's XXH32, XXH64 and XXH3 streaming code, which the chunk
+store's one-shot XXH3-128 didn't pull in), MurmurHash3's 2.3 KB, FNV's 1.0 KB; gzip's shares don't
+add up to the whole exactly.
+
 ## The graph
 
 `graph.h`. A host builds a `Graph` through the C++ API; the tests load one from a JSON form
@@ -4252,6 +4403,14 @@ and the legacy provider as absent.
      HKDF, PBKDF2 and scrypt, Chunk's *Size*, and *Most output*. Byte counts drawn as steppers
      (Pad's and Unpad's *Block*, Reverse's *Unit*, AES's *Tag length*) aren't: a stepper isn't a
      number field.
+   - **A number past 2^53** (task 149): an `int` holds what a JSON number holds exactly (the page's
+     range stops at ±(2^53 − 1); the engine's `int` is an `int64_t`). A wider whole number is a
+     `text` parameter with `"control": "number"` and **`"maxBits"`**: the page shows it in the
+     number field (decimal or, with its BASE chip, hex), keeps it to 0 to 2^maxBits − 1 and stores
+     its decimal digits; a `"port": { "type": "number" }` brings a wired number as its text (as
+     Range's From, To and Step); the op reads it with the one number reader and refuses, in its own
+     words, what it doesn't take. `maxBits` is page-only, as `unit` is (`op-spec.ts` and
+     `lib/ops.mjs` check it's a text number's). Today one: xxHash's *Seed* (64).
 3. **`texts.en.json`:** the title, the description, each port's and parameter's label and tooltip,
    each enum value, and each error, with its values as `{{name}}`.
 4. **The code:** `<name>.cpp`, against the interface above: its classes in an anonymous namespace
@@ -4266,8 +4425,13 @@ and the legacy provider as absent.
    `.bin` there), or `generate` (`random`, `counter`, `base64`, `hex`; task 134: `set`, `[offset, byte]` pairs
    written over the made bytes, a planted difference or pattern; task 140: `words`, text-like bytes
    of a fixed list of words), or `concat` (task 141: parts one after another, an archive's headers
-   around generated data). A large expected output
-   is a `sha256`, computed outside the engine. An expected record can be `json` (task 141): the
+   around generated data; task 149: `xxhsanity`, xxHash's sanity buffer, byte i the top byte of
+   PRIME32 × PRIME64^i). A file can also hold a **`series`** (task 149): one generated input at every
+   length from `from`, an expected `hex` per length, each with the series' `params` and named
+   "<name>, <n> bytes"; every reader expands it into those cases (`vectors.cpp`'s `expandSeries`,
+   `lib/generate.mjs`'s `casesOf`, `op-oracle.py` and `fast-hash-oracle.py`'s `expand_series`,
+   `op-spec.test.ts`), so 37,449 digests of one buffer are committed as the digests alone. A large
+   expected output is a `sha256`, computed outside the engine. An expected record can be `json` (task 141): the
    output is written as minified JSON by `record/format.h` and compared with that JSON value,
    member by member. A case can set its own memory `budget`. Every
    vector needs:

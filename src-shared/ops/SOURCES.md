@@ -149,3 +149,29 @@ first 16 hex digits:
 - **Blowfish's initial table** (`src-shared/cpp/bineye/cipher/blowfish_pi.inc`) is computed, not
   downloaded (`scripts/bitsmixer/gen-blowfish-pi.py`, pi by Machin's formula), and equals the
   published table (`--check` against OpenSSL 3.6.5's `crypto/bf/bf_pi.h`, read as data).
+
+## Task 149: xxHash, MurmurHash3, FNV
+
+Downloaded on **2026-11-26**, read as data (never run): the vector files by
+`scripts/bitsmixer/fast-hash-oracle.py --standards <dir>`, the references to write that oracle's
+own algorithms from. The SHA-256 of each download, its first 16 hex digits:
+
+| Download | Its source | SHA-256 (start) | Written to |
+| --- | --- | --- | --- |
+| `sanity_test_vectors.h` | xxHash's `tests/sanity_test_vectors.h` (Yann Collet, BSD-2-Clause), tag v0.8.4 of `github.com/Cyan4973/xxHash` (the same file as v0.8.3's; its last change 2023-03-11): `XSUM_XXH32_testdata`, `XSUM_XXH64_testdata`, `XSUM_XXH3_testdata` and `XSUM_XXH128_testdata`, every length 0 to 4,160 of the sanity buffer (`sanity_test_vectors_generator.c`'s `fillTestBuffer`, the `xxhsanity` pattern) at each seed listed; the custom-secret tables left out | `e81b5f3074471429` | `hash/xxhash/vectors/sanity.json` (37,449, as a series) |
+| `xxhash.h` | xxHash 0.8.4's header, vcpkg's (BSD-2-Clause): read as the description of XXH32, XXH64 and XXH3 (their rounds, paths, secret and seeding) for the oracle's own xxHash | (vcpkg's port at the baseline) | (the oracle) |
+| `MurmurHash3.cpp` | Austin Appleby's reference, SMHasher (`github.com/aappleby/smhasher`, `src/MurmurHash3.cpp`, public domain; its last change 2016-01-09): x86_32, x86_128 and x64_128; the engine's `bineye/hash/murmur3.h` and the oracle's own are written from it | `30f121ed155ebf33` | (the code and the oracle) |
+| `main.cpp` | SMHasher's `src/main.cpp` (2016-01-09): its table's verification values, Murmur3A `0xB0F57EE3`, Murmur3C `0xB3ECE62A`, Murmur3F `0x6384BA69`, and `VerificationTest`'s procedure | `3a5600eec96aae1b` | `cpp/bitsmixer/tests/fast_hash_tests.cpp` (3) |
+| `draft-eastlake-fnv-35.txt` | The FNV Non-Cryptographic Hash Algorithm (Fowler, Noll, Vo, Eastlake, Hansen), IETF draft revision 35, 2026-02-27: section 2's algorithm and section 5's constants; section 8.3's test driver values, `FNV32svalues`, `FNV32bvalues`, `FNV64svalues`, `FNV64bvalues` (FNV-1a of "", "a", "foobar", "Hello!\x01\xFF\xED", without and with their NUL) | `84d42c878212411a` | `hash/fnv/vectors/draft-eastlake.json` (16) |
+| `test_fnv.c` | Landon Curt Noll's FNV test suite (`github.com/lcn2/fnv`, public domain; its last change 2025-11-19): `fnv_test_str[]`'s 203 strings and the FNV-1 and FNV-1a 32- and 64-bit tables | `d9efe03265e0cda0` | `hash/fnv/vectors/test-fnv.json` (812) |
+
+- **xxHash's sanity values are a `series`** (ENGINE.md, "How to add an op"): the input is generated
+  (`xxhsanity`), so only the 37,449 digests are committed (1.18 MB).
+- **MurmurHash3's published single values** are few: SMHasher has none but its verification
+  values (the runner proves those through the op), so the three examples of Python mmh3's README
+  (`github.com/hajimes/mmh3`, read 2026-11-26: `mmh3.hash(b"foo")` −156908512, with seed 42
+  −1322301282, `mmh3.hash(b"quux", 4294967295)` 258499980) are `hash/murmur3/vectors/mmh3-readme.json`
+  (3), their expected bytes the numbers' 32 bits little-endian. mmh3 isn't in Python's standard
+  library and isn't run; the made cases are the oracle's, which reproduces all of these first.
+- **FNV's 128-bit and wider** variants are in the draft and `test_fnv.c` too; they aren't ops here
+  (the brief's question, the report).

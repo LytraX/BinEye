@@ -2379,6 +2379,31 @@ The ops are ENGINE.md's ("The legacy algorithms"); the page draws them from thei
 - **Bypass and repeat** work on all four cipher ops: DES's declare their pair (in → out), since
   their *Weak key* output is internal.
 
+## The fast hashes (task 149)
+
+The ops are ENGINE.md's ("The fast hashes"); the page draws them from their specs, beside the other
+Hash ops.
+
+- **xxHash:** *Variant* a select (XXH32, XXH64, XXH3-64, XXH3-128; XXH64 by default, as xxhsum's);
+  *Seed* a number field with a port. The seed reaches 2^64 − 1, so it's a text parameter the number
+  field shows (`maxBits`, ENGINE.md "How to add an op"): typed in decimal, or in hex after its BASE
+  chip is switched to 16 (the base is kept in the node's forms, as every number field's); stored as
+  its decimal digits, so 18446744073709551615 is exact. Past 2^64 − 1 the field is red with the
+  range in its hover and nothing is stored (`number-param.ts`'s `rangeOf` and `commit` for a text
+  number). XXH32's own 0 to 4294967295 is the op's: a bigger seed is the node's error in words
+  ("Seed is 4294967296: XXH32 takes a seed from 0 to 4294967295 (0xFFFFFFFF)"), on the strip and in
+  the status popover. The field is 168 px, as Random's seed: 20 decimal digits fit at its smallest
+  font.
+- **MurmurHash3:** *Variant* (x86_32 by default, x86_128, x64_128) and *Seed*, an ordinary number
+  field (0 to 4294967295) with a port. The output's hover says how other tools show it: Python's
+  `mmh3.hash` as a signed 32-bit number (Read number: int32, signed, little-endian), `mmh3.hash128`
+  as an unsigned 128-bit one (int128, unsigned, little-endian).
+- **FNV:** *Variant* only (FNV-1a 32 by default; FNV-1 32, FNV-1 64, FNV-1a 64). FNV has no seed.
+- **The hovers** say each is fast and not for security, in one line; there's no status note.
+- **The picker** finds them by their aliases: "xxhash", "xxh", "xxh32", "xxh64", "xxh3", "xxh128",
+  "xxhsum", "murmur", "murmurhash", "mmh3", "fnv", "fnv1a", "fowler noll vo", and "fast hash",
+  "non-cryptographic" and "checksum" for all three.
+
 ## The status icon and progress
 
 `features/nodes/status/`: the model (`status-model.ts`, pure and tested), the glyphs and the

@@ -52,6 +52,10 @@ own; their changes are listed under the release they lead to. Versions follow
   meet: MD4 (NTLM's), RIPEMD-160 (Bitcoin's), Whirlpool, DES and Triple DES, and Blowfish, in ECB,
   CBC, CFB and OFB, on the desktop and in the browser. HMAC and PBKDF2 offer MD4, RIPEMD-160 and
   Whirlpool too. A weak DES key works, as the standard says, and the node's status notes it.
+- BitsMixer has the fast non-cryptographic hashes: xxHash (XXH32, XXH64, XXH3-64 and XXH3-128, in
+  the form xxhsum prints, with a seed up to 2^64 − 1, typed in decimal or hex), MurmurHash3 (x86_32,
+  x86_128, x64_128, with a 32-bit seed) and FNV (FNV-1 and FNV-1a, 32 and 64 bits). A large file is
+  hashed as it's read, never held whole.
 
 ### Fixed
 
