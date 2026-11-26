@@ -48,6 +48,10 @@ own; their changes are listed under the release they lead to. Versions follow
   says that the input has more, where it used to fail with "More than 1048576 runs".
 - BitsMixer's Detect encoding, and Decode text on Detect, say a binary input isn't text, where they
   named a single-byte encoding for it.
+- BitsMixer has the older hashes and ciphers that old files, CTFs and reverse engineering still
+  meet: MD4 (NTLM's), RIPEMD-160 (Bitcoin's), Whirlpool, DES and Triple DES, and Blowfish, in ECB,
+  CBC, CFB and OFB, on the desktop and in the browser. HMAC and PBKDF2 offer MD4, RIPEMD-160 and
+  Whirlpool too. A weak DES key works, as the standard says, and the node's status notes it.
 
 ### Fixed
 

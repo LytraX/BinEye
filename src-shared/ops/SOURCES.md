@@ -117,3 +117,35 @@ documents' rules. They're the standards List archive and Extract file follow (EN
 
 The real tools' archives in `scripts/bitsmixer/archive-tools/` were made for this task: Info-ZIP's
 `zip` 3.0 (Apple's) on macOS 26 and 7-Zip 24.09 on Windows, each with its password in `tools.json`.
+
+## Task 146: MD4, RIPEMD-160, Whirlpool, HMAC-RIPEMD-160, DES and 3DES, Blowfish
+
+Downloaded on **2026-11-26**; read by `scripts/bitsmixer/legacy-oracle.py --standards <dir>`. The
+two PDFs' text is pulled out first (the strings of their content streams; FIPS 81's aren't in page
+order, so its three tables are found by what their rows hold). The SHA-256 of each download, its
+first 16 hex digits:
+
+| Download | Its source | SHA-256 (start) | Written to |
+| --- | --- | --- | --- |
+| `rfc1320.txt` | RFC 1320 (April 1992), section A.5's test suite | `f727b15e19ab8ac5` | `hash/md4/vectors/rfc1320.json` (7) |
+| `ripemd160.html` | The RIPEMD-160 page (Bosselaers, `homes.esat.kuleuven.be/~bosselae/ripemd160.html`, last updated 5 February 2025): its table of hash results (the authors' test set, the million "a"s generated) and its HMAC-RIPEMD-160 table (two keys, the same messages) | `2c93056656682146` | `hash/ripemd160/vectors/authors.json` (9), `hash/hmac/vectors/ripemd160-page.json` (18) |
+| `whirlpool.zip` | Whirlpool's reference package (Barreto's page, `larc.usp.br/~pbarreto/whirlpool.zip`, its archived copy of 2017-03-04; its files dated 2003-03-13): `iso-test-vectors.txt` (ISO/IEC 10118-3:2004's nine examples, the million "a"s generated) and `nessie-test-vectors.txt` (the NESSIE set) | `542ade50d7ff3ccc` | `hash/whirlpool/vectors/iso-10118-3.json` (9), `hash/whirlpool/vectors/nessie.json` (640) |
+| `rfc2286.txt` | RFC 2286 (February 1998), section 2: HMAC-RIPEMD160's seven test cases | `8e1c7d9d8834e824` | `hash/hmac/vectors/rfc2286.json` (7) |
+| `fips81.pdf` | FIPS 81 (2 December 1980), DES Modes of Operation, `csrc.nist.gov/files/pubs/fips/81/final/docs/fips81.pdf`: Tables B1 (ECB), C1 (CBC) and D3 (64-bit CFB), encrypt state (it has no 64-bit OFB example: OFB's are CAVP's and Eric Young's) | `e97389dd209a3a5e` | `cipher/des-encrypt/vectors/fips81.json`, `cipher/des-decrypt/vectors/fips81.json` (3 each) |
+| `nbsspecialpublication500-20e1980.pdf` | NBS SP 500-20 (1980), Validating the Correctness of Hardware Implementations of the NBS Data Encryption Standard, `nvlpubs.nist.gov`: its known-answer tables, read to confirm CAVP's KAT values (227 of the 235 ECB answers are in its text as they are; the other 8 are the scan's misreadings, such as `2F22E49BAB^CA1AC`) | `8bb5c6b0f1a118ca` | (the check of the next row) |
+| `KAT_TDES.zip` | NIST CAVP, CAVS 11.1, generated 2011-04-21 (TOFBI's files 2016-07-06): SP 800-20's known-answer tests (NBS SP 500-20's variable plaintext, inverse permutation, variable key, permutation operation and substitution table tests with K1 = K2 = K3, so single DES) in ECB, CBC, CFB64 and OFB | `19d8841f84ae3415` | `cipher/des-encrypt/vectors/cavp-tdes-kat.json`, `cipher/des-decrypt/vectors/cavp-tdes-kat.json` (940 each) |
+| `tdesmmt.zip` | NIST CAVP, CAVS 18.0, generated 2016-01-04: the TDES multi-block message tests, two keys (MMT2, K3 = K1) and three (MMT3), in ECB, CBC, CFB64 and OFB | `04db93728ebf9943` | `cipher/des-encrypt/vectors/cavp-tdes-mmt.json` (40), `cipher/des-decrypt/vectors/cavp-tdes-mmt.json` (80) |
+| `vectors-2.txt` | Eric Young's Blowfish test vectors, `schneier.com/wp-content/uploads/2015/12/vectors-2.txt`: the ECB set, set_key with keys of 1 to 24 bytes, and the CBC, CFB64 and OFB64 chaining examples | `d61b2748f239e136` | `cipher/blowfish-encrypt/vectors/eric-young.json` (61), `cipher/blowfish-decrypt/vectors/eric-young.json` (58) |
+
+- **The NESSIE subset:** the strings of zero bits whose length is whole bytes (0 to 1,016 bits, 128
+  of them) and every 512-bit string with one bit set (512); the strings of other bit lengths can't
+  be bytes, and the iterated test (10⁸ times) is left out.
+- **Blowfish's short keys:** set_key's 1- to 3-byte keys are under the ops' 4 bytes: their cases
+  expect the engine's refusal, and the oracle checks the set's values for them all the same.
+- **Blowfish's CBC example** is the 29 bytes and three zeros, with no padding, as the set gives its
+  32-byte ciphertext.
+- **PBKDF2 on MD4, RIPEMD-160 and Whirlpool** has no published vectors: its cases are made, the
+  oracle's and the system's openssl's (`openssl kdf … PBKDF2`).
+- **Blowfish's initial table** (`src-shared/cpp/bineye/cipher/blowfish_pi.inc`) is computed, not
+  downloaded (`scripts/bitsmixer/gen-blowfish-pi.py`, pi by Machin's formula), and equals the
+  published table (`--check` against OpenSSL 3.6.5's `crypto/bf/bf_pi.h`, read as data).

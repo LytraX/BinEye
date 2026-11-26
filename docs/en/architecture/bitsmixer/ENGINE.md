@@ -3608,6 +3608,206 @@ user's). Unwired, or empty, is no password.
   directory. The fuzz target `archive` gives a password from its parameter bytes, and reads with
   Detect.
 
+## The legacy algorithms (task 146)
+
+Batch 3's last ops: the hashes and ciphers that old file formats, CTFs and reverse engineering still
+use. Three hashes, HMAC's and PBKDF2's choices on them, and two cipher families, encrypt and
+decrypt, shaped as AES's (task 139).
+
+| Op | Id | What | Parameters |
+| --- | --- | --- | --- |
+| MD4 | `hash.md4.digest` | RFC 1320, 16 bytes (NTLM's hash of a password's UTF-16LE) | none |
+| RIPEMD-160 | `hash.ripemd160.digest` | Dobbertin, Bosselaers and Preneel's, 20 bytes | none |
+| Whirlpool | `hash.whirlpool.digest` | ISO/IEC 10118-3's final version (2003), 64 bytes | none |
+| DES encrypt | `cipher.des.encrypt` | DES (FIPS 46-3) or Triple DES (SP 800-67, E D E) in FIPS 81's ECB, CBC, CFB (64-bit), OFB | *Variant* (DES, the default; 3DES 2-key; 3DES 3-key: `des`, `tdes2key`, `tdes3key`); *Mode* (CBC by default); *Key* 8, 16 or 24 bytes, the variant's; *IV* 8 bytes (CBC, CFB, OFB); *Padding* (ECB, CBC: PKCS #7 or None). Out: the ciphertext, and the internal *Weak key* |
+| DES decrypt | `cipher.des.decrypt` | the same, the other way | as encrypt |
+| Blowfish encrypt | `cipher.blowfish.encrypt` | Schneier's (1993), a 64-bit block, in the same four modes | *Mode*, *Key* 4 to 56 bytes, *IV*, *Padding* |
+| Blowfish decrypt | `cipher.blowfish.decrypt` | the same, the other way | as encrypt |
+
+**HMAC (version 2) and PBKDF2 (version 2)** gain `md4`, `ripemd160` and `whirlpool` at the end of
+*Hash*'s values (so the earlier values keep their indexes, and a saved sheet reads as before). HKDF
+didn't change (the brief named only these two). HMAC-RIPEMD-160 is RFC 2286's; HMAC on Whirlpool
+pads its key to Whirlpool's 64-byte block.
+
+### Where the algorithms come from: OpenSSL's default provider, and the engine's own code
+
+OpenSSL 3 keeps MD4, Whirlpool, single DES and Blowfish in its **legacy provider**; 3DES (DES-EDE3,
+DES-EDE) and RIPEMD-160 are in the default provider (RIPEMD-160 since 3.0.7). With `no-module`, as
+the engine's static builds are, the legacy provider is compiled into libcrypto and needs one
+`OSSL_PROVIDER_load(NULL, "legacy")` (with the default provider loaded too, since an explicit load
+stops the default's automatic one). But its table references every algorithm it has (DESX, CFB1
+and CFB8 DES, PBKDF1, the PVK KDF among them), so the linker keeps them all. **Measured first**
+(task 146's `wasm-probe.sh`: builds of HEAD's tree with the overlay's block changed, gzip -9 of the
+web worker, against the same tree's 1,727,702 bytes):
+
+| Way | The worker grows by (gzipped) |
+| --- | ---: |
+| the legacy provider built in (`no-des no-bf no-md4 no-rmd160 no-whirlpool no-legacy` removed), no op yet | 31,386 |
+| only `no-des` and `no-rmd160` removed: 3DES and RIPEMD-160 in the default provider | 11,838 |
+| that, and MD4, Whirlpool and Blowfish written here (`bineye/hash/md4.h`, `whirlpool.h`, `cipher/blowfish.h`) | 20,471 (+8,633) |
+| that, but OpenSSL's own low-level MD4, Whirlpool and Blowfish code (`no-legacy` kept, its deprecated `MD4_*`, `WHIRLPOOL_*`, `BF_*`) | 27,304 |
+
+**So the trim removes only `no-des` and `no-rmd160`, and the legacy provider stays out.** Nothing
+loads a provider. Every platform, native and WebAssembly, is built the same way, so the ops are the
+same everywhere; the runner's `openssl` line lists DES-EDE3 in each mode and RIPEMD-160 as present,
+and DES-CBC, BF-CBC, MD4, WHIRLPOOL and the legacy provider as absent.
+
+- **DES and 3DES are OpenSSL's DES-EDE3** in each mode (`DES-EDE3-ECB`, `-CBC`, `-CFB`, which is
+  CFB64, `-OFB`), with the 24-byte key the variant makes (`cipher/des_keys.h`): K K K for single DES
+  (E, D, E under one key is one E: FIPS 46-3's DES, three times the work), K1 K2 K1 for two keys
+  (SP 800-67's keying option 2), K1 K2 K3 for three. OpenSSL's DES-EDE3 checks neither parity nor
+  weak keys.
+- **MD4, Whirlpool and Blowfish are written here**, header-only, each checked against its
+  standard's vectors and the system's openssl (below). Whirlpool's eight 2 KB tables are built at its
+  first use from the design's three 4-bit mini-boxes and its circulant matrix, so the worker carries
+  none of them; Blowfish's 1,042 words of pi are a generated table (`cipher/blowfish_pi.inc`, from
+  `scripts/bitsmixer/gen-blowfish-pi.py`, Machin's formula in Python's integers, equal to the
+  published table), the one part that can't be smaller.
+- **Blowfish's modes are written here too** (`cipher/modes64.h`: ECB, CBC, CFB64, OFB over any
+  64-bit block cipher), with the same interface as `cipher/evp.h`'s OpenSSL context, so one run
+  serves both families: `cipher/block64_op.inc` (PKCS #7 and its errors, a partial block kept
+  between pieces, a decrypt's last block held back for the padding, the seeks), as AES's ops do.
+- **HMAC and PBKDF2 on MD4 and Whirlpool:** `hash/digest.h`'s `Hmac` keeps its inner and outer
+  states in a `HashCtx`: OpenSSL's digest by name, or one of the two written here (copied by value).
+
+### The ops
+
+- **Streaming,** every mode; **seekable** where AES is (`seekableWhen`): ECB both ways, and CBC
+  decrypt (its IV at an offset is the ciphertext block before). CBC encrypt, CFB and OFB chain from
+  the start.
+- **The key's length is the variant's,** never inferred from it: a 16-byte key with *Variant* DES
+  is `keyLength`, in words ("DES takes a key of 8 bytes: this one is 16 bytes"); a length no variant
+  takes (12) is the engine's constraint ("8, 16 or 24"). Blowfish's 4 to 56 bytes is its
+  constraint: OpenSSL's own range for `BF_set_key` is 1 to 72, and Schneier's 32 to 448 bits is the
+  brief's choice; Eric Young's set's 1- to 3-byte keys are refused (its cases say so).
+- **Errors in words:** `notBlocks` (ECB or CBC with no padding, or any ECB or CBC decrypt, not
+  whole 8-byte blocks: the mode, the size, the bytes past the last block); `badPadding` naming the
+  last block's offset: "The PKCS #7 padding of the last block (at offset N) isn't valid: the key or
+  IV is wrong, or the bytes aren't this cipher's, or they have no padding". An empty input with PKCS
+  #7 is `badPadding` at 0, as AES's.
+- **Weak keys are accepted, as FIPS 46-3 and SP 800-67 do, and noted:** the DES ops' internal
+  output *Weak key* (a number, written when the run ends) is 1 for one of FIPS 74's 4 weak keys
+  (encrypting twice gives the plaintext back), 2 for one of its 12 semi-weak keys (its pair
+  decrypts what it encrypts), 3 for a 3DES key whose parts cancel to single DES (K1 = K2, or K2 =
+  K3), 0 otherwise; each 8-byte part is compared with its parity bits left out. The page reads it
+  as Strings' Truncated is read and shows a note in the status (UI.md). Because the output is
+  internal, the ops declare `passThrough` (in → out), so bypass and repeat work as they do for
+  Blowfish.
+- **The keys never reach an error or a log;** the ops clear their copies once the cipher has them.
+
+### The vectors
+
+`scripts/bitsmixer/legacy-oracle.py`. **Its oracles are written from the standards**, Python's
+standard library only: MD4 (RFC 1320), RIPEMD-160 (the specification's tables), Whirlpool (the
+mini-boxes and the matrix, as above but independently written), DES (FIPS 46-3's tables, its E
+expansion checked against the table), Triple DES, Blowfish (its pi words from `gen-blowfish-pi.py`),
+FIPS 81's modes, PKCS #7, HMAC (Python's `hmac` on these hashes) and PBKDF2; and FIPS 74's weak
+and semi-weak keys, each proved with that DES (twice gives the plaintext back; the pairs undo each
+other). Each is checked first against its standard's vectors (`selftest()`), and every standards'
+file as it's read. `op-oracle.py` runs these oracles too, for the seven ops and for HMAC's and
+PBKDF2's cases on the three hashes (hash-oracle.py has the others).
+
+**The standards' cases** (`--standards <dir>`, `src-shared/ops/SOURCES.md`):
+
+| Op | The standards' cases | Made | Errors and notes among them |
+| --- | --- | --- | --- |
+| MD4 | 7 (RFC 1320 A.5) | 19 | |
+| RIPEMD-160 | 9 (the authors' set, the million "a"s generated) | 19 | |
+| Whirlpool | 649 (ISO/IEC 10118-3's 9 examples; NESSIE's 128 zero strings of whole bytes and 512 one-bit strings) | 19 | |
+| HMAC | 25 (RFC 2286's 7; the RIPEMD-160 page's 18) | 87 | |
+| PBKDF2 | (none published for these hashes) | 15 | |
+| DES encrypt | 983 (FIPS 81's B1, C1, D3; CAVP KAT_TDES's 940 in four modes; tdesmmt's 40) | 321 | 35 errors; 16 cases expect *Weak key* |
+| DES decrypt | 1,023 (3; 940; 80) | 313 | 24 errors; 16 expect *Weak key* |
+| Blowfish encrypt | 61 (Eric Young's ECB set 34, set_key 24, the three chaining examples) | 109 | 3 (set_key's 1- to 3-byte keys) + 15 errors |
+| Blowfish decrypt | 58 | 113 | 20 errors |
+
+- **The made cases** (`--write`): 0, 1, 7, 8, 9, 15, 16, 17, 55, 56, 63, 64, 65, 119, 120, 127, 128
+  and 129 bytes, and past 1 MiB (generated: only the output's SHA-256 is committed) in every
+  variant, mode and padding; random bytes past 1 MiB decrypted; keys around each block for HMAC;
+  PBKDF2 at 1, 2, 3, 1,000 and 4,096 iterations; the padding's edges (a whole block of padding,
+  one byte, 9, 0, bytes that disagree, bytes that aren't this key's); every error; the weak keys,
+  with *Weak key*'s value expected.
+- **The system's openssl is the second oracle** (`--openssl <exe>`, with `-provider legacy
+  -provider default`): `dgst -md4/-ripemd160/-whirlpool -binary`, `mac -digest … HMAC`, `kdf …
+  PBKDF2`, `enc` in every variant (`des-*`, `des-ede-*`, `des-ede3-*`) and mode with `-nopad` where
+  the case has no padding, and Blowfish's `bf-*` with a 16-byte key (enc pads or cuts any other
+  key to 16, so those cases are this script's only). An error case must make openssl refuse too.
+  **`--sweep <dir>`** adds every length from 0 to 65 and 1 MiB in every variant, mode and padding
+  (and the hashes and HMAC at those lengths), made at the time and never committed: openssl's
+  output against the oracle's, written as `sweep.json` into a copy of `src-shared` for the engine's
+  runner (`--ops <dir>/ops --op <id>`), so the engine is compared with openssl directly.
+- **The `repeat` pattern** (task 146) is a generated input: a text repeated to a size (`{ "pattern":
+  "repeat", "text": "a", "size": 1000000 }`), for RIPEMD-160's and ISO 10118-3's million "a"s
+  (`vectors.cpp`, `lib/generate.mjs`, `op-oracle.py`).
+- **Round trips** (`roundtrips.json`): DES encrypt there and DES decrypt back in each variant, every
+  mode and padding that takes any length (12), and Blowfish's (4), 0 bytes to past 1 MiB.
+- **Lists:** the lifting rule runs every new op's vectors as lists of three.
+- **Nothing committed past 1 MB:** the largest files are the CAVP KAT subsets, 389 KB each (DES
+  encrypt and decrypt), then Whirlpool's NESSIE set, 295 KB.
+- **`op-oracle.py` takes about 5 minutes now:** the pure-Python 3DES of the 1 MiB cases (about 8 s
+  a MiB) is most of it.
+- **Fuzz:** the `cipher` target gains DES and 3DES (each variant, mode and padding, a weak key now
+  and then) and Blowfish (a key of 4 to 56 bytes) there and back, whole and in pieces, and hostile
+  bytes into both decrypts (whole and in pieces the same; refused only for not whole blocks or a bad
+  padding); the `hash` target gains MD4, RIPEMD-160, Whirlpool and HMAC on them.
+
+### Speed
+
+`--bench-cipher` and `--bench-hash` on 1 GiB (the runner's, as task 139's), beside AES-128-CBC and
+SHA-256 for scale. In MB/s:
+
+Measured on 2026-11-26 with the task's build: Windows on the Xeon w7-3465X; the M4 Pro (macOS 26);
+the Ubuntu 24.04 Hyper-V VM on the same Xeon; the WebAssembly runner in Node 26 on the Xeon. The
+Windows and the VM's runs overlapped on the one host, so their numbers are low by up to a third:
+Whirlpool alone on Windows gave 197 MB/s on 256 MiB, 121 here.
+
+| Case | Xeon, Windows | M4 Pro | Ubuntu VM | WebAssembly |
+| --- | ---: | ---: | ---: | ---: |
+| MD4 | 621 | 1,178 | 956 | 676 |
+| RIPEMD-160 | 205 | 519 | 264 | 124 |
+| Whirlpool | 121 | 267 | 61 | 68 |
+| HMAC-RIPEMD-160 | 191 | 524 | 203 | 225 |
+| SHA-256, for scale | 1,520 | 3,447 | 1,110 | 140 |
+| AES-128-CBC encrypt, for scale | 1,137 | 2,490 | 883 | 141 |
+| AES-128-CBC decrypt, for scale | 2,621 | 8,359 | 1,767 | 143 |
+| DES-ECB encrypt | 26 | 48 | 26 | 23 |
+| DES-CBC encrypt | 26 | 44 | 25 | 23 |
+| DES-CBC decrypt | 26 | 49 | 26 | 23 |
+| DES-CFB encrypt | 25 | 43 | 23 | 22 |
+| DES-OFB | 24 | 45 | 25 | 21 |
+| 3DES-ECB encrypt | 26 | 49 | 27 | 23 |
+| 3DES-CBC encrypt | 26 | 45 | 24 | 24 |
+| 3DES-CBC decrypt | 26 | 49 | 27 | 24 |
+| 3DES-OFB | 26 | 45 | 25 | 23 |
+| Blowfish-ECB encrypt | 156 | 336 | 190 | 113 |
+| Blowfish-CBC encrypt | 120 | 185 | 102 | 85 |
+| Blowfish-CBC decrypt | 150 | 303 | 135 | 112 |
+| Blowfish-CFB encrypt | 99 | 164 | 100 | 79 |
+| Blowfish-OFB | 115 | 173 | 106 | 89 |
+
+- **Single DES runs at 3DES's speed:** it's DES-EDE3 with one key three times (no legacy
+  provider). OpenSSL's DES is C on every target (no assembly on x86-64 or ARM), so WebAssembly is
+  close to native for DES and 3DES; a 1 GiB file takes about 40 s natively and 45 s in the browser.
+- **MD4, Whirlpool and Blowfish are the engine's own C++**, the same code natively and in
+  WebAssembly; RIPEMD-160 is OpenSSL's C. Every case's numbers, DES's and Blowfish's ECB decrypt
+  too: the `bench-*.json` files of the task's evidence.
+
+### The WebAssembly growth
+
+The worker (`bm-engine-worker.wasm`, gzip -9; `wasm-parts.sh` of the task's evidence: the tree,
+and its parts left out with `--exclude`):
+
+| Part | Its share, gzipped |
+| --- | ---: |
+| before the task (HEAD's tree, `b48c0741`) | 1,727,702 |
+| OpenSSL's 3DES and RIPEMD-160 (`no-des`, `no-rmd160` removed) | 11.8 KB |
+| HMAC's and PBKDF2's MD4 and Whirlpool (`digest.h`'s `HashCtx`), with no new op | 3.6 KB |
+| the three hash ops | 0.5 KB |
+| DES encrypt and decrypt | 4.4 KB |
+| Blowfish encrypt and decrypt (Blowfish, its pi words, the modes) | 8.8 KB |
+| all seven ops together | 11.4 KB |
+| after: 1,754,513 gzipped | **+26.8 KB** |
+
 ## The graph
 
 `graph.h`. A host builds a `Graph` through the C++ API; the tests load one from a JSON form
@@ -4011,6 +4211,14 @@ AEADs", "ML-KEM and ML-DSA"). RSA is still in, unused.
 disablables (the option went in 1.1.0), so it would take a patch to OpenSSL's sources (the
 default provider's tables and the build files), which the overlay's rule (only the block between
 its markers differs from vcpkg's port) doesn't allow. It stays. Nothing of the engine uses it.
+
+**Task 146** (MD4, RIPEMD-160, Whirlpool, DES, 3DES, Blowfish) brought back `des` and `rmd160`
+only: 3DES (DES-EDE3, which single DES and two-key 3DES run on too) and RIPEMD-160 are in the
+default provider. The legacy provider (`no-legacy`), Blowfish, MD4 and Whirlpool stay out: the
+provider would have cost 31.4 KB gzipped, against 20.5 KB for 3DES and RIPEMD-160 with the
+engine's own MD4, Whirlpool and Blowfish ("The legacy algorithms"). The `openssl` line lists
+DES-EDE3-ECB, -CBC, -CFB and -OFB and RIPEMD-160 as present, and DES-CBC, BF-CBC, MD4, WHIRLPOOL
+and the legacy provider as absent.
 
 ## How to add an op
 

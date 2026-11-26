@@ -18,13 +18,24 @@ BLAKE2b/s; AES (ECB, CBC, CTR, GCM, CFB, OFB, CCM), ChaCha20, ChaCha20-Poly1305;
 scrypt, HKDF; and (task 139) ML-KEM (FIPS 203) and ML-DSA (FIPS 204), which OpenSSL 3.5+ builds by
 default: no option names them, and none had to come back.
 
-**What's dropped:** ARIA, Blowfish, Camellia, CAST, DES, IDEA, MDC2, MD4, OCB, RC2, RC4, RC5,
-RIPEMD-160, SEED, SipHash, SIV, SLH-DSA (task 139: no op uses it; 14.7 KB gzipped of the web
-worker), SM2/3/4, Whirlpool, CMAC, DH, DSA, EC and X25519/X448 (so the hybrid groups such as
-X25519MLKEM768 aren't there either: they need EC and X25519), CT, OCSP, CMS,
-TS, SRP, compression, TLS, DTLS and QUIC, the legacy provider, the error strings, file names in
-errors, sockets, HTTP, CMP, GOST, async, engines, KTLS and RFC 3779. An op that needs one of them
-brings it back here (and its size is measured: `scripts/bitsmixer/wasm-size.mjs`).
+**Task 146 brought back DES and RIPEMD-160** (`no-des` and `no-rmd160` removed): the DES ops'
+Triple DES (DES-EDE3 in ECB, CBC, CFB and OFB; single DES is DES-EDE3 with its key three times,
+two-key 3DES K1 K2 K1) and RIPEMD-160 are in OpenSSL 3's default provider. **The legacy provider
+stays out** (`no-legacy`, with `no-bf`, `no-md4` and `no-whirlpool`): built into libcrypto
+(`no-module`), its table references every algorithm it has, and it cost the web worker 31.4 KB
+gzipped against 20.5 KB for this way (11.8 KB for OpenSSL's 3DES and RIPEMD-160, 8.6 KB for the
+engine's own MD4, Whirlpool and Blowfish, `src-shared/cpp/bineye/hash/md4.h`, `whirlpool.h`,
+`cipher/blowfish.h`; OpenSSL's own low-level MD4, Whirlpool and Blowfish without the provider
+cost 27.3 KB). ENGINE.md, "The legacy algorithms", has the measurement.
+
+**What's dropped:** ARIA, Blowfish (the engine has its own), Camellia, CAST, IDEA, MDC2, MD4 (the
+engine's own), OCB, RC2, RC4, RC5, SEED, SipHash, SIV, SLH-DSA (task 139: no op uses it; 14.7 KB
+gzipped of the web worker), SM2/3/4, Whirlpool (the engine's own), CMAC, DH, DSA, EC and X25519/X448
+(so the hybrid groups such as X25519MLKEM768 aren't there either: they need EC and X25519), CT,
+OCSP, CMS, TS, SRP, compression, TLS, DTLS and QUIC, the legacy provider (so single DES, DESX, CFB1
+and CFB8 DES, PBKDF1 and the PVK KDF aren't there either), the error strings, file names in errors,
+sockets, HTTP, CMP, GOST, async, engines, KTLS and RFC 3779. An op that needs one of them brings it
+back here (and its size is measured: `scripts/bitsmixer/wasm-size.mjs`).
 
 ### The diff against vcpkg's port
 
@@ -36,7 +47,7 @@ the platform's own portfile is included:
 ```cmake
 list(REMOVE_ITEM CONFIGURE_OPTIONS enable-capieng enable-ec_nistp_64_gcc_128)
 vcpkg_list(APPEND CONFIGURE_OPTIONS
-    no-aria no-bf no-camellia ... no-quic no-multiblock no-rfc3779 no-sm2-precomp no-slh-dsa
+    no-aria no-bf no-camellia no-cast no-idea ... no-quic no-multiblock no-rfc3779 no-sm2-precomp no-slh-dsa
 )
 ```
 

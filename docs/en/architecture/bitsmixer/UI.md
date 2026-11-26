@@ -2344,6 +2344,37 @@ wired into it, or of its byte frequency.
   and the note in about 4 s in Chrome Beta (WebAssembly) and 25 s on the desktop (native, a Debug
   build).
 
+## The legacy hashes and ciphers (task 146)
+
+The ops are ENGINE.md's ("The legacy algorithms"); the page draws them from their specs, as AES's.
+
+- **MD4, RIPEMD-160 and Whirlpool** are Hash ops with no parameter, beside MD5 and SHA-1. HMAC's and
+  PBKDF2's *Hash* select gains MD4, RIPEMD-160 and Whirlpool at its end.
+- **DES encrypt and DES decrypt:** *Variant* is segmented (DES, 3DES 2-key, 3DES 3-key; DES by
+  default); *Mode* a select (ECB, CBC, CFB, OFB; CBC by default); *Key* and *IV* bytes rows with a
+  port; *Padding* segmented (PKCS #7, None) for ECB and CBC, and *IV* for CBC, CFB and OFB
+  (`visibleWhen`). The key's hover says it's 8, 16 or 24 bytes as the variant says, that each 8
+  bytes' low bits (parity) aren't used, and that a weak or semi-weak key is accepted with a note. A
+  key of another variant's length is the node's error in words ("3DES with three keys takes a
+  key of 24 bytes: this one is 16 bytes").
+- **Blowfish encrypt and Blowfish decrypt:** *Mode*, *Key* (4 to 56 bytes), *IV*, *Padding*, as DES's.
+- **The wrong key or IV:** decrypting ECB or CBC with PKCS #7 under another key mostly ends in a
+  padding that isn't valid: the node's error says so, "The PKCS #7 padding of the last block (at
+  offset N) isn't valid: the key or IV is wrong, or the bytes aren't this cipher's, or they have no
+  padding", on its strip and status icon, and the nodes after it stop at it.
+- **A weak DES key is a note, never an error** (`weakKey`, after `truncated`, in the status's quiet
+  tone, its glyph a key with its bow in the warning colour). The popover says which: "A weak DES
+  key: encrypting twice gives the plaintext back (FIPS 74). Accepted, as the standard does"; "A
+  semi-weak DES key: its pair key decrypts what it encrypts (FIPS 74). Accepted, as the standard
+  does"; "These 3DES keys cancel: with K1 = K2 or K2 = K3 it is single DES, a 56-bit key". The page
+  reads the op's internal *Weak key* number when the value changes (`node-status.tsx`,
+  `useWeakKey`), as Strings' Truncated is read; an ordinary key (0) shows nothing.
+- **The picker** finds them by their aliases: "md4", "ntlm", "nt hash", "ripemd", "rmd160",
+  "bitcoin", "hash160", "whirlpool", "nessie", "des", "3des", "tdes", "triple des", "des-ede3",
+  "des-ede", "tdea", "blowfish", "bf", and "legacy" for all seven; HMAC's "hmac-ripemd160".
+- **Bypass and repeat** work on all four cipher ops: DES's declare their pair (in → out), since
+  their *Weak key* output is internal.
+
 ## The status icon and progress
 
 `features/nodes/status/`: the model (`status-model.ts`, pure and tested), the glyphs and the
