@@ -351,6 +351,21 @@ add_executable(bm-lock-tests EXCLUDE_FROM_ALL
   src-bin/bitsmixer/Process.cpp
 )
 
+# A page's start gives up what the page before it held (task 143 fix 2): the host driven as a page
+# does, its own engine (the test started with --engine). Built only when asked for
+# (`--target bm-page-tests`), never shipped
+if(BINEYE_ENGINE)
+  add_executable(bm-page-tests EXCLUDE_FROM_ALL
+    src-bin/bitsmixer/tests/page_tests.cpp
+    src-bin/bitsmixer/EngineHost.cpp
+    src-bin/bitsmixer/Links.cpp
+    src-bin/bitsmixer/WorkCopies.cpp
+    src-bin/bitsmixer/Process.cpp
+  )
+  target_include_directories(bm-page-tests PRIVATE ${CMAKE_SOURCE_DIR}/src-bin)
+  target_link_libraries(bm-page-tests PRIVATE bineye_bm_engine json-c::json-c)
+endif()
+
 if(NOT BUILD_PORTABLE)
   target_link_libraries(DevInfo
     PRIVATE

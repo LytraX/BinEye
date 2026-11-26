@@ -128,6 +128,10 @@ struct EngineHost::Impl {
         // It was given a file (a document's, an input's): a page that held them may have left
         // them open in it (task 119, "A page's start")
         std::atomic<bool> hadFiles{false};
+        // Its process is gone for good, reaped (task 143 fix 2): set by died() after the wait. The
+        // channel closes first; a large process still holds its other handles (the files it was
+        // given) for a while after that
+        std::atomic<bool> exited{false};
         Clock::time_point killedAt;
         Clock::time_point spawned;
         long pid = 0;
@@ -513,6 +517,7 @@ struct EngineHost::Impl {
             // Reaped here (POSIX), so no zombie is left; its exit only goes to the log
             if (!waitEngine(inst->proc, 10000, code)) killEngine(inst->proc);
         }
+        inst->exited = true;
         std::fprintf(stderr, "bitsmixer: engine %ld ended: %s (exit code %d%s)\n", inst->pid,
                      reason.c_str(), code,
                      inst->killedByHost
@@ -873,25 +878,37 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         // engine the page before used ends (only when it was given a file: the first page of a
         // run, or one that opened nothing, keeps its engine), and every handle the host opened
         // for it closes. The answer comes once the engine has ended: its "gone" event reaches the
-        // page before the answer does, never in the middle of what the page does next.
+        // page before the answer does, never in the middle of what the page does next. Ended means
+        // its process has exited (task 143 fix 2), not only its channel closed: Windows closes the
+        // channel of a large engine (hundreds of MB) a second or so before the engine's own handles
+        // of the files, and the page's restore that follows was refused its working copy then
+        // ("open in another BinEye window"). POSIX's exit closes the descriptors one by one too.
         d->post([d, done] {
             Impl::InstancePtr inst;
+            std::vector<Impl::InstancePtr> leaving;
             std::vector<OpenedFile> gone;
             {
                 std::lock_guard<std::mutex> l(d->mu);
                 if (d->cur && !d->cur->dead && d->cur->hadFiles) inst = d->cur;
+                // An engine that ended by itself just before (a crash, its limit) may still be
+                // going too, its handles with it
+                for (auto& g : d->graveyard)
+                    if (!g->exited) leaving.push_back(g);
             }
             if (inst) {
                 inst->killedByHost = true;
                 inst->killedAt = Clock::now();
                 killEngine(inst->proc);
-                for (int k = 0; k < 500; ++k) {
-                    {
-                        std::lock_guard<std::mutex> l(d->mu);
-                        if (inst->dead) break;
-                    }
-                    std::this_thread::sleep_for(std::chrono::milliseconds(10));
-                }
+                leaving.push_back(inst);
+            }
+            // Up to 15 s: died() waits up to 10 s for a process before it kills it again
+            const auto since = Clock::now();
+            for (auto& g : leaving) {
+                while (!g->exited && Clock::now() - since < std::chrono::seconds(15))
+                    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+                if (!g->exited)
+                    std::fprintf(stderr, "bitsmixer: a page's start: engine %ld hasn't exited\n",
+                                 g->pid);
             }
             {
                 std::lock_guard<std::mutex> l(d->mu);
@@ -902,6 +919,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             Json r = Json::object();
             r.setB("ok", true).setB("engineEnded", inst != nullptr);
             r.setU("filesClosed", gone.size());
+            if (inst) r.set("endedMs", json_object_new_double(msSince(inst->killedAt)));
             done(r.dump());
         });
         return;

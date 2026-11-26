@@ -1,0 +1,229 @@
+// A page's start gives up what the page before it held (task 119; task 143 fix 2): the host is
+// driven as a page drives it. Each round opens the document's working copy and its file (`work`,
+// `open`), starts the engine (a command: the engine gets the files, its own duplicates of the
+// host's handles), and the next round's `page` ends that engine and closes the host's handles. The
+// next round's opens must never be refused, whatever the old engine was doing when it was killed.
+// Built on request (`cmake --build <dir> --target bm-page-tests`), run with no arguments (the
+// test is its own engine: started with --engine, it runs the engine's main): prints each check,
+// exits 0 when all pass.
+#include "../EngineHost.h"
+#include "../EngineMain.h"
+#include "../Process.h"
+
+#include <chrono>
+#include <condition_variable>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <mutex>
+#include <string>
+#include <thread>
+
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <cerrno>
+#include <csignal>
+#endif
+
+namespace fs = std::filesystem;
+using bineye::bitsmixer::host::EngineHost;
+
+static int failures = 0;
+static int checks = 0;
+
+static void check(bool ok, const std::string& what) {
+    ++checks;
+    if (!ok) ++failures;
+    std::printf("%s  %s\n", ok ? "PASS" : "FAIL", what.c_str());
+    std::fflush(stdout);
+}
+
+static std::string u8s(const fs::path& p) {
+    auto s = p.u8string();
+    return std::string(s.begin(), s.end());
+}
+
+static std::string esc(const std::string& s) {
+    std::string r;
+    for (char c : s) {
+        if (c == '\\' || c == '"') r.push_back('\\');
+        r.push_back(c);
+    }
+    return r;
+}
+
+// One reply, waited for (every op here answers within seconds)
+template <typename Call>
+static std::string wait(Call call) {
+    std::mutex mu;
+    std::condition_variable cv;
+    bool done = false;
+    std::string reply;
+    call([&](const std::string& r) {
+        std::lock_guard<std::mutex> l(mu);
+        reply = r;
+        done = true;
+        cv.notify_all();
+    });
+    std::unique_lock<std::mutex> l(mu);
+    if (!cv.wait_for(l, std::chrono::seconds(30), [&] { return done; })) return "(no answer)";
+    return reply;
+}
+
+static std::string docFile(const std::string& json) {
+    return wait([&](EngineHost::ReplyFn fn) { EngineHost::instance().docFile(json, fn); });
+}
+
+static std::string command(const std::string& json) {
+    return wait([&](EngineHost::ReplyFn fn) { EngineHost::instance().command(json, fn); });
+}
+
+// The engine's pid, from the host's info ({ running, pid, ... }); 0 when none runs
+static long enginePid() {
+    std::string i = EngineHost::instance().info();
+    auto at = i.find("\"pid\"");
+    if (at == std::string::npos) return 0;
+    at = i.find_first_of("0123456789", at);
+    return at == std::string::npos ? 0 : std::atol(i.c_str() + at);
+}
+
+// Whether a process still exists: running, or ended but not yet torn down (Windows: its object
+// not yet signaled, so its handles may still be open) or not yet reaped (POSIX: a zombie)
+static bool exists(long pid) {
+#ifdef _WIN32
+    HANDLE h = OpenProcess(SYNCHRONIZE, FALSE, static_cast<DWORD>(pid));
+    if (!h) return false;
+    bool running = WaitForSingleObject(h, 0) == WAIT_TIMEOUT;
+    CloseHandle(h);
+    return running;
+#else
+    return kill(static_cast<pid_t>(pid), 0) == 0 || errno != ESRCH;
+#endif
+}
+
+static bool ok(const std::string& r) {
+    return r.find("\"ok\": true") != std::string::npos ||
+           r.find("\"ok\":true") != std::string::npos;
+}
+
+int main(int argc, char** argv) {
+    for (int i = 1; i < argc; ++i) {
+        if (std::strcmp(argv[i], "--engine") == 0) return bmEngineMain(argc, argv);
+    }
+    const fs::path dir =
+        fs::temp_directory_path() /
+        ("bm-page-tests-" +
+         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directories(dir / "work");
+    const fs::path docPath = dir / "A.bitsmixer.bineye";
+    {
+        std::ofstream(docPath, std::ios::binary) << "A's bytes";
+    }
+    const std::string doc = "doc-0123456789abcdef0123456789abcdef";
+    const std::string path = u8s(docPath);
+
+    auto& host = EngineHost::instance();
+    bineye::bitsmixer::host::HostConfig cfg;
+    cfg.budget = 4ull << 30;
+    cfg.test = true; // the alloc frame (a large engine)
+    cfg.spillRoot = u8s(dir / "spill");
+    host.configure(cfg);
+    host.setWorkDir(u8s(dir / "work"));
+    host.approvePath(path);
+
+    const std::string work =
+        "{\"op\":\"work\",\"doc\":\"" + doc + "\",\"docPath\":\"" + esc(path) + "\"";
+    const std::string open = "{\"op\":\"open\",\"path\":\"" + esc(path) + "\"}";
+
+    // The first page of a run: nothing held yet, so no engine to end
+    check(ok(docFile("{\"op\":\"page\"}")), "the first page's start");
+    std::string r = docFile(work + ",\"create\":true}");
+    check(ok(r), "the working copy is created: " + r);
+
+    // The page before held both files, its engine their duplicates (a command started it, and the
+    // host gave it every file it holds); each reload's opens must come back
+    const int rounds = 60;
+    int refusedWork = 0, refusedOpen = 0, notEnded = 0;
+    std::string firstRefusal;
+    for (int k = 0; k < rounds; ++k) {
+        std::string rw = docFile(work + "}");
+        std::string ro = docFile(open);
+        if (!ok(rw)) {
+            ++refusedWork;
+            if (firstRefusal.empty()) firstRefusal = "round " + std::to_string(k) + ", work: " + rw;
+        }
+        if (!ok(ro)) {
+            ++refusedOpen;
+            if (firstRefusal.empty()) firstRefusal = "round " + std::to_string(k) + ", open: " + ro;
+        }
+        // The engine starts and holds the files (status: any command starts it)
+        command("{\"cmd\":\"status\"}");
+        // The reload: the next page's start
+        std::string rp = docFile("{\"op\":\"page\"}");
+        if (rp.find("\"engineEnded\": true") == std::string::npos &&
+            rp.find("\"engineEnded\":true") == std::string::npos)
+            ++notEnded;
+    }
+    check(notEnded == 0, "every page's start ended the engine that held the files (" +
+                             std::to_string(rounds - notEnded) + " of " + std::to_string(rounds) +
+                             ")");
+    check(refusedWork == 0, "the working copy opened again after every page's start (" +
+                                std::to_string(refusedWork) + " refused)");
+    check(refusedOpen == 0, "the document's file opened again after every page's start (" +
+                                std::to_string(refusedOpen) + " refused)");
+    if (!firstRefusal.empty()) std::printf("      first refusal: %s\n", firstRefusal.c_str());
+
+    // The same with a large engine, killed while it's busy: 1.5 GiB taken and touched (the
+    // self-test's alloc frame), the page's start while it's at it. Windows takes longer to tear a
+    // large process down
+    const int bigRounds = 12;
+    int bigRefused = 0, bigLeft = 0;
+    std::string bigFirst;
+    for (int k = 0; k < bigRounds; ++k) {
+        std::string rw = docFile(work + "}");
+        std::string ro = docFile(open);
+        if ((!ok(rw) || !ok(ro)) && bigFirst.empty())
+            bigFirst = "round " + std::to_string(k) + ": " + (ok(rw) ? ro : rw);
+        if (!ok(rw) || !ok(ro)) ++bigRefused;
+        command("{\"cmd\":\"status\"}");
+        host.sendTest("{\"test\":\"alloc\",\"bytes\":1610612736}", [](const std::string&) {});
+        std::this_thread::sleep_for(std::chrono::milliseconds(150 + 60 * k));
+        long old = enginePid();
+        docFile("{\"op\":\"page\"}");
+        // The answer comes once the old engine is gone for good, its handles with it (task 143
+        // fix 2): its channel closes before a large process has closed its files
+        if (old && exists(old)) ++bigLeft;
+    }
+    {
+        std::string rw = docFile(work + "}");
+        std::string ro = docFile(open);
+        if ((!ok(rw) || !ok(ro)) && bigFirst.empty()) bigFirst = "last: " + (ok(rw) ? ro : rw);
+        if (!ok(rw) || !ok(ro)) ++bigRefused;
+    }
+    check(bigRefused == 0, "a large, busy engine's files opened again after every page's start (" +
+                               std::to_string(bigRefused) + " of " + std::to_string(bigRounds + 1) +
+                               " refused)");
+    if (!bigFirst.empty()) std::printf("      first refusal: %s\n", bigFirst.c_str());
+    check(bigLeft == 0, "the page's start answered once the large engine had exited (" +
+                            std::to_string(bigLeft) + " of " + std::to_string(bigRounds) +
+                            " still there)");
+
+    // A second writer is still refused: another BinEye's open of the file the host holds
+    check(ok(docFile(open)), "the document's file is held");
+    {
+        bineye::bitsmixer::host::OpenedFile f;
+        bool writable = false;
+        std::string error;
+        bool second = bineye::bitsmixer::host::openDocForEngine(path, false, f, writable, error);
+        if (second) bineye::bitsmixer::host::closeOpened(f);
+        check(!second, "another writer's open is still refused: " + error);
+    }
+
+    host.shutdown();
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    std::printf("%d of %d passed\n", checks - failures, checks);
+    return failures ? 1 : 0;
+}
