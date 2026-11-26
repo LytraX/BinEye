@@ -3806,9 +3806,10 @@ read), `entries`. Recovery records are only listed: nothing is repaired with the
   (`compress/sevenzip_aes.h`, as `archive.h`'s `Secret`). Without one: `szHeaderPassword` (not even
   the names); a wrong one: `szHeaderWrongPassword`; more than 2^24 rounds (7-Zip's own most):
   `szHeaderKey`.
-- **Encrypted entries aren't read** (`encryptedNotRead`): 7zAES, RAR 3's AES-128 and RAR5's
-  AES-256. libarchive decrypts none of them, and giving it a decrypt stage means changing its
-  readers' decoding (a 7z folder's coder chain; RAR's and RAR5's reads before their decoders).
+- **Encrypted entries** (`encryptedNotRead`): RAR 3's AES-128 and RAR5's AES-256 aren't read.
+  libarchive decrypts none, and giving it a decrypt stage means changing its readers' decoding
+  (RAR's and RAR5's reads before their decoders). 7zAES's entries are the engine's own to decode
+  since task 147 fix 1 (below), beside libarchive, which stays as it ships.
 - **RAR's encrypted headers** (`-hp`) are refused even with a password (`rarHeadersEncrypted`): the
   index could decrypt RAR5's (PBKDF2-HMAC-SHA256 and AES-256), but libarchive couldn't read a byte of
   such an archive's data.
@@ -3817,8 +3818,8 @@ read), `entries`. Recovery records are only listed: nothing is repaired with the
 
 A volume of a set (a split 7z's first volume: its header past the data; a later one has no
 signature; a RAR's by its main header), RAR 1.4 (`rarOld`, its `RE~^`), a self-extracting archive
-(its signature not at 0: not searched for), encrypted entries, RAR's encrypted headers, 7z's
-External streams.
+(its signature not at 0: not searched for), RAR's encrypted entries, 7zAES over a method liblzma
+doesn't decode (task 147 fix 1), RAR's encrypted headers, 7z's External streams.
 
 ### The vectors
 
@@ -3894,6 +3895,151 @@ path of the same length (assert texts carry the source paths): **1,761,926 → 1
 +103,309 (103.3 KB)**, under the brief's stop of 150 KB. libarchive's readers are about 58.7 KB of
 it (the measurement above); the rest is the engine's own: the 7z and RAR indexes, the libarchive
 glue, 7zAES for a header, the Archive output and the ops' new words.
+
+
+## Names that can't be read, and 7z's encrypted entries (task 147 fix 1)
+
+### A name that can't be read is listed
+
+Before, a name the format says is UTF-8 and isn't, or a RAR4 name past ASCII with no Unicode form,
+failed the whole listing: one bad name hid every other entry. Now the entry is listed, its other
+members as usual, with:
+
+| Member | |
+| --- | --- |
+| `name` | `null` |
+| `nameHex` | the name's stored bytes, as Hex encode writes them (lower case, no separator) |
+| `nameError` | `notUtf8`, `notUtf16` or `codePage` (the Entries hover says each in words) |
+
+A name that reads is unchanged, and its record has neither member. No code page is tried and no
+byte is replaced. The cases, by format:
+
+| Format | `nameError` | When | `nameHex` |
+| --- | --- | --- | --- |
+| ZIP | `notUtf8` | bit 11 set, or the Unicode path field (0x7075, its CRC-32 the header name's), and the bytes aren't UTF-8 | the header's name, or the field's |
+| tar | `notUtf8` | the name (ustar's prefix and name, GNU's long name, pax's `path`) isn't UTF-8 | the name as assembled from those fields |
+| RAR5 | `notUtf8` | the name isn't UTF-8 (RAR5's names are) | the stored name |
+| RAR4 | `codePage` | no Unicode form (FHD_UNICODE clear) and a byte past ASCII, or a zero: the creator's code page isn't stated | the stored name |
+| RAR4 | `notUtf8` | FHD_UNICODE set with no zero in the name (its UTF-8 form) and it isn't UTF-8 | the stored name |
+| RAR4 | `notUtf16` | RAR 3's encoded Unicode form decodes to UTF-16 with a lone surrogate | the whole stored field: the plain name, the zero, the encoded form |
+| 7z | `notUtf16` | a UTF-16LE name with a lone surrogate (before, the header failed: `szHeader`, "a name with a lone surrogate") | the name's UTF-16LE bytes, without its zero |
+
+A RAR 3 encoded form that doesn't decode (it runs past the field) is damage, as before
+(`rarHeader`). A link's target the same way, where the format says it's UTF-8 (tar's link name
+and pax's `linkpath`, RAR5's redirection record): `target` null, `targetHex`, `targetError`
+`notUtf8` (before, tar's failed the listing and RAR5's was a plain `null`). A pax record other than
+`path` and `linkpath` that isn't UTF-8 still fails, as pax says every value is: its error is now
+`paxNotUtf8` (it was `nameNotUtf8`, which no name raises any more); `rarName` is gone.
+
+**Names** keeps the entries' places: an unreadable name is an empty item. An error's words name such
+an entry by its place, as a Tree view shows it (`[3]`).
+
+### Extract file's *Index*
+
+*Entry* is a text port and can't carry the bytes, so Extract file reaches such an entry by its
+place: **Index** (More options), from 0, in the archive's order, as List archive lists it.
+
+- Empty (the default): by name, as before. A name that can't be read never matches an *Entry*.
+- *Entry* and *Index* both set: `entryAndIndex` ("Entry or Index, not both").
+- Not a whole number from 0 (a sign, a space, a fraction, more than 19 digits):
+  `indexNotNumber`.
+- Past the last entry: `indexPast`, with the count.
+- *Occurrence* counts names only: with *Index* it's not read.
+
+*Index* is a text parameter (the schema has no empty number), `paramsVersion` 1: a stored node
+without it has it empty, by name. The whole index is read before the entry, as by name.
+
+### 7z's encrypted entries: the engine's own folder decoder
+
+7-Zip with a password writes a folder of 7zAES, then LZMA2 (or LZMA), with a filter before it for
+executables. libarchive decrypts none, and its files stay byte for byte as
+`check-vcpkg-overlays.mjs` holds them, so the engine decodes these folders itself
+(`compress/sevenzip_folder.h`, header-only for the ops, on OpenSSL and liblzma):
+
+- **The shape:** the 7z reader keeps, for an entry of an encrypted folder, the chain from the
+  folder's output to its one packed stream through the bind pairs (every coder one in, one out),
+  with 7zAES last, on the packed side: its packed stream, 7zAES's properties and output size, the
+  coders after it with their properties, and the entry's offset in the folder's output
+  (`Entry::SevenZipChain`). Another shape (BCJ2's four streams, 7zAES not on the packed stream)
+  has none.
+- **The methods read:** LZMA or LZMA2 next to 7zAES, and before it any of the filters liblzma has:
+  BCJ (x86), ARM, ARMT, ARM64, PPC, SPARC, IA64, RISC-V, Delta. **Refused**, naming the method
+  (`encryptedMethod`, before the password is asked for): PPMd, BZip2, Deflate, BCJ2 under 7zAES
+  (7-Zip writes them only when asked).
+- **The key:** `sevenZipKey` (the derivation 147 wrote for a header, now apart from the
+  decryption): SHA-256 over 2^NumCyclesPower rounds of the salt, the UTF-16LE password and a
+  counter, once per entry; more than 2^24 rounds, or a password that isn't UTF-8, is `sevenZipKey`
+  in words.
+- **The data:** AES-256-CBC on OpenSSL, 64 KiB of the packed stream at a time, its padding cut at
+  7zAES's output size; then liblzma's raw decoder with the chain (filters first, LZMA or LZMA2
+  last: liblzma's order), `LZMA_FINISH` once the last piece is in.
+- **In steps,** as libarchive's path: the op's budget, cancel and progress; a solid block's earlier
+  entries are decoded first and dropped (the entry's offset). The decoder's memory is checked
+  before (`dictionary`, 256 MiB), and the entry's size against *Most output*.
+- **The checks:** the size, and the CRC-32 where the archive has one. 7z keeps no check of a
+  password, so a wrong one shows as a decoding error, a stream that ends early or a CRC-32 that
+  fails, all in the same words as damage: `sevenZipWrongPassword` ("Wrong password, or … is
+  damaged"). A whole op publishes nothing of a run that fails: no byte of an entry whose CRC-32
+  fails is ever given.
+- **The password:** Extract file's *Password*, the port ZIP's entries and a 7z's header use, read
+  as UTF-8 text. Missing: `noPassword` (scheme 7zAES), as ZIP's.
+- **List archive** is unchanged for them: `method` (`lzma2 7zaes`) and `encrypted` as before.
+- RAR's encrypted entries (RAR 3's AES-128, RAR5's AES-256) are still refused, as in 147.
+
+### The vectors
+
+- **Names** (`archive-oracle.py`): ZIP with bit 11 and with a Unicode path field, a name that isn't
+  UTF-8 between two good ones (zipfile refuses such a bit-11 name, so the archive is listed by
+  zipfile with an ASCII placeholder of the same length, the bad bytes put in after); tar in ustar,
+  GNU (a long name) and pax (`hdrcharset=BINARY`), made and read by tarfile with surrogateescape;
+  a pax link's target. Each listed, every entry extracted (the bad one by *Index*), the bad one's
+  damaged CRC-32 naming it `[1]`, *Index*'s refusals. 147's "bit 11 on a name that isn't UTF-8"
+  (a failure) is gone: it lists now.
+- **Names** (`archive-7z-rar-oracle.py`): libarchive's `test_read_format_rar_unicode.rar` (refused
+  whole before) lists, its `codePage` entry extracted by *Index* against 7-Zip's extraction; by
+  hand, a 7z with a lone high surrogate and one with a lone low one, a RAR5 that isn't UTF-8, and
+  RAR4's three (`codePage`, `notUtf8`, `notUtf16` in RAR 3's encoded form), each between two good
+  ones, which 7-Zip lists and tests (`--make` records it).
+- **7zAES** (7-Zip 24.09, `7z a -p…`, its `7z x -p` the oracle in `7z-rar.json`): LZMA and LZMA2,
+  solid and not, the header encrypted and not; BCJ, ARM64 and Delta:4 with LZMA2 (147's sources:
+  `exe.bin` of x86 calls); an empty file and folders in each; a Unicode password (past the BMP);
+  PPMd, BCJ2, BZip2 and Deflate with a password (refused); every extraction against 7-Zip's and
+  the sources' bytes. A wrong password (solid and not, BCJ), none, the Unicode password's ASCII
+  half, a password that isn't UTF-8; on a small archive of one entry (inline), a byte changed at
+  the packed stream's start, middle and end, and the archive cut inside its encrypted data.
+  147's ten encrypted 7z cases, refused then, give 7-Zip's bytes now.
+- **`--make` keeps the archives it has** and makes only the missing ones: 7zAES's salt and IV are
+  random, so an encrypted archive made again differs each time. Its record of 147's archives came
+  out the same.
+- **Cut ropes** (`archive_tests.cpp`): four 7zAES archives join (LZMA2 solid, LZMA solid, BCJ,
+  LZMA2 a block an entry with the header encrypted), each entry decoded whole, then from the
+  archive cut every 97, 1,009 and 4,093 bytes.
+- **Fuzz:** the archive target's seeds take every 7z of the vectors' folder (the 7zAES ones now
+  among them), half of them with the made 7z's password; an entry whose name can't be read is
+  extracted by its *Index*.
+
+The archive target, 60 s with the vectors' 7zAES archives as its seeds and the made 7z's
+password (663 runs: each derives a key, 2^19 rounds of SHA-256 under AddressSanitizer), and 60 s
+through `fuzz.mjs` with its own seeds (5,471 runs): no finding.
+
+### Speed
+
+`--bench-archive`, one row more: 7-Zip's `words-aes.7z` (`7z a -ms=off -pbench`: 147's 64 MiB of
+words in one LZMA2 entry, under 7zAES), extracted in rounds to 1 GiB. Each round derives the key
+again (2^19 rounds of SHA-256).
+
+| Case | Windows | M4 | Ubuntu VM | wasm |
+| --- | --- | --- | --- | --- |
+| 7z LZMA2, 64 MiB in its own block (libarchive) | 93.0 MB/s | 238.0 MB/s | 94.1 MB/s | 92.4 MB/s |
+| 7z 7zAES and LZMA2, the same entry (the engine's decoder) | 74.1 MB/s | 238.1 MB/s | 108.7 MB/s | 79.1 MB/s |
+
+`BM_BENCH_7Z`'s folder holds `words-aes.7z` too (its password `bench`).
+
+### The WebAssembly growth
+
+Gzip -9 of the web worker's `.wasm`, built from `be01e0ce` and from this tree, each from a copy at
+a path of the same length: **1,865,235 → 1,868,517 bytes, +3,282**. AES, SHA-256 and liblzma were
+linked already: it's the decoder, the 7z reader's chain, Index and the new words.
 
 
 ## The legacy algorithms (task 146)

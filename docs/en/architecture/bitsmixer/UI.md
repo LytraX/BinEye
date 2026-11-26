@@ -2190,6 +2190,34 @@ The ops are ENGINE.md's ("7z and RAR"); the page draws them from their specs, wi
   refused without the password and listed with it from an Input, its entry refused in words; a
   split 7z's first volume in words; no console errors.
 
+### Names that can't be read, *Index*, 7z's encrypted entries (task 147 fix 1)
+
+The ops are ENGINE.md's ("Names that can't be read, and 7z's encrypted entries"); the page draws
+them from their specs:
+
+- **Entries' hover** says a name that can't be read is `null`, with `nameHex` (its bytes as
+  stored, in hex) and `nameError`, each reason in words: *notUtf8* (the format says it's UTF-8 and
+  it isn't: a tar's, a RAR5's, a ZIP's with bit 11 or a Unicode path field), *notUtf16* (a 7z's or
+  RAR 3's UTF-16 with a lone surrogate), *codePage* (a RAR4 name past ASCII with no Unicode form:
+  the code page it was made in isn't stated). Nothing is guessed: it's extracted by its Index. A
+  link's target the same (`targetHex`, `targetError`). A Tree view shows the row's `name` as null
+  and its `nameHex` as a string, as any record's members.
+- **Names' hover:** a name that can't be read is an empty item (Entries has its bytes).
+- **Extract file's *Index*** (More options, a text field, empty by default): the entry's place from
+  0, as List archive lists it and a Tree view shows it (`[3]`). Its hover says what it's for, and
+  that *Occurrence* counts names only. Its errors in words: "Entry or Index, not both", "Index is
+  x: an entry's place is a whole number from 0", "Index is 9, and the archive has 3 entries". An
+  entry whose name can't be read is named in any error by its place ("[1]").
+- **Extract file's *Password*** hover says a 7z's encrypted entries are read when they're LZMA or
+  LZMA2 (with a filter or none), and that a wrong password is said with damage in the same words:
+  "Wrong password, or notes.txt is damaged: 7z keeps no check of a password, so its data doesn't
+  decode or its CRC-32 fails, and no byte of it is given". 7zAES over PPMd, BZip2, Deflate or BCJ2
+  is refused naming the method; RAR's encrypted entries as before.
+- **Proved in Chrome Beta** at 100 % (fix 1's evidence): libarchive's
+  `test_read_format_rar_unicode.rar` through List archive into a Tree view, its entry with
+  `nameHex` and the Entries hover; Extract file by *Index* into a Hex view; an encrypted 7z into
+  Extract file with its password and a Text view; the wrong password's words.
+
 ## Compression, Entropy and Strings (task 140)
 
 The ops are ENGINE.md's ("Compression, Entropy and Strings"); the page draws them from their specs.

@@ -71,8 +71,14 @@ own; their changes are listed under the release they lead to. Versions follow
   ZIP and tar, on the desktop and in the browser: every 7z method and filter 7-Zip writes, solid
   blocks (an entry in one is read by decoding its block from its start), and a 7z whose header is
   encrypted, listed with its password. List archive also gives the archive's own facts: its
-  comment, whether it's solid, locked or has a recovery record. Encrypted 7z and RAR entries, and
-  a set of volumes, are refused in words.
+  comment, whether it's solid, locked or has a recovery record. A 7z's encrypted entries are
+  extracted with their password (7-Zip's usual LZMA and LZMA2, with or without a filter); a wrong
+  password is said in words, and no byte of the entry is given. Encrypted RAR entries, and a set
+  of volumes, are refused in words.
+- In List archive, a name that can't be read (bytes that aren't the UTF-8 the format says, or a
+  RAR name in a code page the archive doesn't state) no longer hides the archive: the entry is
+  listed with its name's bytes in hex and the reason, every other entry as usual, and Extract file
+  reaches it by its place in the list (its new Index option).
 
 ### Fixed
 
