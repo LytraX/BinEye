@@ -1,5 +1,6 @@
 #include <cctype>
 #include <filesystem>
+#include <memory>
 #include <string>
 // httplib.h before webview.h: on Linux, webview pulls in gtk/X11 headers that define macros
 // (e.g. Success, None) which break httplib.h if it gets parsed first.
@@ -206,14 +207,56 @@ int main(int argc, char* argv[]) {
     BitsMixerBindings::prepareScheme(bmOptions);
 #endif
 
+    // Windows: the window appears as the process starts, as it will look (its title, its size, the
+    // page's background), and WebView2 starts inside it; it used to wait for WebView2 hidden, 0.6
+    // to 0.8 s on a cold start (the webview fork's early_window; task 148 fix 2). macOS and Linux
+    // don't use it: their web views are created at once.
+    constexpr int windowWidth = 800;
+    constexpr int windowHeight = 600;
+    auto& early = webview::early_window();
+    early.show = true;
+    early.title = pkg.displayName();
+    early.width = windowWidth;
+    early.height = windowHeight;
+    early.has_background = true;
+    early.background = BINEYE_APP_BGCOLOR;
+
     // The debug flag reaches the web engine: on Windows it is put_AreDevToolsEnabled (fork
     // win32_edge.hh). A release window that opens a console on F12 is an entry point for anyone
     // with the app open - DevTools is for debug builds only (task 68, M2).
 #ifdef BINEYE_DEBUG
-    webview::webview w(true, nullptr);
+    constexpr bool devTools = true;
 #else
-    webview::webview w(false, nullptr);
+    constexpr bool devTools = false;
 #endif
+    std::unique_ptr<webview::webview> view;
+    try {
+        view = std::make_unique<webview::webview>(devTools, nullptr);
+    } catch (const webview::exception& e) {
+        // The window closed before WebView2 was ready: the user's choice, a quiet exit. Any other
+        // failure (no WebView2 Runtime, its start refused) says so and quits, where an uncaught
+        // exception ended the process silently seconds later; the fork destroys the early window
+        // first, so no empty window is left behind
+        const bool closed = e.error().code() == WEBVIEW_ERROR_CANCELED;
+        if (!closed) {
+            fmtprint("WebView failed to start: {} ({})\n", e.error().message(),
+                     static_cast<int>(e.error().code()));
+            showStartupError(
+                e.error().code() == WEBVIEW_ERROR_MISSING_DEPENDENCY
+                    ? "BinEye needs the Microsoft Edge WebView2 Runtime, which isn't installed on "
+                      "this computer.\n\nInstall it from Microsoft's website, then start BinEye "
+                      "again."
+                    : "BinEye could not start its web view (Microsoft Edge WebView2)" +
+                          (e.error().message().empty() ? std::string(".")
+                                                       : ": " + e.error().message()) +
+                          "\n\nRestart the computer or repair the WebView2 Runtime, then start "
+                          "BinEye again.");
+        }
+        Console::shutdown();
+        Server::stop();
+        return closed ? 0 : 1;
+    }
+    webview::webview& w = *view;
     w.set_title(pkg.displayName());
 
     IconManager::setIcon(w);
@@ -249,8 +292,9 @@ int main(int argc, char* argv[]) {
     MacOpenDocuments::enableDelivery(w);
 
     w.navigate(url);
-    // Size must be set last to take effect
-    w.set_size(800, 600, WEBVIEW_HINT_NONE); // Set actual size
+    // Size must be set last to take effect (where the window isn't shown early: macOS, Linux; on
+    // Windows it's the size it has already)
+    w.set_size(windowWidth, windowHeight, WEBVIEW_HINT_NONE);
     w.run();
 
 #ifdef BINEYE_HAS_ENGINE

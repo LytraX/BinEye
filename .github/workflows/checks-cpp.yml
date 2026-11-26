@@ -45,7 +45,7 @@ concurrency:
 
 env:
   # Same fork commit as build.yml (the desktop app's webview). Keep the two in step.
-  WEBVIEW_REF: 76ae1d431e1791601b108f7af53a34797beb173d
+  WEBVIEW_REF: 6dacfc33ba7bcd9d93ab618191d31da089513d79
 
 jobs:
   linux-compile:

@@ -215,6 +215,16 @@ add_executable(BinEye
     src-bin/infrastructure/WindowClose.cpp
 )
 
+# The app's background (app.yaml's styles.app.bgcolor, the page's too): the window's colour from its
+# first frame, before the page paints (bineye.cpp, the webview fork's early_window; task 148 fix 2)
+file(STRINGS "${CMAKE_SOURCE_DIR}/app.yaml" BINEYE_BGCOLOR_LINE REGEX "^[ \t]*bgcolor:")
+set(_hex "[0-9a-fA-F]")
+if(NOT BINEYE_BGCOLOR_LINE MATCHES "#(${_hex}${_hex}${_hex}${_hex}${_hex}${_hex})")
+  message(FATAL_ERROR "app.yaml has no styles.app.bgcolor as '#rrggbb'")
+endif()
+target_compile_definitions(BinEye PRIVATE BINEYE_APP_BGCOLOR=0x${CMAKE_MATCH_1})
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/app.yaml")
+
 # BitsMixer's desktop host (src-bin/bitsmixer, HOST.md): the host side is C++17 like the app; the
 # engine process's entry point is a C++20 library of its own, linked privately, so the engine's
 # C++20 doesn't reach the app's sources (std::filesystem::path::u8string changes type in C++20).
