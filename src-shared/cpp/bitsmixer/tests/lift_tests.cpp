@@ -615,6 +615,56 @@ void wrappedStride(Tally& t, const std::string& spillRoot, std::ofstream* report
     std::printf("wrapped stride: %d ops with a list input refuse it\n", ops);
 }
 
+// PBKDF2 per item at its defaults, under a time limit (task 153; the `list` target's timeout,
+// timeout-28f96aabbc6d2ad6b9e5b7335a13bd8891a94433, 115 s under AddressSanitizer). The fuzzer's
+// 18 bytes made Split by lines (one item: no newline), Join, and PBKDF2 per item with Whirlpool
+// and its other parameters at their defaults, as fuzz_list.cpp never sets a wirable one: 600,000
+// iterations, about 1 s natively, twice (the node and the target's separate run). That's PBKDF2's
+// design, with progress and a cancel; the target now gives the node and its separate runs the
+// engine's 1 s time limit, as fuzz_op.cpp does. Here, the same graph under a 50 ms limit ends as
+// "time", soon after it.
+void slowPerItem(Tally& t, const std::string& spillRoot, std::ofstream* report) {
+    // mode (by lines), separator, Join's separator, the op, Whirlpool, then the input
+    static const uint8_t kTimeout[] = {0x01, 0x03, 0x62, 0x2c, 0xd3, 0xd3, 0xfe, 0x7e, 0x00,
+                                       0x61, 0xac, 0x62, 0x2c, 0x2c, 0x07, 0x2e, 0x63, 0x2c};
+    Store store(liftStore(64u << 20, spillRoot));
+    SlicedExecutor exec(2, 1024);
+    Evaluator ev(store, exec);
+    Graph g;
+    addInputNode(g, "in",
+                 InputValue::bytes(store, kTimeout + 7, sizeof kTimeout - 7, ValueType::Bytes));
+    addOpNode(g, "split", "list.split.split",
+              {{"by", RawParam::ofString("lines")}, {"keepEmpty", RawParam::ofBool(false)}});
+    Node x;
+    x.id = "x";
+    x.op = "kdf.pbkdf2.derive";
+    x.params = {{"hash", RawParam::ofString("whirlpool")}};
+    x.limits.timeMs = LimitOverride::of(50);
+    g.addNode(x);
+    g.connect({{"in", "out"}, {"split", "in"}});
+    g.connect({{"split", "out"}, {"x", "in"}});
+    ev.load(g);
+    auto t0 = std::chrono::steady_clock::now();
+    Got got = ask(ev, "x");
+    auto ms =
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0)
+            .count();
+    bool time = got.status.errorKey == "engine.errors.limitTime" || got.status.cutLimit == "time";
+    bool ok = got.outcome == Ticket::Outcome::Error && time && ms < 5000;
+    t.check(ok, "PBKDF2-Whirlpool per item at 600,000 iterations ends at a 50 ms limit (" +
+                    got.status.errorKey + ", " + std::to_string(ms) + " ms)");
+    if (report && *report) {
+        *report << json{{"op", "lift"},
+                        {"case", "PBKDF2 per item past its time limit"},
+                        {"result", {{"error", got.status.errorKey}}},
+                        {"checks", {{"ok", ok}}}}
+                       .dump()
+                << "\n";
+    }
+    std::printf("PBKDF2 per item past its time limit: %s in %lld ms\n", got.status.errorKey.c_str(),
+                static_cast<long long>(ms));
+}
+
 // A 1 M-item list's cancel: Split a 1 M-line text, URL decode each; the run goes in slices between
 // items, and a cancel lands at the next one
 void bigCancel(Tally& t, const std::string& spillRoot, std::ofstream* report) {
@@ -705,6 +755,7 @@ void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillR
     std::printf("lift rule: %d ops run per item, %d refused\n", ops, refused);
     edges(t, spillRoot, report);
     wrappedStride(t, spillRoot, report);
+    slowPerItem(t, spillRoot, report);
     bigCancel(t, spillRoot, report);
 }
 

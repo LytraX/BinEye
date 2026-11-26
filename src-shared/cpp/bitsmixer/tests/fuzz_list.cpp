@@ -34,6 +34,9 @@ namespace {
 
 using Bytes = std::vector<uint8_t>;
 
+// The op's time limit per run, in ms (fuzz_op.cpp's)
+constexpr int64_t kTimeMs = 1000;
+
 struct Reader {
     const uint8_t* p;
     size_t n;
@@ -207,6 +210,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
             x.id = "x";
             x.op = op.id;
             x.params = params;
+            // The engine's own time limit, as the op's target (task 153): an op slow by design
+            // at its defaults (PBKDF2's 600,000 iterations, which this target never sets: it
+            // leaves wirable parameters alone) ends as "time", not as libFuzzer's -timeout
+            x.limits.timeMs = LimitOverride::of(kTimeMs);
             g.addNode(x);
             g.connect({{"in", "out"}, {"split", "in"}});
             g.connect({{"split", "out"}, {"join", "in"}});
@@ -259,13 +266,16 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         // The lifting rule: the op per item is its separate runs (an item whose own error Skip
         // leaves out has no place in the list)
         if (ev.graph().wireInto("x", op.inputs[0].id)) {
+            Answer a = ask(ev, exec, "x");
+            // Cut at its time limit: nothing to compare (the separate runs could end either way)
+            if (a.status.cutLimit == "time" || a.status.errorKey == "engine.errors.limitTime")
+                return 0;
             bool skip = false;
             if (op.skipParam >= 0) {
                 const ParamSpec& sp = op.params[static_cast<size_t>(op.skipParam)];
                 auto it = params.find(sp.id);
                 skip = (it != params.end() ? it->second.s : sp.defaultValue.s) == op.skipEquals;
             }
-            Answer a = ask(ev, exec, "x");
             std::vector<Bytes> got = a.value ? items(a.rope) : std::vector<Bytes>{};
             size_t k = 0;
             for (size_t i = 0; i < parts.size(); ++i) {
@@ -274,7 +284,17 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
                 bool ok = true, own = false;
                 Bytes one;
                 try {
-                    one = readAll(runOp(store(), op, params, ri).outputs.at(0));
+                    // The same time limit for the separate run
+                    CancelToken deadline;
+                    deadline.setDeadline(kTimeMs);
+                    RunOptions opt;
+                    opt.cancel = &deadline;
+                    one = readAll(runOp(store(), op, params, ri, opt).outputs.at(0));
+                } catch (const LimitError& e) {
+                    // Past its time: the rule can't be checked for this input
+                    if (e.id().name == std::string("limitTime")) return 0;
+                    ok = false;
+                    own = !e.id().engine && e.kind() == OpError::Kind::Input;
                 } catch (const OpError& e) {
                     ok = false;
                     own = !e.id().engine && e.kind() == OpError::Kind::Input;

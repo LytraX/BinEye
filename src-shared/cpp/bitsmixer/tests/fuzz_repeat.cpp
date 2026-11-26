@@ -165,6 +165,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
             x.opVersion = spec.version;
             x.params = params;
             x.repeat = m;
+            // The engine's own time limit, as the op's target (task 153): an op slow by design
+            // at its defaults (PBKDF2's 600,000 iterations, up to 12 passes, twice) ends as
+            // "time", not as libFuzzer's -timeout
+            x.limits.timeMs = LimitOverride::of(1000);
             g.addNode(x);
             g.connect({{"in", "out"}, {"x", spec.inputs[0].id}});
             ev.load(g);

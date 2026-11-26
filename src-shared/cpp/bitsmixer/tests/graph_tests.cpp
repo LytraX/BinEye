@@ -881,6 +881,76 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
     }
 
+    // A repeat of PBKDF2 at its defaults, under a time limit (task 153; the `repeat` target's
+    // timeout, timeout-faa1a5f61e2e526ac170ae74251aacae73820872, past 120 s under
+    // AddressSanitizer). The fuzzer's 20 bytes made PBKDF2 with Whirlpool, a 7-byte salt and its
+    // default 600,000 iterations (about 1 s a pass natively), exactly 9 passes giving pass 1, then
+    // the last: PBKDF2's design, with progress and a cancel. fuzz_repeat.cpp now gives the node
+    // the engine's 1 s time limit, as fuzz_op.cpp does. Here, the same node under a 50 ms limit
+    // ends soon after it, both times.
+    {
+        static const uint8_t kTimeout[] = {0x3b, 0x49, 0x49, 0x49, 0x49, 0x49, 0x49,
+                                           0x49, 0x49, 0x12, 0x00, 0x6f, 0x6e, 0x77,
+                                           0x77, 0x0b, 0x20, 0x0b, 0x20, 0xdf};
+        Store store(unitStore(64u << 20, 64u << 10, spillRoot));
+        SlicedExecutor exec(4);
+        {
+            Evaluator ev(store, exec);
+            Graph g;
+            // The input: the bytes after the mode's two (0x0b: count, pass 1; 0x20: 9 passes)
+            addInput(g, "in", InputValue::bytes(store, kTimeout + 18, 2, ValueType::Bytes));
+            Node x;
+            x.id = "x";
+            x.op = "kdf.pbkdf2.derive";
+            x.params = {
+                {"salt", RawParam::ofBytes(std::vector<uint8_t>(kTimeout + 4, kTimeout + 11))},
+                {"hash", RawParam::ofString("whirlpool")}};
+            RepeatMode m;
+            m.until = RepeatMode::Until::Count;
+            m.max = 9;
+            m.pass = 1;
+            x.repeat = m;
+            x.limits.timeMs = LimitOverride::of(50);
+            g.addNode(x);
+            g.connect({{"in", "out"}, {"x", "in"}});
+            ev.load(g);
+            for (int run = 0; run < 2; ++run) {
+                if (run) {
+                    Edit e;
+                    e.kind = Edit::Kind::SetRepeat;
+                    e.nodeId = "x";
+                    m.pass = 0;
+                    e.repeat = m;
+                    ev.edit(e);
+                }
+                Request rq;
+                rq.node = "x";
+                auto t0 = std::chrono::steady_clock::now();
+                TicketPtr tk = ev.request(rq);
+                tk->wait(120000);
+                auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                              std::chrono::steady_clock::now() - t0)
+                              .count();
+                NodeStatus s = tk->status();
+                bool time = s.errorKey == "engine.errors.limitTime" || s.cutLimit == "time" ||
+                            s.repeat.stop == "time" ||
+                            s.repeat.errorKey == "engine.errors.limitTime";
+                t.check(tk->done() && time && s.repeat.passes < 9 && ms < 5000,
+                        std::string("PBKDF2-Whirlpool repeated 9 times at 600,000 iterations ends "
+                                    "at a 50 ms limit, pass ") +
+                            (run ? "last" : "1") + " (" + s.errorKey + ", stop: " + s.repeat.stop +
+                            ", " + std::to_string(s.repeat.passes) + " passes, " +
+                            std::to_string(ms) + " ms)");
+                std::printf(
+                    "PBKDF2 repeated past its time limit, pass %s: %s (stop: %s), %llu passes, "
+                    "%lld ms\n",
+                    run ? "last" : "1", s.errorKey.c_str(), s.repeat.stop.c_str(),
+                    static_cast<unsigned long long>(s.repeat.passes), static_cast<long long>(ms));
+            }
+        }
+        t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
+    }
+
 #ifndef __EMSCRIPTEN__
     // A pinned window stays in memory while its ticket lives, through pressure that spills the rest
     // (natively: WebAssembly has no spill yet)

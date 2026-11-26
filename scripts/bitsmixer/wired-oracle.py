@@ -8,7 +8,8 @@ Every size, count, offset, length, amount, shift and index takes a `number` wire
 integer parameters"). For each such parameter of each op, three cases:
 
 - **wired equals typed:** a case of the op's own vectors that types the parameter (the first one
-  with an expected output, in the order of the op's vectors files), the same in every way but the
+  with an expected output, in the order of the op's vectors files: made.json first, then by name;
+  the committed wired.json's choice while that case exists, task 153), the same in every way but the
   parameter, given as a number on its wire. Its expected output is that case's, so it keeps that
   file's source (a standard's table, or an oracle run apart);
 - **out of range:** the parameter's max + 1 (or min - 1 when the max is past 2^62), refused as
@@ -21,6 +22,7 @@ narrowest width that holds it, or a binary64.
 """
 import json
 import os
+import re
 import struct
 import sys
 
@@ -84,8 +86,10 @@ def shown_float(d):
 def load(folder):
     path = os.path.join(OPS, folder)
     spec = json.load(open(os.path.join(path, "op.json"), encoding="utf-8"))
-    files = sorted(f for f in os.listdir(os.path.join(path, "vectors"))
-                   if f.endswith(".json") and f != "wired.json")
+    # In a fixed order (task 153): made.json first, then the others by name
+    files = sorted((f for f in os.listdir(os.path.join(path, "vectors"))
+                    if f.endswith(".json") and f != "wired.json"),
+                   key=lambda f: (f != "made.json", f))
     cases = []
     for f in files:
         doc = json.load(open(os.path.join(path, "vectors", f), encoding="utf-8"))
@@ -108,11 +112,38 @@ def spec_int(v):
     return int(v, 0) if v[:2].lower() in ("0x", "0b", "0o") else int(v)
 
 
+CHOSEN = re.compile(r"""^(\w+) wired: -?\d+, as (.+?)'s "(.*)" types it$""")
+
+
+def chosen(folder):
+    """The cases the committed wired.json was made from (task 153), by parameter, in its order: the
+    typed case, then the negative one. A vectors file added later (146's legacy.json, before
+    made.json by name) leaves them as they are while they exist; a new parameter, or a case that's
+    gone, takes the first in the fixed order"""
+    try:
+        have = json.load(open(os.path.join(OPS, folder, "vectors", "wired.json"), encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    out = {}
+    for c in have.get("cases", []):
+        m = CHOSEN.match(c.get("name", ""))
+        if m:
+            out.setdefault(m.group(1), []).append((m.group(2), m.group(3)))
+    return out
+
+
+def prefer(found, want):
+    """`found` with the case named by `want` (a file and a case name), if it's there, first"""
+    return sorted(found, key=lambda fc: (fc[0], fc[1]["name"]) != want)
+
+
 def make(folder):
     spec, cases = load(folder)
     params = {p["id"]: p for p in spec["params"]}
+    before = chosen(folder)
     out = []
     for pid in WIRED[folder]:
+        was = before.get(pid, [])
         p = params[pid]
         assert p.get("port", {}).get("type") == "number", (folder, pid)
         typed = [(f, c) for f, c in cases
@@ -123,10 +154,10 @@ def make(folder):
             typed = [(f, c) for f, c in cases
                      if pid not in c.get("params", {}) and "out" in c and small(c)]
             assert typed, (folder, pid)
-            f, c = typed[0]
+            f, c = prefer(typed, was[0] if was else None)[0]
             v = p["default"]
         else:
-            f, c = typed[0]
+            f, c = prefer(typed, was[0] if was else None)[0]
             v = c["params"][pid]
         base = {k: v2 for k, v2 in c.get("params", {}).items() if k != pid}
         ins = dict(c.get("in", {}))
@@ -137,7 +168,7 @@ def make(folder):
         # A signed parameter: a negative value too, from a case that types one
         negative = [(nf, nc) for nf, nc in typed if nc["params"].get(pid, 0) < 0]
         if spec_int(p["min"]) < 0 and negative:
-            nf, nc = negative[0]
+            nf, nc = prefer(negative, was[-1] if len(was) > 1 else None)[0]
             nv = nc["params"][pid]
             nins = dict(nc.get("in", {}))
             nins[pid] = {"hex": int_value(nv).hex()}
