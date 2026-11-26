@@ -13,7 +13,8 @@
 // rounds, as the ZIP's); and, when BM_BENCH_7Z names a folder of 7-Zip's archives (words.7z: one
 // LZMA2 entry of 64 MiB, words.txt; words-solid.7z: a.txt and b.txt, 64 MiB each, in one solid
 // block), Extract file of words.txt and of b.txt (its block's a.txt decoded first), in rounds up to
-// n MiB or 20 s. No tool here writes a compressed RAR: none is measured.
+// n MiB or 20 s; and (task 147 fix 1) words-aes.7z, words.txt under 7zAES (7z a -ms=off -pbench),
+// through the engine's own folder decoder. No tool here writes a compressed RAR: none is measured.
 #include "check.h"
 #include "engine/op_spec.h"
 #include "engine/run.h"
@@ -356,9 +357,13 @@ Rope ropeOf(Store& store, const std::vector<uint8_t>& b) {
     return ropeFromBytes(store, b.data(), b.size());
 }
 
-RunResult run(Store& store, const char* id, const RawParams& p, const Rope& in) {
+RunResult run(Store& store, const char* id, const RawParams& p, const Rope& in,
+              const char* password = nullptr) {
     RunInputs ri;
     ri["in"] = in;
+    if (password)
+        ri["password"] =
+            ropeFromBytes(store, reinterpret_cast<const uint8_t*>(password), std::strlen(password));
     return runOp(store, *findOp(id), p, ri);
 }
 
@@ -486,19 +491,23 @@ void runArchiveBench(const std::string& path, uint64_t mib) {
             const char* file;
             const char* entry;
             const char* label;
-            uint64_t decoded; // the block's bytes decoded for one round of the entry
+            uint64_t decoded;     // the block's bytes decoded for one round of the entry
+            const char* password; // 7zAES's (task 147 fix 1)
         };
         for (const Case& k :
-             {Case{"words.7z", "words.txt", "7z LZMA2, its own block", unit},
+             {Case{"words.7z", "words.txt", "7z LZMA2, its own block", unit, nullptr},
               Case{"words-solid.7z", "b.txt",
-                   "7z LZMA2, solid: the block's second (its first decoded too)", 2 * unit}}) {
+                   "7z LZMA2, solid: the block's second (its first decoded too)", 2 * unit,
+                   nullptr},
+              Case{"words-aes.7z", "words.txt", "7z 7zAES and LZMA2, its own block", unit,
+                   "bench"}}) {
             Rope a = ropeOf(store, readFile(std::string(dir) + "/" + k.file));
             RawParams p{{"format", s("sevenZip")}, {"entry", s(k.entry)}};
             double ms = 0;
             uint64_t out = 0, decoded = 0;
             while (out < (mib << 20) && ms < 20000) {
                 auto t = Clock::now();
-                RunResult r = run(store, "compress.archive.extract", p, a);
+                RunResult r = run(store, "compress.archive.extract", p, a, k.password);
                 ms += msSince(t);
                 out += r.outputs.at(0).size();
                 decoded += k.decoded;

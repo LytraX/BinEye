@@ -20,31 +20,34 @@
 
 namespace bineye::compress::archive {
 
-inline int sevenZipDecrypt(const std::vector<uint8_t>& password, const std::vector<uint8_t>& props,
-                           std::vector<uint8_t>& data) {
-    auto out = [](SevenZipKey k) { return static_cast<int>(k); };
-    if (props.empty()) return out(SevenZipKey::BadProps);
+// 7zAES's key and IV from the password and the coder's properties (task 147 fix 1: apart, so an
+// entry's data is decrypted in steps). The key is cleansed by the caller
+inline SevenZipKey sevenZipKey(const std::vector<uint8_t>& password,
+                               const std::vector<uint8_t>& props, uint8_t key[32], uint8_t iv[16]) {
+    if (props.empty()) return SevenZipKey::BadProps;
     uint8_t b0 = props[0];
     unsigned power = b0 & 0x3F;
     std::vector<uint8_t> salt;
-    uint8_t iv[16] = {};
+    std::memset(iv, 0, 16);
     if (b0 & 0xC0) {
-        if (props.size() < 2) return out(SevenZipKey::BadProps);
+        if (props.size() < 2) return SevenZipKey::BadProps;
         uint8_t b1 = props[1];
         size_t saltSize = ((b0 >> 7) & 1) + (b1 >> 4);
         size_t ivSize = ((b0 >> 6) & 1) + (b1 & 0x0F);
-        if (ivSize > 16 || 2 + saltSize + ivSize > props.size()) return out(SevenZipKey::BadProps);
+        if (ivSize > 16 || 2 + saltSize + ivSize > props.size()) return SevenZipKey::BadProps;
         salt.assign(props.begin() + 2, props.begin() + 2 + static_cast<long>(saltSize));
         std::memcpy(iv, props.data() + 2 + saltSize, ivSize);
     }
-    if (power != 0x3F && power > kSevenZipMaxCyclesPower) return out(SevenZipKey::TooManyRounds);
-    if (data.size() % 16) return out(SevenZipKey::BadLength);
+    if (power != 0x3F && power > kSevenZipMaxCyclesPower) return SevenZipKey::TooManyRounds;
     // The password: 7-Zip's is text, given here as UTF-8 bytes (Extract file's Password, through
     // Encode text's chip), so UTF-16LE from them
     std::vector<uint8_t> pw;
     for (size_t i = 0; i < password.size();) {
         unicode::Decoded d = unicode::decode(password.data() + i, password.size() - i);
-        if (!d.valid) return out(SevenZipKey::PasswordNotUtf8);
+        if (!d.valid) {
+            OPENSSL_cleanse(pw.data(), pw.size());
+            return SevenZipKey::PasswordNotUtf8;
+        }
         uint32_t c = d.cp;
         i += static_cast<size_t>(d.len);
         if (c >= 0x10000) {
@@ -60,7 +63,7 @@ inline int sevenZipDecrypt(const std::vector<uint8_t>& password, const std::vect
             pw.push_back(static_cast<uint8_t>(c >> 8));
         }
     }
-    uint8_t key[32] = {};
+    std::memset(key, 0, 32);
     if (power == 0x3F) {
         size_t k = 0;
         for (uint8_t b : salt)
@@ -84,6 +87,19 @@ inline int sevenZipDecrypt(const std::vector<uint8_t>& password, const std::vect
         EVP_MD_CTX_free(md);
     }
     OPENSSL_cleanse(pw.data(), pw.size());
+    return SevenZipKey::Ok;
+}
+
+// The whole of `data` decrypted in place (a packed header)
+inline int sevenZipDecrypt(const std::vector<uint8_t>& password, const std::vector<uint8_t>& props,
+                           std::vector<uint8_t>& data) {
+    uint8_t key[32], iv[16];
+    SevenZipKey k = sevenZipKey(password, props, key, iv);
+    if (k == SevenZipKey::Ok && data.size() % 16) k = SevenZipKey::BadLength;
+    if (k != SevenZipKey::Ok) {
+        OPENSSL_cleanse(key, sizeof key);
+        return static_cast<int>(k);
+    }
     EVP_CIPHER_CTX* c = EVP_CIPHER_CTX_new();
     int ok = EVP_DecryptInit_ex(c, EVP_aes_256_cbc(), nullptr, key, iv);
     EVP_CIPHER_CTX_set_padding(c, 0);
@@ -93,7 +109,7 @@ inline int sevenZipDecrypt(const std::vector<uint8_t>& password, const std::vect
     if (ok) ok = EVP_DecryptFinal_ex(c, data.data() + n1, &n2);
     EVP_CIPHER_CTX_free(c);
     OPENSSL_cleanse(key, sizeof key);
-    return out(ok ? SevenZipKey::Ok : SevenZipKey::BadLength);
+    return static_cast<int>(ok ? SevenZipKey::Ok : SevenZipKey::BadLength);
 }
 
 } // namespace bineye::compress::archive

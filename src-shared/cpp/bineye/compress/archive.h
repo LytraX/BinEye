@@ -67,9 +67,15 @@ constexpr uint16_t kAes = 99; // WinZip AES's method number; the entry's own is 
 
 struct Entry {
     std::string name; // the full path, as stored, in UTF-8
+    // A name that can't be read (task 147 fix 1): its reason, "notUtf8" (said to be UTF-8, isn't),
+    // "notUtf16" (7z's and RAR 3's UTF-16 with a lone surrogate) or "codePage" (RAR4: past ASCII
+    // with no Unicode form). `name` then holds its stored bytes, listed as nameHex; nothing is
+    // guessed or replaced
+    const char* nameError = nullptr;
     Kind kind = Kind::File;
     bool hasTarget = false;
-    std::string target; // a link's
+    std::string target;                // a link's
+    const char* targetError = nullptr; // a target that can't be read, as nameError (tar, RAR5)
     uint64_t size = 0;
     uint64_t compressedSize = 0; // ZIP
     uint16_t method = kStored;   // ZIP's number; tar's entries are all stored
@@ -117,6 +123,18 @@ struct Entry {
     uint64_t memoryNeed = 0;
     // Encrypted with a scheme libarchive doesn't decrypt: its words ("7zAES", "RAR5 AES-256")
     std::string encryptionText;
+    // 7z (task 147 fix 1): a folder of 7zAES under a chain of one-in, one-out coders, which the
+    // engine decodes itself (compress/sevenzip_folder.h); null for any other folder
+    struct SevenZipChain {
+        uint64_t packStart = 0, packSize = 0; // its one packed stream in the archive
+        std::vector<uint8_t> aesProps;        // 7zAES's properties
+        uint64_t aesOut = 0; // the bytes 7zAES gives: the packed stream, its padding cut
+        // The coders after 7zAES, the folder's output side first ("bcj lzma2": BCJ, then LZMA2):
+        // each one's ID and properties
+        std::vector<std::pair<uint64_t, std::vector<uint8_t>>> coders;
+        uint64_t offset = 0; // the entry's first byte in the folder's output
+    };
+    std::shared_ptr<const SevenZipChain> sevenZip;
 };
 
 // What's known of the archive itself (task 147): List archive's Archive output. Only the members a
@@ -154,7 +172,7 @@ enum class Why : uint8_t {
     ExtraField,  // ZIP: the extra field at `offset` runs past its length
     LocalHeader, // ZIP: no local header at `offset` for `name`
     DataOutside, // `name`'s data, to `end`, past the archive's `size`
-    NameNotUtf8, // a name (or a link's target) at `offset` that isn't UTF-8
+    PaxNotUtf8,  // tar: a pax record at `offset` (not a path or a link's) whose value isn't UTF-8
     TarChecksum, // tar: the header at `offset`: its checksum doesn't match
     TarNumber,   // tar: the header at `offset`: its `field` isn't a number
     TarPax,      // tar: the pax header at `offset` has a record that isn't one
@@ -186,8 +204,6 @@ enum class Why : uint8_t {
     RarVolume,           // volume `number` of a set (`first`: the first one)
     RarHeadersEncrypted, // its headers are encrypted: not even listed without the password
     RarNoEnd,            // no end of archive header after the last entry (`offset`): cut short
-    RarName,             // RAR4: the name at `offset` isn't ASCII and has no Unicode form: its code
-                         // page (the creator's) isn't stated
 };
 
 struct Failure {

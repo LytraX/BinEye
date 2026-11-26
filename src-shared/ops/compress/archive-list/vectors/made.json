@@ -2130,23 +2130,6 @@
       }
     },
     {
-      "name": "ZIP: bit 11 on a name that isn't UTF-8",
-      "params": {
-        "format": "zip"
-      },
-      "in": {
-        "in": {
-          "hex": "504b03041400000800000539a6588316dc8c010000000100000006000000ff6b2e74787478504b010214001400000800000539a6588316dc8c0100000001000000060000000000000000000000800100000000ff6b2e747874504b0506000000000100010034000000250000000000"
-        }
-      },
-      "error": {
-        "key": "compress.archive.list.errors.nameNotUtf8",
-        "values": {
-          "offset": "83"
-        }
-      }
-    },
-    {
       "name": "ZIP: Most entries 1 of 2",
       "params": {
         "format": "zip",
@@ -3324,6 +3307,409 @@
         "key": "compress.archive.list.errors.empty",
         "values": {
           "format": "tar"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a name that isn't UTF-8 (bit 11) among good ones",
+      "params": {
+        "format": "zip"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-bit-11-among-good-ones-387f7af7.zip"
+        }
+      },
+      "out": {
+        "entries": {
+          "json": [
+            {
+              "name": "good.txt",
+              "kind": "file",
+              "size": 19,
+              "compressedSize": 19,
+              "method": "stored",
+              "modified": "2024-05-06T07:08:10",
+              "crc32": "44A59AB3",
+              "encrypted": false,
+              "encryption": "none",
+              "start": 38,
+              "end": 57
+            },
+            {
+              "name": null,
+              "nameHex": "6261642dfffe2e747874",
+              "nameError": "notUtf8",
+              "kind": "file",
+              "size": 35,
+              "compressedSize": 35,
+              "method": "stored",
+              "modified": "2024-05-06T07:08:10",
+              "crc32": "1B945510",
+              "encrypted": false,
+              "encryption": "none",
+              "start": 97,
+              "end": 132
+            },
+            {
+              "name": "last.txt",
+              "kind": "file",
+              "size": 18,
+              "compressedSize": 18,
+              "method": "stored",
+              "modified": "2024-05-06T07:08:10",
+              "crc32": "AFD7AEA0",
+              "encrypted": false,
+              "encryption": "none",
+              "start": 170,
+              "end": 188
+            }
+          ]
+        },
+        "names": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "good.txt"
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": "last.txt"
+              }
+            ]
+          }
+        },
+        "count": {
+          "hex": "0000080003"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a name that isn't UTF-8 (a Unicode path field) among good ones",
+      "params": {
+        "format": "zip"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-a-unicode-path-field-amo-e468ba69.zip"
+        }
+      },
+      "out": {
+        "entries": {
+          "json": [
+            {
+              "name": "good.txt",
+              "kind": "file",
+              "size": 19,
+              "compressedSize": 19,
+              "method": "stored",
+              "modified": "2024-05-06T07:08:10",
+              "crc32": "44A59AB3",
+              "encrypted": false,
+              "encryption": "none",
+              "start": 38,
+              "end": 57
+            },
+            {
+              "name": null,
+              "nameHex": "6261642dfffe2e747874",
+              "nameError": "notUtf8",
+              "kind": "file",
+              "size": 35,
+              "compressedSize": 35,
+              "method": "stored",
+              "modified": "2024-05-06T07:08:10",
+              "crc32": "1B945510",
+              "encrypted": false,
+              "encryption": "none",
+              "start": 111,
+              "end": 146
+            },
+            {
+              "name": "last.txt",
+              "kind": "file",
+              "size": 18,
+              "compressedSize": 18,
+              "method": "stored",
+              "modified": "2024-05-06T07:08:10",
+              "crc32": "AFD7AEA0",
+              "encrypted": false,
+              "encryption": "none",
+              "start": 184,
+              "end": 202
+            }
+          ]
+        },
+        "names": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "good.txt"
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": "last.txt"
+              }
+            ]
+          }
+        },
+        "count": {
+          "hex": "0000080003"
+        }
+      }
+    },
+    {
+      "name": "tar (ustar): a name that isn't UTF-8 among good ones",
+      "params": {
+        "format": "tar"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-7e9cc6c6.tar"
+        }
+      },
+      "out": {
+        "entries": {
+          "json": [
+            {
+              "name": "good.txt",
+              "kind": "file",
+              "size": 19,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 512,
+              "end": 531
+            },
+            {
+              "name": null,
+              "nameHex": "6261642dfffe2e747874",
+              "nameError": "notUtf8",
+              "kind": "file",
+              "size": 35,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 1536,
+              "end": 1571
+            },
+            {
+              "name": "last.txt",
+              "kind": "file",
+              "size": 18,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 2560,
+              "end": 2578
+            }
+          ]
+        },
+        "names": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "good.txt"
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": "last.txt"
+              }
+            ]
+          }
+        },
+        "count": {
+          "hex": "0000080003"
+        }
+      }
+    },
+    {
+      "name": "tar (GNU, a long name): a name that isn't UTF-8 among good ones",
+      "params": {
+        "format": "tar"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-42906459.tar"
+        }
+      },
+      "out": {
+        "entries": {
+          "json": [
+            {
+              "name": "good.txt",
+              "kind": "file",
+              "size": 19,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 512,
+              "end": 531
+            },
+            {
+              "name": null,
+              "nameHex": "6464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464642f6261642dfffe2e747874",
+              "nameError": "notUtf8",
+              "kind": "file",
+              "size": 35,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 2560,
+              "end": 2595
+            },
+            {
+              "name": "last.txt",
+              "kind": "file",
+              "size": 18,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 3584,
+              "end": 3602
+            }
+          ]
+        },
+        "names": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "good.txt"
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": "last.txt"
+              }
+            ]
+          }
+        },
+        "count": {
+          "hex": "0000080003"
+        }
+      }
+    },
+    {
+      "name": "tar (pax): a name that isn't UTF-8 among good ones",
+      "params": {
+        "format": "tar"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-da4fa407.tar"
+        }
+      },
+      "out": {
+        "entries": {
+          "json": [
+            {
+              "name": "good.txt",
+              "kind": "file",
+              "size": 19,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 512,
+              "end": 531
+            },
+            {
+              "name": null,
+              "nameHex": "6261642dfffe2e747874",
+              "nameError": "notUtf8",
+              "kind": "file",
+              "size": 35,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 2560,
+              "end": 2595
+            },
+            {
+              "name": "last.txt",
+              "kind": "file",
+              "size": 18,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 3584,
+              "end": 3602
+            }
+          ]
+        },
+        "names": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "good.txt"
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": "last.txt"
+              }
+            ]
+          }
+        },
+        "count": {
+          "hex": "0000080003"
+        }
+      }
+    },
+    {
+      "name": "tar (pax): a link's target that isn't UTF-8",
+      "params": {
+        "format": "tar"
+      },
+      "in": {
+        "in": {
+          "file": "a-link-s-target-that-isn-t-utf-8-1c1909c5.tar"
+        }
+      },
+      "out": {
+        "entries": {
+          "json": [
+            {
+              "name": "good.txt",
+              "kind": "file",
+              "size": 19,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 512,
+              "end": 531
+            },
+            {
+              "name": "link",
+              "kind": "link",
+              "target": null,
+              "targetHex": "6261642dfffe2e747874",
+              "targetError": "notUtf8",
+              "size": 0,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 2560,
+              "end": 2560
+            }
+          ]
+        },
+        "names": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "good.txt"
+              },
+              {
+                "text": "link"
+              }
+            ]
+          }
+        },
+        "count": {
+          "hex": "0000080002"
         }
       }
     },
@@ -7088,23 +7474,6 @@
       }
     },
     {
-      "name": "Detect, ZIP: bit 11 on a name that isn't UTF-8",
-      "params": {
-        "format": "detect"
-      },
-      "in": {
-        "in": {
-          "hex": "504b03041400000800000539a6588316dc8c010000000100000006000000ff6b2e74787478504b010214001400000800000539a6588316dc8c0100000001000000060000000000000000000000800100000000ff6b2e747874504b0506000000000100010034000000250000000000"
-        }
-      },
-      "error": {
-        "key": "compress.archive.list.errors.nameNotUtf8",
-        "values": {
-          "offset": "83"
-        }
-      }
-    },
-    {
       "name": "Detect, ZIP: Most entries 1 of 2",
       "params": {
         "format": "detect",
@@ -8188,6 +8557,409 @@
         "key": "compress.archive.list.errors.limitEntries",
         "values": {
           "limit": "1"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a name that isn't UTF-8 (bit 11) among good ones",
+      "params": {
+        "format": "detect"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-bit-11-among-good-ones-387f7af7.zip"
+        }
+      },
+      "out": {
+        "entries": {
+          "json": [
+            {
+              "name": "good.txt",
+              "kind": "file",
+              "size": 19,
+              "compressedSize": 19,
+              "method": "stored",
+              "modified": "2024-05-06T07:08:10",
+              "crc32": "44A59AB3",
+              "encrypted": false,
+              "encryption": "none",
+              "start": 38,
+              "end": 57
+            },
+            {
+              "name": null,
+              "nameHex": "6261642dfffe2e747874",
+              "nameError": "notUtf8",
+              "kind": "file",
+              "size": 35,
+              "compressedSize": 35,
+              "method": "stored",
+              "modified": "2024-05-06T07:08:10",
+              "crc32": "1B945510",
+              "encrypted": false,
+              "encryption": "none",
+              "start": 97,
+              "end": 132
+            },
+            {
+              "name": "last.txt",
+              "kind": "file",
+              "size": 18,
+              "compressedSize": 18,
+              "method": "stored",
+              "modified": "2024-05-06T07:08:10",
+              "crc32": "AFD7AEA0",
+              "encrypted": false,
+              "encryption": "none",
+              "start": 170,
+              "end": 188
+            }
+          ]
+        },
+        "names": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "good.txt"
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": "last.txt"
+              }
+            ]
+          }
+        },
+        "count": {
+          "hex": "0000080003"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a name that isn't UTF-8 (a Unicode path field) among good ones",
+      "params": {
+        "format": "detect"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-a-unicode-path-field-amo-e468ba69.zip"
+        }
+      },
+      "out": {
+        "entries": {
+          "json": [
+            {
+              "name": "good.txt",
+              "kind": "file",
+              "size": 19,
+              "compressedSize": 19,
+              "method": "stored",
+              "modified": "2024-05-06T07:08:10",
+              "crc32": "44A59AB3",
+              "encrypted": false,
+              "encryption": "none",
+              "start": 38,
+              "end": 57
+            },
+            {
+              "name": null,
+              "nameHex": "6261642dfffe2e747874",
+              "nameError": "notUtf8",
+              "kind": "file",
+              "size": 35,
+              "compressedSize": 35,
+              "method": "stored",
+              "modified": "2024-05-06T07:08:10",
+              "crc32": "1B945510",
+              "encrypted": false,
+              "encryption": "none",
+              "start": 111,
+              "end": 146
+            },
+            {
+              "name": "last.txt",
+              "kind": "file",
+              "size": 18,
+              "compressedSize": 18,
+              "method": "stored",
+              "modified": "2024-05-06T07:08:10",
+              "crc32": "AFD7AEA0",
+              "encrypted": false,
+              "encryption": "none",
+              "start": 184,
+              "end": 202
+            }
+          ]
+        },
+        "names": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "good.txt"
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": "last.txt"
+              }
+            ]
+          }
+        },
+        "count": {
+          "hex": "0000080003"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar (ustar): a name that isn't UTF-8 among good ones",
+      "params": {
+        "format": "detect"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-7e9cc6c6.tar"
+        }
+      },
+      "out": {
+        "entries": {
+          "json": [
+            {
+              "name": "good.txt",
+              "kind": "file",
+              "size": 19,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 512,
+              "end": 531
+            },
+            {
+              "name": null,
+              "nameHex": "6261642dfffe2e747874",
+              "nameError": "notUtf8",
+              "kind": "file",
+              "size": 35,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 1536,
+              "end": 1571
+            },
+            {
+              "name": "last.txt",
+              "kind": "file",
+              "size": 18,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 2560,
+              "end": 2578
+            }
+          ]
+        },
+        "names": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "good.txt"
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": "last.txt"
+              }
+            ]
+          }
+        },
+        "count": {
+          "hex": "0000080003"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar (GNU, a long name): a name that isn't UTF-8 among good ones",
+      "params": {
+        "format": "detect"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-42906459.tar"
+        }
+      },
+      "out": {
+        "entries": {
+          "json": [
+            {
+              "name": "good.txt",
+              "kind": "file",
+              "size": 19,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 512,
+              "end": 531
+            },
+            {
+              "name": null,
+              "nameHex": "6464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464642f6261642dfffe2e747874",
+              "nameError": "notUtf8",
+              "kind": "file",
+              "size": 35,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 2560,
+              "end": 2595
+            },
+            {
+              "name": "last.txt",
+              "kind": "file",
+              "size": 18,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 3584,
+              "end": 3602
+            }
+          ]
+        },
+        "names": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "good.txt"
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": "last.txt"
+              }
+            ]
+          }
+        },
+        "count": {
+          "hex": "0000080003"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar (pax): a name that isn't UTF-8 among good ones",
+      "params": {
+        "format": "detect"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-da4fa407.tar"
+        }
+      },
+      "out": {
+        "entries": {
+          "json": [
+            {
+              "name": "good.txt",
+              "kind": "file",
+              "size": 19,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 512,
+              "end": 531
+            },
+            {
+              "name": null,
+              "nameHex": "6261642dfffe2e747874",
+              "nameError": "notUtf8",
+              "kind": "file",
+              "size": 35,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 2560,
+              "end": 2595
+            },
+            {
+              "name": "last.txt",
+              "kind": "file",
+              "size": 18,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 3584,
+              "end": 3602
+            }
+          ]
+        },
+        "names": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "good.txt"
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": "last.txt"
+              }
+            ]
+          }
+        },
+        "count": {
+          "hex": "0000080003"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar (pax): a link's target that isn't UTF-8",
+      "params": {
+        "format": "detect"
+      },
+      "in": {
+        "in": {
+          "file": "a-link-s-target-that-isn-t-utf-8-1c1909c5.tar"
+        }
+      },
+      "out": {
+        "entries": {
+          "json": [
+            {
+              "name": "good.txt",
+              "kind": "file",
+              "size": 19,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 512,
+              "end": 531
+            },
+            {
+              "name": "link",
+              "kind": "link",
+              "target": null,
+              "targetHex": "6261642dfffe2e747874",
+              "targetError": "notUtf8",
+              "size": 0,
+              "method": "stored",
+              "modified": "2024-05-06T12:53:20Z",
+              "start": 2560,
+              "end": 2560
+            }
+          ]
+        },
+        "names": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "good.txt"
+              },
+              {
+                "text": "link"
+              }
+            ]
+          }
+        },
+        "count": {
+          "hex": "0000080002"
         }
       }
     },

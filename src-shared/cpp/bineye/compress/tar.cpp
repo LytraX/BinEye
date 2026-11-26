@@ -174,7 +174,6 @@ public:
                 } else {
                     std::string s = field(data.data(), data.size());
                     (type == 'L' ? longName_ : longLink_) = s;
-                    (type == 'L' ? longNameAt_ : longLinkAt_) = dataStart;
                 }
                 if (!pending_) pendingAt_ = pos_;
                 pending_ = true;
@@ -187,22 +186,16 @@ public:
             e.header = pos_;
             // The name: GNU's long name, else ustar's prefix and name (the prefix only in a POSIX
             // ustar header: GNU's old header has other fields there)
-            uint64_t nameAt = pos_;
             if (longName_) {
                 e.name = *longName_;
-                nameAt = longNameAt_;
             } else {
                 e.name = field(b, 100);
                 std::string prefix = field(b + 345, 155);
                 bool posix = std::memcmp(b + 257, "ustar\0", 6) == 0;
                 if (posix && !prefix.empty()) e.name = prefix + "/" + e.name;
             }
-            uint64_t linkAt = pos_;
             std::string link = field(b + 157, 100);
-            if (longLink_) {
-                link = *longLink_;
-                linkAt = longLinkAt_;
-            }
+            if (longLink_) link = *longLink_;
             auto mtime = number(b + 136, 12);
             std::optional<std::string> paxMtime;
             uint64_t mtimeAt = 0;
@@ -222,10 +215,8 @@ public:
                 uint64_t at = va.second;
                 if (k == "path") {
                     e.name = v;
-                    nameAt = at;
                 } else if (k == "linkpath") {
                     link = v;
-                    linkAt = at;
                 } else if (k == "mtime") {
                     paxMtime = v;
                     mtimeAt = at;
@@ -240,8 +231,9 @@ public:
                     size64 = s;
                 }
             }
+            // A name that isn't UTF-8 is listed with its bytes (task 147 fix 1), not fatal
             if (!validUtf8(reinterpret_cast<const uint8_t*>(e.name.data()), e.name.size()))
-                fail(Why::NameNotUtf8, {{"offset", num(nameAt)}});
+                e.nameError = "notUtf8";
 
             // The kind (POSIX's typeflags; an unknown one is a regular file, as POSIX says)
             bool hasData = true;
@@ -277,7 +269,7 @@ public:
             }
             if (e.hasTarget) {
                 if (!validUtf8(reinterpret_cast<const uint8_t*>(link.data()), link.size()))
-                    fail(Why::NameNotUtf8, {{"offset", num(linkAt)}});
+                    e.targetError = "notUtf8";
                 e.target = link;
             }
 
@@ -342,8 +334,11 @@ private:
             if (!ok) fail(Why::TarPax, {{"offset", num(at + i)}});
             std::string key(reinterpret_cast<const char*>(&d[k + 1]), eq - k - 1);
             std::string value(reinterpret_cast<const char*>(&d[eq + 1]), i + len - 1 - eq - 1);
-            if (!validUtf8(reinterpret_cast<const uint8_t*>(value.data()), value.size()))
-                fail(Why::NameNotUtf8, {{"offset", num(at + i)}});
+            // A path's or a link's target is checked with its entry (task 147 fix 1: listed with
+            // its bytes); any other value that isn't UTF-8 fails, as pax says they all are
+            if (key != "path" && key != "linkpath" &&
+                !validUtf8(reinterpret_cast<const uint8_t*>(value.data()), value.size()))
+                fail(Why::PaxNotUtf8, {{"offset", num(at + i)}});
             if (value.empty() && &into == &global_)
                 into.erase(key);
             else
@@ -357,7 +352,7 @@ private:
     uint64_t max_;
     uint64_t pos_ = 0, count_ = 0;
     bool done_ = false, pending_ = false;
-    uint64_t pendingAt_ = 0, localAt_ = 0, globalAt_ = 0, longNameAt_ = 0, longLinkAt_ = 0;
+    uint64_t pendingAt_ = 0, localAt_ = 0, globalAt_ = 0;
     std::optional<std::string> longName_, longLink_;
     std::map<std::string, std::string> global_, local_;
 };

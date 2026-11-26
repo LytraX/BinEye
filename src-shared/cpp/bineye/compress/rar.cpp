@@ -221,10 +221,9 @@ private:
     }
 
     void fileHeader(Fields& f, size_t extraAt, Entry& e, uint64_t dataAt, uint64_t data) {
-        uint64_t hdrAt = pos_ - data - 0; // for the name's error: the header's offset
         Common c = common(f);
-        if (!utf8(c.name)) fail(Why::NameNotUtf8, {{"offset", num(dataAt)}});
-        (void)hdrAt;
+        // RAR5's names are UTF-8: one that isn't is listed with its bytes (task 147 fix 1)
+        if (!utf8(c.name)) e.nameError = "notUtf8";
         if (c.fileFlags & 0x0008)
             f.bad("an entry of unknown size (archived from a pipe), not read here");
         e.name = c.name;
@@ -306,10 +305,9 @@ private:
                 std::string target(reinterpret_cast<const char*>(q), static_cast<size_t>(n));
                 if (kind >= 1 && kind <= 5) {
                     e.kind = Kind::Link;
-                    if (utf8(target)) {
-                        e.hasTarget = true;
-                        e.target = target;
-                    }
+                    e.hasTarget = true;
+                    e.target = target;
+                    if (!utf8(target)) e.targetError = "notUtf8";
                 }
             }
             f.to(end);
@@ -661,7 +659,7 @@ private:
         if (p + nameSize > h.size())
             fail(Why::RarHeader, {{"offset", num(at)}, {"what", "a name past its header"}});
         const uint8_t* np = h.data() + p;
-        e.name = name(np, nameSize, flags, at);
+        e.name = name(np, nameSize, flags, at, e.nameError);
         e.size = unp;
         e.compressedSize = packed;
         e.crc32 = crc;
@@ -692,26 +690,31 @@ private:
     }
 
     // A name: RAR 3's Unicode form when the flag says so (the plain name, a zero, the encoded
-    // form; UTF-8 when there's no zero), else bytes in the creator's code page, read when ASCII
-    std::string name(const uint8_t* p, size_t n, uint16_t flags, uint64_t at) {
+    // form; UTF-8 when there's no zero), else bytes in the creator's code page, read when ASCII.
+    // One that can't be read is listed with its stored bytes (task 147 fix 1): `error` says why
+    std::string name(const uint8_t* p, size_t n, uint16_t flags, uint64_t at, const char*& error) {
         size_t zero = 0;
         while (zero < n && p[zero]) ++zero;
-        std::string s;
+        std::string stored(reinterpret_cast<const char*>(p), n);
         if (flags & kFhdUnicode) {
             if (zero == n) {
-                s.assign(reinterpret_cast<const char*>(p), n);
-                if (!utf8(s)) fail(Why::NameNotUtf8, {{"offset", num(at)}});
-                return s;
+                if (!utf8(stored)) error = "notUtf8";
+                return stored;
             }
             std::vector<uint16_t> u;
-            if (!rar3Unicode(p, n, u) || !fromUtf16(u, s))
+            if (!rar3Unicode(p, n, u))
                 fail(Why::RarHeader,
                      {{"offset", num(at)}, {"what", "a Unicode name that doesn't decode"}});
+            std::string s;
+            if (!fromUtf16(u, s)) {
+                error = "notUtf16";
+                return stored;
+            }
             return s;
         }
         for (size_t i = 0; i < n; ++i)
-            if (p[i] >= 0x80 || p[i] == 0) fail(Why::RarName, {{"offset", num(at)}});
-        return std::string(reinterpret_cast<const char*>(p), n);
+            if (p[i] >= 0x80 || p[i] == 0) error = "codePage";
+        return stored;
     }
 
     void subHeader(const std::vector<uint8_t>& h, uint16_t flags, uint64_t at, uint64_t dataAt,

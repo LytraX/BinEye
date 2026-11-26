@@ -95,7 +95,6 @@ public:
         // The extra fields (APPNOTE 4.5): a cut one fails, as Python's zipfile has it
         const uint8_t* unicodePath = nullptr;
         size_t unicodeLen = 0;
-        uint64_t unicodeAt = 0;
         bool haveTime = false;
         int64_t mtime = 0;
         for (size_t i = 0; i + 4 <= x;) {
@@ -135,7 +134,6 @@ public:
                 if (crc32Update(0, name_.data(), name_.size()) == le32(d + 1)) {
                     unicodePath = d + 5;
                     unicodeLen = len - 5;
-                    unicodeAt = extraAt + i + 9;
                 }
             }
             i += 4u + len;
@@ -152,12 +150,12 @@ public:
         }
 
         // The name: UTF-8 when bit 11 says so, or from the Unicode path field; else IBM 437
+        // (task 147 fix 1: one that isn't is listed with its bytes, not fatal)
         if (e.flags & kFlagUtf8) {
-            if (!validUtf8(name_.data(), n)) fail(Why::NameNotUtf8, {{"offset", num(nameAt)}});
+            if (!validUtf8(name_.data(), n)) e.nameError = "notUtf8";
             e.name.assign(name_.begin(), name_.end());
         } else if (unicodePath) {
-            if (!validUtf8(unicodePath, unicodeLen))
-                fail(Why::NameNotUtf8, {{"offset", num(unicodeAt)}});
+            if (!validUtf8(unicodePath, unicodeLen)) e.nameError = "notUtf8";
             e.name.assign(reinterpret_cast<const char*>(unicodePath), unicodeLen);
         } else {
             e.name = fromIbm437(name_.data(), n);

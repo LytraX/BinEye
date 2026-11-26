@@ -1,8 +1,9 @@
 // The archive ops' shared run code (task 141; ENGINE.md, "Archives"): included inside an op's
 // namespace, after its `spec` alias, as op_glue.inc is. Both ops declare the reading errors in
 // their texts.en.json (empty, notFormat, notFormatIs, noEnd, multiDisk, cdOutside, cdShifted,
-// cdHeader, cdCount, zip64, extraField, localHeader, dataOutside, nameNotUtf8, tarChecksum,
-// tarNumber, tarPax, tarLong, tarTruncated, tarLoneZero, limitEntries; task 141 fix 1:
+// cdHeader, cdCount, zip64, extraField, localHeader, dataOutside, paxNotUtf8 (task 147 fix 1; it
+// was nameNotUtf8), tarChecksum, tarNumber, tarPax, tarLong, tarTruncated, tarLoneZero,
+// limitEntries; task 141 fix 1:
 // notFormatTar, notFormatZip, detectBoth, detectNone, detectNoneIs). Extract file #defines
 // BM_ARCHIVE_EXTRACT first and declares the data's errors too (damaged, truncated, trailing,
 // notMethod, badCheck, badCrc, sizeMore, sizeLess, lzmaHeader, window, dictionary, memory).
@@ -70,8 +71,8 @@ inline const char* formatWord(bineye::compress::archive::Format f) {
         throw bineye::InputError(spec::errors::localHeader, v);
     case Why::DataOutside:
         throw bineye::InputError(spec::errors::dataOutside, v);
-    case Why::NameNotUtf8:
-        throw bineye::InputError(spec::errors::nameNotUtf8, v);
+    case Why::PaxNotUtf8:
+        throw bineye::InputError(spec::errors::paxNotUtf8, v);
     case Why::TarChecksum:
         throw bineye::InputError(spec::errors::tarChecksum, v);
     case Why::TarNumber:
@@ -142,8 +143,6 @@ inline const char* formatWord(bineye::compress::archive::Format f) {
         throw bineye::InputError(spec::errors::rarHeadersEncrypted, v);
     case Why::RarNoEnd:
         throw bineye::InputError(spec::errors::rarNoEnd, v);
-    case Why::RarName:
-        throw bineye::InputError(spec::errors::rarName, v);
     }
     throw bineye::InputError(spec::errors::cdHeader, v);
 }
@@ -237,6 +236,30 @@ inline std::string hex8(uint32_t v) {
     return b;
 }
 
+// A name's or a link target's stored bytes as Hex encode writes them (lower case, no separator):
+// List archive's nameHex and targetHex, for one that can't be read (task 147 fix 1)
+inline std::string storedHex(const std::string& s) {
+    static const char digits[] = "0123456789abcdef";
+    std::string h;
+    h.reserve(s.size() * 2);
+    for (unsigned char c : s) {
+        h += digits[c >> 4];
+        h += digits[c & 15];
+    }
+    return h;
+}
+
+// An entry in an error's words: its name, or its place from 0 as a Tree view shows it ("[3]") when
+// the name can't be read (task 147 fix 1)
+inline std::string shownName(const bineye::compress::archive::Entry& e) {
+    if (!e.nameError) return e.name;
+    return "[" + std::to_string(e.ordinal) + "]";
+}
+inline std::string shownTarget(const bineye::compress::archive::Entry& e) {
+    // targetError is only ever "notUtf8"
+    return e.targetError ? "bytes that aren't UTF-8 (" + storedHex(e.target) + ")" : e.target;
+}
+
 // A stored entry that's encrypted: its decrypted bytes as they are
 class PassThrough : public bineye::compress::Decoder {
 public:
@@ -314,13 +337,14 @@ public:
             } catch (const c::DecodeError& x) {
                 fail(x.failure);
             } catch (const c::MemoryError&) {
-                throw DataError(DataWhy::Memory, {{"name", e_.name}});
+                throw DataError(DataWhy::Memory, {{"name", shownName(e_)}});
             }
             crc_ = bineye::crc32Update(crc_, dst, st.out);
             out.commit(st.out);
             written_ += st.out;
             if (written_ > e_.size)
-                throw DataError(DataWhy::SizeMore, {{"name", e_.name}, {"said", num(e_.size)}});
+                throw DataError(DataWhy::SizeMore,
+                                {{"name", shownName(e_)}, {"said", num(e_.size)}});
             if (fromHeader)
                 headerAt_ += st.in;
             else if (crypt())
@@ -342,8 +366,9 @@ public:
             fail(x.failure);
         }
         if (written_ != e_.size)
-            throw DataError(DataWhy::SizeLess,
-                            {{"name", e_.name}, {"size", num(written_)}, {"said", num(e_.size)}});
+            throw DataError(
+                DataWhy::SizeLess,
+                {{"name", shownName(e_)}, {"size", num(written_)}, {"said", num(e_.size)}});
         if (e_.aeVersion != 2) checkCrc(e_, crc_);
         return true;
     }
@@ -351,8 +376,9 @@ public:
     // A CRC-32 of the whole data against the archive's
     static void checkCrc(const bineye::compress::archive::Entry& e, uint32_t crc) {
         if (crc != e.crc32)
-            throw DataError(DataWhy::BadCrc,
-                            {{"name", e.name}, {"crc", hex8(crc)}, {"expected", hex8(e.crc32)}});
+            throw DataError(
+                DataWhy::BadCrc,
+                {{"name", shownName(e)}, {"crc", hex8(crc)}, {"expected", hex8(e.crc32)}});
     }
 
 private:
@@ -369,26 +395,26 @@ private:
         uint64_t len = e_.dataEnd - e_.dataStart;
         if (e_.encryption == ar::Encryption::ZipCrypto) {
             if (len < zc::kZipCryptoHeader)
-                throw DataError(DataWhy::EncryptedShort, {{"name", e_.name}});
+                throw DataError(DataWhy::EncryptedShort, {{"name", shownName(e_)}});
             uint8_t h[zc::kZipCryptoHeader];
             a_.read(e_.dataStart, sizeof h, h);
             zipCrypto_ = std::make_unique<zc::ZipCrypto>(*password_);
             // APPNOTE 6.1.6: with a data descriptor (bit 3), the check is the time's high byte
             auto check = static_cast<uint8_t>((e_.flags & 8) ? e_.dosTime >> 8 : e_.crc32 >> 24);
             if (!zipCrypto_->header(h, check))
-                throw DataError(DataWhy::WrongPassword, {{"name", e_.name}});
+                throw DataError(DataWhy::WrongPassword, {{"name", shownName(e_)}});
             pos_ = e_.dataStart + zc::kZipCryptoHeader;
         } else if (e_.encryption != ar::Encryption::None) {
             int strength =
                 static_cast<int>(e_.encryption) - static_cast<int>(ar::Encryption::Aes128) + 1;
             size_t salt = zc::aesSalt(strength);
             if (len < salt + zc::kAesVerifier + zc::kAesMac)
-                throw DataError(DataWhy::EncryptedShort, {{"name", e_.name}});
+                throw DataError(DataWhy::EncryptedShort, {{"name", shownName(e_)}});
             std::vector<uint8_t> sv(salt + zc::kAesVerifier);
             a_.read(e_.dataStart, sv.size(), sv.data());
             aes_ = std::make_unique<zc::WinZipAes>(*password_, sv.data(), strength);
             if (!aes_->verifier(sv.data() + salt))
-                throw DataError(DataWhy::WrongPasswordAes, {{"name", e_.name}});
+                throw DataError(DataWhy::WrongPasswordAes, {{"name", shownName(e_)}});
             pos_ = e_.dataStart + sv.size();
             end_ = e_.dataEnd - zc::kAesMac;
             macAt_ = pos_;
@@ -401,10 +427,10 @@ private:
         // Encrypted, the header is the decrypted data's first 9 bytes
         uint8_t h[9];
         if (end_ - pos_ < 9 || a_.read(pos_, 9, h) != 9)
-            throw DataError(DataWhy::LzmaHeader, {{"name", e_.name}, {"offset", num(pos_)}});
+            throw DataError(DataWhy::LzmaHeader, {{"name", shownName(e_)}, {"offset", num(pos_)}});
         if (crypt()) decrypt(h, sizeof h);
         if ((h[2] | (h[3] << 8)) != 5)
-            throw DataError(DataWhy::LzmaHeader, {{"name", e_.name}, {"offset", num(pos_)}});
+            throw DataError(DataWhy::LzmaHeader, {{"name", shownName(e_)}, {"offset", num(pos_)}});
         header_.assign(h + 4, h + 9);
         uint64_t size = e_.eos() ? UINT64_MAX : e_.size;
         for (int i = 0; i < 8; ++i) header_.push_back(static_cast<uint8_t>(size >> (8 * i)));
@@ -447,7 +473,7 @@ private:
         }
         uint8_t stored[zc::kAesMac];
         a_.read(end_, sizeof stored, stored);
-        if (!aes_->code(stored)) throw DataError(DataWhy::BadMac, {{"name", e_.name}});
+        if (!aes_->code(stored)) throw DataError(DataWhy::BadMac, {{"name", shownName(e_)}});
         authenticated_ = true;
         return true;
     }
@@ -465,26 +491,30 @@ private:
         switch (f.why) {
         case Why::Empty:
         case Why::Truncated:
-            throw DataError(DataWhy::Truncated, {{"name", e_.name}, {"offset", num(e_.dataEnd)}});
+            throw DataError(DataWhy::Truncated,
+                            {{"name", shownName(e_)}, {"offset", num(e_.dataEnd)}});
         case Why::NotFormat:
             throw DataError(
                 DataWhy::NotMethod,
-                {{"name", e_.name}, {"method", method ? method : ""}, {"head", f.head}});
+                {{"name", shownName(e_)}, {"method", method ? method : ""}, {"head", f.head}});
         case Why::BadCheck:
-            throw DataError(DataWhy::BadCheck,
-                            {{"name", e_.name}, {"check", f.check}, {"offset", num(at(f.offset))}});
+            throw DataError(
+                DataWhy::BadCheck,
+                {{"name", shownName(e_)}, {"check", f.check}, {"offset", num(at(f.offset))}});
         case Why::Trailing:
             throw DataError(
                 DataWhy::Trailing,
-                {{"name", e_.name}, {"count", num(f.count)}, {"offset", num(at(f.offset))}});
+                {{"name", shownName(e_)}, {"count", num(f.count)}, {"offset", num(at(f.offset))}});
         case Why::Window:
-            throw DataError(DataWhy::Window,
-                            {{"name", e_.name}, {"window", num(f.need)}, {"max", num(f.max)}});
+            throw DataError(
+                DataWhy::Window,
+                {{"name", shownName(e_)}, {"window", num(f.need)}, {"max", num(f.max)}});
         case Why::Memory:
             throw DataError(DataWhy::Dictionary,
-                            {{"name", e_.name}, {"need", num(f.need)}, {"max", num(f.max)}});
+                            {{"name", shownName(e_)}, {"need", num(f.need)}, {"max", num(f.max)}});
         default:
-            throw DataError(DataWhy::Damaged, {{"name", e_.name}, {"offset", num(at(f.offset))}});
+            throw DataError(DataWhy::Damaged,
+                            {{"name", shownName(e_)}, {"offset", num(at(f.offset))}});
         }
     }
 

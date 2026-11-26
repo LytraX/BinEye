@@ -311,6 +311,202 @@
       }
     },
     {
+      "name": "7zAES and LZMA, solid (7z-aes-lzma.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-aes-lzma.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, a block an entry (7z-aes-lzma-nonsolid.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-aes-lzma-nonsolid.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a block an entry (7z-aes-lzma2-nonsolid.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-aes-lzma2-nonsolid.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, solid, the header encrypted too (7z-aes-lzma-mhe.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-aes-lzma-mhe.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a block an entry, the header encrypted too (7z-aes-lzma2-nonsolid-mhe.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-aes-lzma2-nonsolid-mhe.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "7zAES, BCJ and LZMA2 (7z-aes-bcj.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-aes-bcj.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "7zAES, ARM64 and LZMA2 (7z-aes-arm64.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-aes-arm64.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "7zAES, Delta:4 and LZMA2 (7z-aes-delta.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-aes-delta.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a Unicode password (7z-aes-unicode-password.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-aes-unicode-password.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "7zAES and PPMd (refused) (7z-aes-ppmd.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-aes-ppmd.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "7zAES, BCJ2 and LZMA (refused) (7z-aes-bcj2.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-aes-bcj2.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "7zAES and BZip2 (refused) (7z-aes-bzip2.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-aes-bzip2.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "7zAES and Deflate (refused) (7z-aes-deflate.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-aes-deflate.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, one small entry (its damage by hand) (7z-aes-small.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-aes-small.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
       "name": "an update's anti-item (gone.txt deleted) (7z-anti.7z)",
       "params": {},
       "in": {
@@ -465,6 +661,21 @@
       "in": {
         "in": {
           "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar3_lowdist_reset.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar4"
+        }
+      }
+    },
+    {
+      "name": "a name in a code page, not stated (test_read_format_rar_unicode.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar_unicode.rar.uu",
           "uudecode": true
         }
       },

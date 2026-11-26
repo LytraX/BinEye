@@ -12,7 +12,7 @@
     },
     "password": {
       "label": "Password",
-      "tooltip": "An encrypted entry's password, as bytes (ZipCrypto or WinZip AES; a 7z's encrypted header, 7zAES). A text wired in is its UTF-8 bytes, unless its chip says another encoding: the password's encoding is yours to choose, never guessed (a 7z's is text: its UTF-8 bytes are read as Unicode). The op never stores it: it's kept only where you keep it (an Input node, by its own rules). 7z's and RAR's encrypted entries aren't read here"
+      "tooltip": "An encrypted entry's password, as bytes (ZipCrypto or WinZip AES; a 7z's encrypted header and entries, 7zAES). A text wired in is its UTF-8 bytes, unless its chip says another encoding: the password's encoding is yours to choose, never guessed (a 7z's is text: its UTF-8 bytes are read as Unicode). The op never stores it: it's kept only where you keep it (an Input node, by its own rules). A 7z's encrypted entries (7zAES) are read when they're LZMA or LZMA2, with a filter or none; 7z keeps no check of a password, so a wrong one is said with damage in the same words. RAR's encrypted entries aren't read here"
     }
   },
   "params": {
@@ -35,6 +35,10 @@
     "occurrence": {
       "label": "Occurrence",
       "tooltip": "Which entry of that name, from 1, for an archive that holds a name more than once. A name held twice isn't a guess: 1, the first in the archive's order, is the one given unless this says another"
+    },
+    "index": {
+      "label": "Index",
+      "tooltip": "The entry by its place instead of its name: from 0, in the archive's order, as List archive lists it and its Tree view shows it ([3]). For an entry whose name can't be read (List archive's name: null, with nameHex). Empty, the entry is chosen by its name; Occurrence counts names only"
     },
     "maxEntries": {
       "label": "Most entries",
@@ -64,7 +68,7 @@
     "extraField": "The extra field at {{offset}} runs past its length",
     "localHeader": "No local header at {{offset}}, where the central directory puts {{name}}'s",
     "dataOutside": "The data of {{name}} would end at {{end}}, past where the entries end (the central directory, at {{cd}})",
-    "nameNotUtf8": "The name at {{offset}} isn't UTF-8 (a ZIP's bit 11 or Unicode path field says it is; a tar's and a RAR5's names are read as UTF-8)",
+    "paxNotUtf8": "The tar's pax record at {{offset}} isn't UTF-8, as pax says its values are (a name or a link's target that isn't is listed with its bytes, nameHex)",
     "tarChecksum": "The tar header at {{offset}} doesn't match its checksum",
     "tarNumber": "The tar header at {{offset}}: its {{field}} isn't a number (octal, or GNU's base-256)",
     "tarPax": "The pax header at {{offset}} has a record that isn't one",
@@ -74,7 +78,13 @@
     "aesField": "The WinZip AES extra field at {{offset}} isn't one: an entry with method 99 needs it",
     "encryptedDirectory": "This ZIP's central directory is encrypted (PKWARE's strong encryption): not read here",
     "limitEntries": "More than {{limit}} entries: raise Most entries",
-    "noEntry": "Choose an entry: its name, as List archive gives it",
+    "noEntry": "Choose an entry: its name, as List archive gives it, or its Index",
+    "encryptedMethod": "{{name}} is encrypted (7zAES) and compressed with {{method}}: under 7zAES only LZMA and LZMA2, with the filters liblzma has (BCJ, ARM, ARMT, ARM64, PPC, SPARC, IA64, RISC-V, Delta), are read here",
+    "sevenZipWrongPassword": "Wrong password, or {{name}} is damaged: 7z keeps no check of a password, so its data doesn't decode or its CRC-32 fails, and no byte of it is given",
+    "sevenZipKey": "The 7zAES key of {{name}} can't be made: {{why}}",
+    "entryAndIndex": "Entry or Index, not both: an entry is chosen by its name or by its place",
+    "indexNotNumber": "Index is {{index}}: an entry's place is a whole number from 0",
+    "indexPast": "Index is {{index}}, and the archive has {{count}} entries: the last one's is one less",
     "notFound": "No entry {{name}} in the archive",
     "notFoundOccurrence": "{{name}} is in the archive {{count}} times, not {{occurrence}}",
     "folder": "{{name}} is a folder",
@@ -127,7 +137,6 @@
     "rarVolumeOther": "This RAR is a volume of a set, not its first: its entries go on in the other volumes, and a set of volumes isn't read here",
     "rarHeadersEncrypted": "This RAR's headers are encrypted (rar -hp): without the password even its names can't be listed, and RAR's encryption isn't read here",
     "rarNoEnd": "The RAR ends at {{offset}} without its end of archive header: it's cut short",
-    "rarName": "The RAR name at {{offset}} isn't ASCII and has no Unicode form: the code page it was made in isn't stated, so it isn't read",
     "libarchive": "The data of {{name}} doesn't decode (its bytes in the archive, {{start}} to {{end}}): libarchive says “{{message}}”",
     "encryptedNotRead": "{{name}} is encrypted ({{scheme}}): not read here, as libarchive doesn't decrypt it",
     "methodWords": "{{name}} is compressed with {{method}}: not read here",

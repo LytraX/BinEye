@@ -63,6 +63,8 @@ LIST = "compress.archive.list"
 EXTRACT = "compress.archive.extract"
 DETECT = "compress.archive.detect"
 PW = "tool pass"
+# A password past ASCII and the BMP (UTF-16's surrogates in 7zAES's key), task 147 fix 1
+PW_UNICODE = "p\u00e4ssw\u00f6rd \u03ba\u03bb\u03b5\u03b9\u03b4\u03af \U0001f511"
 INLINE_MAX = 2048
 
 # ---- the number and record values (archive-oracle.py's) -----------------------------------------
@@ -229,9 +231,9 @@ def rar4_walk(b):
             p = 40 if flags & 0x100 else 32
             ns = le16(h, 26)
             raw = h[p:p + ns]
-            # (d) a name without RAR 3's Unicode form must be ASCII: its code page isn't stated
-            if typ == 0x74 and not flags & 0x200 and any(c >= 0x80 for c in raw):
-                raise Fail("rarName", offset=pos)
+            # (d) a name without RAR 3's Unicode form is read when ASCII: past it, its code page
+            # isn't stated, and it's listed with its bytes (task 147 fix 1)
+            blk["codePage"] = typ == 0x74 and not flags & 0x200 and any(c >= 0x80 or c == 0 for c in raw)
             # The extended time (FHD_EXTTIME, after the name and the salt): the modification time's
             # 4 bits (present, one second more, 0 to 3 bytes of 100 ns, the low byte first)
             ext = None
@@ -443,7 +445,29 @@ MADE = [
     ("7z-plain-header.7z", ["-mhc=off"], None, "a header left unpacked"),
     ("7z-encrypted-header.7z", ["-mhe=on", "-p" + PW], PW, "an encrypted header (7zAES)"),
     ("7z-encrypted.7z", ["-p" + PW], PW, "encrypted entries, the header not"),
+    # Task 147 fix 1: 7zAES's entries, decoded by the engine's own folder decoder
+    ("7z-aes-lzma.7z", ["-m0=LZMA", "-p" + PW], PW, "7zAES and LZMA, solid"),
+    ("7z-aes-lzma-nonsolid.7z", ["-m0=LZMA", "-ms=off", "-p" + PW], PW,
+     "7zAES and LZMA, a block an entry"),
+    ("7z-aes-lzma2-nonsolid.7z", ["-m0=LZMA2", "-ms=off", "-p" + PW], PW,
+     "7zAES and LZMA2, a block an entry"),
+    ("7z-aes-lzma-mhe.7z", ["-m0=LZMA", "-mhe=on", "-p" + PW], PW,
+     "7zAES and LZMA, solid, the header encrypted too"),
+    ("7z-aes-lzma2-nonsolid-mhe.7z", ["-m0=LZMA2", "-ms=off", "-mhe=on", "-p" + PW], PW,
+     "7zAES and LZMA2, a block an entry, the header encrypted too"),
+    ("7z-aes-bcj.7z", ["-mf=BCJ", "-p" + PW], PW, "7zAES, BCJ and LZMA2"),
+    ("7z-aes-arm64.7z", ["-mf=ARM64", "-p" + PW], PW, "7zAES, ARM64 and LZMA2"),
+    ("7z-aes-delta.7z", ["-mf=Delta:4", "-p" + PW], PW, "7zAES, Delta:4 and LZMA2"),
+    ("7z-aes-unicode-password.7z", ["-p" + PW_UNICODE], PW_UNICODE,
+     "7zAES and LZMA2, a Unicode password"),
+    ("7z-aes-ppmd.7z", ["-m0=PPMd", "-p" + PW], PW, "7zAES and PPMd (refused)"),
+    ("7z-aes-bcj2.7z", ["-mf=BCJ2", "-p" + PW], PW, "7zAES, BCJ2 and LZMA (refused)"),
+    ("7z-aes-bzip2.7z", ["-m0=BZip2", "-p" + PW], PW, "7zAES and BZip2 (refused)"),
+    ("7z-aes-deflate.7z", ["-m0=Deflate", "-p" + PW], PW, "7zAES and Deflate (refused)"),
+    ("7z-aes-small.7z", ["-p" + PW], PW, "7zAES and LZMA2, one small entry (its damage by hand)"),
 ]
+# The sources an archive holds when not all of them
+MADE_FILES = {"7z-aes-small.7z": ["dir/sub.txt"]}
 
 # libarchive 3.8.9's test archives kept: what each is for
 RARS = {
@@ -516,9 +540,9 @@ def make(libarchive_test):
     tool = next(l for l in banner.splitlines() if l.startswith("7-Zip")).split(":")[0].strip()
     offset = -time.timezone if time.localtime(T0).tm_isdst == 0 else -time.altzone
     os.makedirs(ARCH, exist_ok=True)
-    for f in os.listdir(ARCH):
-        if f.endswith((".7z", ".uu", ".001", ".002")):
-            os.remove(os.path.join(ARCH, f))
+    # An archive already here is kept (task 147 fix 1): 7zAES's salt and IV are random, so a remade
+    # encrypted archive's bytes differ each time. Only the missing ones are made
+    have = set(os.listdir(ARCH))
     tmp = tempfile.mkdtemp()
     try:
         files, folders = sources()
@@ -539,9 +563,12 @@ def make(libarchive_test):
         made = []
         for fname, switches, pw, what in MADE:
             out = os.path.join(ARCH, fname)
-            code, o, e = run([z, "a", "-t7z", "-bd", "-y", *switches, out, "."], cwd=src)
-            assert code == 0, (fname, o, e)
-            made.append((fname, f"7z a -t7z {' '.join(s.replace(PW, '…') for s in switches)}", pw, what))
+            if fname not in have:
+                code, o, e = run([z, "a", "-t7z", "-bd", "-y", *switches, out,
+                                  *MADE_FILES.get(fname, ["."])], cwd=src)
+                assert code == 0, (fname, o, e)
+            shown = " ".join(s.replace(PW, "…").replace(PW_UNICODE, "…") for s in switches)
+            made.append((fname, f"7z a -t7z {shown}", pw, what))
         # An anti-item: an update that deletes gone.txt (7-Zip's -up…q3: "create an anti-item")
         with open(os.path.join(src, "gone.txt"), "wb") as f:
             f.write(b"this file goes\n")
@@ -549,19 +576,24 @@ def make(libarchive_test):
         assert run([z, "a", "-t7z", "-bd", "-y", base, "."], cwd=src)[0] == 0
         os.remove(os.path.join(src, "gone.txt"))
         anti = os.path.join(ARCH, "7z-anti.7z")
-        code, o, e = run([z, "u", "-bd", "-y", base, "-u-", "-up0q3r2x2y2z0w2!" + anti, "."], cwd=src)
-        assert code == 0, (o, e)
+        if "7z-anti.7z" not in have:
+            code, o, e = run([z, "u", "-bd", "-y", base, "-u-", "-up0q3r2x2y2z0w2!" + anti, "."],
+                             cwd=src)
+            assert code == 0, (o, e)
         made.append(("7z-anti.7z", "7z u base.7z -u- -up0q3r2x2y2z0w2!7z-anti.7z", None,
                      "an update's anti-item (gone.txt deleted)"))
         # A volume set: its first two volumes
         vol = os.path.join(tmp, "vol.7z")
         assert run([z, "a", "-t7z", "-bd", "-y", "-v4k", "-m0=Copy", vol, "data.bin", "notes.txt"], cwd=src)[0] == 0
         for k in ("001", "002"):
-            shutil.copy(vol + "." + k, os.path.join(ARCH, "7z-volume.7z." + k))
+            if "7z-volume.7z." + k not in have:
+                shutil.copy(vol + "." + k, os.path.join(ARCH, "7z-volume.7z." + k))
             made.append(("7z-volume.7z." + k, "7z a -t7z -v4k -m0=Copy", None, f"volume {k} of a split 7z"))
         # libarchive's RAR archives, as they ship (uuencoded)
         for name in RARS:
-            shutil.copy(os.path.join(libarchive_test, name + ".uu"), os.path.join(ARCH, name + ".uu"))
+            if name + ".uu" not in have:
+                shutil.copy(os.path.join(libarchive_test, name + ".uu"),
+                            os.path.join(ARCH, name + ".uu"))
         xdir = os.path.join(tmp, "x")
         for fname, how, pw, what in made + [(n + ".uu", "libarchive 3.8.9's test archive", None, w)
                                             for n, w in RARS.items()]:
@@ -719,6 +751,27 @@ def dos_time(t, extra):
     return s + ("." + frac if frac else "")
 
 
+def utf8_ok(b):
+    try:
+        b.decode("utf-8")
+        return True
+    except UnicodeDecodeError:
+        return False
+
+
+def named(name, bad):
+    """A record's name members: the name, or (task 147 fix 1) null with its stored bytes in hex
+    (as Hex encode writes them) and the reason"""
+    if bad is None:
+        return {"name": name}
+    return {"name": None, "nameHex": bad[1].hex(), "nameError": bad[0]}
+
+
+def shown(x, i):
+    """An entry in an error's words: its name, or its place as a Tree view shows it"""
+    return x["name"] if x["name"] is not None else f"[{i}]"
+
+
 def rar_name_sep(raw):
     """The separator RAR stored: the plain name's (before RAR 3's Unicode part)"""
     plain = raw.split(b"\0")[0]
@@ -736,14 +789,23 @@ def rar_listing(a, rec, data):
     arch_solid = bool(main["archiveFlags"] & 4) if five else bool(main["flags"] & 8)
     out = []
     for e, w in zip(entries, files):
+        # A name that can't be read (task 147 fix 1): null, its stored bytes and the reason
+        bad = None
         if five:
-            name = w["name"].decode("utf-8")
+            try:
+                name = w["name"].decode("utf-8")
+            except UnicodeDecodeError:
+                name, bad = None, ("notUtf8", w["name"])
             # 7-Zip shows a file version record (rar -ver) as "[VER]", its number and a
             # backslash before the name
             shown = e["Path"]
             if shown.startswith("[VER]\\"):
                 shown = shown.split("\\", 2)[2]
-            assert name.replace("/", "\\") == shown or name == shown, (name, e["Path"])
+            assert bad or name.replace("/", "\\") == shown or name == shown, (name, e["Path"])
+        elif w["codePage"]:
+            name, bad = None, ("codePage", w["rawname"])
+        elif w["flags"] & 0x200 and b"\0" not in w["rawname"] and not utf8_ok(w["rawname"]):
+            name, bad = None, ("notUtf8", w["rawname"])
         else:
             sep = rar_name_sep(w["rawname"])
             name = e["Path"].replace("\\", sep)
@@ -759,7 +821,8 @@ def rar_listing(a, rec, data):
                 target = None
         if not five and w["host"] in (3, 4, 5) and (w["attr"] & 0xF000) == 0xA000:
             kind = "link"
-        x = {"name": name, "kind": kind}
+        x = named(name, bad)
+        x["kind"] = kind
         if kind == "link":
             x["target"] = target
         x["size"] = int(e["Size"])
@@ -849,7 +912,8 @@ class Cases:
 
 def list_out(listing, archive=None):
     o = {"entries": {"json": listing},
-         "names": {"list": {"type": "text", "items": [{"text": e["name"]} for e in listing]}},
+         "names": {"list": {"type": "text",
+                            "items": [{"text": e["name"] or ""} for e in listing]}},
          "count": {"hex": int_value(len(listing))}}
     if archive is not None:
         o["archive"] = {"json": [archive]}
@@ -884,7 +948,7 @@ def build():
             listing = sevenzip_listing(a, rec, data)
             arch = {"format": "7z", "version": f"0.{data[7]}",
                     "solid": any(x["solid"] for x in listing),
-                    "headersEncrypted": f == "7z-encrypted-header.7z",
+                    "headersEncrypted": "-mhe=on" in a["how"],
                     "entries": len(listing)}
             # the made archives' sources: their times and bytes, besides 7-Zip's
             for x in listing:
@@ -904,18 +968,26 @@ def build():
         dc.add(label, {}, di, out={"out": {"text": "7z" if seven else
                                            ("rar5" if data.startswith(SIG5) else "rar4")}})
         seen = {}
-        for x in listing:
+        for i, x in enumerate(listing):
             n = x["name"]
-            seen[n] = seen.get(n, 0) + 1
-            params = {"format": fmt, "entry": n}
-            if seen[n] > 1:
-                params["occurrence"] = seen[n]
-            name = f"{label}: {n}" + (f" ({seen[n]})" if seen[n] > 1 else "")
-            err = entry_error(x, a)
+            if n is None:
+                # A name that can't be read (task 147 fix 1): extracted by its Index; 7-Zip's
+                # listing names it its own way, and its extraction is keyed by that
+                params = {"format": fmt, "index": str(i)}
+                name = f"{label}: [{i}] by Index"
+                key = a["entries"][i]["Path"]
+                n = shown(x, i)
+            else:
+                seen[n] = seen.get(n, 0) + 1
+                params = {"format": fmt, "entry": n}
+                if seen[n] > 1:
+                    params["occurrence"] = seen[n]
+                name = f"{label}: {n}" + (f" ({seen[n]})" if seen[n] > 1 else "")
+                key = n.replace("/", "\\")
+            err = entry_error(x, a, i)
             if err:
                 ec.add(name, params, ei, error=err[0], values=err[1], extra=pw_in(pw))
                 continue
-            key = n.replace("/", "\\")
             if key in a["failed"] or n in a["failed"]:
                 # 7-Zip fails it. A stored entry's bytes are its range of the archive, its CRC-32
                 # checked here; another has no oracle: not a case (counted)
@@ -941,7 +1013,50 @@ def build():
                 # its own (and so not three at once by the lifting rule: WebAssembly has no spill)
                 c["budget"] = 1 << 30
     hand(rec, lc, ec, dc)
+    aes_cases(rec, lc, ec)
     return lc, ec, dc
+
+
+def aes_cases(rec, lc, ec):
+    """7zAES's entries (task 147 fix 1): the passwords wrong and missing, a password that isn't
+    UTF-8, and damage, on 7-Zip's archives"""
+    by = {a["file"]: a for a in rec["archives"]}
+    # a wrong password, solid and not: the data doesn't decode or its CRC-32 fails, alike
+    for f, n in (("7z-encrypted.7z", "notes.txt"), ("7z-aes-lzma2-nonsolid.7z", "data.bin"),
+                 ("7z-aes-lzma.7z", "dir/sub.txt"), ("7z-aes-bcj.7z", "exe.bin")):
+        ei = input_of(by[f], SUB + "/")
+        ec.add(f"7zAES, a wrong password ({f}): {n}", {"format": "sevenZip", "entry": n}, ei,
+               error="sevenZipWrongPassword", values={"name": n}, extra=pw_in("not the password"))
+        ec.add(f"7zAES, no password ({f}): {n}", {"format": "sevenZip", "entry": n}, ei,
+               error="noPassword", values={"name": n, "scheme": "7zAES"})
+    ei = input_of(by["7z-aes-unicode-password.7z"], SUB + "/")
+    ec.add("7zAES, the Unicode password's ASCII part only", {"format": "sevenZip", "entry": "notes.txt"},
+           ei, error="sevenZipWrongPassword", values={"name": "notes.txt"},
+           extra=pw_in(PW_UNICODE.split(" ")[0]))
+    ec.add("7zAES, a password that isn't UTF-8", {"format": "sevenZip", "entry": "notes.txt"},
+           input_of(by["7z-encrypted.7z"], SUB + "/"), error="sevenZipKey",
+           values={"name": "notes.txt", "why": "the password isn't UTF-8 text (7-Zip's is Unicode)"},
+           extra={"password": {"hex": "ff74"}})
+    # a refused method under 7zAES needs no password to be refused
+    ec.add("7zAES and PPMd, no password: refused by its method", {"format": "sevenZip", "entry": "notes.txt"},
+           input_of(by["7z-aes-ppmd.7z"], SUB + "/"), error="encryptedMethod",
+           values={"name": "notes.txt", "method": "ppmd 7zaes"})
+    # damage in the encrypted data, and the archive cut, on the small one (inline)
+    a = by["7z-aes-small.7z"]
+    data = archive_bytes(a)
+    assert hashlib.sha256(data).hexdigest() == a["sha256"]
+    sub = sources()[0]["dir/sub.txt"]
+    packed = le64(data, 12)  # the packed streams run from 32 to the header
+    p = {"format": "sevenZip", "entry": "dir/sub.txt"}
+    ec.add("7zAES small: dir/sub.txt", p, hexv(data), out={"out": hexv(sub)}, extra=pw_in(PW))
+    for at in (32, 32 + packed // 2, 32 + packed - 1):
+        ec.add(f"7zAES small: its encrypted byte {at} changed", p, hexv(flip(data, at, 0x01)),
+               error="sevenZipWrongPassword", values={"name": "dir/sub.txt"}, extra=pw_in(PW))
+    hdr = 32 + packed
+    lc.add("7zAES small: cut inside its encrypted data", {"format": "sevenZip"},
+           hexv(data[:32 + packed // 2]), error="szHeaderOutside",
+           values={"offset": hdr, "size": le64(data, 20), "end": 32 + packed // 2},
+           extra=pw_in(PW))
 
 
 NO_ORACLE = []
@@ -978,8 +1093,8 @@ def rar_failure(data):
     return None
 
 
-def entry_error(x, a):
-    n = x["name"]
+def entry_error(x, a, i):
+    n = shown(x, i)
     if x["kind"] == "folder":
         return "folder", {"name": n}
     if x["kind"] == "link":
@@ -987,11 +1102,31 @@ def entry_error(x, a):
             else ("linkUnread", {"name": n})
     if x.get("anti"):
         return "anti", {"name": n}
+    if x["encrypted"] and x["encryption"] == "7zaes":
+        # Task 147 fix 1: 7zAES under LZMA or LZMA2 and liblzma's filters is decoded; another
+        # method under it is refused, naming the method; no password is asked for
+        if not aes_decoded(x["method"]):
+            return "encryptedMethod", {"name": n, "method": x["method"]}
+        if not a.get("password"):
+            return "noPassword", {"name": n, "scheme": "7zAES"}
+        return None
     if x["encrypted"]:
-        scheme = {"7zaes": "7zAES", "aes-256": "RAR5 AES-256", "aes-128": "RAR 3 AES-128",
+        scheme = {"aes-256": "RAR5 AES-256", "aes-128": "RAR 3 AES-128",
                   "rar2": "RAR 2"}[x["encryption"]]
         return "encryptedNotRead", {"name": n, "scheme": scheme}
     return None
+
+
+# The coders liblzma decodes under 7zAES (7-Zip's words): LZMA or LZMA2 last, the filters before
+AES_FILTERS = {"bcj", "ppc", "ia64", "arm", "armt", "arm64", "riscv", "sparc", "delta"}
+
+
+def aes_decoded(method):
+    """Whether the engine decodes a 7zAES entry of these coders ("bcj lzma2 7zaes")"""
+    w = method.split()
+    if len(w) < 2 or w[-1] != "7zaes" or w[-2] not in ("lzma", "lzma2"):
+        return False
+    return all(t in AES_FILTERS for t in w[:-2])
 
 
 # ---- small archives written here: what no tool here writes, and the damaged ones ----------------
@@ -1047,7 +1182,9 @@ def write_7z(entries, version=4):
         h += bytes([0x0E]) + n7(len(b)) + b
         ef = bits([e[1] is not None for e in entries if not e[1]])
         h += bytes([0x0F]) + n7(len(ef)) + ef
-    names = b"\x00" + b"".join(e[0].encode("utf-16-le") + b"\x00\x00" for e in entries)
+    # a name in bytes is its UTF-16LE as stored (task 147 fix 1: a lone surrogate)
+    names = b"\x00" + b"".join((e[0] if isinstance(e[0], bytes) else e[0].encode("utf-16-le")) +
+                               b"\x00\x00" for e in entries)
     h += bytes([0x11]) + n7(len(names)) + names
     t = bytes([0x01, 0x00]) + struct.pack("<Q", FT_T0) * len(entries)
     h += bytes([0x14]) + n7(len(t)) + t
@@ -1076,7 +1213,8 @@ def rar5_block(typ, flags, body, data=b""):
 def rar5_file(name, data, typ=2, dir_=False):
     ff = 0x0002 | 0x0004 | (0x0001 if dir_ else 0)
     body = v5(ff) + v5(len(data)) + v5(0x10 if dir_ else 0x20) + struct.pack("<I", T0) + \
-        struct.pack("<I", zlib.crc32(data)) + v5(0) + v5(0) + v5(len(name)) + name.encode()
+        struct.pack("<I", zlib.crc32(data)) + v5(0) + v5(0) + v5(len(name)) + \
+        (name if isinstance(name, bytes) else name.encode())
     return rar5_block(typ, 0, body, data)
 
 
@@ -1100,20 +1238,21 @@ def rar4_block(typ, flags, body):
     return struct.pack("<H", zlib.crc32(h) & 0xFFFF) + h
 
 
-def rar4_file(name, data, typ=0x74, dir_=False):
-    flags = 0x8000 | (0x00E0 if dir_ else 0)
-    nb = name.encode("ascii")
+def rar4_file(name, data, typ=0x74, dir_=False, unicode=False):
+    flags = 0x8000 | (0x00E0 if dir_ else 0) | (0x0200 if unicode else 0)
+    nb = name if isinstance(name, bytes) else name.encode("ascii")
     body = struct.pack("<IIBIIBBHI", len(data), len(data), 3, zlib.crc32(data), dos(T0), 20, 0x30,
                        len(nb), 0o40755 if dir_ else 0o100644) + nb
     return rar4_block(typ, flags, body) + data
 
 
 def write_rar4(entries, comment=None, main_flags=0, rr=False):
+    """`entries`: (name, bytes or None for a folder[, RAR 3's Unicode flag])"""
     out = SIG4 + rar4_block(0x73, main_flags, b"\0" * 6)
     if comment is not None:
         out += rar4_file("CMT", comment.encode("ascii"), typ=0x7A)
-    for name, data in entries:
-        out += rar4_file(name, data or b"", dir_=data is None)
+    for name, data, *u in entries:
+        out += rar4_file(name, data or b"", dir_=data is None, unicode=bool(u and u[0]))
     if rr:
         out += rar4_file("RR", b"\0" * 16, typ=0x7A)
     return out + rar4_block(0x7B, 0x4000, b"")
@@ -1134,7 +1273,45 @@ def hand_archives():
                                     archive_flags=0x0008 | 0x0010),
         "rar4-hand.rar": write_rar4([(n.replace("/", "\\"), d) for n, d in HAND_FILES],
                                     comment="A RAR4 comment, stored ASCII", main_flags=0x0004, rr=True),
+        **{f: w(bad) for f, (w, bad, _) in BAD_NAMES.items()},
     }
+
+
+def rar3_unicode(plain, units):
+    """RAR 3's Unicode name: the plain name, a zero, then the encoded form, every code unit in
+    mode 2 (its two bytes, low first): a high byte (unused here), then a flags byte per 4 units"""
+    enc = bytearray([0])
+    for k in range(0, len(units), 4):
+        group = units[k:k + 4]
+        enc.append(0xAA)
+        for u in group:
+            enc += struct.pack("<H", u)
+    return plain + b"\0" + bytes(enc)
+
+
+# A name that can't be read among good ones (task 147 fix 1): the archive's file, its writer, the
+# bad name's stored bytes, its nameError. Each holds good.txt, the bad one and last.txt
+BAD_GOOD = (b"first, a good name\n", b"the entry whose name can't be read\n", b"last, a good name\n")
+_LONE = "x".encode("utf-16-le") + b"\x00\xd8" + "y.txt".encode("utf-16-le")
+_LOW = "lo".encode("utf-16-le") + b"\x00\xdc" + ".txt".encode("utf-16-le")
+_R3 = rar3_unicode(b"x_y.txt", [0x78, 0xD800, 0x79, 0x2E, 0x74, 0x78, 0x74])
+BAD_NAMES = {
+    "7z-bad-name.7z": (lambda bad: write_7z([("good.txt", BAD_GOOD[0]), (bad, BAD_GOOD[1]),
+                                             ("last.txt", BAD_GOOD[2])]), _LONE, "notUtf16"),
+    "7z-bad-name-low.7z": (lambda bad: write_7z([("good.txt", BAD_GOOD[0]), (bad, BAD_GOOD[1]),
+                                                 ("last.txt", BAD_GOOD[2])]), _LOW, "notUtf16"),
+    "rar5-bad-name.rar": (lambda bad: write_rar5([("good.txt", BAD_GOOD[0]), (bad, BAD_GOOD[1]),
+                                                  ("last.txt", BAD_GOOD[2])]),
+                          b"bad\xff\xfe.txt", "notUtf8"),
+    "rar4-code-page.rar": (lambda bad: write_rar4([("good.txt", BAD_GOOD[0]), (bad, BAD_GOOD[1]),
+                                                   ("last.txt", BAD_GOOD[2])]),
+                           b"caf\x82 \x8a.txt", "codePage"),
+    "rar4-bad-utf8.rar": (lambda bad: write_rar4([("good.txt", BAD_GOOD[0]), (bad, BAD_GOOD[1], True),
+                                                  ("last.txt", BAD_GOOD[2])]),
+                          b"bad\xc3(.txt", "notUtf8"),
+    "rar4-bad-utf16.rar": (lambda bad: write_rar4([("good.txt", BAD_GOOD[0]), (bad, BAD_GOOD[1], True),
+                                                   ("last.txt", BAD_GOOD[2])]), _R3, "notUtf16"),
+}
 
 
 def flip(b, at, x=0xFF):
@@ -1300,6 +1477,7 @@ def hand(rec, lc, ec, dc):
            hexv(flip(r4, f4["dataStart"] + 2)), error="badCrc",
            values={"name": "hello.txt", "crc": f"{zlib.crc32(flip(hello, 2)):08X}",
                    "expected": f"{zlib.crc32(hello):08X}"})
+    bad_names(arcs, tools, lc, ec)
     # RAR 1.4's signature
     old = b"RE~^" + b"\0" * 16
     lc.add("RAR 1.4's signature", {"format": "rar"}, hexv(old), error="rarOld", values={})
@@ -1309,6 +1487,74 @@ def hand(rec, lc, ec, dc):
            values={"format": "7z", "head": " ".join(f"{c:02X}" for c in r5[:8]), "other": "RAR5"})
     lc.add("RAR chosen on a 7z", {"format": "rar"}, hexv(z), error="notFormatIs",
            values={"format": "RAR", "head": " ".join(f"{c:02X}" for c in z[:8]), "other": "7z"})
+
+def bad_names(arcs, tools, lc, ec):
+    """A name that can't be read among good ones (task 147 fix 1): listed with its bytes, every
+    entry extracted (the bad one by its Index), Index's refusals"""
+    for f, (_, bad, why) in BAD_NAMES.items():
+        data = arcs[f]
+        seven = f.endswith(".7z")
+        five = data.startswith(SIG5)
+        fmt = "sevenZip" if seven else "rar"
+        what = "7z" if seven else "RAR5" if five else "RAR4"
+        listing = []
+        if seven:
+            at = 32
+            for k, d in enumerate(BAD_GOOD):
+                x = named(["good.txt", None, "last.txt"][k], (why, bad) if k == 1 else None)
+                x.update(kind="file", size=len(d), compressedSize=len(d), method="copy",
+                         modified=iso_utc(T0), crc32=f"{zlib.crc32(d):08X}", encrypted=False,
+                         encryption="none", solid=False, anti=False, start=at, end=at + len(d))
+                at += len(d)
+                listing.append(x)
+            arch = {"format": "7z", "version": "0.4", "solid": False, "headersEncrypted": False,
+                    "entries": 3}
+        else:
+            w = (rar5_walk if five else rar4_walk)(data)
+            for k, (d, blk) in enumerate(zip(BAD_GOOD, w["files"])):
+                x = named(["good.txt", None, "last.txt"][k], (why, bad) if k == 1 else None)
+                x.update(kind="file", size=len(d), compressedSize=len(d), method="stored",
+                         version="5.0" if five else "2.0",
+                         modified=iso_utc(T0) if five else dos_time(dos(T0), None),
+                         crc32=f"{zlib.crc32(d):08X}", encrypted=False, encryption="none",
+                         solid=False, start=blk["dataStart"], end=blk["dataEnd"])
+                listing.append(x)
+            arch = {"format": "RAR5" if five else "RAR4", "solid": False, "locked": False,
+                    "recoveryRecord": False, "headersEncrypted": False, "comment": None,
+                    "entries": 3}
+        # 7-Zip lists the three and tests them (--make): its own name for the bad one aside
+        t = tools[f]
+        assert len(t["entries"]) == 3 and t["test"] == "ok", (f, t)
+        assert [e["Path"] for e in t["entries"]][::2] == ["good.txt", "last.txt"], (f, t)
+        label = f"{what} by hand, a name that can't be read ({why}, {f})"
+        lc.add(label, {"format": fmt}, hexv(data), out=list_out(listing, arch))
+        for k, d in enumerate(BAD_GOOD):
+            ec.add(f"{label}: [{k}] by Index", {"format": fmt, "index": str(k)}, hexv(data),
+                   out={"out": hexv(d)})
+        for n in ("good.txt", "last.txt"):
+            ec.add(f"{label}: {n}", {"format": fmt, "entry": n}, hexv(data),
+                   out={"out": hexv(BAD_GOOD[0 if n == "good.txt" else 2])})
+        # its damaged CRC-32 names it by its place
+        x = listing[1]
+        d = BAD_GOOD[1]
+        ec.add(f"{label}: [1]'s byte changed", {"format": fmt, "index": "1"},
+               hexv(flip(data, x["start"] + 2)), error="badCrc",
+               values={"name": "[1]", "crc": f"{zlib.crc32(flip(d, 2)):08X}",
+                       "expected": f"{zlib.crc32(d):08X}"})
+    # Index's refusals
+    z = arcs["7z-bad-name.7z"]
+    ec.add("Index: Entry and Index both", {"format": "sevenZip", "entry": "good.txt", "index": "0"},
+           hexv(z), error="entryAndIndex", values={})
+    ec.add("Index: past the last entry", {"format": "sevenZip", "index": "3"}, hexv(z),
+           error="indexPast", values={"index": 3, "count": 3})
+    ec.add("Index: past the last entry of a RAR", {"format": "rar", "index": "99"},
+           hexv(arcs["rar5-bad-name.rar"]), error="indexPast", values={"index": 99, "count": 3})
+    for v in ("-1", "1.5", "x", "+1", "12345678901234567890"):
+        ec.add(f"Index: {v}, not a place", {"format": "sevenZip", "index": v}, hexv(z),
+               error="indexNotNumber", values={"index": v})
+    ec.add("Index: a folder by its place", {"format": "sevenZip", "index": "1"},
+           hexv(arcs["7z-hand.7z"]), error="folder", values={"name": "dir"})
+
 
 # ---- the scenario: an entry of more than 4 GiB (generated when the tests run, not committed) ----
 
@@ -1407,7 +1653,8 @@ def doc(source, cases):
 def main():
     args = sys.argv[1:]
     if "--make" in args:
-        make(args[args.index("--make") + 1])
+        i = args.index("--make") + 1
+        make(args[i] if i < len(args) and not args[i].startswith("--") else None)
         args.append("--write")
     lc, ec, dc = build()
     pairs = [(os.path.join(LIST_DIR, "made147.json"), doc(SOURCE_LIST, lc)),

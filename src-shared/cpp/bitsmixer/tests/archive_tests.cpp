@@ -4,12 +4,14 @@
 // giving it fixed blocks (compress/libarchive_data.cpp). Here every file entry of a few archives,
 // solid and not, is extracted whole, then from the archive cut into pieces at many places (one-byte
 // pieces among them), and each outcome must be the whole one's: its bytes, or its error and values.
+// Task 147 fix 1: 7zAES's entries too (the engine's own folder decoder), with their password.
 #include "check.h"
 #include "engine/list.h"
 #include "engine/op_spec.h"
 #include "engine/run.h"
 #include "core/store.h"
 
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -32,10 +34,15 @@ std::vector<uint8_t> readAll(const Rope& r) {
     return b;
 }
 
+Rope passwordOf(Store& store, const char* password) {
+    return ropeFromBytes(store, reinterpret_cast<const uint8_t*>(password), std::strlen(password));
+}
+
 Outcome extract(Store& store, const std::vector<uint8_t>& archive, const std::vector<size_t>& cuts,
-                const std::string& format, const std::string& entry) {
+                const std::string& format, const std::string& entry, const char* password) {
     RunInputs in;
     in["in"] = ropeFromBytesCut(store, archive.data(), archive.size(), cuts);
+    if (password) in["password"] = passwordOf(store, password);
     RawParams p{{"format", RawParam::ofString(format)}, {"entry", RawParam::ofString(entry)}};
     Outcome o;
     try {
@@ -49,9 +56,10 @@ Outcome extract(Store& store, const std::vector<uint8_t>& archive, const std::ve
 
 // The names of the archive's entries, from List archive's Names (a list of texts)
 std::vector<std::string> fileNames(Store& store, const std::vector<uint8_t>& archive,
-                                   const std::string& format) {
+                                   const std::string& format, const char* password) {
     RunInputs in;
     in["in"] = ropeFromBytes(store, archive.data(), archive.size());
+    if (password) in["password"] = passwordOf(store, password);
     RunResult r = runOp(store, *findOp("compress.archive.list"),
                         {{"format", RawParam::ofString(format)}}, in);
     list::Reader names(r.outputs.at(1));
@@ -109,13 +117,19 @@ void runArchiveCutTests(Tally& t, const std::string& opsDir) {
     struct Case {
         const char* file;
         const char* format;
+        const char* password = nullptr; // 7zAES's (task 147 fix 1)
     };
+    const char* pw = "tool pass";
     int archives = 0, runs = 0;
-    for (const Case& k : {Case{"7z-ppmd.7z", "sevenZip"}, Case{"7z-lzma2.7z", "sevenZip"},
-                          Case{"7z-bcj2.7z", "sevenZip"}, Case{"7z-bzip2.7z", "sevenZip"},
-                          Case{"7z-deflate.7z", "sevenZip"},
-                          Case{"test_read_format_rar5_multiple_files_solid.rar.uu", "rar"},
-                          Case{"test_read_format_rar_compress_best.rar.uu", "rar"}}) {
+    for (const Case& k :
+         {Case{"7z-ppmd.7z", "sevenZip"}, Case{"7z-lzma2.7z", "sevenZip"},
+          Case{"7z-bcj2.7z", "sevenZip"}, Case{"7z-bzip2.7z", "sevenZip"},
+          Case{"7z-deflate.7z", "sevenZip"},
+          Case{"test_read_format_rar5_multiple_files_solid.rar.uu", "rar"},
+          Case{"test_read_format_rar_compress_best.rar.uu", "rar"},
+          Case{"7z-encrypted.7z", "sevenZip", pw}, Case{"7z-aes-lzma.7z", "sevenZip", pw},
+          Case{"7z-aes-bcj.7z", "sevenZip", pw},
+          Case{"7z-aes-lzma2-nonsolid-mhe.7z", "sevenZip", pw}}) {
         std::ifstream f(dir / k.file, std::ios::binary);
         if (!t.check(!!f, std::string("archive cuts: ") + k.file + " is there")) continue;
         std::vector<uint8_t> a((std::istreambuf_iterator<char>(f)),
@@ -123,8 +137,13 @@ void runArchiveCutTests(Tally& t, const std::string& opsDir) {
         std::string file = k.file;
         if (file.size() > 3 && file.compare(file.size() - 3, 3, ".uu") == 0) a = uudecode(a);
         ++archives;
-        for (const std::string& name : fileNames(store, a, k.format)) {
-            Outcome whole = extract(store, a, {}, k.format, name);
+        for (const std::string& name : fileNames(store, a, k.format, k.password)) {
+            Outcome whole = extract(store, a, {}, k.format, name, k.password);
+            // An encrypted entry is decoded whole (not refused): the cuts are then of its decoding
+            if (k.password && name != "empty.txt" && name.find('/') == std::string::npos &&
+                name != "dir" && name != "emptydir")
+                t.check(whole.error.empty(), std::string("archive cuts: ") + k.file + " / " + name +
+                                                 " is decoded (" + whole.error + ")");
             // Pieces of one byte at places through the archive, and a cut every 97 bytes
             for (size_t step : {size_t{97}, size_t{1009}, size_t{4093}}) {
                 std::vector<size_t> cuts;
@@ -132,7 +151,7 @@ void runArchiveCutTests(Tally& t, const std::string& opsDir) {
                     cuts.push_back(p);
                     cuts.push_back(p + 1);
                 }
-                Outcome cut = extract(store, a, cuts, k.format, name);
+                Outcome cut = extract(store, a, cuts, k.format, name, k.password);
                 ++runs;
                 t.check(cut == whole, std::string("archive cuts: ") + k.file + " / " + name +
                                           ", cut every " + std::to_string(step) +

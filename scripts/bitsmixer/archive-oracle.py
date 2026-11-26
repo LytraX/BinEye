@@ -368,8 +368,12 @@ def zip64_rewrite(data):
 
 # ---- tar, as tarfile reads it -------------------------------------------------------------------
 
+# tarfile's names as bytes: UTF-8, and any other bytes kept as they are (surrogateescape)
+TAR_TEXT = {"encoding": "utf-8", "errors": "surrogateescape"}
+
+
 def tar_listing(data):
-    tf = tarfile.open(fileobj=io.BytesIO(data), mode="r:")
+    tf = tarfile.open(fileobj=io.BytesIO(data), mode="r:", **TAR_TEXT)
     out = []
     for ti in tf.getmembers():
         name = ti.name + ("/" if ti.isdir() else "")
@@ -395,13 +399,13 @@ def tar_listing(data):
 
 
 def tar_read(data, index):
-    tf = tarfile.open(fileobj=io.BytesIO(data), mode="r:")
+    tf = tarfile.open(fileobj=io.BytesIO(data), mode="r:", **TAR_TEXT)
     return tf.extractfile(tf.getmembers()[index]).read()
 
 
 def tar_refused(data):
     try:
-        tf = tarfile.open(fileobj=io.BytesIO(data), mode="r:")
+        tf = tarfile.open(fileobj=io.BytesIO(data), mode="r:", **TAR_TEXT)
         for ti in tf.getmembers():
             if ti.isreg():
                 tf.extractfile(ti).read()
@@ -414,7 +418,8 @@ def T(fmt, members, pax=None, record=False):
     """A tar made by tarfile: (name, data or None for a folder, {type, linkname, mtime}); its
     record's padding after the two zero blocks cut off unless `record`"""
     buf = io.BytesIO()
-    with tarfile.open(fileobj=buf, mode="w", format=fmt, pax_headers=pax or {}) as tf:
+    with tarfile.open(fileobj=buf, mode="w", format=fmt, pax_headers=pax or {},
+                      **TAR_TEXT) as tf:
         for name, data, kw in members:
             ti = tarfile.TarInfo(name)
             ti.mtime = kw.get("mtime", 1715000000)
@@ -510,7 +515,8 @@ class Cases:
 
 def list_out(listing):
     return {"entries": {"json": listing},
-            "names": {"list": {"type": "text", "items": [{"text": e["name"]} for e in listing]}},
+            "names": {"list": {"type": "text",
+                               "items": [{"text": e["name"] or ""} for e in listing]}},
             "count": {"hex": int_value(len(listing))}}
 
 
@@ -697,12 +703,6 @@ def zip_errors(lc, ec):
     case("a ZIP64 extra field too short for its sizes", cut, "zip64",
          {"offset": hh[0] + 46 + 5})
     del x, xh, at64
-    utf = Z().add("ok.txt", b"x").bytes()
-    hu, lu, _ = cd_offsets(utf)
-    bad = patch(utf, hu[0] + 46, b"\xff")
-    bad = patch(bad, lu[0] + 30, b"\xff")
-    bad = zip_patch_entry(bad, 0, flags_or=0x800)
-    case("bit 11 on a name that isn't UTF-8", bad, "nameNotUtf8", {"offset": hu[0] + 46})
     for name, data, error, values, rule in cases:
         lc.err(f"ZIP: {name}", {"format": "zip"}, data, error, values)
         # Extract file reads the whole index, and only its own entry's local header
@@ -1491,9 +1491,135 @@ def all_made():
     made_zip(lc, ec)
     zip_errors(lc, ec)
     made_tar(lc, ec)
+    bad_names(lc, ec)
     add_crypt(lc, ec)
     add_detect(lc, ec)
     return lc, ec
+
+
+def named(name, bad):
+    """A record's name members: the name, or (task 147 fix 1) null with its stored bytes in hex
+    (as Hex encode writes them) and the reason"""
+    if bad is None:
+        return {"name": name}
+    return {"name": None, "nameHex": bad.hex(), "nameError": "notUtf8"}
+
+
+def renamed(e, bad):
+    """A listing's entry with its name made unreadable: its other members as they were"""
+    x = named(None, bad)
+    x.update({k: v for k, v in e.items() if k != "name"})
+    return x
+
+
+def tar_named(listing):
+    """tarfile's names, read with surrogateescape: one that isn't UTF-8 has surrogates, and its
+    bytes are the name's as stored; a link's target the same"""
+    out = []
+    for e in listing:
+        try:
+            e["name"].encode("utf-8")
+            x = dict(e)
+        except UnicodeEncodeError:
+            x = renamed(e, e["name"].encode("utf-8", "surrogateescape"))
+        t = x.get("target")
+        if t is not None:
+            try:
+                t.encode("utf-8")
+            except UnicodeEncodeError:
+                y = {}
+                for k, v in x.items():
+                    if k == "target":
+                        y.update(target=None, targetHex=t.encode("utf-8", "surrogateescape").hex(),
+                                 targetError="notUtf8")
+                    else:
+                        y[k] = v
+                x = y
+        out.append(x)
+    return out
+
+
+GOOD = (b"first, a good name\n", b"the entry whose name can't be read\n", b"last, a good name\n")
+
+
+def bad_names(lc, ec):
+    """A name that can't be read among good ones (task 147 fix 1): listed with its bytes, every
+    entry extracted (the bad one by its Index), Index's refusals. ZIP: zipfile refuses a bit-11
+    name that isn't UTF-8 (it decodes them strictly), so the archive is listed by zipfile with a
+    placeholder of the same length, the bad bytes put in after; the Unicode path field's name the
+    same. tar: tarfile writes and reads the bytes (surrogateescape) in ustar, GNU and pax"""
+    p = {"format": "zip"}
+    bad = b"bad-\xff\xfe.txt"
+    placeholder = b"bad-??.txt"
+    for flag, what in ((True, "bit 11"), (False, "a Unicode path field")):
+        z = Z().add("good.txt", GOOD[0])
+        if flag:
+            z.add(placeholder.decode(), GOOD[1])
+        else:
+            # the field's CRC-32 is of the header's own name (u.txt), its name the bad bytes
+            up = struct.pack("<HHBI", 0x7075, 5 + len(bad), 1, zlib.crc32(b"u.txt")) + bad
+            plain = struct.pack("<HHBI", 0x7075, 5 + len(placeholder), 1, zlib.crc32(b"u.txt")) + \
+                placeholder
+            z.add("u.txt", GOOD[1], extra=plain)
+        good = z.add("last.txt", GOOD[2]).bytes()
+        if flag:
+            good = zip_patch_entry(good, 1, flags_or=0x800)
+        listing = zip_listing(good)
+        assert listing[1]["name"] == placeholder.decode(), listing[1]
+        heads, locs, _ = cd_offsets(good)
+        if flag:
+            data = patch(patch(good, heads[1] + 46, bad), locs[1] + 30, bad)
+        else:
+            data = good.replace(plain, up)
+            assert data != good and len(data) == len(good)
+        listing[1] = renamed(listing[1], bad)
+        label = f"ZIP: a name that isn't UTF-8 ({what}) among good ones"
+        lc.ok(label, p, data, list_out(listing))
+        for i, b in enumerate(GOOD):
+            ec.ok(f"{label}: [{i}] by Index", dict(p, index=str(i)), data,
+                  {"out": outv(zip_read(good, i))})
+            assert zip_read(good, i) == b
+        ec.ok(f"{label}: last.txt by its name", dict(p, entry="last.txt"), data, {"out": outv(GOOD[2])})
+        # its CRC-32 damaged: the words name it by its place
+        st = listing[1]["start"]
+        dmg = patch(data, st + 2, bytes([data[st + 2] ^ 1]))
+        ec.err(f"{label}: [1]'s byte changed", dict(p, index="1"), dmg, "badCrc",
+               {"name": "[1]", "crc": "%08X" % zlib.crc32(dmg[st:st + len(GOOD[1])]),
+                "expected": "%08X" % zlib.crc32(GOOD[1])})
+    # tar: ustar, GNU (a long name) and pax (hdrcharset=BINARY), and a link's target
+    p = {"format": "tar"}
+    sbad = bad.decode("utf-8", "surrogateescape")
+    long_bad = ("d" * 120 + "/").encode() + bad
+    for fmt, fname, what in ((tarfile.USTAR_FORMAT, sbad, "ustar"),
+                             (tarfile.GNU_FORMAT, long_bad.decode("utf-8", "surrogateescape"),
+                              "GNU, a long name"),
+                             (tarfile.PAX_FORMAT, sbad, "pax")):
+        data = T(fmt, [("good.txt", GOOD[0], {}), (fname, GOOD[1], {}), ("last.txt", GOOD[2], {})])
+        listing = tar_named(tar_listing(data))
+        assert listing[1]["name"] is None, listing[1]
+        label = f"tar ({what}): a name that isn't UTF-8 among good ones"
+        lc.ok(label, p, data, list_out(listing))
+        for i, b in enumerate(GOOD):
+            assert tar_read(data, i) == b
+            ec.ok(f"{label}: [{i}] by Index", dict(p, index=str(i)), data, {"out": outv(b)})
+        ec.ok(f"{label}: good.txt by its name", dict(p, entry="good.txt"), data, {"out": outv(GOOD[0])})
+    link = T(tarfile.PAX_FORMAT, [("good.txt", GOOD[0], {}),
+                                  ("link", None, {"type": tarfile.SYMTYPE, "linkname": sbad})])
+    listing = tar_named(tar_listing(link))
+    assert listing[1]["targetError"] == "notUtf8", listing[1]
+    lc.ok("tar (pax): a link's target that isn't UTF-8", p, link, list_out(listing))
+    ec.err("tar (pax): a link's target that isn't UTF-8", dict(p, entry="link"), link, "link",
+           {"name": "link", "target": f"bytes that aren't UTF-8 ({bad.hex()})"})
+    # Index's refusals
+    one = T(tarfile.USTAR_FORMAT, [("a.txt", SENTENCE, {}), ("b.txt", TEXT, {})])
+    ec.err("Index: Entry and Index both", dict(p, entry="a.txt", index="0"), one, "entryAndIndex", {})
+    ec.err("Index: past the last entry", dict(p, index="2"), one, "indexPast", {"index": 2, "count": 2})
+    ec.err("Index: past an empty ZIP's", {"format": "zip", "index": "0"}, Z().bytes(), "indexPast",
+           {"index": 0, "count": 0})
+    for v in ("-1", " 1", "one", "0x1"):
+        ec.err(f"Index: {v!r}, not a place", dict(p, index=v), one, "indexNotNumber", {"index": v})
+    ec.ok("Index: 1 of a tar", dict(p, index="1"), one, {"out": outv(TEXT)})
+    ec.ok("Index: 0, Occurrence ignored", dict(p, index="0", occurrence=2), one, {"out": outv(SENTENCE)})
 
 
 GRAPH = os.path.join(OPS, "graphs", "archive.json")

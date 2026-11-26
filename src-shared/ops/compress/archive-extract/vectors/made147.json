@@ -2838,11 +2838,9 @@
           "text": "tool pass"
         }
       },
-      "error": {
-        "key": "compress.archive.extract.errors.encryptedNotRead",
-        "values": {
-          "name": "data.bin",
-          "scheme": "7zAES"
+      "out": {
+        "out": {
+          "sha256": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8"
         }
       }
     },
@@ -2860,11 +2858,9 @@
           "text": "tool pass"
         }
       },
-      "error": {
-        "key": "compress.archive.extract.errors.encryptedNotRead",
-        "values": {
-          "name": "dir/sub.txt",
-          "scheme": "7zAES"
+      "out": {
+        "out": {
+          "sha256": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
         }
       }
     },
@@ -2882,11 +2878,9 @@
           "text": "tool pass"
         }
       },
-      "error": {
-        "key": "compress.archive.extract.errors.encryptedNotRead",
-        "values": {
-          "name": "exe.bin",
-          "scheme": "7zAES"
+      "out": {
+        "out": {
+          "sha256": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6"
         }
       }
     },
@@ -2904,11 +2898,9 @@
           "text": "tool pass"
         }
       },
-      "error": {
-        "key": "compress.archive.extract.errors.encryptedNotRead",
-        "values": {
-          "name": "notes.txt",
-          "scheme": "7zAES"
+      "out": {
+        "out": {
+          "sha256": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e"
         }
       }
     },
@@ -2926,11 +2918,9 @@
           "text": "tool pass"
         }
       },
-      "error": {
-        "key": "compress.archive.extract.errors.encryptedNotRead",
-        "values": {
-          "name": "Ünïcødé ελληνικά.txt",
-          "scheme": "7zAES"
+      "out": {
+        "out": {
+          "sha256": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c"
         }
       }
     },
@@ -3010,11 +3000,9 @@
           "text": "tool pass"
         }
       },
-      "error": {
-        "key": "compress.archive.extract.errors.encryptedNotRead",
-        "values": {
-          "name": "data.bin",
-          "scheme": "7zAES"
+      "out": {
+        "out": {
+          "sha256": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8"
         }
       }
     },
@@ -3032,11 +3020,9 @@
           "text": "tool pass"
         }
       },
-      "error": {
-        "key": "compress.archive.extract.errors.encryptedNotRead",
-        "values": {
-          "name": "dir/sub.txt",
-          "scheme": "7zAES"
+      "out": {
+        "out": {
+          "sha256": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
         }
       }
     },
@@ -3054,11 +3040,9 @@
           "text": "tool pass"
         }
       },
-      "error": {
-        "key": "compress.archive.extract.errors.encryptedNotRead",
-        "values": {
-          "name": "exe.bin",
-          "scheme": "7zAES"
+      "out": {
+        "out": {
+          "sha256": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6"
         }
       }
     },
@@ -3076,11 +3060,9 @@
           "text": "tool pass"
         }
       },
-      "error": {
-        "key": "compress.archive.extract.errors.encryptedNotRead",
-        "values": {
-          "name": "notes.txt",
-          "scheme": "7zAES"
+      "out": {
+        "out": {
+          "sha256": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e"
         }
       }
     },
@@ -3098,11 +3080,2175 @@
           "text": "tool pass"
         }
       },
+      "out": {
+        "out": {
+          "sha256": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, solid (7z-aes-lzma.7z): dir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
       "error": {
-        "key": "compress.archive.extract.errors.encryptedNotRead",
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, solid (7z-aes-lzma.7z): emptydir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "emptydir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "emptydir"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, solid (7z-aes-lzma.7z): empty.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, solid (7z-aes-lzma.7z): data.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "data.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, solid (7z-aes-lzma.7z): dir/sub.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir/sub.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, solid (7z-aes-lzma.7z): exe.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "exe.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, solid (7z-aes-lzma.7z): notes.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, solid (7z-aes-lzma.7z): Ünïcødé ελληνικά.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "Ünïcødé ελληνικά.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, a block an entry (7z-aes-lzma-nonsolid.7z): dir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma-nonsolid.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, a block an entry (7z-aes-lzma-nonsolid.7z): emptydir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "emptydir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma-nonsolid.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "emptydir"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, a block an entry (7z-aes-lzma-nonsolid.7z): empty.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma-nonsolid.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, a block an entry (7z-aes-lzma-nonsolid.7z): data.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "data.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma-nonsolid.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, a block an entry (7z-aes-lzma-nonsolid.7z): dir/sub.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir/sub.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma-nonsolid.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, a block an entry (7z-aes-lzma-nonsolid.7z): exe.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "exe.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma-nonsolid.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, a block an entry (7z-aes-lzma-nonsolid.7z): notes.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma-nonsolid.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, a block an entry (7z-aes-lzma-nonsolid.7z): Ünïcødé ελληνικά.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "Ünïcødé ελληνικά.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma-nonsolid.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a block an entry (7z-aes-lzma2-nonsolid.7z): dir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma2-nonsolid.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a block an entry (7z-aes-lzma2-nonsolid.7z): emptydir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "emptydir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma2-nonsolid.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "emptydir"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a block an entry (7z-aes-lzma2-nonsolid.7z): empty.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma2-nonsolid.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a block an entry (7z-aes-lzma2-nonsolid.7z): data.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "data.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma2-nonsolid.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a block an entry (7z-aes-lzma2-nonsolid.7z): dir/sub.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir/sub.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma2-nonsolid.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a block an entry (7z-aes-lzma2-nonsolid.7z): exe.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "exe.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma2-nonsolid.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a block an entry (7z-aes-lzma2-nonsolid.7z): notes.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma2-nonsolid.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a block an entry (7z-aes-lzma2-nonsolid.7z): Ünïcødé ελληνικά.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "Ünïcødé ελληνικά.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma2-nonsolid.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, solid, the header encrypted too (7z-aes-lzma-mhe.7z): dir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma-mhe.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, solid, the header encrypted too (7z-aes-lzma-mhe.7z): emptydir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "emptydir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma-mhe.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "emptydir"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, solid, the header encrypted too (7z-aes-lzma-mhe.7z): empty.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma-mhe.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, solid, the header encrypted too (7z-aes-lzma-mhe.7z): data.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "data.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma-mhe.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, solid, the header encrypted too (7z-aes-lzma-mhe.7z): dir/sub.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir/sub.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma-mhe.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, solid, the header encrypted too (7z-aes-lzma-mhe.7z): exe.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "exe.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma-mhe.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, solid, the header encrypted too (7z-aes-lzma-mhe.7z): notes.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma-mhe.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA, solid, the header encrypted too (7z-aes-lzma-mhe.7z): Ünïcødé ελληνικά.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "Ünïcødé ελληνικά.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma-mhe.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a block an entry, the header encrypted too (7z-aes-lzma2-nonsolid-mhe.7z): dir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma2-nonsolid-mhe.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a block an entry, the header encrypted too (7z-aes-lzma2-nonsolid-mhe.7z): emptydir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "emptydir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma2-nonsolid-mhe.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "emptydir"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a block an entry, the header encrypted too (7z-aes-lzma2-nonsolid-mhe.7z): empty.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma2-nonsolid-mhe.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a block an entry, the header encrypted too (7z-aes-lzma2-nonsolid-mhe.7z): data.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "data.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma2-nonsolid-mhe.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a block an entry, the header encrypted too (7z-aes-lzma2-nonsolid-mhe.7z): dir/sub.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir/sub.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma2-nonsolid-mhe.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a block an entry, the header encrypted too (7z-aes-lzma2-nonsolid-mhe.7z): exe.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "exe.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma2-nonsolid-mhe.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a block an entry, the header encrypted too (7z-aes-lzma2-nonsolid-mhe.7z): notes.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma2-nonsolid-mhe.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a block an entry, the header encrypted too (7z-aes-lzma2-nonsolid-mhe.7z): Ünïcødé ελληνικά.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "Ünïcødé ελληνικά.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma2-nonsolid-mhe.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c"
+        }
+      }
+    },
+    {
+      "name": "7zAES, BCJ and LZMA2 (7z-aes-bcj.7z): dir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bcj.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir"
+        }
+      }
+    },
+    {
+      "name": "7zAES, BCJ and LZMA2 (7z-aes-bcj.7z): emptydir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "emptydir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bcj.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "emptydir"
+        }
+      }
+    },
+    {
+      "name": "7zAES, BCJ and LZMA2 (7z-aes-bcj.7z): empty.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bcj.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "name": "7zAES, BCJ and LZMA2 (7z-aes-bcj.7z): data.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "data.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bcj.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8"
+        }
+      }
+    },
+    {
+      "name": "7zAES, BCJ and LZMA2 (7z-aes-bcj.7z): dir/sub.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir/sub.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bcj.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+        }
+      }
+    },
+    {
+      "name": "7zAES, BCJ and LZMA2 (7z-aes-bcj.7z): exe.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "exe.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bcj.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6"
+        }
+      }
+    },
+    {
+      "name": "7zAES, BCJ and LZMA2 (7z-aes-bcj.7z): notes.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bcj.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e"
+        }
+      }
+    },
+    {
+      "name": "7zAES, BCJ and LZMA2 (7z-aes-bcj.7z): Ünïcødé ελληνικά.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "Ünïcødé ελληνικά.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bcj.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c"
+        }
+      }
+    },
+    {
+      "name": "7zAES, ARM64 and LZMA2 (7z-aes-arm64.7z): dir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-arm64.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir"
+        }
+      }
+    },
+    {
+      "name": "7zAES, ARM64 and LZMA2 (7z-aes-arm64.7z): emptydir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "emptydir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-arm64.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "emptydir"
+        }
+      }
+    },
+    {
+      "name": "7zAES, ARM64 and LZMA2 (7z-aes-arm64.7z): empty.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-arm64.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "name": "7zAES, ARM64 and LZMA2 (7z-aes-arm64.7z): data.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "data.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-arm64.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8"
+        }
+      }
+    },
+    {
+      "name": "7zAES, ARM64 and LZMA2 (7z-aes-arm64.7z): dir/sub.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir/sub.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-arm64.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+        }
+      }
+    },
+    {
+      "name": "7zAES, ARM64 and LZMA2 (7z-aes-arm64.7z): exe.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "exe.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-arm64.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6"
+        }
+      }
+    },
+    {
+      "name": "7zAES, ARM64 and LZMA2 (7z-aes-arm64.7z): notes.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-arm64.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e"
+        }
+      }
+    },
+    {
+      "name": "7zAES, ARM64 and LZMA2 (7z-aes-arm64.7z): Ünïcødé ελληνικά.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "Ünïcødé ελληνικά.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-arm64.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c"
+        }
+      }
+    },
+    {
+      "name": "7zAES, Delta:4 and LZMA2 (7z-aes-delta.7z): dir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-delta.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir"
+        }
+      }
+    },
+    {
+      "name": "7zAES, Delta:4 and LZMA2 (7z-aes-delta.7z): emptydir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "emptydir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-delta.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "emptydir"
+        }
+      }
+    },
+    {
+      "name": "7zAES, Delta:4 and LZMA2 (7z-aes-delta.7z): empty.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-delta.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "name": "7zAES, Delta:4 and LZMA2 (7z-aes-delta.7z): data.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "data.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-delta.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8"
+        }
+      }
+    },
+    {
+      "name": "7zAES, Delta:4 and LZMA2 (7z-aes-delta.7z): dir/sub.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir/sub.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-delta.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+        }
+      }
+    },
+    {
+      "name": "7zAES, Delta:4 and LZMA2 (7z-aes-delta.7z): exe.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "exe.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-delta.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6"
+        }
+      }
+    },
+    {
+      "name": "7zAES, Delta:4 and LZMA2 (7z-aes-delta.7z): notes.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-delta.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e"
+        }
+      }
+    },
+    {
+      "name": "7zAES, Delta:4 and LZMA2 (7z-aes-delta.7z): Ünïcødé ελληνικά.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "Ünïcødé ελληνικά.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-delta.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a Unicode password (7z-aes-unicode-password.7z): dir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-unicode-password.7z"
+        },
+        "password": {
+          "text": "pässwörd κλειδί 🔑"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a Unicode password (7z-aes-unicode-password.7z): emptydir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "emptydir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-unicode-password.7z"
+        },
+        "password": {
+          "text": "pässwörd κλειδί 🔑"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "emptydir"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a Unicode password (7z-aes-unicode-password.7z): empty.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-unicode-password.7z"
+        },
+        "password": {
+          "text": "pässwörd κλειδί 🔑"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a Unicode password (7z-aes-unicode-password.7z): data.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "data.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-unicode-password.7z"
+        },
+        "password": {
+          "text": "pässwörd κλειδί 🔑"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a Unicode password (7z-aes-unicode-password.7z): dir/sub.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir/sub.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-unicode-password.7z"
+        },
+        "password": {
+          "text": "pässwörd κλειδί 🔑"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a Unicode password (7z-aes-unicode-password.7z): exe.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "exe.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-unicode-password.7z"
+        },
+        "password": {
+          "text": "pässwörd κλειδί 🔑"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a Unicode password (7z-aes-unicode-password.7z): notes.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-unicode-password.7z"
+        },
+        "password": {
+          "text": "pässwörd κλειδί 🔑"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, a Unicode password (7z-aes-unicode-password.7z): Ünïcødé ελληνικά.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "Ünïcødé ελληνικά.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-unicode-password.7z"
+        },
+        "password": {
+          "text": "pässwörd κλειδί 🔑"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c"
+        }
+      }
+    },
+    {
+      "name": "7zAES and PPMd (refused) (7z-aes-ppmd.7z): dir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-ppmd.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir"
+        }
+      }
+    },
+    {
+      "name": "7zAES and PPMd (refused) (7z-aes-ppmd.7z): emptydir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "emptydir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-ppmd.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "emptydir"
+        }
+      }
+    },
+    {
+      "name": "7zAES and PPMd (refused) (7z-aes-ppmd.7z): empty.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-ppmd.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "name": "7zAES and PPMd (refused) (7z-aes-ppmd.7z): data.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "data.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-ppmd.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
+        "values": {
+          "name": "data.bin",
+          "method": "ppmd 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES and PPMd (refused) (7z-aes-ppmd.7z): dir/sub.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir/sub.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-ppmd.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
+        "values": {
+          "name": "dir/sub.txt",
+          "method": "ppmd 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES and PPMd (refused) (7z-aes-ppmd.7z): exe.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "exe.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-ppmd.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
+        "values": {
+          "name": "exe.bin",
+          "method": "ppmd 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES and PPMd (refused) (7z-aes-ppmd.7z): notes.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-ppmd.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
+        "values": {
+          "name": "notes.txt",
+          "method": "ppmd 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES and PPMd (refused) (7z-aes-ppmd.7z): Ünïcødé ελληνικά.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "Ünïcødé ελληνικά.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-ppmd.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
         "values": {
           "name": "Ünïcødé ελληνικά.txt",
-          "scheme": "7zAES"
+          "method": "ppmd 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES, BCJ2 and LZMA (refused) (7z-aes-bcj2.7z): dir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bcj2.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir"
+        }
+      }
+    },
+    {
+      "name": "7zAES, BCJ2 and LZMA (refused) (7z-aes-bcj2.7z): emptydir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "emptydir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bcj2.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "emptydir"
+        }
+      }
+    },
+    {
+      "name": "7zAES, BCJ2 and LZMA (refused) (7z-aes-bcj2.7z): empty.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bcj2.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "name": "7zAES, BCJ2 and LZMA (refused) (7z-aes-bcj2.7z): data.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "data.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bcj2.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
+        "values": {
+          "name": "data.bin",
+          "method": "bcj2 lzma2 lzma lzma 7zaes 7zaes 7zaes 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES, BCJ2 and LZMA (refused) (7z-aes-bcj2.7z): dir/sub.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir/sub.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bcj2.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
+        "values": {
+          "name": "dir/sub.txt",
+          "method": "bcj2 lzma2 lzma lzma 7zaes 7zaes 7zaes 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES, BCJ2 and LZMA (refused) (7z-aes-bcj2.7z): exe.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "exe.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bcj2.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
+        "values": {
+          "name": "exe.bin",
+          "method": "bcj2 lzma2 lzma lzma 7zaes 7zaes 7zaes 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES, BCJ2 and LZMA (refused) (7z-aes-bcj2.7z): notes.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bcj2.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
+        "values": {
+          "name": "notes.txt",
+          "method": "bcj2 lzma2 lzma lzma 7zaes 7zaes 7zaes 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES, BCJ2 and LZMA (refused) (7z-aes-bcj2.7z): Ünïcødé ελληνικά.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "Ünïcødé ελληνικά.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bcj2.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
+        "values": {
+          "name": "Ünïcødé ελληνικά.txt",
+          "method": "bcj2 lzma2 lzma lzma 7zaes 7zaes 7zaes 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES and BZip2 (refused) (7z-aes-bzip2.7z): dir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bzip2.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir"
+        }
+      }
+    },
+    {
+      "name": "7zAES and BZip2 (refused) (7z-aes-bzip2.7z): emptydir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "emptydir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bzip2.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "emptydir"
+        }
+      }
+    },
+    {
+      "name": "7zAES and BZip2 (refused) (7z-aes-bzip2.7z): empty.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bzip2.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "name": "7zAES and BZip2 (refused) (7z-aes-bzip2.7z): data.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "data.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bzip2.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
+        "values": {
+          "name": "data.bin",
+          "method": "bzip2 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES and BZip2 (refused) (7z-aes-bzip2.7z): dir/sub.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir/sub.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bzip2.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
+        "values": {
+          "name": "dir/sub.txt",
+          "method": "bzip2 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES and BZip2 (refused) (7z-aes-bzip2.7z): exe.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "exe.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bzip2.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
+        "values": {
+          "name": "exe.bin",
+          "method": "bzip2 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES and BZip2 (refused) (7z-aes-bzip2.7z): notes.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bzip2.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
+        "values": {
+          "name": "notes.txt",
+          "method": "bzip2 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES and BZip2 (refused) (7z-aes-bzip2.7z): Ünïcødé ελληνικά.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "Ünïcødé ελληνικά.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bzip2.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
+        "values": {
+          "name": "Ünïcødé ελληνικά.txt",
+          "method": "bzip2 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES and Deflate (refused) (7z-aes-deflate.7z): dir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-deflate.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir"
+        }
+      }
+    },
+    {
+      "name": "7zAES and Deflate (refused) (7z-aes-deflate.7z): emptydir",
+      "params": {
+        "format": "sevenZip",
+        "entry": "emptydir"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-deflate.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "emptydir"
+        }
+      }
+    },
+    {
+      "name": "7zAES and Deflate (refused) (7z-aes-deflate.7z): empty.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "empty.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-deflate.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "name": "7zAES and Deflate (refused) (7z-aes-deflate.7z): data.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "data.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-deflate.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
+        "values": {
+          "name": "data.bin",
+          "method": "deflate 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES and Deflate (refused) (7z-aes-deflate.7z): dir/sub.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir/sub.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-deflate.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
+        "values": {
+          "name": "dir/sub.txt",
+          "method": "deflate 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES and Deflate (refused) (7z-aes-deflate.7z): exe.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "exe.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-deflate.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
+        "values": {
+          "name": "exe.bin",
+          "method": "deflate 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES and Deflate (refused) (7z-aes-deflate.7z): notes.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-deflate.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
+        "values": {
+          "name": "notes.txt",
+          "method": "deflate 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES and Deflate (refused) (7z-aes-deflate.7z): Ünïcødé ελληνικά.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "Ünïcødé ελληνικά.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-deflate.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
+        "values": {
+          "name": "Ünïcødé ελληνικά.txt",
+          "method": "deflate 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES and LZMA2, one small entry (its damage by hand) (7z-aes-small.7z): dir/sub.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir/sub.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-small.7z"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
         }
       }
     },
@@ -3680,10 +5826,46 @@
       }
     },
     {
-      "name": "a name in a code page, not stated (test_read_format_rar_unicode.rar.uu): its first entry",
+      "name": "a name in a code page, not stated (test_read_format_rar_unicode.rar.uu): 表だよ\\新しいフォルダ\\新規テキスト ドキュメント.txt",
       "params": {
         "format": "rar",
-        "entry": "x"
+        "entry": "表だよ\\新しいフォルダ\\新規テキスト ドキュメント.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/test_read_format_rar_unicode.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "name": "a name in a code page, not stated (test_read_format_rar_unicode.rar.uu): 表だよ\\漢字長いファイル名long-filename-in-漢字.txt",
+      "params": {
+        "format": "rar",
+        "entry": "表だよ\\漢字長いファイル名long-filename-in-漢字.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/test_read_format_rar_unicode.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "7faabe854be71defacd1fd3b0403f2c54f446dd60a46db60b7d823cf988a6deb"
+        }
+      }
+    },
+    {
+      "name": "a name in a code page, not stated (test_read_format_rar_unicode.rar.uu): 表だよ\\新しいフォルダ",
+      "params": {
+        "format": "rar",
+        "entry": "表だよ\\新しいフォルダ"
       },
       "in": {
         "in": {
@@ -3692,9 +5874,65 @@
         }
       },
       "error": {
-        "key": "compress.archive.extract.errors.rarName",
+        "key": "compress.archive.extract.errors.folder",
         "values": {
-          "offset": "580"
+          "name": "表だよ\\新しいフォルダ"
+        }
+      }
+    },
+    {
+      "name": "a name in a code page, not stated (test_read_format_rar_unicode.rar.uu): 表だよ",
+      "params": {
+        "format": "rar",
+        "entry": "表だよ"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/test_read_format_rar_unicode.rar.uu",
+          "uudecode": true
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "表だよ"
+        }
+      }
+    },
+    {
+      "name": "a name in a code page, not stated (test_read_format_rar_unicode.rar.uu): 表だよ\\ファイル",
+      "params": {
+        "format": "rar",
+        "entry": "表だよ\\ファイル"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/test_read_format_rar_unicode.rar.uu",
+          "uudecode": true
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.linkUnread",
+        "values": {
+          "name": "表だよ\\ファイル"
+        }
+      }
+    },
+    {
+      "name": "a name in a code page, not stated (test_read_format_rar_unicode.rar.uu): [5] by Index",
+      "params": {
+        "format": "rar",
+        "index": "5"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/test_read_format_rar_unicode.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "84674f2bcd7325f909505e1532c6a07fdd33d441168618f5aa24f8346f6bec6e"
         }
       }
     },
@@ -5482,6 +7720,1104 @@
           "name": "hello.txt",
           "crc": "968A1BCE",
           "expected": "A3A8F22A"
+        }
+      }
+    },
+    {
+      "name": "7z by hand, a name that can't be read (notUtf16, 7z-bad-name.7z): [0] by Index",
+      "params": {
+        "format": "sevenZip",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00041cc99a6048000000000000008200000000000000d08c9dab66697273742c206120676f6f64206e616d650a74686520656e7472792077686f7365206e616d652063616e277420626520726561640a6c6173742c206120676f6f64206e616d650a01040600030913231200070b03000101000101000101000c1323120a01b39aa5441055941ba0aed7af0000050311350067006f006f0064002e007400780074000000780000d879002e0074007800740000006c006100730074002e007400780074000000141a01000029c1988147da010029c1988147da010029c1988147da010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "7z by hand, a name that can't be read (notUtf16, 7z-bad-name.7z): [1] by Index",
+      "params": {
+        "format": "sevenZip",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00041cc99a6048000000000000008200000000000000d08c9dab66697273742c206120676f6f64206e616d650a74686520656e7472792077686f7365206e616d652063616e277420626520726561640a6c6173742c206120676f6f64206e616d650a01040600030913231200070b03000101000101000101000c1323120a01b39aa5441055941ba0aed7af0000050311350067006f006f0064002e007400780074000000780000d879002e0074007800740000006c006100730074002e007400780074000000141a01000029c1988147da010029c1988147da010029c1988147da010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74686520656e7472792077686f7365206e616d652063616e277420626520726561640a"
+        }
+      }
+    },
+    {
+      "name": "7z by hand, a name that can't be read (notUtf16, 7z-bad-name.7z): [2] by Index",
+      "params": {
+        "format": "sevenZip",
+        "index": "2"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00041cc99a6048000000000000008200000000000000d08c9dab66697273742c206120676f6f64206e616d650a74686520656e7472792077686f7365206e616d652063616e277420626520726561640a6c6173742c206120676f6f64206e616d650a01040600030913231200070b03000101000101000101000c1323120a01b39aa5441055941ba0aed7af0000050311350067006f006f0064002e007400780074000000780000d879002e0074007800740000006c006100730074002e007400780074000000141a01000029c1988147da010029c1988147da010029c1988147da010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "7z by hand, a name that can't be read (notUtf16, 7z-bad-name.7z): good.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "good.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00041cc99a6048000000000000008200000000000000d08c9dab66697273742c206120676f6f64206e616d650a74686520656e7472792077686f7365206e616d652063616e277420626520726561640a6c6173742c206120676f6f64206e616d650a01040600030913231200070b03000101000101000101000c1323120a01b39aa5441055941ba0aed7af0000050311350067006f006f0064002e007400780074000000780000d879002e0074007800740000006c006100730074002e007400780074000000141a01000029c1988147da010029c1988147da010029c1988147da010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "7z by hand, a name that can't be read (notUtf16, 7z-bad-name.7z): last.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "last.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00041cc99a6048000000000000008200000000000000d08c9dab66697273742c206120676f6f64206e616d650a74686520656e7472792077686f7365206e616d652063616e277420626520726561640a6c6173742c206120676f6f64206e616d650a01040600030913231200070b03000101000101000101000c1323120a01b39aa5441055941ba0aed7af0000050311350067006f006f0064002e007400780074000000780000d879002e0074007800740000006c006100730074002e007400780074000000141a01000029c1988147da010029c1988147da010029c1988147da010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "7z by hand, a name that can't be read (notUtf16, 7z-bad-name.7z): [1]'s byte changed",
+      "params": {
+        "format": "sevenZip",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00041cc99a6048000000000000008200000000000000d08c9dab66697273742c206120676f6f64206e616d650a74689a20656e7472792077686f7365206e616d652063616e277420626520726561640a6c6173742c206120676f6f64206e616d650a01040600030913231200070b03000101000101000101000c1323120a01b39aa5441055941ba0aed7af0000050311350067006f006f0064002e007400780074000000780000d879002e0074007800740000006c006100730074002e007400780074000000141a01000029c1988147da010029c1988147da010029c1988147da010000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.badCrc",
+        "values": {
+          "name": "[1]",
+          "crc": "EFA32418",
+          "expected": "1B945510"
+        }
+      }
+    },
+    {
+      "name": "7z by hand, a name that can't be read (notUtf16, 7z-bad-name-low.7z): [0] by Index",
+      "params": {
+        "format": "sevenZip",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00043dc76f844800000000000000820000000000000061cb080966697273742c206120676f6f64206e616d650a74686520656e7472792077686f7365206e616d652063616e277420626520726561640a6c6173742c206120676f6f64206e616d650a01040600030913231200070b03000101000101000101000c1323120a01b39aa5441055941ba0aed7af0000050311350067006f006f0064002e0074007800740000006c006f0000dc2e0074007800740000006c006100730074002e007400780074000000141a01000029c1988147da010029c1988147da010029c1988147da010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "7z by hand, a name that can't be read (notUtf16, 7z-bad-name-low.7z): [1] by Index",
+      "params": {
+        "format": "sevenZip",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00043dc76f844800000000000000820000000000000061cb080966697273742c206120676f6f64206e616d650a74686520656e7472792077686f7365206e616d652063616e277420626520726561640a6c6173742c206120676f6f64206e616d650a01040600030913231200070b03000101000101000101000c1323120a01b39aa5441055941ba0aed7af0000050311350067006f006f0064002e0074007800740000006c006f0000dc2e0074007800740000006c006100730074002e007400780074000000141a01000029c1988147da010029c1988147da010029c1988147da010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74686520656e7472792077686f7365206e616d652063616e277420626520726561640a"
+        }
+      }
+    },
+    {
+      "name": "7z by hand, a name that can't be read (notUtf16, 7z-bad-name-low.7z): [2] by Index",
+      "params": {
+        "format": "sevenZip",
+        "index": "2"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00043dc76f844800000000000000820000000000000061cb080966697273742c206120676f6f64206e616d650a74686520656e7472792077686f7365206e616d652063616e277420626520726561640a6c6173742c206120676f6f64206e616d650a01040600030913231200070b03000101000101000101000c1323120a01b39aa5441055941ba0aed7af0000050311350067006f006f0064002e0074007800740000006c006f0000dc2e0074007800740000006c006100730074002e007400780074000000141a01000029c1988147da010029c1988147da010029c1988147da010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "7z by hand, a name that can't be read (notUtf16, 7z-bad-name-low.7z): good.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "good.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00043dc76f844800000000000000820000000000000061cb080966697273742c206120676f6f64206e616d650a74686520656e7472792077686f7365206e616d652063616e277420626520726561640a6c6173742c206120676f6f64206e616d650a01040600030913231200070b03000101000101000101000c1323120a01b39aa5441055941ba0aed7af0000050311350067006f006f0064002e0074007800740000006c006f0000dc2e0074007800740000006c006100730074002e007400780074000000141a01000029c1988147da010029c1988147da010029c1988147da010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "7z by hand, a name that can't be read (notUtf16, 7z-bad-name-low.7z): last.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "last.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00043dc76f844800000000000000820000000000000061cb080966697273742c206120676f6f64206e616d650a74686520656e7472792077686f7365206e616d652063616e277420626520726561640a6c6173742c206120676f6f64206e616d650a01040600030913231200070b03000101000101000101000c1323120a01b39aa5441055941ba0aed7af0000050311350067006f006f0064002e0074007800740000006c006f0000dc2e0074007800740000006c006100730074002e007400780074000000141a01000029c1988147da010029c1988147da010029c1988147da010000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "7z by hand, a name that can't be read (notUtf16, 7z-bad-name-low.7z): [1]'s byte changed",
+      "params": {
+        "format": "sevenZip",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00043dc76f844800000000000000820000000000000061cb080966697273742c206120676f6f64206e616d650a74689a20656e7472792077686f7365206e616d652063616e277420626520726561640a6c6173742c206120676f6f64206e616d650a01040600030913231200070b03000101000101000101000c1323120a01b39aa5441055941ba0aed7af0000050311350067006f006f0064002e0074007800740000006c006f0000dc2e0074007800740000006c006100730074002e007400780074000000141a01000029c1988147da010029c1988147da010029c1988147da010000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.badCrc",
+        "values": {
+          "name": "[1]",
+          "crc": "EFA32418",
+          "expected": "1B945510"
+        }
+      }
+    },
+    {
+      "name": "RAR5 by hand, a name that can't be read (notUtf8, rar5-bad-name.rar): [0] by Index",
+      "params": {
+        "format": "rar",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a070100c51a3332030100000e8ff6bd19020213061320dad9a465b39aa544000008676f6f642e74787466697273742c206120676f6f64206e616d650a4e7060961a020223062320dad9a4651055941b000009626164fffe2e74787474686520656e7472792077686f7365206e616d652063616e277420626520726561640a9d8434a419020212061220dad9a465a0aed7af0000086c6173742e7478746c6173742c206120676f6f64206e616d650a19b23a3503050000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "RAR5 by hand, a name that can't be read (notUtf8, rar5-bad-name.rar): [1] by Index",
+      "params": {
+        "format": "rar",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a070100c51a3332030100000e8ff6bd19020213061320dad9a465b39aa544000008676f6f642e74787466697273742c206120676f6f64206e616d650a4e7060961a020223062320dad9a4651055941b000009626164fffe2e74787474686520656e7472792077686f7365206e616d652063616e277420626520726561640a9d8434a419020212061220dad9a465a0aed7af0000086c6173742e7478746c6173742c206120676f6f64206e616d650a19b23a3503050000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74686520656e7472792077686f7365206e616d652063616e277420626520726561640a"
+        }
+      }
+    },
+    {
+      "name": "RAR5 by hand, a name that can't be read (notUtf8, rar5-bad-name.rar): [2] by Index",
+      "params": {
+        "format": "rar",
+        "index": "2"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a070100c51a3332030100000e8ff6bd19020213061320dad9a465b39aa544000008676f6f642e74787466697273742c206120676f6f64206e616d650a4e7060961a020223062320dad9a4651055941b000009626164fffe2e74787474686520656e7472792077686f7365206e616d652063616e277420626520726561640a9d8434a419020212061220dad9a465a0aed7af0000086c6173742e7478746c6173742c206120676f6f64206e616d650a19b23a3503050000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "RAR5 by hand, a name that can't be read (notUtf8, rar5-bad-name.rar): good.txt",
+      "params": {
+        "format": "rar",
+        "entry": "good.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a070100c51a3332030100000e8ff6bd19020213061320dad9a465b39aa544000008676f6f642e74787466697273742c206120676f6f64206e616d650a4e7060961a020223062320dad9a4651055941b000009626164fffe2e74787474686520656e7472792077686f7365206e616d652063616e277420626520726561640a9d8434a419020212061220dad9a465a0aed7af0000086c6173742e7478746c6173742c206120676f6f64206e616d650a19b23a3503050000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "RAR5 by hand, a name that can't be read (notUtf8, rar5-bad-name.rar): last.txt",
+      "params": {
+        "format": "rar",
+        "entry": "last.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a070100c51a3332030100000e8ff6bd19020213061320dad9a465b39aa544000008676f6f642e74787466697273742c206120676f6f64206e616d650a4e7060961a020223062320dad9a4651055941b000009626164fffe2e74787474686520656e7472792077686f7365206e616d652063616e277420626520726561640a9d8434a419020212061220dad9a465a0aed7af0000086c6173742e7478746c6173742c206120676f6f64206e616d650a19b23a3503050000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "RAR5 by hand, a name that can't be read (notUtf8, rar5-bad-name.rar): [1]'s byte changed",
+      "params": {
+        "format": "rar",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a070100c51a3332030100000e8ff6bd19020213061320dad9a465b39aa544000008676f6f642e74787466697273742c206120676f6f64206e616d650a4e7060961a020223062320dad9a4651055941b000009626164fffe2e74787474689a20656e7472792077686f7365206e616d652063616e277420626520726561640a9d8434a419020212061220dad9a465a0aed7af0000086c6173742e7478746c6173742c206120676f6f64206e616d650a19b23a3503050000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.badCrc",
+        "values": {
+          "name": "[1]",
+          "crc": "EFA32418",
+          "expected": "1B945510"
+        }
+      }
+    },
+    {
+      "name": "RAR4 by hand, a name that can't be read (codePage, rar4-code-page.rar): [0] by Index",
+      "params": {
+        "format": "rar",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a0700cf907300000d0000000000000050467400802800130000001300000003b39aa54405392f5814300800a4810000676f6f642e74787466697273742c206120676f6f64206e616d650a23f57400802a002300000023000000031055941b05392f5814300a00a481000063616682208a2e74787474686520656e7472792077686f7365206e616d652063616e277420626520726561640a668c7400802800120000001200000003a0aed7af05392f5814300800a48100006c6173742e7478746c6173742c206120676f6f64206e616d650ac43d7b00400700"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "RAR4 by hand, a name that can't be read (codePage, rar4-code-page.rar): [1] by Index",
+      "params": {
+        "format": "rar",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a0700cf907300000d0000000000000050467400802800130000001300000003b39aa54405392f5814300800a4810000676f6f642e74787466697273742c206120676f6f64206e616d650a23f57400802a002300000023000000031055941b05392f5814300a00a481000063616682208a2e74787474686520656e7472792077686f7365206e616d652063616e277420626520726561640a668c7400802800120000001200000003a0aed7af05392f5814300800a48100006c6173742e7478746c6173742c206120676f6f64206e616d650ac43d7b00400700"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74686520656e7472792077686f7365206e616d652063616e277420626520726561640a"
+        }
+      }
+    },
+    {
+      "name": "RAR4 by hand, a name that can't be read (codePage, rar4-code-page.rar): [2] by Index",
+      "params": {
+        "format": "rar",
+        "index": "2"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a0700cf907300000d0000000000000050467400802800130000001300000003b39aa54405392f5814300800a4810000676f6f642e74787466697273742c206120676f6f64206e616d650a23f57400802a002300000023000000031055941b05392f5814300a00a481000063616682208a2e74787474686520656e7472792077686f7365206e616d652063616e277420626520726561640a668c7400802800120000001200000003a0aed7af05392f5814300800a48100006c6173742e7478746c6173742c206120676f6f64206e616d650ac43d7b00400700"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "RAR4 by hand, a name that can't be read (codePage, rar4-code-page.rar): good.txt",
+      "params": {
+        "format": "rar",
+        "entry": "good.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a0700cf907300000d0000000000000050467400802800130000001300000003b39aa54405392f5814300800a4810000676f6f642e74787466697273742c206120676f6f64206e616d650a23f57400802a002300000023000000031055941b05392f5814300a00a481000063616682208a2e74787474686520656e7472792077686f7365206e616d652063616e277420626520726561640a668c7400802800120000001200000003a0aed7af05392f5814300800a48100006c6173742e7478746c6173742c206120676f6f64206e616d650ac43d7b00400700"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "RAR4 by hand, a name that can't be read (codePage, rar4-code-page.rar): last.txt",
+      "params": {
+        "format": "rar",
+        "entry": "last.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a0700cf907300000d0000000000000050467400802800130000001300000003b39aa54405392f5814300800a4810000676f6f642e74787466697273742c206120676f6f64206e616d650a23f57400802a002300000023000000031055941b05392f5814300a00a481000063616682208a2e74787474686520656e7472792077686f7365206e616d652063616e277420626520726561640a668c7400802800120000001200000003a0aed7af05392f5814300800a48100006c6173742e7478746c6173742c206120676f6f64206e616d650ac43d7b00400700"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "RAR4 by hand, a name that can't be read (codePage, rar4-code-page.rar): [1]'s byte changed",
+      "params": {
+        "format": "rar",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a0700cf907300000d0000000000000050467400802800130000001300000003b39aa54405392f5814300800a4810000676f6f642e74787466697273742c206120676f6f64206e616d650a23f57400802a002300000023000000031055941b05392f5814300a00a481000063616682208a2e74787474689a20656e7472792077686f7365206e616d652063616e277420626520726561640a668c7400802800120000001200000003a0aed7af05392f5814300800a48100006c6173742e7478746c6173742c206120676f6f64206e616d650ac43d7b00400700"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.badCrc",
+        "values": {
+          "name": "[1]",
+          "crc": "EFA32418",
+          "expected": "1B945510"
+        }
+      }
+    },
+    {
+      "name": "RAR4 by hand, a name that can't be read (notUtf8, rar4-bad-utf8.rar): [0] by Index",
+      "params": {
+        "format": "rar",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a0700cf907300000d0000000000000050467400802800130000001300000003b39aa54405392f5814300800a4810000676f6f642e74787466697273742c206120676f6f64206e616d650ac80574008229002300000023000000031055941b05392f5814300900a4810000626164c3282e74787474686520656e7472792077686f7365206e616d652063616e277420626520726561640a668c7400802800120000001200000003a0aed7af05392f5814300800a48100006c6173742e7478746c6173742c206120676f6f64206e616d650ac43d7b00400700"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "RAR4 by hand, a name that can't be read (notUtf8, rar4-bad-utf8.rar): [1] by Index",
+      "params": {
+        "format": "rar",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a0700cf907300000d0000000000000050467400802800130000001300000003b39aa54405392f5814300800a4810000676f6f642e74787466697273742c206120676f6f64206e616d650ac80574008229002300000023000000031055941b05392f5814300900a4810000626164c3282e74787474686520656e7472792077686f7365206e616d652063616e277420626520726561640a668c7400802800120000001200000003a0aed7af05392f5814300800a48100006c6173742e7478746c6173742c206120676f6f64206e616d650ac43d7b00400700"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74686520656e7472792077686f7365206e616d652063616e277420626520726561640a"
+        }
+      }
+    },
+    {
+      "name": "RAR4 by hand, a name that can't be read (notUtf8, rar4-bad-utf8.rar): [2] by Index",
+      "params": {
+        "format": "rar",
+        "index": "2"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a0700cf907300000d0000000000000050467400802800130000001300000003b39aa54405392f5814300800a4810000676f6f642e74787466697273742c206120676f6f64206e616d650ac80574008229002300000023000000031055941b05392f5814300900a4810000626164c3282e74787474686520656e7472792077686f7365206e616d652063616e277420626520726561640a668c7400802800120000001200000003a0aed7af05392f5814300800a48100006c6173742e7478746c6173742c206120676f6f64206e616d650ac43d7b00400700"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "RAR4 by hand, a name that can't be read (notUtf8, rar4-bad-utf8.rar): good.txt",
+      "params": {
+        "format": "rar",
+        "entry": "good.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a0700cf907300000d0000000000000050467400802800130000001300000003b39aa54405392f5814300800a4810000676f6f642e74787466697273742c206120676f6f64206e616d650ac80574008229002300000023000000031055941b05392f5814300900a4810000626164c3282e74787474686520656e7472792077686f7365206e616d652063616e277420626520726561640a668c7400802800120000001200000003a0aed7af05392f5814300800a48100006c6173742e7478746c6173742c206120676f6f64206e616d650ac43d7b00400700"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "RAR4 by hand, a name that can't be read (notUtf8, rar4-bad-utf8.rar): last.txt",
+      "params": {
+        "format": "rar",
+        "entry": "last.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a0700cf907300000d0000000000000050467400802800130000001300000003b39aa54405392f5814300800a4810000676f6f642e74787466697273742c206120676f6f64206e616d650ac80574008229002300000023000000031055941b05392f5814300900a4810000626164c3282e74787474686520656e7472792077686f7365206e616d652063616e277420626520726561640a668c7400802800120000001200000003a0aed7af05392f5814300800a48100006c6173742e7478746c6173742c206120676f6f64206e616d650ac43d7b00400700"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "RAR4 by hand, a name that can't be read (notUtf8, rar4-bad-utf8.rar): [1]'s byte changed",
+      "params": {
+        "format": "rar",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a0700cf907300000d0000000000000050467400802800130000001300000003b39aa54405392f5814300800a4810000676f6f642e74787466697273742c206120676f6f64206e616d650ac80574008229002300000023000000031055941b05392f5814300900a4810000626164c3282e74787474689a20656e7472792077686f7365206e616d652063616e277420626520726561640a668c7400802800120000001200000003a0aed7af05392f5814300800a48100006c6173742e7478746c6173742c206120676f6f64206e616d650ac43d7b00400700"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.badCrc",
+        "values": {
+          "name": "[1]",
+          "crc": "EFA32418",
+          "expected": "1B945510"
+        }
+      }
+    },
+    {
+      "name": "RAR4 by hand, a name that can't be read (notUtf16, rar4-bad-utf16.rar): [0] by Index",
+      "params": {
+        "format": "rar",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a0700cf907300000d0000000000000050467400802800130000001300000003b39aa54405392f5814300800a4810000676f6f642e74787466697273742c206120676f6f64206e616d650ae03974008239002300000023000000031055941b05392f5814301900a4810000785f792e7478740000aa780000d879002e00aa74007800740074686520656e7472792077686f7365206e616d652063616e277420626520726561640a668c7400802800120000001200000003a0aed7af05392f5814300800a48100006c6173742e7478746c6173742c206120676f6f64206e616d650ac43d7b00400700"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "RAR4 by hand, a name that can't be read (notUtf16, rar4-bad-utf16.rar): [1] by Index",
+      "params": {
+        "format": "rar",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a0700cf907300000d0000000000000050467400802800130000001300000003b39aa54405392f5814300800a4810000676f6f642e74787466697273742c206120676f6f64206e616d650ae03974008239002300000023000000031055941b05392f5814301900a4810000785f792e7478740000aa780000d879002e00aa74007800740074686520656e7472792077686f7365206e616d652063616e277420626520726561640a668c7400802800120000001200000003a0aed7af05392f5814300800a48100006c6173742e7478746c6173742c206120676f6f64206e616d650ac43d7b00400700"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74686520656e7472792077686f7365206e616d652063616e277420626520726561640a"
+        }
+      }
+    },
+    {
+      "name": "RAR4 by hand, a name that can't be read (notUtf16, rar4-bad-utf16.rar): [2] by Index",
+      "params": {
+        "format": "rar",
+        "index": "2"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a0700cf907300000d0000000000000050467400802800130000001300000003b39aa54405392f5814300800a4810000676f6f642e74787466697273742c206120676f6f64206e616d650ae03974008239002300000023000000031055941b05392f5814301900a4810000785f792e7478740000aa780000d879002e00aa74007800740074686520656e7472792077686f7365206e616d652063616e277420626520726561640a668c7400802800120000001200000003a0aed7af05392f5814300800a48100006c6173742e7478746c6173742c206120676f6f64206e616d650ac43d7b00400700"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "RAR4 by hand, a name that can't be read (notUtf16, rar4-bad-utf16.rar): good.txt",
+      "params": {
+        "format": "rar",
+        "entry": "good.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a0700cf907300000d0000000000000050467400802800130000001300000003b39aa54405392f5814300800a4810000676f6f642e74787466697273742c206120676f6f64206e616d650ae03974008239002300000023000000031055941b05392f5814301900a4810000785f792e7478740000aa780000d879002e00aa74007800740074686520656e7472792077686f7365206e616d652063616e277420626520726561640a668c7400802800120000001200000003a0aed7af05392f5814300800a48100006c6173742e7478746c6173742c206120676f6f64206e616d650ac43d7b00400700"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "RAR4 by hand, a name that can't be read (notUtf16, rar4-bad-utf16.rar): last.txt",
+      "params": {
+        "format": "rar",
+        "entry": "last.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a0700cf907300000d0000000000000050467400802800130000001300000003b39aa54405392f5814300800a4810000676f6f642e74787466697273742c206120676f6f64206e616d650ae03974008239002300000023000000031055941b05392f5814301900a4810000785f792e7478740000aa780000d879002e00aa74007800740074686520656e7472792077686f7365206e616d652063616e277420626520726561640a668c7400802800120000001200000003a0aed7af05392f5814300800a48100006c6173742e7478746c6173742c206120676f6f64206e616d650ac43d7b00400700"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "RAR4 by hand, a name that can't be read (notUtf16, rar4-bad-utf16.rar): [1]'s byte changed",
+      "params": {
+        "format": "rar",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a0700cf907300000d0000000000000050467400802800130000001300000003b39aa54405392f5814300800a4810000676f6f642e74787466697273742c206120676f6f64206e616d650ae03974008239002300000023000000031055941b05392f5814301900a4810000785f792e7478740000aa780000d879002e00aa74007800740074689a20656e7472792077686f7365206e616d652063616e277420626520726561640a668c7400802800120000001200000003a0aed7af05392f5814300800a48100006c6173742e7478746c6173742c206120676f6f64206e616d650ac43d7b00400700"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.badCrc",
+        "values": {
+          "name": "[1]",
+          "crc": "EFA32418",
+          "expected": "1B945510"
+        }
+      }
+    },
+    {
+      "name": "Index: Entry and Index both",
+      "params": {
+        "format": "sevenZip",
+        "entry": "good.txt",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00041cc99a6048000000000000008200000000000000d08c9dab66697273742c206120676f6f64206e616d650a74686520656e7472792077686f7365206e616d652063616e277420626520726561640a6c6173742c206120676f6f64206e616d650a01040600030913231200070b03000101000101000101000c1323120a01b39aa5441055941ba0aed7af0000050311350067006f006f0064002e007400780074000000780000d879002e0074007800740000006c006100730074002e007400780074000000141a01000029c1988147da010029c1988147da010029c1988147da010000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.entryAndIndex",
+        "values": {}
+      }
+    },
+    {
+      "name": "Index: past the last entry",
+      "params": {
+        "format": "sevenZip",
+        "index": "3"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00041cc99a6048000000000000008200000000000000d08c9dab66697273742c206120676f6f64206e616d650a74686520656e7472792077686f7365206e616d652063616e277420626520726561640a6c6173742c206120676f6f64206e616d650a01040600030913231200070b03000101000101000101000c1323120a01b39aa5441055941ba0aed7af0000050311350067006f006f0064002e007400780074000000780000d879002e0074007800740000006c006100730074002e007400780074000000141a01000029c1988147da010029c1988147da010029c1988147da010000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.indexPast",
+        "values": {
+          "index": "3",
+          "count": "3"
+        }
+      }
+    },
+    {
+      "name": "Index: past the last entry of a RAR",
+      "params": {
+        "format": "rar",
+        "index": "99"
+      },
+      "in": {
+        "in": {
+          "hex": "526172211a070100c51a3332030100000e8ff6bd19020213061320dad9a465b39aa544000008676f6f642e74787466697273742c206120676f6f64206e616d650a4e7060961a020223062320dad9a4651055941b000009626164fffe2e74787474686520656e7472792077686f7365206e616d652063616e277420626520726561640a9d8434a419020212061220dad9a465a0aed7af0000086c6173742e7478746c6173742c206120676f6f64206e616d650a19b23a3503050000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.indexPast",
+        "values": {
+          "index": "99",
+          "count": "3"
+        }
+      }
+    },
+    {
+      "name": "Index: -1, not a place",
+      "params": {
+        "format": "sevenZip",
+        "index": "-1"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00041cc99a6048000000000000008200000000000000d08c9dab66697273742c206120676f6f64206e616d650a74686520656e7472792077686f7365206e616d652063616e277420626520726561640a6c6173742c206120676f6f64206e616d650a01040600030913231200070b03000101000101000101000c1323120a01b39aa5441055941ba0aed7af0000050311350067006f006f0064002e007400780074000000780000d879002e0074007800740000006c006100730074002e007400780074000000141a01000029c1988147da010029c1988147da010029c1988147da010000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.indexNotNumber",
+        "values": {
+          "index": "-1"
+        }
+      }
+    },
+    {
+      "name": "Index: 1.5, not a place",
+      "params": {
+        "format": "sevenZip",
+        "index": "1.5"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00041cc99a6048000000000000008200000000000000d08c9dab66697273742c206120676f6f64206e616d650a74686520656e7472792077686f7365206e616d652063616e277420626520726561640a6c6173742c206120676f6f64206e616d650a01040600030913231200070b03000101000101000101000c1323120a01b39aa5441055941ba0aed7af0000050311350067006f006f0064002e007400780074000000780000d879002e0074007800740000006c006100730074002e007400780074000000141a01000029c1988147da010029c1988147da010029c1988147da010000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.indexNotNumber",
+        "values": {
+          "index": "1.5"
+        }
+      }
+    },
+    {
+      "name": "Index: x, not a place",
+      "params": {
+        "format": "sevenZip",
+        "index": "x"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00041cc99a6048000000000000008200000000000000d08c9dab66697273742c206120676f6f64206e616d650a74686520656e7472792077686f7365206e616d652063616e277420626520726561640a6c6173742c206120676f6f64206e616d650a01040600030913231200070b03000101000101000101000c1323120a01b39aa5441055941ba0aed7af0000050311350067006f006f0064002e007400780074000000780000d879002e0074007800740000006c006100730074002e007400780074000000141a01000029c1988147da010029c1988147da010029c1988147da010000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.indexNotNumber",
+        "values": {
+          "index": "x"
+        }
+      }
+    },
+    {
+      "name": "Index: +1, not a place",
+      "params": {
+        "format": "sevenZip",
+        "index": "+1"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00041cc99a6048000000000000008200000000000000d08c9dab66697273742c206120676f6f64206e616d650a74686520656e7472792077686f7365206e616d652063616e277420626520726561640a6c6173742c206120676f6f64206e616d650a01040600030913231200070b03000101000101000101000c1323120a01b39aa5441055941ba0aed7af0000050311350067006f006f0064002e007400780074000000780000d879002e0074007800740000006c006100730074002e007400780074000000141a01000029c1988147da010029c1988147da010029c1988147da010000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.indexNotNumber",
+        "values": {
+          "index": "+1"
+        }
+      }
+    },
+    {
+      "name": "Index: 12345678901234567890, not a place",
+      "params": {
+        "format": "sevenZip",
+        "index": "12345678901234567890"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00041cc99a6048000000000000008200000000000000d08c9dab66697273742c206120676f6f64206e616d650a74686520656e7472792077686f7365206e616d652063616e277420626520726561640a6c6173742c206120676f6f64206e616d650a01040600030913231200070b03000101000101000101000c1323120a01b39aa5441055941ba0aed7af0000050311350067006f006f0064002e007400780074000000780000d879002e0074007800740000006c006100730074002e007400780074000000141a01000029c1988147da010029c1988147da010029c1988147da010000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.indexNotNumber",
+        "values": {
+          "index": "12345678901234567890"
+        }
+      }
+    },
+    {
+      "name": "Index: a folder by its place",
+      "params": {
+        "format": "sevenZip",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c0004ed61c1ce30000000000000009f000000000000002129011848656c6c6f2066726f6d20612068616e642d6d61646520617263686976652e0a696e73696465206120666f6c6465720a010406000209201000070b02000101000101000c20100a012af2a8a3378fc205000005040e01500f0140114d00680065006c006c006f002e00740078007400000064006900720000006400690072002f0069006e006e00650072002e00740078007400000065006d007000740079002e007400780074000000142201000029c1988147da010029c1988147da010029c1988147da010029c1988147da010000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.folder",
+        "values": {
+          "name": "dir"
+        }
+      }
+    },
+    {
+      "name": "7zAES, a wrong password (7z-encrypted.7z): notes.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-encrypted.7z"
+        },
+        "password": {
+          "text": "not the password"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.sevenZipWrongPassword",
+        "values": {
+          "name": "notes.txt"
+        }
+      }
+    },
+    {
+      "name": "7zAES, no password (7z-encrypted.7z): notes.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-encrypted.7z"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.noPassword",
+        "values": {
+          "name": "notes.txt",
+          "scheme": "7zAES"
+        }
+      }
+    },
+    {
+      "name": "7zAES, a wrong password (7z-aes-lzma2-nonsolid.7z): data.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "data.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma2-nonsolid.7z"
+        },
+        "password": {
+          "text": "not the password"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.sevenZipWrongPassword",
+        "values": {
+          "name": "data.bin"
+        }
+      }
+    },
+    {
+      "name": "7zAES, no password (7z-aes-lzma2-nonsolid.7z): data.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "data.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma2-nonsolid.7z"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.noPassword",
+        "values": {
+          "name": "data.bin",
+          "scheme": "7zAES"
+        }
+      }
+    },
+    {
+      "name": "7zAES, a wrong password (7z-aes-lzma.7z): dir/sub.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir/sub.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma.7z"
+        },
+        "password": {
+          "text": "not the password"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.sevenZipWrongPassword",
+        "values": {
+          "name": "dir/sub.txt"
+        }
+      }
+    },
+    {
+      "name": "7zAES, no password (7z-aes-lzma.7z): dir/sub.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir/sub.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-lzma.7z"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.noPassword",
+        "values": {
+          "name": "dir/sub.txt",
+          "scheme": "7zAES"
+        }
+      }
+    },
+    {
+      "name": "7zAES, a wrong password (7z-aes-bcj.7z): exe.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "exe.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bcj.7z"
+        },
+        "password": {
+          "text": "not the password"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.sevenZipWrongPassword",
+        "values": {
+          "name": "exe.bin"
+        }
+      }
+    },
+    {
+      "name": "7zAES, no password (7z-aes-bcj.7z): exe.bin",
+      "params": {
+        "format": "sevenZip",
+        "entry": "exe.bin"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-bcj.7z"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.noPassword",
+        "values": {
+          "name": "exe.bin",
+          "scheme": "7zAES"
+        }
+      }
+    },
+    {
+      "name": "7zAES, the Unicode password's ASCII part only",
+      "params": {
+        "format": "sevenZip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-unicode-password.7z"
+        },
+        "password": {
+          "text": "pässwörd"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.sevenZipWrongPassword",
+        "values": {
+          "name": "notes.txt"
+        }
+      }
+    },
+    {
+      "name": "7zAES, a password that isn't UTF-8",
+      "params": {
+        "format": "sevenZip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-encrypted.7z"
+        },
+        "password": {
+          "hex": "ff74"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.sevenZipKey",
+        "values": {
+          "name": "notes.txt",
+          "why": "the password isn't UTF-8 text (7-Zip's is Unicode)"
+        }
+      }
+    },
+    {
+      "name": "7zAES and PPMd, no password: refused by its method",
+      "params": {
+        "format": "sevenZip",
+        "entry": "notes.txt"
+      },
+      "in": {
+        "in": {
+          "file": "sevenzip-rar/7z-aes-ppmd.7z"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.encryptedMethod",
+        "values": {
+          "name": "notes.txt",
+          "method": "ppmd 7zaes"
+        }
+      }
+    },
+    {
+      "name": "7zAES small: dir/sub.txt",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir/sub.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00048409a05c200000000000000072000000000000008f9243db1d40919944bb543f1cf90498ef6ccd5a3ad7e2f1090baf71178fe99f304d04350104060001092000070b0100022406f1070112530f60eab2ca6c67be3083067c8f30aa8b252121010001000c171300080a01fd94e8b7000005011901001119006400690072002f007300750062002e00740078007400000019020000140a0100a3cb8e2a8247da0115060100200000000000"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "612066696c6520696e206120666f6c6465720a"
+        }
+      }
+    },
+    {
+      "name": "7zAES small: its encrypted byte 32 changed",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir/sub.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00048409a05c200000000000000072000000000000008f9243db1c40919944bb543f1cf90498ef6ccd5a3ad7e2f1090baf71178fe99f304d04350104060001092000070b0100022406f1070112530f60eab2ca6c67be3083067c8f30aa8b252121010001000c171300080a01fd94e8b7000005011901001119006400690072002f007300750062002e00740078007400000019020000140a0100a3cb8e2a8247da0115060100200000000000"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.sevenZipWrongPassword",
+        "values": {
+          "name": "dir/sub.txt"
+        }
+      }
+    },
+    {
+      "name": "7zAES small: its encrypted byte 48 changed",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir/sub.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00048409a05c200000000000000072000000000000008f9243db1d40919944bb543f1cf90498ef6ccd5a3bd7e2f1090baf71178fe99f304d04350104060001092000070b0100022406f1070112530f60eab2ca6c67be3083067c8f30aa8b252121010001000c171300080a01fd94e8b7000005011901001119006400690072002f007300750062002e00740078007400000019020000140a0100a3cb8e2a8247da0115060100200000000000"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.sevenZipWrongPassword",
+        "values": {
+          "name": "dir/sub.txt"
+        }
+      }
+    },
+    {
+      "name": "7zAES small: its encrypted byte 63 changed",
+      "params": {
+        "format": "sevenZip",
+        "entry": "dir/sub.txt"
+      },
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00048409a05c200000000000000072000000000000008f9243db1d40919944bb543f1cf90498ef6ccd5a3ad7e2f1090baf71178fe99f304d04340104060001092000070b0100022406f1070112530f60eab2ca6c67be3083067c8f30aa8b252121010001000c171300080a01fd94e8b7000005011901001119006400690072002f007300750062002e00740078007400000019020000140a0100a3cb8e2a8247da0115060100200000000000"
+        },
+        "password": {
+          "text": "tool pass"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.sevenZipWrongPassword",
+        "values": {
+          "name": "dir/sub.txt"
         }
       }
     }

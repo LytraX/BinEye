@@ -87,6 +87,7 @@ public:
     }
 
     size_t at() const { return i_; }
+    const uint8_t* bytes() const { return p_; }
     size_t left() const { return n_ - i_; }
     uint8_t byte() {
         if (i_ >= n_) bad("it ends inside a field");
@@ -482,6 +483,7 @@ std::string fromFiletime(uint64_t t) {
 
 struct File {
     std::string name;
+    bool nameUnread = false; // UTF-16 with a lone surrogate: `name` is its stored bytes
     bool emptyStream = false, emptyFile = false, anti = false;
     bool hasMtime = false, hasAttr = false;
     uint64_t mtime = 0;
@@ -734,7 +736,7 @@ private:
                 break;
             case kName: {
                 if (c.byte() != 0) c.bad("names in another stream (External), not read here");
-                for (auto& f : files_) f.name = utf16Name(c, end);
+                for (auto& f : files_) f.name = utf16Name(c, end, f.nameUnread);
                 break;
             }
             case kMTime: {
@@ -774,24 +776,63 @@ private:
     }
 
     // A UTF-16LE name ending with a 0, as UTF-8; a lone surrogate fails
-    static std::string utf16Name(Cursor& c, size_t end) {
-        std::string s;
+    // A name: UTF-16LE to its zero. One with a lone surrogate isn't UTF-16 (task 147 fix 1): it's
+    // listed with its stored bytes (without the zero), `unread` set
+    static std::string utf16Name(Cursor& c, size_t end, bool& unread) {
+        size_t from = c.at();
+        std::vector<uint16_t> u;
         for (;;) {
             if (c.at() + 2 > end) c.bad("a name that runs past its property");
-            size_t at = c.at();
-            const uint8_t* q = c.take(2);
-            uint32_t u = le16(q);
-            if (u == 0) return s;
-            if (u >= 0xD800 && u <= 0xDBFF) {
-                if (c.at() + 2 > end) c.badAt(at, "a name with a lone surrogate");
-                uint32_t lo = le16(c.take(2));
-                if (lo < 0xDC00 || lo > 0xDFFF) c.badAt(at, "a name with a lone surrogate");
-                u = 0x10000 + ((u - 0xD800) << 10) + (lo - 0xDC00);
-            } else if (u >= 0xDC00 && u <= 0xDFFF) {
-                c.badAt(at, "a name with a lone surrogate");
-            }
-            unicode::append(s, u);
+            uint16_t x = le16(c.take(2));
+            if (x == 0) break;
+            u.push_back(x);
         }
+        std::string s;
+        for (size_t i = 0; i < u.size(); ++i) {
+            uint32_t x = u[i];
+            if (x >= 0xD800 && x <= 0xDBFF && i + 1 < u.size() && u[i + 1] >= 0xDC00 &&
+                u[i + 1] <= 0xDFFF) {
+                x = 0x10000 + ((x - 0xD800) << 10) + (u[++i] - 0xDC00);
+            } else if (x >= 0xD800 && x <= 0xDFFF) {
+                unread = true;
+                s.assign(reinterpret_cast<const char*>(c.bytes() + from), u.size() * 2);
+                return s;
+            }
+            unicode::append(s, x);
+        }
+        return s;
+    }
+
+    // A folder of 7zAES under a chain of one-in, one-out coders (task 147 fix 1): what the
+    // engine's own decoder needs, or null for another shape (BCJ2's four streams, 7zAES not last)
+    std::shared_ptr<const Entry::SevenZipChain> aesChain(const Folder& f,
+                                                         const std::vector<uint64_t>& packStart,
+                                                         uint64_t offset) const {
+        if (f.packed.size() != 1) return nullptr;
+        for (auto& k : f.coders)
+            if (k.numIn != 1) return nullptr;
+        // From the output to the packed stream by the bind pairs (with one in and one out each,
+        // coder c's in stream is c and its out stream c), as unpackHeader walks it
+        std::vector<size_t> chain;
+        for (uint64_t c = f.mainOut; chain.size() <= f.coders.size();) {
+            chain.push_back(static_cast<size_t>(c));
+            auto bound = std::find_if(f.bindPairs.begin(), f.bindPairs.end(),
+                                      [&](const auto& b) { return b.first == c; });
+            if (bound == f.bindPairs.end()) break;
+            c = bound->second;
+        }
+        if (chain.size() > f.coders.size() || chain.size() < 2 ||
+            f.coders[chain.back()].id != kCoderAes || f.packed[0] != chain.back())
+            return nullptr;
+        auto x = std::make_shared<Entry::SevenZipChain>();
+        x->packStart = packStart[static_cast<size_t>(f.firstPack)];
+        x->packSize = s_.packSizes[static_cast<size_t>(f.firstPack)];
+        x->aesProps = f.coders[chain.back()].props;
+        x->aesOut = f.unpackSizes[chain.back()];
+        for (size_t i = 0; i + 1 < chain.size(); ++i)
+            x->coders.emplace_back(f.coders[chain[i]].id, f.coders[chain[i]].props);
+        x->offset = offset;
+        return x;
     }
 
     // The entries: each file with a stream takes the next of its folder's streams
@@ -816,6 +857,7 @@ private:
             const File& f = files_[i];
             Entry& e = entries_[i];
             e.name = f.name;
+            if (f.nameUnread) e.nameError = "notUtf16";
             e.ordinal = i;
             e.anti = f.anti;
             e.hasCrc = false;
@@ -855,6 +897,7 @@ private:
                 e.memoryNeed += coderMemory(k);
             }
             e.methodText = words;
+            if (e.encrypted) e.sevenZip = aesChain(fo, packStart, inFolderOffset);
             uint64_t first = fo.firstPack, last = fo.firstPack + fo.packed.size();
             if (last > packStart.size()) c.bad("a folder's packed streams past the header's");
             uint64_t from = packStart[static_cast<size_t>(first)];

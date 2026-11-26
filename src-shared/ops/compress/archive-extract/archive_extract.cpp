@@ -20,6 +20,7 @@
 #include "compress/codec.h"
 #include "compress/libarchive_data.h"
 #include "compress/sevenzip_aes.h"
+#include "compress/sevenzip_folder.h"
 #include "compress/zip_crypt.h"
 #include "core/crc32.h"
 #include "engine/op.h"
@@ -72,6 +73,7 @@ public:
             check(ctx, in);
         }
         ChunkSink& out = ctx.out(spec::outputs::out);
+        if (aes_) return aesStep(ctx, in, bytes, out);
         if (libarchive_) return libarchiveStep(ctx, in, bytes, out);
         if (!stored_) {
             try {
@@ -85,7 +87,7 @@ public:
                 if (e_.encryption == ar::Encryption::ZipCrypto && d.why != DataWhy::Memory &&
                     d.why != DataWhy::Dictionary && d.why != DataWhy::Window &&
                     d.why != DataWhy::EncryptedShort)
-                    throw InputError(spec::errors::wrongPassword, {{"name", e_.name}});
+                    throw InputError(spec::errors::wrongPassword, {{"name", shownName(e_)}});
                 throwData(d);
             }
         }
@@ -129,7 +131,7 @@ public:
             done = data_->step(bytes, [&](const uint8_t* p, size_t n) {
                 if (written_ + n > e_.size)
                     throw InputError(spec::errors::sizeMore,
-                                     {{"name", e_.name}, {"said", std::to_string(e_.size)}});
+                                     {{"name", shownName(e_)}, {"said", std::to_string(e_.size)}});
                 crc_ = crc32Update(crc_, p, n);
                 out.write(p, n);
                 written_ += n;
@@ -140,7 +142,7 @@ public:
         } catch (const ar::LibarchiveError& x) {
             uint64_t from = e_.range ? e_.dataStart : e_.markStart;
             uint64_t to = e_.range ? e_.dataEnd : e_.markEnd;
-            throw InputError(spec::errors::libarchive, {{"name", e_.name},
+            throw InputError(spec::errors::libarchive, {{"name", shownName(e_)},
                                                         {"start", std::to_string(from)},
                                                         {"end", std::to_string(to)},
                                                         {"message", x.message}});
@@ -149,7 +151,7 @@ public:
         ctx.progress.set(written_, e_.size);
         if (!done) return false;
         if (written_ != e_.size)
-            throw InputError(spec::errors::sizeLess, {{"name", e_.name},
+            throw InputError(spec::errors::sizeLess, {{"name", shownName(e_)},
                                                       {"size", std::to_string(written_)},
                                                       {"said", std::to_string(e_.size)}});
         if (e_.hasCrc) {
@@ -160,6 +162,47 @@ public:
             }
         }
         return true;
+    }
+
+    // A 7z entry under 7zAES (task 147 fix 1): the engine's own decoder, checked as libarchive's
+    // path is. A wrong password and damage look alike (7z has no check value): the same words
+    bool aesStep(OpContext& ctx, const Value& in, uint64_t bytes, ChunkSink& out) {
+        if (!aesData_) {
+            try {
+                aesData_ = std::make_unique<ar::SevenZipAesData>(in.rope(), e_, password_);
+            } catch (const ar::SevenZipFolderError& x) {
+                OPENSSL_cleanse(password_.data(), password_.size());
+                throwKey(x.key);
+            }
+            OPENSSL_cleanse(password_.data(), password_.size());
+        }
+        bool done = false;
+        try {
+            done = aesData_->step(bytes, [&](const uint8_t* p, size_t n) {
+                crc_ = crc32Update(crc_, p, n);
+                out.write(p, n);
+                written_ += n;
+            });
+        } catch (const ar::SevenZipFolderError&) {
+            throw InputError(spec::errors::sevenZipWrongPassword, {{"name", shownName(e_)}});
+        }
+        ctx.checkCancel();
+        ctx.progress.set(written_, e_.size);
+        if (!done) return false;
+        if (e_.hasCrc && crc_ != e_.crc32)
+            throw InputError(spec::errors::sevenZipWrongPassword, {{"name", shownName(e_)}});
+        return true;
+    }
+
+    [[noreturn]] void throwKey(ar::SevenZipKey k) {
+        const char* why = "its 7zAES properties aren't ones";
+        if (k == ar::SevenZipKey::TooManyRounds)
+            why = "its key takes more than 2^24 rounds of SHA-256 (7-Zip's own most)";
+        else if (k == ar::SevenZipKey::PasswordNotUtf8)
+            why = "the password isn't UTF-8 text (7-Zip's is Unicode)";
+        else if (k == ar::SevenZipKey::Ok)
+            throw InputError(spec::errors::sevenZipWrongPassword, {{"name", shownName(e_)}});
+        throw InputError(spec::errors::sevenZipKey, {{"name", shownName(e_)}, {"why", why}});
     }
 
     // A stored entry's window, straight from the archive; a compressed one's is declined
@@ -193,7 +236,19 @@ private:
             name_ = p.entry;
             occurrence_ = static_cast<uint64_t>(p.occurrence);
             max_ = static_cast<uint64_t>(p.maxOutput);
-            if (name_.empty()) throw InputError(spec::errors::noEntry);
+            // Index (task 147 fix 1): the entry's place from 0, for one whose name can't be read
+            if (!p.index.empty()) {
+                if (!name_.empty()) throw InputError(spec::errors::entryAndIndex);
+                byIndex_ = true;
+                index_ = 0;
+                bool ok = p.index.size() <= 19;
+                for (char ch : p.index) {
+                    if (ch < '0' || ch > '9') ok = false;
+                    index_ = index_ * 10 + static_cast<uint64_t>(ch - '0');
+                }
+                if (!ok) throw InputError(spec::errors::indexNotNumber, {{"index", p.index}});
+            }
+            if (name_.empty() && !byIndex_) throw InputError(spec::errors::noEntry);
             fmt_ = chooseFormat(p.format, in.rope());
             zip_ = fmt_ == ar::Format::Zip;
             other_ = fmt_ == ar::Format::SevenZip || fmt_ == ar::Format::Rar;
@@ -218,10 +273,13 @@ private:
                 throwArchive(fmt_, x.failure);
             }
             if (!more) {
-                if (seen_ >= occurrence_) {
+                if (chosen_) {
                     found_ = true;
                     return true;
                 }
+                if (byIndex_)
+                    throw InputError(spec::errors::indexPast, {{"index", std::to_string(index_)},
+                                                               {"count", std::to_string(count_)}});
                 if (!seen_) throw InputError(spec::errors::notFound, {{"name", name_}});
                 throw InputError(spec::errors::notFoundOccurrence,
                                  {{"name", name_},
@@ -230,15 +288,20 @@ private:
             }
             // The whole index is read, as List archive reads it: a broken one fails the same way.
             // A 7z's and a RAR's entries before it are kept by their blocks (task 147): its own
-            // block's are decoded before it
-            if (e.name == name_ && ++seen_ == occurrence_) {
+            // block's are decoded before it. By Index, it's the entry at that place (a ZIP's and a
+            // tar's places are counted here; a 7z's and a RAR's are theirs, the same)
+            if (!other_) e.ordinal = count_;
+            bool chosen = byIndex_ ? count_ == index_
+                                   : !e.nameError && e.name == name_ && ++seen_ == occurrence_;
+            ++count_;
+            if (chosen) {
+                chosen_ = true;
                 e_ = std::move(e);
                 for (auto& [block, ordinal] : blocks_)
                     if (block == e_.block) drain_.push_back(ordinal);
                 blocks_.clear();
                 blocks_.shrink_to_fit();
-            } else if (other_ && seen_ < occurrence_ && e.kind == ar::Kind::File &&
-                       e.block != UINT64_MAX) {
+            } else if (other_ && !chosen_ && e.kind == ar::Kind::File && e.block != UINT64_MAX) {
                 blocks_.emplace_back(e.block, e.ordinal);
             }
             spent += kEntryCost + (reader_->position() - before);
@@ -249,9 +312,9 @@ private:
 
     // What the entry is, before its data is read: the errors in words
     void check(OpContext& ctx, const Value& in) {
-        const std::string& n = e_.name;
+        const std::string n = shownName(e_);
         if (other_) {
-            checkOther();
+            checkOther(ctx);
             return;
         }
         if (zip_ && e_.kind != ar::Kind::Folder) {
@@ -269,7 +332,7 @@ private:
         case ar::Kind::Link:
             readLinkTarget(ctx, in.rope(), e_);
             if (e_.hasTarget)
-                throw InputError(spec::errors::link, {{"name", n}, {"target", e_.target}});
+                throw InputError(spec::errors::link, {{"name", n}, {"target", shownTarget(e_)}});
             throw InputError(spec::errors::linkUnread, {{"name", n}});
         case ar::Kind::File:
             break;
@@ -307,23 +370,37 @@ private:
     // A 7z's or a RAR's entry (task 147): a folder, a link, an anti-item, an encryption or a method
     // libarchive doesn't read, a decoder past the memory limit, past Most output; then a stored
     // range of the archive, or libarchive's to decode
-    void checkOther() {
-        const std::string& n = e_.name;
+    void checkOther(OpContext& ctx) {
+        const std::string n = shownName(e_);
         switch (e_.kind) {
         case ar::Kind::Folder:
             throw InputError(spec::errors::folder, {{"name", n}});
         case ar::Kind::Link:
             if (e_.hasTarget)
-                throw InputError(spec::errors::link, {{"name", n}, {"target", e_.target}});
+                throw InputError(spec::errors::link, {{"name", n}, {"target", shownTarget(e_)}});
             throw InputError(spec::errors::linkUnread, {{"name", n}});
         default:
             break;
         }
         if (e_.anti) throw InputError(spec::errors::anti, {{"name", n}});
-        if (e_.encrypted)
+        // 7zAES under LZMA or LZMA2 and liblzma's filters is the engine's own to decode (task 147
+        // fix 1); another chain under it, and RAR's encryption, aren't read
+        bool aes = false;
+        if (e_.encrypted && fmt_ == ar::Format::SevenZip && e_.encryptionText == "7zAES") {
+            if (!e_.sevenZip || !ar::sevenZipChainDecoded(*e_.sevenZip))
+                throw InputError(spec::errors::encryptedMethod,
+                                 {{"name", n}, {"method", e_.methodText}});
+            aes = true;
+        } else if (e_.encrypted) {
             throw InputError(spec::errors::encryptedNotRead,
                              {{"name", n}, {"scheme", e_.encryptionText}});
-        if (fmt_ == ar::Format::SevenZip && e_.size > 0) {
+        }
+        if (aes) {
+            password_ = bytesOf(ctx.input(spec::inputs::password));
+            if (password_.empty())
+                throw InputError(spec::errors::noPassword, {{"name", n}, {"scheme", "7zAES"}});
+        }
+        if (fmt_ == ar::Format::SevenZip && e_.size > 0 && !aes) {
             size_t i = 0;
             const std::string& m = e_.methodText;
             while (i < m.size()) {
@@ -348,12 +425,16 @@ private:
             // No data to read: an empty file (a 7z's has no stream at all)
             e_.dataStart = e_.dataEnd = e_.range ? e_.dataStart : 0;
         }
-        libarchive_ = !stored_;
+        aes_ = aes && !stored_;
+        libarchive_ = !stored_ && !aes_;
     }
 
     ar::Format fmt_ = ar::Format::Zip;
+    bool byIndex_ = false, chosen_ = false; // chosen_: the entry is found in the walk
+    uint64_t index_ = 0, count_ = 0;
     bool zip_ = true, other_ = false, found_ = false, stored_ = false, shared_ = false;
-    bool libarchive_ = false;
+    bool libarchive_ = false, aes_ = false;
+    std::unique_ptr<ar::SevenZipAesData> aesData_;
     ar::Secret secret_;
     std::vector<std::pair<uint64_t, uint64_t>> blocks_; // (block, ordinal) of the entries before
     std::vector<uint64_t> drain_;

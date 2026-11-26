@@ -64,6 +64,9 @@ public:
             }
             if (e.kind == ar::Kind::Link && !e.hasTarget && fmt_ == ar::Format::Zip)
                 readLinkTarget(ctx, in.rope(), e);
+            // Its place from 0: a ZIP's and a tar's are counted here (a 7z's and a RAR's are
+            // theirs)
+            if (fmt_ == ar::Format::Zip || fmt_ == ar::Format::Tar) e.ordinal = record_->matches();
             emit(ctx, e);
             spent += kEntryCost + (reader_->position() - before);
             if ((record_->matches() & 1023) == 0) ctx.checkCancel();
@@ -104,13 +107,25 @@ private:
             record_->beginMatch(e.dataStart, e.dataEnd - e.dataStart);
         else
             record_->beginMatch(e.markStart, e.markEnd - e.markStart);
-        record_->string("name", e.name);
+        // A name that can't be read (task 147 fix 1): null, with its stored bytes and the reason
+        if (e.nameError) {
+            record_->null("name");
+            record_->string("nameHex", storedHex(e.name));
+            record_->string("nameError", e.nameError);
+        } else {
+            record_->string("name", e.name);
+        }
         record_->string("kind", kinds[static_cast<int>(e.kind)]);
         if (e.kind == ar::Kind::Link) {
-            if (e.hasTarget)
-                record_->string("target", e.target);
-            else
+            if (e.hasTarget && e.targetError) {
                 record_->null("target");
+                record_->string("targetHex", storedHex(e.target));
+                record_->string("targetError", e.targetError);
+            } else if (e.hasTarget) {
+                record_->string("target", e.target);
+            } else {
+                record_->null("target");
+            }
         }
         record_->number("size", e.size);
         if (zip || (other && e.range)) record_->number("compressedSize", e.compressedSize);
@@ -150,10 +165,12 @@ private:
             record_->number("end", e.dataEnd);
         }
         record_->endMatch();
+        // Names keeps the entries' places: a name that can't be read is an empty item
         ChunkSink& out = ctx.out(spec::outputs::names);
         uint64_t at = out.written();
-        out.write(reinterpret_cast<const uint8_t*>(e.name.data()), e.name.size());
-        names_->add(at, e.name.size());
+        size_t n = e.nameError ? 0 : e.name.size();
+        out.write(reinterpret_cast<const uint8_t*>(e.name.data()), n);
+        names_->add(at, n);
     }
 
     // A 7z's and a RAR's encryption in the listing's words

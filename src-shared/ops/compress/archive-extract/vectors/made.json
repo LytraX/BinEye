@@ -1654,24 +1654,6 @@
       }
     },
     {
-      "name": "ZIP: bit 11 on a name that isn't UTF-8",
-      "params": {
-        "format": "zip",
-        "entry": "a.txt"
-      },
-      "in": {
-        "in": {
-          "hex": "504b03041400000800000539a6588316dc8c010000000100000006000000ff6b2e74787478504b010214001400000800000539a6588316dc8c0100000001000000060000000000000000000000800100000000ff6b2e747874504b0506000000000100010034000000250000000000"
-        }
-      },
-      "error": {
-        "key": "compress.archive.extract.errors.nameNotUtf8",
-        "values": {
-          "offset": "83"
-        }
-      }
-    },
-    {
       "name": "tar: ustar: files, a folder, links, a FIFO: a.txt",
       "params": {
         "format": "tar",
@@ -2637,6 +2619,567 @@
         "key": "compress.archive.extract.errors.notFound",
         "values": {
           "name": "c.txt"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a name that isn't UTF-8 (bit 11) among good ones: [0] by Index",
+      "params": {
+        "format": "zip",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-bit-11-among-good-ones-387f7af7.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a name that isn't UTF-8 (bit 11) among good ones: [1] by Index",
+      "params": {
+        "format": "zip",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-bit-11-among-good-ones-387f7af7.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74686520656e7472792077686f7365206e616d652063616e277420626520726561640a"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a name that isn't UTF-8 (bit 11) among good ones: [2] by Index",
+      "params": {
+        "format": "zip",
+        "index": "2"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-bit-11-among-good-ones-387f7af7.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a name that isn't UTF-8 (bit 11) among good ones: last.txt by its name",
+      "params": {
+        "format": "zip",
+        "entry": "last.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-bit-11-among-good-ones-387f7af7.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a name that isn't UTF-8 (bit 11) among good ones: [1]'s byte changed",
+      "params": {
+        "format": "zip",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-bit-11-among-good-ones-1-af0eebd3.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.badCrc",
+        "values": {
+          "name": "[1]",
+          "crc": "2D66C5E3",
+          "expected": "1B945510"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a name that isn't UTF-8 (a Unicode path field) among good ones: [0] by Index",
+      "params": {
+        "format": "zip",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-a-unicode-path-field-amo-e468ba69.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a name that isn't UTF-8 (a Unicode path field) among good ones: [1] by Index",
+      "params": {
+        "format": "zip",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-a-unicode-path-field-amo-e468ba69.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74686520656e7472792077686f7365206e616d652063616e277420626520726561640a"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a name that isn't UTF-8 (a Unicode path field) among good ones: [2] by Index",
+      "params": {
+        "format": "zip",
+        "index": "2"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-a-unicode-path-field-amo-e468ba69.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a name that isn't UTF-8 (a Unicode path field) among good ones: last.txt by its name",
+      "params": {
+        "format": "zip",
+        "entry": "last.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-a-unicode-path-field-amo-e468ba69.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "ZIP: a name that isn't UTF-8 (a Unicode path field) among good ones: [1]'s byte changed",
+      "params": {
+        "format": "zip",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-a-unicode-path-field-amo-20f44c18.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.badCrc",
+        "values": {
+          "name": "[1]",
+          "crc": "2D66C5E3",
+          "expected": "1B945510"
+        }
+      }
+    },
+    {
+      "name": "tar (ustar): a name that isn't UTF-8 among good ones: [0] by Index",
+      "params": {
+        "format": "tar",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-7e9cc6c6.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "tar (ustar): a name that isn't UTF-8 among good ones: [1] by Index",
+      "params": {
+        "format": "tar",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-7e9cc6c6.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74686520656e7472792077686f7365206e616d652063616e277420626520726561640a"
+        }
+      }
+    },
+    {
+      "name": "tar (ustar): a name that isn't UTF-8 among good ones: [2] by Index",
+      "params": {
+        "format": "tar",
+        "index": "2"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-7e9cc6c6.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "tar (ustar): a name that isn't UTF-8 among good ones: good.txt by its name",
+      "params": {
+        "format": "tar",
+        "entry": "good.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-7e9cc6c6.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "tar (GNU, a long name): a name that isn't UTF-8 among good ones: [0] by Index",
+      "params": {
+        "format": "tar",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-42906459.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "tar (GNU, a long name): a name that isn't UTF-8 among good ones: [1] by Index",
+      "params": {
+        "format": "tar",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-42906459.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74686520656e7472792077686f7365206e616d652063616e277420626520726561640a"
+        }
+      }
+    },
+    {
+      "name": "tar (GNU, a long name): a name that isn't UTF-8 among good ones: [2] by Index",
+      "params": {
+        "format": "tar",
+        "index": "2"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-42906459.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "tar (GNU, a long name): a name that isn't UTF-8 among good ones: good.txt by its name",
+      "params": {
+        "format": "tar",
+        "entry": "good.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-42906459.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "tar (pax): a name that isn't UTF-8 among good ones: [0] by Index",
+      "params": {
+        "format": "tar",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-da4fa407.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "tar (pax): a name that isn't UTF-8 among good ones: [1] by Index",
+      "params": {
+        "format": "tar",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-da4fa407.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74686520656e7472792077686f7365206e616d652063616e277420626520726561640a"
+        }
+      }
+    },
+    {
+      "name": "tar (pax): a name that isn't UTF-8 among good ones: [2] by Index",
+      "params": {
+        "format": "tar",
+        "index": "2"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-da4fa407.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "tar (pax): a name that isn't UTF-8 among good ones: good.txt by its name",
+      "params": {
+        "format": "tar",
+        "entry": "good.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-da4fa407.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "tar (pax): a link's target that isn't UTF-8",
+      "params": {
+        "format": "tar",
+        "entry": "link"
+      },
+      "in": {
+        "in": {
+          "file": "a-link-s-target-that-isn-t-utf-8-1c1909c5.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.link",
+        "values": {
+          "name": "link",
+          "target": "bytes that aren't UTF-8 (6261642dfffe2e747874)"
+        }
+      }
+    },
+    {
+      "name": "Index: Entry and Index both",
+      "params": {
+        "format": "tar",
+        "entry": "a.txt",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "file": "most-entries-1-of-2-caf17818.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.entryAndIndex",
+        "values": {}
+      }
+    },
+    {
+      "name": "Index: past the last entry",
+      "params": {
+        "format": "tar",
+        "index": "2"
+      },
+      "in": {
+        "in": {
+          "file": "most-entries-1-of-2-caf17818.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.indexPast",
+        "values": {
+          "index": "2",
+          "count": "2"
+        }
+      }
+    },
+    {
+      "name": "Index: past an empty ZIP's",
+      "params": {
+        "format": "zip",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "hex": "504b0506000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.indexPast",
+        "values": {
+          "index": "0",
+          "count": "0"
+        }
+      }
+    },
+    {
+      "name": "Index: '-1', not a place",
+      "params": {
+        "format": "tar",
+        "index": "-1"
+      },
+      "in": {
+        "in": {
+          "file": "most-entries-1-of-2-caf17818.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.indexNotNumber",
+        "values": {
+          "index": "-1"
+        }
+      }
+    },
+    {
+      "name": "Index: ' 1', not a place",
+      "params": {
+        "format": "tar",
+        "index": " 1"
+      },
+      "in": {
+        "in": {
+          "file": "most-entries-1-of-2-caf17818.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.indexNotNumber",
+        "values": {
+          "index": " 1"
+        }
+      }
+    },
+    {
+      "name": "Index: 'one', not a place",
+      "params": {
+        "format": "tar",
+        "index": "one"
+      },
+      "in": {
+        "in": {
+          "file": "most-entries-1-of-2-caf17818.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.indexNotNumber",
+        "values": {
+          "index": "one"
+        }
+      }
+    },
+    {
+      "name": "Index: '0x1', not a place",
+      "params": {
+        "format": "tar",
+        "index": "0x1"
+      },
+      "in": {
+        "in": {
+          "file": "most-entries-1-of-2-caf17818.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.indexNotNumber",
+        "values": {
+          "index": "0x1"
+        }
+      }
+    },
+    {
+      "name": "Index: 1 of a tar",
+      "params": {
+        "format": "tar",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "file": "most-entries-1-of-2-caf17818.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "Index: 0, Occurrence ignored",
+      "params": {
+        "format": "tar",
+        "index": "0",
+        "occurrence": 2
+      },
+      "in": {
+        "in": {
+          "file": "most-entries-1-of-2-caf17818.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
         }
       }
     },
@@ -5076,24 +5619,6 @@
       }
     },
     {
-      "name": "Detect, ZIP: bit 11 on a name that isn't UTF-8",
-      "params": {
-        "format": "detect",
-        "entry": "a.txt"
-      },
-      "in": {
-        "in": {
-          "hex": "504b03041400000800000539a6588316dc8c010000000100000006000000ff6b2e74787478504b010214001400000800000539a6588316dc8c0100000001000000060000000000000000000000800100000000ff6b2e747874504b0506000000000100010034000000250000000000"
-        }
-      },
-      "error": {
-        "key": "compress.archive.extract.errors.nameNotUtf8",
-        "values": {
-          "offset": "83"
-        }
-      }
-    },
-    {
       "name": "Detect, tar: ustar: files, a folder, links, a FIFO: a.txt",
       "params": {
         "format": "detect",
@@ -6022,6 +6547,567 @@
         "key": "compress.archive.extract.errors.notFound",
         "values": {
           "name": "c.txt"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a name that isn't UTF-8 (bit 11) among good ones: [0] by Index",
+      "params": {
+        "format": "detect",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-bit-11-among-good-ones-387f7af7.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a name that isn't UTF-8 (bit 11) among good ones: [1] by Index",
+      "params": {
+        "format": "detect",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-bit-11-among-good-ones-387f7af7.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74686520656e7472792077686f7365206e616d652063616e277420626520726561640a"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a name that isn't UTF-8 (bit 11) among good ones: [2] by Index",
+      "params": {
+        "format": "detect",
+        "index": "2"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-bit-11-among-good-ones-387f7af7.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a name that isn't UTF-8 (bit 11) among good ones: last.txt by its name",
+      "params": {
+        "format": "detect",
+        "entry": "last.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-bit-11-among-good-ones-387f7af7.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a name that isn't UTF-8 (bit 11) among good ones: [1]'s byte changed",
+      "params": {
+        "format": "detect",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-bit-11-among-good-ones-1-af0eebd3.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.badCrc",
+        "values": {
+          "name": "[1]",
+          "crc": "2D66C5E3",
+          "expected": "1B945510"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a name that isn't UTF-8 (a Unicode path field) among good ones: [0] by Index",
+      "params": {
+        "format": "detect",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-a-unicode-path-field-amo-e468ba69.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a name that isn't UTF-8 (a Unicode path field) among good ones: [1] by Index",
+      "params": {
+        "format": "detect",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-a-unicode-path-field-amo-e468ba69.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74686520656e7472792077686f7365206e616d652063616e277420626520726561640a"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a name that isn't UTF-8 (a Unicode path field) among good ones: [2] by Index",
+      "params": {
+        "format": "detect",
+        "index": "2"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-a-unicode-path-field-amo-e468ba69.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a name that isn't UTF-8 (a Unicode path field) among good ones: last.txt by its name",
+      "params": {
+        "format": "detect",
+        "entry": "last.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-a-unicode-path-field-amo-e468ba69.zip"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "Detect, ZIP: a name that isn't UTF-8 (a Unicode path field) among good ones: [1]'s byte changed",
+      "params": {
+        "format": "detect",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-a-unicode-path-field-amo-20f44c18.zip"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.badCrc",
+        "values": {
+          "name": "[1]",
+          "crc": "2D66C5E3",
+          "expected": "1B945510"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar (ustar): a name that isn't UTF-8 among good ones: [0] by Index",
+      "params": {
+        "format": "detect",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-7e9cc6c6.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar (ustar): a name that isn't UTF-8 among good ones: [1] by Index",
+      "params": {
+        "format": "detect",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-7e9cc6c6.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74686520656e7472792077686f7365206e616d652063616e277420626520726561640a"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar (ustar): a name that isn't UTF-8 among good ones: [2] by Index",
+      "params": {
+        "format": "detect",
+        "index": "2"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-7e9cc6c6.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar (ustar): a name that isn't UTF-8 among good ones: good.txt by its name",
+      "params": {
+        "format": "detect",
+        "entry": "good.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-7e9cc6c6.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar (GNU, a long name): a name that isn't UTF-8 among good ones: [0] by Index",
+      "params": {
+        "format": "detect",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-42906459.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar (GNU, a long name): a name that isn't UTF-8 among good ones: [1] by Index",
+      "params": {
+        "format": "detect",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-42906459.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74686520656e7472792077686f7365206e616d652063616e277420626520726561640a"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar (GNU, a long name): a name that isn't UTF-8 among good ones: [2] by Index",
+      "params": {
+        "format": "detect",
+        "index": "2"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-42906459.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar (GNU, a long name): a name that isn't UTF-8 among good ones: good.txt by its name",
+      "params": {
+        "format": "detect",
+        "entry": "good.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-42906459.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar (pax): a name that isn't UTF-8 among good ones: [0] by Index",
+      "params": {
+        "format": "detect",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-da4fa407.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar (pax): a name that isn't UTF-8 among good ones: [1] by Index",
+      "params": {
+        "format": "detect",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-da4fa407.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74686520656e7472792077686f7365206e616d652063616e277420626520726561640a"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar (pax): a name that isn't UTF-8 among good ones: [2] by Index",
+      "params": {
+        "format": "detect",
+        "index": "2"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-da4fa407.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6c6173742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar (pax): a name that isn't UTF-8 among good ones: good.txt by its name",
+      "params": {
+        "format": "detect",
+        "entry": "good.txt"
+      },
+      "in": {
+        "in": {
+          "file": "a-name-that-isn-t-utf-8-among-good-ones-da4fa407.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66697273742c206120676f6f64206e616d650a"
+        }
+      }
+    },
+    {
+      "name": "Detect, tar (pax): a link's target that isn't UTF-8",
+      "params": {
+        "format": "detect",
+        "entry": "link"
+      },
+      "in": {
+        "in": {
+          "file": "a-link-s-target-that-isn-t-utf-8-1c1909c5.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.link",
+        "values": {
+          "name": "link",
+          "target": "bytes that aren't UTF-8 (6261642dfffe2e747874)"
+        }
+      }
+    },
+    {
+      "name": "Detect, Index: Entry and Index both",
+      "params": {
+        "format": "detect",
+        "entry": "a.txt",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "file": "most-entries-1-of-2-caf17818.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.entryAndIndex",
+        "values": {}
+      }
+    },
+    {
+      "name": "Detect, Index: past the last entry",
+      "params": {
+        "format": "detect",
+        "index": "2"
+      },
+      "in": {
+        "in": {
+          "file": "most-entries-1-of-2-caf17818.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.indexPast",
+        "values": {
+          "index": "2",
+          "count": "2"
+        }
+      }
+    },
+    {
+      "name": "Detect, Index: past an empty ZIP's",
+      "params": {
+        "format": "detect",
+        "index": "0"
+      },
+      "in": {
+        "in": {
+          "hex": "504b0506000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.indexPast",
+        "values": {
+          "index": "0",
+          "count": "0"
+        }
+      }
+    },
+    {
+      "name": "Detect, Index: '-1', not a place",
+      "params": {
+        "format": "detect",
+        "index": "-1"
+      },
+      "in": {
+        "in": {
+          "file": "most-entries-1-of-2-caf17818.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.indexNotNumber",
+        "values": {
+          "index": "-1"
+        }
+      }
+    },
+    {
+      "name": "Detect, Index: ' 1', not a place",
+      "params": {
+        "format": "detect",
+        "index": " 1"
+      },
+      "in": {
+        "in": {
+          "file": "most-entries-1-of-2-caf17818.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.indexNotNumber",
+        "values": {
+          "index": " 1"
+        }
+      }
+    },
+    {
+      "name": "Detect, Index: 'one', not a place",
+      "params": {
+        "format": "detect",
+        "index": "one"
+      },
+      "in": {
+        "in": {
+          "file": "most-entries-1-of-2-caf17818.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.indexNotNumber",
+        "values": {
+          "index": "one"
+        }
+      }
+    },
+    {
+      "name": "Detect, Index: '0x1', not a place",
+      "params": {
+        "format": "detect",
+        "index": "0x1"
+      },
+      "in": {
+        "in": {
+          "file": "most-entries-1-of-2-caf17818.tar"
+        }
+      },
+      "error": {
+        "key": "compress.archive.extract.errors.indexNotNumber",
+        "values": {
+          "index": "0x1"
+        }
+      }
+    },
+    {
+      "name": "Detect, Index: 1 of a tar",
+      "params": {
+        "format": "detect",
+        "index": "1"
+      },
+      "in": {
+        "in": {
+          "file": "most-entries-1-of-2-caf17818.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "89c75c9152808abff6108c03c50708b2fa18407db92cd8b65520f19de11c68d2"
+        }
+      }
+    },
+    {
+      "name": "Detect, Index: 0, Occurrence ignored",
+      "params": {
+        "format": "detect",
+        "index": "0",
+        "occurrence": 2
+      },
+      "in": {
+        "in": {
+          "file": "most-entries-1-of-2-caf17818.tar"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "416e206172636869766520686f6c64732066696c65733b204c69737420617263686976652067697665732069747320696e6465782c20457874726163742066696c65206f6e6520656e74727927732062797465732e"
         }
       }
     },

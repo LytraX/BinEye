@@ -2541,6 +2541,1520 @@
       }
     },
     {
+      "file": "7z-aes-lzma.7z",
+      "how": "7z a -t7z -m0=LZMA -p…",
+      "what": "7zAES and LZMA, solid",
+      "password": "tool pass",
+      "sha256": "99904a11b336b93028f83d7059091696680b9c501e8f621fbab11c0d2828a4e1",
+      "opens": true,
+      "test": "ok",
+      "failed": [],
+      "archive": {
+        "Type": "7z",
+        "Solid": "+",
+        "Blocks": "1",
+        "Method": "LZMA:24k 7zAES"
+      },
+      "entries": [
+        {
+          "Path": "dir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:14:16.8641969",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "emptydir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:15:17.9876536",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "empty.txt",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:11:13.4938268",
+          "Attributes": "A",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "data.bin",
+          "Size": "6000",
+          "Packed Size": "13120",
+          "Modified": "2024-01-15 09:09:11.2469134",
+          "Attributes": "A",
+          "CRC": "8BB79D1A",
+          "Encrypted": "+",
+          "Method": "LZMA:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "dir\\sub.txt",
+          "Size": "19",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:12:14.6172835",
+          "Attributes": "A",
+          "CRC": "B7E894FD",
+          "Encrypted": "+",
+          "Method": "LZMA:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "exe.bin",
+          "Size": "6000",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:10:12.3703701",
+          "Attributes": "A",
+          "CRC": "DF879E3A",
+          "Encrypted": "+",
+          "Method": "LZMA:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "notes.txt",
+          "Size": "8995",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:08:10.1234567",
+          "Attributes": "A",
+          "CRC": "AD5DE36B",
+          "Encrypted": "+",
+          "Method": "LZMA:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "Ünïcødé ελληνικά.txt",
+          "Size": "15",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:13:15.7407402",
+          "Attributes": "A",
+          "CRC": "316C380B",
+          "Encrypted": "+",
+          "Method": "LZMA:24k 7zAES:19",
+          "Block": "0"
+        }
+      ],
+      "extracted": {
+        "data.bin": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8",
+        "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe.bin": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6",
+        "notes.txt": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e",
+        "Ünïcødé ελληνικά.txt": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c",
+        "dir\\sub.txt": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+      }
+    },
+    {
+      "file": "7z-aes-lzma-nonsolid.7z",
+      "how": "7z a -t7z -m0=LZMA -ms=off -p…",
+      "what": "7zAES and LZMA, a block an entry",
+      "password": "tool pass",
+      "sha256": "b0cd0dfd390a3d861fda758ce355984e4325588ba73300ab78275ac2081a737d",
+      "opens": true,
+      "test": "ok",
+      "failed": [],
+      "archive": {
+        "Type": "7z",
+        "Solid": "-",
+        "Blocks": "5",
+        "Method": "LZMA:12k 7zAES"
+      },
+      "entries": [
+        {
+          "Path": "dir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:14:16.8641969",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "emptydir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:15:17.9876536",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "empty.txt",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:11:13.4938268",
+          "Attributes": "A",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "data.bin",
+          "Size": "6000",
+          "Packed Size": "6080",
+          "Modified": "2024-01-15 09:09:11.2469134",
+          "Attributes": "A",
+          "CRC": "8BB79D1A",
+          "Encrypted": "+",
+          "Method": "LZMA:12k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "dir\\sub.txt",
+          "Size": "19",
+          "Packed Size": "32",
+          "Modified": "2024-01-15 09:12:14.6172835",
+          "Attributes": "A",
+          "CRC": "B7E894FD",
+          "Encrypted": "+",
+          "Method": "LZMA:12k 7zAES:19",
+          "Block": "1"
+        },
+        {
+          "Path": "exe.bin",
+          "Size": "6000",
+          "Packed Size": "5360",
+          "Modified": "2024-01-15 09:10:12.3703701",
+          "Attributes": "A",
+          "CRC": "DF879E3A",
+          "Encrypted": "+",
+          "Method": "LZMA:12k 7zAES:19",
+          "Block": "2"
+        },
+        {
+          "Path": "notes.txt",
+          "Size": "8995",
+          "Packed Size": "1680",
+          "Modified": "2024-01-15 09:08:10.1234567",
+          "Attributes": "A",
+          "CRC": "AD5DE36B",
+          "Encrypted": "+",
+          "Method": "LZMA:12k 7zAES:19",
+          "Block": "3"
+        },
+        {
+          "Path": "Ünïcødé ελληνικά.txt",
+          "Size": "15",
+          "Packed Size": "32",
+          "Modified": "2024-01-15 09:13:15.7407402",
+          "Attributes": "A",
+          "CRC": "316C380B",
+          "Encrypted": "+",
+          "Method": "LZMA:12k 7zAES:19",
+          "Block": "4"
+        }
+      ],
+      "extracted": {
+        "data.bin": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8",
+        "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe.bin": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6",
+        "notes.txt": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e",
+        "Ünïcødé ελληνικά.txt": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c",
+        "dir\\sub.txt": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+      }
+    },
+    {
+      "file": "7z-aes-lzma2-nonsolid.7z",
+      "how": "7z a -t7z -m0=LZMA2 -ms=off -p…",
+      "what": "7zAES and LZMA2, a block an entry",
+      "password": "tool pass",
+      "sha256": "b3aafa5f66ac7beb49db5a71ed23ab320110838e302bb9b895d5cf90b8f71a4f",
+      "opens": true,
+      "test": "ok",
+      "failed": [],
+      "archive": {
+        "Type": "7z",
+        "Solid": "-",
+        "Blocks": "5",
+        "Method": "LZMA2:12k 7zAES"
+      },
+      "entries": [
+        {
+          "Path": "dir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:14:16.8641969",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "emptydir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:15:17.9876536",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "empty.txt",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:11:13.4938268",
+          "Attributes": "A",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "data.bin",
+          "Size": "6000",
+          "Packed Size": "6016",
+          "Modified": "2024-01-15 09:09:11.2469134",
+          "Attributes": "A",
+          "CRC": "8BB79D1A",
+          "Encrypted": "+",
+          "Method": "LZMA2:12k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "dir\\sub.txt",
+          "Size": "19",
+          "Packed Size": "32",
+          "Modified": "2024-01-15 09:12:14.6172835",
+          "Attributes": "A",
+          "CRC": "B7E894FD",
+          "Encrypted": "+",
+          "Method": "LZMA2:12k 7zAES:19",
+          "Block": "1"
+        },
+        {
+          "Path": "exe.bin",
+          "Size": "6000",
+          "Packed Size": "5376",
+          "Modified": "2024-01-15 09:10:12.3703701",
+          "Attributes": "A",
+          "CRC": "DF879E3A",
+          "Encrypted": "+",
+          "Method": "LZMA2:12k 7zAES:19",
+          "Block": "2"
+        },
+        {
+          "Path": "notes.txt",
+          "Size": "8995",
+          "Packed Size": "1680",
+          "Modified": "2024-01-15 09:08:10.1234567",
+          "Attributes": "A",
+          "CRC": "AD5DE36B",
+          "Encrypted": "+",
+          "Method": "LZMA2:12k 7zAES:19",
+          "Block": "3"
+        },
+        {
+          "Path": "Ünïcødé ελληνικά.txt",
+          "Size": "15",
+          "Packed Size": "32",
+          "Modified": "2024-01-15 09:13:15.7407402",
+          "Attributes": "A",
+          "CRC": "316C380B",
+          "Encrypted": "+",
+          "Method": "LZMA2:12k 7zAES:19",
+          "Block": "4"
+        }
+      ],
+      "extracted": {
+        "data.bin": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8",
+        "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe.bin": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6",
+        "notes.txt": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e",
+        "Ünïcødé ελληνικά.txt": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c",
+        "dir\\sub.txt": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+      }
+    },
+    {
+      "file": "7z-aes-lzma-mhe.7z",
+      "how": "7z a -t7z -m0=LZMA -mhe=on -p…",
+      "what": "7zAES and LZMA, solid, the header encrypted too",
+      "password": "tool pass",
+      "sha256": "4b798c83173add6647cee82d0baea356887358749ac8a56166c7f86407751fd5",
+      "opens": true,
+      "test": "ok",
+      "failed": [],
+      "archive": {
+        "Type": "7z",
+        "Solid": "+",
+        "Blocks": "1",
+        "Method": "LZMA:24k 7zAES"
+      },
+      "entries": [
+        {
+          "Path": "dir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:14:16.8641969",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "emptydir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:15:17.9876536",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "empty.txt",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:11:13.4938268",
+          "Attributes": "A",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "data.bin",
+          "Size": "6000",
+          "Packed Size": "13120",
+          "Modified": "2024-01-15 09:09:11.2469134",
+          "Attributes": "A",
+          "CRC": "8BB79D1A",
+          "Encrypted": "+",
+          "Method": "LZMA:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "dir\\sub.txt",
+          "Size": "19",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:12:14.6172835",
+          "Attributes": "A",
+          "CRC": "B7E894FD",
+          "Encrypted": "+",
+          "Method": "LZMA:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "exe.bin",
+          "Size": "6000",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:10:12.3703701",
+          "Attributes": "A",
+          "CRC": "DF879E3A",
+          "Encrypted": "+",
+          "Method": "LZMA:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "notes.txt",
+          "Size": "8995",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:08:10.1234567",
+          "Attributes": "A",
+          "CRC": "AD5DE36B",
+          "Encrypted": "+",
+          "Method": "LZMA:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "Ünïcødé ελληνικά.txt",
+          "Size": "15",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:13:15.7407402",
+          "Attributes": "A",
+          "CRC": "316C380B",
+          "Encrypted": "+",
+          "Method": "LZMA:24k 7zAES:19",
+          "Block": "0"
+        }
+      ],
+      "extracted": {
+        "data.bin": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8",
+        "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe.bin": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6",
+        "notes.txt": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e",
+        "Ünïcødé ελληνικά.txt": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c",
+        "dir\\sub.txt": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+      }
+    },
+    {
+      "file": "7z-aes-lzma2-nonsolid-mhe.7z",
+      "how": "7z a -t7z -m0=LZMA2 -ms=off -mhe=on -p…",
+      "what": "7zAES and LZMA2, a block an entry, the header encrypted too",
+      "password": "tool pass",
+      "sha256": "761d5d797c61393ec308e27ad175814f21c5259b1d88c53bff51df91f6c25db1",
+      "opens": true,
+      "test": "ok",
+      "failed": [],
+      "archive": {
+        "Type": "7z",
+        "Solid": "-",
+        "Blocks": "5",
+        "Method": "LZMA2:12k 7zAES"
+      },
+      "entries": [
+        {
+          "Path": "dir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:14:16.8641969",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "emptydir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:15:17.9876536",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "empty.txt",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:11:13.4938268",
+          "Attributes": "A",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "data.bin",
+          "Size": "6000",
+          "Packed Size": "6016",
+          "Modified": "2024-01-15 09:09:11.2469134",
+          "Attributes": "A",
+          "CRC": "8BB79D1A",
+          "Encrypted": "+",
+          "Method": "LZMA2:12k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "dir\\sub.txt",
+          "Size": "19",
+          "Packed Size": "32",
+          "Modified": "2024-01-15 09:12:14.6172835",
+          "Attributes": "A",
+          "CRC": "B7E894FD",
+          "Encrypted": "+",
+          "Method": "LZMA2:12k 7zAES:19",
+          "Block": "1"
+        },
+        {
+          "Path": "exe.bin",
+          "Size": "6000",
+          "Packed Size": "5376",
+          "Modified": "2024-01-15 09:10:12.3703701",
+          "Attributes": "A",
+          "CRC": "DF879E3A",
+          "Encrypted": "+",
+          "Method": "LZMA2:12k 7zAES:19",
+          "Block": "2"
+        },
+        {
+          "Path": "notes.txt",
+          "Size": "8995",
+          "Packed Size": "1680",
+          "Modified": "2024-01-15 09:08:10.1234567",
+          "Attributes": "A",
+          "CRC": "AD5DE36B",
+          "Encrypted": "+",
+          "Method": "LZMA2:12k 7zAES:19",
+          "Block": "3"
+        },
+        {
+          "Path": "Ünïcødé ελληνικά.txt",
+          "Size": "15",
+          "Packed Size": "32",
+          "Modified": "2024-01-15 09:13:15.7407402",
+          "Attributes": "A",
+          "CRC": "316C380B",
+          "Encrypted": "+",
+          "Method": "LZMA2:12k 7zAES:19",
+          "Block": "4"
+        }
+      ],
+      "extracted": {
+        "data.bin": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8",
+        "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe.bin": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6",
+        "notes.txt": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e",
+        "Ünïcødé ελληνικά.txt": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c",
+        "dir\\sub.txt": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+      }
+    },
+    {
+      "file": "7z-aes-bcj.7z",
+      "how": "7z a -t7z -mf=BCJ -p…",
+      "what": "7zAES, BCJ and LZMA2",
+      "password": "tool pass",
+      "sha256": "7d97b1b0bf0063c96938c0016275855d4e0103f5391c69f4a08f745090c94f9d",
+      "opens": true,
+      "test": "ok",
+      "failed": [],
+      "archive": {
+        "Type": "7z",
+        "Solid": "+",
+        "Blocks": "1",
+        "Method": "LZMA2:24k BCJ 7zAES"
+      },
+      "entries": [
+        {
+          "Path": "dir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:14:16.8641969",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "emptydir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:15:17.9876536",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "empty.txt",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:11:13.4938268",
+          "Attributes": "A",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "data.bin",
+          "Size": "6000",
+          "Packed Size": "13136",
+          "Modified": "2024-01-15 09:09:11.2469134",
+          "Attributes": "A",
+          "CRC": "8BB79D1A",
+          "Encrypted": "+",
+          "Method": "BCJ LZMA2:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "dir\\sub.txt",
+          "Size": "19",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:12:14.6172835",
+          "Attributes": "A",
+          "CRC": "B7E894FD",
+          "Encrypted": "+",
+          "Method": "BCJ LZMA2:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "exe.bin",
+          "Size": "6000",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:10:12.3703701",
+          "Attributes": "A",
+          "CRC": "DF879E3A",
+          "Encrypted": "+",
+          "Method": "BCJ LZMA2:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "notes.txt",
+          "Size": "8995",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:08:10.1234567",
+          "Attributes": "A",
+          "CRC": "AD5DE36B",
+          "Encrypted": "+",
+          "Method": "BCJ LZMA2:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "Ünïcødé ελληνικά.txt",
+          "Size": "15",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:13:15.7407402",
+          "Attributes": "A",
+          "CRC": "316C380B",
+          "Encrypted": "+",
+          "Method": "BCJ LZMA2:24k 7zAES:19",
+          "Block": "0"
+        }
+      ],
+      "extracted": {
+        "data.bin": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8",
+        "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe.bin": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6",
+        "notes.txt": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e",
+        "Ünïcødé ελληνικά.txt": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c",
+        "dir\\sub.txt": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+      }
+    },
+    {
+      "file": "7z-aes-arm64.7z",
+      "how": "7z a -t7z -mf=ARM64 -p…",
+      "what": "7zAES, ARM64 and LZMA2",
+      "password": "tool pass",
+      "sha256": "46bfbde1926d0e0ef3a94ea54708ead81c6264a3968d6ba4798472b3800a8b42",
+      "opens": true,
+      "test": "ok",
+      "failed": [],
+      "archive": {
+        "Type": "7z",
+        "Solid": "+",
+        "Blocks": "1",
+        "Method": "ARM64 LZMA2:24k 7zAES"
+      },
+      "entries": [
+        {
+          "Path": "dir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:14:16.8641969",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "emptydir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:15:17.9876536",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "empty.txt",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:11:13.4938268",
+          "Attributes": "A",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "data.bin",
+          "Size": "6000",
+          "Packed Size": "13120",
+          "Modified": "2024-01-15 09:09:11.2469134",
+          "Attributes": "A",
+          "CRC": "8BB79D1A",
+          "Encrypted": "+",
+          "Method": "ARM64 LZMA2:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "dir\\sub.txt",
+          "Size": "19",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:12:14.6172835",
+          "Attributes": "A",
+          "CRC": "B7E894FD",
+          "Encrypted": "+",
+          "Method": "ARM64 LZMA2:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "exe.bin",
+          "Size": "6000",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:10:12.3703701",
+          "Attributes": "A",
+          "CRC": "DF879E3A",
+          "Encrypted": "+",
+          "Method": "ARM64 LZMA2:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "notes.txt",
+          "Size": "8995",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:08:10.1234567",
+          "Attributes": "A",
+          "CRC": "AD5DE36B",
+          "Encrypted": "+",
+          "Method": "ARM64 LZMA2:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "Ünïcødé ελληνικά.txt",
+          "Size": "15",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:13:15.7407402",
+          "Attributes": "A",
+          "CRC": "316C380B",
+          "Encrypted": "+",
+          "Method": "ARM64 LZMA2:24k 7zAES:19",
+          "Block": "0"
+        }
+      ],
+      "extracted": {
+        "data.bin": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8",
+        "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe.bin": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6",
+        "notes.txt": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e",
+        "Ünïcødé ελληνικά.txt": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c",
+        "dir\\sub.txt": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+      }
+    },
+    {
+      "file": "7z-aes-delta.7z",
+      "how": "7z a -t7z -mf=Delta:4 -p…",
+      "what": "7zAES, Delta:4 and LZMA2",
+      "password": "tool pass",
+      "sha256": "d2c77e0c8b2766baceeda6d79bdab677243d54d027c02e44a830a68d8a386bf5",
+      "opens": true,
+      "test": "ok",
+      "failed": [],
+      "archive": {
+        "Type": "7z",
+        "Solid": "+",
+        "Blocks": "1",
+        "Method": "Delta LZMA2:24k 7zAES"
+      },
+      "entries": [
+        {
+          "Path": "dir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:14:16.8641969",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "emptydir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:15:17.9876536",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "empty.txt",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:11:13.4938268",
+          "Attributes": "A",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "data.bin",
+          "Size": "6000",
+          "Packed Size": "15296",
+          "Modified": "2024-01-15 09:09:11.2469134",
+          "Attributes": "A",
+          "CRC": "8BB79D1A",
+          "Encrypted": "+",
+          "Method": "Delta:4 LZMA2:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "dir\\sub.txt",
+          "Size": "19",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:12:14.6172835",
+          "Attributes": "A",
+          "CRC": "B7E894FD",
+          "Encrypted": "+",
+          "Method": "Delta:4 LZMA2:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "exe.bin",
+          "Size": "6000",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:10:12.3703701",
+          "Attributes": "A",
+          "CRC": "DF879E3A",
+          "Encrypted": "+",
+          "Method": "Delta:4 LZMA2:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "notes.txt",
+          "Size": "8995",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:08:10.1234567",
+          "Attributes": "A",
+          "CRC": "AD5DE36B",
+          "Encrypted": "+",
+          "Method": "Delta:4 LZMA2:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "Ünïcødé ελληνικά.txt",
+          "Size": "15",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:13:15.7407402",
+          "Attributes": "A",
+          "CRC": "316C380B",
+          "Encrypted": "+",
+          "Method": "Delta:4 LZMA2:24k 7zAES:19",
+          "Block": "0"
+        }
+      ],
+      "extracted": {
+        "data.bin": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8",
+        "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe.bin": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6",
+        "notes.txt": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e",
+        "Ünïcødé ελληνικά.txt": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c",
+        "dir\\sub.txt": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+      }
+    },
+    {
+      "file": "7z-aes-unicode-password.7z",
+      "how": "7z a -t7z -p…",
+      "what": "7zAES and LZMA2, a Unicode password",
+      "password": "pässwörd κλειδί 🔑",
+      "sha256": "e1a91db1f87b773d45353c2ab445048243dae324786249b3bc4209bb9fb45112",
+      "opens": true,
+      "test": "ok",
+      "failed": [],
+      "archive": {
+        "Type": "7z",
+        "Solid": "+",
+        "Blocks": "1",
+        "Method": "LZMA2:24k 7zAES"
+      },
+      "entries": [
+        {
+          "Path": "dir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:14:16.8641969",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "emptydir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:15:17.9876536",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "empty.txt",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:11:13.4938268",
+          "Attributes": "A",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "data.bin",
+          "Size": "6000",
+          "Packed Size": "13120",
+          "Modified": "2024-01-15 09:09:11.2469134",
+          "Attributes": "A",
+          "CRC": "8BB79D1A",
+          "Encrypted": "+",
+          "Method": "LZMA2:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "dir\\sub.txt",
+          "Size": "19",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:12:14.6172835",
+          "Attributes": "A",
+          "CRC": "B7E894FD",
+          "Encrypted": "+",
+          "Method": "LZMA2:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "exe.bin",
+          "Size": "6000",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:10:12.3703701",
+          "Attributes": "A",
+          "CRC": "DF879E3A",
+          "Encrypted": "+",
+          "Method": "LZMA2:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "notes.txt",
+          "Size": "8995",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:08:10.1234567",
+          "Attributes": "A",
+          "CRC": "AD5DE36B",
+          "Encrypted": "+",
+          "Method": "LZMA2:24k 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "Ünïcødé ελληνικά.txt",
+          "Size": "15",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:13:15.7407402",
+          "Attributes": "A",
+          "CRC": "316C380B",
+          "Encrypted": "+",
+          "Method": "LZMA2:24k 7zAES:19",
+          "Block": "0"
+        }
+      ],
+      "extracted": {
+        "data.bin": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8",
+        "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe.bin": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6",
+        "notes.txt": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e",
+        "Ünïcødé ελληνικά.txt": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c",
+        "dir\\sub.txt": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+      }
+    },
+    {
+      "file": "7z-aes-ppmd.7z",
+      "how": "7z a -t7z -m0=PPMd -p…",
+      "what": "7zAES and PPMd (refused)",
+      "password": "tool pass",
+      "sha256": "fe524115a5185a2fa56682b8ce272d7b2b1496ed5fa6e63e611c2ba2acb81f6c",
+      "opens": true,
+      "test": "ok",
+      "failed": [],
+      "archive": {
+        "Type": "7z",
+        "Solid": "+",
+        "Blocks": "1",
+        "Method": "PPMD 7zAES"
+      },
+      "entries": [
+        {
+          "Path": "dir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:14:16.8641969",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "emptydir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:15:17.9876536",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "empty.txt",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:11:13.4938268",
+          "Attributes": "A",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "data.bin",
+          "Size": "6000",
+          "Packed Size": "12672",
+          "Modified": "2024-01-15 09:09:11.2469134",
+          "Attributes": "A",
+          "CRC": "8BB79D1A",
+          "Encrypted": "+",
+          "Method": "PPMD:o6:mem19 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "dir\\sub.txt",
+          "Size": "19",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:12:14.6172835",
+          "Attributes": "A",
+          "CRC": "B7E894FD",
+          "Encrypted": "+",
+          "Method": "PPMD:o6:mem19 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "exe.bin",
+          "Size": "6000",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:10:12.3703701",
+          "Attributes": "A",
+          "CRC": "DF879E3A",
+          "Encrypted": "+",
+          "Method": "PPMD:o6:mem19 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "notes.txt",
+          "Size": "8995",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:08:10.1234567",
+          "Attributes": "A",
+          "CRC": "AD5DE36B",
+          "Encrypted": "+",
+          "Method": "PPMD:o6:mem19 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "Ünïcødé ελληνικά.txt",
+          "Size": "15",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:13:15.7407402",
+          "Attributes": "A",
+          "CRC": "316C380B",
+          "Encrypted": "+",
+          "Method": "PPMD:o6:mem19 7zAES:19",
+          "Block": "0"
+        }
+      ],
+      "extracted": {
+        "data.bin": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8",
+        "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe.bin": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6",
+        "notes.txt": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e",
+        "Ünïcødé ελληνικά.txt": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c",
+        "dir\\sub.txt": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+      }
+    },
+    {
+      "file": "7z-aes-bcj2.7z",
+      "how": "7z a -t7z -mf=BCJ2 -p…",
+      "what": "7zAES, BCJ2 and LZMA (refused)",
+      "password": "tool pass",
+      "sha256": "011bf0ded7b2903f5aa5bb4653a27e4bf9adf495e95789f594fcffa1094f93f9",
+      "opens": true,
+      "test": "ok",
+      "failed": [],
+      "archive": {
+        "Type": "7z",
+        "Solid": "+",
+        "Blocks": "1",
+        "Method": "LZMA2:24k LZMA:24k BCJ2 7zAES"
+      },
+      "entries": [
+        {
+          "Path": "dir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:14:16.8641969",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "emptydir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:15:17.9876536",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "empty.txt",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:11:13.4938268",
+          "Attributes": "A",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "data.bin",
+          "Size": "6000",
+          "Packed Size": "12928",
+          "Modified": "2024-01-15 09:09:11.2469134",
+          "Attributes": "A",
+          "CRC": "8BB79D1A",
+          "Encrypted": "+",
+          "Method": "BCJ2 LZMA2:24k LZMA:24k:lc0:lp2 LZMA:24k:lc0:lp2 7zAES:19 7zAES:19 7zAES:19 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "dir\\sub.txt",
+          "Size": "19",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:12:14.6172835",
+          "Attributes": "A",
+          "CRC": "B7E894FD",
+          "Encrypted": "+",
+          "Method": "BCJ2 LZMA2:24k LZMA:24k:lc0:lp2 LZMA:24k:lc0:lp2 7zAES:19 7zAES:19 7zAES:19 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "exe.bin",
+          "Size": "6000",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:10:12.3703701",
+          "Attributes": "A",
+          "CRC": "DF879E3A",
+          "Encrypted": "+",
+          "Method": "BCJ2 LZMA2:24k LZMA:24k:lc0:lp2 LZMA:24k:lc0:lp2 7zAES:19 7zAES:19 7zAES:19 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "notes.txt",
+          "Size": "8995",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:08:10.1234567",
+          "Attributes": "A",
+          "CRC": "AD5DE36B",
+          "Encrypted": "+",
+          "Method": "BCJ2 LZMA2:24k LZMA:24k:lc0:lp2 LZMA:24k:lc0:lp2 7zAES:19 7zAES:19 7zAES:19 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "Ünïcødé ελληνικά.txt",
+          "Size": "15",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:13:15.7407402",
+          "Attributes": "A",
+          "CRC": "316C380B",
+          "Encrypted": "+",
+          "Method": "BCJ2 LZMA2:24k LZMA:24k:lc0:lp2 LZMA:24k:lc0:lp2 7zAES:19 7zAES:19 7zAES:19 7zAES:19",
+          "Block": "0"
+        }
+      ],
+      "extracted": {
+        "data.bin": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8",
+        "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe.bin": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6",
+        "notes.txt": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e",
+        "Ünïcødé ελληνικά.txt": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c",
+        "dir\\sub.txt": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+      }
+    },
+    {
+      "file": "7z-aes-bzip2.7z",
+      "how": "7z a -t7z -m0=BZip2 -p…",
+      "what": "7zAES and BZip2 (refused)",
+      "password": "tool pass",
+      "sha256": "9d3de7e3ac7b34d8d795d9066ba41711654c78f7c296962e0023abeaca97423c",
+      "opens": true,
+      "test": "ok",
+      "failed": [],
+      "archive": {
+        "Type": "7z",
+        "Solid": "+",
+        "Blocks": "1",
+        "Method": "BZip2 7zAES"
+      },
+      "entries": [
+        {
+          "Path": "dir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:14:16.8641969",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "emptydir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:15:17.9876536",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "empty.txt",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:11:13.4938268",
+          "Attributes": "A",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "data.bin",
+          "Size": "6000",
+          "Packed Size": "13312",
+          "Modified": "2024-01-15 09:09:11.2469134",
+          "Attributes": "A",
+          "CRC": "8BB79D1A",
+          "Encrypted": "+",
+          "Method": "BZip2 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "dir\\sub.txt",
+          "Size": "19",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:12:14.6172835",
+          "Attributes": "A",
+          "CRC": "B7E894FD",
+          "Encrypted": "+",
+          "Method": "BZip2 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "exe.bin",
+          "Size": "6000",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:10:12.3703701",
+          "Attributes": "A",
+          "CRC": "DF879E3A",
+          "Encrypted": "+",
+          "Method": "BZip2 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "notes.txt",
+          "Size": "8995",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:08:10.1234567",
+          "Attributes": "A",
+          "CRC": "AD5DE36B",
+          "Encrypted": "+",
+          "Method": "BZip2 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "Ünïcødé ελληνικά.txt",
+          "Size": "15",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:13:15.7407402",
+          "Attributes": "A",
+          "CRC": "316C380B",
+          "Encrypted": "+",
+          "Method": "BZip2 7zAES:19",
+          "Block": "0"
+        }
+      ],
+      "extracted": {
+        "data.bin": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8",
+        "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe.bin": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6",
+        "notes.txt": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e",
+        "Ünïcødé ελληνικά.txt": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c",
+        "dir\\sub.txt": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+      }
+    },
+    {
+      "file": "7z-aes-deflate.7z",
+      "how": "7z a -t7z -m0=Deflate -p…",
+      "what": "7zAES and Deflate (refused)",
+      "password": "tool pass",
+      "sha256": "e696252015528d30fded39484292331430922551845e0820ae026e8649d8bbb2",
+      "opens": true,
+      "test": "ok",
+      "failed": [],
+      "archive": {
+        "Type": "7z",
+        "Solid": "+",
+        "Blocks": "1",
+        "Method": "Deflate 7zAES"
+      },
+      "entries": [
+        {
+          "Path": "dir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:14:16.8641969",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "emptydir",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:15:17.9876536",
+          "Attributes": "D",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "empty.txt",
+          "Size": "0",
+          "Packed Size": "0",
+          "Modified": "2024-01-15 09:11:13.4938268",
+          "Attributes": "A",
+          "CRC": "",
+          "Encrypted": "-",
+          "Method": "",
+          "Block": ""
+        },
+        {
+          "Path": "data.bin",
+          "Size": "6000",
+          "Packed Size": "13536",
+          "Modified": "2024-01-15 09:09:11.2469134",
+          "Attributes": "A",
+          "CRC": "8BB79D1A",
+          "Encrypted": "+",
+          "Method": "Deflate 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "dir\\sub.txt",
+          "Size": "19",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:12:14.6172835",
+          "Attributes": "A",
+          "CRC": "B7E894FD",
+          "Encrypted": "+",
+          "Method": "Deflate 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "exe.bin",
+          "Size": "6000",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:10:12.3703701",
+          "Attributes": "A",
+          "CRC": "DF879E3A",
+          "Encrypted": "+",
+          "Method": "Deflate 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "notes.txt",
+          "Size": "8995",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:08:10.1234567",
+          "Attributes": "A",
+          "CRC": "AD5DE36B",
+          "Encrypted": "+",
+          "Method": "Deflate 7zAES:19",
+          "Block": "0"
+        },
+        {
+          "Path": "Ünïcødé ελληνικά.txt",
+          "Size": "15",
+          "Packed Size": "",
+          "Modified": "2024-01-15 09:13:15.7407402",
+          "Attributes": "A",
+          "CRC": "316C380B",
+          "Encrypted": "+",
+          "Method": "Deflate 7zAES:19",
+          "Block": "0"
+        }
+      ],
+      "extracted": {
+        "data.bin": "c5f2045c70e001a31ecabca9124b8560a77af612ff3aeeeff0b4b0cbc367f2f8",
+        "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe.bin": "b6c0bbed347d7ee6602e7080714e3a7da18734e8f887951196bc8d55107b2fa6",
+        "notes.txt": "cc53ea07762d8c40211d284c4233c87bd5e492fb1f4010669fd536b3b5ec441e",
+        "Ünïcødé ελληνικά.txt": "ff2b7dc5602e0f3b1cedc366afaf533c0dd8e7b6f9fc994706c5ae8cd879539c",
+        "dir\\sub.txt": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+      }
+    },
+    {
+      "file": "7z-aes-small.7z",
+      "how": "7z a -t7z -p…",
+      "what": "7zAES and LZMA2, one small entry (its damage by hand)",
+      "password": "tool pass",
+      "sha256": "e67950b21126591f04d62c909846cc66ca990e2a5ea27f77dbf275b379d88b15",
+      "opens": true,
+      "test": "ok",
+      "failed": [],
+      "archive": {
+        "Type": "7z",
+        "Solid": "-",
+        "Blocks": "1",
+        "Method": "LZMA2:12 7zAES"
+      },
+      "entries": [
+        {
+          "Path": "dir\\sub.txt",
+          "Size": "19",
+          "Packed Size": "32",
+          "Modified": "2024-01-15 09:12:14.6172835",
+          "Attributes": "A",
+          "CRC": "B7E894FD",
+          "Encrypted": "+",
+          "Method": "LZMA2:12 7zAES:19",
+          "Block": "0"
+        }
+      ],
+      "extracted": {
+        "dir\\sub.txt": "088f2d21fa1a6e63f43187a6b92ed424a98eb4139010cf4718a32189fca90e6b"
+      }
+    },
+    {
       "file": "7z-anti.7z",
       "how": "7z u base.7z -u- -up0q3r2x2y2z0w2!7z-anti.7z",
       "what": "an update's anti-item (gone.txt deleted)",
@@ -5852,6 +7366,327 @@
           "Split Before": "-",
           "Split After": "-",
           "CRC": "00000000",
+          "Host OS": "Unix",
+          "Method": "m0:16",
+          "Version": "20"
+        }
+      ]
+    },
+    {
+      "file": "7z-bad-name.7z",
+      "sha256": "3b0b2cf2ccc64cef0c72da73452d1aa25b13f495a0c5e1e9008161fb3a94dd87",
+      "test": "ok",
+      "archive": {
+        "Type": "7z",
+        "Solid": "-"
+      },
+      "entries": [
+        {
+          "Path": "good.txt",
+          "Size": "19",
+          "Packed Size": "19",
+          "Modified": "2024-01-15 09:08:10.0000000",
+          "Encrypted": "-",
+          "Method": "Copy",
+          "Block": "0"
+        },
+        {
+          "Path": "x���y.txt",
+          "Size": "35",
+          "Packed Size": "35",
+          "Modified": "2024-01-15 09:08:10.0000000",
+          "Encrypted": "-",
+          "Method": "Copy",
+          "Block": "1"
+        },
+        {
+          "Path": "last.txt",
+          "Size": "18",
+          "Packed Size": "18",
+          "Modified": "2024-01-15 09:08:10.0000000",
+          "Encrypted": "-",
+          "Method": "Copy",
+          "Block": "2"
+        }
+      ]
+    },
+    {
+      "file": "7z-bad-name-low.7z",
+      "sha256": "dfb96da41217b79ad591ffe6d18aeb4a6a515637ae0b6de738bb851fdcab7b06",
+      "test": "ok",
+      "archive": {
+        "Type": "7z",
+        "Solid": "-"
+      },
+      "entries": [
+        {
+          "Path": "good.txt",
+          "Size": "19",
+          "Packed Size": "19",
+          "Modified": "2024-01-15 09:08:10.0000000",
+          "Encrypted": "-",
+          "Method": "Copy",
+          "Block": "0"
+        },
+        {
+          "Path": "lo���.txt",
+          "Size": "35",
+          "Packed Size": "35",
+          "Modified": "2024-01-15 09:08:10.0000000",
+          "Encrypted": "-",
+          "Method": "Copy",
+          "Block": "1"
+        },
+        {
+          "Path": "last.txt",
+          "Size": "18",
+          "Packed Size": "18",
+          "Modified": "2024-01-15 09:08:10.0000000",
+          "Encrypted": "-",
+          "Method": "Copy",
+          "Block": "2"
+        }
+      ]
+    },
+    {
+      "file": "rar5-bad-name.rar",
+      "sha256": "207aa085956ed53523d4bd93cbc21c8ef167c9b8f6986eecb856d0dfb80a98d6",
+      "test": "ok",
+      "archive": {
+        "Type": "Rar5",
+        "Solid": "-"
+      },
+      "entries": [
+        {
+          "Path": "good.txt",
+          "Folder": "-",
+          "Size": "19",
+          "Packed Size": "19",
+          "Modified": "2024-01-15 09:08:10",
+          "Attributes": "A",
+          "Encrypted": "-",
+          "Solid": "-",
+          "Split Before": "-",
+          "Split After": "-",
+          "CRC": "44A59AB3",
+          "Host OS": "Windows",
+          "Method": "v6:m0:128K",
+          "Characteristics": "UnixTime CRC",
+          "Symbolic Link": "",
+          "Hard Link": "",
+          "Copy Link": ""
+        },
+        {
+          "Path": "bad.txt",
+          "Folder": "-",
+          "Size": "35",
+          "Packed Size": "35",
+          "Modified": "2024-01-15 09:08:10",
+          "Attributes": "A",
+          "Encrypted": "-",
+          "Solid": "-",
+          "Split Before": "-",
+          "Split After": "-",
+          "CRC": "1B945510",
+          "Host OS": "Windows",
+          "Method": "v6:m0:128K",
+          "Characteristics": "UnixTime CRC",
+          "Symbolic Link": "",
+          "Hard Link": "",
+          "Copy Link": ""
+        },
+        {
+          "Path": "last.txt",
+          "Folder": "-",
+          "Size": "18",
+          "Packed Size": "18",
+          "Modified": "2024-01-15 09:08:10",
+          "Attributes": "A",
+          "Encrypted": "-",
+          "Solid": "-",
+          "Split Before": "-",
+          "Split After": "-",
+          "CRC": "AFD7AEA0",
+          "Host OS": "Windows",
+          "Method": "v6:m0:128K",
+          "Characteristics": "UnixTime CRC",
+          "Symbolic Link": "",
+          "Hard Link": "",
+          "Copy Link": ""
+        }
+      ]
+    },
+    {
+      "file": "rar4-code-page.rar",
+      "sha256": "f3f268e9bde49198b164da867cc09ea68d8435a39f30ab92d1e3c476477553b6",
+      "test": "ok",
+      "archive": {
+        "Type": "Rar",
+        "Solid": "-"
+      },
+      "entries": [
+        {
+          "Path": "good.txt",
+          "Folder": "-",
+          "Size": "19",
+          "Packed Size": "19",
+          "Modified": "2024-01-15 07:08:10.0000000",
+          "Attributes": "",
+          "Encrypted": "-",
+          "Solid": "-",
+          "Split Before": "-",
+          "Split After": "-",
+          "CRC": "44A59AB3",
+          "Host OS": "Unix",
+          "Method": "m0:16",
+          "Version": "20"
+        },
+        {
+          "Path": "cafΓ Λ.txt",
+          "Folder": "-",
+          "Size": "35",
+          "Packed Size": "35",
+          "Modified": "2024-01-15 07:08:10.0000000",
+          "Attributes": "",
+          "Encrypted": "-",
+          "Solid": "-",
+          "Split Before": "-",
+          "Split After": "-",
+          "CRC": "1B945510",
+          "Host OS": "Unix",
+          "Method": "m0:16",
+          "Version": "20"
+        },
+        {
+          "Path": "last.txt",
+          "Folder": "-",
+          "Size": "18",
+          "Packed Size": "18",
+          "Modified": "2024-01-15 07:08:10.0000000",
+          "Attributes": "",
+          "Encrypted": "-",
+          "Solid": "-",
+          "Split Before": "-",
+          "Split After": "-",
+          "CRC": "AFD7AEA0",
+          "Host OS": "Unix",
+          "Method": "m0:16",
+          "Version": "20"
+        }
+      ]
+    },
+    {
+      "file": "rar4-bad-utf8.rar",
+      "sha256": "7c0e3e8cd273d9556b68f2c7c343505f3c7be8b81c867fef2b9da85d347406ff",
+      "test": "ok",
+      "archive": {
+        "Type": "Rar",
+        "Solid": "-"
+      },
+      "entries": [
+        {
+          "Path": "good.txt",
+          "Folder": "-",
+          "Size": "19",
+          "Packed Size": "19",
+          "Modified": "2024-01-15 07:08:10.0000000",
+          "Attributes": "",
+          "Encrypted": "-",
+          "Solid": "-",
+          "Split Before": "-",
+          "Split After": "-",
+          "CRC": "44A59AB3",
+          "Host OS": "Unix",
+          "Method": "m0:16",
+          "Version": "20"
+        },
+        {
+          "Path": "bad(.txt",
+          "Folder": "-",
+          "Size": "35",
+          "Packed Size": "35",
+          "Modified": "2024-01-15 07:08:10.0000000",
+          "Attributes": "",
+          "Encrypted": "-",
+          "Solid": "-",
+          "Split Before": "-",
+          "Split After": "-",
+          "CRC": "1B945510",
+          "Host OS": "Unix",
+          "Method": "m0:16",
+          "Version": "20"
+        },
+        {
+          "Path": "last.txt",
+          "Folder": "-",
+          "Size": "18",
+          "Packed Size": "18",
+          "Modified": "2024-01-15 07:08:10.0000000",
+          "Attributes": "",
+          "Encrypted": "-",
+          "Solid": "-",
+          "Split Before": "-",
+          "Split After": "-",
+          "CRC": "AFD7AEA0",
+          "Host OS": "Unix",
+          "Method": "m0:16",
+          "Version": "20"
+        }
+      ]
+    },
+    {
+      "file": "rar4-bad-utf16.rar",
+      "sha256": "9893f26c45ef2bf65091c60b702ac65c5f67cd4055976d1f35c3ad648ac9fd16",
+      "test": "ok",
+      "archive": {
+        "Type": "Rar",
+        "Solid": "-"
+      },
+      "entries": [
+        {
+          "Path": "good.txt",
+          "Folder": "-",
+          "Size": "19",
+          "Packed Size": "19",
+          "Modified": "2024-01-15 07:08:10.0000000",
+          "Attributes": "",
+          "Encrypted": "-",
+          "Solid": "-",
+          "Split Before": "-",
+          "Split After": "-",
+          "CRC": "44A59AB3",
+          "Host OS": "Unix",
+          "Method": "m0:16",
+          "Version": "20"
+        },
+        {
+          "Path": "x���y.txt",
+          "Folder": "-",
+          "Size": "35",
+          "Packed Size": "35",
+          "Modified": "2024-01-15 07:08:10.0000000",
+          "Attributes": "",
+          "Encrypted": "-",
+          "Solid": "-",
+          "Split Before": "-",
+          "Split After": "-",
+          "CRC": "1B945510",
+          "Host OS": "Unix",
+          "Method": "m0:16",
+          "Version": "20"
+        },
+        {
+          "Path": "last.txt",
+          "Folder": "-",
+          "Size": "18",
+          "Packed Size": "18",
+          "Modified": "2024-01-15 07:08:10.0000000",
+          "Attributes": "",
+          "Encrypted": "-",
+          "Solid": "-",
+          "Split Before": "-",
+          "Split After": "-",
+          "CRC": "AFD7AEA0",
           "Host OS": "Unix",
           "Method": "m0:16",
           "Version": "20"

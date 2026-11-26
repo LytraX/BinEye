@@ -11,6 +11,8 @@
 //   Extract file a Password: "correct horse" (bit 0), or the archive's last 4 bytes (bit 1), so
 //   the decryption, its checks and their errors are fuzzed too. List archive gets it as well (a
 //   7z's encrypted header, 7zAES, task 147); "tool pass" (bit 2) is the made 7z's.
+// - Task 147 fix 1: an entry whose name can't be read (null, with nameHex) is extracted by its
+//   Index; and the made 7z's password reaches 7zAES's entries (the engine's own folder decoder).
 // The rules: no crash, no leak, no hang, and the limits hold.
 #include "engine/op_spec.h"
 #include "engine/run.h"
@@ -110,7 +112,9 @@ Out run(const char* id, const RawParams& params, const std::vector<uint8_t>& in,
 // The listing's names and sizes, read back from its record (the first 8 entries)
 struct Listed {
     std::string name;
+    bool named = true; // false: its name can't be read, and it's extracted by its Index
     uint64_t size = 0;
+    uint32_t index = 0;
 };
 
 std::vector<Listed> listed(const std::vector<uint8_t>& recordBytes) {
@@ -122,10 +126,12 @@ std::vector<Listed> listed(const std::vector<uint8_t>& recordBytes) {
     for (uint32_t i = 0; i < root.count && out.size() < 8; ++i) {
         record::Item e = rd.child(root, i);
         Listed l;
+        l.index = i;
         for (uint32_t k = 0; k < e.count; ++k) {
             record::Item m = rd.child(e, k);
             std::string key = rd.key(m);
-            if (key == "name") l.name = rd.text(m);
+            if (key == "name" && m.kind == record::Kind::Null) l.named = false;
+            if (key == "name" && m.kind != record::Kind::Null) l.name = rd.text(m);
             if (key == "size") l.size = std::stoull(rd.numberText(m));
         }
         out.push_back(std::move(l));
@@ -167,15 +173,18 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         // Occurrence 1 is the first entry of the name, whose size is the one to hold it to
         uint64_t firstSize = l.size;
         for (const Listed& o : all) {
-            if (o.name == l.name) {
+            if (l.named && o.named && o.name == l.name) {
                 firstSize = o.size;
                 break;
             }
         }
         RawParams ep{{"format", s(format)},
-                     {"entry", s(l.name)},
                      {"occurrence", RawParam::ofInt(1 + a % 2)},
                      {"maxOutput", RawParam::ofInt(1 << 20)}};
+        if (l.named)
+            ep["entry"] = s(l.name);
+        else
+            ep["index"] = s(std::to_string(l.index));
         Out w = run("compress.archive.extract", ep, in, false, c);
         Out k = run("compress.archive.extract", ep, in, true, c);
         if (!(w == k)) {
@@ -187,7 +196,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         if (!w.error.empty()) continue;
         const std::vector<uint8_t>& got = w.values.at(0);
         if (got.size() > (1u << 20)) fail("past Most output");
-        if (a % 2 == 0 && got.size() != firstSize) fail("an entry isn't its listed size");
+        if ((a % 2 == 0 || !l.named) && got.size() != firstSize)
+            fail("an entry isn't its listed size");
         // A window from the archive, where the op gives one, is the run's
         for (uint64_t off : {uint64_t{0}, uint64_t{got.size() / 2}}) {
             if (off >= got.size()) continue;
