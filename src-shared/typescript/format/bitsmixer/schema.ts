@@ -16,6 +16,12 @@
  * - A node or source of a known kind with invalid fields fails the document (`invalidValue`,
  *   naming it), as in Words.
  *
+ * - Integers (an op's version, a size, a patch's offsets, a Check's index and count) are read by
+ *   the documents' common reader (`SafeIntSchema`, format/common/: a safe JSON integer, or a
+ *   decimal, 0x, 0b or 0o string, as Words reads its own) and written as JSON numbers, as always.
+ *   `version` is read first, as Words reads its own; an Entropy view's `blockSize` is any number,
+ *   which the app rounds and clamps.
+ *
  * Plain TypeScript and zod/mini: no app imports, so the hosts and the tests share it.
  */
 import {
@@ -34,6 +40,7 @@ import {
   string,
   union,
 } from 'zod/mini';
+import { SafeIntSchema } from '../common/int-schema';
 
 export const MANIFEST_VERSION = 1;
 /** The container's `mimetype` entry: the first bytes of the file name the type */
@@ -65,7 +72,7 @@ export const OpNodeSchema = looseObject({
   x: number(),
   y: number(),
   op: string(),
-  opVersion: optional(int()),
+  opVersion: optional(SafeIntSchema),
   params: record(string(), ParamSchema),
   forms: optional(record(string(), Form)),
   advanced: optional(boolean()),
@@ -242,7 +249,7 @@ export const CheckOperandSchema = looseObject({
     'path',
     'matches',
   ]),
-  index: optional(int()),
+  index: optional(SafeIntSchema),
   path: optional(string()),
   itemType: optional(CheckItemType),
 });
@@ -287,7 +294,7 @@ export const CheckRowSchema = looseObject({
     ])
   ),
   quant: optional(zEnum(['all', 'any', 'none', 'exactly'])),
-  n: optional(int()),
+  n: optional(SafeIntSchema),
   ignoreCase: optional(boolean()),
   multiLine: optional(boolean()),
   dotAll: optional(boolean()),
@@ -405,7 +412,7 @@ export const ConvertedEdgeSchema = looseObject({
   to: looseObject({ node: string(), port: string() }),
   converter: looseObject({
     op: string(),
-    opVersion: number(),
+    opVersion: SafeIntSchema,
     params: optional(looseObject({})),
   }),
 });
@@ -439,7 +446,7 @@ export type SheetDoc = {
 // ---- sources (bitsmixer-sources.md 2.2, 2.5) ------------------------------------------------
 
 export const FingerprintSchema = looseObject({
-  size: number(),
+  size: SafeIntSchema,
   mtime: optional(nullable(string())),
   /** BLAKE3 of the size and the first, middle and last 64 KiB: "blake3:<hex>" */
   quick: optional(nullable(string())),
@@ -487,7 +494,7 @@ export const EmbeddedFileSchema = looseObject({
   kindVersion: literal(1),
   mode: literal('embedded'),
   name: string(),
-  size: number(),
+  size: SafeIntSchema,
   /** The container's entry: sources/<id>/<n>.bin */
   entry: string(),
   masking: MaskingRefSchema,
@@ -528,8 +535,8 @@ export const InlineDataSchema = looseObject({
  * checked against the entry by the engine, and by the page's `patched-bytes.ts`.
  */
 export const PatchPieceSchema = looseObject({
-  at: number().check(int()),
-  delete: number().check(int()),
+  at: SafeIntSchema,
+  delete: SafeIntSchema,
   hex: string(),
 });
 export type PatchPieceDoc = zInfer<typeof PatchPieceSchema>;
@@ -548,7 +555,7 @@ export const EmbeddedDataSchema = looseObject({
   mode: literal('embedded'),
   form: optional(Form),
   encoding: optional(string()),
-  size: number(),
+  size: SafeIntSchema,
   entry: string(),
   masking: MaskingRefSchema,
   content: optional(nullable(string())),

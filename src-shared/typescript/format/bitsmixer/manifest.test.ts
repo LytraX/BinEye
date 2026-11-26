@@ -373,6 +373,93 @@ describe('the BitsMixer manifest', () => {
     expect(o && isKnownSourceDoc(o)).toBe(false);
     expect(JSON.parse(serializeManifest(rn.manifest))).toEqual(newer);
   });
+
+  test("its integers are read by the documents' common reader (task 152): readInt's forms, as numbers", () => {
+    const m = sample();
+    const sheet = (m.sheets as Record<string, unknown>[])[0];
+    const nodes = sheet.nodes as Record<string, unknown>[];
+    const sources = m.sources as Record<string, unknown>[];
+    // What BitsMixer writes, JSON numbers, reads as before; a string of readInt's forms reads too
+    nodes[1].opVersion = '0x2';
+    (sources[0].fingerprint as Record<string, unknown>).size = '0x80000000';
+    sources[2].size = '0b100000';
+    const r = parseManifest(JSON.stringify(m));
+    if (!r.success) throw new Error(JSON.stringify(r.error));
+    const op = r.manifest.sheets[0].nodes[1] as { opVersion?: unknown };
+    expect(op.opVersion).toBe(2);
+    const src = r.manifest.sources as unknown as Record<string, Record<string, unknown>>[];
+    expect(src[0].fingerprint.size).toBe(2147483648);
+    expect((src[2] as unknown as { size: unknown }).size).toBe(32);
+    // Written as JSON numbers, the form BitsMixer has always written
+    expect(JSON.parse(serializeManifest(r.manifest))).toEqual(sample());
+  });
+
+  test.each([
+    ['a fraction', 1.5],
+    ['past 2^53 - 1 as a number', 2 ** 53],
+    ['past 2^53 - 1 as a string', '0x20000000000000'],
+    ['not a number', 'ten'],
+    ['an empty string', ''],
+  ])('an integer field refuses %s, naming the source', (_, size) => {
+    const m = sample();
+    (m.sources as Record<string, unknown>[])[2].size = size;
+    const r = parseManifest(JSON.stringify(m));
+    expect(r.success).toBe(false);
+    if (r.success) return;
+    expect(r.error).toMatchObject({ code: 'invalidValue', where: 'source src-3' });
+  });
+
+  test("a patch's offsets and a check's index and count take readInt's forms too", () => {
+    const m = sample();
+    const nodes = (m.sheets as Record<string, unknown>[])[0].nodes as Record<string, unknown>[];
+    nodes.push({
+      id: 'n7',
+      type: 'monitor',
+      monitorType: 'check',
+      kindVersion: 1,
+      checkVersion: 1,
+      x: 0,
+      y: 600,
+      width: 300,
+      height: 200,
+      rows: [
+        {
+          id: 'r1',
+          what: { input: 'A', prop: 'item', index: '0x1' },
+          test: 'exists',
+          quant: 'exactly',
+          n: '0o3',
+        },
+      ],
+    });
+    m.sources = [
+      ...(m.sources as unknown[]),
+      {
+        id: 'src-11',
+        kind: 'data',
+        kindVersion: 2,
+        mode: 'embedded',
+        form: 'hex',
+        size: '10',
+        entry: 'sources/src-11/1.bin',
+        masking: { seed: '0123456789abcdef0123456789abcdef' },
+        patch: [{ at: '0x4', delete: '-0', hex: 'aa' }],
+      },
+    ];
+    const r = parseManifest(JSON.stringify(m));
+    if (!r.success) throw new Error(JSON.stringify(r.error));
+    const chk = r.manifest.sheets[0].nodes.find(n => n.id === 'n7') as unknown as {
+      rows: { n?: unknown; what: { index?: unknown } }[];
+    };
+    expect(chk.rows[0].n).toBe(3);
+    expect(chk.rows[0].what.index).toBe(1);
+    const data = r.manifest.sources.find(x => x.id === 'src-11') as unknown as {
+      size: unknown;
+      patch: { at: unknown; delete: unknown }[];
+    };
+    expect(data.size).toBe(10);
+    expect(data.patch[0]).toMatchObject({ at: 4, delete: 0 });
+  });
 });
 
 describe('detecting the tool on Open', () => {
