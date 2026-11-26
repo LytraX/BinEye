@@ -88,6 +88,13 @@ void runHashBench(const std::string& path, uint64_t mib) {
     results.push_back(timeOp(store, "hash.blake3.digest", "BLAKE3", {}, big));
     results.push_back(timeOp(store, "hash.hmac.digest", "HMAC-SHA-256",
                              {{"hash", s("sha256")}, {"key", RawParam::ofBytes({1, 2, 3})}}, big));
+    // Task 146
+    results.push_back(timeOp(store, "hash.md4.digest", "MD4", {}, big));
+    results.push_back(timeOp(store, "hash.ripemd160.digest", "RIPEMD-160", {}, big));
+    results.push_back(timeOp(store, "hash.whirlpool.digest", "Whirlpool", {}, big));
+    results.push_back(timeOp(store, "hash.hmac.digest", "HMAC-RIPEMD-160",
+                             {{"hash", s("ripemd160")}, {"key", RawParam::ofBytes({1, 2, 3})}},
+                             big));
     results.push_back(timeOp(store, "hash.crc.checksum", "CRC-32/ISO-HDLC",
                              {{"preset", s("crc32IsoHdlc")}}, big));
     results.push_back(

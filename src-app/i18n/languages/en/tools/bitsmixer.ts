@@ -1079,6 +1079,12 @@ export default {
     // Strings past Most matches (task 144): a note, the runs it gives
     truncatedRuns:
       'The first {{count}} runs: the input has more. Raise Most matches or Shortest for the rest',
+    // A DES key that's weak (task 146): a note, the key is accepted as the standard does
+    weakKey:
+      'A weak DES key: encrypting twice gives the plaintext back (FIPS 74). Accepted, as the standard does',
+    semiWeakKey:
+      'A semi-weak DES key: its pair key decrypts what it encrypts (FIPS 74). Accepted, as the standard does',
+    singleDesKey: 'These 3DES keys cancel: with K1 = K2 or K2 = K3 it is single DES, a 56-bit key',
     limits: {
       outputBudget: 'the output budget of this node',
       time: 'the time limit of this node',

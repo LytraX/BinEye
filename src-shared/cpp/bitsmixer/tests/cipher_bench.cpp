@@ -133,6 +133,37 @@ void runCipherBench(const std::string& path, uint64_t mib) {
     cd["tag"] = b(16, 7);
     results.push_back(timeCipher(store, "cipher.chacha20.poly1305-decrypt",
                                  "ChaCha20-Poly1305 decrypt (tag checked)", cd, round, total));
+    // Task 146: DES, 3DES and Blowfish beside AES (ECB, CBC both ways, CFB, OFB)
+    struct Legacy {
+        const char* fam;
+        const char* name;
+        const char* variant;
+        size_t key;
+    };
+    for (const Legacy& l : {Legacy{"des", "DES", "des", 8}, Legacy{"des", "3DES", "tdes3key", 24},
+                            Legacy{"blowfish", "Blowfish", nullptr, 16}}) {
+        std::string enc = std::string("cipher.") + l.fam + ".encrypt";
+        std::string dec = std::string("cipher.") + l.fam + ".decrypt";
+        auto with = [&](const char* mode) {
+            RawParams p{{"mode", s(mode)}, {"key", b(l.key, 11)}, {"iv", b(8, 12)}};
+            if (l.variant) p["variant"] = s(l.variant);
+            if (std::string(mode) == "ecb" || std::string(mode) == "cbc") p["padding"] = s("none");
+            return p;
+        };
+        std::string n = l.name;
+        results.push_back(timeCipher(store, enc.c_str(), (n + "-ECB encrypt").c_str(), with("ecb"),
+                                     round, total));
+        results.push_back(timeCipher(store, dec.c_str(), (n + "-ECB decrypt").c_str(), with("ecb"),
+                                     round, total));
+        results.push_back(timeCipher(store, enc.c_str(), (n + "-CBC encrypt").c_str(), with("cbc"),
+                                     round, total));
+        results.push_back(timeCipher(store, dec.c_str(), (n + "-CBC decrypt").c_str(), with("cbc"),
+                                     round, total));
+        results.push_back(timeCipher(store, enc.c_str(), (n + "-CFB encrypt").c_str(), with("cfb"),
+                                     round, total));
+        results.push_back(
+            timeCipher(store, enc.c_str(), (n + "-OFB").c_str(), with("ofb"), round, total));
+    }
     // The post-quantum ops, per operation
     std::vector<Rope> keys;
     results.push_back(timeEach(store, "pq.mlkem.keygen", "ML-KEM-768 key generation",

@@ -1,0 +1,46 @@
+{
+  "title": "Blowfish decrypt",
+  "description": "Decrypts with Blowfish (Schneier, 1993), a 64-bit block and a key of 4 to 56 bytes, in ECB, CBC, CFB (64-bit) or OFB, as OpenSSL's bf-ecb, bf-cbc, bf-cfb and bf-ofb. For reading what old tools wrote: its 64-bit block repeats past a few gigabytes under one key. ECB gives equal plaintext for equal ciphertext blocks.",
+  "ports": {
+    "in": {
+      "label": "Ciphertext",
+      "tooltip": "The bytes to decrypt"
+    },
+    "out": {
+      "label": "Plaintext",
+      "tooltip": "The decrypted bytes; ECB and CBC with PKCS #7 remove the padding"
+    }
+  },
+  "params": {
+    "mode": {
+      "label": "Mode",
+      "tooltip": "How the blocks are chained (FIPS 81, SP 800-38A): ECB shows equal blocks as equal ciphertext; CFB is the 64-bit CFB (OpenSSL's bf-cfb)",
+      "values": {
+        "ecb": "ECB",
+        "cbc": "CBC",
+        "cfb": "CFB",
+        "ofb": "OFB"
+      }
+    },
+    "key": {
+      "label": "Key",
+      "tooltip": "4 to 56 bytes (32 to 448 bits). A password goes through PBKDF2, scrypt or HKDF first. It can be wired from another node"
+    },
+    "iv": {
+      "label": "IV",
+      "tooltip": "8 bytes: the initialisation vector of CBC, CFB and OFB. It can be wired from another node"
+    },
+    "padding": {
+      "label": "Padding",
+      "tooltip": "How the last block ends (ECB and CBC): PKCS #7 removes 1 to 8 bytes; None takes whole 8-byte blocks",
+      "values": {
+        "pkcs7": "PKCS #7",
+        "none": "None"
+      }
+    }
+  },
+  "errors": {
+    "notBlocks": "{{mode}} takes whole 8-byte blocks: {{size}} bytes is {{rest}} past the last whole block",
+    "badPadding": "The PKCS #7 padding of the last block (at offset {{offset}}) isn't valid: the key or IV is wrong, or the bytes aren't this cipher's, or they have no padding"
+  }
+}

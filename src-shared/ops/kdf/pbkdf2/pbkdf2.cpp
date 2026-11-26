@@ -28,7 +28,7 @@ public:
                                                 static_cast<uint64_t>(p.iterations),
                                                 static_cast<size_t>(p.length));
             OPENSSL_cleanse(password.data(), password.size());
-            block_ = static_cast<uint64_t>(hash::Md(hash::mdOf(p.hash)).block());
+            block_ = static_cast<uint64_t>(hash::mdBlock(hash::mdOf(p.hash)));
         }
         // About two blocks of hashing an iteration
         uint64_t budget = std::max<uint64_t>(1, bytes / (2 * block_));

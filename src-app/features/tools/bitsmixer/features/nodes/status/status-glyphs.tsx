@@ -64,6 +64,14 @@ export function StatusGlyph({
           <path d="M4.2 7.9 L9.2 1.5 M7.8 7.9 L2.8 1.5" />
         </Svg>
       );
+    case 'weakKey':
+      // A key (task 146: a weak DES key, accepted), its bow in the warning colour
+      return (
+        <Svg>
+          <circle cx={3.6} cy={6} r={2.2} stroke={colors.warning} strokeWidth={1.4} />
+          <path d="M5.8 6 H10.8 M9.2 6 V8.2 M10.8 6 V7.6" />
+        </Svg>
+      );
     case 'desktopOnly':
       // A monitor
       return (

@@ -38,6 +38,11 @@ export type StatusKind =
    * found first, its internal Truncated output says; a note, in the cut's tone
    */
   | 'truncated'
+  /**
+   * Reached (task 146): a DES op's key is weak, semi-weak, or a 3DES key whose parts cancel to
+   * single DES, its internal Weak key output says; accepted as the standard does, so a note
+   */
+  | 'weakKey'
   /** Reached where an op has no WebAssembly build: none of the first ops */
   | 'desktopOnly'
   /** Reached: the engine's data spills to disk while it works */
@@ -70,6 +75,7 @@ export const STATUS_PRIORITY: readonly StatusKind[] = [
   'sourceError',
   'cut',
   'truncated',
+  'weakKey',
   'desktopOnly',
   'approval',
   'bypassed',
@@ -112,6 +118,8 @@ export interface StatusFacts {
   failingChecks?: readonly { id: string; label: string; notChecked: boolean }[];
   /** The op's Truncated output is true (task 144): how many it gave */
   truncated?: { count: number } | null;
+  /** The op's Weak key output (task 146): 1 weak, 2 semi-weak, 3 3DES parts that cancel; 0 none */
+  weakKey?: number | null;
 }
 
 /** A parameter's refused text: its problem, and the value the engine still has */
@@ -144,6 +152,8 @@ export interface StatusState {
   items?: boolean;
   /** For truncated: how many the op gave (task 144) */
   count?: number;
+  /** For weakKey: why the key is weak (task 146: 1 weak, 2 semi-weak, 3 3DES parts that cancel) */
+  weak?: number;
   /** For checksFailed: the rows that didn't pass */
   checks?: readonly { id: string; label: string; expression?: string; notChecked: boolean }[];
 }
@@ -211,6 +221,7 @@ export function statusStates(f: StatusFacts): StatusState[] {
     states.push({ kind: 'limitError', cut, ...(repeat ? { repeat } : {}) });
   else if (cut) states.push({ kind: 'cut', cut });
   if (f.truncated && !running) states.push({ kind: 'truncated', count: f.truncated.count });
+  if (f.weakKey && !running) states.push({ kind: 'weakKey', weak: f.weakKey });
 
   if (repeat && !running) states.push({ kind: 'repeat', repeat });
 

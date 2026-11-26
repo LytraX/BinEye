@@ -1,6 +1,6 @@
 {
   "title": "HMAC",
-  "description": "HMAC (RFC 2104) of the message with a key, on MD5, SHA-1, a SHA-2 or a SHA-3: as long as the hash's digest. A key longer than the hash's block is hashed first, as RFC 2104 says. BLAKE2 and BLAKE3 have keyed modes of their own (their Key): use those rather than HMAC on them.",
+  "description": "HMAC (RFC 2104) of the message with a key, on MD5, SHA-1, a SHA-2, a SHA-3, MD4, RIPEMD-160 or Whirlpool: as long as the hash's digest. A key longer than the hash's block is hashed first, as RFC 2104 says. BLAKE2 and BLAKE3 have keyed modes of their own (their Key): use those rather than HMAC on them.",
   "ports": {
     "in": {
       "label": "Message",
@@ -27,7 +27,10 @@
         "sha3v224": "SHA3-224",
         "sha3v256": "SHA3-256",
         "sha3v384": "SHA3-384",
-        "sha3v512": "SHA3-512"
+        "sha3v512": "SHA3-512",
+        "md4": "MD4",
+        "ripemd160": "RIPEMD-160",
+        "whirlpool": "Whirlpool"
       }
     },
     "key": {

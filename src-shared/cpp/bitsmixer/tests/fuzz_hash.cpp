@@ -1,4 +1,5 @@
-// The hashes, HMAC and the checksums (task 136): a libFuzzer target. The fuzzer's bytes: a mode
+// The hashes, HMAC and the checksums (task 136; task 146: MD4, RIPEMD-160, Whirlpool, and HMAC on
+// them): a libFuzzer target. The fuzzer's bytes: a mode
 // byte, three parameter bytes, then the rest, the input. Each mode is one op with its parameters
 // (every hash and variant, HMAC on every hash with a key cut from the input, every CRC preset and
 // a Custom model from the parameter bytes, Adler-32); it runs:
@@ -69,9 +70,9 @@ std::vector<size_t> cutsOf(size_t n, uint64_t seed) {
     return cuts;
 }
 
-const char* const kHashes[] = {"md5",      "sha1",     "sha224",     "sha256",
-                               "sha384",   "sha512",   "sha512t224", "sha512t256",
-                               "sha3v224", "sha3v256", "sha3v384",   "sha3v512"};
+const char* const kHashes[] = {"md5",      "sha1",       "sha224",     "sha256",    "sha384",
+                               "sha512",   "sha512t224", "sha512t256", "sha3v224",  "sha3v256",
+                               "sha3v384", "sha3v512",   "md4",        "ripemd160", "whirlpool"};
 const char* const kCrc[] = {"crc32IsoHdlc", "crc32Iscsi",   "crc32Bzip2",  "crc32Mpeg2",
                             "crc32Jamcrc",  "crc24Openpgp", "crc16Arc",    "crc16Ibm3740",
                             "crc16Xmodem",  "crc16Modbus",  "crc16Kermit", "crc16Usb",
@@ -91,7 +92,7 @@ Case caseOf(uint8_t mode, uint8_t a, uint8_t b, std::vector<uint8_t>& in) {
         in.erase(in.begin(), in.begin() + static_cast<long>(n));
         return k;
     };
-    switch (mode % 12) {
+    switch (mode % 15) {
     case 0:
         return {"hash.md5.digest", {}};
     case 1:
@@ -110,7 +111,7 @@ Case caseOf(uint8_t mode, uint8_t a, uint8_t b, std::vector<uint8_t>& in) {
                  {"length", RawParam::ofInt(1 + b * 3)}}};
     case 5:
     case 6: {
-        bool big = mode % 12 == 5;
+        bool big = mode % 15 == 5;
         RawParams p{{"length", RawParam::ofInt(1 + b % (big ? 64 : 32))}};
         if (a & 1) p["key"] = RawParam::ofBytes(takeKey(big ? 64 : 32));
         return {big ? "hash.blake2.blake2b" : "hash.blake2.blake2s", p};
@@ -129,7 +130,7 @@ Case caseOf(uint8_t mode, uint8_t a, uint8_t b, std::vector<uint8_t>& in) {
     }
     case 8:
         return {"hash.hmac.digest",
-                {{"hash", s(kHashes[b % 12])}, {"key", RawParam::ofBytes(takeKey(255))}}};
+                {{"hash", s(kHashes[b % 15])}, {"key", RawParam::ofBytes(takeKey(255))}}};
     case 9:
         return {"hash.crc.checksum", {{"preset", s(kCrc[a % 16])}}};
     case 10: {
@@ -152,8 +153,14 @@ Case caseOf(uint8_t mode, uint8_t a, uint8_t b, std::vector<uint8_t>& in) {
                  {"refout", RawParam::ofBool(b & 2)},
                  {"xorout", RawParam::ofBytes(bytesOf(seed >> 13))}}};
     }
-    default:
+    case 11:
         return {"hash.adler32.checksum", {}};
+    case 12:
+        return {"hash.md4.digest", {}};
+    case 13:
+        return {"hash.ripemd160.digest", {}};
+    default:
+        return {"hash.whirlpool.digest", {}};
     }
 }
 

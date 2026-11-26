@@ -99,6 +99,26 @@ describe('the status icon', () => {
     expect(running.map(s => s.kind)).not.toContain('truncated');
   });
 
+  it("a weak DES key (task 146: the op's Weak key output): a note, never an error", () => {
+    for (const weak of [1, 2, 3]) {
+      const states = statusStates(facts({ spec: b64, status: { state: 'done' }, weakKey: weak }));
+      expect(states).toEqual([{ kind: 'weakKey', weak }]);
+      expect(iconState(states)?.kind).toBe('weakKey');
+    }
+    // None for an ordinary key (0, or no value read yet), nor while it runs again
+    expect(statusStates(facts({ spec: b64, status: { state: 'done' }, weakKey: 0 }))).toEqual([]);
+    expect(statusStates(facts({ spec: b64, status: { state: 'done' }, weakKey: null }))).toEqual(
+      []
+    );
+    const running = statusStates(facts({ spec: b64, status: { state: 'running' }, weakKey: 1 }));
+    expect(running.map(s => s.kind)).not.toContain('weakKey');
+    // After a cut or Strings' note, before the speed notes
+    const both = statusStates(
+      facts({ spec: b64, host: 'web', status: { state: 'done' }, weakKey: 1 })
+    );
+    expect(both.map(s => s.kind)).toEqual(['weakKey', 'singleThreaded']);
+  });
+
   it('hides the speed notes when the sheet asks', () => {
     const states = statusStates(facts({ spec: aes, host: 'web', hideSpeedNotes: true }));
     expect(states).toEqual([]);

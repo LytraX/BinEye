@@ -4,6 +4,7 @@
 // Patterns:
 //   random   xorshift64* bytes from the seed
 //   counter  byte i is i mod 256
+//   repeat   `text` (ASCII) repeated to the size (task 146: the million "a"s)
 //   base64   the standard, padded Base64 of `random` (size and seed are the random bytes'), with a
 //            line break every `lineLength` characters (0: none)
 //   hex      the lower-case hex of `random`, with line breaks as base64's
@@ -41,8 +42,12 @@ export function generate({ set, ...g }) {
   return out;
 }
 
-function made({ pattern, size, seed = 0, lineLength = 0 }) {
+function made({ pattern, size, seed = 0, lineLength = 0, text = '' }) {
   if (pattern === 'random') return random(size, seed);
+  if (pattern === 'repeat') {
+    const unit = Buffer.from(text, 'latin1');
+    return Buffer.from(Array.from({ length: size }, (_, i) => unit[i % unit.length]));
+  }
   if (pattern === 'counter') return Buffer.from(Array.from({ length: size }, (_, i) => i & 0xff));
   if (pattern === 'base64') {
     const text = random(size, seed).toString('base64');

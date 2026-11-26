@@ -221,6 +221,9 @@ describe('BitsMixer ops', () => {
       'text.encoding.fix-mojibake': 'in → out',
       // Task 141 fix 1: its Password input made it two ports; its bypass stays the archive's
       'compress.archive.extract': 'in → out',
+      // Task 146: the Weak key output is internal; the pair is the bytes
+      'cipher.des.decrypt': 'in → out',
+      'cipher.des.encrypt': 'in → out',
     };
     const NONE: Record<string, string> = {
       'generate.fill.counter': 'no input',
@@ -360,6 +363,12 @@ describe('BitsMixer ops', () => {
       'math.width.change',
       // Task 136: HKDF's Expand on a pseudorandom key shorter than the hash
       'kdf.hkdf.derive',
+      // Task 146: not whole blocks with no padding, a bad PKCS #7 padding, a key of another
+      // variant's length (DES's pair declared: its Weak key output is internal)
+      'cipher.blowfish.decrypt',
+      'cipher.blowfish.encrypt',
+      'cipher.des.decrypt',
+      'cipher.des.encrypt',
     ];
     const found = ops
       .filter(({ spec }) => isBypassPair(repeatPair(spec)) && spec.failsOnInput)

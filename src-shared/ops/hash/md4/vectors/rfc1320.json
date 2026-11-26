@@ -1,0 +1,103 @@
+{
+  "source": "RFC 1320 (April 1992) section A.5, its test suite",
+  "cases": [
+    {
+      "name": "A.5: MD4 (\"\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "31d6cfe0d16ae931b73c59d7e0c089c0"
+        }
+      }
+    },
+    {
+      "name": "A.5: MD4 (\"a\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bde52cb31de33e46245e05fbdbd6fb24"
+        }
+      }
+    },
+    {
+      "name": "A.5: MD4 (\"abc\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "abc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a448017aaf21d8525fc10ae87aa6729d"
+        }
+      }
+    },
+    {
+      "name": "A.5: MD4 (\"message digest\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "message digest"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d9130a8164549fe818874806e1c7014b"
+        }
+      }
+    },
+    {
+      "name": "A.5: MD4 (\"abcdefghijklmnopqrstuvwxyz\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "abcdefghijklmnopqrstuvwxyz"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d79e1c308aa5bbcdeea8ed63df412da9"
+        }
+      }
+    },
+    {
+      "name": "A.5: MD4 (\"ABCDEFGHIJKLMNOPQRSTUVWX…\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "043f8582f241db351ce627e153e7f0e4"
+        }
+      }
+    },
+    {
+      "name": "A.5: MD4 (\"123456789012345678901234…\")",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "12345678901234567890123456789012345678901234567890123456789012345678901234567890"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e33b4ddc9c38f2199c3e7b164fcc0536"
+        }
+      }
+    }
+  ]
+}

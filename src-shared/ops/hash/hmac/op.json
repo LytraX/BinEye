@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "hash.hmac.digest",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "hash",
   "aliases": [
@@ -11,6 +11,10 @@
     "hmac-sha256",
     "hmac-sha1",
     "hmac-md5",
+    "hmac-ripemd160",
+    "ripemd",
+    "whirlpool",
+    "md4",
     "rfc 2104",
     "message authentication",
     "signature"
@@ -44,7 +48,10 @@
         "sha3v224",
         "sha3v256",
         "sha3v384",
-        "sha3v512"
+        "sha3v512",
+        "md4",
+        "ripemd160",
+        "whirlpool"
       ],
       "default": "sha256",
       "control": "choice"

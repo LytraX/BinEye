@@ -9,6 +9,10 @@
 //   bytes with a tag from them; ML-KEM decapsulate and ML-DSA verify of a key, a ciphertext and a
 //   signature cut from them (each of the set's own length, or not): an error or an output, never
 //   a crash; the AEADs' tags never match by chance.
+// - Modes 12 to 14 (task 146): DES and 3DES (each variant, ECB, CBC, CFB, OFB, PKCS #7 or none, a
+//   weak key now and then) and Blowfish (a key of 4 to 56 bytes) there and back, whole and in
+//   pieces; DES and Blowfish decrypt of hostile bytes, whole and in pieces the same, refused only
+//   for not whole blocks or a bad padding.
 // The rules: no crash, no leak, no hang.
 #include "engine/op_spec.h"
 #include "engine/run.h"
@@ -147,25 +151,26 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     auto bytes = [](std::vector<uint8_t> v) { return RawParam::ofBytes(std::move(v)); };
     auto s = RawParam::ofString;
     size_t keyLen = a % 3 == 0 ? 16 : a % 3 == 1 ? 24 : 32;
-    switch (mode % 12) {
+    const int m12 = mode % 15;
+    switch (m12) {
     case 0:
     case 1:
     case 2:
     case 3:
     case 4:
     case 5: {
-        const char* m = kModes[mode % 12];
+        const char* m = kModes[m12];
         RawParams p{{"mode", s(m)}, {"key", bytes(stream(seed, keyLen))}};
-        if (mode % 12 == 3) {
+        if (m12 == 3) {
             p["nonce"] = bytes(stream(seed + 1, 1 + b % 60));
             p["aad"] = bytes(stream(seed + 2, c % 40));
-        } else if (mode % 12 != 0) {
+        } else if (m12 != 0) {
             p["iv"] = bytes(stream(seed + 1, 16));
         }
-        if (mode % 12 < 2) p["padding"] = s(a & 8 ? "none" : "pkcs7");
+        if (m12 < 2) p["padding"] = s(a & 8 ? "none" : "pkcs7");
         RawParams q = p;
-        if (mode % 12 == 3) p["tagLength"] = RawParam::ofInt(12 + b % 5);
-        roundTrip("cipher.aes.encrypt", "cipher.aes.decrypt", p, q, in, pieces, c, mode % 12 == 3);
+        if (m12 == 3) p["tagLength"] = RawParam::ofInt(12 + b % 5);
+        roundTrip("cipher.aes.encrypt", "cipher.aes.decrypt", p, q, in, pieces, c, m12 == 3);
         break;
     }
     case 6: {
@@ -253,6 +258,53 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         } catch (const OpError&) {
             if (b & 4) fail("a real key's decapsulation refused a ciphertext of its length");
         }
+        break;
+    }
+    case 12:
+    case 13: {
+        // DES / 3DES (12) or Blowfish (13) there and back
+        const char* m64[] = {"ecb", "cbc", "cfb", "ofb"};
+        const char* mm = m64[b % 4];
+        bool des = m12 == 12;
+        RawParams p{{"mode", s(mm)}};
+        if (des) {
+            const char* variants[] = {"des", "tdes2key", "tdes3key"};
+            size_t v = a % 3;
+            std::vector<uint8_t> key = stream(seed, 8 * (v + 1));
+            // Now and then a weak key (FIPS 74): accepted, as any other
+            if (c % 7 == 0) std::fill(key.begin(), key.begin() + 8, uint8_t{0x01});
+            p["variant"] = s(variants[v]);
+            p["key"] = bytes(key);
+        } else {
+            p["key"] = bytes(stream(seed, 4 + a % 53));
+        }
+        if (b % 4 != 0) p["iv"] = bytes(stream(seed + 1, 8));
+        if (b % 4 < 2) p["padding"] = s(a & 8 ? "none" : "pkcs7");
+        roundTrip(des ? "cipher.des.encrypt" : "cipher.blowfish.encrypt",
+                  des ? "cipher.des.decrypt" : "cipher.blowfish.decrypt", p, p, in, pieces, c,
+                  false);
+        break;
+    }
+    case 14: {
+        // DES or Blowfish decrypt of hostile bytes: whole and in pieces the same, and only the
+        // two refusals of their input
+        const char* m64[] = {"ecb", "cbc", "cfb", "ofb"};
+        bool des = a & 1;
+        RawParams p{{"mode", s(m64[b % 4])}};
+        if (des) {
+            p["variant"] = s("tdes3key");
+            p["key"] = bytes(stream(seed, 24));
+        } else {
+            p["key"] = bytes(stream(seed, 4 + b % 53));
+        }
+        if (b % 4 != 0) p["iv"] = bytes(stream(seed + 1, 8));
+        if (b % 4 < 2) p["padding"] = s(a & 2 ? "none" : "pkcs7");
+        const char* id = des ? "cipher.des.decrypt" : "cipher.blowfish.decrypt";
+        Out w = run(id, p, in, 0, c);
+        Out k = run(id, p, in, pieces, c);
+        if (w.error != k.error || w.values != k.values) fail("decrypting in pieces differs");
+        if (!w.error.empty() && w.error != "notBlocks" && w.error != "badPadding")
+            fail("a decryption refused its input for another reason");
         break;
     }
     default: {

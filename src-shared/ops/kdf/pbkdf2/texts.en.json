@@ -35,7 +35,10 @@
         "sha3v224": "SHA3-224",
         "sha3v256": "SHA3-256",
         "sha3v384": "SHA3-384",
-        "sha3v512": "SHA3-512"
+        "sha3v512": "SHA3-512",
+        "md4": "MD4",
+        "ripemd160": "RIPEMD-160",
+        "whirlpool": "Whirlpool"
       }
     },
     "length": {

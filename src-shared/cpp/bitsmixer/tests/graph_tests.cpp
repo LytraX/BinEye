@@ -34,6 +34,7 @@
 #include <nlohmann/json.hpp>
 #include <openssl/evp.h>
 #include <openssl/kdf.h>
+#include <openssl/provider.h>
 
 #include <algorithm>
 #include <chrono>
@@ -546,15 +547,28 @@ void runOpenSslChecks(std::ofstream* report, Tally& t) {
         have[n] = mac(n);
         t.check(have[n], std::string("OpenSSL has ") + n);
     }
-    // Trimmed: gone on every platform
-    for (const char* n :
-         {"DES-EDE3-CBC", "CAMELLIA-128-CBC", "ARIA-128-CBC", "SM4-CBC", "BF-CBC"}) {
+    // Task 146: 3DES (the DES ops' DES-EDE3 in each mode) and RIPEMD-160, in the default provider
+    for (const char* n : {"DES-EDE3-ECB", "DES-EDE3-CBC", "DES-EDE3-CFB", "DES-EDE3-OFB"}) {
+        have[n] = cipher(n);
+        t.check(have[n], std::string("OpenSSL has ") + n);
+    }
+    have["RIPEMD-160"] = md("RIPEMD-160");
+    t.check(have["RIPEMD-160"], "OpenSSL has RIPEMD-160");
+    // Trimmed: gone on every platform. Task 146: no legacy provider, so no single DES, Blowfish,
+    // MD4 or Whirlpool from OpenSSL (the ops' own code has the last three)
+    for (const char* n : {"DES-CBC", "CAMELLIA-128-CBC", "ARIA-128-CBC", "SM4-CBC", "BF-CBC"}) {
         have[n] = cipher(n);
         t.check(!have[n], std::string("OpenSSL is trimmed: no ") + n);
     }
-    for (const char* n : {"RIPEMD-160", "SM3", "WHIRLPOOL", "MD4"}) {
+    for (const char* n : {"SM3", "WHIRLPOOL", "MD4"}) {
         have[n] = md(n);
         t.check(!have[n], std::string("OpenSSL is trimmed: no ") + n);
+    }
+    {
+        OSSL_PROVIDER* legacy = OSSL_PROVIDER_load(nullptr, "legacy");
+        have["legacy provider"] = legacy != nullptr;
+        if (legacy) OSSL_PROVIDER_unload(legacy);
+        t.check(!have["legacy provider"], "OpenSSL is trimmed: no legacy provider");
     }
     have["CMAC"] = mac("CMAC");
     t.check(!have["CMAC"], "OpenSSL is trimmed: no CMAC");

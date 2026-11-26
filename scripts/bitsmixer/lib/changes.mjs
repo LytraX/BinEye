@@ -89,7 +89,7 @@ export const FUZZ_HASH = [
   'src-shared/cpp/bineye/hash/',
   'src-shared/ops/hash/',
 ];
-/** The ciphers and the post-quantum ops: round trips in pieces, hostile input (tests/fuzz_cipher.cpp, task 139) */
+/** The ciphers and the post-quantum ops: round trips in pieces, hostile input (tests/fuzz_cipher.cpp, task 139; DES and Blowfish, task 146) */
 export const CIPHER_TARGET = 'cipher';
 /** Files only the cipher target depends on (the core's changes run it with every op) */
 export const FUZZ_CIPHER = [
@@ -100,6 +100,10 @@ export const FUZZ_CIPHER = [
   'src-shared/ops/cipher/chacha20/',
   'src-shared/ops/cipher/chacha20-poly1305-encrypt/',
   'src-shared/ops/cipher/chacha20-poly1305-decrypt/',
+  'src-shared/ops/cipher/des-encrypt/',
+  'src-shared/ops/cipher/des-decrypt/',
+  'src-shared/ops/cipher/blowfish-encrypt/',
+  'src-shared/ops/cipher/blowfish-decrypt/',
   'src-shared/ops/pq/',
 ];
 /** The compression ops: round trips in pieces, hostile input (tests/fuzz_compress.cpp, task 140) */

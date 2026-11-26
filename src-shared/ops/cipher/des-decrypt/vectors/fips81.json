@@ -1,0 +1,73 @@
+{
+  "source": "FIPS 81 (December 1980), DES Modes of Operation: Tables B1 (ECB), C1 (CBC) and D3 (64-bit CFB), encrypt state, the key 0123456789abcdef and IV 1234567890abcdef, \"Now is the time for all \" (the PDF's text pulled out)",
+  "cases": [
+    {
+      "name": "FIPS 81 Table B1: ECB",
+      "params": {
+        "variant": "des",
+        "mode": "ecb",
+        "key": {
+          "hex": "0123456789abcdef"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "3fa40e8a984d48156a271787ab8883f9893d51ec4b563b53"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4e6f77206973207468652074696d6520666f7220616c6c20"
+        }
+      }
+    },
+    {
+      "name": "FIPS 81 Table C1: CBC",
+      "params": {
+        "variant": "des",
+        "mode": "cbc",
+        "key": {
+          "hex": "0123456789abcdef"
+        },
+        "iv": {
+          "hex": "1234567890abcdef"
+        },
+        "padding": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "e5c7cdde872bf27c43e934008c389c0f683788499a7c05f6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4e6f77206973207468652074696d6520666f7220616c6c20"
+        }
+      }
+    },
+    {
+      "name": "FIPS 81 Table D3: CFB",
+      "params": {
+        "variant": "des",
+        "mode": "cfb",
+        "key": {
+          "hex": "0123456789abcdef"
+        },
+        "iv": {
+          "hex": "1234567890abcdef"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f3096249c7f46e51a69e839b1a92f78403467133898ea622"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4e6f77206973207468652074696d6520666f7220616c6c20"
+        }
+      }
+    }
+  ]
+}

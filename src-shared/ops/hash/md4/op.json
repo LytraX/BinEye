@@ -1,0 +1,43 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "hash.md4.digest",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "hash",
+  "aliases": ["md4", "ntlm", "nt hash", "message digest", "hash", "rfc 1320", "legacy"],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "fixed": 16,
+    "exact": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "openssl",
+    "version": "3.6.5",
+    "license": "Apache-2.0"
+  }
+}

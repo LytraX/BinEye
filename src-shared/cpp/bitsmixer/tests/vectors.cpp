@@ -246,8 +246,16 @@ static VectorValue readValue(const json& v, const fs::path& dir) {
         out.bytes.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
     } else if (v.contains("generate")) {
         const json& g = v["generate"];
-        out.bytes = generate(g.at("pattern").get<std::string>(), g.at("size").get<uint64_t>(),
-                             g.value("seed", uint64_t{0}), g.value("lineLength", uint64_t{0}));
+        if (g.at("pattern").get<std::string>() == "repeat") {
+            // A text repeated to the size (task 146: RIPEMD-160's and NESSIE's million "a"s)
+            std::string text = g.at("text").get<std::string>();
+            out.bytes.resize(static_cast<size_t>(g.at("size").get<uint64_t>()));
+            for (size_t i = 0; i < out.bytes.size(); ++i)
+                out.bytes[i] = static_cast<uint8_t>(text[i % text.size()]);
+        } else {
+            out.bytes = generate(g.at("pattern").get<std::string>(), g.at("size").get<uint64_t>(),
+                                 g.value("seed", uint64_t{0}), g.value("lineLength", uint64_t{0}));
+        }
         // Bytes set after it's made (task 134): [offset, byte] pairs, a difference or a pattern
         // planted where a test needs it (Equal, Contains bytes)
         if (g.contains("set")) {

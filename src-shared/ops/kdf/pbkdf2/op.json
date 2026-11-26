@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "kdf.pbkdf2.derive",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "kdf",
   "aliases": [
@@ -64,7 +64,10 @@
         "sha3v224",
         "sha3v256",
         "sha3v384",
-        "sha3v512"
+        "sha3v512",
+        "md4",
+        "ripemd160",
+        "whirlpool"
       ],
       "default": "sha256",
       "control": "choice"

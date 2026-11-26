@@ -113,6 +113,40 @@ function useTruncated(
   return value;
 }
 
+/**
+ * An op with an internal `weakKey` number output (task 146: DES encrypt and decrypt): why its key
+ * is weak (1 weak, 2 semi-weak, 3 a 3DES key whose parts cancel), 0 for none, read again when the
+ * value changes. A note: the standard accepts these keys, and so does the op
+ */
+function useWeakKey(
+  nodeId: string,
+  spec: OpSpec | undefined,
+  result: StripResult | undefined
+): number | null {
+  const has = !!spec?.outputs.some(o => o.id === 'weakKey' && o.internal && o.type === 'number');
+  const done = has && !!result && result.size !== null && !result.error;
+  const key = done ? (result?.key ?? '') : null;
+  const [value, setValue] = useState<number | null>(null);
+  useEffect(() => {
+    setValue(null);
+    if (key === null) return;
+    let gone = false;
+    void runtime.ensureClient().then(async client => {
+      try {
+        const w = await client.request(nodeId, 'weakKey', 0, 64, { priority: 8 }).result;
+        const n = readNumber(w.bytes);
+        if (!gone && n?.kind === 'integer' && Number(n.value) > 0) setValue(Number(n.value));
+      } catch {
+        // No value: no note
+      }
+    });
+    return () => {
+      gone = true;
+    };
+  }, [nodeId, key]);
+  return value;
+}
+
 function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   const status = useEngineStore(s => s.status[nodeId]);
   const result = useEngineStore(s => s.results[nodeId]);
@@ -127,6 +161,8 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   const failingChecks = useCheckResults(s => s.failing[nodeId]);
   // An op that stopped at its own most (task 144: Strings)
   const truncated = useTruncated(nodeId, spec, result);
+  // A DES key that's weak (task 146)
+  const weakKey = useWeakKey(nodeId, spec, result);
   const now = useRunClock(since);
   // A fused run's nodes take turns at "running": the node stays in its run between its turns
   const running = since !== undefined && inRun(useEngineStore.getState(), nodeId, now);
@@ -154,6 +190,7 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
         repeats,
         failingChecks,
         truncated,
+        weakKey,
       }),
     [
       nodeId,
@@ -168,6 +205,7 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
       repeats,
       failingChecks,
       truncated,
+      weakKey,
     ]
   );
   const runningShown = since !== undefined && now - since >= RUNNING_DELAY_MS;
@@ -323,6 +361,14 @@ export function stateLine(
       return t('tools.bitsmixer.status.truncatedRuns', {
         count: (state.count ?? 0).toLocaleString('en-US'),
       });
+    case 'weakKey':
+      return t(
+        state.weak === 1
+          ? 'tools.bitsmixer.status.weakKey'
+          : state.weak === 2
+            ? 'tools.bitsmixer.status.semiWeakKey'
+            : 'tools.bitsmixer.status.singleDesKey'
+      );
     case 'desktopOnly':
       return t('tools.bitsmixer.status.desktopOnly');
     case 'spilling':

@@ -1,0 +1,115 @@
+{
+  "source": "Made: random bytes through Blowfish encrypt and Blowfish decrypt with the same parameters, in every mode and padding that takes any length",
+  "trips": [
+    {
+      "name": "ECB PKCS #7",
+      "there": {
+        "params": {
+          "mode": "ecb",
+          "key": {
+            "hex": "cfb406a65a80d02a2ea951a49cf9e6c1"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "back": {
+        "op": "cipher.blowfish.decrypt",
+        "params": {
+          "mode": "ecb",
+          "key": {
+            "hex": "cfb406a65a80d02a2ea951a49cf9e6c1"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 1500
+    },
+    {
+      "name": "CBC PKCS #7",
+      "there": {
+        "params": {
+          "mode": "cbc",
+          "key": {
+            "hex": "9ff4e7b16546b39e19a95c1125a9ccd9"
+          },
+          "iv": {
+            "hex": "d0b51bd7f01152c6"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "back": {
+        "op": "cipher.blowfish.decrypt",
+        "params": {
+          "mode": "cbc",
+          "key": {
+            "hex": "9ff4e7b16546b39e19a95c1125a9ccd9"
+          },
+          "iv": {
+            "hex": "d0b51bd7f01152c6"
+          },
+          "padding": "pkcs7"
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 1502
+    },
+    {
+      "name": "CFB",
+      "there": {
+        "params": {
+          "mode": "cfb",
+          "key": {
+            "hex": "3681df431c74bb3d5865279e52ad2c19"
+          },
+          "iv": {
+            "hex": "75bd7cc55fa86b98"
+          }
+        }
+      },
+      "back": {
+        "op": "cipher.blowfish.decrypt",
+        "params": {
+          "mode": "cfb",
+          "key": {
+            "hex": "3681df431c74bb3d5865279e52ad2c19"
+          },
+          "iv": {
+            "hex": "75bd7cc55fa86b98"
+          }
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 1504
+    },
+    {
+      "name": "OFB",
+      "there": {
+        "params": {
+          "mode": "ofb",
+          "key": {
+            "hex": "73c7da6484f7c4320e090a824a1cf629"
+          },
+          "iv": {
+            "hex": "f78107f44a114c65"
+          }
+        }
+      },
+      "back": {
+        "op": "cipher.blowfish.decrypt",
+        "params": {
+          "mode": "ofb",
+          "key": {
+            "hex": "73c7da6484f7c4320e090a824a1cf629"
+          },
+          "iv": {
+            "hex": "f78107f44a114c65"
+          }
+        }
+      },
+      "sizes": [0, 1, 7, 8, 9, 4095, 4096, 4097, 65537, 1048577],
+      "seed": 1505
+    }
+  ]
+}

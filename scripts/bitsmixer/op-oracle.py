@@ -54,6 +54,9 @@ def generate(g):
         return random_bytes(size, seed)
     if pattern == "counter":
         return bytes(i & 0xFF for i in range(size))
+    if pattern == "repeat":
+        unit = g["text"].encode("latin-1")
+        return (unit * (size // len(unit) + 1))[:size]
     if pattern == "base64":
         text = base64.b64encode(random_bytes(size, seed))
         if line:
@@ -443,6 +446,26 @@ def _hash_oracle():
 
 _HASH = _hash_oracle()
 
+
+def _legacy_oracle():
+    """legacy-oracle.py's (task 146): MD4, RIPEMD-160, Whirlpool, DES and 3DES, Blowfish, and HMAC
+    and PBKDF2 on the three hashes"""
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "legacy-oracle.py")
+    spec = importlib.util.spec_from_file_location("legacy_oracle", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_LEGACY = _legacy_oracle()
+
+
+def _on_legacy(op, legacy):
+    """hash-oracle.py's op, with task 146's hashes from legacy-oracle.py"""
+    base = _HASH.ORACLES[op]
+    return lambda p, ins: legacy(p, ins) if p["hash"] in _LEGACY.HASHES else base(p, ins)
+
 ORACLES = {
     "text.encoding.decode": _ENC.decode_op,
     "text.encoding.encode": _ENC.encode_op,
@@ -476,6 +499,9 @@ ORACLES = {
     "encode.base32.encode": base32_encode,
     "encode.base32.decode": base32_decode,
     **_HASH.ORACLES,
+    **_LEGACY.ORACLES,
+    "hash.hmac.digest": _on_legacy("hash.hmac.digest", _LEGACY.hmac_op),
+    "kdf.pbkdf2.derive": _on_legacy("kdf.pbkdf2.derive", _LEGACY.pbkdf2_op),
 }
 
 

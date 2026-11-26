@@ -14,8 +14,12 @@
 #include <openssl/evp.h>
 #include <openssl/params.h>
 
+#include "hash/md4.h"
+#include "hash/whirlpool.h"
+
 #include <cstdint>
 #include <cstring>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -24,12 +28,16 @@ namespace bineye::hash {
 
 // The digests HMAC, PBKDF2 and HKDF take (their Hash parameter), in the order of its values in
 // their op.json: md5, sha1, sha224, sha256, sha384, sha512, sha512t224, sha512t256, sha3v224,
-// sha3v256, sha3v384, sha3v512. The generated enum's value is its index here
+// sha3v256, sha3v384, sha3v512, and HMAC's and PBKDF2's md4, ripemd160, whirlpool (task 146). The
+// generated enum's value is its index here. MD4 and Whirlpool are written here (md4.h,
+// whirlpool.h): OpenSSL keeps them in its legacy provider, which this build leaves out
+constexpr int kDigests = 15;
 inline const char* mdOf(int hashIndex) {
-    static const char* const names[] = {"MD5",      "SHA1",     "SHA2-224",     "SHA2-256",
-                                        "SHA2-384", "SHA2-512", "SHA2-512/224", "SHA2-512/256",
-                                        "SHA3-224", "SHA3-256", "SHA3-384",     "SHA3-512"};
-    if (hashIndex < 0 || hashIndex >= 12) throw std::runtime_error("unknown digest");
+    static const char* const names[kDigests] = {
+        "MD5",      "SHA1",         "SHA2-224",     "SHA2-256",  "SHA2-384",
+        "SHA2-512", "SHA2-512/224", "SHA2-512/256", "SHA3-224",  "SHA3-256",
+        "SHA3-384", "SHA3-512",     "MD4",          "RIPEMD160", "WHIRLPOOL"};
+    if (hashIndex < 0 || hashIndex >= kDigests) throw std::runtime_error("unknown digest");
     return names[hashIndex];
 }
 template <typename E>
@@ -39,11 +47,12 @@ const char* mdOf(E hash) {
 // The same digest's name as the ops' texts say it, for an error's values
 template <typename E>
 const char* mdTitle(E hash) {
-    static const char* const names[] = {"MD5",      "SHA-1",    "SHA-224",     "SHA-256",
-                                        "SHA-384",  "SHA-512",  "SHA-512/224", "SHA-512/256",
-                                        "SHA3-224", "SHA3-256", "SHA3-384",    "SHA3-512"};
+    static const char* const names[kDigests] = {
+        "MD5",      "SHA-1",       "SHA-224",     "SHA-256",    "SHA-384",
+        "SHA-512",  "SHA-512/224", "SHA-512/256", "SHA3-224",   "SHA3-256",
+        "SHA3-384", "SHA3-512",    "MD4",         "RIPEMD-160", "Whirlpool"};
     int i = static_cast<int>(hash);
-    return i >= 0 && i < 12 ? names[i] : "";
+    return i >= 0 && i < kDigests ? names[i] : "";
 }
 // A value's bytes, whole (a password, key material: small)
 template <typename V>
@@ -117,48 +126,149 @@ private:
     MdCtx ctx_;
 };
 
+// The digests written here, by mdOf's name (the rest are OpenSSL's)
+enum class OwnHash { none, md4, whirlpool };
+inline OwnHash ownHash(const char* name) {
+    if (std::strcmp(name, "MD4") == 0) return OwnHash::md4;
+    if (std::strcmp(name, "WHIRLPOOL") == 0) return OwnHash::whirlpool;
+    return OwnHash::none;
+}
+
+// A digest's size and the block HMAC pads its key to, by mdOf's name
+inline size_t mdSize(const char* name) {
+    switch (ownHash(name)) {
+    case OwnHash::md4:
+        return Md4::kSize;
+    case OwnHash::whirlpool:
+        return Whirlpool::kSize;
+    default:
+        return Md(name).size();
+    }
+}
+inline size_t mdBlock(const char* name) {
+    switch (ownHash(name)) {
+    case OwnHash::md4:
+        return Md4::kBlock;
+    case OwnHash::whirlpool:
+        return Whirlpool::kBlock;
+    default:
+        return Md(name).block();
+    }
+}
+
+// One running digest of mdOf's names: OpenSSL's (`md`), or one written here; copied from another
+// of the same digest, as HMAC's kept states are
+class HashCtx {
+public:
+    HashCtx(const Md* md, OwnHash own) : md_(md), own_(own) { init(); }
+    HashCtx(const HashCtx&) = delete;
+    HashCtx& operator=(const HashCtx&) = delete;
+    ~HashCtx() {
+        OPENSSL_cleanse(&md4_, sizeof md4_);
+        OPENSSL_cleanse(&wp_, sizeof wp_);
+    }
+    void init() {
+        switch (own_) {
+        case OwnHash::md4:
+            md4_ = Md4{};
+            break;
+        case OwnHash::whirlpool:
+            wp_ = Whirlpool{};
+            break;
+        default:
+            check(EVP_DigestInit_ex2(ctx_.get(), md_->get(), nullptr), "digest init");
+        }
+    }
+    void update(const uint8_t* p, size_t n) {
+        if (!n) return;
+        switch (own_) {
+        case OwnHash::md4:
+            md4_.update(p, n);
+            break;
+        case OwnHash::whirlpool:
+            wp_.update(p, n);
+            break;
+        default:
+            check(EVP_DigestUpdate(ctx_.get(), p, n), "digest update");
+        }
+    }
+    // The digest into `out`; the state then needs init() or copyFrom()
+    void final(uint8_t* out) {
+        unsigned n = 0;
+        switch (own_) {
+        case OwnHash::md4:
+            md4_.final(out);
+            break;
+        case OwnHash::whirlpool:
+            wp_.final(out);
+            break;
+        default:
+            check(EVP_DigestFinal_ex(ctx_.get(), out, &n), "digest final");
+        }
+    }
+    void copyFrom(const HashCtx& o) {
+        switch (own_) {
+        case OwnHash::md4:
+            md4_ = o.md4_;
+            break;
+        case OwnHash::whirlpool:
+            wp_ = o.wp_;
+            break;
+        default:
+            check(EVP_MD_CTX_copy_ex(ctx_.get(), o.ctx_.get()), "digest copy");
+        }
+    }
+
+private:
+    const Md* md_;
+    OwnHash own_;
+    MdCtx ctx_;
+    Md4 md4_;
+    Whirlpool wp_;
+};
+
 // HMAC (RFC 2104) on a digest. The key is hashed first when it's longer than the block (2104's
 // section 2); the states after the inner and the outer padded key are kept, so each message
 // starts from a copy of them
 class Hmac {
 public:
-    Hmac(const char* name, const uint8_t* key, size_t keyLen) : md_(name) {
-        size_t block = md_.block();
+    Hmac(const char* name, const uint8_t* key, size_t keyLen) : own_(ownHash(name)) {
+        if (own_ == OwnHash::none) md_.emplace(name);
+        const Md* md = md_ ? &*md_ : nullptr;
+        size_ = mdSize(name);
+        size_t block = mdBlock(name);
+        inner0_.emplace(md, own_);
+        outer0_.emplace(md, own_);
+        inner_.emplace(md, own_);
+        outer_.emplace(md, own_);
         std::vector<uint8_t> k(block, 0);
         if (keyLen > block) {
-            MdCtx h;
-            unsigned n = 0;
-            check(EVP_DigestInit_ex2(h.get(), md_.get(), nullptr), "hmac key init");
-            check(EVP_DigestUpdate(h.get(), key, keyLen), "hmac key");
-            check(EVP_DigestFinal_ex(h.get(), k.data(), &n), "hmac key final");
+            HashCtx h(md, own_);
+            h.update(key, keyLen);
+            h.final(k.data());
         } else if (keyLen) {
             std::memcpy(k.data(), key, keyLen);
         }
         std::vector<uint8_t> pad(block);
         for (size_t i = 0; i < block; ++i) pad[i] = k[i] ^ 0x36;
-        check(EVP_DigestInit_ex2(inner0_.get(), md_.get(), nullptr), "hmac inner init");
-        check(EVP_DigestUpdate(inner0_.get(), pad.data(), block), "hmac inner pad");
+        inner0_->update(pad.data(), block);
         for (size_t i = 0; i < block; ++i) pad[i] = k[i] ^ 0x5c;
-        check(EVP_DigestInit_ex2(outer0_.get(), md_.get(), nullptr), "hmac outer init");
-        check(EVP_DigestUpdate(outer0_.get(), pad.data(), block), "hmac outer pad");
+        outer0_->update(pad.data(), block);
         OPENSSL_cleanse(k.data(), k.size());
         OPENSSL_cleanse(pad.data(), pad.size());
         reset();
     }
-    size_t size() const { return md_.size(); }
+    size_t size() const { return size_; }
     // A new message, under the same key
-    void reset() { check(EVP_MD_CTX_copy_ex(inner_.get(), inner0_.get()), "hmac copy"); }
-    void update(const uint8_t* p, size_t n) {
-        if (n) check(EVP_DigestUpdate(inner_.get(), p, n), "hmac update");
-    }
+    void reset() { inner_->copyFrom(*inner0_); }
+    void update(const uint8_t* p, size_t n) { inner_->update(p, n); }
     // The MAC into `out` (size() bytes); the next message needs reset()
     void final(uint8_t* out) {
         uint8_t in[EVP_MAX_MD_SIZE];
-        unsigned n = 0;
-        check(EVP_DigestFinal_ex(inner_.get(), in, &n), "hmac inner final");
-        check(EVP_MD_CTX_copy_ex(outer_.get(), outer0_.get()), "hmac copy");
-        check(EVP_DigestUpdate(outer_.get(), in, n), "hmac outer");
-        check(EVP_DigestFinal_ex(outer_.get(), out, &n), "hmac outer final");
+        inner_->final(in);
+        outer_->copyFrom(*outer0_);
+        outer_->update(in, size_);
+        outer_->final(out);
     }
     // One whole message
     void mac(const uint8_t* p, size_t n, uint8_t* out) {
@@ -168,8 +278,10 @@ public:
     }
 
 private:
-    Md md_;
-    MdCtx inner0_, outer0_, inner_, outer_;
+    OwnHash own_;
+    std::optional<Md> md_;
+    size_t size_ = 0;
+    std::optional<HashCtx> inner0_, outer0_, inner_, outer_;
 };
 
 // PBKDF2 (RFC 8018 section 5.2) with HMAC, a block at a time and its iterations in steps: the
