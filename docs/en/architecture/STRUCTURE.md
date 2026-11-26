@@ -1,50 +1,87 @@
-# `src-shared/typescript`'s structure
+# The code's structure
 
-The TypeScript the app, the VS Code extension, the scripts and the tests share (task 152).
+Where code goes, in the TypeScript the app, the VS Code extension, the scripts and the tests share
+(`src-shared/typescript`, task 152) and in the app (`src-app`, task 152 fix 1).
+
+## `src-shared/typescript`
 
 ```
 src-shared/typescript/
   tools/
-    words/            Words' shared code (domain/)
+    words/            Words': BitInt and the word helpers (bitint.ts, words.ts), the document
+                      loader, its sheets' and nodes' types (domain/), its VS Code protocol
+                      (vscode/protocol.ts)
     bitsmixer/        BitsMixer's: the op spec and texts, values, the engine client, the web and
-                      VS Code protocols, the self-test, records, links, encodings
+                      VS Code protocols, the engine's cache (web/), the self-test, records, links,
+                      encodings
   format/
     common/           what every document format uses: int-value.ts (readInt, maskInt,
-                      intToHex), int-schema.ts (IntSchema, SafeIntSchema)
+                      intToHex), int-schema.ts (IntSchema, SafeIntSchema), detect.ts (which tool
+                      a file is for)
     words/            Words' document format (*.words.bineye)
     bitsmixer/        BitsMixer's document format (*.bitsmixer.bineye)
     session/          the app's session (app-wide)
     vscode-view/      the VS Code view state (app-wide)
-  data-access/ domain/ host/ services/ theme/ ui/ utils/    app-wide
+    __fixtures__/ __frozen__/ test-utils.ts    the formats' shared test data and the frozen v1
+                      schema
+  domain/             app-wide types: blocks.ts (widths, block types, bit operations), colors.ts
+  host/               the desktop host's bindings
+  services/ theme/ ui/ utils/    app-wide (ui/start-loader-html.ts: the start's loader, also VS
+                      Code's page)
 ```
 
-## The rule
+### The rule
 
 - Code one tool uses goes in `tools/<tool>/`.
 - Code two tools or the app use goes in a top-level folder.
-- Each document format goes in `format/<tool>/`.
+- Each document format goes in `format/<tool>/`, its tests beside it.
 - What the formats share goes in `format/common/`: an integer in any document is read by `readInt`
   (a safe JSON integer, or a decimal, `0x`, `0b` or `0o` string) and written by the format's own
   rule (Words: `intToHex`; BitsMixer: JSON numbers, and past 2^53 `intToHex` for an op's `int`
   parameter).
+- No loose files at the root.
 
 The aliases follow the folders: `@shared/tools/bitsmixer/…`, `@shared/format/words`,
-`@shared/format/common/int-value`. There are no aliases or re-exports for older paths.
+`@shared/format/common/int-value`, `@shared/domain/blocks`. Every top-level folder has one in
+`src-shared/tsconfig.json`; the root and VS Code tsconfigs map `@shared/*` as a whole. There are no
+aliases or re-exports for older paths.
 
-## The format folders
+### The format folders
 
-Each folder names a part the same way where both formats have it, and has no part it doesn't need.
+Each folder names a part the same way where the formats have it, and has no part it doesn't need.
 
-| Part | `format/words/` | `format/bitsmixer/` |
-| --- | --- | --- |
-| The schema and its types | `schema.ts` (`DocumentV2Schema`; was `v2.ts`) | `schema.ts` (`ManifestSchema`; was `manifest.ts`) |
-| Detect | `detectDocumentVersion` in `parse.ts`: the version of a parsed document | `detect.ts`: `detectFileKind`, the tool from a file's first bytes |
-| Read | `parse.ts`: `parseDocument` | `codec.ts`: `parseManifest` |
-| Write | `serialize.ts`: `serializeDocument`, `toDocumentJson` | `codec.ts`: `serializeManifest` |
-| The new document | `new-document.ts`: `createEmptyDocument`, `createNumberSheet` | `codec.ts`: `createManifest`, `newDocumentId` |
-| The exports | `index.ts` | `index.ts` |
-| Words' only | `upgrade-v1.ts`: v1 to v2 (the frozen v1 schema is `format/__frozen__/`) | |
-| BitsMixer's only | | The sources, embedded ones among them (`EmbeddedFileSchema`, `EmbeddedDataSchema`, `isEmbedded`, in `schema.ts`); the container (ZIP) is the engine's (`container.cpp`, bitsmixer/DOCUMENT.md) |
+| Part | `format/words/` | `format/bitsmixer/` | `format/session/` |
+| --- | --- | --- | --- |
+| The schema and its types | `schema.ts` (`DocumentV2Schema`) | `schema.ts` (`ManifestSchema`) | `schema.ts` (`SessionViewV2Schema`, `SessionV2`) |
+| Detect | `detectDocumentVersion` in `parse.ts`: the version of a parsed document | the tool from a file's first bytes: `format/common/detect.ts` (`detectFileKind`), as it tells the tools apart | `detectSessionVersion` in `parse.ts` |
+| Read | `parse.ts`: `parseDocument` | `parse.ts`: `parseManifest` | `parse.ts`: `parseSession` |
+| Write | `serialize.ts`: `serializeDocument`, `toDocumentJson` | `serialize.ts`: `serializeManifest` | `serialize.ts`: `serializeSession`, `toSessionJson` |
+| The new document | `new-document.ts`: `createEmptyDocument`, `createNumberSheet` | `new-document.ts`: `createManifest`, `newDocumentId` | none |
+| The exports | `index.ts` | `index.ts` | `index.ts` |
+| Its own | `upgrade-v1.ts`: v1 to v2 (the frozen v1 schema is `format/__frozen__/`) | the sources, embedded ones among them (`EmbeddedFileSchema`, `EmbeddedDataSchema`, `isEmbedded`, in `schema.ts`); the container (ZIP) is the engine's (`container.cpp`, bitsmixer/DOCUMENT.md) | `legacy/`: the 1.x session, read once |
+| Tests | `document-codec.test.ts`, `document-reading.test.ts`, `new-document.test.ts` | `schema.test.ts` | `session-codec.test.ts` |
 
-BitsMixer's read, write and new document share `codec.ts`: the task moved files, not code between
-them.
+`format/vscode-view/` is one codec (`index.ts`, `vscode-view.test.ts`).
+
+## `src-app`
+
+```
+src-app/
+  features/
+    tools/
+      words/          Words: features/, stores/, ui/, utils/, vscode/ (its side of the VS Code
+                      protocol: channel.ts, requests.ts)
+      bitsmixer/      BitsMixer: features/, stores/, engine/, oracle/, utils/
+    node-canvas/ help/ index-controller/ settings/ side-bar/ welcome/    app-wide features
+  services/           app-wide: the VS Code host (vscode/host.ts, the route for both tools), the
+                      desktop's open-file (both tools), the service worker, shortcuts
+  domain/ ui/ utils/ i18n/ assets/ styles/    app-wide
+```
+
+### The rule
+
+- Code one tool uses goes in `features/tools/<tool>/`, its tests beside it.
+- Code two tools or the app use goes in a top-level folder (`features/` for a feature, `ui/` for a
+  control, `services/`, `utils/`, `domain/`).
+- Aliases: `@/words/features`, `@/words/stores`, `@/words/ui` and BitsMixer's alike; the rest of a
+  tool's folder through `@features/tools/<tool>/…`.

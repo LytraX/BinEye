@@ -7,7 +7,7 @@ describes what the other two give the app, and what the app gives them.
 
 Types: `src-shared/typescript/host/bindings.ts` (bindings, results, error codes, `window.bineye`).
 `src-app/global.d.ts` declares them on `window`. VS Code's messages:
-`src-shared/typescript/host/vscode-protocol.ts` ([Protocol](#protocol)).
+`src-shared/typescript/tools/words/vscode/protocol.ts` ([Protocol](#protocol)).
 
 ## Web and PWA
 
@@ -549,7 +549,7 @@ the tag run's `.vsix` by hand on the publisher's page at
 
 ### Protocol
 
-Types and guards: `src-shared/typescript/host/vscode-protocol.ts`, imported by the app and bundled
+Types and guards: `src-shared/typescript/tools/words/vscode/protocol.ts`, imported by the app and bundled
 into the extension (the extension's `tsconfig.json` maps `@shared/*` to `src-shared/typescript/*`;
 esbuild reads it, and `src-shared/tsconfig.json` for the src-shared files). Every message is a
 `{ type, ... }` object; a message of a type a side doesn't know is ignored.
@@ -580,7 +580,7 @@ other hosts (`FileSystemAdapter.pickSaveFile`, then `writeSaveFile`;
 [Export, file output per host](sheets/calculator/EXPORT.md#file-output-per-host)): the dialog
 first, so a cancel builds nothing.
 
-- **App** (`src-app/services/vscode/requests.ts`): posts the request and waits for the answer with
+- **App** (`src-app/features/tools/words/vscode/requests.ts`): posts the request and waits for the answer with
   the same `requestId` and the expected type; the host's listener (`host.ts`) hands it every
   message. The dialog step has no timeout (the user may leave the dialog open); the write step fails
   after 60 s without an answer. A `protocolMismatch` rejects every pending request, and every later

@@ -341,7 +341,7 @@ always writes masked hex, every `int` passes 1.5.4's `BigInt()` call.
 
 A document with a calculator sheet doesn't open in 1.5.4 (a calculator sheet has no `int`).
 
-The golden test `src-app/domain/fs/words-document.test.ts` checks every number-only document 2.0
+The golden test `src-app/features/tools/words/stores/words-document.test.ts` checks every number-only document 2.0
 writes against a frozen copy of 1.5.4's schema.
 
 ## Code
@@ -352,7 +352,7 @@ writes against a frozen copy of 1.5.4's schema.
 | v2 schema and domain types (the schema's output: plain data, `bigint` integers) | `src-shared/typescript/format/words/schema.ts` |
 | Integers: `readInt`, `maskInt`, `intToHex`; `IntSchema` (every document format's, task 152) | `src-shared/typescript/format/common/` (`int-value.ts`, `int-schema.ts`) |
 | v1 reading schema (frozen) | `src-shared/typescript/format/__frozen__/document-v1.ts` |
-| Error messages | `src-shared/typescript/domain/fs/document-loader.ts` (`tryLoadDocumentData`) |
+| Error messages | `src-shared/typescript/tools/words/document-loader.ts` (`tryLoadDocumentData`) |
 | The document in the app | `src-app/features/tools/words/stores/document-store.ts` (see [State Management](../STATE_MANAGEMENT.md)) |
 
 ## Loading into the stores

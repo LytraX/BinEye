@@ -541,7 +541,7 @@ spinner runs from the click, through the dialog, to the write.
 
 Built in task 41 (E2; planned as task 30). The custom editor's webview can't write files; the
 extension does, through two [requests](../../HOST.md#requests) of the typed protocol
-(`src-shared/typescript/host/vscode-protocol.ts`), the same two steps as on the other hosts:
+(`src-shared/typescript/tools/words/vscode/protocol.ts`), the same two steps as on the other hosts:
 
 1. `FileSystemAdapter.pickSaveFile` posts `pickSaveFile { requestId, suggestedName, filter }`
    (the filter's extensions without the dot). The extension shows `window.showSaveDialog`:
@@ -668,7 +668,7 @@ README), normalised by the codec and part of the v2 round-trip test:
 | 27 | **Export menu and web saving** (built) | `calculator-sheet-toolbar.tsx` (menu, scale, progress), words settings `exportPngScale`, i18n keys, `save-export.ts`, `FileSystemAdapter.saveFile` with Blob | Browser: one toolbar row at 1584 px; SVG and PNG through the picker; cancel is silent; the scale is remembered after a reload | M | before merge |
 | 28 | **e2e and goldens** (built) | `scripts/e2e/export-scenes.mjs`, `scripts/e2e/export-vs-screen.mjs`, the fixtures above, committed scene fixtures and golden SVGs | The scripts pass on the fixtures; the README says how to run them | M | before merge |
 | 29 | **Desktop binary write, file I/O, pick-first** (built) | `FileSystemBindings.{h,cpp}` `writeBinaryFile`, `global.d.ts`, `save-export.ts` (pick first on the web and the desktop), `FileSystemAdapter.pickSaveFile`/`writeSaveFile`; desktop save result checked | Also fixes `readFile`/`writeFile`: binary mode (no `\n` → `\r\n` on Windows) and UTF-8 paths (`std::filesystem::u8path`), which affect document saving too. Build the desktop app; export SVG and PNG from it; a non-ASCII file name for the PNG and for a saved document; a saved document keeps LF line endings | S–M | before merge (Q2) |
-| 30 | **VS Code saving** (built as task 41, E2) | `vscode-protocol.ts` (`pickSaveFile`/`writeSaveFile` requests), `src-app/services/vscode/requests.ts`, `FileSystemAdapter` VS Code branches, `src-vscode/src/editors/save-file.ts` and `save-file-host.ts`; `save-export.ts` VS Code branch removed | Extension Development Host: SVG and PNG saved from the custom editor; cancel; default folders; non-ASCII names; overwrite; a failed write | M | after merge, Phase E (Q3) |
+| 30 | **VS Code saving** (built as task 41, E2) | `tools/words/vscode/protocol.ts` (`pickSaveFile`/`writeSaveFile` requests), `src-app/features/tools/words/vscode/requests.ts`, `FileSystemAdapter` VS Code branches, `src-vscode/src/editors/save-file.ts` and `save-file-host.ts`; `save-export.ts` VS Code branch removed | Extension Development Host: SVG and PNG saved from the custom editor; cancel; default folders; non-ASCII names; overwrite; a failed write | M | after merge, Phase E (Q3) |
 
 25 → 26 → 27 → 28 → 29, then the merge; 30 with the extension work. 27 and 29 don't depend on 26
 and can swap with it if useful.

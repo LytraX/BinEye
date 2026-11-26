@@ -52,7 +52,7 @@ src-app/features/tools/bitsmixer/features/document/
 
 ## The messages (protocol 1)
 
-`src-shared/typescript/tools/bitsmixer/vscode/protocol.ts`, beside Words' `host/vscode-protocol.ts`,
+`src-shared/typescript/tools/bitsmixer/vscode/protocol.ts`, beside Words' `tools/words/vscode/protocol.ts`,
 which doesn't change. Every message is a `{ type, ... }` object:
 
 | Kind | Shape | |

@@ -584,7 +584,7 @@ and edges that name the new port ids, which are strings like any other:
 
 - `NODE_SUBTYPES.operation.known` (`src-shared/typescript/format/words/schema.ts:182-226`) gains
   `bitwise-nand`, `bitwise-nor`, `bitwise-xnor`, `half-adder`, `full-adder` and `mux`, and `BitOperations`
-  (`src-shared/typescript/tools/words/domain/blocks.ts:59`) gains the same six. `BitnumOperations`, the Bits
+  (`src-shared/typescript/domain/blocks.ts:59`) gains the same six. `BitnumOperations`, the Bits
   sheet's own list, is untouched.
 - `inputCount` is read as today (`optional(number())`). The app writes it on the three new gates and on
   `mux`, and the model clamps it to 2..6 when it builds ports ([What the 4.1 build does](#what-the-41-build-does)).
@@ -720,7 +720,7 @@ Reused keys: `operationPort.value`, `result`, `firstValue`, `secondValue`, and t
 
 | Step | Files |
 | --- | --- |
-| stored form | `src-shared/typescript/format/words/schema.ts` (`known`), `src-shared/typescript/tools/words/domain/blocks.ts` (`BitOperations`), the fixture and its README row, `DOCUMENT_V2.md` (the wording above) |
+| stored form | `src-shared/typescript/format/words/schema.ts` (`known`), `src-shared/typescript/domain/blocks.ts` (`BitOperations`), the fixture and its README row, `DOCUMENT_V2.md` (the wording above) |
 | model | `node-types/operation/operations.ts` (the six functions); `model.ts` (`hasDynamicInputs`, `receiverPorts`, ports, tooltips, `detail` for the carry row, `invalidPorts` for `mux`, the `inputCount` clamp, copy text); `definition.ts` (the Logic menu entries and icons) |
 | body | `nodes/operator/gate-icon.tsx` (new); `operator-node.tsx` (the corner `span`, the carry row and its anchor ref, MUX's minimum height); `operator-node.module.scss` (the corner class). Nothing else in the body changes |
 | export | no code ([Implementation form](#implementation-form-and-the-export)) |

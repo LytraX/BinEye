@@ -127,7 +127,7 @@ smallest width today is 8. The spec must choose: allow a 1-bit width, or define 
 The 8-bit option is not wrong, it is only a debt moved: the same question arrives at the LED monitor
 and again at spec 2's "1-bit view (gates on single bits)". Choosing 1 bit now answers it once.
 
-A value's width is a `BitIntResolution` (`src-shared/typescript/tools/words/domain/blocks.ts`:
+A value's width is a `BitIntResolution` (`src-shared/typescript/domain/blocks.ts`:
 `[8, 16, 32, 64, 128, 256, 512, 1024]`). Adding `1` to it makes `bits: 1` a legal value inside the
 app. That is enough for the operations, and it is not a format change.
 
@@ -164,8 +164,8 @@ so that the size of this is a table rather than a worry:
 | Integer Words Selector (`selector-integer-words/model.ts:34-49`) | every word starts past the end of a 1-bit input, so `extractWord` returns `null`; the same line already writes `bits >= 8 ? bits : 8` for a 4-bit word | no outputs, no wrong value |
 | Endianness converter (`node-types/converter-endianness/model.ts:26`) | `input.bits % 8 !== 0` returns `null` | refuses, visibly |
 | Color32 mapper, Color RGBA selector and composer (`mapper-color32/model.ts:162-182`, `selector-color-rgba/model.ts:64`, `composer-color-rgba/model.ts:57`) | they declare 8 or 32 on their ports, and a pair of declared widths must match (`helpers/connection-helpers.ts:136-145`) | refuses |
-| `pickResolution`, both copies (`src-app/ui/controls/compact-number/shared/utils.ts:20-28`, `src-shared/typescript/data-access/bitint.ts:65-73`) | both floor at 8 | a value that passes through one comes back 8 bits with its pattern unchanged |
-| `BitInt`'s byte and word helpers (`src-shared/typescript/data-access/bitint.ts:160-264`, `503-593`) | throw when an index is past the word | not on a calculator path: a `ComputedValue` is a plain `{ value, bits }` and never becomes a `BitInt` |
+| `pickResolution`, both copies (`src-app/ui/controls/compact-number/shared/utils.ts:20-28`, `src-shared/typescript/tools/words/bitint.ts:65-73`) | both floor at 8 | a value that passes through one comes back 8 bits with its pattern unchanged |
+| `BitInt`'s byte and word helpers (`src-shared/typescript/tools/words/bitint.ts:160-264`, `503-593`) | throw when an index is past the word | not on a calculator path: a `ComputedValue` is a plain `{ value, bits }` and never becomes a `BitInt` |
 | the export | draws the text the node already shows | follows the node |
 
 Nothing throws and nothing shows a wrong number: a consumer either prints a 1-bit value, refuses it, or
@@ -1252,7 +1252,7 @@ constant, since a Number cannot be 1 bit.
 | Kind | `switch`, a new **type**, `type: "switch"`. Not a subtype of `number`: a Number's fields are `int`, `intResolution` and `signMap`, a Number Link's is `refId`, and a Switch shares none of them. `NODE_SUBTYPES` (`src-shared/typescript/format/words/schema.ts:181-204`) is for a type whose subtypes share one shape |
 | Stored | `{ id, type: "switch", x, y, on }`, where `on` is a JSON boolean and is required |
 | Ports | one transmitter, `output`, at `x: 1, y: 0.5` - the Number's output position (`node-types/number/model.ts:89-111`). No receiver: there is nothing to combine |
-| Value | `{ value: 1n, bits: 1 }` when on and `{ value: 0n, bits: 1 }` when off. Unsigned, one bit, no width field, no sign field. It is one more consumer of the 1-bit decision: `ComputedValue` (`node-types/hooks/use-node-values.ts:8`) and `BitIntResolution` (`src-shared/tools/words/domain/blocks.ts:3`) gain `1` and nothing else does |
+| Value | `{ value: 1n, bits: 1 }` when on and `{ value: 0n, bits: 1 }` when off. Unsigned, one bit, no width field, no sign field. It is one more consumer of the 1-bit decision: `ComputedValue` (`node-types/hooks/use-node-values.ts:8`) and `BitIntResolution` (`src-shared/typescript/domain/blocks.ts:3`) gain `1` and nothing else does |
 | Colour | its own token, `switch`, accent `#2ec5ff` in the dark theme (decided, question 22, 2026-11-03), as the Number Link has its own (`numberReference`) beside the Number's `numberAtomic`. It touches what `NODE_KINDS.md:194-195` lists: `NodeColorToken` (`node-types/types.ts:20-28`) and `src-shared/config/theme/colors.json` (`nodes.switch.accent`, `dark: "#2ec5ff"`, `light` as the other node tokens have it) |
 
 ### The body, and what a click does

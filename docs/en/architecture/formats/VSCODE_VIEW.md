@@ -6,7 +6,7 @@ text document ([Hosts](../HOST.md#vs-code)). Introduced in 2.0 (task 40); it rep
 the session that 1.x (`bits-sheets-storage`) and the 2.0 development builds (`bineye.session`) kept
 in the webview state.
 
-Tests: `src-shared/typescript/format/vscode-view.test.ts`. The view read from the 1.5.4 fixture
+Tests: `src-shared/typescript/format/vscode-view/vscode-view.test.ts`. The view read from the 1.5.4 fixture
 `1.5.4/vscode-state.json` must equal the view of its session v2 fixture
 (`session-v2/1.5.4/vscode-state.session.json`), so this format has no fixture of its own.
 
@@ -79,4 +79,4 @@ Code). `view.sheets` holds the entries of the document's number sheets.
 | --- | --- |
 | Codec: `parseVscodeView`, `serializeVscodeView`, `vscodeViewFromSession` | `src-shared/typescript/format/vscode-view/` |
 | Reading (with the one-time migration), writing, restoring | `src-app/features/tools/words/stores/vscode-view-storage.ts` |
-| Tests | `src-shared/typescript/format/vscode-view.test.ts`, `src-app/features/tools/words/stores/sheets-store.session.test.ts` (VS Code) |
+| Tests | `src-shared/typescript/format/vscode-view/vscode-view.test.ts`, `src-app/features/tools/words/stores/sheets-store.session.test.ts` (VS Code) |

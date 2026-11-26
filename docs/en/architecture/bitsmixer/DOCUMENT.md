@@ -18,7 +18,8 @@ src-shared/cpp/bitsmixer/engine/container.*   the container: reader, appended sa
 src-shared/cpp/bineye/core/mask.h, crc32.*     the mask's keystream, CRC-32 (BinEye's shared code)
 src-shared/cpp/bitsmixer/session/session_docs.cpp   the session's document commands, embedded inputs
 src-shared/cpp/bitsmixer/tests/container_tests.cpp  the container suite; fuzz_container.cpp its fuzz target
-src-shared/typescript/format/bitsmixer/     the manifest's schema and codec, the type detection
+src-shared/typescript/format/bitsmixer/     the manifest's schema, reading, writing, a new document
+src-shared/typescript/format/common/detect.ts   the type detection (which tool a file is for)
 src-bin/bitsmixer/EngineHost.*, Links.*     the desktop's document files, working copies, links, approvals
 src-app/features/tools/bitsmixer/features/document/  the document: the working copy, Open, Save, links, the toolbar
 src-app/features/tools/bitsmixer/open-request.ts   the app's Open, for BitsMixer
@@ -126,7 +127,8 @@ the key never leaves the engine (ENGINE.md, "The core").
 ## The manifest
 
 `manifest.json`, JSON with a 2-space indent (readable and diffable: `unzip -p sheet manifest.json`).
-Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app imports).
+Schema and codec: `src-shared/typescript/format/bitsmixer/` (`schema.ts`, `parse.ts`,
+`serialize.ts`, `new-document.ts`; zod/mini, no app imports).
 
 **Its integers** (an op's `opVersion` and a converter's, a size, a patch's `at` and `delete`, a
 Check's `index` and `n`) are read by the documents' common reader (task 152:
@@ -533,8 +535,8 @@ the op's (below).
   Jest: `manifest-glue.test.ts` (a sheet with the old op and a wired IV; 117's file).
 - The manifest's nesting is counted before parsing (`tooDeep` past 64), as the engine does.
 
-Jest: `format/bitsmixer/manifest.test.ts` (every kind, the opaque ones, a round trip with unknown
-fields, the newer version, the refusals, ids, edges, the detection; task 114: an Input's text in
+Jest: `format/bitsmixer/schema.test.ts` (every kind, the opaque ones, a round trip with unknown
+fields, the newer version, the refusals, ids, edges; task 114: an Input's text in
 UTF-16 LE as version 2, `view`, an embedded value's encoding, the node's size; fix 1: an Input's
 `origin`, with and without a path, an old sheet without one, one that isn't an object; task 115: a
 patch as version 2, kept as written, refused on version 1 or in the wrong shape, a version 3 opaque;
@@ -545,12 +547,13 @@ and `features/input-editor/input-value.test.ts` (an Input's bytes to the manifes
 
 ### Detecting the type on Open
 
-`detectFileKind(firstBytes)` (`format/bitsmixer/detect.ts`): `PK\x03\x04` with an 8-byte name
+`detectFileKind(firstBytes)` (`format/common/detect.ts`): `PK\x03\x04` with an 8-byte name
 `mimetype`, no extra field, and BitsMixer's type at byte 38 is BitsMixer; `{` after whitespace or
 a UTF-8 BOM is Words; anything else is neither (Words' reader then answers as before). The app's
 Open (Words' toolbar, the desktop's command line and the macOS Finder's open-file event) reads the
 first bytes first (the desktop's host `head`, the web's `File.slice`) and hands a BitsMixer file to
-BitsMixer, which reads it in place; nothing reads it whole as text.
+BitsMixer, which reads it in place; nothing reads it whole as text. Jest:
+`format/common/detect.test.ts`.
 
 ## Sources
 

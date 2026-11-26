@@ -49,7 +49,7 @@ The pure functions take and return plain data and sit next to their tests in `st
 Edge bookkeeping stays in the graph module, the node canvas library's
 (`src-app/features/node-canvas/graph/edges.ts`, [The graph](node-canvas/README.md#the-graph)); the
 calculator functions only call it. Bigint helpers that aren't about a sheet (word and colour
-extraction, shifts, masks that work at 1024 bits) are in `src-shared/typescript/data-access/words.ts`;
+extraction, shifts, masks that work at 1024 bits) are in `src-shared/typescript/tools/words/words.ts`;
 `BitInt` (`bitint.ts`) is used only by the calculator.
 
 Actions that change both the document and the view state are in `stores/sheet-actions.ts`:

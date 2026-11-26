@@ -31,7 +31,7 @@ Paths under `src-app/features/tools/words/` unless they start with `src-`.
 | `stores/document-store.ts` | The number sheet actions, one per user edit |
 | `stores/sheet-actions.ts` | `setNumberResolution` (the document change, and the focus it removes) |
 | `stores/view-state-store.ts` | Focus, scroll and flags per number sheet (the session's `view.sheets`) |
-| `src-shared/typescript/data-access/words.ts` | Bigint word, shift and colour helpers (any width, 1024 bits included) |
+| `src-shared/typescript/tools/words/words.ts` | Bigint word, shift and colour helpers (any width, 1024 bits included) |
 | `features/surface/surface.tsx` | Mounts the bits view and the calculator view once and shows the active one |
 
 ## Model

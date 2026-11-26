@@ -127,7 +127,7 @@ the HTML, the Mac's 90 to 330 ms, so 300 ms (the brief's first guess) would have
 most warm Windows starts; a cold one paints at 580 to 960 ms.
 
 **Before React:** index.html draws the first stage itself, in `#root`, with no script
-(`src-shared/typescript/start-loader-html.ts`, which VS Code's page uses too). Its look,
+(`src-shared/typescript/ui/start-loader-html.ts`, which VS Code's page uses too). Its look,
 `start-loader.css`, is inline in index.html (vite.config.ts reads it), so the HTML draws it styled
 from its first frame on the dev server too, whose CSS comes through a script; the bundle has it as
 well, for VS Code's page and React. Its 700 ms are a CSS animation delay. React replaces `#root`'s
@@ -2864,7 +2864,7 @@ outside it, on Escape and on a pick) and the encodings' `encodings.test.ts`; tas
 `manifest-glue.test.ts` (the sheet to the manifest and back, unknown parts kept) and
 `source-model.test.ts` (each state's glyph, line and actions; the review line; fix 1: where the file
 lives, a link, a loaded file with and without a path, an old sheet), with the format's
-`manifest.test.ts` (DOCUMENT.md). Task 114 fix 1 adds `bm-settings.test.ts` (Drag Lock, read,
+`schema.test.ts` (DOCUMENT.md). Task 114 fix 1 adds `bm-settings.test.ts` (Drag Lock, read,
 written, an unreadable value), the client's `desktop.test.ts` (`revealFile`: a path the host refuses
 is an error) and the extension's `links-host.test.ts` (`known`: a picked file, an approved link,
 nothing else).
