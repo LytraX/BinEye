@@ -70,6 +70,29 @@ const maxLen = Number(a['max-len'] ?? 4096);
 
 // ---- the plan -----------------------------------------------------------------------------------
 
+/** A uuencoded file's bytes (libarchive's test archives, task 147) */
+function uudecode(raw) {
+  const out = [];
+  let begun = false;
+  for (const line of raw.toString('latin1').split(/\r?\n/)) {
+    if (!begun) {
+      begun = line.startsWith('begin ');
+      continue;
+    }
+    if (line === 'end') break;
+    if (!line) continue;
+    const six = i => (i < line.length ? (line.charCodeAt(i) - 32) & 63 : 0);
+    const n = six(0);
+    for (let k = 1, got = 0; got < n; k += 4) {
+      const [a, b, c, d] = [six(k), six(k + 1), six(k + 2), six(k + 3)];
+      for (const x of [(a << 2) | (b >> 4), ((b & 15) << 4) | (c >> 2), ((c & 3) << 6) | d]) {
+        if (got++ < n) out.push(x & 0xff);
+      }
+    }
+  }
+  return Buffer.from(out);
+}
+
 function plan() {
   const known = id =>
     id === CONTAINER_TARGET ||
@@ -552,18 +575,39 @@ async function fuzzOne(id) {
     }
     seeds = k;
   } else if (id === ARCHIVE_TARGET) {
-    // A mode byte (tests/fuzz_archive.cpp: 0 ZIP, 1 tar listed; 2, 3 each entry extracted too),
-    // three parameter bytes, then the archive: the vectors' own ZIPs and tars, each in its modes
+    // A mode byte (tests/fuzz_archive.cpp: 0 ZIP, 1 tar, 2 7z, 3 RAR listed; 4 to 7 each entry
+    // extracted too), three parameter bytes, then the archive: the vectors' own ZIPs and tars,
+    // and (task 147) the 7z and RAR archives (libarchive's uudecoded), each in its modes
     fs.mkdirSync(fresh, { recursive: true });
     const dir = path.join(REPO, 'src-shared', 'ops', 'compress', 'archive-extract', 'vectors');
+    const sub = path.join(dir, 'sevenzip-rar');
+    const files = [
+      ...fs.readdirSync(dir).map(f => path.join(dir, f)),
+      ...(fs.existsSync(sub) ? fs.readdirSync(sub).map(f => path.join(sub, f)) : []),
+    ].sort();
     let k = 0;
-    for (const f of fs.readdirSync(dir).sort()) {
-      if (!/\.(zip|tar)$/.test(f)) continue;
-      const body = fs.readFileSync(path.join(dir, f));
+    for (const f of files) {
+      const kind = /\.zip$/.test(f)
+        ? 0
+        : /\.tar$/.test(f)
+          ? 1
+          : /\.7z(\.\d+)?$/.test(f)
+            ? 2
+            : /\.rar\.uu$/.test(f)
+              ? 3
+              : -1;
+      if (kind < 0) continue;
+      const raw = fs.readFileSync(f);
+      const body = kind === 3 ? uudecode(raw) : raw;
       if (body.length > 64 * 1024) continue;
-      const tar = f.endsWith('.tar') ? 1 : 0;
-      for (const mode of [tar, tar + 2]) {
-        const head = Buffer.from([mode, k * 37 + 5, k * 11 + 7, k * 7 + 3]);
+      for (const mode of [kind, kind + 4]) {
+        // the third byte's bit 2: the made 7z's password, for its encrypted header and entries
+        const head = Buffer.from([
+          mode,
+          k * 37 + 5,
+          (k * 11 + 7) | (kind === 2 ? 4 : 0),
+          k * 7 + 3,
+        ]);
         fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([head, body]));
       }
     }
@@ -641,11 +685,14 @@ async function fuzzOne(id) {
   const kept = corpusRoot ? path.join(corpusRoot, cppName(id)) : null;
   if (kept) fs.mkdirSync(kept, { recursive: true });
   const keptBefore = kept ? fs.readdirSync(kept).length : 0;
+  // A 7z's header is at its end (task 147): the archive target's inputs up to 64 KiB, so its 7z
+  // seeds aren't cut before it
+  const lenOf = id === ARCHIVE_TARGET ? Math.max(maxLen, 65536) : maxLen;
   const args = [
     fresh,
     ...(kept ? [kept] : []),
     `-max_total_time=${chosen.seconds}`,
-    `-max_len=${maxLen}`,
+    `-max_len=${lenOf}`,
     '-timeout=10',
     '-rss_limit_mb=2048',
     '-print_final_stats=1',
@@ -677,7 +724,7 @@ async function fuzzOne(id) {
   }
   // The new inputs join the kept corpus (after a failure too: they're the ones that matter)
   if (kept) {
-    const m = await runAsync(exe, ['-merge=1', `-max_len=${maxLen}`, kept, fresh], {
+    const m = await runAsync(exe, ['-merge=1', `-max_len=${lenOf}`, kept, fresh], {
       cwd: work,
       timeoutMs: 300_000,
     });

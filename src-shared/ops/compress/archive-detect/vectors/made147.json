@@ -1,0 +1,879 @@
+{
+  "source": "Made for task 147 by scripts/bitsmixer/archive-7z-rar-oracle.py: 7z's and RAR's signatures at 0",
+  "made": true,
+  "cases": [
+    {
+      "name": "LZMA, solid (7z-lzma.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-lzma.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "LZMA2, solid (7z-lzma2.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-lzma2.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "PPMd, solid (7z-ppmd.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-ppmd.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "BZip2, solid (7z-bzip2.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-bzip2.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "Deflate, solid (7z-deflate.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-deflate.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "Copy, one block of every entry (7z-copy.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-copy.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "Copy, a block an entry (7z-copy-nonsolid.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-copy-nonsolid.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "LZMA2, a block an entry (7z-lzma2-nonsolid.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-lzma2-nonsolid.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "LZMA, a block an entry (7z-lzma-nonsolid.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-lzma-nonsolid.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "BCJ and LZMA2 (7z-bcj.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-bcj.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "BCJ2 and LZMA (4 packed streams) (7z-bcj2.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-bcj2.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "ARM and LZMA2 (7z-arm.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-arm.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "ARMT and LZMA2 (7z-armt.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-armt.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "ARM64 and LZMA2 (7z-arm64.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-arm64.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "PPC and LZMA2 (7z-ppc.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-ppc.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "SPARC and LZMA2 (7z-sparc.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-sparc.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "IA64 and LZMA2 (7z-ia64.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-ia64.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "RISCV and LZMA2 (7z-riscv.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-riscv.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "Delta:4 and LZMA2 (7z-delta.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-delta.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "a header left unpacked (7z-plain-header.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-plain-header.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "an encrypted header (7zAES) (7z-encrypted-header.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-encrypted-header.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "encrypted entries, the header not (7z-encrypted.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-encrypted.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "an update's anti-item (gone.txt deleted) (7z-anti.7z)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/7z-anti.7z"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "RAR 2.0 stored, a Unix link, a folder (test_read_format_rar.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar4"
+        }
+      }
+    },
+    {
+      "name": "RAR 2.9 normal (test_read_format_rar_compress_normal.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar_compress_normal.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar4"
+        }
+      }
+    },
+    {
+      "name": "RAR 2.9 best (test_read_format_rar_compress_best.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar_compress_best.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar4"
+        }
+      }
+    },
+    {
+      "name": "RAR 2.9, LZSS blocks (test_read_format_rar_multi_lzss_blocks.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar_multi_lzss_blocks.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar4"
+        }
+      }
+    },
+    {
+      "name": "RAR 2.9, PPMd and LZSS (test_read_format_rar_ppmd_lzss_conversion.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar_ppmd_lzss_conversion.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar4"
+        }
+      }
+    },
+    {
+      "name": "RAR 2.9 with its filters (test_read_format_rar_filter.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar_filter.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar4"
+        }
+      }
+    },
+    {
+      "name": "RAR on Windows (test_read_format_rar_windows.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar_windows.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar4"
+        }
+      }
+    },
+    {
+      "name": "a comment (compressed) (test_read_format_rar_subblock.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar_subblock.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar4"
+        }
+      }
+    },
+    {
+      "name": "no end of archive block (test_read_format_rar_noeof.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar_noeof.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar4"
+        }
+      }
+    },
+    {
+      "name": "RAR 3 (test_read_format_rar3_lowdist_reset.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar3_lowdist_reset.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar4"
+        }
+      }
+    },
+    {
+      "name": "encrypted entries (RAR 3) (test_read_format_rar_encryption_data.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar_encryption_data.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar4"
+        }
+      }
+    },
+    {
+      "name": "one entry encrypted (test_read_format_rar_encryption_partially.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar_encryption_partially.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar4"
+        }
+      }
+    },
+    {
+      "name": "encrypted entries (test_read_format_rar4_encrypted.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar4_encrypted.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar4"
+        }
+      }
+    },
+    {
+      "name": "solid, encrypted (test_read_format_rar4_solid_encrypted.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar4_solid_encrypted.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar4"
+        }
+      }
+    },
+    {
+      "name": "RAR5 stored (test_read_format_rar5_stored.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar5_stored.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar5"
+        }
+      }
+    },
+    {
+      "name": "RAR5 compressed (test_read_format_rar5_compressed.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar5_compressed.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar5"
+        }
+      }
+    },
+    {
+      "name": "RAR5 solid (test_read_format_rar5_solid.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar5_solid.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar5"
+        }
+      }
+    },
+    {
+      "name": "RAR5, several entries (test_read_format_rar5_multiple_files.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar5_multiple_files.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar5"
+        }
+      }
+    },
+    {
+      "name": "RAR5 solid, several entries (test_read_format_rar5_multiple_files_solid.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar5_multiple_files_solid.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar5"
+        }
+      }
+    },
+    {
+      "name": "RAR5 Unicode names (test_read_format_rar5_unicode.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar5_unicode.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar5"
+        }
+      }
+    },
+    {
+      "name": "RAR5 on Windows (test_read_format_rar5_win32.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar5_win32.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar5"
+        }
+      }
+    },
+    {
+      "name": "RAR5 links (test_read_format_rar5_symlink.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar5_symlink.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar5"
+        }
+      }
+    },
+    {
+      "name": "RAR5 a hard link (test_read_format_rar5_hardlink.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar5_hardlink.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar5"
+        }
+      }
+    },
+    {
+      "name": "RAR5 BLAKE2sp, no CRC-32 (test_read_format_rar5_blake2.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar5_blake2.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar5"
+        }
+      }
+    },
+    {
+      "name": "RAR5 owners (test_read_format_rar5_owner.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar5_owner.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar5"
+        }
+      }
+    },
+    {
+      "name": "RAR5 attributes (test_read_format_rar5_fileattr.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar5_fileattr.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar5"
+        }
+      }
+    },
+    {
+      "name": "RAR5 with its ARM filter (test_read_format_rar5_arm.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar5_arm.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar5"
+        }
+      }
+    },
+    {
+      "name": "RAR5 stored, several entries (test_read_format_rar5_stored_manyfiles.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar5_stored_manyfiles.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar5"
+        }
+      }
+    },
+    {
+      "name": "RAR5 file versions (test_read_format_rar5_extra_field_version.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar5_extra_field_version.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar5"
+        }
+      }
+    },
+    {
+      "name": "RAR5 encrypted entries (test_read_format_rar5_encrypted.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar5_encrypted.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar5"
+        }
+      }
+    },
+    {
+      "name": "RAR5 solid, encrypted (test_read_format_rar5_solid_encrypted.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar5_solid_encrypted.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar5"
+        }
+      }
+    },
+    {
+      "name": "RAR5 damaged data (test_read_format_rar5_bad_tables.rar.uu)",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "../../archive-extract/vectors/sevenzip-rar/test_read_format_rar5_bad_tables.rar.uu",
+          "uudecode": true
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar5"
+        }
+      }
+    },
+    {
+      "name": "7z by hand: empty",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "377abcaf271c00048d9bd50f0000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "7z"
+        }
+      }
+    },
+    {
+      "name": "RAR5 by hand",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "526172211a07010093825f2103010018adb6475e14030227062720dad9a465ada08767000003434d5441205241523520636f6d6d656e742c2073746f72656420696e205554462d383a20ceb1ceb2ceb35424c2861a020220062020dad9a4652af2a8a300000968656c6c6f2e74787448656c6c6f2066726f6d20612068616e642d6d61646520617263686976652e0a0cc7e805130200070010dad9a46500000000000003646972e2350c4e1e020210061020dad9a465378fc20500000d6469722f696e6e65722e747874696e73696465206120666f6c6465720a764d6f5b190200060020dad9a46500000000000009656d7074792e74787419b23a3503050000"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar5"
+        }
+      }
+    },
+    {
+      "name": "RAR4 by hand",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "526172211a0700b5307304000d0000000000000092c77a008023001c0000001c000000036147479805392f5814300300a4810000434d5441205241523420636f6d6d656e742c2073746f726564204153434949872174008029002000000020000000032af2a8a305392f5814300900a481000068656c6c6f2e74787448656c6c6f2066726f6d20612068616e642d6d61646520617263686976652e0a150a74e08023000000000000000000030000000005392f5814300300ed410000646972da577400802d00100000001000000003378fc20505392f5814300d00a48100006469725c696e6e65722e747874696e73696465206120666f6c6465720a7a3874008029000000000000000000030000000005392f5814300900a4810000656d7074792e7478749efc7a00802200100000001000000003554bbbec05392f5814300200a4810000525200000000000000000000000000000000c43d7b00400700"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "rar4"
+        }
+      }
+    },
+    {
+      "name": "7z by hand, a ZIP's end record after it",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "377abcaf271c0004ed61c1ce30000000000000009f000000000000002129011848656c6c6f2066726f6d20612068616e642d6d61646520617263686976652e0a696e73696465206120666f6c6465720a010406000209201000070b02000101000101000c20100a012af2a8a3378fc205000005040e01500f0140114d00680065006c006c006f002e00740078007400000064006900720000006400690072002f0069006e006e00650072002e00740078007400000065006d007000740079002e007400780074000000142201000029c1988147da010029c1988147da010029c1988147da010029c1988147da010000504b0506000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.detect.errors.detectTwo",
+        "values": {
+          "one": "7z",
+          "two": "ZIP"
+        }
+      }
+    },
+    {
+      "name": "RAR 1.4's signature",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "52457e5e00000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "compress.archive.detect.errors.rarOld",
+        "values": {}
+      }
+    }
+  ]
+}

@@ -15,10 +15,11 @@ import styles from './bm-node.module.scss';
 import own from './archive-note.module.scss';
 
 const PRIORITY = 4;
-export const ARCHIVE_FOUND = ['zip', 'tar-ustar', 'tar-gnu'] as const;
+export const ARCHIVE_FOUND = ['zip', 'tar-ustar', 'tar-gnu', '7z', 'rar4', 'rar5'] as const;
 export type ArchiveFound = (typeof ARCHIVE_FOUND)[number];
 
-/** The hidden op's text: zip, tar-ustar or tar-gnu, read again when its value changes */
+/** The hidden op's text: zip, tar-ustar, tar-gnu, 7z, rar4 or rar5 (task 147), read again when its
+ * value changes */
 export function useArchiveFound(nodeId: string): ArchiveFound | null {
   const id = archiveDetectId(nodeId);
   const key = useEngineStore(s => s.keys[id]);

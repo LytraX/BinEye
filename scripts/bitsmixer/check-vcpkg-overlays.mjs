@@ -11,13 +11,16 @@
 //   to "# BinEye: end".
 //
 //   node scripts/bitsmixer/check-vcpkg-overlays.mjs [--vcpkg <root>] [--overlay <dir>]
+//        [--libarchive-tarball <libarchive's release .tar.gz>]
 //
 // --overlay checks one port folder (default: every folder in src-shared/cpp/vcpkg-ports). vcpkg's
 // ports are read from the vcpkg clone's git at the baseline commit (git show), so the clone must
 // have that commit (CI's setup-vcpkg checks it out; a local clone at any later commit has it).
 import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { REPO } from './lib/ops.mjs';
 import { parseArgs } from './lib/toolchain.mjs';
 
@@ -125,6 +128,82 @@ for (const overlay of overlays) {
       `${want.baseline}#${want['port-version'] ?? 0}; ${files.length} files compared`
   );
   for (const p of found) console.log(`FAIL ${port}: ${p}`);
+  problems += found.length;
+}
+
+// ---- libarchive's readers, built from their source (task 147; src-shared/cpp/libarchive) ------
+// Not an overlay: vcpkg's libarchive port can't be cut down to them (its README.md says why), so
+// its files are kept in upstream/, as libarchive's release ships them. Held to SOURCE.json: its
+// version and tarball are vcpkg's port's at the baseline (a baseline that moves libarchive fails
+// here until the files follow), and each file is the SHA-256 there. With --libarchive-tarball
+// <the release's .tar.gz>, each file is also compared with the tarball's own, byte for byte.
+{
+  const dir = path.join(REPO, 'src-shared', 'cpp', 'libarchive');
+  const src = JSON.parse(fs.readFileSync(path.join(dir, 'SOURCE.json'), 'utf8'));
+  const found = [];
+  const port = git('show', `${baseline}:ports/${src.vcpkgPort}/vcpkg.json`).toString();
+  const portfile = git('show', `${baseline}:ports/${src.vcpkgPort}/portfile.cmake`).toString();
+  const portVersion = JSON.parse(port).version;
+  const portSha = /SHA512\s+([0-9a-f]{128})/.exec(portfile)?.[1];
+  if (portVersion !== src.version)
+    found.push(
+      `SOURCE.json is ${src.version}, the baseline's port ${portVersion}: update upstream/`
+    );
+  if (portSha !== src.sha512) found.push("SOURCE.json's tarball SHA-512 isn't the baseline port's");
+  const upstream = path.join(dir, 'upstream');
+  const have = listOverlay(upstream).sort();
+  const want = Object.keys(src.files).sort();
+  for (const f of have.filter(f => !want.includes(f)))
+    found.push(`upstream/${f} isn't in SOURCE.json`);
+  for (const f of want.filter(f => !have.includes(f))) found.push(`upstream/${f} is missing`);
+  for (const f of want.filter(f => have.includes(f))) {
+    const sha = crypto
+      .createHash('sha256')
+      .update(fs.readFileSync(path.join(upstream, f)))
+      .digest('hex');
+    if (sha !== src.files[f]) found.push(`upstream/${f} isn't the file SOURCE.json names`);
+  }
+  let compared = 0;
+  if (a['libarchive-tarball']) {
+    const tgz = fs.readFileSync(a['libarchive-tarball']);
+    if (crypto.createHash('sha512').update(tgz).digest('hex') !== src.sha512)
+      found.push("the tarball isn't the release SOURCE.json names (its SHA-512)");
+    // ustar's members: a 512-byte header (the name at 0, its prefix at 345, the size in octal at
+    // 124), the data padded to 512; GitHub's tarballs put each under libarchive-<version>/
+    const tar = zlib.gunzipSync(tgz);
+    const members = new Map();
+    let longName = null;
+    for (let p = 0; p + 512 <= tar.length; ) {
+      const h = tar.subarray(p, p + 512);
+      if (h.every(b => b === 0)) break;
+      const field = (o, n) =>
+        h
+          .subarray(o, o + n)
+          .toString('latin1')
+          .replace(/\0.*$/s, '');
+      const size = parseInt(field(124, 12).trim() || '0', 8);
+      const type = String.fromCharCode(h[156]);
+      const data = tar.subarray(p + 512, p + 512 + size);
+      let name = longName ?? [field(345, 155), field(0, 100)].filter(Boolean).join('/');
+      longName = null;
+      if (type === 'L') longName = data.toString('latin1').replace(/\0.*$/s, '');
+      else if (type === '0' || type === '\0') members.set(name.split('/').slice(1).join('/'), data);
+      p += 512 + Math.ceil(size / 512) * 512;
+    }
+    for (const f of want) {
+      const theirs = members.get(f);
+      if (!theirs) found.push(`the tarball has no ${f}`);
+      else if (!theirs.equals(fs.readFileSync(path.join(upstream, f))))
+        found.push(`upstream/${f} differs from the tarball's`);
+      else compared++;
+    }
+  }
+  console.log(
+    `libarchive ${src.version} (source, src-shared/cpp/libarchive): the baseline's port is ` +
+      `${portVersion}; ${want.length} files held to SOURCE.json` +
+      (a['libarchive-tarball'] ? `, ${compared} equal to the tarball's` : '')
+  );
+  for (const p of found) console.log(`FAIL libarchive: ${p}`);
   problems += found.length;
 }
 console.log(problems ? `${problems} problems` : 'ok');

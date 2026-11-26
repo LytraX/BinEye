@@ -570,7 +570,12 @@ describe('BitsMixer ops', () => {
       };
       walk('');
       for (const f of files) expect([f, named.has(f)]).toEqual([f, true]);
-      for (const f of named) expect([f, files.includes(f)]).toEqual([f, true]);
+      // A file of another op's vectors folder (task 147: List archive's vectors name Extract
+      // file's archives, kept once) must be there; its own folder's rule counts it
+      for (const f of named) {
+        const elsewhere = f.startsWith('../') && fs.existsSync(path.join(dir, f));
+        expect([f, elsewhere || files.includes(f)]).toEqual([f, true]);
+      }
     });
 
     it('names a source and known ops and params in its round trips', () => {

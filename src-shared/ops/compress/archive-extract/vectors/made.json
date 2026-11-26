@@ -7053,7 +7053,7 @@
       "error": {
         "key": "compress.archive.extract.errors.empty",
         "values": {
-          "format": "ZIP or a tar"
+          "format": "ZIP, tar, 7z or RAR"
         }
       }
     },

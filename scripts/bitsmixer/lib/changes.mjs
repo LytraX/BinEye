@@ -114,12 +114,14 @@ export const FUZZ_COMPRESS = [
   'src-shared/cpp/bineye/compress/',
   'src-shared/ops/compress/',
 ];
-/** The archive ops: hostile ZIPs and tars (tests/fuzz_archive.cpp, task 141) */
+/** The archive ops: hostile ZIPs and tars (tests/fuzz_archive.cpp, task 141), 7z and RAR (147) */
 export const ARCHIVE_TARGET = 'archive';
 /** Files only the archive target depends on (the core's changes run it with every op) */
 export const FUZZ_ARCHIVE = [
   'src-shared/cpp/bitsmixer/tests/fuzz_archive.cpp',
   'src-shared/cpp/bineye/compress/',
+  // libarchive's readers, built from their source (task 147): only the archive ops link them
+  'src-shared/cpp/libarchive/',
   'src-shared/ops/compress/archive-list/',
   'src-shared/ops/compress/archive-extract/',
 ];

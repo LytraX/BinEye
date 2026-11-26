@@ -1,16 +1,24 @@
 {
   "title": "Archive format",
-  "description": "List archive's and Extract file's Detect (internal): which format the signatures show, for the note on the node: zip, tar-ustar or tar-gnu. The same rules as the ops' Detect, which reads the first 512 bytes and the end record only.",
+  "description": "List archive's and Extract file's Detect (internal): which format the signatures show, for the note on the node: zip, tar-ustar, tar-gnu, 7z, rar4 or rar5. The same rules as the ops' Detect, which reads the first 512 bytes, the end record and the signatures at 0 only.",
   "ports": {
-    "in": { "label": "Archive", "tooltip": "The archive's bytes" },
-    "out": { "label": "Format", "tooltip": "zip, tar-ustar or tar-gnu" }
+    "in": {
+      "label": "Archive",
+      "tooltip": "The archive's bytes"
+    },
+    "out": {
+      "label": "Format",
+      "tooltip": "zip, tar-ustar, tar-gnu, 7z, rar4 or rar5"
+    }
   },
   "params": {},
   "errors": {
     "empty": "The input is empty: a ZIP or a tar needs its headers",
     "noEnd": "This ZIP has no end record in its last 65,557 bytes, where its index ends: it's cut short",
     "detectBoth": "This is both a ZIP (an end record at {{offset}}) and a tar ({{kind}} header at 0): choose which to read, ZIP or tar",
-    "detectNone": "This is neither a ZIP nor a tar: it starts with {{head}}. An old tar, from before ustar, has no signature: choose tar to read one",
-    "detectNoneIs": "This is neither a ZIP nor a tar: it starts with {{head}}, {{other}}. An old tar, from before ustar, has no signature: choose tar to read one"
+    "detectNone": "This is none of a ZIP, a tar, a 7z or a RAR: it starts with {{head}}. An old tar, from before ustar, has no signature: choose tar to read one",
+    "detectNoneIs": "This is none of a ZIP, a tar, a 7z or a RAR: it starts with {{head}}, {{other}}. An old tar, from before ustar, has no signature: choose tar to read one",
+    "detectTwo": "This is both a {{one}} (its signature at 0) and a {{two}}: choose which to read",
+    "rarOld": "This is a RAR 1.4 archive (its signature RE~^): not read here"
   }
 }

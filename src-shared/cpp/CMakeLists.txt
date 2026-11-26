@@ -105,5 +105,7 @@ function(bineye_cpp_settings target)
   endif()
 endfunction()
 
+# libarchive's 7z and RAR readers (task 147): Extract file's data for those formats
+add_subdirectory(libarchive)
 add_subdirectory(bineye)
 add_subdirectory(bitsmixer)

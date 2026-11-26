@@ -1,0 +1,257 @@
+{
+  "source": "made (task 147) by scripts/bitsmixer/archive-7z-rar-oracle.py: a 7z, a RAR5 and a RAR4 (its large file sizes) of one stored entry of 2^32 + 1 bytes, their data generated when the tests run (the runner's lazy counter); the headers and the CRC-32 Python's",
+  "graph": {
+    "nodes": {
+      "z": {
+        "type": "input",
+        "value": {
+          "lazy": {
+            "pattern": "counter",
+            "size": 4294967297,
+            "before": "377abcaf271c00046f6d194a01000000010000003800000000000000b4a3ad77",
+            "after": "010406000109f10100000000070b01000101000cf1010000000a01f1ca38fe000005011111006200690067002e00620069006e0000000000"
+          }
+        }
+      },
+      "zlist": {
+        "type": "op",
+        "op": "compress.archive.list",
+        "opVersion": 3,
+        "params": {
+          "format": "sevenZip"
+        }
+      },
+      "zbig": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 6,
+        "params": {
+          "expression": "$[?@.size > 4294967296 && @.end > 4294967296].name"
+        }
+      },
+      "zex": {
+        "type": "op",
+        "op": "compress.archive.extract",
+        "opVersion": 3,
+        "params": {
+          "format": "sevenZip",
+          "entry": "big.bin",
+          "maxOutput": 4294967297
+        }
+      },
+      "r5": {
+        "type": "input",
+        "value": {
+          "lazy": {
+            "pattern": "counter",
+            "size": 4294967297,
+            "before": "526172211a070100c51a3332030100005be2bbbc1c0202818080801004818080801020f1ca38fe0000076269672e62696e",
+            "after": "19b23a3503050000"
+          }
+        }
+      },
+      "r5list": {
+        "type": "op",
+        "op": "compress.archive.list",
+        "opVersion": 3,
+        "params": {
+          "format": "rar"
+        }
+      },
+      "r5big": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 6,
+        "params": {
+          "expression": "$[?@.size > 4294967296 && @.end > 4294967296].name"
+        }
+      },
+      "r5ex": {
+        "type": "op",
+        "op": "compress.archive.extract",
+        "opVersion": 3,
+        "params": {
+          "format": "rar",
+          "entry": "big.bin",
+          "maxOutput": 4294967297
+        }
+      },
+      "r4": {
+        "type": "input",
+        "value": {
+          "lazy": {
+            "pattern": "counter",
+            "size": 4294967297,
+            "before": "526172211a0700cf907300000d00000000000000e0547400812f00010000000100000003f1ca38fe05392f5814300700a481000001000000010000006269672e62696e",
+            "after": "c43d7b00400700"
+          }
+        }
+      },
+      "r4list": {
+        "type": "op",
+        "op": "compress.archive.list",
+        "opVersion": 3,
+        "params": {
+          "format": "rar"
+        }
+      },
+      "r4big": {
+        "type": "op",
+        "op": "parse.record.query",
+        "opVersion": 6,
+        "params": {
+          "expression": "$[?@.size > 4294967296 && @.end > 4294967296].name"
+        }
+      },
+      "r4ex": {
+        "type": "op",
+        "op": "compress.archive.extract",
+        "opVersion": 3,
+        "params": {
+          "format": "rar",
+          "entry": "big.bin",
+          "maxOutput": 4294967297
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "z.out",
+        "to": "zlist.in"
+      },
+      {
+        "from": "zlist.entries",
+        "to": "zbig.in"
+      },
+      {
+        "from": "z.out",
+        "to": "zex.in"
+      },
+      {
+        "from": "r5.out",
+        "to": "r5list.in"
+      },
+      {
+        "from": "r5list.entries",
+        "to": "r5big.in"
+      },
+      {
+        "from": "r5.out",
+        "to": "r5ex.in"
+      },
+      {
+        "from": "r4.out",
+        "to": "r4list.in"
+      },
+      {
+        "from": "r4list.entries",
+        "to": "r4big.in"
+      },
+      {
+        "from": "r4.out",
+        "to": "r4ex.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "7z: the entry of 2^32 + 1 bytes, listed with its size and its range",
+      "request": {
+        "node": "zbig",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "7z: a window at its end, read straight from the archive, no run",
+      "request": {
+        "node": "zex",
+        "offset": 4294967288,
+        "length": 9
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f8f9fafbfcfdfeff00"
+        },
+        "seeks": {
+          "zex": 1
+        },
+        "runs": {
+          "zex": 0
+        }
+      }
+    },
+    {
+      "name": "RAR5: the entry of 2^32 + 1 bytes, listed with its size and its range",
+      "request": {
+        "node": "r5big",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "RAR5: a window at its end, read straight from the archive, no run",
+      "request": {
+        "node": "r5ex",
+        "offset": 4294967288,
+        "length": 9
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f8f9fafbfcfdfeff00"
+        },
+        "seeks": {
+          "r5ex": 1
+        },
+        "runs": {
+          "r5ex": 0
+        }
+      }
+    },
+    {
+      "name": "RAR4 (its large sizes): the entry of 2^32 + 1 bytes, listed with its size and its range",
+      "request": {
+        "node": "r4big",
+        "port": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080001"
+        }
+      }
+    },
+    {
+      "name": "RAR4 (its large sizes): a window at its end, read straight from the archive, no run",
+      "request": {
+        "node": "r4ex",
+        "offset": 4294967288,
+        "length": 9
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f8f9fafbfcfdfeff00"
+        },
+        "seeks": {
+          "r4ex": 1
+        },
+        "runs": {
+          "r4ex": 0
+        }
+      }
+    }
+  ]
+}

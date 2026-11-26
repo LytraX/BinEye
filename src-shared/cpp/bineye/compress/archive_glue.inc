@@ -14,7 +14,18 @@
 // libraries the compression ops already do.
 
 inline const char* formatWord(bineye::compress::archive::Format f) {
-    return f == bineye::compress::archive::Format::Zip ? "ZIP" : "tar";
+    using F = bineye::compress::archive::Format;
+    switch (f) {
+    case F::Zip:
+        return "ZIP";
+    case F::Tar:
+        return "tar";
+    case F::SevenZip:
+        return "7z";
+    case F::Rar:
+        break;
+    }
+    return "RAR";
 }
 
 // `word`: the format's ("ZIP", "tar"), or Detect's ("ZIP or a tar")
@@ -79,6 +90,60 @@ inline const char* formatWord(bineye::compress::archive::Format f) {
         throw bineye::InputError(spec::errors::aesField, v);
     case Why::EncryptedCd:
         throw bineye::InputError(spec::errors::encryptedDirectory, v);
+    // 7z and RAR (task 147)
+    case Why::DetectTwo:
+        throw bineye::InputError(spec::errors::detectTwo, v);
+    case Why::SzVersion:
+        throw bineye::InputError(spec::errors::szVersion, v);
+    case Why::SzStartCrc:
+        throw bineye::InputError(spec::errors::szStartCrc, v);
+    case Why::SzHeaderOutside:
+        throw bineye::InputError(spec::errors::szHeaderOutside, v);
+    case Why::SzHeaderCrc:
+        throw bineye::InputError(spec::errors::szHeaderCrc, v);
+    case Why::SzHeader:
+        throw bineye::InputError(spec::errors::szHeader, v);
+    case Why::SzPacked:
+        throw bineye::InputError(spec::errors::szPacked, v);
+    case Why::SzHeaderMethod:
+        throw bineye::InputError(spec::errors::szHeaderMethod, v);
+    case Why::SzHeaderPassword:
+        throw bineye::InputError(spec::errors::szHeaderPassword, v);
+    case Why::SzHeaderWrongPassword:
+        throw bineye::InputError(spec::errors::szHeaderWrongPassword, v);
+    case Why::SzHeaderKey:
+        throw bineye::InputError(spec::errors::szHeaderKey, v);
+    case Why::SzHeaderLarge:
+        throw bineye::LimitError(spec::errors::szHeaderLarge, v);
+    case Why::SzHeaderDamaged:
+        throw bineye::InputError(spec::errors::szHeaderDamaged, v);
+    case Why::SzPackOutside:
+        throw bineye::InputError(spec::errors::szPackOutside, v);
+    case Why::RarOld:
+        throw bineye::InputError(spec::errors::rarOld, v);
+    case Why::RarHeaderCrc:
+        throw bineye::InputError(spec::errors::rarHeaderCrc, v);
+    case Why::RarTruncated:
+        throw bineye::InputError(spec::errors::rarTruncated, v);
+    case Why::RarHeader:
+        throw bineye::InputError(spec::errors::rarHeader, v);
+    case Why::RarVolume: {
+        // The first volume, a later one by its number (RAR5), or a later one RAR4 doesn't number
+        std::string number, first;
+        for (auto& x : v) {
+            if (x.name == "number") number = x.value;
+            if (x.name == "first") first = x.value;
+        }
+        if (first == "1") throw bineye::InputError(spec::errors::rarVolumeFirst);
+        if (number.empty()) throw bineye::InputError(spec::errors::rarVolumeOther);
+        throw bineye::InputError(spec::errors::rarVolume, {{"number", number}});
+    }
+    case Why::RarHeadersEncrypted:
+        throw bineye::InputError(spec::errors::rarHeadersEncrypted, v);
+    case Why::RarNoEnd:
+        throw bineye::InputError(spec::errors::rarNoEnd, v);
+    case Why::RarName:
+        throw bineye::InputError(spec::errors::rarName, v);
     }
     throw bineye::InputError(spec::errors::cdHeader, v);
 }
@@ -94,11 +159,22 @@ inline bineye::compress::archive::Format chooseFormat(spec::Format f, const bine
     namespace ar = bineye::compress::archive;
     if (f == spec::Format::zip) return ar::Format::Zip;
     if (f == spec::Format::tar) return ar::Format::Tar;
+    if (f == spec::Format::sevenZip) return ar::Format::SevenZip;
+    if (f == spec::Format::rar) return ar::Format::Rar;
     try {
         return ar::detect(a).format;
     } catch (const ar::ArchiveError& x) {
-        throwArchiveAs("ZIP or a tar", x.failure);
+        throwArchiveAs("ZIP, tar, 7z or RAR", x.failure);
     }
+}
+
+// 7zAES for an encrypted 7z header (task 147): the Secret the reader is given, with the
+// password's bytes
+inline bineye::compress::archive::Secret sevenZipSecret(std::vector<uint8_t> password) {
+    bineye::compress::archive::Secret s;
+    s.password = std::move(password);
+    s.sevenZip = &bineye::compress::archive::sevenZipDecrypt;
+    return s;
 }
 
 // A decompressor for a ZIP method read here (archive::methodWord), else nullptr. ZIP's LZMA is

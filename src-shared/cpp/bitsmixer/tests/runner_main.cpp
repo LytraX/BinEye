@@ -754,6 +754,9 @@ int main(int argc, char** argv) {
             runFastHashTests(t, only, &out);
             std::printf("round trips\n");
             runRoundTrips(opsDir, only, spillRoot, out, t);
+            // 7z and RAR on cut ropes (task 147), with the archive ops' vectors
+            if (only.empty() || only.rfind("compress.archive", 0) == 0)
+                runArchiveCutTests(t, opsDir);
         }
         if (container) {
             std::printf("container\n");

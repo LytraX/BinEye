@@ -41,4 +41,12 @@ bool zipEndRecord(const Rope& a, uint64_t& at);
 std::unique_ptr<Reader> openZip(const Rope& a, uint64_t maxEntries);
 std::unique_ptr<Reader> openTar(const Rope& a, uint64_t maxEntries);
 
+// 7z and RAR (task 147): their signatures at 0 (RAR's: "RAR4", "RAR5" or nullptr; RAR 1.4's older
+// "RE~^" apart), and their readers
+bool sevenZipSignatureAt0(const Rope& a);
+const char* rarSignatureAt0(const Rope& a);
+bool rar14SignatureAt0(const Rope& a);
+std::unique_ptr<Reader> openSevenZip(const Rope& a, uint64_t maxEntries, const Secret* secret);
+std::unique_ptr<Reader> openRar(const Rope& a, uint64_t maxEntries);
+
 } // namespace bineye::compress::archive::detail

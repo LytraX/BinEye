@@ -1,16 +1,19 @@
 #pragma once
 // The archives (task 141; ENGINE.md, "Archives"): ZIP (APPNOTE 6.3.10) and tar (POSIX.1-2017's
-// ustar and pax, and GNU's long names), read as an index of entries. Nothing is ever written to a
-// disk: a name is only a name, and `../` means nothing here.
+// ustar and pax, and GNU's long names), read as an index of entries; and (task 147, ENGINE.md, "7z
+// and RAR") 7z (7zFormat.txt), RAR5 (RARLAB's technote) and RAR 1.5 to 4.x, whose indexes are read
+// here too and whose data libarchive's readers decode (compress/libarchive_data.h). Nothing is ever
+// written to a disk: a name is only a name, and `../` means nothing here.
 //
 // The rules both formats keep:
 // - No guessing: the format asked for is the one read. Bytes that aren't it fail, and say what
 //   they are when a header proves it (compress::identify; a tar's first header, its magic and
-//   checksum; a ZIP's end record).
+//   checksum; a ZIP's end record; 7z's and RAR's signatures at 0).
 // - Detect (task 141 fix 1) reads fixed signatures only: a tar's first header (ustar's or GNU's
 //   magic at 257, its checksum holding) and a ZIP's end record, found as the ZIP reader finds it.
 //   Both is an error asking to choose; neither says what the start is, and that an old tar (before
-//   ustar) has no signature.
+//   ustar) has no signature. 7z's and RAR's signatures count at offset 0 only: a self-extracting
+//   archive (its signature further in) isn't searched for.
 // - No recovery: ZIP is read from its central directory, found from the end record, as unzip
 //   reads it; with no end record it fails (scanning for local headers would be recovery). tar is
 //   read header by header, each one's checksum checked.
@@ -30,7 +33,7 @@
 
 namespace bineye::compress::archive {
 
-enum class Format : uint8_t { Zip, Tar };
+enum class Format : uint8_t { Zip, Tar, SevenZip, Rar };
 
 enum class Kind : uint8_t {
     File,
@@ -88,6 +91,48 @@ struct Entry {
     uint64_t dataStart = 0, dataEnd = 0;
     // ZIP's LZMA: the end of stream marker is there (bit 1)
     bool eos() const { return (flags & 2) != 0; }
+
+    // 7z and RAR (task 147)
+    std::string
+        methodText;      // the method in words ("lzma2", "bcj lzma2", "normal"): `method` is ZIP's
+    std::string version; // RAR: the version its data needs ("2.9", "5.0", "7.0")
+    bool hasCrc = true;  // 7z's and RAR5's CRC-32 may be absent
+    bool solid = false;  // in a solid block: reading it decodes the block from its start
+    bool anti = false;   // 7z: an anti-item (an update's deletion of `name`)
+    // [dataStart, dataEnd) are this entry's own bytes in the archive, as stored (compressed or not;
+    // 7z: a block of this entry alone, in one packed stream). Otherwise the listing has no start
+    // and end, and the row marks [markStart, markEnd): its block, or nothing
+    bool range = true;
+    uint64_t markStart = 0, markEnd = 0;
+    // [dataStart, dataEnd) are the entry's bytes as they are (7z's copy, RAR's stored, not
+    // encrypted): Extract file gives that range of the archive
+    bool plain = false;
+    uint64_t ordinal = 0; // its place among the entries, from 0: libarchive's order too
+    // The block its data is decoded in (7z's folder; RAR's run of solid entries, by its first
+    // entry's ordinal): a solid entry needs its block's earlier entries decoded first. UINT64_MAX
+    // for an entry without data
+    uint64_t block = UINT64_MAX;
+    // The memory its decoder says it needs (LZMA's dictionary, PPMd's model, RAR's window), checked
+    // before libarchive allocates it; 0 when there's none to speak of
+    uint64_t memoryNeed = 0;
+    // Encrypted with a scheme libarchive doesn't decrypt: its words ("7zAES", "RAR5 AES-256")
+    std::string encryptionText;
+};
+
+// What's known of the archive itself (task 147): List archive's Archive output. Only the members a
+// format has are given
+struct ArchiveInfo {
+    std::string format;  // "ZIP", "tar", "7z", "RAR4", "RAR5"
+    std::string version; // 7z's "0.4", RAR4's main header's or RAR5's archive version
+    bool hasSolid = false, solid = false;
+    bool hasLocked = false, locked = false;
+    bool hasRecovery = false, recovery = false;
+    bool headersEncrypted = false;
+    bool hasComment = false;  // the format can have one
+    bool comment = false;     // it has one
+    bool commentRead = false; // and it's in commentText (stored, its encoding known)
+    std::string commentText;  // UTF-8
+    std::string commentWhy;   // why it isn't read: "compressed", ...
 };
 
 // What's wrong, by its name in the ops' texts.en.json (archive_glue.inc maps each)
@@ -98,26 +143,51 @@ enum class Why : uint8_t {
     NotFormatZip, // tar asked for: a ZIP's end record is there (`offset`)
     DetectBoth,   // Detect: both signatures (`offset`, the end record's; `kind`, the tar's)
     DetectNone,   // Detect: neither (`head`; `other` when a header proves another format)
-    NoEnd,        // ZIP: starts as one, no end record in its last 65,557 bytes
-    MultiDisk,    // ZIP: a disk number other than 0 (a split archive)
-    CdOutside,    // ZIP: the central directory at `offset`, `size` long, past `end`
-    CdShifted,    // ZIP: the central directory is `shift` bytes later than the end record says
-    CdHeader,     // ZIP: no central directory header at `offset`
-    CdCount,      // ZIP: `found` entries, the end record says `said`
-    Zip64,        // ZIP: a ZIP64 record or field at `offset` that isn't one, or is cut
-    ExtraField,   // ZIP: the extra field at `offset` runs past its length
-    LocalHeader,  // ZIP: no local header at `offset` for `name`
-    DataOutside,  // `name`'s data, to `end`, past the archive's `size`
-    NameNotUtf8,  // a name (or a link's target) at `offset` that isn't UTF-8
-    TarChecksum,  // tar: the header at `offset`: its checksum doesn't match
-    TarNumber,    // tar: the header at `offset`: its `field` isn't a number
-    TarPax,       // tar: the pax header at `offset` has a record that isn't one
-    TarLong,      // tar: the pax or GNU long-name header at `offset` is past `limit` bytes
+    DetectTwo,   // Detect: a 7z's or RAR's signature (`one`) and a tar's or ZIP's (`two`), task 147
+    NoEnd,       // ZIP: starts as one, no end record in its last 65,557 bytes
+    MultiDisk,   // ZIP: a disk number other than 0 (a split archive)
+    CdOutside,   // ZIP: the central directory at `offset`, `size` long, past `end`
+    CdShifted,   // ZIP: the central directory is `shift` bytes later than the end record says
+    CdHeader,    // ZIP: no central directory header at `offset`
+    CdCount,     // ZIP: `found` entries, the end record says `said`
+    Zip64,       // ZIP: a ZIP64 record or field at `offset` that isn't one, or is cut
+    ExtraField,  // ZIP: the extra field at `offset` runs past its length
+    LocalHeader, // ZIP: no local header at `offset` for `name`
+    DataOutside, // `name`'s data, to `end`, past the archive's `size`
+    NameNotUtf8, // a name (or a link's target) at `offset` that isn't UTF-8
+    TarChecksum, // tar: the header at `offset`: its checksum doesn't match
+    TarNumber,   // tar: the header at `offset`: its `field` isn't a number
+    TarPax,      // tar: the pax header at `offset` has a record that isn't one
+    TarLong,     // tar: the pax or GNU long-name header at `offset` is past `limit` bytes
     TarTruncated, // tar: the archive ends inside the entry or header at `offset`
     TarLoneZero,  // tar: a zero block at `offset` with a header after it
     LimitEntries, // more than `limit` entries
     AesField,     // ZIP: method 99 without a WinZip AES extra field (0x9901) that is one, `offset`
     EncryptedCd,  // ZIP: the central directory is encrypted (bit 13 on the local header at 0)
+    // 7z (task 147)
+    SzVersion,        // `major`.`minor`: a version of the format not read here
+    SzStartCrc,       // the start header's CRC-32 doesn't match (`crc`, `expected`)
+    SzHeaderOutside,  // the header at `offset`, `size` long, past the archive's `end`
+    SzHeaderCrc,      // the header at `offset`: its CRC-32 doesn't match
+    SzHeader,         // the header at `offset` (in the archive) isn't one, or is cut: `what`
+    SzPacked,         // the header, unpacked from `offset`: at its byte `at` it isn't one: `what`
+    SzHeaderMethod,   // the header is packed with `method`, not read here
+    SzHeaderPassword, // the header is encrypted (7zAES): no password
+    SzHeaderWrongPassword, // the header is encrypted: the password doesn't unpack it
+    SzHeaderKey,           // the header's 7zAES can't be used: `why` (rounds, properties, password)
+    SzHeaderLarge,         // the header unpacks to `size` bytes, past the `limit`
+    SzHeaderDamaged,       // the header's packed data at `offset` doesn't unpack (`method`)
+    SzPackOutside,         // a packed stream at `offset`, `size` long, past the data's `end`
+    // RAR (task 147)
+    RarOld,              // RAR 1.4's signature ("RE~^"): not read here
+    RarHeaderCrc,        // the header at `offset`: its CRC doesn't match
+    RarTruncated,        // the archive ends inside the header or data at `offset`
+    RarHeader,           // the header at `offset` isn't one: `what`
+    RarVolume,           // volume `number` of a set (`first`: the first one)
+    RarHeadersEncrypted, // its headers are encrypted: not even listed without the password
+    RarNoEnd,            // no end of archive header after the last entry (`offset`): cut short
+    RarName,             // RAR4: the name at `offset` isn't ASCII and has no Unicode form: its code
+                         // page (the creator's) isn't stated
 };
 
 struct Failure {
@@ -141,18 +211,35 @@ public:
     virtual void locate(Entry& e) = 0;
     // Roughly the bytes read so far, for a step's budget and the progress
     virtual uint64_t position() const = 0;
+    // What's known of the archive itself; complete once next() has said false
+    virtual const ArchiveInfo& info() const = 0;
 };
 
-// `maxEntries`: more is LimitEntries
-std::unique_ptr<Reader> openReader(Format f, const Rope& archive, uint64_t maxEntries);
+// A password, and the decryption the ops give with it (task 147): 7zAES (compress/sevenzip_aes.h,
+// on OpenSSL, which the ops link and bineye_shared doesn't). It decrypts `data` in place
+struct Secret {
+    std::vector<uint8_t> password;
+    int (*sevenZip)(const std::vector<uint8_t>& password, const std::vector<uint8_t>& props,
+                    std::vector<uint8_t>& data) = nullptr; // a SevenZipKey
+};
+
+// `maxEntries`: more is LimitEntries. `secret`: for a 7z whose header is encrypted (task 147),
+// else unused
+std::unique_ptr<Reader> openReader(Format f, const Rope& archive, uint64_t maxEntries,
+                                   const Secret* secret = nullptr);
 
 // What Detect found: the format and, for a tar, its header's kind ("ustar", "GNU"). It reads the
 // first 512 bytes and the last 65,557 at most. Throws ArchiveError (Empty, DetectBoth,
 // DetectNone; NoEnd for a ZIP's local header at 0 with no end record, the ZIP reader's words)
 struct Detected {
     Format format = Format::Zip;
-    const char* kind = ""; // a tar's
+    const char* kind = ""; // a tar's ("ustar", "GNU"); a RAR's ("RAR4", "RAR5")
 };
+
+// The signatures at 0 (task 147): 7z's 37 7A BC AF 27 1C; RAR 1.5 to 4.x's 52 61 72 21 1A 07 00,
+// RAR5's 52 61 72 21 1A 07 01 00. "RAR4", "RAR5" or nullptr
+bool sevenZipSignature(const Rope& archive);
+const char* rarSignature(const Rope& archive);
 Detected detect(const Rope& archive);
 
 // ISO 8601 for seconds since 1970 in UTC, with `fraction` digits after the point when given

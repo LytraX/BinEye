@@ -122,7 +122,9 @@ bool sumHolds(const uint8_t* b) {
 
 class TarReader : public Reader {
 public:
-    TarReader(const Rope& a, uint64_t maxEntries) : a_(a), max_(maxEntries) {}
+    TarReader(const Rope& a, uint64_t maxEntries) : a_(a), max_(maxEntries) {
+        info_.format = "tar";
+    }
 
     bool next(Entry& e) override {
         for (;;) {
@@ -311,6 +313,7 @@ public:
     void locate(Entry&) override {}
 
     uint64_t position() const override { return pos_; }
+    const ArchiveInfo& info() const override { return info_; }
 
 private:
     void checkSum(const uint8_t* b) {
@@ -350,6 +353,7 @@ private:
     }
 
     Rope a_;
+    ArchiveInfo info_;
     uint64_t max_;
     uint64_t pos_ = 0, count_ = 0;
     bool done_ = false, pending_ = false;

@@ -208,6 +208,41 @@ std::vector<uint8_t> listBytes(ValueType item, const std::vector<std::vector<uin
     return out;
 }
 
+// A uuencoded file's bytes (task 147; POSIX's uuencode: a "begin" line, lines of a length
+// character and groups of four characters for three bytes, an "end" line). A group cut short, as
+// an editor that drops trailing spaces leaves it, reads its missing characters as spaces (0)
+static std::vector<uint8_t> uudecode(const std::vector<uint8_t>& in, const std::string& name) {
+    std::vector<uint8_t> out;
+    size_t i = 0, n = in.size();
+    bool begun = false;
+    while (i < n) {
+        size_t a = i;
+        while (i < n && in[i] != '\n') ++i;
+        size_t b = i;
+        if (i < n) ++i;
+        if (b > a && in[b - 1] == '\r') --b;
+        std::string l(reinterpret_cast<const char*>(in.data() + a), b - a);
+        if (!begun) {
+            begun = l.rfind("begin ", 0) == 0;
+            continue;
+        }
+        if (l == "end") return out;
+        if (l.empty()) continue;
+        auto six = [&](size_t k) -> uint32_t {
+            return k < l.size() ? (static_cast<uint32_t>(static_cast<uint8_t>(l[k])) - 32) & 63 : 0;
+        };
+        uint32_t len = six(0);
+        for (size_t k = 1, got = 0; got < len; k += 4) {
+            uint32_t c0 = six(k), c1 = six(k + 1), c2 = six(k + 2), c3 = six(k + 3);
+            uint8_t bytes[3] = {static_cast<uint8_t>((c0 << 2) | (c1 >> 4)),
+                                static_cast<uint8_t>(((c1 & 15) << 4) | (c2 >> 2)),
+                                static_cast<uint8_t>(((c2 & 3) << 6) | c3)};
+            for (int j = 0; j < 3 && got < len; ++j, ++got) out.push_back(bytes[j]);
+        }
+    }
+    throw std::runtime_error("uudecode: no begin or end line in " + name);
+}
+
 static VectorValue readValue(const json& v, const fs::path& dir) {
     VectorValue out;
     if (v.contains("list")) {
@@ -255,6 +290,9 @@ static VectorValue readValue(const json& v, const fs::path& dir) {
         std::ifstream f(dir / v["file"].get<std::string>(), std::ios::binary);
         if (!f) throw std::runtime_error("cannot read " + v["file"].get<std::string>());
         out.bytes.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+        // A uuencoded file (task 147: libarchive's test archives, kept as it ships them), decoded
+        if (v.value("uudecode", false))
+            out.bytes = uudecode(out.bytes, v["file"].get<std::string>());
     } else if (v.contains("generate")) {
         const json& g = v["generate"];
         if (g.at("pattern").get<std::string>() == "repeat") {

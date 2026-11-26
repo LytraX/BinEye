@@ -12,7 +12,7 @@
 #   bineye_shared   a static library
 set(BINEYE_SHARED_SOURCES
   compress/archive.cpp compress/bzip2.cpp compress/codec.cpp compress/deflate.cpp compress/tar.cpp
-  compress/xz.cpp compress/zip.cpp compress/zstd.cpp
+  compress/libarchive_data.cpp compress/rar.cpp compress/sevenzip.cpp compress/xz.cpp compress/zip.cpp compress/zstd.cpp
   core/chunk_sink.cpp core/crc32.cpp core/errors.cpp core/floats.cpp core/hash.cpp core/number.cpp
   core/number_text.cpp core/numeric.cpp core/platform_posix.cpp core/platform_web.cpp
   core/platform_win.cpp core/rope.cpp core/store.cpp core/wide.cpp
@@ -77,6 +77,8 @@ target_link_libraries(bineye_shared PUBLIC re2::re2)
 # The compression formats (compress/, task 140)
 target_link_libraries(bineye_shared PRIVATE zlib-ng::zlib BZip2::BZip2 liblzma::liblzma
   $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static>)
+# 7z's and RAR's data through libarchive's readers (task 147)
+target_link_libraries(bineye_shared PRIVATE bm_libarchive)
 if(Threads_FOUND)
   target_link_libraries(bineye_shared PUBLIC Threads::Threads)
 endif()

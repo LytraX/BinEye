@@ -1014,7 +1014,7 @@ def zip_end(data):
 def detect_py(data):
     """Detect's rule: ("zip", None), ("tar", kind), or the failure's (key, values)"""
     if not data:
-        return "empty", {"format": "ZIP or a tar"}
+        return "empty", {"format": "ZIP, tar, 7z or RAR"}
     kind, end = tar_signature(data), zip_end(data)
     if kind and end is not None:
         return "detectBoth", {"offset": end, "kind": kind}

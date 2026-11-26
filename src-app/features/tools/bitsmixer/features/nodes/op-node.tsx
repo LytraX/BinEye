@@ -621,6 +621,9 @@ function OpBody({
               {...(pair ? { idleText: t('tools.bitsmixer.bypass.noValue') } : {})}
             />
           ) : p.type === 'record' &&
+            // The first record output is the matches the Count counts: List archive's Archive
+            // output (task 147), a second record, is one object of its own
+            p.id === spec.outputs.find(o => o.type === 'record')?.id &&
             spec.outputs.some(o => o.id === 'count' && o.type === 'number') ? (
             <MatchesStrip
               key={p.id}

@@ -2,6 +2,8 @@
 
 #include "vectors.h"
 
+#include <algorithm>
+#include <cstring>
 #include <stdexcept>
 
 namespace bineye::bitsmixer::test {
@@ -23,8 +25,13 @@ uint8_t mixByte(uint64_t seed, uint64_t i) {
 
 } // namespace
 
-GeneratedSource::GeneratedSource(std::string pattern, uint64_t size, uint64_t seed)
-    : pattern_(std::move(pattern)), size_(size), seed_(seed) {
+GeneratedSource::GeneratedSource(std::string pattern, uint64_t size, uint64_t seed,
+                                 std::vector<uint8_t> before, std::vector<uint8_t> after)
+    : pattern_(std::move(pattern)),
+      size_(size),
+      seed_(seed),
+      before_(std::move(before)),
+      after_(std::move(after)) {
     if (pattern_ != "counter" && pattern_ != "mix" && pattern_ != "base64") {
         throw std::runtime_error("unknown lazy pattern " + pattern_);
     }
@@ -59,8 +66,25 @@ void GeneratedSource::fill(const std::string& pattern, uint64_t seed, uint64_t o
 }
 
 bool GeneratedSource::readAt(uint64_t offset, uint8_t* dst, size_t n) const {
-    if (offset > size_ || n > size_ - offset) return false;
-    fill(pattern_, seed_, offset, dst, n);
+    uint64_t total = size();
+    if (offset > total || n > total - offset) return false;
+    uint64_t gen = before_.size(), tail = gen + size_;
+    while (n) {
+        size_t k;
+        if (offset < gen) {
+            k = static_cast<size_t>(std::min<uint64_t>(n, gen - offset));
+            std::memcpy(dst, before_.data() + offset, k);
+        } else if (offset < tail) {
+            k = static_cast<size_t>(std::min<uint64_t>(n, tail - offset));
+            fill(pattern_, seed_, offset - gen, dst, k);
+        } else {
+            k = n;
+            std::memcpy(dst, after_.data() + (offset - tail), k);
+        }
+        dst += k;
+        offset += k;
+        n -= k;
+    }
     return true;
 }
 
@@ -94,10 +118,30 @@ std::shared_ptr<const InputValue> readInputValue(Store& store, const json& v) {
         auto pattern = g.at("pattern").get<std::string>();
         auto size = g.at("size").get<uint64_t>();
         auto seed = g.value("seed", uint64_t{0});
-        auto src = std::make_shared<GeneratedSource>(pattern, size, seed);
-        return InputValue::source(
-            store, src, "lazy:" + pattern + ":" + std::to_string(size) + ":" + std::to_string(seed),
-            type);
+        auto hexOf = [&](const char* k) {
+            std::vector<uint8_t> b;
+            if (!g.contains(k)) return b;
+            auto s = g[k].get<std::string>();
+            for (size_t i = 0; i + 1 < s.size(); i += 2)
+                b.push_back(static_cast<uint8_t>(std::stoi(s.substr(i, 2), nullptr, 16)));
+            return b;
+        };
+        std::vector<uint8_t> before = hexOf("before"), after = hexOf("after");
+        std::string key =
+            "lazy:" + pattern + ":" + std::to_string(size) + ":" + std::to_string(seed);
+        // The bytes around it are the value's too: its key names them by their FNV-1a 64 (the
+        // same on every platform)
+        if (!before.empty() || !after.empty()) {
+            uint64_t h = 1469598103934665603ull;
+            for (const auto* part : {&before, &after}) {
+                for (uint8_t c : *part) h = (h ^ c) * 1099511628211ull;
+                h = (h ^ 0x2F) * 1099511628211ull;
+            }
+            key += ":" + std::to_string(h);
+        }
+        auto src = std::make_shared<GeneratedSource>(pattern, size, seed, std::move(before),
+                                                     std::move(after));
+        return InputValue::source(store, src, key, type);
     }
     std::vector<uint8_t> bytes;
     if (v.contains("text")) {

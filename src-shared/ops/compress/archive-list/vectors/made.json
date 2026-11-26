@@ -10054,7 +10054,7 @@
       "error": {
         "key": "compress.archive.list.errors.empty",
         "values": {
-          "format": "ZIP or a tar"
+          "format": "ZIP, tar, 7z or RAR"
         }
       }
     },

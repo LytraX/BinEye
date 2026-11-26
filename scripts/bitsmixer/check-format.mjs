@@ -25,7 +25,11 @@ const files = spawnSync(
   ],
   { cwd: REPO, encoding: 'utf8' }
 ).stdout.split('\n');
-const cpp = files.filter(f => /\.(cpp|h|mm)$/.test(f)).map(f => path.join(REPO, f));
+// libarchive's own files (task 147) are kept as its release ships them, held byte for byte by
+// check-vcpkg-overlays.mjs: never reformatted
+const cpp = files
+  .filter(f => /\.(cpp|h|mm)$/.test(f) && !f.startsWith('src-shared/cpp/libarchive/upstream/'))
+  .map(f => path.join(REPO, f));
 
 let failed = 0;
 const cf = clangFormat();

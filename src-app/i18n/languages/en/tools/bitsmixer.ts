@@ -438,6 +438,9 @@ export default {
         zip: 'ZIP',
         'tar-ustar': 'tar (ustar)',
         'tar-gnu': 'tar (GNU)',
+        '7z': '7z',
+        rar4: 'RAR (1.5 to 4.x)',
+        rar5: 'RAR5',
       },
       hint: {
         zip: 'Detect found a ZIP’s end record, where its index ends. Choose ZIP to keep it so',
@@ -445,6 +448,9 @@ export default {
           'Detect found a tar header at 0, ustar’s magic and its checksum right. Choose tar to keep it so',
         'tar-gnu':
           'Detect found a tar header at 0, GNU’s magic and its checksum right. Choose tar to keep it so',
+        '7z': 'Detect found 7z’s signature at 0. Choose 7z to keep it so',
+        rar4: 'Detect found the signature of RAR 1.5 to 4.x at 0. Choose RAR to keep it so',
+        rar5: 'Detect found RAR5’s signature at 0. Choose RAR to keep it so',
       },
     },
     detect: {

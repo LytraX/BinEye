@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "compress.archive.list",
-  "version": 2,
+  "version": 3,
   "paramsVersion": 1,
   "category": "compress",
   "aliases": [
@@ -22,20 +22,50 @@
     "docx",
     "central directory",
     "forensics",
-    "malware"
+    "malware",
+    "7z",
+    "rar",
+    ".7z",
+    ".rar",
+    "rar5",
+    "solid"
   ],
   "since": "4.3.0",
-  "inputs": [{ "id": "in", "type": "bytes" }],
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    },
+    {
+      "id": "password",
+      "type": "bytes",
+      "optional": true
+    }
+  ],
   "outputs": [
-    { "id": "entries", "type": "record" },
-    { "id": "names", "type": "list", "items": ["text"] },
-    { "id": "count", "type": "number" }
+    {
+      "id": "entries",
+      "type": "record"
+    },
+    {
+      "id": "names",
+      "type": "list",
+      "items": ["text"]
+    },
+    {
+      "id": "count",
+      "type": "number"
+    },
+    {
+      "id": "archive",
+      "type": "record"
+    }
   ],
   "params": [
     {
       "id": "format",
       "type": "enum",
-      "values": ["detect", "zip", "tar"],
+      "values": ["detect", "zip", "tar", "sevenZip", "rar"],
       "default": "detect",
       "control": "segmented"
     },
@@ -51,9 +81,16 @@
   ],
   "shape": "whole",
   "seekable": false,
-  "outputSize": { "unknown": true },
-  "limits": { "maxInput": null },
-  "engines": { "native": true, "wasm": true },
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
   "failsOnInput": true,
   "purity": "pure",
   "notes": []

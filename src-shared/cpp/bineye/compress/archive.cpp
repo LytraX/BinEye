@@ -167,7 +167,7 @@ Failure notFormat(const Rope& a, Format f) {
             x.values = {{"kind", kind}};
             return x;
         }
-    } else {
+    } else if (f == Format::Tar) {
         uint64_t at = 0;
         if (zipEndRecord(a, at)) {
             x.why = Why::NotFormatZip;
@@ -176,7 +176,11 @@ Failure notFormat(const Rope& a, Format f) {
         }
     }
     std::string other = identify(head, n);
-    if (f == Format::Zip && other == "ZIP") other.clear();
+    if (const char* rar = rarSignatureAt0(a))
+        other = std::strcmp(rar, "RAR5") == 0 ? "RAR5" : "RAR (1.5 to 4.x)";
+    if (other.empty() && f != Format::Tar && tarSignature(a)) other = "tar";
+    if ((f == Format::Zip && other == "ZIP") || (f == Format::SevenZip && other == "7z"))
+        other.clear();
     if (!other.empty()) x.values.emplace_back("other", other);
     return x;
 }
@@ -190,13 +194,35 @@ Failure notFormat(const Rope& a, Format f) {
 
 } // namespace detail
 
+bool sevenZipSignature(const Rope& archive) {
+    return detail::sevenZipSignatureAt0(archive);
+}
+
+const char* rarSignature(const Rope& archive) {
+    return detail::rarSignatureAt0(archive);
+}
+
 Detected detect(const Rope& archive) {
     if (archive.size() == 0) detail::fail(Why::Empty, {});
+    // 7z's and RAR's signatures at 0 (task 147). Bytes that are one of them and also a tar (its
+    // first header) or a ZIP (an end record at the end) are both: an error asking to choose, as
+    // for a ZIP and a tar
+    Detected d;
     const char* kind = detail::tarSignature(archive);
     uint64_t end = 0;
     bool zip = detail::zipEndRecord(archive, end);
+    const char* sig =
+        detail::sevenZipSignatureAt0(archive) ? "7z" : detail::rarSignatureAt0(archive);
+    if (sig) {
+        if (kind || zip)
+            detail::fail(Why::DetectTwo, {{"one", std::strcmp(sig, "RAR4") == 0 ? "RAR" : sig},
+                                          {"two", kind ? "tar" : "ZIP"}});
+        d.format = std::strcmp(sig, "7z") == 0 ? Format::SevenZip : Format::Rar;
+        d.kind = sig;
+        return d;
+    }
+    if (detail::rar14SignatureAt0(archive)) detail::fail(Why::RarOld, {});
     if (kind && zip) detail::fail(Why::DetectBoth, {{"offset", detail::num(end)}, {"kind", kind}});
-    Detected d;
     if (kind) {
         d.format = Format::Tar;
         d.kind = kind;
@@ -214,10 +240,20 @@ Detected detect(const Rope& archive) {
     detail::fail(Why::DetectNone, std::move(v));
 }
 
-std::unique_ptr<Reader> openReader(Format f, const Rope& archive, uint64_t maxEntries) {
+std::unique_ptr<Reader> openReader(Format f, const Rope& archive, uint64_t maxEntries,
+                                   const Secret* secret) {
     if (archive.size() == 0) detail::fail(Why::Empty, {});
-    return f == Format::Zip ? detail::openZip(archive, maxEntries)
-                            : detail::openTar(archive, maxEntries);
+    switch (f) {
+    case Format::Zip:
+        return detail::openZip(archive, maxEntries);
+    case Format::Tar:
+        return detail::openTar(archive, maxEntries);
+    case Format::SevenZip:
+        return detail::openSevenZip(archive, maxEntries, secret);
+    case Format::Rar:
+        break;
+    }
+    return detail::openRar(archive, maxEntries);
 }
 
 } // namespace bineye::compress::archive

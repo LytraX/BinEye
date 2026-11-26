@@ -227,7 +227,7 @@ describe('List archive and Extract file on Detect (task 141 fix 1)', () => {
   });
 
   it('has none when a format is chosen', () => {
-    for (const format of ['zip', 'tar']) {
+    for (const format of ['zip', 'tar', 'sevenZip', 'rar']) {
       const g = projectGraph(archive('compress.archive.extract', format));
       expect(g.nodes[archiveDetectId('x')]).toBeUndefined();
     }

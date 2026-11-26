@@ -21,6 +21,7 @@
 #include <nlohmann/json.hpp>
 
 #include <string>
+#include <vector>
 
 namespace bineye::bitsmixer::test {
 
@@ -29,8 +30,11 @@ namespace bineye::bitsmixer::test {
 // line breaks). scripts/bitsmixer/graph-oracle.mjs makes the same bytes.
 class GeneratedSource : public ChunkSource {
 public:
-    GeneratedSource(std::string pattern, uint64_t size, uint64_t seed);
-    uint64_t size() const override { return size_; }
+    // `before` and `after` (task 147): bytes as they are around the generated ones (an archive's
+    // headers around an entry of more than 4 GiB); size() is the whole
+    GeneratedSource(std::string pattern, uint64_t size, uint64_t seed,
+                    std::vector<uint8_t> before = {}, std::vector<uint8_t> after = {});
+    uint64_t size() const override { return before_.size() + size_ + after_.size(); }
     bool readAt(uint64_t offset, uint8_t* dst, size_t n) const override;
     static void fill(const std::string& pattern, uint64_t seed, uint64_t offset, uint8_t* dst,
                      size_t n);
@@ -38,6 +42,7 @@ public:
 private:
     std::string pattern_;
     uint64_t size_, seed_;
+    std::vector<uint8_t> before_, after_;
 };
 
 std::shared_ptr<const InputValue> readInputValue(Store& store, const nlohmann::json& v);

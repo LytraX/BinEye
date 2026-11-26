@@ -1,13 +1,16 @@
 // The archive ops (task 141): a libFuzzer target. The fuzzer's bytes: a mode byte, three
 // parameter bytes, then the rest, the archive.
-// - Mode 0 (ZIP) and 1 (tar): List archive with Most entries at 4,096, whole and on a rope cut at
-//   places: the same outcome both ways (its listing, or its error and values).
-// - Modes 2 and 3: then Extract file of each listed name (up to 8, an occurrence from the
+// - Modes 0 to 3 (ZIP, tar, and since task 147 7z and RAR): List archive with Most entries at
+//   4,096, whole and on a rope cut at places: the same outcome both ways (its listing, or its
+//   error and values). A 7z's and a RAR's data is libarchive's to decode: a cut rope gives its
+//   reads other sizes, and the outcome must not change.
+// - Modes 4 to 7: then Extract file of each listed name (up to 8, an occurrence from the
 //   parameter bytes) with Most output at 1 MiB: an error, or at most 1 MiB that is the size the
 //   listing gives; a stored entry's windows (runFrom) equal the same windows of its run.
 // - Task 141 fix 1: bit 4 of the mode byte reads with Detect; the second parameter byte gives
 //   Extract file a Password: "correct horse" (bit 0), or the archive's last 4 bytes (bit 1), so
-//   the decryption, its checks and their errors are fuzzed too.
+//   the decryption, its checks and their errors are fuzzed too. List archive gets it as well (a
+//   7z's encrypted header, 7zAES, task 147); "tool pass" (bit 2) is the made 7z's.
 // The rules: no crash, no leak, no hang, and the limits hold.
 #include "engine/op_spec.h"
 #include "engine/run.h"
@@ -136,12 +139,16 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     if (size < 4) return 0;
     uint8_t mode = data[0], a = data[1], b = data[2], c = data[3];
     std::vector<uint8_t> in(data + 4, data + size);
-    unsigned m = mode % 4;
-    const char* format = (mode & 0x10) ? "detect" : m % 2 == 0 ? "zip" : "tar";
+    unsigned m = mode % 8;
+    static const char* const formats[] = {"zip", "tar", "sevenZip", "rar"};
+    const char* format = (mode & 0x10) ? "detect" : formats[m % 4];
     gPassword.clear();
     if (b & 1) {
         const char* pw = "correct horse";
         gPassword.assign(pw, pw + 13);
+    } else if (b & 4) {
+        const char* pw = "tool pass";
+        gPassword.assign(pw, pw + 9);
     } else if ((b & 2) && in.size() >= 4) {
         gPassword.assign(in.end() - 4, in.end());
     }
@@ -153,7 +160,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         std::fprintf(stderr, "whole: %s / cut: %s\n", whole.error.c_str(), cut.error.c_str());
         fail("List archive differs on a cut rope");
     }
-    if (m < 2 || !whole.error.empty()) return 0;
+    if (m < 4 || !whole.error.empty()) return 0;
     const OpSpec* ex = findOp("compress.archive.extract");
     std::vector<Listed> all = listed(whole.values.at(0));
     for (const Listed& l : all) {
@@ -171,7 +178,12 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
                      {"maxOutput", RawParam::ofInt(1 << 20)}};
         Out w = run("compress.archive.extract", ep, in, false, c);
         Out k = run("compress.archive.extract", ep, in, true, c);
-        if (!(w == k)) fail("Extract file differs on a cut rope");
+        if (!(w == k)) {
+            std::fprintf(stderr, "%s: whole: %s (%zu values) / cut: %s (%zu values)\n",
+                         l.name.c_str(), w.error.c_str(), w.values.size(), k.error.c_str(),
+                         k.values.size());
+            fail("Extract file differs on a cut rope");
+        }
         if (!w.error.empty()) continue;
         const std::vector<uint8_t>& got = w.values.at(0);
         if (got.size() > (1u << 20)) fail("past Most output");

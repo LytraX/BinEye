@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "compress.archive.extract",
-  "version": 2,
+  "version": 3,
   "paramsVersion": 1,
   "category": "compress",
   "aliases": [
@@ -21,19 +21,37 @@
     "apk",
     "docx",
     "forensics",
-    "malware"
+    "malware",
+    "7z",
+    "rar",
+    ".7z",
+    ".rar",
+    "rar5",
+    "solid"
   ],
   "since": "4.3.0",
   "inputs": [
-    { "id": "in", "type": "bytes" },
-    { "id": "password", "type": "bytes", "optional": true }
+    {
+      "id": "in",
+      "type": "bytes"
+    },
+    {
+      "id": "password",
+      "type": "bytes",
+      "optional": true
+    }
   ],
-  "outputs": [{ "id": "out", "type": "bytes" }],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
   "params": [
     {
       "id": "format",
       "type": "enum",
-      "values": ["detect", "zip", "tar"],
+      "values": ["detect", "zip", "tar", "sevenZip", "rar"],
       "default": "detect",
       "control": "segmented"
     },
@@ -42,7 +60,9 @@
       "type": "text",
       "default": "",
       "control": "text",
-      "port": { "type": "text" }
+      "port": {
+        "type": "text"
+      }
     },
     {
       "id": "occurrence",
@@ -68,11 +88,21 @@
   ],
   "shape": "whole",
   "seekable": true,
-  "outputSize": { "unknown": true },
-  "limits": { "maxInput": null },
-  "engines": { "native": true, "wasm": true },
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
   "failsOnInput": true,
   "purity": "pure",
-  "passThrough": { "from": "in", "to": "out" },
+  "passThrough": {
+    "from": "in",
+    "to": "out"
+  },
   "notes": []
 }

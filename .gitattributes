@@ -7,6 +7,13 @@ src-shared/ops/**/vectors/*.bin -text
 # The archive ops' ZIPs and tars (task 141)
 src-shared/ops/**/vectors/*.zip -text
 src-shared/ops/**/vectors/*.tar -text
+# 7z and RAR (task 147): 7-Zip's archives, and libarchive's test archives as it ships them
+src-shared/ops/**/vectors/**/*.7z -text
+src-shared/ops/**/vectors/**/*.7z.001 -text
+src-shared/ops/**/vectors/**/*.7z.002 -text
+src-shared/ops/**/vectors/**/*.uu -text
+# libarchive's own files (task 147), byte for byte as its release ships them (SOURCE.json's SHA-256)
+src-shared/cpp/libarchive/upstream/** -text
 # The standards' encoding data files, byte for byte as downloaded (some have CRLF)
 src-shared/encodings/data/** -text
 # JSONTestSuite's files (task 120), byte for byte as downloaded: some aren't text at all

@@ -203,6 +203,7 @@ public:
     }
 
     uint64_t position() const override { return pos_ - cdStart_ + located_; }
+    const ArchiveInfo& info() const override { return info_; }
 
 private:
     void findEnd() {
@@ -219,6 +220,15 @@ private:
         }
         const uint8_t* p = &tail[at];
         uint64_t end = tailStart + at;
+        // The archive's comment (task 147), in IBM 437 as APPNOTE says (bit 11 is an entry's)
+        info_.format = "ZIP";
+        info_.hasComment = true;
+        size_t commentLen = le16(p + 20);
+        info_.comment = commentLen > 0;
+        if (info_.comment) {
+            info_.commentRead = true;
+            info_.commentText = fromIbm437(p + kEndSize, commentLen);
+        }
         uint64_t disk = le16(p + 4), cdDisk = le16(p + 6), onDisk = le16(p + 8);
         uint64_t total = le16(p + 10), cdSize = le32(p + 12), cdOffset = le32(p + 16);
         uint64_t areaEnd = end;
@@ -261,6 +271,7 @@ private:
     }
 
     Rope a_;
+    ArchiveInfo info_;
     uint64_t max_;
     uint64_t cdStart_ = 0, cdEnd_ = 0, pos_ = 0, said_ = 0, count_ = 0, located_ = 0;
     std::vector<uint8_t> name_, extra_;
