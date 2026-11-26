@@ -13,9 +13,9 @@ import {
   serializeDocument,
   toDocumentJson,
   upgradeV1ToV2,
-} from './words';
-import { DocumentV1Schema } from './__frozen__/document-v1';
-import { listFixtures, readFixture, readFixtureJson } from './test-utils';
+} from './index';
+import { DocumentV1Schema } from '../__frozen__/document-v1';
+import { listFixtures, readFixture, readFixtureJson } from '../test-utils';
 
 /** Every legacy fixture with an expected v2 fixture (the ones that load) */
 const UPGRADED = [

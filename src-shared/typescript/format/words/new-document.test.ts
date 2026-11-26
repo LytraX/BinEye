@@ -2,7 +2,7 @@
  * New documents (document/new-document.ts): what the app's New makes and the VS Code extension
  * writes into a new untitled document.
  */
-import { createEmptyDocument, parseDocument, serializeDocument } from './words';
+import { createEmptyDocument, parseDocument, serializeDocument } from './index';
 
 const SHEET_ID = 'newDocumentSheet00001';
 
