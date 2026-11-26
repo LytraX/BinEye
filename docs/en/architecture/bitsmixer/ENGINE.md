@@ -3649,6 +3649,253 @@ user's). Unwired, or empty, is no password.
   directory. The fuzz target `archive` gives a password from its parameter bytes, and reads with
   Detect.
 
+## 7z and RAR (task 147)
+
+List archive and Extract file read 7z, RAR5 and RAR 1.5 to 4.x too. Their **indexes are the
+engine's own** (`bineye/compress/sevenzip.cpp`, `rar.cpp`), as ZIP's and tar's are: every member of
+the listing, every failure and its offset. **Their data is libarchive's** (3.8.9: its 7z, RAR and
+RAR5 readers, built from their source in `src-shared/cpp/libarchive`, BSD-2-Clause), through
+callbacks over the rope (`bineye/compress/libarchive_data.h`). No op is added: *Format* gains 7z
+and RAR (`sevenZip`, `rar`), and the ops' versions are 3 (Archive format's 2).
+
+### The choice: measured
+
+Both candidates were linked into the web worker with a probe that lists every entry and reads its
+data (`bm-engine-worker.wasm`, Release, gzip -9; the same tree, a probe file only):
+
+| Linked | gzipped | growth |
+| --- | --- | --- |
+| nothing (the worker as it is) | 1,763,504 | |
+| libarchive: 7z, RAR and RAR5 | 1,822,220 | +58,716 |
+| libarchive: RAR and RAR5 | 1,811,682 | +48,178 |
+| libarchive: 7z | 1,798,565 | +35,061 |
+| the LZMA SDK 26.06's 7z (`7zArcIn`, `7zDec`, LzmaDec, Lzma2Dec, PPMd, BCJ2, the branch filters, Delta) | 1,780,902 | +17,398 |
+| the LZMA SDK's 7z, libarchive's RAR and RAR5 | 1,830,365 | +66,861 |
+
+**libarchive for both:** smaller together (its readers share its core, about 24.5 KB, and its 7z
+decodes LZMA and LZMA2 with the engine's liblzma where the SDK brings its own decoder), and more
+complete: the SDK's C reader has no BZip2 or Deflate and decodes a whole block into memory, where
+libarchive streams.
+
+**Its record isn't enough, so the index is the engine's.** libarchive's entries carry a name, a
+mode, a size and times only: no method, packed size, CRC-32, block or offset, and its RAR readers
+skip comments and recovery records. Its names are converted to the locale's character set and
+normalized (NFC; NFD on macOS), so they aren't as stored and differ between platforms. The engine
+reads the headers itself, from 7zFormat.txt and RARLAB's technote, and asks libarchive only for an
+entry's bytes, by its place in the archive (`ordinal`): libarchive's order is the archive's, as the
+index's is, and each file's size is checked against the index's on the way.
+
+**Built from its source, not through vcpkg** (`src-shared/cpp/libarchive/README.md`): vcpkg's port
+builds every format and writer (no switch in libarchive's CMake; the desktop's Windows triplet makes
+it a DLL, which keeps them all), depends on zlib, and has no license field. Here only the 17 files
+the three readers link are built (no writer, no other format or filter, no disk access), on a
+hand-made configuration (`PLATFORM_CONFIG_H`). `check-vcpkg-overlays.mjs` holds them to the
+release at vcpkg's baseline (`SOURCE.json`: its version and tarball SHA-512 are the port's, each
+file's SHA-256; `--libarchive-tarball` compares each with the tarball's), and `check-licenses.mjs`
+reads its license.
+
+**Deflate in a 7z** goes to the engine's zlib-ng: libarchive's 7z reader calls zlib's inflate, and
+`include/zlib.h` maps its five calls onto zlib-ng's own (`zng_inflateInit2`, `zng_inflate`,
+`zng_inflateReset`, `zng_inflateEnd`, `zng_crc32_z`; `zng_stream` has `z_stream`'s members). zlib-ng's
+compatible API is a switch of its whole build, so it can't sit beside the engine's own. liblzma
+decodes LZMA, LZMA2 and the branch filters; bzip2, BZip2; libarchive's own code PPMd, BCJ2 and RAR's
+algorithms.
+
+### 7z's index (7zFormat.txt)
+
+- **The signature header** (32 bytes): version 0 only (`szVersion`), its CRC-32 (`szStartCrc`),
+  the header's offset and size inside the archive (`szHeaderOutside`, which is also what the first
+  volume of a split 7z gives: its words say so), the header's CRC-32 (`szHeaderCrc`).
+- **A packed header** (kEncodedHeader, 7-Zip's default) is one folder of LZMA, LZMA2 or Copy, its
+  chain followed by the bind pairs: unpacked with liblzma's raw decoder (`szHeaderMethod`,
+  `szHeaderDamaged`). It and a plain one may hold 128 MiB at most (`szHeaderLarge`, a
+  `LimitError`).
+- **The header:** the streams (pack info, folders with their coders, bind pairs, packed streams and
+  unpack sizes, substreams with their sizes and CRCs), then the files (empty streams, empty files,
+  anti-items, names, modification times, attributes). Anything that isn't one fails with its
+  offset (`szHeader`), or, in a packed header, with where the packed data starts and the byte of
+  the unpacked header (`szPacked`). Folders, names or times in another stream (External) aren't
+  read. More files than the header has bytes is refused before anything is allocated.
+- **The entry:** a folder by its attribute or an empty stream that isn't an empty file; a link by
+  Unix's mode in the attribute's high half (its target isn't read: `null`); the name in UTF-16LE,
+  given in UTF-8 as stored (7-Zip stores `/`; a lone surrogate fails); the time from its FILETIME in
+  UTC; the CRC-32 when the header has one.
+- **`method`:** the folder's coders in 7-Zip's order, its last coder first, by Methods.txt's IDs:
+  `copy`, `lzma`, `lzma2`, `ppmd`, `bzip2`, `deflate`, `deflate64`, `bcj`, `bcj2`, `ppc`, `ia64`,
+  `arm`, `armt`, `arm64`, `riscv`, `sparc`, `delta`, `7zaes`, else the ID in hex: "bcj lzma2",
+  "lzma2 7zaes", "bcj2 lzma2 lzma lzma".
+- **`solid`:** the entry's block (folder) holds other entries' data, so reading it decodes the
+  block from its start. A block of Copy alone isn't solid: each entry's bytes are its own range.
+- **`start`, `end`, `compressedSize`:** only where the entry's bytes are its own in the archive: a
+  block of this entry alone in one packed stream, or its range in a block of Copy. Otherwise they're
+  absent, and the row marks its whole block (its packed streams), or nothing for an entry without
+  data.
+- **`anti`:** an update's mark that the name is deleted (7-Zip's `-up…q3`); extracting one is
+  `anti`.
+
+### RAR's index
+
+- **RAR5** (RARLAB's technote, "RAR 5.0 archive format"): headers of a CRC-32, a size (3 bytes at
+  most), a type and flags, then an extra area and a data area. The main archive header first; a
+  volume (`rarVolumeFirst`, `rarVolume` with its number) and the archive encryption header
+  (`rarHeadersEncrypted`) stop the reading where they're met. File headers are the entries; service
+  headers aren't: `CMT` is the comment (UTF-8 and stored, as the technote says), `RR` the recovery
+  record. The end of archive header ends it (`rarNoEnd` when the data ends first). The file's
+  extra records: encryption, the high-precision time (Unix's with nanoseconds, or FILETIME), a
+  redirection (a link, with its target; hard links and file copies too). An unknown size (archived
+  from a pipe) and a file split across volumes are refused in words.
+- **RAR 1.5 to 4.x** (its blocks as libarchive's reader reads them: RARLAB's technote.txt for them
+  shipped with RAR 4 and isn't online any more): blocks of a CRC (CRC-32's low 16 bits), a type,
+  flags and a size, with an added size (a file's packed size, its high half with `FHD_LARGE`).
+  The main header's volume flags (`rarVolumeFirst`, `rarVolumeOther`: RAR4 doesn't number them)
+  and `MHD_PASSWORD` (`rarHeadersEncrypted`); `NEWSUB` blocks `CMT` and `RR`, RAR 2's comment
+  inside the main header, the old recovery block. Data that ends right after an entry, without an
+  end of archive block, is taken (RAR before 3.0 didn't write one).
+- **Names:** RAR5's are UTF-8 (`nameNotUtf8` otherwise). RAR 3's Unicode form (`FHD_UNICODE`:
+  the name, a zero, the encoded form) is decoded as libarchive decodes it; with no zero, it's
+  UTF-8. A name without it is bytes in the code page it was made in, which isn't stated: read when
+  it's ASCII, else `rarName` (never a guess; 7-Zip shows such a name in the machine's OEM code
+  page). Names are as stored: RAR4's separator is `\`.
+- **`method`:** `stored`, `fastest`, `fast`, `normal`, `good`, `best`; **`version`:** the version
+  its data needs (RAR4's `UNP_VER`, "2.9"; RAR5's "5.0" or "7.0"). **`solid`:** the file's own
+  solid bit or the archive's. **`start`, `end`, `compressedSize`:** its data area, always its own.
+  **`modified`:** RAR5's in UTC; RAR4's DOS time as stored, with no zone (local, as a ZIP's), with
+  its extended time's 100 ns when it has one.
+
+### The Archive output (List archive)
+
+A tree of one object, the archive's own facts, its range the whole archive: `format` (ZIP, tar,
+7z, RAR4, RAR5), `version` (7z's), `solid`, `locked` and `recoveryRecord` (RAR), `headersEncrypted`
+(7z, RAR), `comment` and `commentUnread` (ZIP's in IBM 437, as APPNOTE says; RAR5's; RAR4's when
+it's stored and ASCII; `null` with `compressed`, `encoding` or `large` when it's there and not
+read), `entries`. Recovery records are only listed: nothing is repaired with them.
+
+### Extract file on a 7z or a RAR
+
+- **Before any data:** a folder, a link (RAR5's with its target), an anti-item, an encrypted entry
+  (`encryptedNotRead`, with its scheme: libarchive decrypts neither), a 7z coder libarchive doesn't
+  decode (`methodWords`), a decoder past 256 MiB of memory (`dictionary`: LZMA's and LZMA2's
+  dictionary, PPMd's model, RAR's window, as task 140's decoders' limit), past *Most output*.
+- **A stored entry** (RAR's stored, a 7z's Copy range) is a range of the archive, as a stored ZIP
+  entry is: shared, seekable, its CRC-32 checked a span at a time.
+- **The others are libarchive's**, in steps: the walk to the entry by its ordinal (each file's size
+  checked against the index's), then **its block's earlier entries** read and dropped (a solid 7z
+  folder's, a RAR solid run's), then its data, a block of libarchive's output at a time, held to the
+  index's size as it comes (`sizeMore` at once) and checked at the end (`sizeLess`, the CRC-32 when
+  there is one: `badCrc`). libarchive's failure is `libarchive`, in its words, with the entry's
+  bytes (or its block's) in the archive. A cancel is seen between steps, and inside a libarchive
+  call at its next read of the archive, which then fails (`LibarchiveStopped`).
+- **libarchive reads the archive in blocks of 1 MiB,** copied from the rope, never the rope's own
+  pieces: its 7z PPMd reader re-reads a symbol that crosses a block's end from the next block
+  (`ppmd_read`), and on a rope cut at places (a one-byte piece at a cut) it decoded wrongly. The
+  fuzz target found it (the CRC-32 caught the bytes: no wrong byte was given); fixed blocks make its
+  reads the same whatever the rope's pieces, as its own file reader's are.
+- **What the engine's limits catch for libarchive:** it decodes BCJ2's three side streams whole into
+  memory, so their unpack sizes count in the entry's memory; its LZMA dictionary, PPMd model and
+  RAR window come from the headers and are checked before it runs (RAR4's PPMd takes its memory
+  from the data itself, 256 MiB at most); a header's own sizes are bounded by the index's checks,
+  which run first. Its 7z and RAR readers search a self-extracting archive for their signature; the
+  engine hands them only archives whose signature is at 0.
+
+### Encryption
+
+- **7z's encrypted header** (`-mhe`, 7zAES: AES-256 in CBC, the key SHA-256 over 2^NumCyclesPower
+  rounds of the salt, the UTF-16LE password and a round counter, 7zFormat.txt's Methods) is
+  decrypted by the index's reader with List archive's and Extract file's **Password** (its bytes
+  read as UTF-8 text: 7-Zip's password is Unicode), on OpenSSL, given by the ops
+  (`compress/sevenzip_aes.h`, as `archive.h`'s `Secret`). Without one: `szHeaderPassword` (not even
+  the names); a wrong one: `szHeaderWrongPassword`; more than 2^24 rounds (7-Zip's own most):
+  `szHeaderKey`.
+- **Encrypted entries aren't read** (`encryptedNotRead`): 7zAES, RAR 3's AES-128 and RAR5's
+  AES-256. libarchive decrypts none of them, and giving it a decrypt stage means changing its
+  readers' decoding (a 7z folder's coder chain; RAR's and RAR5's reads before their decoders).
+- **RAR's encrypted headers** (`-hp`) are refused even with a password (`rarHeadersEncrypted`): the
+  index could decrypt RAR5's (PBKDF2-HMAC-SHA256 and AES-256), but libarchive couldn't read a byte of
+  such an archive's data.
+
+### What's refused, in words
+
+A volume of a set (a split 7z's first volume: its header past the data; a later one has no
+signature; a RAR's by its main header), RAR 1.4 (`rarOld`, its `RE~^`), a self-extracting archive
+(its signature not at 0: not searched for), encrypted entries, RAR's encrypted headers, 7z's
+External streams.
+
+### The vectors
+
+`scripts/bitsmixer/archive-7z-rar-oracle.py` (Python's standard library only) writes List
+archive's, Extract file's and Archive format's `made147.json` and `graphs/archive-7z-rar.json`:
+
+- **7z:** 7-Zip 24.09's archives of the script's own sources, one per method and filter it writes
+  (LZMA, LZMA2, PPMd, BZip2, Deflate, Copy; BCJ, BCJ2, ARM, ARMT, ARM64, PPC, SPARC, IA64, RISCV,
+  Delta:4), solid and not, its header unpacked, encrypted (header and entries), an anti-item, a
+  volume set's two volumes. In `archive-extract/vectors/sevenzip-rar/`, which List archive's vectors
+  name (`../../archive-extract/…`: kept once; op-spec.test.ts allows another op's file).
+- **RAR:** libarchive's own test archives (42 of them, BSD-2-Clause), kept uuencoded as libarchive
+  ships them and decoded by the runner (`{"file": …, "uudecode": true}`).
+- **The oracles:** 7-Zip's `l -slt` and `x`, recorded once by `--make` in
+  `scripts/bitsmixer/archive-tools/7z-rar.json` (CI has no 7-Zip): every field it shows, every
+  entry's SHA-256 (the made archives' also their sources'). What it doesn't show is read by the
+  script from the formats' documents: where the data is (7-Zip's packed streams one after another
+  from byte 32; a Copy entry's bytes found in the archive), RAR's blocks walked from the signature
+  (its link kinds and targets, RAR5's times, its comment and recovery record). Its walkers raise
+  the readers' failures in the same order, written apart from them.
+- **Made by hand** (the script's own Copy 7z, stored RAR5 and stored RAR4 writers, which 7-Zip
+  lists and tests at `--make`): an empty 7z, a RAR5 and a RAR4 with a comment, a recovery record
+  and the lock; a cut at each structure, damaged CRCs, a header pointing outside, version 1, a
+  RAR5 set's second volume, RAR 1.4's signature, a 7z with a ZIP's end record after it (Detect's
+  `detectTwo`), each format chosen on another's bytes.
+- **An entry of 2^32 + 1 bytes** in a 7z, a RAR5 and a RAR4 (`FHD_LARGE`): `graphs/archive-7z-rar.json`,
+  their data the runner's lazy counter between the script's headers (a lazy value's `before` and
+  `after`), so nothing is committed or held: List archive's size and range through Query, and a
+  window at the end read straight from the archive.
+- **Where 7-Zip and libarchive differ:** 7-Zip fails an unencrypted entry after an encrypted one
+  in libarchive's `rar_encryption_partially`; a stored entry's bytes are then its range, its CRC-32
+  checked by the script. libarchive's `rar5_bad_tables` fails in both, as libarchive's own test
+  says: `libarchive`.
+- **A large output runs alone:** the 230 MiB of libarchive's PPMd test (from 176 KB) has a budget of
+  its own, so the lifting rule doesn't run three of it at once (WebAssembly has no spill).
+
+**Cut ropes** (`tests/archive_tests.cpp`, with the vectors): every entry of seven 7z and RAR
+archives (PPMd, LZMA2, BCJ2, BZip2, Deflate; RAR5 solid, RAR 2.9 best) extracted whole, then from
+the archive cut every 97, 1,009 and 4,093 bytes with a one-byte piece at each cut: 150 runs, each the
+whole one's outcome. With the rope's own pieces given to libarchive, five of them fail.
+
+**The fuzz target `archive`** (`tests/fuzz_archive.cpp`) reads 7z and RAR in modes 2 and 3 (6 and 7
+extract each listed entry), its seeds the 7z archives and the RAR ones (uudecoded), with the made
+7z's password on a bit; libarchive is built with the fuzzer's instrumentation, so the target
+reaches into its readers. A cut rope gives libarchive's reads other sizes, and the outcome must
+not change (the PPMd defect above was this check's finding). Its inputs may be 64 KiB
+(`fuzz.mjs`), so a 7z seed keeps its header, which is at its end; it prints both outcomes when
+Extract file's differ.
+
+### Speed
+
+`--bench-archive`: natively on the Xeon (MSVC), the M4 (clang) and the Ubuntu VM (gcc), and in
+WebAssembly under Node 26 on the Xeon:
+
+| Case | Windows | M4 | Ubuntu VM | wasm |
+| --- | --- | --- | --- | --- |
+| List archive, 20,000 entries: 7z (Copy, its header unpacked) | 51 ms | 21 ms | 35 ms | 56 ms |
+| RAR5 (stored) | 48 ms | 20 ms | 36 ms | 55 ms |
+| RAR4 (stored) | 56 ms | 23 ms | 40 ms | 68 ms |
+| Extract file, a stored RAR5 entry of 1 GiB (its CRC-32) | 1,674 MB/s | 2,466 MB/s | 2,037 MB/s | 1,510 MB/s |
+| a 7z Copy entry of 1 GiB | 1,666 MB/s | 2,468 MB/s | 2,030 MB/s | 1,526 MB/s |
+| a 64 KiB window at either's middle | 0.2 ms | < 0.1 ms | 0.1 ms | 0.1 ms |
+| 7-Zip's LZMA2, 64 MiB in its own block, in rounds to 1 GiB | 100 MB/s | 238 MB/s | 125 MB/s | 93 MB/s |
+| the second of two 64 MiB entries in a solid block (both decoded), its output | 54 MB/s | 126 MB/s | 67 MB/s | 49 MB/s |
+
+The LZMA2 cases need `BM_BENCH_7Z`, a folder of 7-Zip's `words.7z` and `words-solid.7z` (its
+words in `archive_bench.cpp`'s header). No tool here writes a compressed RAR: none is measured.
+
+### The WebAssembly growth
+
+Gzip -9 of the web worker's `.wasm`, built from `f5254ed2` and from this tree, each from a copy at a
+path of the same length (assert texts carry the source paths): **1,761,926 → 1,865,235 bytes,
++103,309 (103.3 KB)**, under the brief's stop of 150 KB. libarchive's readers are about 58.7 KB of
+it (the measurement above); the rest is the engine's own: the 7z and RAR indexes, the libarchive
+glue, 7zAES for a header, the Archive output and the ops' new words.
+
+
 ## The legacy algorithms (task 146)
 
 Batch 3's last ops: the hashes and ciphers that old file formats, CTFs and reverse engineering still
@@ -4533,13 +4780,14 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | The compression ops', Entropy's, Byte frequency's and Strings' speed (task 140, never in CI) | the runner's `--bench-compress <out.json> [--bench-mib <n>]` |
 | The archive ops' vectors (task 141) | `python -I scripts/bitsmixer/archive-oracle.py` (checks that the vectors, their archives and `graphs/archive.json` are what it writes, from Python's zipfile and tarfile; `--write` writes them, `--frames <dir>` rebuilds `ours.zip` from the runner's `BM_COMPRESS_OUT`) |
 | The archive ops' speed (task 141, never in CI) | the runner's `--bench-archive <out.json> [--bench-mib <n>]` |
+| 7z's and RAR's vectors (task 147) | `python -I scripts/bitsmixer/archive-7z-rar-oracle.py` (checks that the vectors and `graphs/archive-7z-rar.json` are what it writes from `scripts/bitsmixer/archive-tools/7z-rar.json`; `--write` writes them; `--make <libarchive's test folder>` makes the archives with 7-Zip on Windows and records its listings and extractions) |
 | The version bump | `node scripts/bitsmixer/check-version-bump.mjs --base <ref>` |
 | No side effects in pure ops | `node scripts/bitsmixer/check-op-imports.mjs --build <dir>` |
 | Fuzz targets (libFuzzer + AddressSanitizer) | `build-engine.mjs --build <fuzz dir> --fuzz`, then `node scripts/bitsmixer/fuzz.mjs --build <fuzz dir> --all --seconds 60` (or `--base <ref>`: only what changed, below) |
 | The WebAssembly size per op | `node scripts/bitsmixer/wasm-size.mjs --work <dir> --emsdk <emsdk> --base <ref>` (the ops changed since the ref) or `--all` (every op, about one build each) |
 | The store and the evaluator from several threads | `test-engine.mjs --build <dir> --suites concurrency --scale 1` |
 | Under ThreadSanitizer or AddressSanitizer (clang or gcc) | `CC=clang CXX=clang++ build-engine.mjs --build <dir> --sanitize thread` (or `address`), then `test-engine.mjs --build <dir> --suites core,vectors,graphs,concurrency` |
-| The overlay ports (OpenSSL, zstd) against vcpkg's | `node scripts/bitsmixer/check-vcpkg-overlays.mjs --vcpkg <vcpkg>` |
+| The overlay ports (OpenSSL, zstd) against vcpkg's, and libarchive's source against its release (task 147) | `node scripts/bitsmixer/check-vcpkg-overlays.mjs --vcpkg <vcpkg> [--libarchive-tarball <its .tar.gz>]` |
 | The benchmarks (never in CI) | `node scripts/bitsmixer/bench-engine.mjs --build <dir> --work <dir> --json <file>` |
 | The web worker's self-test (WEB.md; never in CI) | `build-web-selftest.mjs --out <page dir> --build <wasm dir>`, then `web-selftest.mjs --page <page dir> --out out.json --work <dir> --browser chrome` (or `firefox`, `vscode`) |
 | Licenses | `node scripts/bitsmixer/check-licenses.mjs --vcpkg <vcpkg>` |

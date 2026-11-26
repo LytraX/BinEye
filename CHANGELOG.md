@@ -67,6 +67,12 @@ own; their changes are listed under the release they lead to. Versions follow
   the form xxhsum prints, with a seed up to 2^64 − 1, typed in decimal or with 0x), MurmurHash3 (x86_32,
   x86_128, x64_128, with a 32-bit seed) and FNV (FNV-1 and FNV-1a, 32 and 64 bits). A large file is
   hashed as it's read, never held whole.
+- BitsMixer's List archive and Extract file read 7z and RAR (RAR5, and RAR 1.5 to 4.x) too, besides
+  ZIP and tar, on the desktop and in the browser: every 7z method and filter 7-Zip writes, solid
+  blocks (an entry in one is read by decoding its block from its start), and a 7z whose header is
+  encrypted, listed with its password. List archive also gives the archive's own facts: its
+  comment, whether it's solid, locked or has a recovery record. Encrypted 7z and RAR entries, and
+  a set of volumes, are refused in words.
 
 ### Fixed
 

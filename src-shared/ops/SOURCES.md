@@ -118,6 +118,23 @@ documents' rules. They're the standards List archive and Extract file follow (EN
 The real tools' archives in `scripts/bitsmixer/archive-tools/` were made for this task: Info-ZIP's
 `zip` 3.0 (Apple's) on macOS 26 and 7-Zip 24.09 on Windows, each with its password in `tools.json`.
 
+## Task 147: 7z and RAR
+
+The formats' documents, read on **2026-11-26**, and the archives taken (`scripts/bitsmixer/archive-7z-rar-oracle.py`,
+ENGINE.md, "7z and RAR"):
+
+| Document or source | Its date or version | What's used |
+| --- | --- | --- |
+| Igor Pavlov, `7zFormat.txt`, "7z Format description (18.06)", in the LZMA SDK 26.06 (`DOC/7zFormat.txt` of `lzma2606.7z`, from 7-zip.org's SDK page) | 18.06 (the SDK 26.06, 2026) | the signature header and its CRCs, the property IDs, the 7z UINT64, PackInfo, the folders (coders, bind pairs, packed streams), CodersInfo, SubStreamsInfo, FilesInfo (empty streams and files, anti-items, names, times, attributes), the encoded header; the methods' IDs as the SDK's `Methods.txt` and 7-Zip name them; 7zAES's key (SHA-256 over 2^NumCyclesPower rounds of the salt, the UTF-16LE password and a counter) and its properties |
+| RARLAB, "RAR 5.0 archive format" (`rarlab.com/technote.htm`) | as served on 2026-11-26 | the signature, vint, the general block (CRC-32, size, type, flags, extra and data areas), the main archive header's flags and volume number, file and service headers (flags, sizes, mtime, CRC-32, compression information, host OS, name), their extra records (encryption, hash, time, version, redirection, owner), the archive comment's `CMT` (stored, UTF-8), `RR`, the archive encryption header, the end of archive header |
+| RAR 1.5 to 4.x: RARLAB's `technote.txt` shipped with RAR 4 and isn't online any more; its blocks as libarchive 3.8.9's reader reads them (`archive_read_support_format_rar.c`, BSD-2-Clause) | libarchive 3.8.9 | the marker, main, file, `NEWSUB`, comment, recovery and end blocks; the header CRC (CRC-32's low 16 bits); the flags (volume, first volume, comment, lock, solid, recovery, password; a file's split, password, solid, large, Unicode, salt, extended time); RAR 3's Unicode name encoding; the extended time. unRAR's source isn't read |
+| libarchive 3.8.9 (`github.com/libarchive/libarchive/archive/v3.8.9.tar.gz`, SHA-512 `c5d85564b70e3af2…`, vcpkg's port at the baseline) | 3.8.9 | its 7z, RAR and RAR5 readers, built from 17 of its files (`src-shared/cpp/libarchive`); 42 of its test archives (`libarchive/test/*.rar.uu`) in `archive-extract/vectors/sevenzip-rar/` as it ships them, their LICENSE its `COPYING`; its tests' words for two of them (`test_read_format_rar_encryption_partially.c`, `test_read_format_rar5_bad_tables.c`) |
+| The LZMA SDK 26.06 (`lzma2606.7z`, public domain) | 26.06 | the measurement only (its 7z reader linked into the worker): not in the engine |
+
+The 7z archives were made for this task by 7-Zip 24.09 (x64) on Windows; its listings and
+extractions are in `scripts/bitsmixer/archive-tools/7z-rar.json`, with the password of the
+encrypted ones and the local time offset its listing used.
+
 ## Task 146: MD4, RIPEMD-160, Whirlpool, HMAC-RIPEMD-160, DES and 3DES, Blowfish
 
 Downloaded on **2026-11-26**; read by `scripts/bitsmixer/legacy-oracle.py --standards <dir>`. The

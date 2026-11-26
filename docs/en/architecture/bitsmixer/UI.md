@@ -2099,7 +2099,7 @@ from their specs. What's new on the page:
 The ops are ENGINE.md's ("Archives"); the page draws them from their specs. Both are in Compress,
 found by zip, unzip, tar, untar, archive, `.zip`, `.tar`, `.tar.gz`, tgz, jar, apk, docx.
 
-- **List archive:** *Format* is segmented (ZIP, tar); *Most entries* is among the advanced rows (a
+- **List archive:** *Format* is segmented (ZIP, tar; Detect, 7z and RAR since, below); *Most entries* is among the advanced rows (a
   number field, 1,000,000 by default). Its three outputs are Strings' shape: **Entries** (a tree),
   **Names** (a list of texts) and **Count**.
   - A Tree view of Entries shows an object per entry: its name, kind, sizes, method, time, CRC-32
@@ -2153,6 +2153,42 @@ found by zip, unzip, tar, untar, archive, `.zip`, `.tar`, `.tar.gz`, tgz, jar, a
   embedded in the container), so a password typed into an Input is in the sheet's file in plain.
 - Its errors in words: no password (naming the scheme), a wrong one, a failed code, strong
   encryption.
+
+### 7z and RAR (task 147)
+
+The ops are ENGINE.md's ("7z and RAR"); the page draws them from their specs, with these changes:
+
+- ***Format*** gains **7z** and **RAR** (segmented: Detect, ZIP, tar, 7z, RAR; the stored values
+  `sevenZip` and `rar`). RAR is RAR5 or RAR 1.5 to 4.x, by its signature. The ops are found by 7z,
+  rar, `.7z`, `.rar`, rar5 and solid too.
+- **Detect's note** names them: *found: 7z*, *found: RAR5*, *found: RAR (1.5 to 4.x)*, each hover
+  saying the signature was at 0 (`archive-note.tsx`'s words are Archive format's, which its test
+  holds them to). A self-extracting archive isn't found: its signature isn't at 0.
+- **List archive** has a **Password** input (a 7z whose header is encrypted needs it to be listed:
+  its bytes read as UTF-8 text) and a fourth output, **Archive**: a tree of one object, the
+  archive's own facts (its format, version, solid, locked, recovery record, headers encrypted, its
+  comment). Its strip is a record's (its size and JSON), not the matches' count: only the first
+  record output of an op with a Count is its matches (`op-node.tsx`).
+- **Entries' hover** says what a 7z's and a RAR's entries add: `solid` (extracting it decodes its
+  block from its start), a 7z's `anti`, the method in words, a RAR's `version`, a CRC-32 of `null`
+  when there's none, and that `start` and `end` are there only where the entry's bytes are its own
+  (a solid 7z entry's row marks its whole block). A 7z's and a RAR5's times are UTC; a RAR4's DOS
+  time has no zone, as a ZIP's.
+- **Extract file's *Entry* hover** says a 7z's or a RAR's entry in a solid block is read by decoding
+  its block from its start, the entries before it in the block decoded first and dropped.
+- **Its errors in words:** an encrypted entry ("notes.txt is encrypted (7zAES): not read here, as
+  libarchive doesn't decrypt it"), a method libarchive doesn't decode, an anti-item, a decoder past
+  256 MiB, libarchive's own failure with the entry's bytes in the archive; a 7z's encrypted header
+  without its password ("without the password even its names can't be listed"); a split 7z's first
+  volume ("… or it's the first volume of a split 7z (.7z.001), whose other volumes aren't read
+  here"), a RAR set's volumes, RAR's encrypted headers, RAR 1.4. The node's status popover shows
+  them whole.
+- **Proved in Chrome Beta** at 100 % (task 147's evidence), 16 checks: the task's own 7z (7-Zip,
+  LZMA2, solid) and RAR5 (stored, a comment), each through Detect into List archive, a Tree view,
+  a pinned name into Extract file and a Text view (the file's bytes); the solid entry's `solid` and
+  Extract file's hover; the RAR5's Archive output and its comment; a 7z whose header is encrypted,
+  refused without the password and listed with it from an Input, its entry refused in words; a
+  split 7z's first volume in words; no console errors.
 
 ## Compression, Entropy and Strings (task 140)
 
