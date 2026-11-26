@@ -64,5 +64,6 @@ it('a desktop launch reopens the document; the home button then shows the welcom
   await settle();
 
   expect(screen.getByText('the welcome screen')).toBeInTheDocument();
-  expect(screen.queryByText('the Words tool')).not.toBeInTheDocument();
+  // Words stays mounted, hidden (a tool kept alive: task 151)
+  expect(screen.getByText('the Words tool')).not.toBeVisible();
 });
