@@ -973,7 +973,8 @@ the canvas view (`text-view.tsx`), the first two pure and tested.
 - **The decoding is a selector on the monitor**, the encoding control in its bar, kept in the
   node (`encoding`, DOCUMENT.md). It changes what's shown, never the value. A `text` value is UTF-8
   (the selector shows it, locked); a `bytes` value is decoded here, in the page, with the encodings'
-  table (`src-shared/typescript/bitsmixer/encodings/`), the engine's table too.
+  table (`src-shared/typescript/bitsmixer/encodings/`), the engine's table too. A new view is on
+  **Auto** (task 144, "The Text view's Auto"): the engine's Detect encoding names the encoding.
 - **A block at a time:** the view lays out one 64 KiB block (a window) on its own, with up to 3
   bytes of each neighbour. A character that starts in a block and ends in the next belongs to the
   block it starts in: that block reads the next one's first bytes, and the next block starts after
@@ -2275,6 +2276,73 @@ wired into it, or of its byte frequency.
   Detect encoding on a Big5 and a windows-1251 file with the Candidates in a Tree view; Decode text
   on *Detect*, its strip, its hover and a click fixing the encoding; Fix mojibake once and twice;
   Find all `\x89PNG` on a file with PNGs inside, the matches in a Hex view.
+
+## Auto encoding, sizes and Strings' cap (task 144)
+
+### The Text view's Auto
+
+- **The picker's first chip is Auto** (`text-monitor-node.tsx`, `features/text/use-auto-encoding.ts`;
+  the picker's `extras`, with the trigger's own words). It's a new view's encoding (`TEXT_AUTO`);
+  a view in a document keeps the encoding it was saved with (DOCUMENT.md).
+- **The detector is the engine's Detect encoding** (ENGINE.md), the same code as the op and Decode
+  text's Detect, never one in TypeScript: the glue puts a hidden one on the bytes the view shows
+  (`textDetectId`, `<view>~autoDetect`; a list's item when it's a list), and the view reads its
+  *Encoding* and its internal *Found*. It reads the value's first 64 KiB, and runs again only when
+  the value changes (its key), never while the view scrolls.
+- **The bar says what it found:** `Auto: windows-1253`, `Auto: shift_jis`; its hover says it's
+  detected from the first 64 KiB. **Nothing detected** (*Found* false: a binary, its readings full of
+  control characters, or errors in every reading): UTF-8, and `Auto: UTF-8, nothing detected`.
+  **An encoding this view can't decode** (a newer engine's): UTF-8, and `Auto: UTF-8, <id> isn't
+  read here`. Nothing is guessed past the detector's answer.
+- **Until the answer**, nothing is laid out (no reading flashes before another); the bar says
+  `Auto`.
+- **The line index** counts in the encoding read (`usePinDrafts.detected`: a UTF-16 text's newlines
+  are two bytes), so the glue adds it once Auto has its answer; it also keeps a 1 GiB count from
+  holding up the detector on the web's one thread.
+- **A text value** (and a record's JSON) is UTF-8 as before: the picker is locked and says why, and
+  no detector is added.
+- **Choosing an encoding** sets it, as before; **choosing Auto** goes back to detection.
+- **Measured** (Chrome Beta 159, my WebAssembly engine, a 1 GiB file of Greek text in
+  Windows-1253): from the wire to `Auto: windows-1253`, 129 ms (three runs); a 1 MiB file, 146 to
+  957 ms. A bare Detect encoding node on the 1 GiB file: 129 ms. Reading the record instead (a
+  first try) took 2.5 to 3.4 s, as it shares the whole input.
+- **The Hex view's text column** is unchanged: it shows ASCII.
+
+### Number fields that read sizes
+
+- **Which fields:** a number parameter marked `"unit": "bytes"` in its op.json (ENGINE.md, "How to
+  add an op"): sizes, offsets and lengths in bytes, *Most output* among them. A count of items,
+  characters or bits isn't one.
+- **The shared control:** `CompactNumberInput`'s `sizeUnits` (`ui/controls/compact-number/`;
+  `shared/size-units.ts`), off unless asked for, so Words is unchanged and can use it later.
+  `number-param-field.tsx` turns it on for a marked parameter.
+- **What it reads:** an integer and `0x…` as before (read first, so `1B` in a hex field is 0x1B);
+  then a number, maybe with a decimal part, and a unit, with or without a space, in either case:
+  `KiB`, `MiB`, `GiB`, `TiB` (1,024 based), `kB`/`KB`, `MB`, `GB`, `TB` (1,000 based), `B`. A
+  decimal counts only when it's a whole number of bytes (`1.5 MiB` is 1,572,864; `1.3 KiB` isn't).
+  A negative only where the parameter takes negatives (Slice's `-20 MiB`); elsewhere it's out of
+  the range, as before.
+- **Refused in words:** while the text isn't a size, the pill says `not whole bytes` or
+  `not a size` in red, and the field's hover says why, then the range ("1 G isn't a size: type a
+  whole number, 0x…, or a number with KiB, MiB, GiB, TiB, kB, MB, GB, TB or B (1.5 MiB). From 0 to
+  …"). Escape or leaving the field puts the value back, as before.
+- **What it shows:** the number, stored as before (the unit isn't stored), and in the pill, first,
+  the value in the largest IEC unit that divides it (`1 GiB`, `1,536 KiB`, `-2 KiB`), written as is
+  (never upper-cased), a little brighter than the other chips; nothing when no unit divides it. It
+  follows the text being typed. The pill stays on one line then, wider than the field if it must.
+- **A wired parameter** shows the wire's value as before (140 fix 1), with its unit after its kind
+  (`4096 uint32 | 4 KiB`), never editable.
+
+### Strings past Most matches
+
+- Strings gives the first *Most matches* runs (ENGINE.md, "Strings"), and the node's status icon
+  shows the cut's scissors with a note: "The first 1,048,576 runs: the input has more. Raise Most
+  matches or Shortest for the rest" (`truncated`, after `cut`, in its tone). The page reads the op's
+  internal *Truncated* output and its *Count* when the value changes (`node-status.tsx`,
+  `useTruncated`), for any op with a `truncated` bool output.
+- **Measured** on Pattern's 1 GiB of `runs\0` (214 M runs) at *Shortest* 4: the first 1,048,576 runs
+  and the note in about 4 s in Chrome Beta (WebAssembly) and 25 s on the desktop (native, a Debug
+  build).
 
 ## The status icon and progress
 

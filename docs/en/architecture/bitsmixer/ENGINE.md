@@ -2453,11 +2453,25 @@ candidate's reason in words. Own code, explainable, no trained model (uchardet's
 ideas read, nothing copied).
 
 - **Outputs:** *Encoding*, the best's id; *Candidates*, a record in Find all's Matches shape, each
-  `encoding`, `score` (0 to 100), `errors` and `why`, best first.
+  `encoding`, `score` (0 to 100), `errors` and `why`, best first; *Found* (internal, task 144),
+  false when no encoding reads the bytes as text (below), when *Encoding* is `utf-8` only because
+  something must be named. A Text view's Auto reads *Encoding* and *Found*, never *Candidates*: the
+  record shares the whole input, and a 1 GiB file's would be read whole.
 - **The steps:** a BOM decides. Then, when the bytes have zero bytes, UTF-32 and UTF-16 by where the
   zeros are (nearly all at one place of each unit). Valid UTF-8 with non-ASCII is UTF-8; ASCII only
   is reported as UTF-8 ("ASCII only: any ASCII-compatible encoding reads it the same"); 7-bit text
   with ISO-2022-JP's escape sequences that decodes cleanly is ISO-2022-JP.
+- **Not text** (task 144): a reading with control characters (below U+0020 but tab, line feed,
+  carriage return, form feed and ESC) in more than 1 % of its characters isn't text, as one with an
+  error isn't; the ASCII step says the same of ASCII. When no reading is left, the one candidate is
+  UTF-8's reading, score 0, with its errors and why ("10 % control bytes: not text (each encoding
+  that reads it without an error reads control characters)"; "N errors: no encoding reads it
+  without one" when it's errors). Before, a binary's best was a weak single-byte page (random bytes:
+  Macintosh 55, Windows-1258 55, Windows-1252 54), since the scores below weigh only the characters
+  past ASCII and C0 controls are ASCII. A UTF-16 text without a BOM isn't caught by it: its kanji's
+  low bytes are below 0x20, but its reading is kanji. Detect encoding is version 2 and Decode text
+  (its Detect) version 3; their vectors have two binaries (4 KiB of random bytes, an executable's
+  start), *Found* false.
 - **The rest is scored:** every encoding that decodes the bytes without an error is a candidate,
   its characters outside ASCII (all of them in UTF-16 and UTF-32) weighed by their bytes:
   - a letter of the text's main script +1, of another script −0.5; a Han character +1 when
@@ -3130,8 +3144,19 @@ a library's own malloc can fail (the store doesn't give up chunks for it): `memo
 **Strings** (`extract.strings.find`): the runs of printable characters, as GNU `strings` reads them by
 default: 0x20 to 0x7E and tab. *Encoding*: ASCII (one byte a character), UTF-16LE (a printable byte
 then 0, at either alignment, as `strings -el`), or Both, the runs in the order they start (ASCII
-first at the same offset); *Shortest* 4 characters (1 to 1,024); *Most matches* (1,048,576, as Find
-all's, `limitMatches`).
+first at the same offset); *Shortest* 4 characters (1 to 1,024); *Most matches* (1,048,576).
+
+- **Past *Most matches*** (task 144; version 2): Strings stops reading and gives the first
+  *Most matches* runs on all three outputs, never an error (before, "More than 1048576 runs" on all
+  three, which a large binary at *Shortest* 4 always hit). The run past the last one allowed is the
+  sign: the last run given waits until the next run is found (then it's written with
+  `"truncated": true` and `"stoppedAt"`, the offset where the first run not given starts, so every
+  run before it is given and a Slice from there finds the rest) or until the input ends (then it's
+  written as any other). *Count* is the count given, never an estimate. An internal output,
+  *Truncated* (bool), says it for the node's status note ("The first 1,048,576 runs: the input has
+  more. Raise Most matches or Shortest for the rest"), so the page never reads the record for it.
+  A sheet saved with version 1 opens on version 2 as any sheet does (its node takes the op's
+  version); its outputs on such an input are the first runs instead of the error.
 
 - **Find all's outputs:** *Matches* (`record/match_record.h`: an array of the runs, each with its
   `text`, `start` and `end` in bytes and its `encoding`, `ascii` or `utf-16le`, its range the run's),
@@ -3195,7 +3220,10 @@ value, all 256 equally, two values, a sentence in blocks of 16 (the last short) 
 larger than it, exactly 16 bytes, 17, random, plain then random, past 1 MiB of random and of a
 counter; Byte frequency's counts past 16 bits; Strings' runs at 4 KiB boundaries (ASCII, and
 UTF-16LE at an odd offset), *Shortest* exactly, tabs, line feeds, UTF-16LE at both alignments, a
-high byte that ends a run, both encodings in order, ASCII inside UTF-16LE, *Most matches*. 42 cases.
+high byte that ends a run, both encodings in order, ASCII inside UTF-16LE, *Most matches* (task 144:
+the first runs, *Truncated*, the last run's `truncated` and `stoppedAt` in *Matches*, at 1, 2 and 3,
+both encodings at one start, a last run at the input's end, across 4 KiB boundaries, 1,000 of past
+1 MiB of random, and exactly all of them). 49 cases.
 
 **Fuzz:** the target `compress` (`tests/fuzz_compress.cpp`, `bm-fuzz-compress`): round trips whole
 and in pieces for every format at a level from the fuzzer's bytes (the compression the same bytes
@@ -3997,6 +4025,19 @@ its markers differs from vcpkg's port) doesn't allow. It stays. Nothing of the e
      `op-oracle.mjs`) and `op-spec.ts` (Jest's ops module and the spec's tests). The op table is
      generated again when the file changes (CMake), and the dev server reloads the ops. Today one:
      `mostOutput`, the decompressors' and Extract file's *Most output*.
+   - **`"unit": "bytes"`** (task 144): an `int` parameter that counts bytes (a size, an offset, a
+     length), so its field also reads sizes (`1 GiB`, `1.5 MiB`, `-2 KiB`) and shows the value's
+     largest exact IEC unit (UI.md, "Number fields that read sizes"). Only the page uses it: the
+     engine's table ignores it, and the value, its range and its outputs are the same, so it never
+     needs a version bump (`check-version-bump.mjs` looks at code and vectors only). `op-spec.ts`
+     (zod: `bytes` only; the rules: an `int`'s only), `lib/ops.mjs` (the same check, for every
+     generator) and the page's specs read it; a shared parameter carries it in its definition
+     (`mostOutput`). A count of items, characters or bits isn't bytes. Marked: Entropy's *Block
+     size*, Rotate bytes' *Bytes*, Read number's *Offset*, Slice's *Offset* and *Length*, RC4's
+     *Drop*, Pattern's, Random's and Zeros' *Size*, the *Length* of BLAKE2b, BLAKE2s, BLAKE3, SHAKE,
+     HKDF, PBKDF2 and scrypt, Chunk's *Size*, and *Most output*. Byte counts drawn as steppers
+     (Pad's and Unpad's *Block*, Reverse's *Unit*, AES's *Tag length*) aren't: a stepper isn't a
+     number field.
 3. **`texts.en.json`:** the title, the description, each port's and parameter's label and tooltip,
    each enum value, and each error, with its values as `{{name}}`.
 4. **The code:** `<name>.cpp`, against the interface above: its classes in an anonymous namespace

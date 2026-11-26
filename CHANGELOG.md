@@ -36,6 +36,18 @@ own; their changes are listed under the release they lead to. Versions follow
   dialog in the folder of the last file you saved, each remembered across runs (Windows, macOS and
   Linux). In Chrome and Edge the file pickers remember their own folders, one for opening and one
   for saving.
+- BitsMixer's Text view finds the encoding by itself: a new view is on Auto, and its bar says
+  what it found ("Auto: windows-1253", "Auto: shift_jis"), from the value's first 64 KiB, with the
+  same detector as Detect encoding. Binary data says "Auto: UTF-8, nothing detected". Choosing an
+  encoding sets it as before, and Text views in saved documents keep theirs.
+- BitsMixer's number fields that hold a number of bytes (sizes, offsets, lengths, Most output) take
+  sizes: type `1 GiB`, `1.5 MiB`, `20 kB` or `-2 KiB`, and the field shows the number with its unit
+  beside it ("1 GiB"). A size that isn't a whole number of bytes, or a unit it doesn't know, is
+  refused in words.
+- BitsMixer's Strings on a large input gives the first runs it finds (1,048,576 by default) and
+  says that the input has more, where it used to fail with "More than 1048576 runs".
+- BitsMixer's Detect encoding, and Decode text on Detect, say a binary input isn't text, where they
+  named a single-byte encoding for it.
 
 ### Fixed
 

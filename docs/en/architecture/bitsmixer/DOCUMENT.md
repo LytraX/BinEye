@@ -201,8 +201,14 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
   ```
 
   `width` and `height` are its size in CSS px, as the hex monitor's; `encoding` is how it shows a
-  `bytes` value (an id of the encodings' table, written only when it isn't UTF-8; absent, UTF-8). A
-  `text` value shows as UTF-8 whatever it says. It's the monitor's view, never the value's. A build
+  `bytes` value (an id of the encodings' table, written only when it isn't UTF-8; absent, UTF-8), or
+  `"auto"` (task 144: the engine's Detect encoding names it, UI.md "The Text view's Auto"). A new view
+  is on `"auto"`; a view saved with an encoding, or with none (UTF-8), keeps it, so no document reads
+  differently. A `text` value shows as UTF-8 whatever it says.
+  - **An older build** (873023e5, tried in Chrome Beta) reads `"auto"` as an encoding it doesn't
+    have: the view shows the bytes as UTF-8 and its picker says `UTF-8`, and the node keeps
+    `"auto"`, so a save writes it back. It never fails the open. No `kindVersion`: the field's shape
+    is the same, a string, and an older build's fallback for an unknown id is the one wanted. It's the monitor's view, never the value's. A build
   before task 118 doesn't know `monitorType: "text"`: it keeps the node as an opaque frame and writes
   it back unchanged (below). The monitor's line index (UI.md) is the engine's, never saved.
 - **`bypass`** (task 122, optional, on an `op` node): `true` when the node is bypassed
