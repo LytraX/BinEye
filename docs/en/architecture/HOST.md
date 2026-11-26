@@ -662,7 +662,7 @@ shows and the revision of the last load it was sent.
 "New BinEye Words Document" (`bineye.words.newDocument`, category "BinEye"; in **File > New
 File…** it shows its `shortTitle`, "BinEye Words Document") opens a new untitled document with
 `serializeDocument(createEmptyDocument())`: a v2 document with one number sheet, "Number A", the
-same as the app's New (`src-shared/typescript/format/document/new-document.ts`), in its own BinEye
+same as the app's New (`src-shared/typescript/format/words/new-document.ts`), in its own BinEye
 editor (`vscode.openWith` with the editor's view type).
 
 - **VS Code creates the document:** `workspace.openTextDocument({ language: 'bineye-words-session',

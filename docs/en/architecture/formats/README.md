@@ -40,11 +40,12 @@ between launches: the desktop keeps the session and the settings in its storage 
 
 | What | Where |
 | --- | --- |
-| Document codec (all versions in, v2 out) | `src-shared/typescript/format/document/` (`parseDocument`, `serializeDocument`, `toDocumentJson`, `upgradeV1ToV2`; v2 schema and domain types in `v2.ts`) |
+| Document codec (all versions in, v2 out) | `src-shared/typescript/format/words/` (`parseDocument`, `serializeDocument`, `toDocumentJson`, `upgradeV1ToV2`; v2 schema and domain types in `schema.ts`) |
+| Integers in every document format (`readInt`, `maskInt`, `intToHex`, `IntSchema`, `SafeIntSchema`) | `src-shared/typescript/format/common/` ([STRUCTURE.md](../STRUCTURE.md)) |
 | Document v1 reading schema (frozen) | `src-shared/typescript/format/__frozen__/document-v1.ts` |
 | Document loading (all entry points) | `src-shared/typescript/domain/fs/document-loader.ts` (`tryLoadDocumentData`: `parseDocument` plus the error messages), then `openDocument(DocumentV2)` (`src-app/features/tools/words/stores/sheet-actions.ts`) into the document store |
 | Document writing | `useDocumentStore.getState().getDocument()` → `serializeDocument` (Save, and VS Code's `documentChanged`, `src-app/services/vscode/channel.ts`) |
-| New document | `createEmptyDocument()` (`src-shared/typescript/format/document/new-document.ts`): the VS Code extension's new documents; the app's New makes the same document |
+| New document | `createEmptyDocument()` (`src-shared/typescript/format/words/new-document.ts`): the VS Code extension's new documents; the app's New makes the same document |
 | VS Code view state | codec in `src-shared/typescript/format/vscode-view/`; storage in `src-app/features/tools/words/stores/vscode-view-storage.ts` |
 | Session codec (v2 in and out) | `src-shared/typescript/format/session/` (`parseSession`, `serializeSession`, `toSessionJson`, `detectSessionVersion`) |
 | Legacy session reader (frozen) | `src-shared/typescript/format/session/legacy/` (own `SuperJSON` instance; plain data, then session v2 through the document v1 → v2 upgrade) |
@@ -72,13 +73,13 @@ see its README). Any change to what BinEye reads or writes fails one of them:
 
 | Test | Pins |
 | --- | --- |
-| `src-shared/typescript/format/document-codec.test.ts` | The codec: every legacy fixture upgrades to its expected v2 fixture (`__fixtures__/v2/`); v2 parse → serialize → parse; unknown node types and subtypes; version and value errors; edge normalization; detection |
-| `src-shared/typescript/format/document-reading.test.ts` | What `tryLoadDocumentData` returns for every fixture (all entry points) |
+| `src-shared/typescript/format/words/document-codec.test.ts` | The codec: every legacy fixture upgrades to its expected v2 fixture (`__fixtures__/v2/`); v2 parse → serialize → parse; unknown node types and subtypes; version and value errors; edge normalization; detection |
+| `src-shared/typescript/format/words/document-reading.test.ts` | What `tryLoadDocumentData` returns for every fixture (all entry points) |
 | `src-app/features/tools/words/stores/sheets-store.document.test.ts` | Loading into the stores (the document store, the view state, the bits and calculator stores), saving v2, load → save → load, and load → save giving the v2 fixture |
 | `src-shared/typescript/format/session-codec.test.ts` | The session codec: every legacy session fixture converts to its session v2 fixture (`__fixtures__/session-v2/`); v2 parse → serialize → parse; detection; view rules; read errors |
 | `src-app/features/tools/words/stores/sheets-store.session.test.ts` | The store and storage: legacy migration (written right away, legacy byte-identical), both keys present, unreadable values (new and legacy), newer versions, saving and rehydrating again; in VS Code the view state only (the 1.5.4 view part read once, the `loadDocument` keeping it) |
 | `src-shared/typescript/format/vscode-view.test.ts` | The VS Code view state codec; the view part of the 1.5.4 webview state against the view of its session v2 fixture |
-| `src-shared/typescript/format/new-document.test.ts` | `createEmptyDocument()`: one number sheet, read back through the codec unchanged |
+| `src-shared/typescript/format/words/new-document.test.ts` | `createEmptyDocument()`: one number sheet, read back through the codec unchanged |
 | `src-app/features/tools/words/stores/words-settings.test.ts` | `tool-words-settings`: readable and unreadable values, the shallow merge, the 100 ms write |
 | `src-app/features/tools/words/stores/persistence.test.ts` | When the session is written (debounce, flushes), the unsaved flag, the VS Code sync and its load guard |
 | `src-app/services/vscode/host.test.ts` | The app's VS Code listener: `ready`, `loadDocument` (replaces the document, keeps view state, sends nothing back), revisions, unreadable text, protocol mismatch |

@@ -90,7 +90,7 @@ src-shared/
   yaml/test-suite/     the YAML test suite's cases with a JSON form, as data (SOURCE.md); yaml/
                        ryml-fails.json, the cases rapidyaml reads wrong, with the reasons
   toml/toml-test/      toml-test's files for TOML 1.0.0, as data (SOURCE.md)
-  typescript/bitsmixer/    the zod schema of op.json, the texts module's builder, their tests;
+  typescript/tools/bitsmixer/  the zod schema of op.json, the texts module's builder, their tests;
                        encodings/, the page's codecs on the same table
 scripts/bitsmixer/     the generators and the check scripts
 ```
@@ -273,10 +273,10 @@ CJK encodings" below).
 **The table, for both engines.** `src-shared/encodings/encodings.json` lists each encoding: its id
 (stored in documents, never renamed), its names, its group, and the data file a single-byte one
 comes from. `scripts/bitsmixer/gen-encodings.mjs` (the builder is
-`src-shared/typescript/bitsmixer/encodings/gen-tables.ts`) reads the standards' own files and writes:
+`src-shared/typescript/tools/bitsmixer/encodings/gen-tables.ts`) reads the standards' own files and writes:
 
 - `src-shared/cpp/bineye/text/encoding_tables.inc`, the C++ table, included by `text/encodings.cpp`;
-- `src-shared/typescript/bitsmixer/encodings/tables.gen.ts`, the page's.
+- `src-shared/typescript/tools/bitsmixer/encodings/tables.gen.ts`, the page's.
 
 A single-byte table is the 128 code points of bytes 0x80 to 0xFF (0xFFFD: undefined); the build
 fails if a file's lower half isn't ASCII. The data files are the WHATWG Encoding Standard's index
@@ -294,7 +294,7 @@ each error unit's bytes and offset) and `encodeCodePoint` (a code point's bytes,
 error units are WHATWG's: UTF-8's maximal subparts, UTF-16's lone surrogates and an odd last byte,
 a single-byte encoding's undefined byte; UTF-32, which WHATWG doesn't have, as Python reads it (a
 unit past U+10FFFF or a surrogate, and 1 to 3 bytes left at the end). The page's codecs
-(`src-shared/typescript/bitsmixer/encodings/encodings.ts`) have the same units (`Decoded.units`).
+(`src-shared/typescript/tools/bitsmixer/encodings/encodings.ts`) have the same units (`Decoded.units`).
 
 **Own code, not simdutf.** Measured with `em++ -Oz` (Emscripten 7.0.0), the same seven calls
 (decode UTF-8, 16 LE/BE and 32 to UTF-8; encode UTF-8 to 16 LE/BE and 32): simdutf 9.1.1 is
@@ -617,7 +617,7 @@ names and values it shows. Neither an internal op (118's line index) nor a new r
 - a child's index is known from its parent's item (`first + k`), so a page of children, a row at
   any depth or the middle of a million-item array is one or two windows.
 
-The page's reader is `src-shared/typescript/bitsmixer/record/record.ts` (the same layout; Jest
+The page's reader is `src-shared/typescript/tools/bitsmixer/record/record.ts` (the same layout; Jest
 checks it against the table above), its reads `features/tree/use-record.ts` (UI.md).
 
 ### Parse JSON
@@ -1927,8 +1927,8 @@ the lifting rule; Filter, Sort, Unique and the reducers take their lists whole.
 
 ### Integers past 2^53
 
-An `int` parameter is exact to 64 bits (task 150), Words' way, with Words' code
-(`src-shared/typescript/format/document/int-value.ts`), so a feature is never cut because a JSON
+An `int` parameter is exact to 64 bits (task 150), Words' way, with the documents' common reader
+(`src-shared/typescript/format/common/int-value.ts`, Words' before task 152), so a feature is never cut because a JSON
 number can't hold its value:
 
 - **The spec** writes a bound or a default past 2^53 as a string, read by `readInt` ("How to add an
@@ -4514,7 +4514,7 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | The vectors, chunk boundaries, determinism, sizes, seeks, budgets | `node scripts/bitsmixer/test-engine.mjs --build <dir> --report native.jsonl` |
 | The same in WebAssembly | `build-engine.mjs --build <wasm dir> --wasm --emsdk <emsdk>`, then `test-engine.mjs --build <wasm dir> --report wasm.jsonl` |
 | Native and WebAssembly, byte for byte | `node scripts/bitsmixer/compare-reports.mjs native.jsonl wasm.jsonl` |
-| The spec, the texts, the vectors files | `npx jest src-shared/typescript/bitsmixer` and `node scripts/bitsmixer/write-op-schema.mjs --check` |
+| The spec, the texts, the vectors files | `npx jest src-shared/typescript/tools/bitsmixer` and `node scripts/bitsmixer/write-op-schema.mjs --check` |
 | The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes); Parse JSON's `python -I scripts/bitsmixer/json-oracle.py`, the pins' `python -I scripts/bitsmixer/pin-oracle.py`; Parse YAML's and Parse TOML's `python -I scripts/bitsmixer/yaml-oracle.py` and `python -I scripts/bitsmixer/toml-oracle.py` (`--report <report.jsonl>` checks the suites' lines, `--graphs` the graph scenarios); Parse XML's `python -I scripts/bitsmixer/xml-oracle.py` and `python -I scripts/bitsmixer/xml-suite.py --report <report.jsonl>`; XPath's `python -I scripts/bitsmixer/xpath-oracle.py` (`--report`, `--graphs`); Parse HTML's `python -I scripts/bitsmixer/html-records.py` (the made records and the texts both readers decode), CSS's `python -I scripts/bitsmixer/css-oracle.py` (`--report <report.jsonl>` checks the runner's `css` lines), the named references' files `python -I scripts/bitsmixer/gen-html-entities.py --check`; the conversions' `python -I scripts/bitsmixer/convert-oracle.py` (`--write` writes `graphs/convert.json` and the made vectors; `--report <report.jsonl>` reads the round trips' TOML with tomllib); the lists' `python -I scripts/bitsmixer/list-oracle.py`, `number-oracle.py` and `values-oracle.py` (`--write` writes their vectors and `graphs/values.json`; the check compares them as JSON values) |
 | The hashes', checksums', HMAC's and KDFs' vectors (task 136) | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
 | The hashes' speed (task 136, never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |

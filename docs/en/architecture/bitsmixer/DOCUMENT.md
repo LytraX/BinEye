@@ -128,6 +128,14 @@ the key never leaves the engine (ENGINE.md, "The core").
 `manifest.json`, JSON with a 2-space indent (readable and diffable: `unzip -p sheet manifest.json`).
 Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app imports).
 
+**Its integers** (an op's `opVersion` and a converter's, a size, a patch's `at` and `delete`, a
+Check's `index` and `n`) are read by the documents' common reader (task 152:
+`format/common/int-schema.ts`'s `SafeIntSchema`, on `readInt`): a safe JSON integer, or a decimal,
+0x, 0b or 0o string, as a number to ±(2^53 − 1). They are written as JSON numbers, as always, so
+no stored form changed. `version` is read before the schema, as Words reads its own; an Entropy
+view's `blockSize` is any number, which the app rounds and clamps (task 140). An op's `params` are
+the op's (below).
+
 ```jsonc
 {
   "tool": "bitsmixer",
@@ -384,7 +392,7 @@ Schema and codec: `src-shared/typescript/format/bitsmixer/` (zod/mini, no app im
     before task 140 doesn't know `monitorType: "entropy"`, and keeps it the same way, its wires with
     it.
 - **An op's `params` and `forms`:** `params` holds every parameter's value, an integer as Words'
-  documents hold one (task 150; Words' `int-value.ts`, DOCUMENT_V2.md "Integers"): a JSON number up
+  documents hold one (task 150; the documents' common `int-value.ts`, DOCUMENT_V2.md "Integers"): a JSON number up
   to ±(2^53 − 1), and past it `"0x"` and lowercase hex of its 64 bits (`intToHex`; a negative as its
   two's complement, `"0x8000000000000000"` −2^63). Read with `readInt` (a JSON number, decimal, 0x,
   0b, 0o strings), so a document from before task 150 (JSON numbers only, and 149's decimal seed
@@ -529,7 +537,8 @@ Jest: `format/bitsmixer/manifest.test.ts` (every kind, the opaque ones, a round 
 fields, the newer version, the refusals, ids, edges, the detection; task 114: an Input's text in
 UTF-16 LE as version 2, `view`, an embedded value's encoding, the node's size; fix 1: an Input's
 `origin`, with and without a path, an old sheet without one, one that isn't an object; task 115: a
-patch as version 2, kept as written, refused on version 1 or in the wrong shape, a version 3 opaque)
+patch as version 2, kept as written, refused on version 1 or in the wrong shape, a version 3 opaque;
+task 152: the integers in readInt's forms, written back as numbers, and the refusals)
 and the app's
 `features/document/manifest-glue.test.ts` (the sheet to the manifest and back, unknown parts kept)
 and `features/input-editor/input-value.test.ts` (an Input's bytes to the manifest's forms and back).
@@ -872,7 +881,7 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
 - **Hostile containers** are bounded (above); a manifest is parsed only after its size and depth
   are checked, and with its schema.
 - **VS Code** (task 113, VSCODE.md "Links"): the same rules in the extension host, in TypeScript
-  (`src-shared/typescript/bitsmixer/links/rules.ts`, Links.cpp ported, its tests mirroring
+  (`src-shared/typescript/tools/bitsmixer/links/rules.ts`, Links.cpp ported, its tests mirroring
   `bm-links-tests`); approvals in the extension's global storage, keyed by the document's id and its
   file's real path (an untitled sheet's: its URI), copied by Save As, never by an Open. **Restricted
   Mode** (7.1 layer 2's other case): every link is `awaiting-approval` whatever the approvals say,

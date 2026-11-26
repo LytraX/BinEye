@@ -30,7 +30,7 @@ src-bin/bitsmixer/
 src-shared/cpp/bitsmixer/session/
   graph_form.*      the graph's JSON form (the tests use it too)
   session.*         the engine's side of the commands, for every host
-src-shared/typescript/bitsmixer/
+src-shared/typescript/tools/bitsmixer/
   client/           the client: one interface, the desktop's transports
   selftest/         the self-test's page and script (the script is shared with the web, WEB.md)
 scripts/bitsmixer/build-selftest-page.mjs   the page, built into the app with Node's type stripping
@@ -369,7 +369,7 @@ ignores a script evaluated then).
 
 ## The client API
 
-`src-shared/typescript/bitsmixer/client/`: **one interface (`BmClient`), several transports
+`src-shared/typescript/tools/bitsmixer/client/`: **one interface (`BmClient`), several transports
 (`BmTransport`).** The desktop's transports are in `desktop.ts`; the web worker's, which VS Code
 uses too, is `web/transport.ts` (WEB.md, kind `"worker"`). Nothing WebView2-specific is in the
 client.

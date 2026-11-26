@@ -78,7 +78,7 @@ src-app/ui/controls/
   bytes-field/           the bytes field (new) and its logic
   edge-frame/            the edge (task 114 fix 1): Words' number input's frame, its chip pill and
                          its corner button, shared by the number input and the Input field
-src-shared/typescript/bitsmixer/encodings/   text encodings at the edges: the Input's Text mode, the
+src-shared/typescript/tools/bitsmixer/encodings/   text encodings at the edges: the Input's Text mode, the
                          text monitor; the same table as the engine's Decode and Encode text
                          (generated, ENGINE.md "Text encodings")
 scripts/bitsmixer/vite-plugin-bitsmixer.mjs   the build's virtual modules (below)
@@ -161,7 +161,7 @@ a still track.
 | Module | What | Under Jest |
 | --- | --- | --- |
 | `virtual:bitsmixer-ops` | every op's `op.json` (`opSpecs`, by id) and the texts' tree (`bitsmixerTexts`: `ops.<id>` and `engine.errors`, `op-texts.ts`), read from `src-shared/ops/` at build time. A new op needs no UI code | `scripts/jest/bitsmixer-ops.ts` reads the same folders |
-| `virtual:bitsmixer-engine` | the URLs of the engine's worker (Vite bundles `src-shared/typescript/bitsmixer/web/engine-worker.ts` as a module worker), its Emscripten glue and its `.wasm`, copied into `dist/` as hashed assets | `null` (`scripts/jest/bitsmixer-engine.ts`) |
+| `virtual:bitsmixer-engine` | the URLs of the engine's worker (Vite bundles `src-shared/typescript/tools/bitsmixer/web/engine-worker.ts` as a module worker), its Emscripten glue and its `.wasm`, copied into `dist/` as hashed assets | `null` (`scripts/jest/bitsmixer-engine.ts`) |
 
 The glue and the `.wasm` come from the engine's WebAssembly build (`build-engine.mjs --wasm
 --target bm-engine-worker`, WEB.md) in `BINEYE_BM_WASM`, by default `build/bm-wasm`. A build
@@ -191,7 +191,7 @@ with the rebuild command, until the engine changes. It never rebuilds the engine
 
 **BitsMixer's modules are never hot-swapped** (task 141 fix 2, `scripts/bitsmixer/lib/hot-reload.ts`).
 A change the dev server would apply as a hot update that runs any module under
-`src-app/features/tools/bitsmixer/` or `src-shared/typescript/bitsmixer/` again (the module itself,
+`src-app/features/tools/bitsmixer/` or `src-shared/typescript/tools/bitsmixer/` again (the module itself,
 or anything that imports one of them, however far up) reloads the page instead; the server logs
 "BitsMixer: <file> changed: the page reloads". A stylesheet that isn't a CSS module is still
 swapped in place. Why: BitsMixer's state lives in module singletons (the sheet's stores, the
@@ -591,7 +591,7 @@ The controls, by the spec's `control` (4.2):
 | `toggle` | `bool` | Joy `Checkbox`, as the calculator's option rows |
 | `stepper` | small `int` | `AmountStepper` (`ui/controls/amount-stepper/`) with the range beside it |
 | `bytes` | `bytes` | `BytesField` (`ui/controls/bytes-field/`, new): the value as hex in 4-byte groups (or text) in the compact number's look, HEX and TEXT on the edge (the chosen one lit) and a length chip, red when the spec's `len` constraint fails. It's edited in place (`EdgeField`, below), in its form; hex that isn't whole bytes is red as it's typed and isn't sent |
-| `text` | `text` (a separator, a custom alphabet) | `TextField` (`ui/controls/text-field/`, task 118, fix 1): the value in the edge, line breaks and tabs drawn as ⏎ and →, with a LINES chip and its length on the edge. It's edited in place (`EdgeField`, below): on one line, where Enter confirms; LINES, a value with a line break or a pasted one edits it in several lines in the same frame (4 rows, growing to 10, then it scrolls), where Enter breaks a line and Ctrl+Enter (Cmd+Enter) confirms. A parameter with an `alphabet` rule is one line: no LINES chip, a line break is refused (red, not sent); its length chip counts against the size (`57 / 58`, red until it's right), and the empty field's quiet text says what it takes (*58 characters*). It's checked as it's typed: a failing value is red at once, the op's own error text on hover (`alphabetLength`, `alphabetRepeat`, `alphabetPad`, `alphabetAscii`, from `src-shared/typescript/bitsmixer/alphabet.ts`), and isn't sent: the node keeps its last good value, as the number field does, and its status says which alphabet the output still uses (*Draft*, below). A sheet with no value for the parameter shows the spec's default, which is what the engine takes |
+| `text` | `text` (a separator, a custom alphabet) | `TextField` (`ui/controls/text-field/`, task 118, fix 1): the value in the edge, line breaks and tabs drawn as ⏎ and →, with a LINES chip and its length on the edge. It's edited in place (`EdgeField`, below): on one line, where Enter confirms; LINES, a value with a line break or a pasted one edits it in several lines in the same frame (4 rows, growing to 10, then it scrolls), where Enter breaks a line and Ctrl+Enter (Cmd+Enter) confirms. A parameter with an `alphabet` rule is one line: no LINES chip, a line break is refused (red, not sent); its length chip counts against the size (`57 / 58`, red until it's right), and the empty field's quiet text says what it takes (*58 characters*). It's checked as it's typed: a failing value is red at once, the op's own error text on hover (`alphabetLength`, `alphabetRepeat`, `alphabetPad`, `alphabetAscii`, from `src-shared/typescript/tools/bitsmixer/alphabet.ts`), and isn't sent: the node keeps its last good value, as the number field does, and its status says which alphabet the output still uses (*Draft*, below). A sheet with no value for the parameter shows the spec's default, which is what the engine takes |
 | `encoding` | `encoding` | `EncodingPicker` (`features/encoding-picker/`, task 118): "The encoding control" below |
 | `number` | wide `int`, `number` (an offset, a size, a seed) | `NumberParamField` (`features/nodes/number-param-field.tsx`, task 116 fix 1): Words' `CompactNumberInput` at a row's width (168 px), without the width chip and the bit strip; its BASE chip a toggle between 10 and 16, kept in the node's `forms` (DOCUMENT.md); its sign chip only when the spec's `min` is negative. The value is a BigInt while it's edited, so it's exact; a value outside `min` and `max` is drawn red, with the range on hover, and isn't stored: the node keeps its last good value (`features/nodes/number-param.ts`). A wired number parameter (none yet) shows its stored value, locked |
 
@@ -820,7 +820,7 @@ it too (`encoding-chip.test.tsx`).
   as the hex editor is: its font, its 17 px rows, its padding, the field's frame; no browser look.
   Every change is the bytes of the text in the encoding.
 - **The encoding** is the chip after TEXT: UTF-8 (the default), or any of the table's 48
-  (`src-shared/typescript/bitsmixer/encodings/`, generated with the engine's from the standards'
+  (`src-shared/typescript/tools/bitsmixer/encodings/`, generated with the engine's from the standards'
   files: ENGINE.md, "Text encodings").
 - **Switching:** Text → Hex shows the same bytes. Hex → Text, when the bytes aren't valid in the
   encoding: the field shows the text it can read with each bad stretch as its bytes (`\xff`, in
@@ -973,7 +973,7 @@ the canvas view (`text-view.tsx`), the first two pure and tested.
 - **The decoding is a selector on the monitor**, the encoding control in its bar, kept in the
   node (`encoding`, DOCUMENT.md). It changes what's shown, never the value. A `text` value is UTF-8
   (the selector shows it, locked); a `bytes` value is decoded here, in the page, with the encodings'
-  table (`src-shared/typescript/bitsmixer/encodings/`), the engine's table too. A new view is on
+  table (`src-shared/typescript/tools/bitsmixer/encodings/`), the engine's table too. A new view is on
   **Auto** (task 144, "The Text view's Auto"): the engine's Detect encoding names the encoding.
 - **A block at a time:** the view lays out one 64 KiB block (a window) on its own, with up to 3
   bytes of each neighbour. A character that starts in a block and ends in the next belongs to the
@@ -2432,9 +2432,9 @@ Hash ops.
 
 ### Integers past 2^53
 
-- **Words' way, with Words' code:** an `int` parameter's value is a BigInt on the page and, in the
+- **Words' way, with the documents' common reader:** an `int` parameter's value is a BigInt on the page and, in the
   sheet, the document and the engine's bindings, a JSON number up to ±(2^53 − 1) and past it
-  `intToHex`'s `"0x…"` of its 64 bits (`src-shared/typescript/format/document/int-value.ts`, as a
+  `intToHex`'s `"0x…"` of its 64 bits (`src-shared/typescript/format/common/int-value.ts`, as a
   Words document writes its integers; `number-param.ts`'s `toStored`). A negative one is its two's
   complement (`"0x8000000000000000"` is −2^63). Read back with `readInt` (a JSON number, decimal,
   0x, 0b, 0o) and, for a parameter that takes negatives, `maskInt` to 64 bits read signed

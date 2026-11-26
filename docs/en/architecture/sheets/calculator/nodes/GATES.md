@@ -582,7 +582,7 @@ and edges that name the new port ids, which are strings like any other:
 { "from": { "node": "sw", "port": "output" }, "to": { "node": "m", "port": "select" } }
 ```
 
-- `NODE_SUBTYPES.operation.known` (`src-shared/typescript/format/document/v2.ts:182-226`) gains
+- `NODE_SUBTYPES.operation.known` (`src-shared/typescript/format/words/schema.ts:182-226`) gains
   `bitwise-nand`, `bitwise-nor`, `bitwise-xnor`, `half-adder`, `full-adder` and `mux`, and `BitOperations`
   (`src-shared/typescript/tools/words/domain/blocks.ts:59`) gains the same six. `BitnumOperations`, the Bits
   sheet's own list, is untouched.
@@ -631,7 +631,7 @@ Traced through the `v2.0.0` tag:
 
 | What | 2.0.0 | Effect |
 | --- | --- | --- |
-| a new `operation` id | `hasUnknownKind` does not find the id in its `NODE_SUBTYPES.operation.known` (`v2.ts:338-356` at `v2.0.0`), so `OpaqueNodeV2Schema` reads the node (`:363`, the second arm of the nodes union at `:397`). It is kept whole, with its fields in their order, and written back unchanged | a frame named `operation.bitwise-nand` (`kindName`, `node-types/models.ts:57-68` at `v2.0.0`; `nodes/unknown/unknown-node.tsx`) reading "Unknown node type", which can be moved and deleted |
+| a new `operation` id | `hasUnknownKind` does not find the id in its `NODE_SUBTYPES.operation.known` (`schema.ts:338-356` at `v2.0.0`), so `OpaqueNodeV2Schema` reads the node (`:363`, the second arm of the nodes union at `:397`). It is kept whole, with its fields in their order, and written back unchanged | a frame named `operation.bitwise-nand` (`kindName`, `node-types/models.ts:57-68` at `v2.0.0`; `nodes/unknown/unknown-node.tsx`) reading "Unknown node type", which can be moved and deleted |
 | its `inputCount` | part of the opaque node | kept, unread |
 | its ports | the frame has none (`NO_PORTS`) | edges into and out of it are kept but not drawn (DOCUMENT_V2.md, D7) |
 | a node fed by it | its receiver reads `null`, because an unknown kind computes nothing | `?` with no red dot: nothing is silently wrong |
@@ -720,7 +720,7 @@ Reused keys: `operationPort.value`, `result`, `firstValue`, `secondValue`, and t
 
 | Step | Files |
 | --- | --- |
-| stored form | `src-shared/typescript/format/document/v2.ts` (`known`), `src-shared/typescript/tools/words/domain/blocks.ts` (`BitOperations`), the fixture and its README row, `DOCUMENT_V2.md` (the wording above) |
+| stored form | `src-shared/typescript/format/words/schema.ts` (`known`), `src-shared/typescript/tools/words/domain/blocks.ts` (`BitOperations`), the fixture and its README row, `DOCUMENT_V2.md` (the wording above) |
 | model | `node-types/operation/operations.ts` (the six functions); `model.ts` (`hasDynamicInputs`, `receiverPorts`, ports, tooltips, `detail` for the carry row, `invalidPorts` for `mux`, the `inputCount` clamp, copy text); `definition.ts` (the Logic menu entries and icons) |
 | body | `nodes/operator/gate-icon.tsx` (new); `operator-node.tsx` (the corner `span`, the carry row and its anchor ref, MUX's minimum height); `operator-node.module.scss` (the corner class). Nothing else in the body changes |
 | export | no code ([Implementation form](#implementation-form-and-the-export)) |

@@ -37,7 +37,7 @@ code that reads type/subtype pairs; everything else asks for the kind:
 
 Which field holds a type's subtype (`mapType`, `selectorType`, `composerType`, `converterType`,
 `monitorType`) and which subtypes exist is format knowledge: `NODE_SUBTYPES` in
-`src-shared/typescript/format/document/v2.ts`.
+`src-shared/typescript/format/words/schema.ts`.
 
 ### Unknown kinds
 
@@ -149,12 +149,12 @@ Example: a Boolean (LED) monitor, `monitor.led` (a subtype of a known type, with
 own). Each step says where.
 
 1. **Stored form** (`src-shared`, shared with the VS Code extension, no app imports):
-   - `format/document/v2.ts`: add `led` to `NODE_SUBTYPES.monitor.known`; add fields to the
+   - `format/words/schema.ts`: add `led` to `NODE_SUBTYPES.monitor.known`; add fields to the
      type's schema if the kind has data of its own;
-   - `format/document/serialize.ts`: write those fields (only with data of its own);
+   - `format/words/serialize.ts`: write those fields (only with data of its own);
    - `tools/words/domain/nodes.ts`: the subtype constant and the node type (`CalculatorNode`, the
      v2 data the document store holds);
-   - `format/document/index.ts`: export new types of the kind's data (`BitRange`);
+   - `format/words/index.ts`: export new types of the kind's data (`BitRange`);
    - `DOCUMENT_V2.md`: the subtype (and fields) in the node table; a fixture (listed in
      `__fixtures__/README.md`) and a codec test when the stored form changes.
 
@@ -194,27 +194,27 @@ own). Each step says where.
    monitors' empty states, copy text and stored form), the format test when the stored form
    changed.
 
-A new **type** (Composer, Converter) is the same, plus `KNOWN_NODE_TYPES` and a schema in `v2.ts`.
+A new **type** (Composer, Converter) is the same, plus `KNOWN_NODE_TYPES` and a schema in `schema.ts`.
 A new toolbar group or colour also touches `PaletteGroup` / `NodeColorToken` (`types.ts`),
 `PALETTE_GROUPS` (`palette.ts`) and the theme (`src-shared/config/theme/colors.json`).
 
 ### Files touched
 
 For the LED monitor (no data of its own): 2 new files in its folder (`model.ts`, `definition.ts`),
-and 8 existing files: `models.ts`, `registry.ts`, the i18n file, `nodes.ts`, `v2.ts`,
+and 8 existing files: `models.ts`, `registry.ts`, the i18n file, `nodes.ts`, `schema.ts`,
 `monitor-node.tsx` (its body, with its `.module.scss`), `MONITOR.md`, `DOCUMENT_V2.md`, plus tests. With data of its own (the Bit Range Selector's ranges, a Composer's parts) add
 `serialize.ts`, and the edit function and action for that data.
 
 Giving a declared kind data of its own and a body (the Bit Range Selector, task 19) touched 14
 existing files and 4 new ones, plus tests:
 
-- predicted: its `model.ts` and `definition.ts` (and a new `ranges.ts` for its pure helpers), `v2.ts`,
+- predicted: its `model.ts` and `definition.ts` (and a new `ranges.ts` for its pure helpers), `schema.ts`,
   `serialize.ts`, `nodes.ts`, the edit functions (`calculator-sheet.ts`) and actions
   (`document-store.ts`), the type's component (`selector-node.tsx`; its rows are a new widget in
   `words/ui/selectors/bit-range-selector/`, now `ui/controls/bit-range-selector/`, `.tsx` and
   `.module.scss`), the i18n file,
   `SELECTOR.md`, `DOCUMENT_V2.md`, and a fixture;
-- not predicted before: `format/document/index.ts` (exporting `BitRange`), `calculator-store.ts`
+- not predicted before: `format/words/index.ts` (exporting `BitRange`), `calculator-store.ts`
   (the forwarding actions the component calls) and the fixtures' `README.md` (now in the steps
   above);
 - tests: the codec test, the edit functions' and the document store's tests, and the kind's
@@ -235,7 +235,7 @@ toolbar, palette, minimap, export or the stored form.
 Two new **types** with their toolbar groups and colours, and the first kind of one of them (the
 Color RGBA Composer, task 21), touched 15 existing files and 6 new ones, plus tests:
 
-- format: `v2.ts` (types, subtypes with `missingIsOpaque`, two schemas), `serialize.ts`,
+- format: `schema.ts` (types, subtypes with `missingIsOpaque`, two schemas), `serialize.ts`,
   `index.ts`, `nodes.ts`, a fixture and its README row, `DOCUMENT_V2.md`;
 - the new groups and colours: `types.ts`, `palette.ts` (a menu group without entries has no
   button), `colors.json`;

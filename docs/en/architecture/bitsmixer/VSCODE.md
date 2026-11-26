@@ -18,7 +18,7 @@ src-vscode/src/bitsmixer/
   links-host.ts           links: approvals in global storage, the rules' io, Restricted Mode
   new-sheet.ts            New BitsMixer Sheet
   bm-log.ts               the "BinEye BitsMixer" output channel
-src-shared/typescript/bitsmixer/
+src-shared/typescript/tools/bitsmixer/
   vscode/protocol.ts      the messages, their version (BM_VSCODE_PROTOCOL) and checks
   links/rules.ts          section 7's rules in TypeScript (Links.cpp ported), with their tests
 src-app/features/tools/bitsmixer/features/document/
@@ -52,7 +52,7 @@ src-app/features/tools/bitsmixer/features/document/
 
 ## The messages (protocol 1)
 
-`src-shared/typescript/bitsmixer/vscode/protocol.ts`, beside Words' `host/vscode-protocol.ts`,
+`src-shared/typescript/tools/bitsmixer/vscode/protocol.ts`, beside Words' `host/vscode-protocol.ts`,
 which doesn't change. Every message is a `{ type, ... }` object:
 
 | Kind | Shape | |
@@ -183,7 +183,7 @@ for the user's Insiders), one file per OPFS file.
 
 ## Links (bitsmixer-sources.md 6, 7)
 
-- **The rules run in the extension host,** in TypeScript: `src-shared/typescript/bitsmixer/links/
+- **The rules run in the extension host,** in TypeScript: `src-shared/typescript/tools/bitsmixer/links/
   rules.ts` is `Links.cpp`'s classify and `EngineHost.cpp`'s resolve ported, with tests
   (`rules.test.ts`) that mirror `bm-links-tests` case for case, plus the path rules and the
   resolve order. A change to one set of rules is a change to both.

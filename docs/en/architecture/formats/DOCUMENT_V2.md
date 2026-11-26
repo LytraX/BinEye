@@ -240,7 +240,7 @@ document; no released build wrote one.)
 The calculator shows such a node as a plain frame named after its kind (`converter`,
 `monitor.graph`, `operation.mul-wide`; the bare type when the subtype field is missing). It can be
 moved and deleted; it has no ports, so its edges are kept but not
-drawn. In code, `hasUnknownKind(node)` (`document/v2.ts`) decides, for the reader and for the
+drawn. In code, `hasUnknownKind(node)` (`format/words/schema.ts`) decides, for the reader and for the
 app (`kindOf` returns `null` for such a node).
 
 Version 1 documents are read with the frozen v1 schema, which knows only these subtypes: a v1
@@ -348,8 +348,9 @@ writes against a frozen copy of 1.5.4's schema.
 
 | What | Where |
 | --- | --- |
-| Codec: `parseDocument`, `serializeDocument`, `toDocumentJson`, `detectDocumentVersion`, `upgradeV1ToV2` | `src-shared/typescript/format/document/` (plain TypeScript and zod/mini, no app imports) |
-| v2 schema and domain types (the schema's output: plain data, `bigint` integers) | `src-shared/typescript/format/document/v2.ts` |
+| Codec: `parseDocument`, `serializeDocument`, `toDocumentJson`, `detectDocumentVersion`, `upgradeV1ToV2` | `src-shared/typescript/format/words/` (plain TypeScript and zod/mini, no app imports) |
+| v2 schema and domain types (the schema's output: plain data, `bigint` integers) | `src-shared/typescript/format/words/schema.ts` |
+| Integers: `readInt`, `maskInt`, `intToHex`; `IntSchema` (every document format's, task 152) | `src-shared/typescript/format/common/` (`int-value.ts`, `int-schema.ts`) |
 | v1 reading schema (frozen) | `src-shared/typescript/format/__frozen__/document-v1.ts` |
 | Error messages | `src-shared/typescript/domain/fs/document-loader.ts` (`tryLoadDocumentData`) |
 | The document in the app | `src-app/features/tools/words/stores/document-store.ts` (see [State Management](../STATE_MANAGEMENT.md)) |

@@ -1,0 +1,14 @@
+# Architecture
+
+- [STRUCTURE.md](STRUCTURE.md): `src-shared/typescript`'s folders, the rule for where code goes,
+  and the document formats' parts.
+- [HOST.md](HOST.md): the hosts (desktop, web, VS Code).
+- [LOADING.md](LOADING.md): the app's start.
+- [STATE_MANAGEMENT.md](STATE_MANAGEMENT.md): the stores.
+- [formats/](formats/README.md): the persisted formats (Words' documents, sessions, the VS Code
+  view state).
+- [node-canvas/](node-canvas/README.md): the node canvas both tools draw on.
+- [sheets/](sheets/): Words' sheets (Bits, Calculator and its nodes).
+- [bitsmixer/](bitsmixer/ENGINE.md): BitsMixer: [ENGINE.md](bitsmixer/ENGINE.md),
+  [UI.md](bitsmixer/UI.md), [DOCUMENT.md](bitsmixer/DOCUMENT.md), [HOST.md](bitsmixer/HOST.md),
+  [WEB.md](bitsmixer/WEB.md), [VSCODE.md](bitsmixer/VSCODE.md).

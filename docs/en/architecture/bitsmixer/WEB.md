@@ -24,7 +24,7 @@ src-shared/cpp/
                                   worker
   bineye/core/platform_web.cpp    the platform seam in WebAssembly (BinEye's shared code): the
                                   worker's files, OPFS spill, the chunk pool
-src-shared/typescript/bitsmixer/
+src-shared/typescript/tools/bitsmixer/
   web/protocol.ts         the messages between the page and the worker, their version and checks
   web/engine-worker.ts    the worker: the engine, OPFS, the work loop
   web/transport.ts        the page's side: WorkerTransport (kind "worker"), behind BmClient

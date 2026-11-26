@@ -132,7 +132,7 @@ A value's width is a `BitIntResolution` (`src-shared/typescript/tools/words/doma
 app. That is enough for the operations, and it is not a format change.
 
 The width a *file* may store is a separate list, `ResolutionSchema` in
-`src-shared/typescript/format/document/v2.ts`. Two lists is deliberate and 4.1 keeps it that way.
+`src-shared/typescript/format/words/schema.ts`. Two lists is deliberate and 4.1 keeps it that way.
 
 **Decided (report questions 1 and 2, 2026-11-03):** add `1` to `BitIntResolution` and
 `BitIntResolutions`, and leave `ResolutionSchema` alone.
@@ -141,7 +141,7 @@ The width a *file* may store is a separate list, `ResolutionSchema` in
 | --- | --- | --- | --- |
 | `BitIntResolution`, `BitIntResolutions` | `blocks.ts` | the value type everywhere: `ComputedValue`, ports, the compact number view (167 references) | 1-bit values exist |
 | `BitIntAvailableResolutions` | `blocks.ts` | the Bits sheet toolbar's width picker | untouched, so no new width appears in any picker |
-| `ResolutionSchema` | `format/document/v2.ts` | `intResolution` in a saved file | untouched, so no file can hold 1 bit |
+| `ResolutionSchema` | `format/words/schema.ts` | `intResolution` in a saved file | untouched, so no file can hold 1 bit |
 | `BitIntResolutionSchema` | `blocks.ts` | nothing: v2 has its own `ResolutionSchema`, and only the frozen v1 copy still mentions the name | adding `1` changes nothing; leave it, or drop the list as dead |
 
 | | Add `1` to `ResolutionSchema` too | Value lists only (decided) |
@@ -769,7 +769,7 @@ of their own: a **target width**, chosen on the node body from the widths a valu
 | `as-unsigned` | `UNSIGNED` | A, out | the same bits, read unsigned | A | unsigned | recommended |
 
 - **`targetBits` is 8 to 1024**, the widths a value can be saved at, validated with `ResolutionSchema`
-  (`src-shared/typescript/format/document/v2.ts`). The control offers exactly that list, with A's own
+  (`src-shared/typescript/format/words/schema.ts`). The control offers exactly that list, with A's own
   width marked.
 - **There is no 1-bit target**, so `truncate` cannot make a Boolean. 1 is in the value type, not in
   the stored list, and a node's stored field is checked against the stored list; letting it hold 1
@@ -1211,7 +1211,7 @@ A dropped `flags` field can leave a wire behind, so this was traced through 2.0'
 2.0 build reading a file with `carry` wired out of a shift:
 
 - **the edge is kept.** An edge is `{ from: { node, port }, to: { node, port } }` and `port` is any
-  string (`src-shared/typescript/format/document/v2.ts:368-374`), so the reader has nothing to reject,
+  string (`src-shared/typescript/format/words/schema.ts:368-374`), so the reader has nothing to reject,
   and no load path prunes edges. `helpers/connection-helpers.ts` says the same for unknown kinds: a
   node's "edges are kept, not drawn"
 - **nothing draws it.** Dots come from the port definitions (`src-app/features/node-canvas/nodes/base-node.tsx:59-63`, fed by
@@ -1224,7 +1224,7 @@ A dropped `flags` field can leave a wire behind, so this was traced through 2.0'
   (`helpers/connection-helpers.ts:90-126`); a missing source port is none of those. The receiver looks
   like an input with nothing wired to it, which is 2.0's ordinary no-value state
 - **and it survives the save.** `calculatorSheetToJson` writes the sheet's edges as they stand
-  (`src-shared/typescript/format/document/serialize.ts:105-114`)
+  (`src-shared/typescript/format/words/serialize.ts:105-114`)
 
 So the wire is kept, invisible, and valueless, and it works again when the file goes back to a build
 that declares the port. The alternative, dropping unknown-port edges on read, would destroy a
@@ -1239,7 +1239,7 @@ adds one stored type and changes no decision either.
 Decided with questions 1 and 2 on 2026-11-03: 4.1 gains a Boolean **input** to go with the LED monitor,
 so a light on the sheet has something a user sets. The other way to get a 1-bit value onto a sheet was a
 Number typed 1 bit, which is question 2's `no`: it needs `1` in `ResolutionSchema`
-(`src-shared/typescript/format/document/v2.ts:49`) and a 2.0 build refuses a document whose Number holds
+(`src-shared/typescript/format/words/schema.ts:49`) and a 2.0 build refuses a document whose Number holds
 a width it has never seen. The Switch is what that answer was waiting for: it computes a 1-bit value and
 **stores no width at all**, so the promise in [1-bit values](#1-bit-values), that no 4.1 file writes a
 1-bit width, holds with a Boolean node in the format. It is also the only way a sheet gets a 1-bit
@@ -1249,7 +1249,7 @@ constant, since a Number cannot be 1 bit.
 
 | | The Switch |
 | --- | --- |
-| Kind | `switch`, a new **type**, `type: "switch"`. Not a subtype of `number`: a Number's fields are `int`, `intResolution` and `signMap`, a Number Link's is `refId`, and a Switch shares none of them. `NODE_SUBTYPES` (`src-shared/typescript/format/document/v2.ts:181-204`) is for a type whose subtypes share one shape |
+| Kind | `switch`, a new **type**, `type: "switch"`. Not a subtype of `number`: a Number's fields are `int`, `intResolution` and `signMap`, a Number Link's is `refId`, and a Switch shares none of them. `NODE_SUBTYPES` (`src-shared/typescript/format/words/schema.ts:181-204`) is for a type whose subtypes share one shape |
 | Stored | `{ id, type: "switch", x, y, on }`, where `on` is a JSON boolean and is required |
 | Ports | one transmitter, `output`, at `x: 1, y: 0.5` - the Number's output position (`node-types/number/model.ts:89-111`). No receiver: there is nothing to combine |
 | Value | `{ value: 1n, bits: 1 }` when on and `{ value: 0n, bits: 1 }` when off. Unsigned, one bit, no width field, no sign field. It is one more consumer of the 1-bit decision: `ComputedValue` (`node-types/hooks/use-node-values.ts:8`) and `BitIntResolution` (`src-shared/tools/words/domain/blocks.ts:3`) gain `1` and nothing else does |
@@ -1321,16 +1321,16 @@ In the D7 table of known types (`DOCUMENT_V2.md:200-208`), in the same shape as 
 > | `switch` | – | |
 
 and one sentence under that table: *`switch` is new in 4.1: a build that does not know the type keeps the
-node opaque (D7).* In code that is `'switch'` in `KNOWN_NODE_TYPES` (`v2.ts:313-321`) and a
-`SwitchNodeV2Schema` arm of the nodes union (`v2.ts:397`); `NODE_SUBTYPES` gains nothing, there is no
-subtype, and `format/document/index.ts` exports nothing new.
+node opaque (D7).* In code that is `'switch'` in `KNOWN_NODE_TYPES` (`schema.ts:313-321`) and a
+`SwitchNodeV2Schema` arm of the nodes union (`schema.ts:397`); `NODE_SUBTYPES` gains nothing, there is no
+subtype, and `format/words/index.ts` exports nothing new.
 
 ### What a 2.0 build does with it
 
 Traced through 2.0's code. A `type` this build has never seen is unknown by type, so the node is opaque:
 
 - `hasUnknownKind` decides it on the first test, `KNOWN_NODE_TYPES.includes(node.type)`
-  (`src-shared/typescript/format/document/v2.ts:338-341`, the list at `:313-321`)
+  (`src-shared/typescript/format/words/schema.ts:338-341`, the list at `:313-321`)
 - the reader takes it through `OpaqueNodeV2Schema` (`:355-366`), the second arm of the nodes union at
   `:397`: a `looseObject` of `NodeCommon` plus any `type`, checked and not rebuilt, so `on` and the field
   order survive the read and are written back as they were (`serialize.ts:98-103`)
@@ -1354,11 +1354,11 @@ property this spec is built on.
 
 A new **type** is the longer of the two paths in
 [NODE_KINDS.md](../NODE_KINDS.md#adding-a-kind): the subtype steps "plus `KNOWN_NODE_TYPES` and a schema
-in `v2.ts`" (`NODE_KINDS.md:193`), and a component and a more menu of its own (`NODE_KINDS.md:172-173`).
+in `schema.ts`" (`NODE_KINDS.md:193`), and a component and a more menu of its own (`NODE_KINDS.md:172-173`).
 
 | Step | The Switch |
 | --- | --- |
-| 1. stored form (`NODE_KINDS.md:147-155`) | `SwitchNodeV2Schema` and `'switch'` in `KNOWN_NODE_TYPES` (`v2.ts`); `case 'switch'` in `knownNodeToJson` (`serialize.ts:32-96`); `Switch: 'switch'` in `CalculatorNodeTypes` and one variant of `CalculatorNode` (`src-shared/typescript/tools/words/domain/nodes.ts:10-18`, the union from `:87`); the two `DOCUMENT_V2.md` rows above, with a fixture and a codec test |
+| 1. stored form (`NODE_KINDS.md:147-155`) | `SwitchNodeV2Schema` and `'switch'` in `KNOWN_NODE_TYPES` (`schema.ts`); `case 'switch'` in `knownNodeToJson` (`serialize.ts:32-96`); `Switch: 'switch'` in `CalculatorNodeTypes` and one variant of `CalculatorNode` (`src-shared/typescript/tools/words/domain/nodes.ts:10-18`, the union from `:87`); the two `DOCUMENT_V2.md` rows above, with a fixture and a codec test |
 | 1b. editing it (`NODE_KINDS.md:158-161`) | `setSwitchNodeOn(sheetId, nodeId, on)` in `stores/document/calculator-sheet.ts` with its test, the document-store action beside it, and the forwarding calculator-store action the component calls - the three layers `setComposerWords` walks through (`NODE_KINDS.md:250-251`) |
 | 2. the kind's folder (`NODE_KINDS.md:162-166`) | `node-types/switch/model.ts`: `create(at)` returns `{ id: nanoid(), type: 'switch', x, y, on: false }` (the Number's `create` is the shape, `node-types/number/model.ts:79-87`); `ports()` returns the one transmitter; `compute(node)` returns `[['output', { value: node.on ? 1n : 0n, bits: 1 }]]`; `value(_node, ports)` returns `ports?.get('output') ?? null`; no `invalidPorts`, because a Switch is never wrong; `copyText` below. `definition.ts` is `...model`, `view`, `palette` |
 | 2b. the body (`NODE_KINDS.md:168-173`) | `nodes/switch/switch-node.tsx` with its `.module.scss`, built on `NodeShell`, `NodeHeader` and `BaseNode`; `minSize: { width: 200, height: 92 }`, a guess until measured in the browser as every `minSize` is (the Number's is 200x149, `node-types/number/definition.ts:15`) |

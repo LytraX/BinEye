@@ -174,7 +174,7 @@ send it back to VS Code and mark it changed there.
 ## Adding state
 
 - **Document data** (anything a document file stores): a field of the v2 types
-  (`src-shared/typescript/format/document/`), a pure function with its test in `stores/document/`,
+  (`src-shared/typescript/format/words/`), a pure function with its test in `stores/document/`,
   and a document store action. The format change follows [Formats](formats/README.md).
 - **Persisted view state:** the session format's `view` (`SessionViewV2`), the view-state store,
   and `sessionFromStores` in `session-storage.ts`.
