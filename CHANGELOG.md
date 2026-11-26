@@ -17,6 +17,9 @@ own; their changes are listed under the release they lead to. Versions follow
 - The desktop app starts much faster on Windows: about 1 to 1.5 s to a document, where it took 3.5
   to 6 s. It no longer compresses its own page again at each start. BitsMixer documents open sooner
   on every desktop and in the browser too: BitsMixer's code loads while the window draws.
+- On Windows the app's window appears as soon as BinEye starts, in its own colours, and the app
+  loads inside it; it used to appear about 0.7 s later, with nothing on screen until then. And if
+  Microsoft Edge WebView2 can't start, BinEye says so instead of closing without a word.
 - A start that takes a while shows what it's doing, in the window's centre: "Loading BinEye",
   "Starting the engine", "Opening <document>", with a bar only where there's something to measure
   (in the browser, BitsMixer's download). A quick start shows nothing. If BitsMixer's engine can't

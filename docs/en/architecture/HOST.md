@@ -78,6 +78,41 @@ The host (`src-bin/bineye.cpp`) starts an embedded HTTP server, opens a webview 
 - **bindings**: functions on `window` that call C++ (the webview library's `bind`);
 - **init scripts**: code that runs at the start of every document, before the page's scripts.
 
+### The window's start
+
+`main()` (`bineye.cpp`), in order:
+1. **The log and the embedded server.** A server that can't bind says so in a message box and quits
+   before any window.
+2. **BitsMixer's scheme** (macOS, Linux; before the web view exists).
+3. **The webview.**
+   - **Windows:** the window appears as it's created, with BinEye's title and icon, its size
+     (800 × 600) and the page's background (`app.yaml`'s `styles.app.bgcolor`, which CMake passes
+     as `BINEYE_APP_BGCOLOR`). WebView2's environment and controller then start inside it (task 148
+     fix 2: the webview fork's `early_window`, set before the webview is created).
+     - The window is cloaked (`DWMWA_CLOAK`) while it's shown and paints its background. Windows'
+       open animation would otherwise fade in its unpainted, white surface.
+     - WebView2's `DefaultBackgroundColor` is the same colour, so nothing white shows before the
+       page paints. (In Windows' dark mode WebView2 paints its own `#121212` for the empty document
+       first, a few levels off.)
+     - Before this, the window waited for WebView2 hidden and appeared 0.7–0.8 s after the process
+       started (LOADING.md).
+   - **macOS and Linux:** the web view is created at once, and the window appears at the
+     `set_size` in step 5.
+4. **The bindings, the init scripts and the storage route.** They need the webview but not its
+   window, so their order didn't change.
+5. **`navigate`, then `set_size`.** On Windows the window already has that size, and nothing moves.
+6. **`run()`.**
+
+**A failed start:**
+- **WebView2 failed to start** (no runtime, or its environment refused): the fork destroys the
+  early window before it throws, and the app says what happened in a message box and quits with 1.
+  - No runtime is found before any window, so the box comes at once.
+  - A runtime that's there but fails is tried again by the library, 60 times with 200 ms between
+    tries. The early window stays, empty, until it gives up (8 to 69 s in task 148 fix 2's test).
+  Before task 148 fix 2 the exception was uncaught, and the process ended silently a few seconds
+  later (`0xC0000409`) with no window.
+- **The user closed the early window before WebView2 was ready:** a quiet exit, with 0.
+
 ### The UI's origin
 
 The embedded server binds to a **random free port** on `localhost` (`Server.cpp`,

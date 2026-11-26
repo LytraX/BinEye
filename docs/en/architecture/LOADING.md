@@ -68,10 +68,39 @@ BitsMixer with 8 sheets, cold, step by step:
 
 **The three biggest costs:**
 - before: the main bundle's download (2.7 s), BitsMixer's chunk (1.8 s), the window (0.75 s);
-- after: the window (0.7–0.8 s: the process, WebView2's environment and browser process), the
+- after: the window (0.7–0.8 s: the process, WebView2's environment and browser process; shown at
+  about 0.12 s since task 148 fix 2, below), the
   first paint on a cold WebView2 profile (React's commit to the tool's frame, 0.4–0.5 s; 0.13–0.19
   s warm: the GPU process starts on the critical path), and the main bundle (its download 0.1 s,
   its evaluation 40 ms).
+
+### Since task 148 fix 2: the window before the web view
+
+The window is shown as the process starts (HOST.md, "The window's start"; the webview fork's
+`early_window`): BinEye's title, icon, size and the page's background, while WebView2 starts inside
+it. Same setup and profiles as above, the Release build, 5 runs each, from the process start:
+
+| start | window shown, before | after | HTML, before | after | takes input, before | after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| fresh, cold | 778 | 125 | 766 | 947 | 1,356 | 1,479 |
+| fresh, warm | 782 | 122 | 752 | 757 | 1,037 | 1,063 |
+| BitsMixer, 8 sheets, cold | 781 | 127 | 808 | 893 | 1,499 | 1,720 |
+| BitsMixer, 8 sheets, warm | 708 | 117 | 701 | 726 | 1,368 | 1,394 |
+
+- **The window appears 0.6–0.65 s sooner.** "Window shown" is when it's visible to Windows; on
+  screen it shows painted 60–100 ms later (it's cloaked until it has painted its background).
+- **Cold starts took longer after the change:** the HTML by 85–180 ms, "takes input" by 120–220 ms;
+  warm starts didn't move. These are 5 runs with wide spreads, and the "after" runs were made before
+  the cloaking was added. The likely cost: WebView2 now starts its browser and GPU processes under a
+  shown window. It's not confirmed: measure it again before a release.
+- **Frames** (task 148 fix 2's evidence): no white frame, and the window's place and size don't
+  change, from its first frame to the page. In Windows' dark mode WebView2 shows its own `#121212`
+  for about 0.5 s between the window's background and the page. In a light WebView2
+  (`--blink-settings=preferredColorScheme=1`), 148's build showed white for its first 2 frames and
+  this one shows none.
+- **Linux (the Ubuntu VM, Xvfb):** the window shows 180–520 ms after the process starts. WebKitGTK
+  creates its view at once and the window shows at the app's `set_size`, so there's no wait to
+  move; the GTK backend didn't change. macOS's whole start is 0.6 s.
 
 **The Debug build against the Vite dev server** (as the app is developed): 712 modules for
 BitsMixer, 500 for Words, from `localhost`.
@@ -234,6 +263,9 @@ restored sheet to its frame 145); the web's from [The web](#the-web).
   start, at brotli's highest quality, for WebView2 (it asks for `br`): 2.7 s for the 1.4 MB main
   bundle, 1.8 s for BitsMixer's 1 MB chunk. `vcpkg.json` takes cpp-httplib without it (and the
   three brotli DLLs go). The page is on the machine; compression saves nothing there.
+- **Windows shows the window before WebView2 is ready** (task 148 fix 2): its title, icon, size and
+  the page's background from its first frame, and WebView2 starts inside it. The app appears about
+  0.65 s sooner; the start itself isn't shorter.
 - **The origin changes at each start** (`localhost:<random port>`, HOST.md "The UI's origin"), so
   the web view's HTTP cache and code cache never serve a second start: every desktop start compiles
   the scripts again. That costs about the main bundle's evaluation (40 ms), and the fixed port that
@@ -264,10 +296,6 @@ restored sheet to its frame 145); the web's from [The web](#the-web).
 
 What part 1 says they'd save; each is a decision of its own.
 
-- **The window before the web view** (the desktop's 0.7–0.8 s to the window): show the window
-  with the app's background as the process starts, and create WebView2's environment meanwhile.
-  It wouldn't make the start shorter, but the app would appear about 0.6 s sooner. A change in the
-  webview fork (`D:\Forks\webview`).
 - **Words in a chunk of its own** and BitsMixer's texts out of the main bundle (66 KB of its English
   texts' source are in it): a BitsMixer start would skip Words' code and those texts. On the
   desktop that's a few ms of evaluation; on the web, the bytes at the network's speed.
