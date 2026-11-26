@@ -750,6 +750,8 @@ int main(int argc, char** argv) {
             runConvertTests(t, opsDir, &out);
             std::printf("vectors (%zu ops in the table)\n", opTable().size());
             runVectors(opsDir, only, spillRoot, out, t);
+            std::printf("fast hashes\n");
+            runFastHashTests(t, only, &out);
             std::printf("round trips\n");
             runRoundTrips(opsDir, only, spillRoot, out, t);
         }

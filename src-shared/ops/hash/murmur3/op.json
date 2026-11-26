@@ -1,0 +1,64 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "hash.murmur3.digest",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "hash",
+  "aliases": [
+    "murmur",
+    "murmurhash",
+    "murmurhash3",
+    "murmur3",
+    "mmh3",
+    "fast hash",
+    "non-cryptographic",
+    "checksum",
+    "hash"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "variant",
+      "type": "enum",
+      "values": ["x86v32", "x86v128", "x64v128"],
+      "default": "x86v32",
+      "control": "choice"
+    },
+    {
+      "id": "seed",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 4294967295,
+      "control": "number",
+      "port": { "type": "number" }
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

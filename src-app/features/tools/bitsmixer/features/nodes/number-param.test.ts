@@ -70,6 +70,20 @@ describe('a number parameter', () => {
     expect(storedToBigInt(9007199254740991)).toBe(9007199254740991n);
   });
 
+  it('keeps a text number (xxHash’s seed, task 149) as its decimal digits, past 2^53', () => {
+    const p = param('hash.xxhash.digest', 'seed');
+    const seed = rangeOf(p);
+    expect(seed).toEqual({ min: 0n, max: 2n ** 64n - 1n });
+    expect(isSigned(seed)).toBe(false);
+    expect(commit(2n ** 64n - 1n, seed, true)).toEqual({ store: '18446744073709551615' });
+    expect(commit(9007199254740993n, seed, true)).toEqual({ store: '9007199254740993' });
+    expect(commit(0n, seed, true)).toEqual({ store: '0' });
+    // Past 64 bits: shown, red, never stored
+    expect(commit(2n ** 64n, seed, true)).toEqual({ pending: 2n ** 64n });
+    expect(storedToBigInt('18446744073709551615')).toBe(2n ** 64n - 1n);
+    expect(storedToBigInt(p.default)).toBe(0n);
+  });
+
   it('reads a signed value back from its two’s complement', () => {
     expect(fromCommitted(0xffn, { signed: true, bits: 8 })).toBe(-1n);
     expect(fromCommitted(0x7fn, { signed: true, bits: 8 })).toBe(127n);

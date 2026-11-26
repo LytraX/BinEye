@@ -111,6 +111,17 @@ std::vector<uint8_t> generate(const std::string& pattern, uint64_t size, uint64_
         for (size_t i = 0; i < out.size(); ++i) out[i] = static_cast<uint8_t>(i);
         return out;
     }
+    if (pattern == "xxhsanity") {
+        // xxHash's sanity buffer (task 149; its tests/sanity_test_vectors_generator.c,
+        // fillTestBuffer): byte i is the top byte of PRIME32 * PRIME64^i, modulo 2^64
+        std::vector<uint8_t> out(static_cast<size_t>(size));
+        uint64_t g = 2654435761u;
+        for (size_t i = 0; i < out.size(); ++i) {
+            out[i] = static_cast<uint8_t>(g >> 56);
+            g *= 11400714785074694797ull;
+        }
+        return out;
+    }
     if (pattern == "words") {
         // Text-like bytes (task 140: the compressors): words of a fixed list, picked by `random`'s
         // bytes two at a time (the word, and a line break when the second is under 20)
@@ -291,6 +302,32 @@ static std::string relativeTo(const fs::path& base, const fs::path& p) {
     return s.rfind(b, 0) == 0 ? s.substr(b.size()) : s;
 }
 
+// A file's `series` (task 149: xxHash's 37,449 sanity values) as cases: one generated input at
+// every length from `from`, an expected hex digest each, so a long table of digests of one buffer
+// is committed as the digests alone. Each case is named "<series name>, <n> bytes"; the oracles
+// (fast-hash-oracle.py, op-spec.test.ts) expand it the same way.
+static void expandSeries(json& doc) {
+    if (!doc.contains("cases")) doc["cases"] = json::array();
+    if (!doc.contains("series")) return;
+    for (const json& s : doc["series"]) {
+        const uint64_t from = s.value("from", uint64_t{0});
+        const std::string in = s.value("in", std::string("in"));
+        const std::string outPort = s.value("out", std::string("out"));
+        const json& hexes = s.at("hex");
+        for (size_t k = 0; k < hexes.size(); ++k) {
+            json g = s.at("generate");
+            g["size"] = from + k;
+            json c;
+            c["name"] =
+                s.at("name").get<std::string>() + ", " + std::to_string(from + k) + " bytes";
+            c["params"] = s.value("params", json::object());
+            c["in"][in]["generate"] = g;
+            c["out"][outPort]["hex"] = hexes[k];
+            doc["cases"].push_back(std::move(c));
+        }
+    }
+}
+
 std::vector<OpVectors> loadVectors(const std::string& opsDir) {
     std::vector<fs::path> dirs;
     for (auto& e : fs::recursive_directory_iterator(opsDir)) {
@@ -316,6 +353,7 @@ std::vector<OpVectors> loadVectors(const std::string& opsDir) {
             if (!doc.contains("source") || doc["source"].get<std::string>().empty()) {
                 throw std::runtime_error(file.string() + ": every vectors file names its source");
             }
+            expandSeries(doc);
             for (auto& c : doc.at("cases")) {
                 VectorCase vc;
                 vc.file = relativeTo(opsDir, file);

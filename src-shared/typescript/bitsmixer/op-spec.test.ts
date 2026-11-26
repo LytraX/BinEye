@@ -424,7 +424,15 @@ describe('BitsMixer ops', () => {
       for (const f of files) {
         const doc = readJson(path.join(dir, f)) as {
           source?: string;
-          cases: {
+          // One generated input at every length, a digest each (task 149: xxHash's sanity values)
+          series?: {
+            name: string;
+            params?: Record<string, unknown>;
+            generate: Record<string, unknown>;
+            from?: number;
+            hex: string[];
+          }[];
+          cases?: {
             name: string;
             params?: Record<string, unknown>;
             in: Record<string, unknown>;
@@ -435,7 +443,26 @@ describe('BitsMixer ops', () => {
         };
         expect(typeof doc.source).toBe('string');
         expect(doc.source?.length).toBeGreaterThan(0);
-        for (const c of doc.cases) {
+        // A series is its cases, as vectors.cpp's expandSeries makes them
+        const cases = [
+          ...(doc.cases ?? []),
+          ...(doc.series ?? []).flatMap(sr => {
+            expect([f, sr.hex.every(h => /^([0-9a-f]{2})+$/.test(h))]).toEqual([f, true]);
+            return sr.hex.map((hex, k) => ({
+              name: `${sr.name}, ${(sr.from ?? 0) + k} bytes`,
+              params: sr.params,
+              in: { in: { generate: { ...sr.generate, size: (sr.from ?? 0) + k } } } as Record<
+                string,
+                unknown
+              >,
+              out: { out: { hex } } as Record<string, unknown>,
+              error: undefined,
+              back: undefined,
+            }));
+          }),
+        ];
+        expect(cases.length).toBeGreaterThan(0);
+        for (const c of cases) {
           const where = `${f}: ${c.name}`;
           // Unknown params are allowed only in cases that expect the engine's paramUnknown
           const key = typeof c.error === 'string' ? c.error : c.error?.key;

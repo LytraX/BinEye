@@ -1,0 +1,71 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "hash.xxhash.digest",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "hash",
+  "aliases": [
+    "xxhash",
+    "xxh",
+    "xxh32",
+    "xxh64",
+    "xxh3",
+    "xxh128",
+    "xxh3-128",
+    "xxhsum",
+    "fast hash",
+    "non-cryptographic",
+    "checksum",
+    "hash"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "variant",
+      "type": "enum",
+      "values": ["xxh32", "xxh64", "xxh3v64", "xxh3v128"],
+      "default": "xxh64",
+      "control": "choice"
+    },
+    {
+      "id": "seed",
+      "type": "text",
+      "default": "0",
+      "control": "number",
+      "maxBits": 64,
+      "port": { "type": "number" }
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "xxhash",
+    "version": "0.8.4",
+    "license": "BSD-2-Clause"
+  }
+}

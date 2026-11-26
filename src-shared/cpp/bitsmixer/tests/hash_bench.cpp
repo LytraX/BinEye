@@ -100,6 +100,22 @@ void runHashBench(const std::string& path, uint64_t mib) {
     results.push_back(
         timeOp(store, "hash.crc.checksum", "CRC-32C (ISCSI)", {{"preset", s("crc32Iscsi")}}, big));
     results.push_back(timeOp(store, "hash.adler32.checksum", "Adler-32", {}, big));
+    // Task 149: the fast hashes, beside CRC-32 and BLAKE3 above
+    for (const char* v : {"xxh32", "xxh64", "xxh3v64", "xxh3v128"}) {
+        std::string label = std::string("xxHash ") + v;
+        results.push_back(timeOp(store, "hash.xxhash.digest", label.c_str(),
+                                 {{"variant", s(v)}, {"seed", s("0")}}, big));
+    }
+    for (const char* v : {"x86v32", "x86v128", "x64v128"}) {
+        std::string label = std::string("MurmurHash3 ") + v;
+        results.push_back(timeOp(store, "hash.murmur3.digest", label.c_str(),
+                                 {{"variant", s(v)}, {"seed", RawParam::ofInt(0)}}, big));
+    }
+    for (const char* v : {"fnv1v32", "fnv1av32", "fnv1v64", "fnv1av64"}) {
+        std::string label = std::string("FNV ") + v;
+        results.push_back(
+            timeOp(store, "hash.fnv.digest", label.c_str(), {{"variant", s(v)}}, big));
+    }
     const uint8_t pw[] = {'p', 'a', 's', 's', 'w', 'o', 'r', 'd'};
     Rope password = ropeFromBytes(store, pw, sizeof pw);
     results.push_back(timeOp(store, "kdf.pbkdf2.derive", "PBKDF2-SHA256, 600,000",

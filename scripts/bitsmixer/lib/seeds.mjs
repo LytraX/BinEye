@@ -3,6 +3,7 @@
 // its default), one byte for the cut (0: as the rope lies), then the input.
 import fs from 'node:fs';
 import path from 'node:path';
+import { casesOf } from './generate.mjs';
 import { literalBytes } from './ops.mjs';
 
 function inputBytes(v) {
@@ -17,7 +18,7 @@ export function generateSeedFiles(op, dir, maxLen) {
   let n = 0;
   for (const file of op.vectors) {
     const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
-    for (const c of doc.cases) {
+    for (const c of casesOf(doc)) {
       const main = c.in?.[op.spec.inputs[0]?.id];
       const bytes = main && inputBytes(main);
       if (!bytes) continue;

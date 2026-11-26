@@ -15,7 +15,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { generate, random } from './lib/generate.mjs';
+import { casesOf, generate, random } from './lib/generate.mjs';
 import { loadSharedParams, OPS_DIR, REPO, resolveSharedParams } from './lib/ops.mjs';
 import { parseHexPaste } from '../../src-app/features/tools/bitsmixer/features/input-editor/paste.ts';
 
@@ -219,7 +219,7 @@ function checkOp(dir) {
     let text = fs.readFileSync(file, 'utf8');
     const doc = JSON.parse(text);
     let changed = false;
-    for (const c of doc.cases) {
+    for (const c of casesOf(doc)) {
       if (c.oracle === false) continue;
       const params = defaults(spec);
       for (const [k, v] of Object.entries(c.params ?? {})) {

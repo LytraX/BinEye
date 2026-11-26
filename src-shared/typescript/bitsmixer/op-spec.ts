@@ -64,7 +64,9 @@ export const CONTROL_TYPES = {
   segmented: ['enum'],
   toggle: ['bool'],
   stepper: ['int'],
-  number: ['int', 'number'],
+  // A text parameter too (task 149): a whole number past 2^53 (xxHash's 64-bit seed), written as
+  // its decimal digits; `maxBits` gives its range
+  number: ['int', 'number', 'text'],
   bytes: ['bytes'],
   text: ['text'],
   regex: ['regex'],
@@ -206,6 +208,12 @@ export const paramSchema = z.strictObject({
    * changes an op's version
    */
   unit: z.enum(['bytes']).optional(),
+  /**
+   * A text parameter shown by the number control (task 149): a whole number from 0 to 2^maxBits − 1,
+   * stored as its decimal digits, so it can pass 2^53 (xxHash's 64-bit seed). The page's field
+   * keeps to that range; the op reads the text and checks its own
+   */
+  maxBits: z.number().int().min(1).max(1024).optional(),
   /** Shown only while another parameter has a value (`visibleWhenSchema`) */
   visibleWhen: visibleWhenSchema.optional(),
   constraint: constraintSchema.optional(),
@@ -518,6 +526,19 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
     }
     if (p.alphabet && p.type !== 'text') say(`param "${p.id}": an alphabet is a text param`);
     if (p.unit && p.type !== 'int') say(`param "${p.id}": a unit is an int param's`);
+    // A number typed as text (task 149): its range in bits, and a default of decimal digits in it
+    if (p.type === 'text' && p.control === 'number') {
+      if (p.maxBits === undefined) say(`param "${p.id}": a text number needs maxBits`);
+      else if (
+        typeof p.default !== 'string' ||
+        !/^\d+$/.test(p.default) ||
+        BigInt(p.default) >= 1n << BigInt(p.maxBits)
+      ) {
+        say(`param "${p.id}": the default must be decimal digits under 2^maxBits`);
+      }
+    } else if (p.maxBits !== undefined) {
+      say(`param "${p.id}": maxBits is a text param's shown by the number control`);
+    }
     if (p.port && !PORT_TYPES_FOR_PARAM[p.type].includes(p.port.type)) {
       say(`param "${p.id}": a ${p.port.type} port can't carry a ${p.type}`);
     }

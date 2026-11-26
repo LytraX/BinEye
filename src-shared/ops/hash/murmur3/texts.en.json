@@ -1,0 +1,30 @@
+{
+  "title": "MurmurHash3",
+  "description": "A MurmurHash3 digest (Austin Appleby's): x86_32 by default, or x86_128 and x64_128, with a 32-bit seed. The bytes as the reference writes them, little-endian words. Fast, not for security: anyone can make two inputs with the same hash.",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to hash (a text as its UTF-8 bytes), or a list of them, each hashed"
+    },
+    "out": {
+      "label": "Digest",
+      "tooltip": "4 or 16 bytes, as the reference writes its output (little-endian words). Python's mmh3.hash shows x86_32 as a signed 32-bit number: Read number, int32, signed, little-endian, gives it. mmh3.hash128 shows x64_128 as an unsigned 128-bit number: Read number, int128, unsigned, little-endian"
+    }
+  },
+  "params": {
+    "variant": {
+      "label": "Variant",
+      "tooltip": "x86_32 is the 32-bit hash most tools mean (Python's mmh3.hash, Guava's murmur3_32); x64_128 is the 128-bit one for 64-bit machines (mmh3.hash128, Guava's murmur3_128); x86_128 is the other 128-bit one, with different results",
+      "values": {
+        "x86v32": "x86_32",
+        "x86v128": "x86_128",
+        "x64v128": "x64_128"
+      }
+    },
+    "seed": {
+      "label": "Seed",
+      "tooltip": "A 32-bit number, 0 to 4294967295; 0 by default"
+    }
+  },
+  "errors": {}
+}

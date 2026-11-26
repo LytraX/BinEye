@@ -47,6 +47,8 @@ void printDetect(const std::string& file);
 void printMojibake(const std::string& file);
 // Task 135's speed numbers (--bench-text <out.json>), never in CI
 void runTextBench(const std::string& opsDir, const std::string& path);
+// Task 149: MurmurHash3's SMHasher verification values, through the op (fast_hash_tests.cpp)
+void runFastHashTests(Tally& t, const std::string& only, std::ofstream* report);
 // Task 136: the hashes', checksums' and KDFs' speed (hash_bench.cpp)
 void runHashBench(const std::string& path, uint64_t mib);
 // The ciphers' and the post-quantum ops' speed (task 139, tests/cipher_bench.cpp)

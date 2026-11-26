@@ -21,8 +21,19 @@ export interface NumberRange {
   max: bigint;
 }
 
-/** The parameter's range, from its spec, inside what a JSON number holds exactly */
-export function rangeOf(param: Pick<OpParam, 'min' | 'max'>): NumberRange {
+/**
+ * A text parameter shown by the number control (task 149: xxHash's seed): a whole number stored as
+ * its decimal digits, so its range (0 to 2^maxBits − 1) can pass 2^53
+ */
+export function isTextNumber(param: Partial<Pick<OpParam, 'type'>>): boolean {
+  return param.type === 'text';
+}
+
+/** The parameter's range, from its spec, inside what a JSON number holds exactly (a text number: its bits) */
+export function rangeOf(
+  param: Partial<Pick<OpParam, 'min' | 'max' | 'type' | 'maxBits'>>
+): NumberRange {
+  if (isTextNumber(param)) return { min: 0n, max: (1n << BigInt(param.maxBits ?? 64)) - 1n };
   const min = param.min === undefined ? -MAX_EXACT : BigInt(Math.ceil(param.min));
   const max = param.max === undefined ? MAX_EXACT : BigInt(Math.floor(param.max));
   return {
@@ -76,8 +87,10 @@ export function baseOf(form: BytesForm | undefined): 10 | 16 {
 }
 
 /** What a commit does: store the value, or keep it pending (out of range) */
-export type CommitResult = { store: number } | { pending: bigint };
+export type CommitResult = { store: number | string } | { pending: bigint };
 
-export function commit(value: bigint, range: NumberRange): CommitResult {
-  return inRange(value, range) ? { store: toStored(value, range) } : { pending: value };
+/** A text number (task 149) is stored as its decimal digits, exact at any size */
+export function commit(value: bigint, range: NumberRange, asText = false): CommitResult {
+  if (!inRange(value, range)) return { pending: value };
+  return { store: asText ? value.toString() : toStored(value, range) };
 }

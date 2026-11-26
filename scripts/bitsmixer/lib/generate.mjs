@@ -5,6 +5,7 @@
 //   random   xorshift64* bytes from the seed
 //   counter  byte i is i mod 256
 //   repeat   `text` (ASCII) repeated to the size (task 146: the million "a"s)
+//   xxhsanity  xxHash's sanity buffer (task 149): byte i is the top byte of PRIME32 * PRIME64^i
 //   base64   the standard, padded Base64 of `random` (size and seed are the random bytes'), with a
 //            line break every `lineLength` characters (0: none)
 //   hex      the lower-case hex of `random`, with line breaks as base64's
@@ -33,6 +34,26 @@ export function random(size, seed) {
   return out;
 }
 
+/**
+ * A vectors file's cases with its `series` expanded (task 149): one generated input at every length
+ * from `from`, an expected hex digest each (vectors.cpp's expandSeries)
+ */
+export function casesOf(doc) {
+  const out = [...(doc.cases ?? [])];
+  for (const s of doc.series ?? []) {
+    s.hex.forEach((hex, k) => {
+      const size = (s.from ?? 0) + k;
+      out.push({
+        name: `${s.name}, ${size} bytes`,
+        params: s.params ?? {},
+        in: { [s.in ?? 'in']: { generate: { ...s.generate, size } } },
+        out: { [s.out ?? 'out']: { hex } },
+      });
+    });
+  }
+  return out;
+}
+
 export function generate({ set, ...g }) {
   const out = made(g);
   for (const [offset, byte] of set ?? []) {
@@ -47,6 +68,15 @@ function made({ pattern, size, seed = 0, lineLength = 0, text = '' }) {
   if (pattern === 'repeat') {
     const unit = Buffer.from(text, 'latin1');
     return Buffer.from(Array.from({ length: size }, (_, i) => unit[i % unit.length]));
+  }
+  if (pattern === 'xxhsanity') {
+    const out = Buffer.alloc(size);
+    let g = 2654435761n;
+    for (let i = 0; i < size; i++) {
+      out[i] = Number(g >> 56n);
+      g = (g * 11400714785074694797n) & MASK;
+    }
+    return out;
   }
   if (pattern === 'counter') return Buffer.from(Array.from({ length: size }, (_, i) => i & 0xff));
   if (pattern === 'base64') {

@@ -17,10 +17,21 @@ import type { BmParam } from '@shared/bitsmixer/client/types';
 import type { OpParam } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { BytesForm } from '@/bitsmixer/stores/types';
-import { baseOf, commit, fromCommitted, isSigned, rangeOf, storedToBigInt } from './number-param';
+import {
+  baseOf,
+  commit,
+  fromCommitted,
+  isSigned,
+  isTextNumber,
+  rangeOf,
+  storedToBigInt,
+} from './number-param';
 import styles from './bm-node.module.scss';
 
-/** The field's width: a 16-digit value (the largest seed, or 0x1fffffffffffff) fits at its smallest font */
+/**
+ * The field's width: a 16-digit value (Random's largest seed, or 0x1fffffffffffff) fits at its
+ * smallest font, and so do xxHash's 20-digit seeds (task 149: 18446744073709551615 at 100 %)
+ */
 const FIELD_WIDTH = 168;
 
 interface NumberParamFieldProps {
@@ -36,6 +47,8 @@ export function NumberParamField({ nodeId, param, value, form, locked }: NumberP
   const { t } = useTranslation();
   const range = useMemo(() => rangeOf(param), [param]);
   const signed = isSigned(range);
+  // A text parameter (task 149: a 64-bit seed) keeps its value as decimal digits
+  const asText = isTextNumber(param);
   const stored = storedToBigInt(value) ?? 0n;
   // A committed value out of range: shown, red, never stored
   const [pending, setPending] = useState<bigint | null>(null);
@@ -49,7 +62,7 @@ export function NumberParamField({ nodeId, param, value, form, locked }: NumberP
 
   const onChange = useCallback(
     (pattern: bigint, meta?: { signed: boolean; bits: number }) => {
-      const r = commit(fromCommitted(pattern, meta), range);
+      const r = commit(fromCommitted(pattern, meta), range, asText);
       if ('store' in r) {
         setPending(null);
         useSheetStore.getState().setParam(nodeId, param.id, r.store);
@@ -57,7 +70,7 @@ export function NumberParamField({ nodeId, param, value, form, locked }: NumberP
         setPending(r.pending);
       }
     },
-    [nodeId, param.id, range]
+    [nodeId, param.id, range, asText]
   );
   const onBaseChange = useCallback(
     (base: number) =>

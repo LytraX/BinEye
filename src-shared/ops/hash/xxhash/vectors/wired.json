@@ -1,0 +1,200 @@
+{
+  "source": "Made for task 149: every expected value from scripts/bitsmixer/fast-hash-oracle.py's own xxHash, MurmurHash3 and FNV, written from their references and checked against xxHash's sanity values, SMHasher's verification values and the FNV authors' test values first; xxHash's at seed 0 compared with xxhsum and 7-Zip (fast-hash-oracle.py --xxhsum, --7z)",
+  "made": true,
+  "cases": [
+    {
+      "name": "XXH64, seed wired: 18446744073709551615",
+      "params": {
+        "variant": "xxh64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 100,
+            "seed": 3
+          }
+        },
+        "seed": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "482d358ccd7b16b5"
+        }
+      }
+    },
+    {
+      "name": "XXH3-128, seed wired: 18446744073709551615",
+      "params": {
+        "variant": "xxh3v128"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 100,
+            "seed": 3
+          }
+        },
+        "seed": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "95de840c8c96f4efb5a06167b20eaf68"
+        }
+      }
+    },
+    {
+      "name": "XXH32, seed wired: 4294967295",
+      "params": {
+        "variant": "xxh32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 100,
+            "seed": 3
+          }
+        },
+        "seed": {
+          "hex": "00002000ffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7feaf2a3"
+        }
+      }
+    },
+    {
+      "name": "XXH3-64, seed wired: 1",
+      "params": {
+        "variant": "xxh3v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 100,
+            "seed": 3
+          }
+        },
+        "seed": {
+          "hex": "0000080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "83c4e275f86e2318"
+        }
+      }
+    },
+    {
+      "name": "XXH32, seed wired: 4294967296",
+      "params": {
+        "variant": "xxh32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 100,
+            "seed": 3
+          }
+        },
+        "seed": {
+          "hex": "000040000000000001000000"
+        }
+      },
+      "error": {
+        "key": "hash.xxhash.digest.errors.seedRange",
+        "values": {
+          "value": "4294967296",
+          "variant": "XXH32",
+          "max": "4294967295 (0xFFFFFFFF)"
+        }
+      }
+    },
+    {
+      "name": "XXH64, seed wired: 18446744073709551616",
+      "params": {
+        "variant": "xxh64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 100,
+            "seed": 3
+          }
+        },
+        "seed": {
+          "hex": "0000800000000000000000000100000000000000"
+        }
+      },
+      "error": {
+        "key": "hash.xxhash.digest.errors.seedRange",
+        "values": {
+          "value": "18446744073709551616",
+          "variant": "XXH64",
+          "max": "18446744073709551615 (0xFFFFFFFFFFFFFFFF)"
+        }
+      }
+    },
+    {
+      "name": "XXH64, seed wired: -1",
+      "params": {
+        "variant": "xxh64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 100,
+            "seed": 3
+          }
+        },
+        "seed": {
+          "hex": "00010800ff"
+        }
+      },
+      "error": {
+        "key": "hash.xxhash.digest.errors.seedRange",
+        "values": {
+          "value": "-1",
+          "variant": "XXH64",
+          "max": "18446744073709551615 (0xFFFFFFFFFFFFFFFF)"
+        }
+      }
+    },
+    {
+      "name": "XXH64, seed wired: the float 1.5 is refused",
+      "params": {
+        "variant": "xxh64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 100,
+            "seed": 3
+          }
+        },
+        "seed": {
+          "hex": "01014000000000000000f83f"
+        }
+      },
+      "error": {
+        "key": "hash.xxhash.digest.errors.seedFloat",
+        "values": {
+          "value": "1.5"
+        }
+      }
+    }
+  ]
+}

@@ -56,6 +56,10 @@ export function loadOps(opsDir = OPS_DIR, { exclude = [] } = {}) {
       if (p.unit !== undefined && (p.unit !== 'bytes' || p.type !== 'int')) {
         throw new Error(`${rel}: param ${p.id}: the unit "bytes" is an int param's only`);
       }
+      // A text parameter shown by the number control (task 149): its range in bits, page-only too
+      if (p.maxBits !== undefined && (p.type !== 'text' || p.control !== 'number')) {
+        throw new Error(`${rel}: param ${p.id}: maxBits is a text param's shown as a number`);
+      }
     }
     const category = rel.split('/')[0];
     if (spec.id.split('.')[0] !== category || spec.category !== category) {

@@ -1,0 +1,1686 @@
+{
+  "source": "Made for task 149: every expected value from scripts/bitsmixer/fast-hash-oracle.py's own xxHash, MurmurHash3 and FNV, written from their references and checked against xxHash's sanity values, SMHasher's verification values and the FNV authors' test values first; xxHash's at seed 0 compared with xxhsum and 7-Zip (fast-hash-oracle.py --xxhsum, --7z)",
+  "made": true,
+  "cases": [
+    {
+      "name": "fnv1v32, 0 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 0,
+            "seed": 11
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "811c9dc5"
+        }
+      }
+    },
+    {
+      "name": "fnv1v32, 1 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1,
+            "seed": 12
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "050c5dbc"
+        }
+      }
+    },
+    {
+      "name": "fnv1v32, 2 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 2,
+            "seed": 13
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b4779886"
+        }
+      }
+    },
+    {
+      "name": "fnv1v32, 3 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3,
+            "seed": 14
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6dd28b00"
+        }
+      }
+    },
+    {
+      "name": "fnv1v32, 4 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4,
+            "seed": 15
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4b97f148"
+        }
+      }
+    },
+    {
+      "name": "fnv1v32, 5 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 5,
+            "seed": 16
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7ed68dd4"
+        }
+      }
+    },
+    {
+      "name": "fnv1v32, 7 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 7,
+            "seed": 18
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b945ba60"
+        }
+      }
+    },
+    {
+      "name": "fnv1v32, 8 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 8,
+            "seed": 19
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4d190ddf"
+        }
+      }
+    },
+    {
+      "name": "fnv1v32, 9 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 9,
+            "seed": 20
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ae25a129"
+        }
+      }
+    },
+    {
+      "name": "fnv1v32, 12 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 12,
+            "seed": 23
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4291a20f"
+        }
+      }
+    },
+    {
+      "name": "fnv1v32, 15 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 15,
+            "seed": 26
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "52692157"
+        }
+      }
+    },
+    {
+      "name": "fnv1v32, 16 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16,
+            "seed": 27
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "78eea25e"
+        }
+      }
+    },
+    {
+      "name": "fnv1v32, 17 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 17,
+            "seed": 28
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a542cc49"
+        }
+      }
+    },
+    {
+      "name": "fnv1v32, 31 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 31,
+            "seed": 42
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0c2f3689"
+        }
+      }
+    },
+    {
+      "name": "fnv1v32, 32 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 32,
+            "seed": 43
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "56ebe586"
+        }
+      }
+    },
+    {
+      "name": "fnv1v32, 33 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 33,
+            "seed": 44
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dce21047"
+        }
+      }
+    },
+    {
+      "name": "fnv1v32, 63 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 63,
+            "seed": 74
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "137ab0a6"
+        }
+      }
+    },
+    {
+      "name": "fnv1v32, 64 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 64,
+            "seed": 75
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2ae981c8"
+        }
+      }
+    },
+    {
+      "name": "fnv1v32, 65 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 65,
+            "seed": 76
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f1d098c0"
+        }
+      }
+    },
+    {
+      "name": "fnv1v32, 96 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 96,
+            "seed": 107
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "94022e9b"
+        }
+      }
+    },
+    {
+      "name": "fnv1v32, 1048583 bytes",
+      "params": {
+        "variant": "fnv1v32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1048583,
+            "seed": 1048594
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "44200ad5"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 0 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 0,
+            "seed": 11
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "811c9dc5"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 1 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1,
+            "seed": 12
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a60bc792"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 2 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 2,
+            "seed": 13
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c1c8e2f8"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 3 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3,
+            "seed": 14
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "55e04526"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 4 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4,
+            "seed": 15
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d0d5fefa"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 5 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 5,
+            "seed": 16
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "61728696"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 7 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 7,
+            "seed": 18
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "260d893a"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 8 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 8,
+            "seed": 19
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c09ccac3"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 9 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 9,
+            "seed": 20
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ea2ef49d"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 12 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 12,
+            "seed": 23
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "561b38df"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 15 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 15,
+            "seed": 26
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ae28aa23"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 16 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16,
+            "seed": 27
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "053be6a0"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 17 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 17,
+            "seed": 28
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "44b3f751"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 31 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 31,
+            "seed": 42
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0d572f99"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 32 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 32,
+            "seed": 43
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "19a60344"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 33 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 33,
+            "seed": 44
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "47753ddf"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 63 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 63,
+            "seed": 74
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "47cbac24"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 64 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 64,
+            "seed": 75
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f7c483aa"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 65 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 65,
+            "seed": 76
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "31cdb066"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 96 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 96,
+            "seed": 107
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "edd4b12b"
+        }
+      }
+    },
+    {
+      "name": "fnv1av32, 1048583 bytes",
+      "params": {
+        "variant": "fnv1av32"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1048583,
+            "seed": 1048594
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8adf85a5"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 0 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 0,
+            "seed": 11
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cbf29ce484222325"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 1 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1,
+            "seed": 12
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "af63bd4c8601b77c"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 2 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 2,
+            "seed": 13
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0831ab07b4e9f886"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 3 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3,
+            "seed": 14
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d77474186a7d72c0"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 4 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4,
+            "seed": 15
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b552d57be22bf588"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 5 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 5,
+            "seed": 16
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74009223bcc04b74"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 7 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 7,
+            "seed": 18
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f8e1be8ac64b18c0"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 8 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 8,
+            "seed": 19
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d073703e3adf2e9f"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 9 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 9,
+            "seed": 20
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3a53502b3c3c4609"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 12 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 12,
+            "seed": 23
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f8478c4da34d42af"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 15 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 15,
+            "seed": 26
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1ea5a8530c580237"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 16 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16,
+            "seed": 27
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a116977d7cdf4d5e"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 17 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 17,
+            "seed": 28
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "14dfcf33228b91c9"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 31 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 31,
+            "seed": 42
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "08eafd5133de1c49"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 32 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 32,
+            "seed": 43
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d45f4b67fb3612e6"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 33 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 33,
+            "seed": 44
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "354cce0c3a3d3d87"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 63 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 63,
+            "seed": 74
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4cc816cdb7e13866"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 64 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 64,
+            "seed": 75
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4e77729ad1605848"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 65 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 65,
+            "seed": 76
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "686139cf9ac6dd40"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 96 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 96,
+            "seed": 107
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d4c70b7257a6713b"
+        }
+      }
+    },
+    {
+      "name": "fnv1v64, 1048583 bytes",
+      "params": {
+        "variant": "fnv1v64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1048583,
+            "seed": 1048594
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1055a66ab15695d5"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 0 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 0,
+            "seed": 11
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cbf29ce484222325"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 1 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1,
+            "seed": 12
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "af641e4c86025cb2"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 2 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 2,
+            "seed": 13
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0affba07b74ce118"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 3 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 3,
+            "seed": 14
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7bbbad1b0bfc4d46"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 4 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4,
+            "seed": 15
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d42834c7ff7faeda"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 5 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 5,
+            "seed": 16
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "45f5e3562e860556"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 7 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 7,
+            "seed": 18
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "255c19f1911f72fa"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 8 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 8,
+            "seed": 19
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9fbb8dde70bab643"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 9 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 9,
+            "seed": 20
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7be0dabbf8a589fd"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 12 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 12,
+            "seed": 23
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4c9597f8dba0fdbf"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 15 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 15,
+            "seed": 26
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7a864d5cdc623303"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 16 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16,
+            "seed": 27
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f13c439253710680"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 17 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 17,
+            "seed": 28
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "02bd985ccc5e4c51"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 31 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 31,
+            "seed": 42
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "15f2f8492cfd6a19"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 32 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 32,
+            "seed": 43
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ba59b15153f890c4"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 33 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 33,
+            "seed": 44
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e42d3dd8d32eed5f"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 63 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 63,
+            "seed": 74
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b67c497956fa5104"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 64 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 64,
+            "seed": 75
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "aeb9f34e6ed1320a"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 65 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 65,
+            "seed": 76
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ae56fafce276e846"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 96 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 96,
+            "seed": 107
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "34de215be9a2ce0b"
+        }
+      }
+    },
+    {
+      "name": "fnv1av64, 1048583 bytes",
+      "params": {
+        "variant": "fnv1av64"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1048583,
+            "seed": 1048594
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "585a2c66b97e1b25"
+        }
+      }
+    }
+  ]
+}

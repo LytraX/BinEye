@@ -54,6 +54,13 @@ def generate(g):
         return random_bytes(size, seed)
     if pattern == "counter":
         return bytes(i & 0xFF for i in range(size))
+    if pattern == "xxhsanity":
+        # xxHash's sanity buffer (task 149): byte i is the top byte of PRIME32 * PRIME64^i
+        out, g = bytearray(size), 2654435761
+        for i in range(size):
+            out[i] = g >> 56
+            g = (g * 11400714785074694797) & MASK
+        return bytes(out)
     if pattern == "repeat":
         unit = g["text"].encode("latin-1")
         return (unit * (size // len(unit) + 1))[:size]
@@ -461,6 +468,19 @@ def _legacy_oracle():
 _LEGACY = _legacy_oracle()
 
 
+def _fast_oracle():
+    """fast-hash-oracle.py's (task 149): xxHash, MurmurHash3, FNV"""
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fast-hash-oracle.py")
+    spec = importlib.util.spec_from_file_location("fast_hash_oracle", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_FAST = _fast_oracle()
+
+
 def _on_legacy(op, legacy):
     """hash-oracle.py's op, with task 146's hashes from legacy-oracle.py"""
     base = _HASH.ORACLES[op]
@@ -500,6 +520,7 @@ ORACLES = {
     "encode.base32.decode": base32_decode,
     **_HASH.ORACLES,
     **_LEGACY.ORACLES,
+    **_FAST.ORACLES,
     "hash.hmac.digest": _on_legacy("hash.hmac.digest", _LEGACY.hmac_op),
     "kdf.pbkdf2.derive": _on_legacy("kdf.pbkdf2.derive", _LEGACY.pbkdf2_op),
 }
@@ -551,6 +572,11 @@ def wired(spec, ins):
             continue
         n = number_value(ins.pop(k))
         q = ports[k]
+        if q["type"] == "text":
+            # A text parameter's number (task 133's Range, task 149's xxHash seed): its text, which
+            # the op reads and checks itself
+            params[k] = repr(n) if isinstance(n, float) else str(n)
+            continue
         if isinstance(n, float):
             refusal = refusal or ("engine.errors.wiredFloat", k)
         elif not int(q["min"]) <= n <= int(q["max"]):
@@ -600,7 +626,8 @@ def main():
             with open(path, encoding="utf-8") as f:
                 text = f.read()
             changed = False
-            for case in doc["cases"]:
+            # A `series` (task 149) is its cases; their digests are the series' own, never written
+            for case in _FAST.expand_series(doc):
                 if case.get("oracle") is False:
                     continue
                 params = defaults(spec)

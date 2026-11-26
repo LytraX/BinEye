@@ -17,6 +17,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { changedFiles, git, isCommit, opFolder } from './lib/changes.mjs';
+import { casesOf } from './lib/generate.mjs';
 import { loadOps, REPO } from './lib/ops.mjs';
 import { parseArgs } from './lib/toolchain.mjs';
 import { spawnSync } from 'node:child_process';
@@ -79,7 +80,7 @@ const pinsChanged = JSON.stringify(pinsBefore) !== JSON.stringify(pinsNow);
 function expectations(text) {
   const doc = JSON.parse(text);
   const m = new Map();
-  for (const c of doc.cases ?? []) m.set(c.name, JSON.stringify({ out: c.out, error: c.error }));
+  for (const c of casesOf(doc)) m.set(c.name, JSON.stringify({ out: c.out, error: c.error }));
   return m;
 }
 
