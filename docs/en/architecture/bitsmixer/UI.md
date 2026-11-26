@@ -2357,7 +2357,11 @@ The ops are ENGINE.md's ("The legacy algorithms"); the page draws them from thei
   bytes' low bits (parity) aren't used, and that a weak or semi-weak key is accepted with a note. A
   key of another variant's length is the node's error in words ("3DES with three keys takes a
   key of 24 bytes: this one is 16 bytes").
-- **Blowfish encrypt and Blowfish decrypt:** *Mode*, *Key* (4 to 56 bytes), *IV*, *Padding*, as DES's.
+- **Blowfish encrypt and Blowfish decrypt:** *Mode*, *Key*, *IV*, *Padding*, as DES's. The key takes
+  1 to 72 bytes (task 146 fix 1): its hover says the standard's range is 4 to 56 bytes (32 to 448
+  bits), that 1 to 3 and 57 to 72 are taken because other tools take them, and that past 56 bytes
+  a key doesn't add strength in every bit. A key of 0 or 73 bytes is the node's error in words
+  ("Key is 73 bytes; it must be 1 to 72"). No note in the status for a key outside 4 to 56.
 - **The wrong key or IV:** decrypting ECB or CBC with PKCS #7 under another key mostly ends in a
   padding that isn't valid: the node's error says so, "The PKCS #7 padding of the last block (at
   offset N) isn't valid: the key or IV is wrong, or the bytes aren't this cipher's, or they have no

@@ -3621,7 +3621,7 @@ decrypt, shaped as AES's (task 139).
 | Whirlpool | `hash.whirlpool.digest` | ISO/IEC 10118-3's final version (2003), 64 bytes | none |
 | DES encrypt | `cipher.des.encrypt` | DES (FIPS 46-3) or Triple DES (SP 800-67, E D E) in FIPS 81's ECB, CBC, CFB (64-bit), OFB | *Variant* (DES, the default; 3DES 2-key; 3DES 3-key: `des`, `tdes2key`, `tdes3key`); *Mode* (CBC by default); *Key* 8, 16 or 24 bytes, the variant's; *IV* 8 bytes (CBC, CFB, OFB); *Padding* (ECB, CBC: PKCS #7 or None). Out: the ciphertext, and the internal *Weak key* |
 | DES decrypt | `cipher.des.decrypt` | the same, the other way | as encrypt |
-| Blowfish encrypt | `cipher.blowfish.encrypt` | Schneier's (1993), a 64-bit block, in the same four modes | *Mode*, *Key* 4 to 56 bytes, *IV*, *Padding* |
+| Blowfish encrypt | `cipher.blowfish.encrypt` | Schneier's (1993), a 64-bit block, in the same four modes | *Mode*, *Key* 1 to 72 bytes, *IV*, *Padding* |
 | Blowfish decrypt | `cipher.blowfish.decrypt` | the same, the other way | as encrypt |
 
 **HMAC (version 2) and PBKDF2 (version 2)** gain `md4`, `ripemd160` and `whirlpool` at the end of
@@ -3677,9 +3677,14 @@ and DES-CBC, BF-CBC, MD4, WHIRLPOOL and the legacy provider as absent.
   the start.
 - **The key's length is the variant's,** never inferred from it: a 16-byte key with *Variant* DES
   is `keyLength`, in words ("DES takes a key of 8 bytes: this one is 16 bytes"); a length no variant
-  takes (12) is the engine's constraint ("8, 16 or 24"). Blowfish's 4 to 56 bytes is its
-  constraint: OpenSSL's own range for `BF_set_key` is 1 to 72, and Schneier's 32 to 448 bits is the
-  brief's choice; Eric Young's set's 1- to 3-byte keys are refused (its cases say so).
+  takes (12) is the engine's constraint ("8, 16 or 24"). **Blowfish's key is 1 to 72 bytes** (task 146 fix 1), as OpenSSL's `BF_set_key` takes: the
+  standard's range is 4 to 56 bytes (32 to 448 bits), but BitsMixer mostly reads what other tools
+  made, and some took shorter or longer keys (Eric Young's set tests 1 to 3 bytes; old PHP mcrypt
+  code, CTF puzzles). The key schedule feeds the key's bytes cyclically into the P-array's 18
+  words, as the reference does, so past 72 bytes nothing more would be used: 0 and 73 and up are
+  the engine's constraint ("1 to 72"). The key's hover gives the standard's range and why the
+  others are taken; a key past 56 bytes doesn't add strength in every bit (its last bytes reach
+  only the last subkeys). No status note for a key outside 4 to 56.
 - **Errors in words:** `notBlocks` (ECB or CBC with no padding, or any ECB or CBC decrypt, not
   whole 8-byte blocks: the mode, the size, the bytes past the last block); `badPadding` naming the
   last block's offset: "The PKCS #7 padding of the last block (at offset N) isn't valid: the key or
@@ -3718,8 +3723,8 @@ PBKDF2's cases on the three hashes (hash-oracle.py has the others).
 | PBKDF2 | (none published for these hashes) | 15 | |
 | DES encrypt | 983 (FIPS 81's B1, C1, D3; CAVP KAT_TDES's 940 in four modes; tdesmmt's 40) | 321 | 35 errors; 16 cases expect *Weak key* |
 | DES decrypt | 1,023 (3; 940; 80) | 313 | 24 errors; 16 expect *Weak key* |
-| Blowfish encrypt | 61 (Eric Young's ECB set 34, set_key 24, the three chaining examples) | 109 | 3 (set_key's 1- to 3-byte keys) + 15 errors |
-| Blowfish decrypt | 58 | 113 | 20 errors |
+| Blowfish encrypt | 61 (Eric Young's ECB set 34, set_key 24, the three chaining examples) | 219 | 14 errors |
+| Blowfish decrypt | 61 | 223 | 22 errors |
 
 - **The made cases** (`--write`): 0, 1, 7, 8, 9, 15, 16, 17, 55, 56, 63, 64, 65, 119, 120, 127, 128
   and 129 bytes, and past 1 MiB (generated: only the output's SHA-256 is committed) in every
@@ -3740,14 +3745,15 @@ PBKDF2's cases on the three hashes (hash-oracle.py has the others).
   "repeat", "text": "a", "size": 1000000 }`), for RIPEMD-160's and ISO 10118-3's million "a"s
   (`vectors.cpp`, `lib/generate.mjs`, `op-oracle.py`).
 - **Round trips** (`roundtrips.json`): DES encrypt there and DES decrypt back in each variant, every
-  mode and padding that takes any length (12), and Blowfish's (4), 0 bytes to past 1 MiB.
+  mode and padding that takes any length (12), and Blowfish's (4, and the same with keys of 1 and
+  72 bytes: 12), 0 bytes to past 1 MiB.
 - **Lists:** the lifting rule runs every new op's vectors as lists of three.
 - **Nothing committed past 1 MB:** the largest files are the CAVP KAT subsets, 389 KB each (DES
   encrypt and decrypt), then Whirlpool's NESSIE set, 295 KB.
 - **`op-oracle.py` takes about 5 minutes now:** the pure-Python 3DES of the 1 MiB cases (about 8 s
   a MiB) is most of it.
 - **Fuzz:** the `cipher` target gains DES and 3DES (each variant, mode and padding, a weak key now
-  and then) and Blowfish (a key of 4 to 56 bytes) there and back, whole and in pieces, and hostile
+  and then) and Blowfish (a key of 1 to 72 bytes) there and back, whole and in pieces, and hostile
   bytes into both decrypts (whole and in pieces the same; refused only for not whole blocks or a bad
   padding); the `hash` target gains MD4, RIPEMD-160, Whirlpool and HMAC on them.
 
