@@ -99,6 +99,11 @@ own; their changes are listed under the release they lead to. Versions follow
   the Pictures output. A 1 GiB video costs a few hundred bytes of reading: the media data is
   skipped by its sizes, never read. A compressed AIFF-C no longer gets a duration, since its
   frame count can't be read exactly, and an M4A or MP4 also says how long its edit lists play.
+- Parse media reads Windows Media files too: WMV, WMA and other ASF files. Their duration (as
+  Windows gives it), their streams' codec, rate, channels, size and frame rate, their title,
+  artist, album, year, genre and track, every WM/ attribute with its type, markers as chapters,
+  the codecs a file names, whether it's DRM-protected, and its cover art on the Pictures output.
+  A 1 GiB WMV costs about a kilobyte and a half of reading.
 - Parse media reads old files' tags in a local code page: More options, Text encoding (Windows-1253
   for Greek, Windows-1251 for Cyrillic, Shift_JIS...). It applies to ID3v1, ID3v2's Latin-1 text,
   WAV's and AVI's INFO, AIFF's text chunks and QuickTime's older text. By default that text is read

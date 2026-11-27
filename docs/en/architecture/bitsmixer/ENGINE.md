@@ -4078,7 +4078,8 @@ linked already: it's the decoder, the 7z reader's chain, Index and the new words
 
 **Parse media** (`parse.media.parse`, category Parse) reads an image, audio or video file's
 structure and metadata into a record: images (task 145), audio (task 157, "Audio" below) and
-video (task 158, "Video" below), on one record, box reader and moov reader. The readers are in
+video (task 158, "Video" below) and ASF, WMV and WMA (task 161, "ASF, WMV and WMA" below), on one
+record, box reader and moov reader. The readers are in
 `bineye/media/`, the op in `ops/parse/media-parse/`.
 
 - **Input:** `in`, bytes.
@@ -4086,8 +4087,8 @@ video (task 158, "Video" below), on one record, box reader and moov reader. The 
   - `media`: the record;
   - `formatName`: text, the format's word (`jpeg`, `png`, `gif`, `webp`, `tiff`, `bmp`, `heic`,
     `avif`, `heif`; `mp3`, `flac`, `ogg`, `wav`, `aiff`, `m4a`; `mp4`, `mov`, `3gp`, `3g2`, `mkv`,
-    `webm`, `avi`, `flv`), labelled *Format*. Its id isn't `format` because the parameter has that
-    one;
+    `webm`, `avi`, `flv`; `asf`, `wmv`, `wma`), labelled *Format*. Its id isn't `format` because
+    the parameter has that one;
   - `pictures`: a list of bytes. Its payload is the input, shared, and each item is a range of it
     (`list::kSource`), never a copy. A picture the file stores encoded (task 157: an unsynchronised
     or compressed ID3 frame, base64 in a Vorbis comment, an Ogg packet over pages) is its decoded
@@ -4095,8 +4096,9 @@ video (task 158, "Video" below), on one record, box reader and moov reader. The 
 - **Parameters:**
   - *Format*: `detect` (the default), `jpeg`, `png`, `gif`, `webp`, `tiff`, `bmp`, `heif` (shown
     as "HEIC / AVIF"), `mp3`, `flac`, `ogg`, `wav`, `aiff`, `m4a` (task 157), `mp4`, `mov`,
-    `threegp` ("3GP"), `mkv` ("Matroska"), `webm`, `avi` or `flv` (task 158). Each value's label is
-    what the Tree view's bar names the format by ("from 4.7 KiB of MP3");
+    `threegp` ("3GP"), `mkv` ("Matroska"), `webm`, `avi`, `flv` (task 158), `asf`, `wmv` or `wma`
+    (task 161). Each value's label is what the Tree view's bar names the format by ("from 4.7 KiB
+    of MP3");
   - *Most entries* (advanced): default 1,000,000, at most 16,777,216.
 - **Run:** a whole op in one step. It reads kilobytes (below), so it stays short.
 - **Lists:** it isn't run per item. The lifting rule refuses a record per item (`listOfRecords`),
@@ -4896,7 +4898,7 @@ the old reading.
     page doesn't make one;
   - the images' text (Exif's ASCII, PNG's tEXt and zTXt, GIF's and JPEG's comments, IPTC): left
     out of this task, whose case was audio. `Ctx::legacy` would take them as it is;
-  - ASF: its text is UTF-16, and ASF isn't read (below).
+  - ASF: its text is UTF-16 (task 161, below).
 - **The record:**
   - `textEncoding` at the top, after `mime`: the encoding's id, only when it isn't `spec`;
   - a unit the chosen encoding doesn't define is U+FFFD, with a `textEncoding` warning at the
@@ -4922,15 +4924,147 @@ the old reading.
   (2,042,797 → 2,053,001 bytes; raw 5,845,346 → 5,870,359). It wasn't broken down. The likely
   bulk is the text decoders' code instantiated for Parse media's own sink.
 
-### ASF isn't read (task 159)
+### ASF, WMV and WMA (task 161)
 
-Task 159 asked for ASF (WMV, WMA, ASF). Microsoft's *Advanced Systems Format (ASF) Specification*,
-revision 01.20.06 (January 2012, the last), comes under an end-user licence agreement. Its term
-"expires without notice on January 1, 2012", after which "you must cease creating any new
-Implementations". It also asks that an implementation implement the specification in its entirety
-(Parse media reads headers only), and that a product not disclose the specification's
-information. Revisions 01.20.05 (June 2010) and 01.20.03 (December 2004) carry the same terms. So
-no ASF reader was written, and Detect still calls an ASF file "not a format Parse media reads".
+Parse media reads ASF files' Header Object: WMV, WMA, and ASF files of other streams. It's written
+**without Microsoft's ASF specification**, whose licence ended its grant on 2012-01-01 (task 159:
+it asks for new implementations to cease, for a full implementation, and for its information not
+to be disclosed). That licence binds those who use that document; a file format's layout (its
+GUIDs, sizes and field order) is functional fact. So the reader is learned from four sources only,
+each object's on record in SOURCES.md, "Task 161":
+
+- **VLC's ASF demuxer and muxer** (`modules/demux/asf/`, `modules/mux/asf.c` at `a75e766d82`,
+  LGPL-2.1), read for the layout only: which objects, which fields, their sizes and order. No code
+  was copied or transliterated: `media/asf.cpp` is our own module, in our shape and words. The
+  GUIDs are facts, in our own table;
+- **Microsoft's public Windows Media Format SDK documentation:** the attribute list (the `WM/`
+  names and their types), `WM_PICTURE`;
+- **the Library of Congress's format descriptions** of ASF, WMV and WMA: the Header Object's GUID
+  as the signature, the media types;
+- **files Windows' own writers made, with values we set** (MediaTranscoder, the Shell's property
+  system, the Windows Media Format SDK's metadata editor): what VLC doesn't read is learned from
+  their bytes. That's WM/Picture's layout, the Metadata Library's records, an attribute of type 6
+  (a GUID), and that markers' times count the preroll.
+
+The op is still version 2 (157's, not pushed). The *Format* parameter gains `asf`, `wmv` and
+`wma`: one family, so any of them reads a file Detect calls any of them.
+
+**Detect:** the Header Object's GUID at 0 (`30 26 B2 75 8E 66 CF 11 A6 D9 00 AA 00 62 CE 6C`).
+The word follows the streams: **wmv** with a video stream, **wma** with audio only, else **asf**.
+Detect walks the Header's objects' headers, at most 256, and reads their Stream Properties' types.
+The reader decides again from every stream it reads (a stream inside an Extended Stream Properties
+Object included), and its word is the record's `format`. The MIME types are LoC's:
+`video/x-ms-wmv`, `audio/x-ms-wma`, `application/vnd.ms-asf`.
+
+**The record adds** (absent when the file doesn't state it):
+
+| Member | What |
+| --- | --- |
+| `duration`, `durationFrom` | File Properties' play duration less its preroll, in 100 ns units, exactly: `{num, den 10000000, decimal}`, `"asf"` (below). None for a broadcast file, or when the play duration isn't longer than the preroll |
+| `streams[]` | each Stream Properties Object, in the file's order (the Header's, then those inside an Extended Stream Properties Object): `kind` (`audio`, `video`, `command`, `binary`, or the type's GUID), `number` (the flags' low 7 bits), then from `WAVEFORMATEX` `codec` (`0x0161`), `codecName`, `sampleRate`, `channels`, `bitsPerSample`, `bitrate` (its average bytes a second × 8), or from the video's `BITMAPINFOHEADER` `codec` (its compression FourCC), `codecName`, `width`, `height`, `bitsPerPixel`. `frameRate` is 10,000,000 over the Extended Stream Properties' average time per frame, reduced (as stated: 666,666 gives 5,000,000/333,333). `language` (the Language List's entry the Extended Stream Properties names), `averageBitrate` (Stream Bitrate Properties'), `encrypted` (the flags' top bit). Then `streamProperties` (type, error correction and its name, time offset, the sizes, flags), `image` (the 11 bytes before the BITMAPINFOHEADER: encoded width and height, flags, the format data's size), `waveFormatEx`, `bitmapInfoHeader` (every field, and the bytes after it: `extraSize`, `extra` as hex), `binary` (its major type, subtype and format type), `extendedStreamProperties` (every field, `names`, `payloadExtensions`) |
+| `asf` | the file's own facts: `header` (its stated object count, reserved bytes), `data` (the Data Object's offset and size), `indexes` (the objects after it, each by name, offset and size), `fileProperties` (file ID, file size, creation date as stated and as `creationTime`, data packets, play and send durations, preroll in ms, flags, `broadcast`, `seekable`, packet sizes, max bitrate), `headerExtension`, `languages`, `codecs` (the Codec List: type, name and description as stored, information as hex), `drm`, `markerName`. It's named `asf` for WMV and WMA too |
+| `tags.asf` | the common names (below); `contentDescription` (title, author, copyright, description, rating); `attributes`, every attribute of the Extended Content Description, Metadata and Metadata Library objects in the file's order: `name`, `type` and `typeName` (`string`, `bytes`, `bool`, `dword`, `qword`, `word`, `guid`), `object`, `stream` and `languageIndex` with `language` (the metadata objects'), `valueSize`, `value` (a text, a boolean, a number, a GUID's text) or `valueHex` (bytes, the first 1,024), `time` for `WM/EncodingTime` (a FILETIME, as the SDK's list says), its range |
+| `chapters[]` | the Marker Object's markers: `{source "asf:marker", start, unit "100 ns", title, presentationTime, packetOffset, entryLength, sendTime, flags}`. `start` is the presentation time less the preroll (Windows' own markers: one added at 0 is stored as the preroll) |
+| `pictures[]` | each `WM/Picture` attribute (`asf:WM/Picture`): its data's range, `type` and `typeName` (ID3v2's table, as the SDK's WM_PICTURE says), `mime`, `description` |
+| `structure` | the Header with its objects (the Header Extension's nested, an Extended Stream Properties Object's own Stream Properties nested in it), the Data Object, the objects after it |
+
+**The common names** (the file's: stream 0 and language 0 only; a stream's or another language's
+attribute stays raw): Content Description's title, author (`artist`), copyright and description
+(`comment`); `WM/AlbumTitle` `album`, `WM/AlbumArtist` `albumArtist`, `WM/Year` `date`,
+`WM/Genre` `genre`, `WM/TrackNumber` `track` (a text, or a number when it's a DWORD or WORD),
+`WM/PartOfSet` `disc`, `WM/Composer` `composer`, `WM/ToolName` `encoder`.
+
+#### The rules
+
+- **The objects:** each is a GUID and a 64-bit size (its 24-byte header included), little-endian.
+  The Header holds a count, two reserved bytes, then its objects. The Header Extension holds a
+  reserved GUID, a reserved word, its data's size, then its own objects.
+- **ASF's text is UTF-16LE**, its NULs at the end dropped. Text that isn't UTF-16 is `null` with
+  its hex and `"notUtf16"`. The Text encoding (task 159) doesn't apply. Its lengths are bytes,
+  except the Codec List's and the markers' descriptions, which are characters.
+- **The attributes' values:** a BOOL is 4 bytes in the Extended Content Description and 2 in the
+  metadata objects (VLC's reader and Windows' files). A fixed type whose size isn't its own, or a
+  type past 6, keeps its bytes: `value` null, `valueHex`, `valueError` `"size"` or `"type"`, and a
+  warning. A metadata record's first word is the Language List's index in the Metadata Library,
+  and 0 in the Metadata Object (given as `languageIndex` only when it isn't).
+- **WM/Picture** (Windows' bytes): the picture type (a byte), the data's size (4 bytes), the MIME
+  type and the description (each UTF-16 ending with a NUL), then the data. The data must fit in
+  the value, else `pictureCut` and no picture. The two texts are looked for in the value's first
+  5 + 8 × 64 KiB bytes.
+- **Extended Stream Properties:** 64 bytes of fields, the stream names (each its language index and
+  a length in bytes), the payload extension systems (a GUID, a data size, an info length and its
+  info), then, when there's room, a Stream Properties Object of its own.
+- **What's never read:** the Data Object past its 24-byte header, and the objects after it
+  (Simple Index, Index, Media Object Index, Timecode Index), each skipped by its size. A 1 GiB WMV
+  is about 1.4 KB read. The encryption objects (Content Encryption, Extended Content Encryption,
+  Advanced Content Encryption) are only noted (`asf.drm`); a stream's flag says it's encrypted.
+- **Named, not read** (our sources don't give their fields' meanings, so they're structure nodes
+  only): Script Command, Bitrate Mutual Exclusion, Error Correction, Content Branding, Digital
+  Signature, Padding, Advanced Mutual Exclusion, Group Mutual Exclusion, Stream Prioritization,
+  Bandwidth Sharing, Index Parameters, Media Object Index Parameters, Timecode Index Parameters,
+  Compatibility. Nor are the Extended Stream Properties' flags' bits named, or the binary stream's
+  three numbers after its subtype read (VLC doesn't use them).
+- **The limits** (145's rules):
+  - every object's size against its container, the file for the Header and what follows it. Less
+    than 24 is `objectSize`, and what follows isn't read. Past the end is `objectCut`, read to
+    the end, and the objects after it aren't there;
+  - the Header's object count against what's there: `objectCount`;
+  - a Header Extension inside a Header Extension isn't opened (`asfDepth`); its data's size past
+    its object is read to the object's end;
+  - each object, attribute, codec, marker, name and language counts toward Most entries;
+  - text is cut at 64 KiB (as UTF-8), bytes' hex at 1,024.
+- **Errors:** a Header Object shorter than 30 bytes is `asfHeader`.
+
+#### The duration: play duration less preroll
+
+File Properties states three durations: the play and send durations (100 ns) and the preroll
+(ms). **The duration is the play duration less the preroll.** That's a fact about real files,
+checked against Windows:
+
+- Windows' 7 files (MediaTranscoder's WMV and 2 WMAs, and 4 copies the SDK's editor edited) state
+  play durations of 5.112 s and 5.108 s with a preroll of 3,000 ms. The Shell's
+  `System.Media.Duration` gives 21,120,000 and 21,080,000 (2.112 s and 2.108 s): the play duration
+  less the preroll, exactly, on every file;
+- 6 of our writer's 8 files (play duration 5.112 s, preroll 3 s) give 2.112 s in the Shell too; it
+  reads nothing of the other 2 (below);
+- VLC's demuxer subtracts the preroll from the length it computes;
+- Windows' own markers agree: a marker added at 0 is stored at 30,000,000, the preroll.
+
+The source movie was 2.0 s long; the extra 0.112 s is the encoder's. The stated fields stay in
+`asf.fileProperties`, and the send duration isn't used.
+
+#### The proofs
+
+- **Our writer** (`media-oracle.py`, standard library only, independent of the engine): 11 ASF
+  cases among `--generated`'s 18 (made when the tests run, never committed):
+  - 3 whole records:
+    - a WMA with every object the reader reads and every attribute type, WM/Picture and markers;
+    - a WMV: VC-1 and WMA 2, a command stream inside its Extended Stream Properties, stream names,
+      payload extensions, AspectRatio in Metadata, an Index;
+    - a DRM'd WMA (its encryption objects only) with an encrypted stream;
+  - made by hand: an object whose size runs past the file, a Header whose object count is wrong, a
+    WM/Picture cut, an attribute of a type not known, a Header Extension past the header;
+  - WMA chosen on a WMV; the Header cut short of 30 bytes; WMA chosen on a FLAC.
+- **Windows' own files** (`vectors/windows.json`, committed: 3 files of 22 to 33 KB, their
+  expected values the ones we set and the Shell's): MediaTranscoder's WMV with its tags written
+  through the Shell's property system; its WMA and WMV edited by the Windows Media Format SDK's
+  editor (WM/Picture, the album artist, every attribute type, markers, codec info).
+- **The Shell's properties against the records** (`System.Media.Duration`, the title, artist,
+  album, album artist, year, genre, track, copyright, comment, compilation, DRM, encoding time,
+  size, and the streams' rate, channels, bits, bitrates, format, FourCC, frame size and rate): 15
+  files (Windows' 7, our writer's 8), 277 fields, **0 disagreements**. The frame rate agrees by
+  the Shell's rounding (15,000 for 5,000,000/333,333). The Shell reads nothing of our files with
+  an attribute of an unknown type or a Header Extension past the header; the record reads them,
+  with a warning.
+- **`tests/media_tests.cpp`:** a WMA made at test time (its duration, Greek UTF-16 title and
+  artist, album, track, stream and WM/Picture checked), and a 1 GiB WMV (Windows' WMV's header, a
+  Data Object of 1 GiB, its Simple Index): 1,385 bytes read.
+- **Fuzz:** the ASF signature (format 22), 60 s, no finding.
+- **The engine:** natively and in WebAssembly on Windows, natively on the M4 and the Ubuntu VM:
+  104,879 cases compared, 0 differences.
+- **The WebAssembly growth:** gzip -9 of the worker against `9568d93a`, each built from a copy at
+  a path of the same length: **+18.7 KB** (2,057,944 → 2,076,625 bytes; raw 5,870,359 →
+  5,913,083). No library; `media/asf.cpp` builds with `-Oz`, as `media/`'s others do.
 
 ## The legacy algorithms (task 146)
 

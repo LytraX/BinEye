@@ -2760,6 +2760,34 @@ Node, which decodes the file's own bytes with `TextDecoder('windows-1253')`:
 - **C:** the raw bytes pin's ⚠ and the text pin's ⚠ give the words above (`notInInput`,
   `treeAsText`).
 
+### ASF, WMV and WMA (task 161)
+
+The picker also finds Parse media by asf, wmv, wma and Windows Media. Its *Format* gains ASF, WMV
+and WMA (one family: any of them reads the others), whose labels the Tree view's bar names a
+record's source by ("from 22 KiB of WMV"). A record's `format` follows its streams: WMV with a
+video stream, WMA with audio only. Nothing else is new on the page.
+
+**The scenario:** an old WMA's tags and cover.
+
+1. The WMA in a File node, then Parse media (Detect, or *Format* WMA).
+2. A Tree view on *Media*: `duration` (the play duration less the preroll), `streams` (Windows
+   Media Audio's codec, rate, channels), `tags.asf` (title, artist, album, year, genre, track),
+   `tags.asf.attributes` with every `WM/` attribute and its type.
+3. Pin `tags.asf.title`, `artist` and `album` to Text views.
+4. Its cover: *Pictures* → First → a Hex view (WM/Picture's PNG or JPEG).
+
+**The proofs** (Chrome Beta at 100 %, 14 checks, no console error; the expected values from Node,
+reading the files themselves):
+
+- **Windows' WMV** (MediaTranscoder's, VC-1 and WMA Pro, its tags written through the Shell's
+  property system): Detect gives `wmv`; the bar says "from 22 KiB of WMV"; `duration.decimal`
+  pinned → 2.112, the File Properties' play duration less its preroll as Node reads them;
+  `streams[1].codec` → "WVC1", the BITMAPINFOHEADER's FourCC; `tags.asf.title` → "Win title
+  win.wmv", the Content Description's.
+- **Windows' WMA, edited by the Windows Media Format SDK's editor** (*Format* WMA): "from 32.2 KiB
+  of WMA"; `tags.asf.title`, `artist` and `album` → the Content Description's and WM/AlbumTitle's
+  texts Node decodes; *Pictures* → First → a Hex view: WM/Picture's 79 bytes, the PNG Node finds.
+
 ## The status icon and progress
 
 `features/nodes/status/`: the model (`status-model.ts`, pure and tested), the glyphs and the

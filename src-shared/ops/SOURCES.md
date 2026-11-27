@@ -193,12 +193,53 @@ own algorithms from. The SHA-256 of each download, its first 16 hex digits:
 - **FNV's 128-bit and wider** variants are in the draft and `test_fnv.c` too; they aren't ops here
   (the brief's question, the report).
 
+## Task 161: Parse media (ASF, WMV, WMA)
+
+**Written without Microsoft's ASF specification** (its licence: task 159), in any revision or
+excerpt: it wasn't opened for this task. No other project's source was read (ffmpeg,
+Audio::WMA, wmainfo...), and no library is used. These four sources, and nothing else:
+
+| Source | Its version and date | What's used |
+| --- | --- | --- |
+| VLC's ASF demuxer and muxer: `modules/demux/asf/libasf.h`, `libasf.c`, `libasf_guid.h`, `asf.c`, and `modules/mux/asf.c` (LGPL-2.1) | commit `a75e766d82` | **read for the layout, no code copied**: which objects, which fields, their sizes and order (below). `media/asf.cpp` is our own module, its shape, names and error handling ours. The GUIDs are facts, written as values in our own table |
+| Microsoft, Windows Media Format 11 SDK documentation (learn.microsoft.com): "Attribute List", "WM/Picture", "WM_PICTURE structure" | as published (the attribute list as served 2026-11-27; WM/Picture's page updated 2023-06-20) | the `WM/` attributes' names and types (the common names; `WM/EncodingTime` a FILETIME; `WM/MediaClassPrimaryID` a GUID), WM_PICTURE's members and its picture types (0 to 20, ID3v2's APIC table: "compatible with the ID3 frame, APIC") |
+| Library of Congress, Sustainability of Digital Formats: ASF (fdd000067), WMV (fdd000091), WMA (fdd000027) | ASF 2023-03-23, WMV 2023-04-21, WMA 2023-04-20 | the signature (the Header Object's GUID at 0), the audio and video media GUIDs, the media types `video/x-ms-wmv`, `audio/x-ms-wma`, `application/vnd.ms-asf` |
+| Our own files: Windows' own writers (MediaTranscoder; the Shell's property system through StorageItemContentProperties; the Windows Media Format SDK's metadata editor, WMCreateEditor and IWMHeaderInfo3) on a movie of ours, with values we set | Windows 11 (26300), 2026-11-27 | WM/Picture's value as stored, the Metadata Library's records (the language index first), type 6 (a GUID), the Metadata Object's 2-byte BOOL beside the Extended Content Description's 4, the marker's presentation time counting the preroll, and the duration's rule (play duration less preroll), checked against the Shell's `System.Media.Duration` |
+
+**Each object and its source:**
+
+| Object | Source |
+| --- | --- |
+| The object header (GUID, 64-bit size); the Header Object (count, two reserved bytes, its objects) | VLC (libasf.c's object reader and Header reader; mux/asf.c's header) |
+| Data Object (its header only: skipped by its size) | VLC (libasf.c, mux/asf.c) |
+| Simple Index, Index (their headers only: skipped by their sizes) | VLC (libasf_guid.h, libasf.c) |
+| File Properties (file ID, file size, creation date, data packets, play and send durations in 100 ns, preroll in ms, flags 1 broadcast and 2 seekable, packet sizes, max bitrate) | VLC (libasf.h, libasf.c, mux/asf.c's comments for the units) |
+| Stream Properties (type, error correction, time offset, the two data sizes, flags with the number in the low 7 bits and 0x8000 encrypted, reserved, the type-specific data) | VLC (libasf.h, libasf.c) |
+| Its audio data: WAVEFORMATEX | VLC (asf.c, mux/asf.c); WAVEFORMATEX's fields as 157 and 158 read them (Microsoft's documentation) |
+| Its video data: 11 bytes (encoded width and height, a flags byte, the format data's size), then BITMAPINFOHEADER | VLC (mux/asf.c's writer, asf.c); BITMAPINFOHEADER as 158 reads it |
+| Its binary data: major type, subtype, three numbers (not read), format type, format data size, format data (WAVEFORMATEX for the extended audio type) | VLC (asf.c) |
+| Header Extension (reserved GUID, reserved word, data size, its objects) | VLC (libasf.c, mux/asf.c) |
+| Extended Stream Properties (its 64 bytes of fields, stream names, payload extension systems, a Stream Properties Object after them) | VLC (libasf.h, libasf.c, mux/asf.c) |
+| Language List (count, each a byte length and UTF-16) | VLC (libasf.c) |
+| Metadata (records: reserved word, stream, name length, type, data length, name, data; a BOOL of 2 bytes) | VLC (libasf.c, mux/asf.c); the BOOL's size also Windows' files |
+| Metadata Library (the same records, the first word the Language List's index; type 6, a GUID of 16 bytes) | Windows' own files (the SDK's editor wrote a GUID attribute, a 70,000-byte attribute and one in a second language there) |
+| Stream Bitrate Properties (count, each the stream number in 7 bits and an average bitrate) | VLC (libasf.c) |
+| Content Description (five lengths in bytes, then title, author, copyright, description, rating) | VLC (libasf.c, mux/asf.c) |
+| Extended Content Description (count, each a name length and name, a type, a value length and value; types 0 to 5, a BOOL of 4 bytes) | VLC (libasf.h, libasf.c); the BOOL's size also Windows' files |
+| WM/Picture's value (type byte, data size, MIME and description each UTF-16 with a NUL, data) | Windows' own files (the SDK's editor wrote our PNG, type 3, "Front cover"), and WM_PICTURE's documentation for its members' meanings |
+| Codec List (reserved GUID, count, each a type, a name and a description with their lengths in characters, information) | VLC (libasf.c, mux/asf.c) |
+| Marker (reserved GUID, count, reserved word, a name; each an offset, a presentation time, an entry length, a send time, flags, a description in characters) | VLC (libasf.c); the times counting the preroll, Windows' own files |
+| Content Encryption, Extended Content Encryption, Advanced Content Encryption (only that they're there) | VLC (libasf_guid.h, asf.c) |
+| The other objects, named only (Script Command, the mutual exclusions, Error Correction, Content Branding, Digital Signature, Padding, Stream Prioritization, Bandwidth Sharing, the index parameters, Compatibility, Media Object Index, Timecode Index) | VLC (libasf_guid.h's GUIDs) |
+| The streams' types (audio, video, command, binary, the extended audio type) and error corrections (none, audio spread) | VLC (libasf_guid.h); audio's and video's also LoC |
+| The duration: play duration less preroll | Windows' own files and the Shell's System.Media.Duration; VLC's asf.c agrees |
+
 ## Task 159: the Text encoding; ASF not read
 
 | Specification | Its version and date | What's used |
 | --- | --- | --- |
 | The engine's encoding tables (WHATWG's Encoding Standard, as Decode text uses them: `src-shared/encodings`) | as task 135 | the Text encoding's decoders; no new table |
-| Microsoft, Advanced Systems Format (ASF) Specification | Revision 01.20.06, January 2012 (the Download Center's version 1.20.06, published 2012-05-08) | **Only its End User License Agreement and its table of contents were read.** Its term ended on 2012-01-01, and after that "you must cease creating any new Implementations". So nothing of it is used, and no ASF reader was written (ENGINE.md, "ASF isn't read"). Revisions 01.20.05 (June 2010) and 01.20.03 (December 2004) carry the same terms |
+| Microsoft, Advanced Systems Format (ASF) Specification | Revision 01.20.06, January 2012 (the Download Center's version 1.20.06, published 2012-05-08) | **Only its End User License Agreement and its table of contents were read.** Its term ended on 2012-01-01, and after that "you must cease creating any new Implementations". So nothing of it is used; task 161's ASF reader is written without it (above). Revisions 01.20.05 (June 2010) and 01.20.03 (December 2004) carry the same terms |
 
 ## Task 158: Parse media (video)
 
