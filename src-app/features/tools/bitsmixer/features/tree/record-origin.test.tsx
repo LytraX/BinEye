@@ -300,6 +300,11 @@ describe('how a built record is known', () => {
     expect(mediaFormatName('jpeg')).toBe('JPEG');
     expect(mediaFormatName('webp')).toBe('WebP');
     expect(mediaFormatName('heic')).toBe('HEIC');
+    // Task 157: audio, by the Format values' labels, and mp4
+    expect(mediaFormatName('mp3')).toBe('MP3');
+    expect(mediaFormatName('ogg')).toBe('Ogg');
+    expect(mediaFormatName('m4a')).toBe('M4A');
+    expect(mediaFormatName('mp4')).toBe('MP4');
     expect(mediaFormatName('<x>')).toBeNull();
     expect(archiveFormatName('sevenZip')).toBe('7z');
     expect(archiveFormatName('detect')).toBeNull();

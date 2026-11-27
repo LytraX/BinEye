@@ -1,11 +1,12 @@
 #pragma once
 // Parse media (task 145; ENGINE.md, "Parse media"): a file's structure and metadata into a record,
-// read through the input's random access, from the formats' public specifications. Images now
-// (JPEG, PNG, GIF, WebP, TIFF and the raws built on it, BMP, HEIC and AVIF); audio and video
-// extend the same record (tasks to come).
+// read through the input's random access, from the formats' public specifications. Images (task
+// 145: JPEG, PNG, GIF, WebP, TIFF and the raws built on it, BMP, HEIC and AVIF) and audio (task
+// 157: MP3, FLAC, Ogg, WAV and RF64, AIFF and AIFF-C, M4A); video extends the same record (158).
 //
-// - **Only the structure is read**, at offsets: never a pixel, never a payload it doesn't need
-//   (an IDAT, a strip, a scan, an image item's data). touched() counts every byte read.
+// - **Only the structure is read**, at offsets: never a pixel or a sample, never a payload it
+//   doesn't need (an IDAT, a strip, a scan, an image item's data, an mdat, a WAV's data, an MP3's
+//   frames past their 4-byte headers). touched() counts every byte read.
 // - **Nothing is guessed:** a value the file doesn't state is absent; a damaged part is a warning
 //   in the record, with its offset, and what was read before it stays. Only a header that can't be
 //   read fails (MediaError).
@@ -25,10 +26,24 @@
 
 namespace bineye::media {
 
-enum class Format : uint8_t { Jpeg, Png, Gif, Webp, Tiff, Bmp, Heif };
+enum class Format : uint8_t {
+    Jpeg,
+    Png,
+    Gif,
+    Webp,
+    Tiff,
+    Bmp,
+    Heif,
+    Mp3,
+    Flac,
+    Ogg,
+    Wav,
+    Aiff,
+    M4a
+};
 
 // What Detect found: a format and its word ("jpeg", "png", "gif", "webp", "tiff", "bmp", "heic",
-// "avif", "heif"), or nothing
+// "avif", "heif", "mp3", "flac", "ogg", "wav", "aiff", "m4a", "mp4"), or nothing
 struct Detected {
     bool found = false;
     Format format = Format::Jpeg;
@@ -36,7 +51,9 @@ struct Detected {
 };
 
 // The fixed signatures only (ENGINE.md's table): never an extension, never a guess. Reads at most
-// the first 4 KiB (an ftyp's brands)
+// the first 4 KiB (an ftyp's brands), an ID3v2 tag's header and the bytes after it, two MPEG audio
+// frame headers, and for an ftyp of mp42 or isom the top-level boxes' headers to moov and its
+// tracks' handlers (an M4A has audio tracks only)
 Detected detect(const Rope& in);
 // The format a Format parameter names, as its word for errors ("JPEG", "PNG", "HEIC or AVIF")
 const char* formatTitle(Format f);
@@ -65,9 +82,12 @@ struct Options {
     std::function<void()> checkCancel;
 };
 
-// An embedded picture: a range of the input
+// An embedded picture: a range of the input, or (`decoded`) the bytes decoded from that range (an
+// unsynchronised or compressed ID3 frame, a base64 Vorbis comment, an Ogg packet over pages)
 struct Picture {
     uint64_t offset = 0, size = 0;
+    bool decoded = false;
+    std::string bytes;
 };
 
 struct Result {

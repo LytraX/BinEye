@@ -2,6 +2,7 @@
 // for the size, ANIM and ANMF for the frames, ICCP, EXIF and XMP. No bitstream decoded: a VP8
 // frame's first 10 bytes and a VP8L's first 5 are all that's read of them.
 #include "media/internal.h"
+#include "media/riff.h"
 
 namespace bineye::media {
 
@@ -50,13 +51,14 @@ void parseWebp(Ctx& c) {
         return false;
     };
     while (at + 8 <= end) {
-        uint8_t ch[8];
-        in.read(at, 8, ch);
+        // RIFF's chunks, on riff.h's reader (task 157)
+        riff::Chunk chunk;
+        riff::readChunk(in, at, end, false, chunk);
         c.count();
-        std::string type = fourcc(ch);
-        uint64_t len = le32(ch + 4), data = at + 8;
-        uint64_t next = data + len + (len & 1);
-        if (data + len > end) {
+        const std::string type = chunk.name;
+        uint64_t len = chunk.size, data = chunk.data();
+        uint64_t next = chunk.next();
+        if (chunk.cut) {
             c.say("truncated", at,
                   "The chunk {} at {} is {,} bytes long, past the RIFF data's end ({})",
                   {type, at, len + 8, end});
@@ -126,13 +128,12 @@ void parseWebp(Ctx& c) {
                 // Its frame's own chunks
                 uint64_t p = data + 16, fend = data + len;
                 while (p + 8 <= fend) {
-                    uint8_t sc[8];
-                    in.read(p, 8, sc);
+                    riff::Chunk sub;
+                    riff::readChunk(in, p, fend, false, sub);
                     c.count();
-                    uint64_t sl = le32(sc + 4);
-                    if (p + 8 + sl > fend) break;
-                    c.node(fourcc(sc), p, sl + 8);
-                    p += 8 + sl + (sl & 1);
+                    if (sub.cut) break;
+                    c.node(sub.name, p, sub.size + 8);
+                    p = sub.next();
                 }
             } else {
                 c.say("anmf", at, "The ANMF chunk at {} is too short", {at});

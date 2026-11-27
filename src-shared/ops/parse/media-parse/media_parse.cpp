@@ -29,6 +29,18 @@ media::Format chosen(spec::Format f) {
         return media::Format::Tiff;
     case F::bmp:
         return media::Format::Bmp;
+    case F::mp3:
+        return media::Format::Mp3;
+    case F::flac:
+        return media::Format::Flac;
+    case F::ogg:
+        return media::Format::Ogg;
+    case F::wav:
+        return media::Format::Wav;
+    case F::aiff:
+        return media::Format::Aiff;
+    case F::m4a:
+        return media::Format::M4a;
     case F::heif:
     default:
         return media::Format::Heif;
@@ -38,10 +50,11 @@ media::Format chosen(spec::Format f) {
 [[noreturn]] void throwMedia(const media::MediaError& e) {
     std::vector<ErrorValue> v;
     for (auto& [k, x] : e.values) v.push_back({k, x});
-    static const ErrorId* const ids[] = {&spec::errors::tiffShort, &spec::errors::tiffHeader,
-                                         &spec::errors::pngIhdr,   &spec::errors::pngIhdrFirst,
-                                         &spec::errors::gifShort,  &spec::errors::webpShort,
-                                         &spec::errors::bmpShort,  &spec::errors::heifFtyp};
+    static const ErrorId* const ids[] = {&spec::errors::tiffShort,      &spec::errors::tiffHeader,
+                                         &spec::errors::pngIhdr,        &spec::errors::pngIhdrFirst,
+                                         &spec::errors::gifShort,       &spec::errors::webpShort,
+                                         &spec::errors::bmpShort,       &spec::errors::heifFtyp,
+                                         &spec::errors::flacStreamInfo, &spec::errors::oggPage};
     for (const ErrorId* id : ids)
         if (e.why == id->name) throw InputError(*id, v);
     throw InputError(spec::errors::heifFtyp, v);
@@ -82,11 +95,25 @@ public:
         }
         ctx.out(spec::outputs::formatName)
             .write(reinterpret_cast<const uint8_t*>(r.format.data()), r.format.size());
-        // The pictures: ranges of the input, its bytes shared (no copy)
+        // The pictures: ranges of the input, its bytes shared (no copy). A picture the file stores
+        // encoded (task 157: unsynchronised, compressed, base64, over Ogg pages) is its decoded
+        // bytes, written after the input's: then the list isn't the input's ranges alone, so it
+        // isn't marked kSource
         ChunkSink& pics = ctx.out(spec::outputs::pictures);
         pics.appendShared(in.rope());
-        list::Builder b(ctx.store(), pics, ValueType::Bytes, list::kSource);
-        for (auto& pic : r.pictures) b.add(pic.offset, pic.size);
+        bool decoded = false;
+        for (auto& pic : r.pictures) decoded = decoded || pic.decoded;
+        list::Builder b(ctx.store(), pics, ValueType::Bytes, decoded ? 0 : list::kSource);
+        uint64_t at = in.size();
+        for (auto& pic : r.pictures) {
+            if (!pic.decoded) {
+                b.add(pic.offset, pic.size);
+                continue;
+            }
+            pics.write(reinterpret_cast<const uint8_t*>(pic.bytes.data()), pic.bytes.size());
+            b.add(at, pic.bytes.size());
+            at += pic.bytes.size();
+        }
         b.finish();
         touched_ = r.touched;
     }

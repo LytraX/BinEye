@@ -145,6 +145,321 @@ bool inflateZlib(const std::string& in, uint64_t max, std::string& out, std::str
     return true;
 }
 
+// ---- audio's helpers (task 157) ----------------------------------------------------------------
+
+uint64_t Piece::at(uint64_t p) const {
+    if (runs.empty()) return 0;
+    size_t lo = 0, hi = runs.size();
+    while (hi - lo > 1) {
+        size_t mid = (lo + hi) / 2;
+        if (runs[mid].first <= p)
+            lo = mid;
+        else
+            hi = mid;
+    }
+    return runs[lo].second + (p - runs[lo].first);
+}
+
+bool Piece::plain(uint64_t p, uint64_t n) const {
+    if (runs.empty()) return false;
+    if (n == 0) return true;
+    for (size_t i = 0; i < runs.size(); ++i) {
+        uint64_t start = runs[i].first;
+        uint64_t end = i + 1 < runs.size() ? runs[i + 1].first : bytes.size();
+        if (p >= start && p < end) return p + n <= end;
+    }
+    return false;
+}
+
+bool Piece::add(Bytes& in, uint64_t offset, size_t n) {
+    if (!in.has(offset, n)) return false;
+    size_t was = bytes.size();
+    bytes.resize(was + n);
+    in.read(offset, n, bytes.data() + was);
+    // A run that follows the last one in the input too joins it
+    if (!runs.empty() && runs.back().second + (was - runs.back().first) == offset) return true;
+    runs.push_back({was, offset});
+    return true;
+}
+
+bool Src::read(uint64_t pos, size_t n, void* dst) {
+    if (!has(pos, n)) return false;
+    if (!piece_) return in_->read(base_ + pos, n, dst);
+    if (n) std::memcpy(dst, piece_->bytes.data() + off_ + pos, n);
+    return true;
+}
+
+std::string Src::str(uint64_t pos, size_t n) {
+    std::string s(n, '\0');
+    if (!read(pos, n, s.data())) s.clear();
+    return s;
+}
+
+Src Src::sub(uint64_t pos, uint64_t n) const {
+    Src s = *this;
+    if (piece_)
+        s.off_ = off_ + pos;
+    else
+        s.base_ = base_ + pos;
+    s.size_ = n;
+    return s;
+}
+
+bool mul64(uint64_t a, uint64_t b, uint64_t& out) {
+    if (a && b > UINT64_MAX / a) return false;
+    out = a * b;
+    return true;
+}
+
+void reduce(uint64_t& num, uint64_t& den) {
+    uint64_t a = num, b = den;
+    while (b) {
+        uint64_t t = a % b;
+        a = b;
+        b = t;
+    }
+    if (a > 1) {
+        num /= a;
+        den /= a;
+    }
+}
+
+void rationalMember(record::TreeBuilder& b, std::string_view name, uint64_t num, uint64_t den) {
+    b.beginObject(name);
+    b.number("num", num);
+    b.number("den", den);
+    if (num <= static_cast<uint64_t>(INT64_MAX)) {
+        std::string d = exactDecimal(static_cast<int64_t>(num), den);
+        if (!d.empty()) b.numberText("decimal", d, d.find('.') == std::string::npos);
+    }
+    b.end();
+}
+
+void rateMember(record::TreeBuilder& b, std::string_view name, uint64_t num, uint64_t den) {
+    if (den && num % den == 0)
+        b.number(name, num / den);
+    else
+        rationalMember(b, name, num, den);
+}
+
+bool utf16(std::string_view s, bool big, std::string& out) {
+    out.clear();
+    if (s.size() % 2) return false;
+    auto unit = [&](size_t i) {
+        auto a = static_cast<uint8_t>(s[i]), b = static_cast<uint8_t>(s[i + 1]);
+        return big ? static_cast<uint32_t>((a << 8) | b) : static_cast<uint32_t>((b << 8) | a);
+    };
+    for (size_t i = 0; i < s.size(); i += 2) {
+        uint32_t cp = unit(i);
+        if (cp >= 0xD800 && cp < 0xDC00) {
+            if (i + 4 > s.size()) return false;
+            uint32_t lo = unit(i + 2);
+            if (lo < 0xDC00 || lo >= 0xE000) return false;
+            cp = 0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00);
+            i += 2;
+        } else if (cp >= 0xDC00 && cp < 0xE000) {
+            return false;
+        }
+        if (cp < 0x80) {
+            out += static_cast<char>(cp);
+        } else if (cp < 0x800) {
+            out += static_cast<char>(0xC0 | (cp >> 6));
+            out += static_cast<char>(0x80 | (cp & 0x3F));
+        } else if (cp < 0x10000) {
+            out += static_cast<char>(0xE0 | (cp >> 12));
+            out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
+            out += static_cast<char>(0x80 | (cp & 0x3F));
+        } else {
+            out += static_cast<char>(0xF0 | (cp >> 18));
+            out += static_cast<char>(0x80 | ((cp >> 12) & 0x3F));
+            out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
+            out += static_cast<char>(0x80 | (cp & 0x3F));
+        }
+    }
+    return true;
+}
+
+bool isAscii(std::string_view s) {
+    for (char ch : s)
+        if (static_cast<unsigned char>(ch) >= 0x80) return false;
+    return true;
+}
+
+void asciiMember(record::TreeBuilder& b, std::string_view name, const std::string& text) {
+    if (isAscii(text)) {
+        b.string(name, text);
+    } else {
+        b.null(name);
+        b.string(std::string(name) + "Hex", hex(text.substr(0, static_cast<size_t>(kMaxHexBytes))));
+        b.string(std::string(name) + "Error", "notAscii");
+    }
+}
+
+std::string trimEnd(std::string s, bool spaces) {
+    // A field padded with NULs: what's before the first NUL
+    size_t z = s.find('\0');
+    if (z != std::string::npos) s.resize(z);
+    while (spaces && !s.empty() && s.back() == ' ') s.pop_back();
+    return s;
+}
+
+const char* pictureTypeName(uint64_t t) {
+    static const char* const names[] = {"Other",
+                                        "32x32 pixels file icon (PNG only)",
+                                        "Other file icon",
+                                        "Cover (front)",
+                                        "Cover (back)",
+                                        "Leaflet page",
+                                        "Media (e.g. label side of CD)",
+                                        "Lead artist/lead performer/soloist",
+                                        "Artist/performer",
+                                        "Conductor",
+                                        "Band/Orchestra",
+                                        "Composer",
+                                        "Lyricist/text writer",
+                                        "Recording Location",
+                                        "During recording",
+                                        "During performance",
+                                        "Movie/video screen capture",
+                                        "A bright coloured fish",
+                                        "Illustration",
+                                        "Band/artist logotype",
+                                        "Publisher/Studio logotype"};
+    return t < sizeof names / sizeof names[0] ? names[t] : nullptr;
+}
+
+const char* genreName(uint64_t g) {
+    // ID3v2.3's appendix A: ID3v1's 0 to 79, then Winamp's extensions to 125
+    static const char* const names[] = {"Blues",
+                                        "Classic Rock",
+                                        "Country",
+                                        "Dance",
+                                        "Disco",
+                                        "Funk",
+                                        "Grunge",
+                                        "Hip-Hop",
+                                        "Jazz",
+                                        "Metal",
+                                        "New Age",
+                                        "Oldies",
+                                        "Other",
+                                        "Pop",
+                                        "R&B",
+                                        "Rap",
+                                        "Reggae",
+                                        "Rock",
+                                        "Techno",
+                                        "Industrial",
+                                        "Alternative",
+                                        "Ska",
+                                        "Death Metal",
+                                        "Pranks",
+                                        "Soundtrack",
+                                        "Euro-Techno",
+                                        "Ambient",
+                                        "Trip-Hop",
+                                        "Vocal",
+                                        "Jazz+Funk",
+                                        "Fusion",
+                                        "Trance",
+                                        "Classical",
+                                        "Instrumental",
+                                        "Acid",
+                                        "House",
+                                        "Game",
+                                        "Sound Clip",
+                                        "Gospel",
+                                        "Noise",
+                                        "AlternRock",
+                                        "Bass",
+                                        "Soul",
+                                        "Punk",
+                                        "Space",
+                                        "Meditative",
+                                        "Instrumental Pop",
+                                        "Instrumental Rock",
+                                        "Ethnic",
+                                        "Gothic",
+                                        "Darkwave",
+                                        "Techno-Industrial",
+                                        "Electronic",
+                                        "Pop-Folk",
+                                        "Eurodance",
+                                        "Dream",
+                                        "Southern Rock",
+                                        "Comedy",
+                                        "Cult",
+                                        "Gangsta",
+                                        "Top 40",
+                                        "Christian Rap",
+                                        "Pop/Funk",
+                                        "Jungle",
+                                        "Native American",
+                                        "Cabaret",
+                                        "New Wave",
+                                        "Psychadelic",
+                                        "Rave",
+                                        "Showtunes",
+                                        "Trailer",
+                                        "Lo-Fi",
+                                        "Tribal",
+                                        "Acid Punk",
+                                        "Acid Jazz",
+                                        "Polka",
+                                        "Retro",
+                                        "Musical",
+                                        "Rock & Roll",
+                                        "Hard Rock",
+                                        "Folk",
+                                        "Folk-Rock",
+                                        "National Folk",
+                                        "Swing",
+                                        "Fast Fusion",
+                                        "Bebob",
+                                        "Latin",
+                                        "Revival",
+                                        "Celtic",
+                                        "Bluegrass",
+                                        "Avantgarde",
+                                        "Gothic Rock",
+                                        "Progressive Rock",
+                                        "Psychedelic Rock",
+                                        "Symphonic Rock",
+                                        "Slow Rock",
+                                        "Big Band",
+                                        "Chorus",
+                                        "Easy Listening",
+                                        "Acoustic",
+                                        "Humour",
+                                        "Speech",
+                                        "Chanson",
+                                        "Opera",
+                                        "Chamber Music",
+                                        "Sonata",
+                                        "Symphony",
+                                        "Booty Bass",
+                                        "Primus",
+                                        "Porn Groove",
+                                        "Satire",
+                                        "Slow Jam",
+                                        "Club",
+                                        "Tango",
+                                        "Samba",
+                                        "Folklore",
+                                        "Ballad",
+                                        "Power Ballad",
+                                        "Rhythmic Soul",
+                                        "Freestyle",
+                                        "Duet",
+                                        "Punk Rock",
+                                        "Drum Solo",
+                                        "A capella",
+                                        "Euro-House",
+                                        "Dance Hall"};
+    static_assert(sizeof names / sizeof names[0] == 126, "0 to 125");
+    return g < sizeof names / sizeof names[0] ? names[g] : nullptr;
+}
+
 // ---- Detect ------------------------------------------------------------------------------------
 
 namespace {
@@ -208,6 +523,41 @@ Detected detect(const Rope& in) {
         if (brandIn(brands, {"heic", "heix", "heim", "heis", "hevc", "hevx", "hevm", "hevs"}))
             return set(Format::Heif, "heic");
         if (brandIn(brands, {"mif1", "mif2", "msf1"})) return set(Format::Heif, "heif");
+        // Task 157: M4A by its brands, else mp42 or isom by its tracks (moov read)
+        if (brandIn(brands, {"M4A ", "M4B ", "M4P "})) return set(Format::M4a, "m4a");
+        if (brandIn(brands, {"mp42", "isom"})) {
+            Bytes b(in);
+            int k = mp4TrackKinds(b);
+            if (k == 1) return set(Format::M4a, "m4a");
+            if (k == 2) return set(Format::M4a, "mp4");
+        }
+        return d;
+    }
+    // Task 157: audio
+    if (is(0, "ID3", 3) && n >= 10 && h[3] >= 2 && h[3] <= 4 && h[4] != 0xFF &&
+        !((h[6] | h[7] | h[8] | h[9]) & 0x80)) {
+        // What follows the tag: FLAC's signature makes it a FLAC with an ID3 tag before it
+        uint64_t size =
+            10 + ((uint64_t{h[6]} << 21) | (uint64_t{h[7]} << 14) | (uint64_t{h[8]} << 7) | h[9]);
+        if (h[3] == 4 && (h[5] & 0x10)) size += 10;
+        uint8_t f[4];
+        if (size + 4 <= in.size()) {
+            in.read(size, 4, f);
+            if (std::memcmp(f, "fLaC", 4) == 0) return set(Format::Flac, "flac");
+        }
+        return set(Format::Mp3, "mp3");
+    }
+    if (is(0, "fLaC", 4)) return set(Format::Flac, "flac");
+    if (is(0, "OggS", 4) && n >= 5 && h[4] == 0) return set(Format::Ogg, "ogg");
+    if ((is(0, "RIFF", 4) || is(0, "RF64", 4) || is(0, "BW64", 4)) && is(8, "WAVE", 4))
+        return set(Format::Wav, "wav");
+    if (is(0, "FORM", 4) && (is(8, "AIFF", 4) || is(8, "AIFC", 4)))
+        return set(Format::Aiff, "aiff");
+    MpegHeader a, b;
+    if (n >= 4 && mpegHeader(h, a) && a.frameSize && a.frameSize + 4 <= in.size()) {
+        uint8_t f[4];
+        in.read(a.frameSize, 4, f);
+        if (mpegHeader(f, b) && sameStream(a, b)) return set(Format::Mp3, "mp3");
     }
     return d;
 }
@@ -228,6 +578,18 @@ const char* formatTitle(Format f) {
         return "BMP";
     case Format::Heif:
         return "HEIC or AVIF";
+    case Format::Mp3:
+        return "MP3";
+    case Format::Flac:
+        return "FLAC";
+    case Format::Ogg:
+        return "Ogg";
+    case Format::Wav:
+        return "WAV";
+    case Format::Aiff:
+        return "AIFF";
+    case Format::M4a:
+        return "M4A";
     }
     return "";
 }
@@ -304,7 +666,13 @@ std::string Ctx::capText(const std::string& s, size_t max, uint64_t offset,
     return cutUtf8(s, max);
 }
 
+void Ctx::noteSource(const std::string& s) {
+    if (std::find(tagSources_.begin(), tagSources_.end(), s) == tagSources_.end())
+        tagSources_.push_back(s);
+}
+
 void Ctx::tag(std::string source, std::string name, std::string text) {
+    noteSource(source);
     for (auto& t : tags)
         if (t.source == source && t.name == name) return;
     Tag t;
@@ -315,6 +683,7 @@ void Ctx::tag(std::string source, std::string name, std::string text) {
 }
 
 void Ctx::tagNumber(std::string source, std::string name, int64_t n) {
+    noteSource(source);
     for (auto& t : tags)
         if (t.source == source && t.name == name) return;
     Tag t;
@@ -329,6 +698,71 @@ void Ctx::picture(uint64_t offset, uint64_t size, std::string kind, std::string 
                   std::string type) {
     if (pictures.size() >= kMaxPictures) return;
     pictures.push_back({offset, size, std::move(kind), std::move(source), std::move(type)});
+}
+
+void Ctx::tagJoin(const std::string& source, const std::string& name, const std::string& text) {
+    noteSource(source);
+    for (auto& t : tags)
+        if (t.source == source && t.name == name && !t.isNumber) {
+            t.text += "; ";
+            t.text += text;
+            return;
+        }
+    tag(source, name, text);
+}
+
+std::string Ctx::freshSource(const std::string& base) {
+    auto used = [&](const std::string& s) {
+        return std::find(tagSources_.begin(), tagSources_.end(), s) != tagSources_.end();
+    };
+    if (!used(base)) return base;
+    for (int k = 2;; ++k) {
+        std::string s = base + "-" + std::to_string(k);
+        if (!used(s)) return s;
+    }
+}
+
+record::TreeBuilder& Ctx::tagMember(const std::string& source, const char* name, bool array) {
+    noteSource(source);
+    for (auto& m : tagMembers_)
+        if (m.source == source && m.name == name) return *m.b;
+    TagMember m{source, name, std::make_unique<record::TreeBuilder>(rec)};
+    m.b->beginDetached(name, array);
+    tagMembers_.push_back(std::move(m));
+    return *tagMembers_.back().b;
+}
+
+Ctx::AudioPic* Ctx::audioPicture(uint64_t offset, uint64_t size, std::string source,
+                                 std::string type) {
+    if (pictures.size() >= kMaxPictures) return nullptr;
+    audioPics.resize(pictures.size());
+    picture(offset, size, "picture", std::move(source), std::move(type));
+    audioPics.emplace_back();
+    return &audioPics.back();
+}
+
+void Ctx::duration(uint64_t num, uint64_t den, std::string from) {
+    if (hasDuration || den == 0) return;
+    hasDuration = true;
+    durationNum = num;
+    durationDen = den;
+    durationFrom = std::move(from);
+}
+
+record::TreeBuilder& Ctx::streams() {
+    if (!streams_) {
+        streams_ = std::make_unique<record::TreeBuilder>(rec);
+        streams_->beginDetached("streams", true);
+    }
+    return *streams_;
+}
+
+record::TreeBuilder& Ctx::chapters() {
+    if (!chapters_) {
+        chapters_ = std::make_unique<record::TreeBuilder>(rec);
+        chapters_->beginDetached("chapters", true);
+    }
+    return *chapters_;
 }
 
 record::TreeBuilder& Ctx::structure() {
@@ -487,18 +921,23 @@ void Ctx::write(ChunkSink& out) {
         if (!image.resSource.empty()) root.string("source", image.resSource);
         root.end();
     }
+    if (hasDuration) {
+        rationalMember(root, "duration", durationNum, durationDen);
+        root.string("durationFrom", durationFrom);
+    }
+    if (streams_) {
+        streams_->end();
+        root.attach(streams_->item());
+    }
     if (details_) {
         details_->end();
         root.attach(details_->item());
     }
-    // tags: by source, in the order each first stated one
-    if (!tags.empty()) {
+    // tags: by source, in the order each first stated one; each source's common names, then its
+    // members (an ID3 tag's header and frames)
+    if (!tagSources_.empty()) {
         root.beginObject("tags");
-        std::vector<std::string> sources;
-        for (auto& t : tags)
-            if (std::find(sources.begin(), sources.end(), t.source) == sources.end())
-                sources.push_back(t.source);
-        for (auto& s : sources) {
+        for (auto& s : tagSources_) {
             root.beginObject(s);
             for (auto& t : tags) {
                 if (t.source != s) continue;
@@ -506,6 +945,11 @@ void Ctx::write(ChunkSink& out) {
                     root.integer(t.name, t.number);
                 else
                     root.string(t.name, t.text);
+            }
+            for (auto& m : tagMembers_) {
+                if (m.source != s) continue;
+                if (!m.b->done()) m.b->end();
+                root.attach(m.b->item());
             }
             root.end();
         }
@@ -578,15 +1022,40 @@ void Ctx::write(ChunkSink& out) {
         comments_->end();
         root.attach(comments_->item());
     }
+    if (chapters_) {
+        chapters_->end();
+        root.attach(chapters_->item());
+    }
     if (!pictures.empty()) {
         root.beginArray("pictures");
-        for (auto& p : pictures) {
+        for (size_t i = 0; i < pictures.size(); ++i) {
+            auto& p = pictures[i];
             root.objectAt(p.offset, p.size);
             root.string("kind", p.kind);
             root.string("source", p.source);
             if (!p.mime.empty()) root.string("mime", p.mime);
+            const AudioPic* a =
+                i < audioPics.size() && p.kind == "picture" ? &audioPics[i] : nullptr;
+            if (a) {
+                if (a->type >= 0) {
+                    root.number("type", static_cast<uint64_t>(a->type));
+                    if (const char* w = pictureTypeName(static_cast<uint64_t>(a->type)))
+                        root.string("typeName", w);
+                }
+                if (a->hasDescription) root.string("description", a->description);
+                if (a->hasDims) {
+                    root.number("width", a->width);
+                    root.number("height", a->height);
+                    root.number("depth", a->depth);
+                    root.number("colors", a->colors);
+                }
+            }
             root.number("offset", p.offset);
             root.number("size", p.size);
+            if (a && !a->decoded.empty()) {
+                root.string("decoded", a->decoded);
+                root.number("decodedSize", a->bytes.size());
+            }
             root.end();
         }
         root.end();
@@ -654,11 +1123,51 @@ Result parse(Format format, const Rope& in, Store& store, uint64_t budget, Chunk
         if (c.word.empty()) c.word = "heif";
         parseHeif(c);
         break;
+    case Format::Mp3:
+        c.word = "mp3";
+        c.mime = "audio/mpeg";
+        parseMp3(c);
+        break;
+    case Format::Flac:
+        c.word = "flac";
+        c.mime = "audio/flac";
+        parseFlac(c);
+        break;
+    case Format::Ogg:
+        c.word = "ogg";
+        c.mime = "audio/ogg";
+        parseOgg(c);
+        break;
+    case Format::Wav:
+        c.word = "wav";
+        c.mime = "audio/wav";
+        parseWav(c);
+        break;
+    case Format::Aiff:
+        c.word = "aiff";
+        c.mime = "audio/aiff";
+        parseAiff(c);
+        break;
+    case Format::M4a:
+        // m4a, or mp4 (a video track): Detect's word, or what moov says when M4A was chosen
+        if (c.word.empty()) c.word = "m4a";
+        parseM4a(c);
+        break;
     }
     c.write(out);
     Result r;
     r.format = c.word;
-    for (auto& p : c.pictures) r.pictures.push_back({p.offset, p.size});
+    for (size_t i = 0; i < c.pictures.size(); ++i) {
+        auto& p = c.pictures[i];
+        Picture pic;
+        pic.offset = p.offset;
+        pic.size = p.size;
+        if (i < c.audioPics.size() && !c.audioPics[i].decoded.empty()) {
+            pic.decoded = true;
+            pic.bytes = std::move(c.audioPics[i].bytes);
+        }
+        r.pictures.push_back(std::move(pic));
+    }
     r.touched = c.in.touched();
     return r;
 }

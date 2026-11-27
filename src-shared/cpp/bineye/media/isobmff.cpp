@@ -64,9 +64,10 @@ std::string why(Read r, const Box& b, uint64_t limit) {
 }
 
 bool container(const Box& b, uint64_t& skip) {
-    static const char* const plain[] = {
-        "moov", "trak", "edts", "mdia", "minf", "dinf", "stbl", "mvex", "moof", "traf", "mfra",
-        "udta", "iprp", "ipco", "grpl", "strk", "strd", "sinf", "schi", "rinf", "tref", "meco"};
+    static const char* const plain[] = {"moov", "trak", "edts", "mdia", "minf", "dinf",
+                                        "stbl", "mvex", "moof", "traf", "mfra", "udta",
+                                        "iprp", "ipco", "grpl", "strk", "strd", "sinf",
+                                        "schi", "rinf", "tref", "meco", "ilst"};
     for (const char* t : plain)
         if (b.is(t)) {
             skip = 0;

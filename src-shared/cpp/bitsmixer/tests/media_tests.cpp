@@ -2,7 +2,11 @@
 // of 1 GiB and a PNG with one IDAT of 1 GiB (their data a 64 MiB round shared 16 times, so they
 // cost no memory) and a 20 MB camera JPEG (the vectors' camera JPEG, its scan data grown) are
 // parsed, and the bytes each run reads of its input (media::Result::touched) must be kilobytes,
-// not the file. `--bench-media <out.json>`: their times, best of 5 (never in CI).
+// not the file. Task 157's audio the same way: a 1 GiB WAV, a 1 GiB M4A with moov after mdat (the
+// vectors' own, its mdat grown), a 200 MB CBR MP3 with no Xing header (its frames walked: 4 bytes
+// read a frame), and a 200 MB Ogg Vorbis (the vectors' header pages, then pages of our own: its
+// granule found in the last 65,307 bytes). `--bench-media <out.json>`: their times, best of 5
+// (never in CI).
 #include "check.h"
 #include "core/store.h"
 #include "engine/run.h"
@@ -12,6 +16,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cstring>
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
@@ -148,10 +153,87 @@ Parsed parse(Store& store, const Rope& in, int times = 1) {
     return p;
 }
 
+// The vectors' file whose name starts with `prefix`
+bool vectorFile(const std::string& opsDir, const std::string& prefix, std::vector<uint8_t>& b) {
+    fs::path dir = fs::path(opsDir) / "parse" / "media-parse" / "vectors";
+    std::error_code ec;
+    for (auto& e : fs::directory_iterator(dir, ec)) {
+        if (e.path().filename().string().rfind(prefix, 0) != 0) continue;
+        b = readFile(e.path());
+        return !b.empty();
+    }
+    return false;
+}
+
+uint32_t rd32be(const uint8_t* p) {
+    return (uint32_t{p[0]} << 24) | (uint32_t{p[1]} << 16) | (uint32_t{p[2]} << 8) | p[3];
+}
+
+// A WAV: RIFF, a 16-bit stereo fmt, and the data chunk's header for `size` bytes
+std::vector<uint8_t> wavHead(uint64_t size) {
+    std::vector<uint8_t> b = {'R', 'I', 'F', 'F'};
+    le32(b, static_cast<uint32_t>(size + 36));
+    for (char ch : std::string("WAVEfmt ")) b.push_back(static_cast<uint8_t>(ch));
+    le32(b, 16);
+    le16(b, 1);
+    le16(b, 2);
+    le32(b, 48000);
+    le32(b, 48000 * 4);
+    le16(b, 4);
+    le16(b, 16);
+    for (char ch : std::string("data")) b.push_back(static_cast<uint8_t>(ch));
+    le32(b, static_cast<uint32_t>(size));
+    return b;
+}
+
+// The vectors' M4A with moov after mdat: its ftyp (the head) and moov (the tail)
+bool m4aParts(const std::string& opsDir, std::vector<uint8_t>& head, std::vector<uint8_t>& tail) {
+    std::vector<uint8_t> b;
+    if (!vectorFile(opsDir, "m4a-moov-after-mdat", b)) return false;
+    size_t at = 0;
+    while (at + 8 <= b.size()) {
+        uint32_t n = rd32be(&b[at]);
+        if (n < 8 || at + n > b.size()) return false;
+        std::string t(reinterpret_cast<const char*>(&b[at + 4]), 4);
+        auto from = b.begin() + static_cast<std::ptrdiff_t>(at);
+        auto to = b.begin() + static_cast<std::ptrdiff_t>(at + n);
+        if (t == "ftyp") head.assign(from, to);
+        if (t == "moov") tail.assign(from, to);
+        at += n;
+    }
+    return !head.empty() && !tail.empty();
+}
+
+// Ogg's page CRC (RFC 3533: 0x04C11DB7, from 0, the CRC field as 0)
+uint32_t oggCrc(const std::vector<uint8_t>& p) {
+    uint32_t crc = 0;
+    for (size_t i = 0; i < p.size(); ++i) {
+        crc ^= uint32_t{i >= 22 && i < 26 ? uint8_t{0} : p[i]} << 24;
+        for (int k = 0; k < 8; ++k) crc = (crc & 0x80000000u) ? (crc << 1) ^ 0x04C11DB7u : crc << 1;
+    }
+    return crc;
+}
+
+// An Ogg page of `serial`: 255 segments of 255 bytes from `data` at `from`, its granule
+std::vector<uint8_t> oggPage(uint32_t serial, uint32_t seq, uint64_t granule, uint8_t flags,
+                             const std::vector<uint8_t>& data, size_t from) {
+    std::vector<uint8_t> p = {'O', 'g', 'g', 'S', 0, flags};
+    for (int k = 0; k < 8; ++k) p.push_back(static_cast<uint8_t>(granule >> (8 * k)));
+    le32(p, serial);
+    le32(p, seq);
+    le32(p, 0);
+    p.push_back(255);
+    for (int k = 0; k < 255; ++k) p.push_back(255);
+    for (size_t k = 0; k < 255 * 255; ++k) p.push_back(data[(from + k) % data.size()]);
+    uint32_t crc = oggCrc(p);
+    for (int k = 0; k < 4; ++k) p[22 + k] = static_cast<uint8_t>(crc >> (8 * k));
+    return p;
+}
+
 struct Files {
-    Rope tiff, png, jpeg;
-    uint64_t tiffSize = 0, pngSize = 0, jpegSize = 0;
-    bool haveJpeg = false;
+    Rope tiff, png, jpeg, wav, m4a, mp3, ogg;
+    uint64_t tiffSize = 0, pngSize = 0, jpegSize = 0, mp3Frames = 0;
+    bool haveJpeg = false, haveM4a = false, haveOgg = false;
 };
 
 Files make(Store& store, const std::string& opsDir, uint64_t mib) {
@@ -185,6 +267,62 @@ Files make(Store& store, const std::string& opsDir, uint64_t mib) {
         f.jpegSize = head.size();
         f.haveJpeg = true;
     }
+    // Task 157. The WAV: its data the round
+    f.wav = big(store, wavHead(size), round, rounds, {});
+    // The M4A: the vectors' ftyp, an mdat of the rounds, the vectors' moov
+    std::vector<uint8_t> mh, mt;
+    if (m4aParts(opsDir, mh, mt)) {
+        be32(mh, static_cast<uint32_t>(size + 8));
+        for (char ch : std::string("mdat")) mh.push_back(static_cast<uint8_t>(ch));
+        f.m4a = big(store, mh, round, rounds, mt);
+        f.haveM4a = true;
+    }
+    {
+        // The MP3: frames of 384 bytes (MPEG-1 layer III, 128 kbit/s at 48 kHz, no padding),
+        // their data the random round's, a round of 174,762 frames three times (201 MB)
+        std::vector<uint8_t> frames;
+        const uint64_t n = 174762;
+        frames.reserve(static_cast<size_t>(n * 384));
+        for (uint64_t k = 0; k < n; ++k) {
+            frames.insert(frames.end(), {0xFF, 0xFB, 0x94, 0x64});
+            auto from = w.begin() + static_cast<std::ptrdiff_t>((k * 380) % (w.size() - 380));
+            frames.insert(frames.end(), from, from + 380);
+        }
+        Rope fr = ropeOf(store, frames);
+        f.mp3 = big(store, {}, fr, 3, {});
+        f.mp3Frames = 3 * n;
+    }
+    std::vector<uint8_t> og;
+    if (vectorFile(opsDir, "ogg-vorbis-a-comment-header-over-pages", og) && og.size() > 27) {
+        // Its header pages (granule 0 or none), then pages of our own, three rounds of 1,027
+        // (201 MB), then the last page with its granule
+        std::vector<uint8_t> pagesHead;
+        size_t at = 0;
+        uint32_t serial = static_cast<uint32_t>(og[14]) | (uint32_t{og[15]} << 8) |
+                          (uint32_t{og[16]} << 16) | (uint32_t{og[17]} << 24);
+        uint32_t seq = 0;
+        while (at + 27 <= og.size()) {
+            size_t segs = og[at + 26], data = 0;
+            for (size_t k = 0; k < segs; ++k) data += og[at + 27 + k];
+            int64_t g = 0;
+            std::memcpy(&g, &og[at + 6], 8);
+            if (g > 0) break;
+            auto from = og.begin() + static_cast<std::ptrdiff_t>(at);
+            pagesHead.insert(pagesHead.end(), from,
+                             from + static_cast<std::ptrdiff_t>(27 + segs + data));
+            at += 27 + segs + data;
+            ++seq;
+        }
+        std::vector<uint8_t> pages;
+        for (uint32_t k = 0; k < 1027; ++k) {
+            auto p = oggPage(serial, seq + k, 44100ull * (k + 1), 0, w, k * 65025);
+            pages.insert(pages.end(), p.begin(), p.end());
+        }
+        Rope pr = ropeOf(store, pages);
+        auto last = oggPage(serial, seq + 3 * 1027, 441000000, 4, w, 7);
+        f.ogg = big(store, pagesHead, pr, 3, last);
+        f.haveOgg = true;
+    }
     return f;
 }
 
@@ -213,6 +351,32 @@ void runMediaTests(Tally& t, const std::string& opsDir) {
     check("a PNG with one IDAT", f.png, f.pngSize);
     t.check(f.haveJpeg, "media: the vectors' camera JPEG is there");
     if (f.haveJpeg) check("a camera JPEG", f.jpeg, f.jpegSize);
+    // Task 157
+    check("a WAV with its data", f.wav, f.wav.size());
+    t.check(f.haveM4a, "media: the vectors' M4A with moov after mdat is there");
+    if (f.haveM4a) check("an M4A with moov after mdat", f.m4a, f.m4a.size());
+    t.check(f.haveOgg, "media: the vectors' Ogg Vorbis is there");
+    if (f.haveOgg) {
+        // Its header pages, then the last 65,307 bytes
+        Parsed p = parse(store, f.ogg);
+        std::printf("media: an Ogg Vorbis of %llu bytes: %llu bytes read\n",
+                    static_cast<unsigned long long>(f.ogg.size()),
+                    static_cast<unsigned long long>(p.r.touched));
+        t.check(p.r.touched < 64 * 1024 + 65307, "media: an Ogg reads " +
+                                                     std::to_string(p.r.touched) +
+                                                     " bytes, more than 64 KiB and a page");
+    }
+    {
+        // Its frames walked: their 4-byte headers, and kilobytes more
+        Parsed p = parse(store, f.mp3);
+        std::printf("media: a CBR MP3 of %llu bytes (%llu frames): %llu bytes read\n",
+                    static_cast<unsigned long long>(f.mp3.size()),
+                    static_cast<unsigned long long>(f.mp3Frames),
+                    static_cast<unsigned long long>(p.r.touched));
+        t.check(p.r.touched <= 4 * f.mp3Frames + 64 * 1024,
+                "media: a CBR MP3 reads " + std::to_string(p.r.touched) +
+                    " bytes, more than its frames' headers and 64 KiB");
+    }
 }
 
 void runMediaBench(const std::string& path, const std::string& opsDir, uint64_t mib) {
@@ -228,6 +392,16 @@ void runMediaBench(const std::string& path, const std::string& opsDir, uint64_t 
     if (f.haveJpeg) row("Parse media, a 20 MB camera JPEG", f.jpeg, f.jpegSize);
     row("Parse media, a TIFF of " + std::to_string(f.tiffSize >> 20) + " MiB", f.tiff, f.tiffSize);
     row("Parse media, a PNG of " + std::to_string(f.pngSize >> 20) + " MiB", f.png, f.pngSize);
+    row("Parse media, a WAV of " + std::to_string(f.wav.size() >> 20) + " MiB", f.wav,
+        f.wav.size());
+    if (f.haveM4a)
+        row("Parse media, an M4A of " + std::to_string(f.m4a.size() >> 20) + " MiB, moov last",
+            f.m4a, f.m4a.size());
+    row("Parse media, a CBR MP3 of " + std::to_string(f.mp3.size() / 1000000) + " MB, walked",
+        f.mp3, f.mp3.size());
+    if (f.haveOgg)
+        row("Parse media, an Ogg Vorbis of " + std::to_string(f.ogg.size() / 1000000) + " MB",
+            f.ogg, f.ogg.size());
     std::ofstream o(path);
     o << results.dump(1) << "\n";
 }

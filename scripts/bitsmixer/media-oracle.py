@@ -1470,7 +1470,7 @@ def cr2():
 CONTAINERS = {"moov": 0, "trak": 0, "edts": 0, "mdia": 0, "minf": 0, "dinf": 0, "stbl": 0,
               "mvex": 0, "moof": 0, "traf": 0, "mfra": 0, "udta": 0, "iprp": 0, "ipco": 0,
               "grpl": 0, "strk": 0, "strd": 0, "sinf": 0, "schi": 0, "rinf": 0, "tref": 0,
-              "meco": 0, "meta": 4, "iref": 4, "dref": 8, "stsd": 8, "iinf": None}
+              "meco": 0, "ilst": 0, "meta": 4, "iref": 4, "dref": 8, "stsd": 8, "iinf": None}
 
 
 class B:
@@ -1493,13 +1493,14 @@ class B:
             body += self.payload
         size = 0 if self.size0 else (self.forced if self.forced is not None else head + len(body))
         self.size = head + len(body)
-        return struct.pack(">I", size) + self.t.encode() + bytes(body)
+        return struct.pack(">I", size) + self.t.encode("latin-1") + bytes(body)
 
     def nodes(self, limit=None):
         size = self.size
+        name = self.t if all(0x20 <= ord(ch) < 0x7F for ch in self.t) else             "0x" + hexu(self.t.encode("latin-1"))
         if self.children is not None and self.t in CONTAINERS:
-            return node(self.t, self.at, size, [c.nodes() for c in self.children])
-        return node(self.t, self.at, size)
+            return node(name, self.at, size, [c.nodes() for c in self.children])
+        return node(name, self.at, size)
 
 
 def full(v, flags=0):
@@ -1748,6 +1749,1871 @@ def jpeg_trailing():
                                     "warnings": [{"code": "trailing", "offset": len(j)}]}
 
 
+# ---- audio (task 157) ---------------------------------------------------------------------------
+# Writers of MP3 (ID3v2.2 to 2.4, ID3v1, APEv2, MPEG audio frames, Xing, Info, VBRI, LAME's tag),
+# FLAC, Ogg (Vorbis, Opus, FLAC), WAV (RF64 too; and Python's own `wave`), AIFF and AIFF-C, and M4A,
+# each working out the record from what it wrote, by the specifications.
+
+import base64
+import wave
+import io
+
+
+def ratio(num, den):
+    r = {"num": num, "den": den}
+    d = exact_decimal(num, den)
+    if d is not None:
+        r["decimal"] = d
+    return r
+
+
+def rate_value(num, den):
+    f = fractions.Fraction(num, den)
+    # a computed rate, reduced (a stated duration keeps its own terms)
+    return f.numerator if f.denominator == 1 else ratio(f.numerator, f.denominator)
+
+
+# ID3v2's APIC picture types (FLAC's PICTURE uses the same), and ID3v2.3's appendix A genres
+PICTURE_TYPES = [
+    "Other", "32x32 pixels file icon (PNG only)", "Other file icon", "Cover (front)",
+    "Cover (back)", "Leaflet page", "Media (e.g. label side of CD)",
+    "Lead artist/lead performer/soloist", "Artist/performer", "Conductor", "Band/Orchestra",
+    "Composer", "Lyricist/text writer", "Recording Location", "During recording",
+    "During performance", "Movie/video screen capture", "A bright coloured fish", "Illustration",
+    "Band/artist logotype", "Publisher/Studio logotype"]
+GENRES = (
+    "Blues|Classic Rock|Country|Dance|Disco|Funk|Grunge|Hip-Hop|Jazz|Metal|New Age|Oldies|Other|"
+    "Pop|R&B|Rap|Reggae|Rock|Techno|Industrial|Alternative|Ska|Death Metal|Pranks|Soundtrack|"
+    "Euro-Techno|Ambient|Trip-Hop|Vocal|Jazz+Funk|Fusion|Trance|Classical|Instrumental|Acid|House|"
+    "Game|Sound Clip|Gospel|Noise|AlternRock|Bass|Soul|Punk|Space|Meditative|Instrumental Pop|"
+    "Instrumental Rock|Ethnic|Gothic|Darkwave|Techno-Industrial|Electronic|Pop-Folk|Eurodance|"
+    "Dream|Southern Rock|Comedy|Cult|Gangsta|Top 40|Christian Rap|Pop/Funk|Jungle|"
+    "Native American|Cabaret|New Wave|Psychadelic|Rave|Showtunes|Trailer|Lo-Fi|Tribal|Acid Punk|"
+    "Acid Jazz|Polka|Retro|Musical|Rock & Roll|Hard Rock|Folk|Folk-Rock|National Folk|Swing|"
+    "Fast Fusion|Bebob|Latin|Revival|Celtic|Bluegrass|Avantgarde|Gothic Rock|Progressive Rock|"
+    "Psychedelic Rock|Symphonic Rock|Slow Rock|Big Band|Chorus|Easy Listening|Acoustic|Humour|"
+    "Speech|Chanson|Opera|Chamber Music|Sonata|Symphony|Booty Bass|Primus|Porn Groove|Satire|"
+    "Slow Jam|Club|Tango|Samba|Folklore|Ballad|Power Ballad|Rhythmic Soul|Freestyle|Duet|"
+    "Punk Rock|Drum Solo|A capella|Euro-House|Dance Hall").split("|")
+assert len(GENRES) == 126
+
+
+class ARec:
+    """An audio file's record, gathered as the writers make it"""
+
+    def __init__(self, word, mime):
+        self.r = {"format": word, "mime": mime}
+        self.word = word
+        self.details = {}
+        self.tags = {}
+        self.streams = []
+        self.chapters = []
+        self.pictures = []
+        self.pic_bytes = []
+        self.structure = []
+        self.warnings = []
+
+    def tag(self, src, name, value):
+        self.tags.setdefault(src, {}).setdefault(name, value)
+
+    def join(self, src, name, value):
+        d = self.tags.setdefault(src, {})
+        d[name] = d[name] + "; " + value if name in d else value
+
+    def member(self, src, name, value):
+        self.tags.setdefault(src, {})[name] = value
+
+    def duration(self, num, den, frm):
+        if "duration" not in self.r:
+            self.r["duration"] = ratio(num, den)
+            self.r["durationFrom"] = frm
+
+    def picture(self, source, mime, offset, size, data, ptype=None, desc=None, dims=None,
+                decoded=None, decoded_bytes=None):
+        p = {"kind": "picture", "source": source, "offset": offset, "size": size}
+        if mime:
+            p["mime"] = mime
+        if ptype is not None:
+            p["type"] = ptype
+            if ptype < len(PICTURE_TYPES):
+                p["typeName"] = PICTURE_TYPES[ptype]
+        if desc is not None:
+            p["description"] = desc
+        if dims:
+            p["width"], p["height"], p["depth"], p["colors"] = dims
+        if decoded:
+            p["decoded"] = decoded
+            p["decodedSize"] = len(decoded_bytes)
+        self.pictures.append(p)
+        self.pic_bytes.append(decoded_bytes if decoded else data)
+
+    def done(self):
+        r = dict(self.r)
+        if self.streams:
+            r["streams"] = self.streams
+        if self.details:
+            r[self.word] = self.details
+        if self.tags:
+            r["tags"] = self.tags
+        if self.chapters:
+            r["chapters"] = self.chapters
+        if self.pictures:
+            r["pictures"] = self.pictures
+        r["structure"] = self.structure
+        if self.warnings:
+            r["warnings"] = self.warnings
+        return r
+
+
+# ---- ID3v2 ------------------------------------------------------------------------------------
+
+def syncsafe(n):
+    return bytes([(n >> 21) & 127, (n >> 14) & 127, (n >> 7) & 127, n & 127])
+
+
+ENCODINGS = ["ISO-8859-1", "UTF-16", "UTF-16BE", "UTF-8"]
+
+
+def enc_text(enc, s):
+    if enc == 0:
+        return s.encode("latin-1")
+    if enc == 1:
+        return b"\xff\xfe" + s.encode("utf-16-le")
+    if enc == 2:
+        return s.encode("utf-16-be")
+    return s.encode("utf-8")
+
+
+def term(enc):
+    return b"\0\0" if enc in (1, 2) else b"\0"
+
+
+class Fr:
+    """An ID3v2 frame: its id, its data (as decoded), and what the record says of it (`fields`,
+    beside id, offset, size, flags), its common name, picture, chapter. `flags` the frame's flags;
+    `zlib`: compressed (2.3: with its 4-byte size; 2.4: with a data length indicator); `unsync24`:
+    2.4's frame unsynchronisation"""
+
+    def __init__(self, fid, data, fields, common=None, flags=0, zlib_=False, unsync24=False,
+                 pic=None, chapter=None, sub=None):
+        self.id, self.data, self.fields, self.common = fid, data, fields, common
+        self.flags, self.zlib, self.unsync24, self.pic, self.chapter = flags, zlib_, unsync24, pic, chapter
+        self.sub = sub  # CHAP's and CTOC's frames
+
+
+def text_frame(fid, enc, values, common=None, v=3):
+    data = bytes([enc]) + term(enc).join(enc_text(enc, x) for x in values)
+    return Fr(fid, data, {"encoding": ENCODINGS[enc], "values": values if v == 4 else values[:1]},
+              common=(common, "; ".join(values) if v == 4 else values[0]) if common else None)
+
+
+def comm_frame(fid, enc, lang, desc, text, common=None):
+    data = bytes([enc]) + lang.encode() + enc_text(enc, desc) + term(enc) + enc_text(enc, text)
+    return Fr(fid, data, {"encoding": ENCODINGS[enc], "language": lang, "description": desc, "text": text},
+              common=(common, text) if common else None)
+
+
+def apic_frame(enc, mime, ptype, desc, img, v=3):
+    if v == 2:
+        head = bytes([enc]) + mime.encode()  # 2.2's image format: 3 characters
+    else:
+        head = bytes([enc]) + mime.encode() + b"\0"
+    head += bytes([ptype]) + enc_text(enc, desc) + term(enc)
+    f = {"encoding": ENCODINGS[enc], "pictureType": ptype, "description": desc, "dataSize": len(img)}
+    if v == 2:
+        f["imageFormat"] = mime
+    else:
+        f["mime"] = mime
+    real_mime = {"JPG": "image/jpeg", "PNG": "image/png"}.get(mime, "") if v == 2 else mime
+    return Fr("PIC" if v == 2 else "APIC", head + img, f,
+              pic={"mime": real_mime, "type": ptype, "desc": desc, "img": img, "at": len(head)})
+
+
+class Id3Writer:
+    """An ID3v2 tag whose first byte is at `base` in the file; the record's parts it makes"""
+
+    def __init__(self, version, frames, base=0, padding=0, unsync=False, extended=None,
+                 footer=False, source="id3v2", experimental=False, declared=None):
+        self.v, self.frames, self.base, self.padding = version, frames, base, padding
+        self.unsync, self.extended, self.footer, self.source = unsync, extended, footer, source
+        self.experimental, self.declared = experimental, declared
+
+    def frame_bytes(self, f):
+        data = f.data
+        extra = b""
+        flags = f.flags
+        if self.v == 3 and f.zlib:
+            extra = struct.pack(">I", len(data))
+            data = zlib.compress(data)
+            flags |= 0x0080
+        if self.v == 4:
+            if f.zlib:
+                flags |= 0x0008 | 0x0001
+            if f.unsync24:
+                flags |= 0x0002 | 0x0001
+            raw_len = len(data)
+            if f.zlib:
+                data = zlib.compress(data)
+            if f.unsync24:
+                data = unsync_raw(data)
+            if flags & 1:
+                extra = syncsafe(raw_len)
+        body = extra + data
+        if self.v == 2:
+            return f.id.encode() + struct.pack(">I", len(body))[1:] + body, flags
+        size = syncsafe(len(body)) if self.v == 4 else struct.pack(">I", len(body))
+        return f.id.encode() + size + struct.pack(">H", flags) + body, flags
+
+    def build(self, rec, frame_list=None, depth=0, body_base=0, top=True):
+        """The frames' bytes (as the tag holds them before 2.3's unsynchronisation) and their
+        expected items; `body_base` the frames' first byte's position in the tag's body"""
+        out = bytearray()
+        items = []
+        laid = []
+        for f in (frame_list if frame_list is not None else self.frames):
+            if f.sub is not None:
+                sub_head = f.data
+                sub_bytes, sub_items, sub_laid = None, None, None
+                # the sub-frames' positions come after the frame's own fields and its header
+                f._sub = True
+            fb, flags = self.frame_bytes_with_sub(f, rec, body_base + len(out))
+            laid.append((f, body_base + len(out), len(fb), flags))
+            out += fb
+        return bytes(out), laid
+
+    def frame_bytes_with_sub(self, f, rec, pos):
+        if f.sub is None:
+            return self.frame_bytes(f)
+        head = 6 if self.v == 2 else 10
+        sub, laid = self.build(rec, f.sub, 1, pos + head + len(f.data), False)
+        f._sublaid = laid
+        full = Fr(f.id, f.data + sub, f.fields, flags=f.flags)
+        return self.frame_bytes(full)
+
+    def write(self, rec):
+        head_len = 6 if self.v == 2 else 10
+        ext = b""
+        ext_fields = None
+        if self.extended:
+            if self.v == 3:
+                crc = self.extended.get("crc")
+                ext = struct.pack(">IHI", 10 if crc is not None else 6, 0x8000 if crc is not None else 0,
+                                  self.padding)
+                if crc is not None:
+                    ext += struct.pack(">I", crc)
+                ext_fields = {"paddingSize": self.padding, "crc": crc is not None, "size": len(ext)}
+                if crc is not None:
+                    ext_fields["crcValue"] = f"{crc:08X}"
+            else:
+                restr = self.extended.get("restrictions")
+                flags = 0x10 if restr is not None else 0
+                body = b"\x01" + bytes([flags]) + (b"\x01" + bytes([restr]) if restr is not None else b"")
+                ext = syncsafe(4 + len(body)) + body
+                ext_fields = {"update": False, "crc": False, "restrictions": restr is not None, "size": len(ext)}
+                if restr is not None:
+                    ext_fields["restrictionsValue"] = restr
+        frames, laid = self.build(rec, None, 0, len(ext))
+        body = ext + frames + b"\0" * self.padding
+        # 2.2's and 2.3's unsynchronisation: the whole tag after its header; the map from a body
+        # byte to its place in the file
+        if self.unsync and self.v < 4:
+            enc, pos_map = unsync_map(body)
+        else:
+            enc, pos_map = body, list(range(len(body) + 1))
+        flags = (0x80 if self.unsync else 0) | (0x40 if self.extended else 0) | \
+                (0x20 if self.experimental else 0) | (0x10 if self.footer else 0)
+        size = len(enc) if self.declared is None else self.declared
+        header = b"ID3" + bytes([self.v, 0, flags]) + syncsafe(size)
+        data = header + enc + ((b"3DI" + bytes([self.v, 0, flags]) + syncsafe(size)) if self.footer else b"")
+        base = self.base
+        at = lambda p: base + 10 + pos_map[p]
+        end_of = lambda p, n: base + 10 + pos_map[p + n - 1] + 1
+        # The record
+        hd = {"version": f"2.{self.v}.0", "offset": base, "size": 10 + size + (10 if self.footer else 0),
+              "unsynchronisation": self.unsync}
+        if self.v == 2:
+            hd["compression"] = False
+        else:
+            hd["extendedHeader"] = bool(self.extended)
+            hd["experimental"] = self.experimental
+        if self.v == 4:
+            hd["footer"] = self.footer
+        if ext_fields:
+            hd["extended"] = ext_fields
+        if self.padding:
+            hd["padding"] = self.padding
+        children = [node("header", base, 10)]
+        if ext:
+            children.append(node("extended header", at(0), end_of(0, len(ext)) - at(0)))
+        items = self.items(rec, laid, at, end_of, children, 0)
+        if self.padding:
+            p = len(ext) + len(frames)
+            children.append(node("padding", at(p), base + 10 + len(enc) - at(p)))
+        if self.footer:
+            children.append(node("footer", base + 10 + size, 10))
+        rec.member(self.source, "header", hd)
+        rec.member(self.source, "frames", items)
+        rec.structure.append(node("ID3v2", base, len(data), children))
+        return data
+
+    def items(self, rec, laid, at, end_of, children, depth):
+        head = 6 if self.v == 2 else 10
+        out = []
+        for f, pos, n, flags in laid:
+            start, end = at(pos), end_of(pos, n)
+            if depth == 0:
+                children.append(node(f.id, start, end - start))
+            it = {"id": f.id, "offset": start, "size": end - start, "range": {"start": start, "end": end}}
+            if self.v > 2:
+                it["flags"] = flags
+            if self.v == 4 and (flags & 1):
+                it["dataLength"] = len(f.data) if f.sub is None else None
+            decoded = None
+            if f.zlib:
+                decoded = "zlib"
+            elif f.unsync24:
+                decoded = "unsync"
+            if decoded:
+                it["decoded"] = decoded
+            it.update(f.fields)
+            if f.common and depth == 0:
+                rec.tag(self.source, *f.common)
+            if f.pic:
+                p = f.pic
+                data_pos = pos + head + (4 if (self.v == 3 and f.zlib) else 0) + p["at"]
+                img = p["img"]
+                plain = not decoded and (not (self.unsync and self.v < 4) or
+                                         end_of(data_pos, len(img)) - at(data_pos) == len(img))
+                src = f"{self.source}:{f.id}"
+                if plain:
+                    it["dataOffset"] = at(data_pos)
+                    rec.picture(src, p["mime"], at(data_pos), len(img), img, p["type"], p["desc"])
+                else:
+                    it["dataOffset"] = start
+                    rec.picture(src, p["mime"], start, end - start, None, p["type"], p["desc"],
+                                decoded=decoded or "unsync", decoded_bytes=img)
+            if f.sub is not None:
+                it["frames"] = self.items(rec, f._sublaid, at, end_of, children, 1)
+                if f.chapter:
+                    ch = {"source": f"{self.source}:CHAP", "range": {"start": start, "end": end}}
+                    ch.update(f.chapter)
+                    rec.chapters.append(ch)
+            out.append(it)
+        return out
+
+
+def unsync_raw(b):
+    out = bytearray()
+    for i, x in enumerate(b):
+        out.append(x)
+        if x == 0xFF and (i + 1 == len(b) or b[i + 1] >= 0xE0 or b[i + 1] == 0):
+            out.append(0)
+    return bytes(out)
+
+
+def unsync_map(b):
+    """2.3's unsynchronisation of `b`, and each byte's place in the result (one more at the end)"""
+    out = bytearray()
+    pos = []
+    for i, x in enumerate(b):
+        pos.append(len(out))
+        out.append(x)
+        if x == 0xFF and i + 1 < len(b) and (b[i + 1] >= 0xE0 or b[i + 1] == 0):
+            out.append(0)
+    pos.append(len(out))
+    return bytes(out), pos
+
+
+def chap_frame(eid, start, end, title, so=None, eo=None):
+    data = eid.encode() + b"\0" + struct.pack(">IIII", start, end, 0xFFFFFFFF if so is None else so,
+                                              0xFFFFFFFF if eo is None else eo)
+    fields = {"elementId": eid, "startTime": start, "endTime": end}
+    if so is not None:
+        fields["startOffset"] = so
+    if eo is not None:
+        fields["endOffset"] = eo
+    sub = [text_frame("TIT2", 3, [title])]
+    return Fr("CHAP", data, fields, sub=sub,
+              chapter={"id": eid, "start": start, "end": end, "unit": "ms", "title": title})
+
+
+def ctoc_frame(eid, children, top=True, ordered=True):
+    data = eid.encode() + b"\0" + bytes([(2 if top else 0) | (1 if ordered else 0), len(children)])
+    data += b"".join(c.encode() + b"\0" for c in children)
+    return Fr("CTOC", data, {"elementId": eid, "topLevel": top, "ordered": ordered, "children": children},
+              sub=[])
+
+
+# ---- MPEG audio frames ------------------------------------------------------------------------
+
+MPEG_RATES = {1: [44100, 48000, 32000], 2: [22050, 24000, 16000], 25: [11025, 12000, 8000]}
+MPEG_KBPS = {(1, 1): [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],
+             (1, 2): [0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384],
+             (1, 3): [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
+             (2, 1): [0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256],
+             (2, 2): [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]}
+
+
+def mpeg(version=1, layer=3, kbps=128, rate=44100, pad=0, mode=1, crc=False, copyright_=False,
+         original=True, emphasis=0, mode_ext=2):
+    """A frame header's 4 bytes, its size, its samples"""
+    vbits = {1: 3, 2: 2, 25: 0}[version]
+    table = MPEG_KBPS[(1, layer)] if version == 1 else MPEG_KBPS[(2, 1 if layer == 1 else 2)]
+    bi = table.index(kbps)
+    si = MPEG_RATES[version].index(rate)
+    h = (0x7FF << 21) | (vbits << 19) | ((4 - layer) << 17) | ((0 if crc else 1) << 16) | (bi << 12) | \
+        (si << 10) | (pad << 9) | (mode << 6) | (mode_ext << 4) | (int(copyright_) << 3) | \
+        (int(original) << 2) | emphasis
+    samples = 384 if layer == 1 else (576 if layer == 3 and version != 1 else 1152)
+    if layer == 1:
+        size = (12 * kbps * 1000 // rate + pad) * 4
+    else:
+        size = samples // 8 * kbps * 1000 // rate + pad
+    return struct.pack(">I", h), size, samples
+
+
+def crc16_arc(b):
+    crc = 0
+    for x in b:
+        crc ^= x
+        for _ in range(8):
+            crc = (crc >> 1) ^ 0xA001 if crc & 1 else crc >> 1
+    return crc
+
+
+EMPHASIS = ["none", "50/15 ms", "reserved", "CCIT J.17"]
+MODES = ["stereo", "joint stereo", "dual channel", "single channel"]
+
+
+def mp3_details(version, layer, start, size, mode, crc, pad, copyright_, original, emphasis, mode_ext):
+    d = {"version": {1: "1", 2: "2", 25: "2.5"}[version], "layer": layer, "firstFrame": start,
+         "frameSize": size, "channelMode": MODES[mode], "crc": crc, "padding": bool(pad),
+         "private": False, "copyright": copyright_, "original": original, "emphasis": EMPHASIS[emphasis]}
+    if mode == 1:
+        d["modeExtension"] = mode_ext
+    return d
+
+
+def mp3_file(rec, head_tag=b"", frames=20, version=1, layer=3, kbps=128, rate=44100, mode=1,
+             tag_kind=None, lame=None, vbr_kbps=None, tail=b"", lose_sync_at=None, cut_last=False):
+    """MPEG audio frames after `head_tag`: CBR at `kbps`, or VBR over `vbr_kbps`; `tag_kind`
+    "Xing", "Info" or "VBRI" in the first frame; `lame`: a LAME tag after Xing/Info. Their
+    record's stream, details, duration and the frames' structure node"""
+    start = len(head_tag)
+    out = bytearray(head_tag)
+    h, size, spf = mpeg(version, layer, kbps, rate, mode=mode)
+    side = (17 if mode == 3 else 32) if version == 1 else (9 if mode == 3 else 17)
+    rates = vbr_kbps or [kbps]
+    first = bytearray(size)
+    first[0:4] = h
+    d = mp3_details(version, layer, start, size, mode, False, 0, False, True, 0, 2)
+    stream = {"kind": "audio", "codec": f"MPEG-{ {1: '1', 2: '2', 25: '2.5'}[version] } Layer {'I' * layer if layer < 3 else 'III'}".replace("  ", " "),
+              "codecName": {1: "MP1", 2: "MP2", 3: "MP3"}[layer], "sampleRate": rate,
+              "channels": 1 if mode == 3 else 2, "range": {"start": start, "end": start + size}}
+    stream["codec"] = ("MPEG-1" if version == 1 else "MPEG-2" if version == 2 else "MPEG-2.5") + \
+        " Layer " + {1: "I", 2: "II", 3: "III"}[layer]
+    audio_frames = frames
+    kids = []
+    if tag_kind in ("Xing", "Info"):
+        xa = 4 + side
+        total_bytes = size + sum(mpeg(version, layer, rates[i % len(rates)], rate, mode=mode)[1] for i in range(frames))
+        flags = 1 | 2 | 4 | 8
+        x = tag_kind.encode() + struct.pack(">III", flags, frames, total_bytes) + bytes(range(100)) + struct.pack(">I", 57)
+        first[xa:xa + len(x)] = x
+        d["xing"] = {"tag": tag_kind, "offset": start + xa, "flags": flags, "frames": frames,
+                     "bytes": total_bytes, "toc": True, "quality": 57}
+        nodes = [node(tag_kind, start + xa, len(x))]
+        if lame:
+            la = xa + len(x)
+            enc = lame["encoder"].encode().ljust(9, b"\0")
+            t = bytearray(36)
+            t[0:9] = enc
+            t[9] = (lame["revision"] << 4) | lame["vbr"]
+            t[10] = lame["lowpass"] // 100
+            t[11:15] = struct.pack(">I", lame["peak"])
+            t[15:17] = struct.pack(">H", lame["radio"])
+            t[17:19] = struct.pack(">H", lame["audiophile"])
+            t[19] = 0x30 | 4
+            t[20] = 128
+            t[21:24] = bytes([lame["delay"] >> 4, ((lame["delay"] & 15) << 4) | (lame["padding"] >> 8), lame["padding"] & 255])
+            t[24] = 0x45
+            t[25] = 0xFE
+            t[26:28] = struct.pack(">H", (2 << 11) | 1000)
+            t[28:32] = struct.pack(">I", lame["length"])
+            t[32:34] = b"\xab\xcd"
+            first[la:la + 34] = t[:34]
+            crc = crc16_arc(bytes(first[:la + 34]))
+            if lame.get("bad_crc"):
+                crc ^= 0x5555
+            t[34:36] = struct.pack(">H", crc)
+            first[la:la + 36] = t
+
+            def rg(v):
+                adj = v & 0x1FF
+                return {"name": (v >> 13) & 7, "originator": (v >> 10) & 7, "adjustment": -adj if v & 0x200 else adj}
+            d["lame"] = {"encoder": lame["encoder"], "offset": start + la, "revision": lame["revision"],
+                         "vbrMethod": lame["vbr"], "lowpass": lame["lowpass"], "peak": lame["peak"],
+                         "radioReplayGain": rg(lame["radio"]), "audiophileReplayGain": rg(lame["audiophile"]),
+                         "encodingFlags": 3, "athType": 4, "bitrate": 128,
+                         "encoderDelay": lame["delay"], "encoderPadding": lame["padding"],
+                         "noiseShaping": 1, "stereoMode": 1, "unwise": False, "sourceRate": 1,
+                         "mp3Gain": -2, "surround": 2, "preset": 1000, "musicLength": lame["length"],
+                         "musicCrc": "ABCD", "tagCrc": f"{crc:04X}", "tagCrcValid": not lame.get("bad_crc")}
+            nodes.append(node("LAME", start + la, 36))
+            stream["encoder"] = lame["encoder"]
+            if lame.get("bad_crc"):
+                rec.warnings.append({"code": "lameCrc", "offset": start + la + 34,
+                                     "text": f"The LAME tag's CRC at {start + la + 34} isn't the CRC of the frame's first {la + 34} bytes"})
+        samples = frames * spf
+        rec.duration(samples, rate, "xing")
+        d["frames"] = frames
+        if tag_kind == "Info":
+            stream["bitrate"] = kbps * 1000
+        else:
+            stream["bitrate"] = rate_value(total_bytes * 8 * rate, frames * spf)
+        kids = nodes
+    elif tag_kind == "VBRI":
+        total_bytes = size + sum(mpeg(version, layer, rates[i % len(rates)], rate, mode=mode)[1] for i in range(frames))
+        v = b"VBRI" + struct.pack(">HHHIIHHHH", 1, 576, 75, total_bytes, frames, 2, 1, 2, 10) + b"\x00\x10\x00\x20"
+        first[36:36 + len(v)] = v
+        d["vbri"] = {"offset": start + 36, "version": 1, "delay": 576, "quality": 75, "bytes": total_bytes,
+                     "frames": frames, "tocEntries": 2, "tocScale": 1, "tocEntrySize": 2, "tocFramesPerEntry": 10}
+        kids = [node("VBRI", start + 36, 26 + 4)]
+        rec.duration(frames * spf, rate, "vbri")
+        d["frames"] = frames
+        stream["bitrate"] = rate_value(total_bytes * 8 * rate, frames * spf)
+    else:
+        audio_frames = frames - 1
+    out += first
+    walked = 1
+    sizes = [size]
+    for i in range(audio_frames):
+        k = rates[(i + (1 if not tag_kind else 0)) % len(rates)]
+        hh, sz, _ = mpeg(version, layer, k, rate, mode=mode)
+        if lose_sync_at is not None and i == lose_sync_at:
+            lost = len(out)
+            out += b"\x00\x11\x22\x33" * 50
+            hh2, sz2, _ = mpeg(version, layer, kbps, rate, mode=mode)
+            for _ in range(3):
+                out += hh2 + bytes(sz2 - 4)
+            rec.warnings.append({"code": "sync", "offset": lost})
+            break
+        frame = hh + bytes((j * 7 + i) & 0xFF if j > 40 else 0 for j in range(sz - 4))
+        out += frame
+        walked += 1
+        sizes.append(sz)
+    if cut_last:
+        cut_at = len(out) - sizes[-1]
+        del out[len(out) - sizes[-1] // 2:]
+        rec.warnings.append({"code": "frameCut", "offset": cut_at})
+    audio_end = len(out)
+    if not tag_kind:
+        if lose_sync_at is None and not cut_last:
+            d["frames"] = walked
+            rec.duration(walked * spf, rate, "frames")
+            br = [kbps] + [rates[(i + 1) % len(rates)] for i in range(audio_frames)]
+            if len(set(br)) == 1:
+                stream["bitrate"] = kbps * 1000
+            else:
+                stream["bitrate"] = rate_value(sum(sizes) * 8 * rate, walked * spf)
+        else:
+            d["frames"] = walked - (1 if cut_last else 0)
+    d["audioStart"] = start
+    d["audioEnd"] = audio_end
+    rec.details.update(d)
+    rec.structure.append(node("MPEG audio frames", start, audio_end - start, kids))
+    rec.streams.append(stream)
+    return out
+
+
+def id3v1(rec, at, title, artist, album, year, comment, track, genre):
+    t = b"TAG" + title.encode("latin-1").ljust(30, b"\0") + artist.encode("latin-1").ljust(30, b"\0") + \
+        album.encode("latin-1").ljust(30, b"\0") + year.encode().ljust(4, b"\0")
+    if track is not None:
+        t += comment.encode("latin-1").ljust(28, b"\0") + b"\0" + bytes([track])
+    else:
+        t += comment.encode("latin-1").ljust(30, b"\0")
+    t += bytes([genre])
+    fields = []
+
+    def f(name, off, n, value):
+        fields.append({"name": name, "offset": at + off, "size": n, "value": value,
+                       "range": {"start": at + off, "end": at + off + n}})
+    f("title", 3, 30, title)
+    f("artist", 33, 30, artist)
+    f("album", 63, 30, album)
+    f("year", 93, 4, year)
+    f("comment", 97, 28 if track is not None else 30, comment)
+    src = "id3v1"
+    for k, v in (("title", title), ("artist", artist), ("album", album), ("date", year), ("comment", comment)):
+        if v:
+            rec.tag(src, k, v)
+    if track is not None:
+        f("track", 126, 1, track)
+        rec.tag(src, "track", track)
+    g = {"name": "genre", "offset": at + 127, "size": 1, "value": genre, "range": {"start": at + 127, "end": at + 128}}
+    if genre < len(GENRES):
+        g["genreName"] = GENRES[genre]
+        rec.tag(src, "genre", GENRES[genre])
+    fields.append(g)
+    rec.member(src, "fields", fields)
+    rec.member(src, "header", {"version": "1.1" if track is not None else "1.0", "offset": at, "size": 128})
+    rec.structure.append(node("ID3v1", at, 128))
+    return t
+
+
+def ape_tag(rec, at, items, header=True):
+    """APEv2 at `at`: items (key, values or bytes, type)"""
+    body = bytearray()
+    out_items = []
+    nodes = []
+    first = at + (32 if header else 0)
+    common = {"title": "title", "artist": "artist", "album": "album", "year": "date", "track": "track",
+              "genre": "genre", "comment": "comment", "composer": "composer", "copyright": "copyright"}
+    for key, value, typ in items:
+        v = b"\0".join(x.encode() for x in value) if typ == 0 else value
+        ia = first + len(body)
+        it = struct.pack("<II", len(v), typ << 1) + key.encode() + b"\0" + v
+        body += it
+        o = {"key": key, "offset": ia, "size": len(it), "type": ["text", "binary", "locator", "reserved"][typ],
+             "range": {"start": ia, "end": ia + len(it)}}
+        if typ == 0:
+            o["values"] = list(value)
+            if key.lower() in common:
+                for x in value:
+                    if x:
+                        rec.join("ape", common[key.lower()], x)
+        else:
+            o["dataOffset"] = ia + 8 + len(key) + 1
+            o["dataSize"] = len(v)
+        out_items.append(o)
+        nodes.append(node(key, ia, len(it)))
+    size = len(body) + 32
+    flags = (1 << 31) if header else 0
+    foot = b"APETAGEX" + struct.pack("<IIII", 2000, size, len(items), flags | (1 << 30 if header else 0) * 0) + bytes(8)
+    head = b"APETAGEX" + struct.pack("<IIII", 2000, size, len(items), flags | (1 << 29)) + bytes(8) if header else b""
+    data = head + bytes(body) + foot
+    rec.member("ape", "header", {"version": 2000, "offset": at, "size": len(data), "items": len(items),
+                                 "hasHeader": header, "readOnly": False})
+    rec.member("ape", "items", out_items)
+    children = ([node("header", at, 32)] if header else []) + nodes + [node("footer", at + len(data) - 32, 32)]
+    rec.structure.append(node("APEv2", at, len(data), children))
+    return data
+
+
+# A small picture: the vectors' own tiny JPEG, and bytes that unsynchronisation changes
+def tiny_picture(seed):
+    return tiny_jpeg(4, 4, seed)
+
+
+def mp3_rich(version=4):
+    """MP3: ID3v2 (every kind of frame this reader reads), a Xing header with LAME's tag, and
+    ID3v1.1 at the end"""
+    rec = ARec("mp3", "audio/mpeg")
+    img = tiny_picture(11)
+    v = version
+    frames = [text_frame("TIT2", 3 if v == 4 else 1, ["A Song", "Its Subtitle"] if v == 4 else ["A Song"], "title", v),
+              text_frame("TPE1", 0, ["Ánna Artist"], "artist", v),
+              text_frame("TALB", 1, ["The Album ♪"], "album", v),
+              text_frame("TPE2", 0, ["The Band"], None, v),
+              text_frame("TDRC" if v == 4 else "TYER", 0, ["2026"], "date", v),
+              text_frame("TRCK", 0, ["3/12"], "track", v),
+              text_frame("TPOS", 0, ["1/2"], "disc", v),
+              text_frame("TCOM", 2 if v == 4 else 1, ["A Composer"], "composer", v),
+              text_frame("TSSE", 0, ["Our Encoder 1.0"], "encoder", v),
+              text_frame("TCOP", 0, ["2026 Us"], "copyright", v),
+              text_frame("TLEN", 0, ["999999"], None, v)]
+    if v == 4:
+        g = text_frame("TCON", 0, ["17", "Synthwave"], None, v)
+        g.fields["genres"] = [{"number": 17, "name": "Rock"}, {"text": "Synthwave"}]
+        g.common = ("genre", "Rock; Synthwave")
+    else:
+        g = text_frame("TCON", 0, ["(17)(80)Live"], None, v)
+        g.fields["genres"] = [{"number": 17, "name": "Rock"}, {"number": 80, "name": "Folk"}, {"text": "Live"}]
+        g.common = ("genre", "Rock; Folk; Live")
+    frames.append(g)
+    tx = Fr("TXXX", b"\x03" + b"MOOD\0" + b"calm", {"encoding": "UTF-8", "description": "MOOD", "values": ["calm"]})
+    frames.append(tx)
+    frames.append(comm_frame("COMM", 0, "eng", "iTunNORM", " 0000044E 00000"))
+    frames.append(comm_frame("COMM", 1, "eng", "", "A comment, in UTF-16", "comment"))
+    frames.append(comm_frame("USLT", 3, "eng", "", "La la la\nla", "lyrics"))
+    frames.append(Fr("WOAR", b"https://example.com/artist", {"url": "https://example.com/artist"}))
+    frames.append(Fr("WXXX", b"\x00Home\0https://example.com/", {"encoding": "ISO-8859-1", "description": "Home",
+                                                                "url": "https://example.com/"}))
+    frames.append(Fr("UFID", b"http://musicbrainz.org\0" + bytes(range(16)),
+                     {"owner": "http://musicbrainz.org", "identifier": hexu(bytes(range(16)))}))
+    frames.append(apic_frame(0, "image/jpeg", 3, "Front", img))
+    frames.append(apic_frame(3, "image/png", 4, "Back ✓", b"\x89PNG\r\n\x1a\n" + bytes(20)))
+    if v == 4:
+        frames.append(text_frame("TOPE", 0, ["Zipped"], None, v))
+        frames[-1].zlib = True
+    w = Id3Writer(v, frames, padding=64)
+    priv_at = None
+    tag = bytearray(w.write(rec))
+    # PRIV after the fact: its data's offset in the frames list
+    out = mp3_file(rec, bytes(tag), frames=8, tag_kind="Xing",
+                   lame={"encoder": "LAME3.100", "revision": 1, "vbr": 4, "lowpass": 19500, "peak": 0x007FFFFF,
+                         "radio": (1 << 13) | (3 << 10) | 0x205, "audiophile": 0, "delay": 576, "padding": 1234,
+                         "length": 54321})
+    out += id3v1(rec, len(out), "A Song", "Anna Artist", "The Album", "2026", "v1 comment", 3, 17)
+    return bytes(out), rec
+
+
+def mp3_v23_unsync():
+    """ID3v2.3 unsynchronised: a picture whose bytes it changes (decoded), a frame header it
+    changes (a size of 0x1FF before flags 0xE0), a frame ending with FF before the padding, an
+    extended header with a CRC, a compressed frame; CBR frames walked to the end"""
+    rec = ARec("mp3", "audio/mpeg")
+    img = tiny_picture(12) + b"\xff\xe2\xff\x00\xff\xff"
+    big_text = ["x" * 510]
+    t1 = text_frame("TIT1", 0, ["Group"], None, 3)
+    t_big = text_frame("TIT3", 0, big_text, None, 3)
+    t_big.flags = 0xE000
+    t_end = Fr("PRIV", b"owner\0" + b"\x01\x02\xff", {"owner": "owner"})
+    frames = [text_frame("TIT2", 0, ["Unsync"], "title", 3), t_big,
+              apic_frame(0, "image/jpeg", 3, "", img), t1,
+              Fr("TRCK", b"\x00" + b"7", {"encoding": "ISO-8859-1", "values": ["7"]}, common=("track", "7"),
+                 zlib_=True),
+              t_end]
+    w = Id3Writer(3, frames, padding=20, unsync=True, extended={"crc": 0x12345678})
+    tag = w.write(rec)
+    # PRIV's data offset: after "owner\0" in the frame
+    for it in rec.tags["id3v2"]["frames"]:
+        if it["id"] == "PRIV":
+            it["dataOffset"] = it["offset"] + 10 + 6
+            it["dataSize"] = 3
+    out = mp3_file(rec, tag, frames=6, kbps=64, rate=48000, mode=3)
+    return bytes(out), rec
+
+
+def mp3_v22():
+    rec = ARec("mp3", "audio/mpeg")
+    img = tiny_picture(13)
+    frames = [text_frame("TT2", 0, ["Old Tag"], "title", 2), text_frame("TP1", 1, ["Someone"], "artist", 2),
+              text_frame("TCO", 0, ["(13)"], None, 2), comm_frame("COM", 0, "deu", "", "Kommentar", "comment"),
+              apic_frame(0, "JPG", 0, "Pic", img, v=2)]
+    frames[2].fields["genres"] = [{"number": 13, "name": "Pop"}]
+    frames[2].common = ("genre", "Pop")
+    w = Id3Writer(2, frames, padding=0)
+    tag = w.write(rec)
+    out = mp3_file(rec, tag, frames=5, version=2, layer=3, kbps=64, rate=22050, tag_kind="VBRI")
+    return bytes(out), rec
+
+
+def mp3_chapters_ape():
+    """ID3v2.4 with CTOC and two CHAPs, a frame unsynchronised by its own flag, the extended
+    header's restrictions; VBR frames walked; APEv2 and ID3v1 at the end; the three disagree"""
+    rec = ARec("mp3", "audio/mpeg")
+    img = tiny_picture(14) + b"\xff\xf0"
+    pic = apic_frame(0, "image/jpeg", 3, "unsynced", img)
+    pic.unsync24 = True
+    frames = [text_frame("TIT2", 3, ["ID3v2 says this"], "title", 4),
+              ctoc_frame("toc", ["ch1", "ch2"]),
+              chap_frame("ch1", 0, 60000, "Intro"), chap_frame("ch2", 60000, 120500, "Verse", so=1000),
+              pic]
+    w = Id3Writer(4, frames, padding=0, extended={"restrictions": 0x45}, footer=True)
+    tag = w.write(rec)
+    out = mp3_file(rec, tag, frames=9, vbr_kbps=[128, 160, 192])
+    out += ape_tag(rec, len(out), [("Title", ["APE says this"], 0), ("Artist", ["A1", "A2"], 0),
+                                   ("Cover Art (Front)", b"cover.jpg\0" + bytes(12), 1)])
+    out += id3v1(rec, len(out), "ID3v1 says this", "", "", "", "", None, 255)
+    return bytes(out), rec
+
+# ---- Vorbis comments and FLAC -------------------------------------------------------------------
+
+VORBIS_COMMON = {"TITLE": "title", "ARTIST": "artist", "ALBUM": "album", "DATE": "date",
+                 "TRACKNUMBER": "track", "GENRE": "genre", "DESCRIPTION": "comment",
+                 "COPYRIGHT": "copyright"}
+
+
+def vorbis_body(vendor, comments):
+    b = struct.pack("<I", len(vendor.encode())) + vendor.encode() + struct.pack("<I", len(comments))
+    for c in comments:
+        cb = c if isinstance(c, bytes) else c.encode()
+        b += struct.pack("<I", len(cb)) + cb
+    return b
+
+
+def vorbis_expect(rec, src, vendor, comments, at, start=0):
+    """The record of Vorbis comments whose body's byte p is at at(p) in the file"""
+    rec.tag(src, "vendor", vendor)
+    pos = start + 4 + len(vendor.encode()) + 4
+    items = []
+    chapters = {}
+    for c in comments:
+        cb = c if isinstance(c, bytes) else c.encode()
+        a, e = at(pos), at(pos + 4 + len(cb) - 1) + 1
+        name, _, value = cb.partition(b"=")
+        it = {"name": name.decode(), "offset": a, "size": e - a}
+        key = name.decode().upper()
+        vat = pos + 4 + len(name) + 1
+        if key == "METADATA_BLOCK_PICTURE":
+            it["valueSize"] = len(value)
+            items.append(it)
+            body = base64.b64decode(value)
+            flac_picture_expect(rec, body, src + ":METADATA_BLOCK_PICTURE", None,
+                                decoded="base64", enc_at=at(vat), enc_size=at(vat + len(value) - 1) + 1 - at(vat))
+        else:
+            it["value"] = value.decode()
+            items.append(it)
+            if key in VORBIS_COMMON and value:
+                rec.join(src, VORBIS_COMMON[key], value.decode())
+            if key.startswith("CHAPTER") and len(key) >= 10 and key[7:10].isdigit():
+                ch = chapters.setdefault(key[7:10], {})
+                if key[10:] == "":
+                    ch["start"] = value.decode()
+                elif key[10:] == "NAME":
+                    ch["title"] = value.decode()
+        pos += 4 + len(cb)
+    rec.member(src, "comments", items)
+    for num in sorted(chapters):
+        ch = chapters[num]
+        if "start" in ch:
+            o = {"source": src + ":CHAPTER", "id": num, "start": ch["start"], "unit": "hh:mm:ss.sss"}
+            if "title" in ch:
+                o["title"] = ch["title"]
+            rec.chapters.append(o)
+
+
+def flac_picture_body(ptype, mime, desc, w, h, depth, colors, data):
+    return struct.pack(">II", ptype, len(mime)) + mime.encode() + struct.pack(">I", len(desc.encode())) + \
+        desc.encode() + struct.pack(">IIIII", w, h, depth, colors, len(data)) + data
+
+
+def flac_picture_expect(rec, body, source, at, decoded=None, enc_at=0, enc_size=0):
+    ptype, ml = struct.unpack(">II", body[:8])
+    mime = body[8:8 + ml].decode()
+    dl = struct.unpack(">I", body[8 + ml:12 + ml])[0]
+    desc = body[12 + ml:12 + ml + dl].decode()
+    p = 12 + ml + dl
+    w, h, depth, colors, n = struct.unpack(">IIIII", body[p:p + 20])
+    data = body[p + 20:p + 20 + n]
+    if decoded:
+        rec.picture(source, mime, enc_at, enc_size, None, ptype, desc, (w, h, depth, colors),
+                    decoded=decoded, decoded_bytes=data)
+    else:
+        rec.picture(source, mime, at(p + 20), n, data, ptype, desc, (w, h, depth, colors))
+
+
+def flac_block(t, body, last=False):
+    return bytes([(0x80 if last else 0) | t]) + len(body).to_bytes(3, "big") + body
+
+
+def streaminfo(rate, ch, bits, samples, minb=4096, maxb=4096, minf=14, maxf=2000, md5=None):
+    md5 = md5 or hashlib.md5(b"our audio").digest()
+    v = (rate << 44) | ((ch - 1) << 41) | ((bits - 1) << 36) | samples
+    body = struct.pack(">HH", minb, maxb) + minf.to_bytes(3, "big") + maxf.to_bytes(3, "big") + \
+        v.to_bytes(8, "big") + md5
+    facts = {"codecName": "FLAC", "sampleRate": rate, "channels": ch, "bitsPerSample": bits,
+             "flac": {"minBlockSize": minb, "maxBlockSize": maxb, "minFrameSize": minf, "maxFrameSize": maxf,
+                      "totalSamples": samples, "md5": hexu(md5)}}
+    return body, facts
+
+
+FLAC_NAMES = ["STREAMINFO", "PADDING", "APPLICATION", "SEEKTABLE", "VORBIS_COMMENT", "CUESHEET", "PICTURE"]
+
+
+def cuesheet(catalog, lead_in, cd, tracks):
+    """tracks: (offset, number, isrc, audio, pre, [(index offset, number)])"""
+    b = catalog.encode().ljust(128, b"\0") + struct.pack(">Q", lead_in) + bytes([0x80 if cd else 0]) + bytes(258)
+    b += bytes([len(tracks)])
+    fields = {"catalog": catalog, "leadIn": lead_in, "cd": cd, "tracks": []}
+    for off, num, isrc, audio, pre, idx in tracks:
+        b += struct.pack(">QB", off, num) + isrc.encode().ljust(12, b"\0") + \
+            bytes([(0 if audio else 0x80) | (0x40 if pre else 0)]) + bytes(13) + bytes([len(idx)])
+        for io, inum in idx:
+            b += struct.pack(">QB", io, inum) + bytes(3)
+        t = {"number": num, "offset": off, "audio": audio, "preEmphasis": pre,
+             "indices": [{"number": n, "offset": o} for o, n in idx]}
+        if isrc:
+            t["isrc"] = isrc
+        fields["tracks"].append(t)
+    return b, fields
+
+
+def flac_file(rec, blocks, at0=0, frames=b"\xff\xf8\x69\x08" + bytes(60)):
+    """fLaC and `blocks` (type, body, fields, extra(rec, data_at)) at `at0`, then `frames`"""
+    out = bytearray(b"fLaC")
+    rec.structure.append(node("fLaC", at0, 4))
+    det = []
+    for i, (t, body, fields, extra) in enumerate(blocks):
+        at = at0 + len(out)
+        out += flac_block(t, body, i == len(blocks) - 1)
+        rec.structure.append(node(FLAC_NAMES[t] if t < 7 else "block", at, len(body) + 4))
+        item = {"type": t, "offset": at, "size": len(body) + 4}
+        if t < 7:
+            item["name"] = FLAC_NAMES[t]
+        item.update(fields)
+        det.append(item)
+        if extra:
+            extra(rec, at + 4)
+    rec.details["signature"] = at0
+    rec.details["blocks"] = det
+    rec.details["audioStart"] = at0 + len(out)
+    if frames:
+        rec.structure.append(node("frames", at0 + len(out), len(frames)))
+    out += frames
+    return bytes(out)
+
+
+def flac_rich():
+    rec = ARec("flac", "audio/flac")
+    si, facts = streaminfo(44100, 2, 16, 441000 * 3 + 7)
+    vendor = "reference libFLAC-like 1.0 (ours)"
+    comments = ["TITLE=Flac Title", "ARTIST=First", "artist=Second", "ALBUM=Lossless", "DATE=2025-12-31",
+                "TRACKNUMBER=4", "GENRE=Ambient", "DESCRIPTION=Described", "COPYRIGHT=Us",
+                "ALBUMARTIST=Not in the spec", "CHAPTER001=00:00:00.000", "CHAPTER001NAME=Start",
+                "CHAPTER002=00:01:30.500", "CHAPTER002NAME=Middle"]
+    vc = vorbis_body(vendor, comments)
+    img = tiny_picture(21)
+    pic = flac_picture_body(3, "image/jpeg", "Front cover", 4, 4, 24, 0, img)
+    cue, cue_fields = cuesheet("1234567890123", 88200, True,
+                               [(0, 1, "USXYZ2600001", True, False, [(0, 1)]),
+                                (441000, 2, "", True, True, [(0, 0), (588, 1)]),
+                                (1323007, 170, "", True, False, [])])
+    seek = b"".join(struct.pack(">QQH", k * 44100, k * 1000, 4096) for k in range(3))
+
+    def vc_extra(r, data_at):
+        vorbis_expect(r, "vorbis", vendor, comments, lambda p: data_at + p)
+
+    def pic_extra(r, data_at):
+        flac_picture_expect(r, pic, "flac:PICTURE", lambda p: data_at + p)
+
+    def cue_extra(r, data_at):
+        p = 396
+        for t in cue_fields["tracks"]:
+            size = 36 + 12 * len(t["indices"])
+            if t["number"] != 170:
+                r.chapters.append({"source": "flac:CUESHEET", "id": t["number"], "start": t["offset"],
+                                   "unit": "samples"})
+            p += size
+    blocks = [(0, si, {}, None), (3, seek, {"seekPoints": 3}, None), (4, vc, {}, vc_extra),
+              (6, pic, {}, pic_extra), (5, cue, cue_fields, cue_extra),
+              (2, b"ourA" + b"app data", {"application": "ourA"}, None), (1, bytes(100), {}, None)]
+    data = flac_file(rec, blocks)
+    s = {"kind": "audio", "codec": "fLaC"}
+    s.update(facts)
+    rec.streams.append(s)
+    rec.duration(441000 * 3 + 7, 44100, "samples")
+    return data, rec
+
+
+def flac_with_id3():
+    """FLAC with an ID3v2 tag before fLaC (RFC 9639 has none): read, with a warning"""
+    rec = ARec("flac", "audio/flac")
+    tag = Id3Writer(3, [text_frame("TIT2", 0, ["ID3 before FLAC"], "title", 3)], padding=10).write(rec)
+    si, facts = streaminfo(44100, 2, 16, 44100)
+    data = tag + flac_file(rec, [(0, si, {}, None), (1, bytes(4), {}, None)], at0=len(tag))
+    rec.warnings.append({"code": "id3Before", "offset": 0,
+                         "text": f"An ID3v2 tag before \"fLaC\", which RFC 9639 doesn't have: read, and the FLAC after it at {len(tag)}"})
+    s = {"kind": "audio", "codec": "fLaC"}
+    s.update(facts)
+    rec.streams.append(s)
+    rec.duration(44100, 44100, "samples")
+    return data, rec
+
+
+def flac_unknown_length():
+    """FLAC: STREAMINFO's total samples 0 (unknown): no duration"""
+    rec = ARec("flac", "audio/flac")
+    si, facts = streaminfo(96000, 1, 24, 0)
+    data = flac_file(rec, [(0, si, {}, None), (1, bytes(8), {}, None)])
+    s = {"kind": "audio", "codec": "fLaC"}
+    s.update(facts)
+    rec.streams.append(s)
+    return data, rec
+
+
+# ---- Ogg ----------------------------------------------------------------------------------------
+
+def ogg_crc(b):
+    crc = 0
+    for x in b:
+        crc ^= x << 24
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x04C11DB7) & 0xFFFFFFFF if crc & 0x80000000 else (crc << 1) & 0xFFFFFFFF
+    return crc
+
+
+class OggPage:
+    def __init__(self, serial, flags, granule, segs, pieces, headers_done=False):
+        self.serial, self.flags, self.granule, self.segs = serial, flags, granule, segs
+        self.pieces = pieces  # (packet key, position in packet, length, position in the page's data)
+        self.headers_done = headers_done
+        self.seq = 0
+        self.at = None
+
+
+def paginate(serial, packets, granules, max_segs=255, bos=False, eos=False, cont_key=None):
+    """Packets (key, bytes) onto pages of at most max_segs segments; each page's granule is the
+    last packet's to end on it (-1 when none does)"""
+    pages = []
+    segs, pieces, data_len = [], [], 0
+    gran = -1
+    first = True
+    flags_cont = False
+
+    def flush(cont_next):
+        nonlocal segs, pieces, data_len, gran, first, flags_cont
+        fl = (2 if bos and first else 0) | (1 if flags_cont else 0)
+        pages.append(OggPage(serial, fl, gran, segs, pieces))
+        segs, pieces, data_len, gran = [], [], 0, -1
+        first = False
+        flags_cont = cont_next
+
+    for (key, pkt), g in zip(packets, granules):
+        n = len(pkt)
+        lace = [255] * (n // 255) + [n % 255]
+        p = 0
+        for i, l in enumerate(lace):
+            if len(segs) == max_segs:
+                flush(i > 0)
+            segs.append(l)
+            pieces.append((key, p, l, data_len))
+            data_len += l
+            p += l
+        gran = g
+    if segs:
+        flush(False)
+    if eos and pages:
+        pages[-1].flags |= 4
+    return pages
+
+
+def ogg_assemble(pages, packets, cut_last=0):
+    """The pages' bytes, in order, with each stream's sequence numbers; each packet's runs
+    (position in packet, file offset)"""
+    out = bytearray()
+    seq = {}
+    runs = {}
+    for pg in pages:
+        pg.seq = seq.get(pg.serial, 0)
+        seq[pg.serial] = pg.seq + 1
+        pg.at = len(out)
+        head = b"OggS\0" + bytes([pg.flags]) + struct.pack("<qII", pg.granule, pg.serial, pg.seq) + b"\0\0\0\0" + \
+            bytes([len(pg.segs)]) + bytes(pg.segs)
+        body = bytearray()
+        for key, p, l, dp in pg.pieces:
+            body += packets[key][p:p + l]
+            if l:
+                runs.setdefault(key, []).append((p, len(out) + len(head) + dp))
+        page = bytearray(head + body)
+        page[22:26] = struct.pack("<I", ogg_crc(page))
+        out += page
+        pg.size = len(page)
+    if cut_last:
+        del out[len(out) - cut_last:]
+    return bytes(out), runs
+
+
+def mapper(runs):
+    def at(p):
+        best = None
+        for rp, fo in runs:
+            if rp <= p:
+                best = (rp, fo)
+        return best[1] + (p - best[0])
+    return at
+
+
+def vorbis_id(ch, rate, br_max=0, br_nom=128000, br_min=0, bs=(8, 11)):
+    return b"\x01vorbis" + struct.pack("<IBIiiiB", 0, ch, rate, br_max, br_nom, br_min, bs[0] | (bs[1] << 4)) + b"\x01"
+
+
+def vorbis_stream_expect(serial, ch, rate, vendor, br_max=0, br_nom=128000, br_min=0, bs=(8, 11)):
+    s = {"kind": "audio", "codec": "vorbis", "codecName": "Vorbis", "sampleRate": rate, "channels": ch,
+         "serial": serial, "signatureHex": hexu(vorbis_id(ch, rate)[:8])}
+    if vendor:
+        s["encoder"] = vendor
+    v = {"version": 0, "blocksize0": 1 << bs[0], "blocksize1": 1 << bs[1]}
+    for k, x in (("bitrateMaximum", br_max), ("bitrateNominal", br_nom), ("bitrateMinimum", br_min)):
+        if x > 0:
+            v[k] = x
+    s["vorbis"] = v
+    return s
+
+
+def opus_head(ch, pre, rate, gain=0, family=0, mapping=None):
+    b = b"OpusHead" + struct.pack("<BBHIhB", 1, ch, pre, rate, gain, family)
+    if family:
+        b += bytes(mapping)
+    return b
+
+
+def ogg_file(rec, streams, order, cut_last=0, walked_pages=None):
+    """streams: serial → (packets [(key, bytes)], granules, header packets count to read, pages
+    split: list of packet index groups each starting a page). `order`: the pages' order by
+    (serial, page index). Returns the file and per stream its packets' maps"""
+    pages_by = {}
+    packets = {}
+    for serial, (pkts, grans, groups) in streams.items():
+        pl = []
+        for gi, grp in enumerate(groups):
+            sub = [pkts[i] for i in grp]
+            pl += paginate(serial, sub, [grans[i] for i in grp], bos=(gi == 0), eos=(gi == len(groups) - 1))
+        # the continuation flag across groups isn't needed: each group starts with a whole packet
+        pages_by[serial] = pl
+        for k, b in pkts:
+            packets[k] = b
+    ordered = [pages_by[s][i] for s, i in order]
+    data, runs = ogg_assemble(ordered, packets, cut_last)
+    return data, ordered, runs
+
+
+def ogg_vorbis_rich():
+    """Ogg Vorbis: identification, a comment header over three pages with a base64 picture,
+    a setup header, audio pages; the last page's granule"""
+    rec = ARec("ogg", "audio/ogg")
+    serial = 0x1234ABCD
+    img = tiny_picture(31)
+    pic = flac_picture_body(3, "image/jpeg", "Cover", 4, 4, 24, 0, img)
+    vendor = "Xiph.Org libVorbis I 20200704 (ours)"
+    comments = ["TITLE=Ogg Song", "ARTIST=Vorbis Band", "TRACKNUMBER=2", "GENRE=Jazz",
+                b"METADATA_BLOCK_PICTURE=" + base64.b64encode(pic), "COMMENT=x" + "y" * 900]
+    cbody = vorbis_body(vendor, comments)
+    comment_pkt = b"\x03vorbis" + cbody + b"\x01"
+    pkts = [("id", vorbis_id(2, 44100)), ("comment", comment_pkt), ("setup", b"\x05vorbis" + bytes(200)),
+            ("a1", bytes(3000)), ("a2", bytes(3000)), ("a3", bytes(500))]
+    grans = [0, 0, 0, 44100, 88200, 132301]
+    # the comment header over pages of at most 2 segments' room: max_segs small for it
+    pl = paginate(serial, pkts[:1], grans[:1], bos=True)
+    pl += paginate(serial, pkts[1:3], grans[1:3], max_segs=3)
+    pl += paginate(serial, pkts[3:], grans[3:], eos=True)
+    packets = dict(pkts)
+    data, runs = ogg_assemble(pl, packets)
+    at = mapper(runs["comment"])
+    vorbis_expect(rec, "vorbis", vendor, comments, at, start=7)
+    s = vorbis_stream_expect(serial, 2, 44100, vendor)
+    s["duration"] = ratio(132301, 44100)
+    s["lastGranule"] = 132301
+    s["lastPageEos"] = True
+    rec.streams.append(s)
+    rec.duration(132301, 44100, "granule")
+    # The walk reads to the page where the comment header ends (the stream is then done)
+    walked = 0
+    for pg in pl:
+        walked += 1
+        if any(k == "comment" and p + l == len(comment_pkt) and l < 255 for k, p, l, _ in pg.pieces):
+            break
+    for pg in pl[:walked]:
+        rec.structure.append(node("page", pg.at, pg.size))
+    end = pl[walked - 1].at + pl[walked - 1].size
+    rec.structure.append(node("pages", end, len(data) - end))
+    rec.details = {"streams": 1, "pagesRead": walked, "headerEnd": end}
+    return data, rec
+
+
+def ogg_opus_flac_two():
+    """Two streams interleaved: Opus (OpusHead, OpusTags, a channel mapping) and FLAC in Ogg
+    (its STREAMINFO, a VORBIS_COMMENT block, a PICTURE block over two pages)"""
+    rec = ARec("ogg", "audio/ogg")
+    so, sf = 0x0A0B0C0D, 0x55
+    head = opus_head(2, 312, 44100, gain=-256, family=1, mapping=[0, 1])
+    head = head[:19] + bytes([1, 1, 0, 1])
+    tags_vendor = "libopus 1.5 (ours)"
+    tags = b"OpusTags" + vorbis_body(tags_vendor, ["TITLE=Opus Title", "ARTIST=Opus Artist"])
+    si, facts = streaminfo(48000, 2, 24, 0)
+    img = tiny_picture(32)
+    pic = flac_picture_body(0, "image/jpeg", "", 4, 4, 24, 0, img + bytes(600))
+    vc_vendor = "ogg flac (ours)"
+    vcb = vorbis_body(vc_vendor, ["TITLE=Flac In Ogg"])
+    first = b"\x7fFLAC\x01\x00" + struct.pack(">H", 2) + b"fLaC" + flac_block(0, si)
+    p_vc = flac_block(4, vcb)
+    p_pic = flac_block(6, pic, last=True)
+    o_pk = [("o0", head), ("o1", tags), ("o2", bytes(400)), ("o3", bytes(400))]
+    f_pk = [("f0", first), ("f1", p_vc), ("f2", p_pic), ("f3", bytes(900)), ("f4", bytes(900))]
+    po = paginate(so, o_pk[:1], [0], bos=True) + paginate(so, o_pk[1:2], [0]) + \
+        paginate(so, o_pk[2:], [312 + 9600, 312 + 19200], eos=True)
+    pf = paginate(sf, f_pk[:1], [0], bos=True) + paginate(sf, f_pk[1:2], [0]) + \
+        paginate(sf, f_pk[2:3], [0], max_segs=2) + paginate(sf, f_pk[3:], [4096, 8192], eos=True)
+    # pf: [bos, vc, pic(page a), pic(page b), audio]; po: [bos, tags, audio]
+    order = [po[0], pf[0], po[1], pf[1], pf[2], pf[3], po[2], pf[4]]
+    packets = dict(o_pk + f_pk)
+    data, runs = ogg_assemble(order, packets)
+    vorbis_expect(rec, "vorbis", tags_vendor, ["TITLE=Opus Title", "ARTIST=Opus Artist"],
+                  mapper(runs["o1"]), start=8)
+    vorbis_expect(rec, "vorbis-2", vc_vendor, ["TITLE=Flac In Ogg"], mapper(runs["f1"]), start=4)
+    # The picture block's picture: its data over two pages, so joined ("pages")
+    at = mapper(runs["f2"])
+    ml = len("image/jpeg")
+    dp = 4 + 8 + ml + 4 + 0 + 20
+    n = len(img) + 600
+    rec.picture("flac:PICTURE", "image/jpeg", at(dp), at(dp + n - 1) + 1 - at(dp), None, 0, "", (4, 4, 24, 0),
+                decoded="pages", decoded_bytes=img + bytes(600))
+    s1 = {"kind": "audio", "codec": "OpusHead", "codecName": "Opus", "sampleRate": 48000, "channels": 2,
+          "encoder": tags_vendor, "serial": so, "signatureHex": hexu(head[:8]),
+          "duration": ratio(19200, 48000), "lastGranule": 312 + 19200, "lastPageEos": True,
+          "opus": {"version": 1, "preSkip": 312, "inputSampleRate": 44100, "outputGain": -256,
+                   "mappingFamily": 1, "streamCount": 1, "coupledCount": 1, "channelMapping": [0, 1]}}
+    s2 = {"kind": "audio", "codec": "FLAC"}
+    s2.update(facts)
+    a1, a2 = mapper(runs["f1"])(0), mapper(runs["f2"])(0)
+    s2.update({"serial": sf, "signatureHex": hexu(first[:8]),
+               "duration": ratio(8192, 48000), "lastGranule": 8192, "lastPageEos": True,
+               "oggMapping": {"major": 1, "minor": 0, "headerPackets": 2},
+               "blocks": [{"type": 4, "name": "VORBIS_COMMENT", "offset": a1, "size": len(p_vc)},
+                          {"type": 6, "name": "PICTURE", "offset": a2, "size": len(p_pic)}]})
+    rec.streams += [s1, s2]
+    rec.duration(19200, 48000, "granule")
+    walked = 6  # to the PICTURE's second page, where the last header packet ends
+    for pg in order[:walked]:
+        rec.structure.append(node("page", pg.at, pg.size))
+    end = order[walked - 1].at + order[walked - 1].size
+    rec.structure.append(node("pages", end, len(data) - end))
+    rec.details = {"streams": 2, "pagesRead": walked, "headerEnd": end}
+    return data, rec
+
+
+def ogg_cut():
+    """Ogg Vorbis whose last page is cut: no duration, a warning"""
+    rec = ARec("ogg", "audio/ogg")
+    serial = 7
+    vendor = "cut (ours)"
+    pkts = [("id", vorbis_id(1, 22050)), ("comment", b"\x03vorbis" + vorbis_body(vendor, []) + b"\x01"),
+            ("setup", b"\x05vorbis" + bytes(50)), ("a1", bytes(700)), ("a2", bytes(700))]
+    pl = paginate(serial, pkts[:1], [0], bos=True) + paginate(serial, pkts[1:3], [0, 0]) + \
+        paginate(serial, pkts[3:4], [22050]) + paginate(serial, pkts[4:], [44100], eos=True)
+    data, runs = ogg_assemble(pl, dict(pkts), cut_last=100)
+    return data, {"format": "ogg", "warnings": [{"code": "oggEnd", "offset": len(data)}]}
+
+
+# ---- WAV ---------------------------------------------------------------------------------------
+
+def rchunk(cid, data, big=False):
+    n = struct.pack(">I" if big else "<I", len(data))
+    return cid.encode("latin-1") + n + data + (b"\0" if len(data) & 1 else b"")
+
+
+def wav_with_python(rate=44100, channels=2, width=2, frames=4410):
+    """WAV by Python's own `wave` module"""
+    rec = ARec("wav", "audio/wav")
+    buf = io.BytesIO()
+    w = wave.open(buf, "wb")
+    w.setnchannels(channels)
+    w.setsampwidth(width)
+    w.setframerate(rate)
+    w.writeframes(bytes((i * 37) & 0xFF for i in range(frames * channels * width)))
+    w.close()
+    data = buf.getvalue()
+    size = len(data)
+    # wave writes RIFF, WAVE, a 16-byte fmt, then data
+    di = data.index(b"data")
+    rec.details = {"form": "RIFF", "riffSize": size - 8,
+                   "fmt": {"formatTag": 1, "channels": channels, "samplesPerSec": rate,
+                           "avgBytesPerSec": rate * channels * width, "blockAlign": channels * width,
+                           "bitsPerSample": width * 8},
+                   "dataOffset": di + 8, "dataSize": frames * channels * width}
+    rec.structure.append(node("RIFF", 0, size, [node("header", 0, 12), node("fmt ", 12, 24),
+                                                 node("data", di, 8 + frames * channels * width)]))
+    rec.streams.append({"kind": "audio", "codec": "0x0001", "codecName": "PCM", "sampleRate": rate,
+                        "channels": channels, "bitsPerSample": width * 8,
+                        "bitrate": rate * channels * width * 8})
+    rec.duration(frames, rate, "samples")
+    return data, rec
+
+
+def guid_bytes(tag):
+    return struct.pack("<IHH", tag, 0, 0x10) + bytes([0x80, 0, 0, 0xAA, 0, 0x38, 0x9B, 0x71])
+
+
+def guid_text(tag):
+    return f"{tag:08X}-0000-0010-8000-00AA00389B71"
+
+
+def wav_rich(rf64=False):
+    """WAV with WAVEFORMATEXTENSIBLE (24-bit in 32, 6 channels), fact, LIST/INFO, bext, cue and
+    LIST/adtl labels, smpl, an id3 chunk, an odd-sized chunk's pad byte; RF64 with ds64"""
+    rec = ARec("wav", "audio/wav")
+    form = "RF64" if rf64 else "RIFF"
+    ch, rate, block = 6, 48000, 24
+    fmt = struct.pack("<HHIIHHHHI", 0xFFFE, ch, rate, rate * block, block, 32, 22, 24, 0x3F) + guid_bytes(1)
+    chunks = []
+    if rf64:
+        chunks.append(("ds64", None))
+    frames = 100
+    pcm = bytes(frames * block)
+    info = rchunk("INAM", b"Wave Title\0") + rchunk("IART", b"Wave Artist\0") + rchunk("ICMT", b"odd") + \
+        rchunk("IGNR", b"Caf\xe9\0") + rchunk("ISFT", b"Our Writer\0")
+    bext = bytearray(602)
+    bext[0:11] = b"Description"
+    bext[256:262] = b"Origin"
+    bext[288:291] = b"Ref"
+    bext[320:330] = b"2026-11-27"
+    bext[330:338] = b"12:34:56"
+    bext[338:346] = struct.pack("<Q", 48000 * 3600)
+    bext[346:348] = struct.pack("<H", 2)
+    bext[348:412] = bytes(range(64))
+    bext[412:422] = struct.pack("<hhhhh", -2300, 500, -100, -1800, -2000)
+    bext += b"A=PCM,F=48000,W=24,M=stereo\r\n"
+    cue = struct.pack("<I", 2) + struct.pack("<II4sIII", 1, 0, b"data", 0, 0, 0) + \
+        struct.pack("<II4sIII", 2, 4800, b"data", 0, 0, 4800)
+    adtl = b"adtl" + rchunk("labl", struct.pack("<I", 1) + b"Start\0") + rchunk("labl", struct.pack("<I", 2) + b"Later\0")
+    smpl = struct.pack("<IIIIIIIII", 0, 0, 20833, 60, 0, 0, 0, 1, 0) + struct.pack("<IIIIII", 0, 0, 10, 90, 0, 0)
+    id3w = Id3Writer(3, [text_frame("TIT2", 0, ["ID3 in WAV"], "title", 3)])
+    body = [("fmt ", fmt), ("fact", struct.pack("<I", frames)), ("data", pcm), ("LIST", b"INFO" + info),
+            ("bext", bytes(bext)), ("cue ", cue), ("LIST", adtl), ("smpl", smpl), ("id3 ", None)]
+    out = bytearray(form.encode() + b"\0\0\0\0WAVE")
+    kids = [node("header", 0, 12)]
+    det = {"form": form}
+    ds64_at = None
+    if rf64:
+        ds64_at = len(out)
+        out += rchunk("ds64", bytes(28))
+        kids.append(node("ds64", ds64_at, 36))
+    data_at = None
+    for cid, d in body:
+        at = len(out)
+        if cid == "id3 ":
+            id3w.base = at + 8
+            d = id3w.write(rec)
+        if cid == "data" and rf64:
+            out += b"data" + b"\xff\xff\xff\xff" + d
+            data_at = at
+            kids.append(node("data", at, 8 + len(d)))
+            continue
+        out += rchunk(cid, d)
+        if cid == "LIST":
+            sub = []
+            p = at + 12
+            lt = d[:4].decode()
+            q = 4
+            while q < len(d):
+                n = struct.unpack("<I", d[q + 4:q + 8])[0]
+                sub.append(node(d[q:q + 4].decode(), p, 8 + n))
+                if lt == "INFO":
+                    v = d[q + 8:q + 8 + n].split(b"\0")[0]
+                    item = {"id": d[q:q + 4].decode(), "offset": p, "size": 8 + n}
+                    if all(x < 128 for x in v):
+                        item["value"] = v.decode()
+                        k = {"INAM": "title", "IART": "artist", "ICMT": "comment", "ISFT": "encoder",
+                             "IGNR": "genre"}[item["id"]]
+                        if v:
+                            rec.tag("riff", k, v.decode())
+                    else:
+                        item["value"] = None
+                        item["valueHex"] = hexu(v)
+                        item["valueError"] = "notAscii"
+                    rec.tags.setdefault("riff", {}).setdefault("chunks", []).append(item)
+                step = 8 + n + (n & 1)
+                p += step
+                q += step
+            kids.append(node("LIST " + lt, at, 8 + len(d), sub))
+        else:
+            kids.append(node(cid, at, 8 + len(d)))
+        if cid == "data":
+            data_at = at
+    riff_size = len(out) - 8
+    if rf64:
+        out[4:8] = b"\xff\xff\xff\xff"
+        out[ds64_at + 8:ds64_at + 36] = struct.pack("<QQQI", riff_size, len(pcm), frames, 0)
+        det["ds64"] = {"riffSize": riff_size, "dataSize": len(pcm), "sampleCount": frames, "table": []}
+    else:
+        out[4:8] = struct.pack("<I", riff_size)
+    det["riffSize"] = riff_size
+    fmt_at = 12 + (36 if rf64 else 0)
+    det["fmt"] = {"formatTag": 0xFFFE, "channels": ch, "samplesPerSec": rate, "avgBytesPerSec": rate * block,
+                  "blockAlign": block, "bitsPerSample": 32, "cbSize": 22, "validBitsPerSample": 24,
+                  "channelMask": 0x3F, "subFormat": guid_text(1)}
+    det["factSamples"] = frames
+    det["dataOffset"] = data_at + 8
+    det["dataSize"] = len(pcm)
+    det["sampler"] = {"manufacturer": 0, "product": 0, "samplePeriod": 20833, "midiUnityNote": 60,
+                      "midiPitchFraction": 0, "smpteFormat": 0, "smpteOffset": 0, "samplerData": 0,
+                      "loops": [{"id": 0, "type": 0, "start": 10, "end": 90, "fraction": 0, "playCount": 0}]}
+    rec.details = det
+    rec.structure = [node(form, 0, len(out), kids + [x for x in rec.structure])]
+    # bext's fields
+    bat = bytes(out).index(b"bext") + 8
+    fl = []
+
+    def txt(name, off, n):
+        v = bytes(bext[off:off + n]).split(b"\0")[0].decode()
+        fl.append({"name": name, "offset": bat + off, "size": n, "value": v})
+        if v:
+            rec.tag("bext", name, v)
+
+    def num(name, off, n, v):
+        fl.append({"name": name, "offset": bat + off, "size": n, "value": v})
+    txt("description", 0, 256)
+    txt("originator", 256, 32)
+    txt("originatorReference", 288, 32)
+    txt("originationDate", 320, 10)
+    txt("originationTime", 330, 8)
+    num("timeReference", 338, 8, 48000 * 3600)
+    num("version", 346, 2, 2)
+    fl.append({"name": "umid", "offset": bat + 348, "size": 64, "value": hexu(bytes(range(64)))})
+    for k, (name, v) in enumerate([("loudnessValue", -2300), ("loudnessRange", 500), ("maxTruePeakLevel", -100),
+                                   ("maxMomentaryLoudness", -1800), ("maxShortTermLoudness", -2000)]):
+        num(name, 412 + 2 * k, 2, v)
+    hist = "A=PCM,F=48000,W=24,M=stereo\r\n"
+    fl.append({"name": "codingHistory", "offset": bat + 602, "size": len(hist), "value": hist})
+    rec.tag("bext", "codingHistory", hist)
+    rec.member("bext", "fields", fl)
+    cue_at = bytes(out).index(b"cue ") + 8
+    rec.chapters = [{"source": "wav:cue", "id": 1, "start": 0, "unit": "samples", "position": 0, "chunk": "data",
+                     "title": "Start"},
+                    {"source": "wav:cue", "id": 2, "start": 4800, "unit": "samples", "position": 4800,
+                     "chunk": "data", "title": "Later"}]
+    rec.streams.append({"kind": "audio", "codec": guid_text(1), "codecName": "PCM", "sampleRate": rate, "channels": ch,
+                        "channelMask": 0x3F, "bitsPerSample": 32, "bitrate": rate * block * 8})
+    rec.duration(frames, rate, "samples")
+    return bytes(out), rec
+
+
+def wav_damaged():
+    """WAV: an odd-sized chunk before data (its pad byte), and data running past the end"""
+    fmt = struct.pack("<HHIIHH", 1, 1, 8000, 8000, 1, 8)
+    out = b"RIFF\0\0\0\0WAVE" + rchunk("fmt ", fmt) + rchunk("junk", b"abc")
+    data_at = len(out)
+    out += b"data" + struct.pack("<I", 5000) + bytes(1000)
+    out = out[:4] + struct.pack("<I", len(out) - 8 + 4000) + out[8:]
+    return out, {"format": "wav", "warnings": [{"code": "chunkCut", "offset": data_at},
+                                               {"code": "truncated", "offset": 4}],
+                 "wav": {"dataOffset": data_at + 8, "dataSize": 5000},
+                 "structure": [{"name": "RIFF", "offset": 0, "size": len(out),
+                                "children": [node("header", 0, 12), node("fmt ", 12, 24), node("junk", 36, 11),
+                                             node("data", data_at, len(out) - data_at)]}]}
+
+
+# ---- AIFF ----------------------------------------------------------------------------------------
+
+def ext80(f):
+    """An 80-bit extended for a Fraction whose denominator is a power of two"""
+    f = fractions.Fraction(f)
+    if f == 0:
+        return bytes(10)
+    e = 0
+    while f >= 2:
+        f /= 2
+        e += 1
+    while f < 1:
+        f *= 2
+        e -= 1
+    mant = f * (1 << 63)
+    assert mant.denominator == 1
+    return struct.pack(">HQ", e + 16383, int(mant))
+
+
+def pstring(s):
+    b = bytes([len(s)]) + s.encode()
+    return b + (b"\0" if len(b) & 1 else b"")
+
+
+def aiff_file(aifc=False, rate=fractions.Fraction(44100), frames=1000, ctype="NONE", cname="not compressed"):
+    rec = ARec("aiff", "audio/aiff")
+    comm = struct.pack(">HIH", 2, frames, 16) + ext80(rate)
+    if aifc:
+        comm += ctype.encode() + pstring(cname)
+    ssnd = struct.pack(">II", 0, 0) + bytes(frames * 4)
+    mark = struct.pack(">H", 2) + struct.pack(">HI", 1, 0) + pstring("Begin") + struct.pack(">HI", 2, 500) + pstring("Mid")
+    comt = struct.pack(">H", 1) + struct.pack(">IHH", 3000000000, 1, 5) + b"hello" + b"\0"
+    inst = struct.pack(">bbbbbbh", 60, -3, 0, 127, 1, 127, -6) + bytes(12)
+    id3w = Id3Writer(4, [text_frame("TIT2", 3, ["ID3 in AIFF"], "title", 4)])
+    chunks = ([("FVER", struct.pack(">I", 0xA2805140))] if aifc else []) + \
+        [("COMM", comm), ("NAME", b"Aiff Name"), ("AUTH", b"Aiff Author"), ("(c) ", b"2026 Aiff"),
+         ("ANNO", b"First annotation"), ("ANNO", b"Second"), ("COMT", comt), ("MARK", mark), ("INST", inst),
+         ("SSND", ssnd), ("ID3 ", None)]
+    out = bytearray(b"FORM\0\0\0\0" + (b"AIFC" if aifc else b"AIFF"))
+    kids = [node("header", 0, 12)]
+    det = {"formType": "AIFC" if aifc else "AIFF"}
+    for cid, d in chunks:
+        at = len(out)
+        if cid == "ID3 ":
+            id3w.base = at + 8
+            id3_nodes = len(rec.structure)
+            d = id3w.write(rec)
+        out += rchunk(cid, d, big=True)
+        kids.append(node(cid, at, 8 + len(d)))
+        if cid == "ID3 ":
+            kids.append(rec.structure.pop())
+        if cid in ("NAME", "AUTH", "(c) ", "ANNO"):
+            rec.tags.setdefault("aiff", {}).setdefault("chunks", []).append(
+                {"id": cid, "offset": at, "size": 8 + len(d), "value": d.decode()})
+            rec.tag("aiff", {"NAME": "title", "AUTH": "artist", "(c) ": "copyright", "ANNO": "comment"}[cid], d.decode())
+        if cid == "COMT":
+            rec.member("aiff", "comments", [{"timestamp": 3000000000, "marker": 1, "text": "hello"}])
+        if cid == "MARK":
+            p = at + 10
+            det["markers"] = [{"id": 1, "position": 0, "name": "Begin"}, {"id": 2, "position": 500, "name": "Mid"}]
+        if cid == "SSND":
+            det["ssnd"] = {"offset": 0, "blockSize": 0, "dataOffset": at + 16, "dataSize": len(d) - 8}
+    out[4:8] = struct.pack(">I", len(out) - 8)
+    det["formSize"] = len(out) - 8
+    if aifc:
+        det["formatVersion"] = 0xA2805140
+    c = {"channels": 2, "sampleFrames": frames, "sampleSize": 16, "sampleRateHex": hexu(ext80(rate)),
+         "sampleRate": rate_value(rate.numerator, rate.denominator)}
+    if aifc:
+        c["compressionType"] = ctype
+        c["compressionName"] = cname
+    det["comm"] = c
+    det["instrument"] = {"baseNote": 60, "detune": -3, "lowNote": 0, "highNote": 127, "lowVelocity": 1,
+                         "highVelocity": 127, "gain": -6}
+    rec.details = det
+    rec.structure = [node("FORM", 0, len(out), kids)]
+    comm_at = bytes(out).index(b"COMM")
+    s = {"kind": "audio", "sampleRate": rate_value(rate.numerator, rate.denominator), "channels": 2, "bitsPerSample": 16}
+    if aifc:
+        s["codec"] = ctype
+        s["codecName"] = {"NONE": "PCM", "sowt": "PCM (little-endian)", "fl32": "32-bit float"}[ctype]
+    else:
+        s["codecName"] = "PCM"
+    rec.streams.append(s)
+    d = fractions.Fraction(frames) / rate
+    if rate.denominator == 1:
+        rec.duration(frames, rate.numerator, "samples")
+    else:
+        rec.duration(d.numerator, d.denominator, "samples")
+    return bytes(out), rec
+
+# ---- M4A ----------------------------------------------------------------------------------------
+
+def lang_code(s):
+    v = 0
+    for ch in s:
+        v = (v << 5) | (ord(ch) - 0x60)
+    return v
+
+
+def mvhd(scale, dur):
+    return B("mvhd", full(0) + struct.pack(">IIII", 3786825600, 3786825601, scale, dur) +
+             struct.pack(">IH", 0x10000, 0x100) + bytes(10) + bytes(36) + bytes(24) + struct.pack(">I", 3))
+
+
+def tkhd(tid, dur, flags=3):
+    return B("tkhd", full(0, flags) + struct.pack(">IIIII", 0, 0, tid, 0, dur) + bytes(60))
+
+
+def mdhd(scale, dur, lang):
+    code = lang if isinstance(lang, int) else lang_code(lang)
+    return B("mdhd", full(0) + struct.pack(">IIIIHH", 0, 0, scale, dur, code, 0))
+
+
+def hdlr(kind, name):
+    return B("hdlr", full(0) + bytes(4) + kind.encode() + bytes(12) + name.encode() + b"\0")
+
+
+def audio_entry(fourcc, ch, bits, rate, kids):
+    head = bytes(6) + struct.pack(">H", 1) + bytes(8) + struct.pack(">HHHHI", ch, bits, 0, 0, (rate << 16) if rate < 65536 else 0)
+    return B(fourcc, head + b"".join(k.build(0) for k in kids))
+
+
+def esds_box(oti, aot, fi, chc, buf, mx, avg):
+    asc = ((aot << 11) | (fi << 7) | (chc << 3)).to_bytes(2, "big")
+    dec = bytes([oti, (5 << 2) | 1]) + buf.to_bytes(3, "big") + struct.pack(">II", mx, avg) + \
+        bytes([5, len(asc)]) + asc
+    es = struct.pack(">HB", 1, 0) + bytes([4, len(dec)]) + dec + bytes([6, 1, 2])
+    return B("esds", full(0) + bytes([3, len(es)]) + es)
+
+
+def trak(tid, kind, hname, scale, dur, lang, entry):
+    stbl = B("stbl", children=[B("stsd", children=[entry], prefix=full(0) + struct.pack(">I", 1)),
+                               B("stts", full(0) + bytes(4)), B("stsz", full(0) + bytes(8)),
+                               B("stco", full(0) + bytes(4))])
+    minf = B("minf", children=[B("smhd" if kind == "soun" else "vmhd", full(0) + bytes(4)),
+                               B("dinf", children=[B("dref", children=[B("url ", full(0, 1))],
+                                                     prefix=full(0) + struct.pack(">I", 1))]), stbl])
+    return B("trak", children=[tkhd(tid, dur * 1000 // scale), B("mdia", children=[mdhd(scale, dur, lang),
+                                                                                 hdlr(kind, hname), minf])])
+
+
+def data_box(typ, value, locale=0):
+    return B("data", struct.pack(">II", typ, locale) + value)
+
+
+def item(key, *datas, mean=None, name=None):
+    kids = []
+    if mean:
+        kids.append(B("mean", full(0) + mean.encode()))
+        kids.append(B("name", full(0) + name.encode()))
+    kids += list(datas)
+    return B(key, children=kids)
+
+
+def ikey(k):
+    return k.replace("©", "\xa9")
+
+
+def ilst_expect(rec, items_b):
+    out = []
+    common = {"©nam": "title", "©ART": "artist", "©alb": "album", "aART": "albumArtist", "©day": "date",
+              "©gen": "genre", "©cmt": "comment", "©wrt": "composer", "©lyr": "lyrics", "©too": "encoder",
+              "cprt": "copyright"}
+    for it in items_b:
+        key = it.t.replace("\xa9", "©")
+        o = {"key": key, "offset": it.at, "size": it.size, "data": []}
+        first = True
+        for d in it.children:
+            if d.t in ("mean", "name"):
+                o[d.t] = d.payload[4:].decode()
+                continue
+            typ = struct.unpack(">I", d.payload[:4])[0] & 0xFFFFFF
+            v = d.payload[8:]
+            e = {"type": typ}
+            loc = struct.unpack(">I", d.payload[4:8])[0]
+            if loc:
+                e["locale"] = loc
+            if typ == 1:
+                e["value"] = v.decode()
+                if key in common and first and v:
+                    rec.tag("itunes", common[key], v.decode())
+                first = False
+            elif typ in (21, 22):
+                n = int.from_bytes(v, "big", signed=(typ == 21))
+                e["value"] = n
+            elif typ in (13, 14) or (typ == 0 and key == "covr"):
+                e["dataOffset"] = d.at + 16
+                e["dataSize"] = len(v)
+                if key == "covr":
+                    rec.picture("itunes:covr", {13: "image/jpeg", 14: "image/png"}.get(typ, ""), d.at + 16, len(v), v)
+            else:
+                e["valueHex"] = hexu(v[:1024])
+                if key in ("trkn", "disk") and typ == 0 and len(v) >= 6:
+                    num, tot = struct.unpack(">HH", v[2:6])
+                    e["number"], e["total"] = num, tot
+                    nm = "track" if key == "trkn" else "disc"
+                    if first:
+                        rec.tag("itunes", nm, num)
+                        rec.tag("itunes", nm + "Total", tot)
+                elif key == "gnre" and typ == 0 and len(v) == 2:
+                    g = struct.unpack(">H", v)[0]
+                    e["genre"] = g
+                    if 1 <= g <= len(GENRES):
+                        e["genreName"] = GENRES[g - 1]
+                        if first:
+                            rec.tag("itunes", "genre", GENRES[g - 1])
+            o["data"].append(e)
+        out.append(o)
+    rec.member("itunes", "items", out)
+
+
+def chpl_box(chapters):
+    b = full(1) + bytes(4) + bytes([len(chapters)])
+    for start, title in chapters:
+        t = title.encode()
+        b += struct.pack(">QB", start, len(t)) + t
+    return B("chpl", b)
+
+
+def m4a_file(variant="aac"):
+    """M4A: ftyp, moov (mvhd, traks, udta's meta/ilst and chpl) and mdat; `variant`: "aac" (moov
+    first), "end" (moov after mdat), "lossless" (ALAC, Opus's dOps and FLAC's dfLa tracks),
+    "video" (an mp42 with a video track: mp4), "badilst" (an item whose size runs past ilst)"""
+    rec = ARec("mp4" if variant == "video" else "m4a", "video/mp4" if variant == "video" else "audio/mp4")
+    brands = [b"mp42", b"isom"] if variant == "video" else [b"M4A ", b"mp42", b"isom"]
+    ftyp = B("ftyp", brands[0] + struct.pack(">I", 0x200) + b"".join(brands))
+    img = tiny_picture(41)
+    items_b = [item(ikey("©nam"), data_box(1, "M4A Title".encode())),
+               item(ikey("©ART"), data_box(1, "M4A Artist".encode())),
+               item(ikey("©alb"), data_box(1, "M4A Album ♫".encode())),
+               item("aART", data_box(1, b"Album Artist")),
+               item(ikey("©day"), data_box(1, b"2024-05-06")),
+               item(ikey("©gen"), data_box(1, b"Electronic")),
+               item("gnre", data_box(0, struct.pack(">H", 53))),
+               item(ikey("©wrt"), data_box(1, b"Writer")),
+               item(ikey("©too"), data_box(1, b"Our M4A writer")),
+               item("cprt", data_box(1, b"2024 Us")),
+               item(ikey("©cmt"), data_box(1, b"An iTunes comment")),
+               item(ikey("©lyr"), data_box(1, b"Lyrics here")),
+               item("trkn", data_box(0, struct.pack(">HHHH", 0, 5, 11, 0))),
+               item("disk", data_box(0, struct.pack(">HHH", 0, 1, 1))),
+               item("tmpo", data_box(21, struct.pack(">h", 128))),
+               item("cpil", data_box(21, b"\x01")),
+               item("covr", data_box(13, img)),
+               item("----", data_box(1, b" 00000A2C"), mean="com.apple.iTunes", name="iTunNORM")]
+    ilst = B("ilst", children=items_b)
+    meta = B("meta", children=[hdlr("mdir", ""), ilst], prefix=full(0))
+    if variant == "badilst":
+        bad = item("\xa9bad", data_box(1, b"bad"))
+        ilst = B("ilst", children=items_b[:2] + [bad])
+        meta = B("meta", children=[hdlr("mdir", ""), ilst], prefix=full(0))
+    udta = B("udta", children=[meta, chpl_box([(0, "Opening"), (150000000, "Second ✓")])])
+    tracks = []
+    streams = []
+    if variant == "lossless":
+        alac = B("alac", full(0) + struct.pack(">IBBBBBBHIII", 4096, 0, 24, 40, 10, 14, 2, 255, 9000, 1100000, 96000))
+        tracks.append(trak(1, "soun", "Lossless", 96000, 960000, "und", audio_entry("alac", 2, 24, 96000, [alac])))
+        streams.append({"kind": "audio", "codec": "alac", "codecName": "Apple Lossless", "sampleRate": 96000,
+                        "channels": 2, "bitsPerSample": 24, "bitrate": 1100000, "language": "und", "trackId": 1,
+                        "handlerName": "Lossless", "duration": ratio(960000, 96000), "timescale": 96000,
+                        "enabled": True,
+                        "alac": {"frameLength": 4096, "bitDepth": 24, "channels": 2, "maxFrameBytes": 9000,
+                                 "avgBitRate": 1100000, "sampleRate": 96000}})
+        dops = B("dOps", struct.pack(">BBHIhB", 0, 2, 312, 48000, 0, 0))
+        tracks.append(trak(2, "soun", "Opus", 48000, 480000, "eng", audio_entry("Opus", 2, 16, 48000, [dops])))
+        streams.append({"kind": "audio", "codec": "Opus", "codecName": "Opus", "sampleRate": 48000, "channels": 2,
+                        "language": "eng", "trackId": 2, "handlerName": "Opus", "duration": ratio(480000, 48000),
+                        "timescale": 48000, "enabled": True,
+                        "opus": {"version": 0, "outputChannels": 2, "preSkip": 312, "inputSampleRate": 48000,
+                                 "outputGain": 0, "mappingFamily": 0}})
+        si, facts = streaminfo(44100, 1, 16, 441000)
+        dfla = B("dfLa", full(0) + flac_block(0, si, last=True))
+        tracks.append(trak(3, "soun", "Flac", 44100, 441000, "fra", audio_entry("fLaC", 1, 16, 44100, [dfla])))
+        s = {"kind": "audio", "codec": "fLaC"}
+        s.update(facts)
+        s.update({"language": "fra", "trackId": 3, "handlerName": "Flac", "duration": ratio(441000, 44100),
+                  "timescale": 44100, "enabled": True})
+        streams.append(s)
+        dur = 10000
+    else:
+        es = esds_box(0x40, 2, 4, 2, 0x300, 160000, 128000)
+        # moov at the end: a language of 0 (a QuickTime writer's), not three letters: its number
+        lang = 0 if variant == "end" else "eng"
+        tracks.append(trak(1, "soun", "SoundHandler", 44100, 1345050, lang, audio_entry("mp4a", 2, 16, 44100, [es])))
+        streams.append({"kind": "audio", "codec": "mp4a", "codecName": "AAC LC", "sampleRate": 44100, "channels": 2,
+                        "bitrate": 128000, "trackId": 1, "handlerName": "SoundHandler",
+                        "duration": ratio(1345050, 44100), "timescale": 44100, "enabled": True,
+                        "esds": {"objectType": 64, "objectTypeName": "MPEG-4 Audio", "streamType": 5,
+                                 "bufferSize": 0x300, "maxBitrate": 160000, "avgBitrate": 128000,
+                                 "audioObjectType": 2, "audioObjectTypeName": "AAC LC",
+                                 "samplingFrequencyIndex": 4, "samplingFrequency": 44100,
+                                 "channelConfiguration": 2}})
+        dur = 30500
+        if variant == "video":
+            vis = B("avc1", bytes(6) + struct.pack(">H", 1) + bytes(16) + struct.pack(">HH", 64, 48) + bytes(50))
+            tracks.append(trak(2, "vide", "VideoHandler", 30000, 915000, "und", vis))
+            streams.append({"kind": "video", "codec": "avc1", "codecName": "H.264/AVC", "language": "und",
+                            "trackId": 2, "handlerName": "VideoHandler", "duration": ratio(915000, 30000),
+                            "timescale": 30000, "enabled": True})
+    moov = B("moov", children=[mvhd(1000, dur)] + tracks + [udta])
+    mdat = B("mdat", bytes(range(256)) * 8)
+    boxes = [ftyp, mdat, moov] if variant == "end" else [ftyp, moov, mdat]
+    out = bytearray()
+    for b in boxes:
+        out += b.build(len(out))
+    if variant == "badilst":
+        # the last item's size, past the ilst's end
+        at = bad.at
+        out[at:at + 4] = struct.pack(">I", bad.size + 40)
+        return bytes(out), {"format": "m4a", "warnings": [{"code": "box", "offset": at}]}
+    rec.structure = [b.nodes() for b in boxes]
+    rec.details = {"majorBrand": brands[0].decode(), "minorVersion": 0x200,
+                   "compatibleBrands": [x.decode() for x in brands],
+                   "mvhd": {"version": 0, "creationTime": 3786825600, "modificationTime": 3786825601,
+                            "timescale": 1000, "duration": dur},
+                   "tracks": len(tracks), "mdatOffset": mdat.at, "mdatSize": mdat.size}
+    for t, s in zip(tracks, streams):
+        s["range"] = {"start": t.at, "end": t.at + t.size}
+    if variant != "lossless":
+        if variant == "end":
+            streams[0]["languageCode"] = 0
+        else:
+            streams[0]["language"] = "eng"
+    rec.streams = streams
+    ilst_expect(rec, items_b)
+    c_at = udta.children[1].at + 8 + 4 + 4 + 1
+    rec.chapters = [{"source": "m4a:chpl", "start": 0, "unit": "100 ns", "title": "Opening"},
+                    {"source": "m4a:chpl", "start": 150000000, "unit": "100 ns", "title": "Second ✓"}]
+    rec.duration(dur, 1000, "mvhd")
+    return bytes(out), rec
+
+
+# ---- the audio cases ------------------------------------------------------------------------------
+
+def strip_range(o):
+    if isinstance(o, dict):
+        return {k: strip_range(v) for k, v in o.items() if k != "range"}
+    if isinstance(o, list):
+        return [strip_range(v) for v in o]
+    return o
+
+
+def audio_ok(name, data, rec, params=None):
+    r = strip_range(rec.done())
+    return {"name": name, "params": params or {}, "in": {"in": input_value(name, data, EXT[r["format"]])},
+            "out": {"media": {"json": r}, "formatName": {"text": r["format"]},
+                    "pictures": {"list": {"type": "bytes", "items": [{"hex": b.hex()} for b in rec.pic_bytes]}}}}
+
+
+def id3_past_end():
+    rec = ARec("mp3", "audio/mpeg")
+    tag = Id3Writer(3, [text_frame("TIT2", 0, ["Too big"], "title", 3)], declared=100000).write(rec)
+    data = tag + bytes(50)
+    return data, {"format": "mp3", "tags": {"id3v2": {"title": "Too big"}},
+                  "warnings": [{"code": "id3Size", "offset": 0}, {"code": "noFrame", "offset": len(data)}]}
+
+
+def mp3_lost_sync():
+    rec = ARec("mp3", "audio/mpeg")
+    data = mp3_file(rec, b"", frames=12, lose_sync_at=5)
+    return bytes(data), {"format": "mp3", "mp3": {"frames": rec.details["frames"]},
+                         "warnings": [{"code": "sync", "offset": rec.warnings[0]["offset"]}]}
+
+
+def mp3_cut():
+    rec = ARec("mp3", "audio/mpeg")
+    data = mp3_file(rec, b"", frames=6, cut_last=True)
+    return bytes(data), {"format": "mp3", "mp3": {"frames": rec.details["frames"]},
+                         "warnings": [{"code": "frameCut", "offset": rec.warnings[0]["offset"]}]}
+
+
+def mp3_bad_lame():
+    rec = ARec("mp3", "audio/mpeg")
+    data = mp3_file(rec, b"", frames=4, tag_kind="Info", kbps=64, rate=48000, mode=3,
+                    lame={"encoder": "LAME3.99r", "revision": 0, "vbr": 1, "lowpass": 16000, "peak": 0,
+                          "radio": 0, "audiophile": 0, "delay": 576, "padding": 900, "length": 1000,
+                          "bad_crc": True})
+    return bytes(data), rec
+
+
+def audio_cases():
+    cs = []
+    d, r = mp3_rich()
+    cs.append(audio_ok("MP3: ID3v2.4 (every frame kind, a compressed frame), Xing, LAME, ID3v1.1", d, r))
+    d, r = mp3_v23_unsync()
+    cs.append(audio_ok("MP3: ID3v2.3 unsynchronised (a header and a picture changed by it, an extended header, a compressed frame), CBR walked", d, r))
+    d, r = mp3_v22()
+    cs.append(audio_ok("MP3: ID3v2.2 (PIC), MPEG-2, VBRI", d, r))
+    d, r = mp3_chapters_ape()
+    cs.append(audio_ok("MP3: ID3v2.4 with CTOC, CHAP, frame unsynchronisation, a footer; VBR walked; APEv2 and ID3v1 disagree", d, r))
+    d, r = mp3_bad_lame()
+    cs.append(audio_ok("MP3: Info and a LAME tag whose CRC is wrong", d, r))
+    d, r = flac_rich()
+    cs.append(audio_ok("FLAC: every metadata block, comments with chapters, a picture, a cue sheet", d, r))
+    d, r = flac_with_id3()
+    cs.append(audio_ok("FLAC: an ID3v2 tag before fLaC", d, r))
+    d, r = flac_unknown_length()
+    cs.append(audio_ok("FLAC: total samples 0 (unknown): no duration", d, r))
+    d, r = ogg_vorbis_rich()
+    cs.append(audio_ok("Ogg Vorbis: a comment header over pages, a base64 picture", d, r))
+    d, r = ogg_opus_flac_two()
+    cs.append(audio_ok("Ogg: Opus and FLAC streams interleaved, a picture over pages", d, r))
+    d, r = wav_with_python()
+    cs.append(audio_ok("WAV: written by Python's wave module", d, r))
+    d, r = wav_rich()
+    cs.append(audio_ok("WAV: WAVEFORMATEXTENSIBLE, fact, INFO, bext, cue and labels, smpl, id3", d, r))
+    d, r = wav_rich(rf64=True)
+    cs.append(audio_ok("RF64: ds64's sizes", d, r))
+    d, r = aiff_file()
+    cs.append(audio_ok("AIFF: COMM, SSND, text chunks, COMT, MARK, INST, ID3", d, r))
+    d, r = aiff_file(aifc=True, rate=fractions.Fraction(88201, 2), ctype="sowt", cname="little-endian")
+    cs.append(audio_ok("AIFF-C: sowt, a sample rate of 44100.5 read exactly", d, r))
+    for v, label in (("aac", "M4A: AAC (esds), iTunes items, covr, a freeform item, chpl"),
+                     ("end", "M4A: moov after mdat"),
+                     ("lossless", "M4A: ALAC, Opus (dOps) and FLAC (dfLa) tracks"),
+                     ("video", "MP4: an mp42 with a video track")):
+        d, r = m4a_file(v)
+        cs.append(audio_ok(label, d, r))
+    for name, (d, want) in [("MP3: an ID3v2 tag whose size runs past the file", id3_past_end()),
+                            ("MP3: loses sync mid-file", mp3_lost_sync()),
+                            ("MP3: its last frame cut", mp3_cut()),
+                            ("Ogg: its last page cut", ogg_cut()),
+                            ("WAV: an odd chunk's pad byte, data past the end", wav_damaged()),
+                            ("M4A: an ilst item with a bad length", m4a_file("badilst"))]:
+        cs.append(subset_case(name, d, want))
+    fl, _ = flac_rich()
+    og, _ = ogg_vorbis_rich()
+    cs.append(err_case("FLAC: its first block isn't STREAMINFO", b"fLaC" + flac_block(1, bytes(10), True),
+                       "flacStreamInfo", {}))
+    bad = bytearray(og)
+    bad[22] ^= 0xFF
+    cs.append(err_case("Ogg: its first page's CRC is wrong", bytes(bad[:200]), "oggPage", {}))
+    cs.append(err_case("MP3 chosen: a FLAC", fl, "notFormatIs", {"format": "MP3", "seen": "flac"}, {"format": "mp3"}))
+    m3, _ = mp3_v23_unsync()
+    cs.append(err_case("MP3: Most entries 4", m3, "limitEntries", {"limit": 4}, {"maxEntries": 4}))
+    return cs
+
+
 # ---- the cases ----------------------------------------------------------------------------------
 
 FILES = {}
@@ -1771,7 +3637,8 @@ def input_value(name, data, ext):
 
 
 EXT = {"jpeg": "jpg", "png": "png", "gif": "gif", "webp": "webp", "tiff": "tif", "bmp": "bmp",
-       "heic": "heic", "avif": "avif"}
+       "heic": "heic", "avif": "avif", "mp3": "mp3", "flac": "flac", "ogg": "ogg", "wav": "wav",
+       "aiff": "aiff", "m4a": "m4a", "mp4": "mp4"}
 
 
 def ok_case(name, data, rec, params=None):
@@ -1878,6 +3745,8 @@ def cases():
     cs.append(err_case("BigTIFF: offsets of 4 bytes", b"II+\0\x04\0\0\0" + bytes(8), "tiffHeader", {"offset": 0}))
     cs.append(err_case("GIF: cut in its screen descriptor", b"GIF89a\x01\x00", "gifShort", {}))
     cs.append(err_case("Most entries: 3", j, "limitEntries", {"limit": 3}, {"maxEntries": 3}))
+    # Task 157: audio
+    cs += audio_cases()
     return cs
 
 

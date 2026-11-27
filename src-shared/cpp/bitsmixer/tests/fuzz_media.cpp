@@ -1,9 +1,11 @@
 // Parse media (task 145): a libFuzzer target. The fuzzer's bytes: a mode byte, then the rest. The
 // mode's low 3 bits pick a format (JPEG, PNG, GIF, WebP, TIFF, BMP, HEIF; 7 is Detect on the bytes
-// as they are), whose signature the target puts in front of the rest, so Detect always takes that
-// format and its reader gets the hostile bytes; bit 3 picks big-endian TIFF, bit 4 BigTIFF, bits 5
-// and 6 Most entries (4, 64, 4,096, the default). BM_FUZZ_MEDIA_FORMAT=0..6 fixes the format (the
-// task's run of 60 s per format).
+// as they are), and bit 7 the audio ones instead (task 157: MP3, FLAC, Ogg, WAV, AIFF, M4A, an
+// mp42 ftyp), whose signature the target puts in front of the rest, so Detect always takes that
+// format and its reader gets the hostile bytes; bit 3 picks big-endian TIFF (an unsynchronised
+// ID3v2.3, RF64, AIFF-C), bit 4 BigTIFF (an ID3v2.4 tag of 2,048 bytes), bits 5 and 6 Most entries
+// (4, 64, 4,096, the default). BM_FUZZ_MEDIA_FORMAT=0..13 fixes the format (the tasks' runs of 60 s
+// per format).
 // The rules: no crash, no leak, no hang; the same outcome on a rope cut at places (its outputs'
 // bytes, or its error and values); the record is one Format JSON writes; the bytes read stay within
 // a few times the input (media::Result::touched); and the limits hold.
@@ -118,6 +120,29 @@ std::vector<uint8_t> signature(int format, uint8_t mode) {
     case 6:
         return {0, 0, 0, 24, 'f', 't', 'y', 'p', 'h', 'e', 'i', 'c',
                 0, 0, 0, 0,  'm', 'i', 'f', '1', 'h', 'e', 'i', 'c'};
+    // Task 157: audio. MP3: an empty ID3v2.4 tag (the rest is frames), an unsynchronised ID3v2.3
+    // of 2,048 bytes, or an ID3v2.4 of 2,048 (the rest is its frames, then the audio)
+    case 7:
+        if (mode & 8) return {'I', 'D', '3', 3, 0, 0x80, 0, 0, 0x10, 0};
+        if (mode & 0x10) return {'I', 'D', '3', 4, 0, 0, 0, 0, 0x10, 0};
+        return {'I', 'D', '3', 4, 0, 0, 0, 0, 0, 0};
+    case 8:
+        return {'f', 'L', 'a', 'C', 0, 0, 0, 34};
+    case 9:
+        return {'O', 'g', 'g', 'S', 0};
+    case 10:
+        return (mode & 8)
+                   ? std::vector<uint8_t>{'R',  'F',  '6', '4', 0xFF, 0xFF,
+                                          0xFF, 0xFF, 'W', 'A', 'V',  'E'}
+                   : std::vector<uint8_t>{'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E'};
+    case 11:
+        return {'F', 'O', 'R', 'M', 0,   0,
+                0,   0,   'A', 'I', 'F', static_cast<uint8_t>((mode & 8) ? 'C' : 'F')};
+    case 12:
+        return {0,   0,   0, 20, 'f', 't', 'y', 'p', 'M', '4',
+                'A', ' ', 0, 0,  0,   0,   'M', '4', 'A', ' '};
+    case 13:
+        return {0, 0, 0, 16, 'f', 't', 'y', 'p', 'm', 'p', '4', '2', 0, 0, 0, 0};
     default:
         return {};
     }
@@ -130,7 +155,9 @@ int fixedFormat() {
 #endif
     static int f = [] {
         const char* e = std::getenv("BM_FUZZ_MEDIA_FORMAT");
-        return e && *e >= '0' && *e <= '6' && !e[1] ? *e - '0' : -1;
+        if (!e || !*e) return -1;
+        int v = std::atoi(e);
+        return v >= 0 && v <= 13 ? v : -1;
     }();
 #ifdef _MSC_VER
 #pragma warning(pop)
@@ -144,6 +171,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     if (size < 1) return 0;
     uint8_t mode = data[0];
     int format = fixedFormat() >= 0 ? fixedFormat() : mode & 7;
+    if (fixedFormat() < 0 && format != 7 && (mode & 0x80)) format += 7;
     std::vector<uint8_t> in = signature(format, mode);
     // A BMP's DIB size and a WebP's RIFF size from the fuzzer's bytes, when it has some
     in.insert(in.end(), data + 1, data + size);

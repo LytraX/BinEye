@@ -74,11 +74,14 @@ export function recordOrigin(
   return null;
 }
 
-/** Parse media's `formatName` words, as the views name them (the op's Format values, and HEIF's) */
+/**
+ * Parse media's `formatName` words, as the views name them (the op's Format values, HEIF's, and
+ * mp4: an ISOBMFF file with a video track, which the M4A value reads)
+ */
 export function mediaFormatName(word: string): string | null {
-  const own: Record<string, string> = { heic: 'HEIC', avif: 'AVIF', heif: 'HEIF' };
+  const own: Record<string, string> = { heic: 'HEIC', avif: 'AVIF', heif: 'HEIF', mp4: 'MP4' };
   if (own[word]) return own[word];
-  if (!/^[a-z]+$/.test(word)) return null;
+  if (!/^[a-z0-9]+$/.test(word)) return null;
   const label = opText(MEDIA_OP, `params.format.values.${word}`);
   return label.startsWith('tools.') ? null : label;
 }
