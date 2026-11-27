@@ -911,12 +911,50 @@ The hex monitor shows any node's value; editing it is editing the source it come
 A node of a kind this build doesn't know (a newer BinEye's) is drawn as the library's
 `UnknownNode` at its place: moved and deleted, never run, written back unchanged.
 
+### The corner resize (task 156)
+
+The six resizable nodes (the Tree, Hex, Text, Entropy and Check views and the Input node) share one
+handler, `useCornerResize` (`features/nodes/use-corner-resize.ts`), each with its own least size.
+Before, each had its own copy, which set the frame's size on the DOM during the drag and laid the
+content out only on release: the rows, the columns and the scrollbars kept the old size inside the
+new frame.
+
+- **The content follows the drag:** the size is the node's own state while the button is down, set
+  at most once per animation frame (the moves of a frame are one render), so only that node
+  re-renders. The ports and the wires follow: the canvas measures the frame with its
+  ResizeObserver.
+- **The sheet once, on release:** one `resizeNode`, so the document is marked changed once and undo
+  has one step; a press with no move writes nothing. A drag ends on the button's release, the window
+  losing focus, or the node going.
+- **Reads wait for the size** (`useSettled`): what a view asks the engine for by its size is keyed by
+  the settled size, the one the drag started with until it pauses for 180 ms (`SETTLE_MS`) or ends.
+  Meanwhile the view lays out what it holds.
+  - **Hex view:** its rows follow the drag; its windows are planned for the settled rows, so a drag
+    asks nothing, and the windows it uncovers come on release (a 64 KB window holds 4,096 rows, so
+    most drags need none). A row stays 16 bytes at every width (the 16 or 8 of "The input node" is
+    the Input's field).
+  - **Tree view:** its rows follow; the rows a drag uncovers that aren't read yet say *Loading…*
+    until it settles (`TreeView`'s `readHeight`). Without it, an engine reply landing mid-drag cost
+    a frame in the desktop's Release build.
+  - **Text view:** the rows wrap again at each width from the blocks it holds; its reads are by
+    block, not by size, so a drag asks nothing.
+  - **Entropy view:** the chart is one canvas, drawn again at the new size each frame from the
+    values it holds (the blocks' entropies or the 256 counts); nothing is read.
+  - **Check view:** DOM rows, laid out at the new size each frame; nothing is read.
+  - **Input node:** its field at the new width and greatest height (it was already live, but
+    rendered on every mouse move rather than once a frame).
+- **Measured** (task 156; a drag of about 2 s out and back, under a Performance trace): a Hex view
+  of 256 MiB and a Tree view of a 13.5 MB Parse JSON record with rows open, in the desktop's
+  Release build (WebView2, 2560 px wide) and in Chrome Beta on a production bundle. The longest
+  main-thread task was 10.3 ms (Release) and 12.2 ms (Chrome Beta); task 156's report has the
+  frames before and after.
+
 ### The hex monitor
 
 An input port and a hex view of the value wired into it (`features/nodes/hex-monitor-node.tsx`): a
 bar with the value's size and three icon buttons, *Go to offset* (it opens the edit popper; hex with
 `0x` or a-f, or decimal), *Start* and *End*; the view under it; a corner handle to resize the node
-(live on the element, written to the sheet on release).
+(the corner resize, above: the rows follow the drag, the windows are asked once it settles).
 
 **It looks like a view, never a field** (fix 1, after the user took a monitor for an input): its
 header is dark slate with light text and its icon before the title ("Hex view"; an eye until task
@@ -1003,7 +1041,8 @@ the canvas view (`text-view.tsx`), the first two pure and tested.
   track jumps to an offset, and the row holding it comes first.
 - **The bar:** the size and the lines (`42874 lines`, or `Counting lines… 3 MiB of 10 MiB`), the
   encoding, Go to line (the edit popper: a line number, or `0x…` for a byte offset), Start, End and
-  Copy. The node's size is the corner handle's, as the hex monitor's (`TEXT_MONITOR_MIN_SIZE`).
+  Copy. The node's size is the corner handle's, as the hex monitor's (`TEXT_MONITOR_MIN_SIZE`): the
+  rows wrap again at the drag's width each frame (the corner resize, task 156).
 - **Selection and copy:** a drag selects characters (Shift extends), Ctrl+A selects all, Ctrl+C or
   Copy copies the selection, or the whole value when nothing is selected: up to 16 MiB, read from
   the engine for the current value (never from a stale window) and decoded as shown.
@@ -1147,7 +1186,8 @@ value: it reads the record's layout through ordinary windows (ENGINE.md, "Record
   container (or goes to its first child), Left closes it (or goes to the parent), Home and End,
   Page Up and Page Down. The selection stays on screen. A double-click opens or closes a row.
 - **The footer:** the selected row's normalized path (RFC 9535 2.7: `$['users'][1]['name']`, its
-  escapes as 2.7 says) with Copy, and its bytes: length and offset in the parsed value. A copy's
+  escapes as 2.7 says) with Copy, and its bytes: length and offset in the parsed value (a value an
+  op wrote into a built record says it isn't in the input instead: "A built record", below). A copy's
   note ("Value copied", "Too large to copy") takes the bytes' place for a moment.
 - **Copying** (task 120 fix 1; `features/tree/copy.ts`, `copy-menu.tsx`): Ctrl+C (Cmd+C) copies
   the selected row's value; a right-click selects the row and opens the app's `ContextMenu` (as the
@@ -1162,12 +1202,48 @@ value: it reads the record's layout through ordinary windows (ENGINE.md, "Record
   the rows' items are read, or 1 s (as the hex monitor's, 116 fix 2: no blank frame). What was open
   is opened again by position (`use-open-tree.ts`): the same shape opens the same rows.
 - **The polish of the other monitors:** the dark monitor header with the monitor's icon, the bar with
-  the size and the values' count, the corner resize (at least 340 × 200), the input port anchored
-  to the bar.
+  the size and the values' count, the corner resize (at least 340 × 200; the rows follow the drag,
+  the rows it uncovers are read once it settles), the input port anchored to the bar.
 - **Proved in Chrome Beta** at 100 % and 200 % (task 120's evidence): the user's case (Base64 of a
   JSON, Base64 decode, Parse JSON, the Tree view, beside a hex view); the keys; 16 edits upstream
   80 ms apart drew 108 frames, none blank, the last value shown; a 101 MiB file of 9,000,006
   values: parsed and shown in 2.0 s, `users` (1,000,000 items) open in 75 ms, its middle in 79 ms.
+
+#### A built record (task 156)
+
+**A parser's record** (Parse JSON, YAML, TOML, XML, HTML) indexes the text it parsed: its source is
+that text. **A built record** is one an op writes about its input: Parse media, List archive
+(Entries, Archive), Strings, Find bytes and Find all (Matches), Detect encoding (Candidates). Its
+source is the whole input, then a block of the values the op wrote as JSON text
+(`record/tree_record.h`, `match_record.h`). Before, the bar called it JSON and gave the input's size:
+a 2.5 MiB JPEG's record said "JSON 2.5 MiB" where Parse media's port said 6.1 KiB.
+
+- **How the page knows** (`features/tree/record-origin.ts`): the trailer's `TRAILER_SCATTERED`
+  flag. Both builders set it, no parser does, and a Query's or a pin's record of a built record
+  keeps it (`writeSubRecord`). No op's output changed, so no op's version did.
+- **The bar** (`BuiltBar` in `tree-monitor-node.tsx`, its facts from `use-record-origin.ts`):
+  - **the chip is the op's name** ("Parse media", "List archive", "Strings"), its hover saying the
+    tree is the op's words about its input, not text read from it. Why the op, not the source's
+    format or "Record": the record's names and shape are the op's (`exif`, `entries`, `start`,
+    `end`), so the op says where they're explained; the source's format belongs with its size; and
+    "Record" says nothing a Tree view doesn't. Through a Query or a pin, the op is found by walking
+    back to the builder (`recordOrigin`); when none is found the chip says "Record";
+  - **the size is the record's own**, its JSON's: the number its port shows (the hidden Format
+    JSON's, `useRecordJson`); none while it isn't known (a pin's record has no Format JSON);
+  - **its source in words:** "from 2.5 MiB of JPEG": the input's size, and the format as the op
+    names it (Parse media's *Format* output, as its Format values name it: JPEG, PNG, WebP, HEIC;
+    List archive's chosen format, or the one Detect found: ZIP, tar (ustar), 7z). An op that names
+    none says "of input", or "of text" on a text.
+- **"Its bytes" for a value the op wrote:** a value whose range is past the input's end (a warning,
+  a name, a computed field: two bytes of the block, or its JSON text there) says **"Not in the
+  input: Parse media wrote it"**, its hover saying why, and selecting it marks nothing in a Hex view
+  of the input (it clears this view's mark). A value whose bytes are in the input (an EXIF entry, a
+  chunk, a match) keeps its range and marks it as before. The input's size is its port's, read by
+  one window (`usePortHead`); until it's known, nothing changes.
+- **The record chip elsewhere** (a Hex or Text view on a record, the strip's hover): a built
+  record is "Record · N items", and its hover gives its size in all, never "of text".
+- **Parse JSON, XML, YAML, TOML and HTML** are as before: the format chip and the parsed text's
+  size (Jest, and Chrome Beta's Parse JSON bar beside the build before).
 
 #### YAML and TOML (task 124)
 
