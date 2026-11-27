@@ -49,6 +49,10 @@ cmake --build build-release --target msix      # MSIX for the Microsoft Store
 cmake --preset=release-portable && cmake --build build-release-portable   # portable exe
 ```
 
+Or in one command, from any terminal, leaving `dist/`, `build/` and the dev server alone:
+`npm run build:release` (`-- --installer --msix --portable`):
+[docs/en/setup/local-release.md](docs/en/setup/local-release.md).
+
 The installer and the MSIX carry the VC++ runtime DLLs; the portable exe links the runtime
 statically, so it needs a static-runtime triplet (`x64-windows-static` or
 `arm64-windows-static`; CMake stops with an error on another one).
