@@ -169,6 +169,14 @@
       "control": "choice"
     },
     {
+      "id": "textEncoding",
+      "type": "encoding",
+      "values": ["spec"],
+      "default": "spec",
+      "control": "encoding",
+      "advanced": true
+    },
+    {
       "id": "maxEntries",
       "type": "int",
       "default": 1000000,

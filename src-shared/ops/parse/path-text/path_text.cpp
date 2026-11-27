@@ -1,4 +1,5 @@
-// Pin as text: a string's text, its escapes read (a lone surrogate as U+FFFD).
+// Pin as text: a string's text, its escapes read (a lone surrogate as U+FFFD). An object or an
+// array says to pin it as a tree, which Format JSON turns into JSON text (task 159).
 // A Tree monitor's pin (task 120; UI.md, "Pins"): internal, the page adds it per pin. Its path must
 // find one item of the record (record/select.h); `first` takes the first of several.
 #include "bm_ops_gen.h"
@@ -56,6 +57,8 @@ public:
                 return;
             }
             record::Item it = selected(ctx, r);
+            if (it.kind == record::Kind::Object || it.kind == record::Kind::Array)
+                throw InputError(spec::errors::treeAsText, {{"found", record::kindName(it.kind)}});
             if (it.kind != record::Kind::String) wrongKind(it, "text");
             std::string s = r.text(it);
             ctx.out(spec::outputs::out).write(reinterpret_cast<const uint8_t*>(s.data()), s.size());

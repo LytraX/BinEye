@@ -47,6 +47,11 @@
         "flv": "FLV"
       }
     },
+    "textEncoding": {
+      "label": "Text encoding",
+      "tooltip": "The code page for text the specifications define as ISO-8859-1 or ASCII, which old files often store in a local one instead: ID3v1, ID3v2's frames with text encoding 0, RIFF INFO (WAV and AVI) and bext, AIFF's NAME, AUTH, (c) and ANNO chunks, comments and markers, and QuickTime's text with a Mac language code. As the specs say reads them as the specifications say (ISO-8859-1, or ASCII with anything else kept as hex). Text in UTF-8 or UTF-16 never takes it. You choose it: it's never guessed from the text. A byte the encoding doesn't define is U+FFFD, with a warning; each value's bytes in the file stay the same",
+      "values": { "spec": "As the specs say" }
+    },
     "maxEntries": {
       "label": "Most entries",
       "tooltip": "The most IFD entries, segments, chunks, blocks, frames, pages, boxes and elements read (an MP3's frames walked, an Ogg's pages and a live WebM's Cluster children count): past it, the op stops, so a hostile file can't fill the memory. No real file reaches the default"

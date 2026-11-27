@@ -45,6 +45,7 @@
     "integerTooWide": "The integer needs {{bits}} bits; a number holds at most 1024",
     "floatOverflow": "The number is past binary64's range (about ±1.8e308)",
     "notRecord": "The value wired in isn't a tree (a record: Parse JSON's output)",
+    "notInInput": "Not in the input: the path finds a JSON {{found}} the op wrote about its input (its names and values are the op's words), so it has no bytes there to give. Pin it as a tree, or pin a value of it whose bytes are in the input (a row that marks bytes in a Hex view)",
     "xpathEmpty": "The XPath is empty: write a location path such as /catalog/book, or an expression such as count(//book)",
     "xpathExpected": "Expected {{expected}} at {{position}}; found {{found}}",
     "xpathUnclosedString": "The string that starts at {{position}} has no closing quote",

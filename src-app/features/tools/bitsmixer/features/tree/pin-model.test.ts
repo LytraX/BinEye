@@ -40,6 +40,9 @@ describe('the pins', () => {
     expect(pinStatus(err('parse.path.number.errors.integerTooWide'), true, n).state).toBe(
       'wrongKind'
     );
+    // Task 159: a made object or array as raw bytes, an object or array as text: the ⚠ says why
+    expect(pinStatus(err('parse.path.bytes.errors.notInInput'), true, n).state).toBe('wrongKind');
+    expect(pinStatus(err('parse.path.text.errors.treeAsText'), true, n).state).toBe('wrongKind');
     expect(pinStatus(err('parse.path.text.errors.notRecord'), true, n).state).toBe('noData');
     expect(pinStatus(err('parse.path.text.errors.pathExpected'), true, n).state).toBe('syntax');
     // The parse failed upstream: no data

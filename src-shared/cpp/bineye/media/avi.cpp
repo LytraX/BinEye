@@ -3,7 +3,8 @@
 // dmlh, the indx super-indexes, the AVIX RIFFs, vprp), on riff.h's chunk reader.
 //
 // - hdrl is read: avih, each strl (strh, strf, strn, vprp, indx), and odml's dmlh. LIST INFO's
-//   chunks go to tags["riff"] as in WAV.
+//   chunks go to tags["riff"] as in WAV. INFO's text and strn's name are in the Text encoding
+//   chosen, when one is (task 159).
 // - **movi and idx1 are skipped by their sizes, never read**, and so are the AVIX RIFFs after the
 //   first (each listed by its offset and size): a 1 GiB AVI is a few hundred bytes read.
 // - **The duration** is the total frames times avih's dwMicroSecPerFrame, exactly: dmlh's total
@@ -235,7 +236,9 @@ void parseAvi(Ctx& c) {
                         in.str(ch.data(), static_cast<size_t>(std::min<uint64_t>(avail, kMaxText))),
                         false);
                     s.name = true;
-                    s.nameText = v;
+                    // Its encoding isn't stated: UTF-8 when it's valid, or the Text encoding
+                    // chosen (task 159)
+                    s.nameText = c.legacyOn() ? c.legacy(v, ch.data(), "strn chunk") : v;
                 } else if (ch.is("vprp")) {
                     uint8_t b[36];
                     if (bytes(36, b)) {
@@ -279,14 +282,15 @@ void parseAvi(Ctx& c) {
                 b.string("id", ch.name);
                 b.number("offset", at);
                 b.number("size", ch.span(to));
-                asciiMember(b, "value", v);
+                // ASCII, or the Text encoding chosen (task 159)
+                std::string tv = legacyMember(c, b, "value", v, ch.data(), "INFO chunk " + ch.name);
                 b.end();
                 static const char* const common[][2] = {{"INAM", "title"},     {"IART", "artist"},
                                                         {"IPRD", "album"},     {"ICRD", "date"},
                                                         {"IGNR", "genre"},     {"ICMT", "comment"},
                                                         {"ICOP", "copyright"}, {"ISFT", "encoder"}};
                 for (auto& m : common)
-                    if (ch.name == m[0] && isAscii(v) && !v.empty()) c.tag(src, m[1], v);
+                    if (ch.name == m[0] && !tv.empty()) c.tag(src, m[1], tv);
             } else if (list.empty() && ch.is("idx1")) {
                 d.beginObject("idx1");
                 d.number("offset", at);

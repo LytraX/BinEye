@@ -70,12 +70,28 @@ size_t termWidth(int enc) {
     return enc == 1 || enc == 2 ? 2 : 1;
 }
 
+// Task 159: where an encoding-0 string's bytes are (the frame's Src and its text `d`, which the
+// string views), for the chosen Text encoding's warnings
+struct Legacy {
+    Ctx* c = nullptr;
+    const Src* src = nullptr;
+    const std::string* d = nullptr;
+    std::string field;
+};
+
 // One string in an encoding to UTF-8; `order` keeps a UTF-16 BOM's byte order for the strings
-// after it (2.4: all strings of a frame have one byte order). False with `why`
-bool decode(int enc, std::string_view s, std::string& out, int& order, std::string& why) {
+// after it (2.4: all strings of a frame have one byte order). False with `why`. Encoding 0 is
+// ISO-8859-1, or the Text encoding chosen (task 159) when `lg` says where its bytes are
+bool decode(int enc, std::string_view s, std::string& out, int& order, std::string& why,
+            const Legacy* lg = nullptr) {
     switch (enc) {
     case 0:
-        out = latin1(s);
+        if (lg && lg->c && lg->c->legacyOn() && lg->d) {
+            uint64_t pos = static_cast<uint64_t>(s.data() - lg->d->data());
+            out = lg->c->legacy(s, lg->src ? lg->src->at(pos) : 0, lg->field, lg->src, pos);
+        } else {
+            out = latin1(s);
+        }
         return true;
     case 3:
         if (!record::validUtf8(s)) {
@@ -169,6 +185,7 @@ private:
 
     Ctx& c_;
     std::string source_;
+    Legacy lg_; // the frame being read (task 159)
     int version_ = 3;
     uint64_t tagAt_ = 0;
     bool tagUnsync_ = false, tagUnsyncV4_ = false;
@@ -182,7 +199,9 @@ bool Id3::texts(int enc, const std::string& d, size_t pos, std::vector<std::stri
         size_t t = terminator(enc, d, pos);
         size_t end = t == std::string::npos ? d.size() : t;
         std::string v;
-        if (!decode(enc, std::string_view(d).substr(pos, end - pos), v, order, why)) return false;
+        lg_.d = &d;
+        if (!decode(enc, std::string_view(d).substr(pos, end - pos), v, order, why, &lg_))
+            return false;
         out.push_back(std::move(v));
         if (t == std::string::npos) break;
         pos = t + termWidth(enc);
@@ -489,6 +508,13 @@ void Id3::content(const Frame& f, Src s, const std::string& decodedHow, record::
                   int depth, std::string* title) {
     const std::string& k = f.kind;
     const uint64_t n = s.size();
+    // A CHAP's or CTOC's sub-frames read their own: this frame's comes back after them
+    struct Keep {
+        Legacy& at;
+        Legacy saved;
+        ~Keep() { at = saved; }
+    } keep{lg_, lg_};
+    lg_ = {&c_, &s, nullptr, "ID3v2 frame " + f.id};
     // Text is read up to its cap; a picture's, an object's or PRIV's data never
     auto text = [&](uint64_t cap) {
         uint64_t m = std::min<uint64_t>(n, cap);
@@ -510,7 +536,8 @@ void Id3::content(const Frame& f, Src s, const std::string& decodedHow, record::
         if (t == std::string::npos) return false;
         std::string why;
         next = t + termWidth(enc);
-        return decode(enc, std::string_view(d).substr(pos, t - pos), out, order, why);
+        lg_.d = &d;
+        return decode(enc, std::string_view(d).substr(pos, t - pos), out, order, why, &lg_);
     };
     auto bad = [&](const char* what) {
         c_.say("id3Content", f.start, "The ID3v2 frame {} at {} {}", {f.id, f.start, what});
@@ -641,7 +668,8 @@ void Id3::content(const Frame& f, Src s, const std::string& decodedHow, record::
         size_t t = terminator(enc, d, next);
         std::string_view rest =
             std::string_view(d).substr(next, t == std::string::npos ? std::string::npos : t - next);
-        if (decode(enc, rest, body, order, why)) {
+        lg_.d = &d;
+        if (decode(enc, rest, body, order, why, &lg_)) {
             b.string("text", body);
             if (depth == 0 && !body.empty()) {
                 if (k == "USLT")
@@ -859,8 +887,10 @@ void readId3v1(Ctx& c, uint64_t at) {
     bool v11 = t[125] == 0 && t[126] != 0;
     auto& f = c.tagMember(src, "fields", true);
     auto field = [&](const char* name, size_t off, size_t len, const char* common) {
+        std::string raw = trimEnd(std::string(reinterpret_cast<const char*>(t + off), len), true);
+        // ISO-8859-1, or the Text encoding chosen (task 159)
         std::string v =
-            latin1(trimEnd(std::string(reinterpret_cast<const char*>(t + off), len), true));
+            c.legacyOn() ? c.legacy(raw, at + off, std::string("ID3v1 ") + name) : latin1(raw);
         f.objectAt(at + off, len);
         f.string("name", name);
         f.number("offset", at + off);

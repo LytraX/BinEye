@@ -8177,7 +8177,7 @@
           "text": "Café “nice”"
         },
         "what": {
-          "text": "UTF-8 read as Windows-1252"
+          "text": "read as Windows-1252, now UTF-8"
         }
       }
     },
@@ -9250,7 +9250,7 @@
           "text": "CafÃ© â€œniceâ€"
         },
         "what": {
-          "text": "nothing to fix"
+          "text": "nothing fixed: character 4, “Ã” (U+00C3), isn't in Shift_JIS"
         }
       }
     },
@@ -9270,7 +9270,244 @@
           "text": "Привет, как дела?"
         },
         "what": {
-          "text": "Windows-1251 read as KOI8-R"
+          "text": "read as KOI8-R, now Windows-1251"
+        }
+      }
+    },
+    {
+      "name": "chosen: Greek in windows-1253 read as ISO-8859-1 (1)",
+      "params": {
+        "wrong": "iso-8859-1",
+        "right": "windows-1253"
+      },
+      "in": {
+        "in": {
+          "text": "ÁÃÍÙÓÔÏÓ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ΑΓΝΩΣΤΟΣ"
+        },
+        "what": {
+          "text": "read as ISO-8859-1, now Windows-1253"
+        }
+      }
+    },
+    {
+      "name": "chosen: Greek in windows-1253 read as ISO-8859-1 (2)",
+      "params": {
+        "wrong": "iso-8859-1",
+        "right": "windows-1253"
+      },
+      "in": {
+        "in": {
+          "text": "¢ãíùóôïò êáëëéôÝ÷íçò"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Άγνωστος καλλιτέχνης"
+        },
+        "what": {
+          "text": "read as ISO-8859-1, now Windows-1253"
+        }
+      }
+    },
+    {
+      "name": "chosen: Greek in windows-1253 read as ISO-8859-1 (3)",
+      "params": {
+        "wrong": "iso-8859-1",
+        "right": "windows-1253"
+      },
+      "in": {
+        "in": {
+          "text": "Ôá êáëýôåñá ôñáãïýäéá, 1998"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Τα καλύτερα τραγούδια, 1998"
+        },
+        "what": {
+          "text": "read as ISO-8859-1, now Windows-1253"
+        }
+      }
+    },
+    {
+      "name": "chosen: Cyrillic in windows-1251 read as ISO-8859-1 (1)",
+      "params": {
+        "wrong": "iso-8859-1",
+        "right": "windows-1251"
+      },
+      "in": {
+        "in": {
+          "text": "ÍÅÈÇÂÅÑÒÍÛÉ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "НЕИЗВЕСТНЫЙ"
+        },
+        "what": {
+          "text": "read as ISO-8859-1, now Windows-1251"
+        }
+      }
+    },
+    {
+      "name": "chosen: Cyrillic in windows-1251 read as ISO-8859-1 (2)",
+      "params": {
+        "wrong": "iso-8859-1",
+        "right": "windows-1251"
+      },
+      "in": {
+        "in": {
+          "text": "Íåèçâåñòíûé èñïîëíèòåëü"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Неизвестный исполнитель"
+        },
+        "what": {
+          "text": "read as ISO-8859-1, now Windows-1251"
+        }
+      }
+    },
+    {
+      "name": "chosen: Cyrillic in windows-1251 read as ISO-8859-1 (3)",
+      "params": {
+        "wrong": "iso-8859-1",
+        "right": "windows-1251"
+      },
+      "in": {
+        "in": {
+          "text": "Ëó÷øèå ïåñíè, 1998"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Лучшие песни, 1998"
+        },
+        "what": {
+          "text": "read as ISO-8859-1, now Windows-1251"
+        }
+      }
+    },
+    {
+      "name": "Auto: the user's Greek capitals read as ISO-8859-1 look clean (unchanged)",
+      "params": {
+        "right": "windows-1253"
+      },
+      "in": {
+        "in": {
+          "text": "ÁÃÍÙÓÔÏÓ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ÁÃÍÙÓÔÏÓ"
+        },
+        "what": {
+          "text": "nothing to fix"
+        }
+      }
+    },
+    {
+      "name": "chosen, not reversible: a character ISO-8859-1 can't hold",
+      "params": {
+        "wrong": "iso-8859-1",
+        "right": "windows-1253"
+      },
+      "in": {
+        "in": {
+          "text": "ÁÃÍÙÓÔÏÓ €"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ÁÃÍÙÓÔÏÓ €"
+        },
+        "what": {
+          "text": "nothing fixed: character 10, “€” (U+20AC), isn't in ISO-8859-1"
+        }
+      }
+    },
+    {
+      "name": "chosen, not reversible: a byte Windows-1253 doesn't define",
+      "params": {
+        "wrong": "iso-8859-1",
+        "right": "windows-1253"
+      },
+      "in": {
+        "in": {
+          "text": "ÁÃÒ"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "ÁÃÒ"
+        },
+        "what": {
+          "text": "nothing fixed: character 3, “Ò” (U+00D2), gives D2 in ISO-8859-1, which Windows-1253 doesn't read"
+        }
+      }
+    },
+    {
+      "name": "chosen: ASCII only, nothing to fix",
+      "params": {
+        "wrong": "iso-8859-1",
+        "right": "windows-1253"
+      },
+      "in": {
+        "in": {
+          "text": "Track 01"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Track 01"
+        },
+        "what": {
+          "text": "nothing to fix"
+        }
+      }
+    },
+    {
+      "name": "chosen: double mojibake is undone once",
+      "params": {
+        "wrong": "windows-1252"
+      },
+      "in": {
+        "in": {
+          "text": "CafÃƒÂ© Ã¢â‚¬Å“niceÃ¢â‚¬Â"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "CafÃ© â€œniceâ€"
+        },
+        "what": {
+          "text": "read as Windows-1252, now UTF-8"
+        }
+      }
+    },
+    {
+      "name": "chosen, parts: the user's CafÃ© â€œniceâ€ without its last U+009D",
+      "params": {
+        "wrong": "windows-1252"
+      },
+      "in": {
+        "in": {
+          "text": "CafÃ© â€œniceâ€"
+        }
+      },
+      "out": {
+        "out": {
+          "text": "Café “niceâ€"
+        },
+        "what": {
+          "text": "read as Windows-1252, now UTF-8; 1 place left as it was"
         }
       }
     },

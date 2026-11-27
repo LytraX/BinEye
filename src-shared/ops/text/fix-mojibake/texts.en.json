@@ -1,6 +1,6 @@
 {
   "title": "Fix mojibake",
-  "description": "Reads back text that was bytes in one encoding (UTF-8, mostly) read with another: Café as CafÃ©, “ as â€œ. The text is encoded with the wrong encoding and decoded with the right one, and the step is taken only when that has no errors and the text comes out less garbled; again while it improves (double mojibake), at most 4 times. Text that isn't garbled is left as it is. The whole text is one unit: for lines garbled in different ways, Split it by lines, fix each, and Join them.",
+  "description": "Reads back text that was bytes in one encoding (UTF-8, mostly) read with another: Café as CafÃ©, “ as â€œ. The text is encoded with the wrong encoding and decoded with the right one, and with Auto the step is taken only when that has no errors and the text comes out less garbled; again while it improves (double mojibake), at most 4 times. Text that isn't garbled is left as it is. With a wrong encoding chosen, its one step is taken whenever the whole text reads back without an error, even when it looked clean (Greek read as ISO-8859-1 looks like accented Latin); when it can't, What was fixed says where. The whole text is one unit: for lines garbled in different ways, Split it by lines, fix each, and Join them.",
   "ports": {
     "in": { "label": "Text", "tooltip": "The garbled text, or a list of texts" },
     "out": {
@@ -9,13 +9,13 @@
     },
     "what": {
       "label": "What was fixed",
-      "tooltip": "In words: “UTF-8 read as Windows-1252, twice”, or “nothing to fix”"
+      "tooltip": "In words: “UTF-8 read as Windows-1252, twice”, “read as ISO-8859-1, now Windows-1253” for a chosen pair, or “nothing to fix”"
     }
   },
   "params": {
     "wrong": {
       "label": "Wrong encoding",
-      "tooltip": "The encoding the text was read with by mistake. Auto tries Windows-1252, ISO-8859-1, the other Windows pages, the DOS pages, Shift_JIS, GBK and Big5, and takes the step that helps most",
+      "tooltip": "The encoding the text was read with by mistake. Auto tries Windows-1252, ISO-8859-1, the other Windows pages, the DOS pages, Shift_JIS, GBK and Big5, and takes the step that helps most. A chosen one is applied once, whenever the text reads back without an error",
       "values": { "auto": "Auto" }
     },
     "right": {

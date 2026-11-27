@@ -26,6 +26,14 @@ IPTC's datasets, the ICC profile's description, the comments, the thumbnails, th
     python -I scripts/bitsmixer/media-oracle.py           checks the vectors files
     python -I scripts/bitsmixer/media-oracle.py --write   writes made.json and the files (then
         prettier --write on made.json, as check-format holds it; the check compares values)
+    python -I scripts/bitsmixer/media-oracle.py --generated <ops>   writes task 159's Text
+        encoding cases (generated.json and their files) into a copy of src-shared/ops, never the
+        repo's: made.json is near 1 MB, so new vectors are made when the tests run
+
+Task 159's cases (legacy_cases): files whose ISO-8859-1 or ASCII text is in a local code page
+(Windows-1253 Greek, Windows-1251 Cyrillic: ID3v2.3's encoding 0 beside a UTF-16 frame, ID3v1,
+RIFF INFO in a WAV and an AVI), read with Text encoding chosen, the same Greek file at the
+default, and a byte Windows-1253 doesn't define (U+FFFD and its warning).
 """
 import fractions
 import hashlib
@@ -1873,10 +1881,14 @@ def syncsafe(n):
 
 ENCODINGS = ["ISO-8859-1", "UTF-16", "UTF-16BE", "UTF-8"]
 
+# Task 159: the code page encoding 0's text and ID3v1's fields are written in (Python's codec name),
+# None for ISO-8859-1 as the specifications say
+LEGACY = [None]
+
 
 def enc_text(enc, s):
     if enc == 0:
-        return s.encode("latin-1")
+        return s.encode(LEGACY[0] or "latin-1")
     if enc == 1:
         return b"\xff\xfe" + s.encode("utf-16-le")
     if enc == 2:
@@ -2327,12 +2339,13 @@ def mp3_file(rec, head_tag=b"", frames=20, version=1, layer=3, kbps=128, rate=44
 
 
 def id3v1(rec, at, title, artist, album, year, comment, track, genre):
-    t = b"TAG" + title.encode("latin-1").ljust(30, b"\0") + artist.encode("latin-1").ljust(30, b"\0") + \
-        album.encode("latin-1").ljust(30, b"\0") + year.encode().ljust(4, b"\0")
+    cp = LEGACY[0] or "latin-1"
+    t = b"TAG" + title.encode(cp).ljust(30, b"\0") + artist.encode(cp).ljust(30, b"\0") + \
+        album.encode(cp).ljust(30, b"\0") + year.encode().ljust(4, b"\0")
     if track is not None:
-        t += comment.encode("latin-1").ljust(28, b"\0") + b"\0" + bytes([track])
+        t += comment.encode(cp).ljust(28, b"\0") + b"\0" + bytes([track])
     else:
-        t += comment.encode("latin-1").ljust(30, b"\0")
+        t += comment.encode(cp).ljust(30, b"\0")
     t += bytes([genre])
     fields = []
 
@@ -4993,6 +5006,100 @@ def cases():
     return cs
 
 
+# ---- task 159: the Text encoding ---------------------------------------------------------------
+
+def legacy_mp3(codec, enc_id, title, artist, album, comment, v1):
+    """An MP3 whose ID3v2.3 text of encoding 0 and ID3v1 are in `codec` (None: as written, read
+    as ISO-8859-1), its album in UTF-16 (never read in the Text encoding); the record read with
+    the Text encoding `enc_id` (None: the default)"""
+    LEGACY[0] = codec
+    try:
+        rec = ARec("mp3", "audio/mpeg")
+        if enc_id:
+            rec.r["textEncoding"] = enc_id
+        frames = [text_frame("TIT2", 0, [title], "title", 3), text_frame("TPE1", 0, [artist], "artist", 3),
+                  text_frame("TALB", 1, [album], "album", 3),
+                  comm_frame("COMM", 0, "ell", "", comment, "comment")]
+        tag = Id3Writer(3, frames, padding=16).write(rec)
+        out = mp3_file(rec, bytes(tag), frames=4)
+        out += id3v1(rec, len(out), *v1)
+        return bytes(out), rec
+    finally:
+        LEGACY[0] = None
+
+
+def mojibake(text, codec):
+    """`text` in `codec` read as ISO-8859-1, as the specifications' reading gives it"""
+    return text.encode(codec).decode("latin-1")
+
+
+def legacy_wav(codec, title, artist):
+    fmt = struct.pack("<HHIIHH", 1, 1, 8000, 16000, 2, 16)
+    info = b"INFO" + riff_chunk(b"INAM", title.encode(codec) + b"\0") + \
+        riff_chunk(b"IART", artist.encode(codec) + b"\0")
+    body = b"WAVE" + riff_chunk(b"fmt ", fmt) + riff_chunk(b"data", bytes(16)) + riff_chunk(b"LIST", info)
+    return b"RIFF" + struct.pack("<I", len(body)) + body
+
+
+def legacy_avi(codec, title):
+    avih = struct.pack("<IIIIIIIIII", 40000, 0, 0, 0x10, 0, 0, 0, 0, 320, 240) + bytes(16)
+    hdrl = b"hdrl" + riff_chunk(b"avih", avih)
+    info = b"INFO" + riff_chunk(b"INAM", title.encode(codec) + b"\0")
+    body = b"AVI " + riff_chunk(b"LIST", hdrl) + riff_chunk(b"LIST", info) + riff_chunk(b"LIST", b"movi")
+    return b"RIFF" + struct.pack("<I", len(body)) + body
+
+
+def legacy_cases():
+    cs = []
+    greek = ("Το τραγούδι", "Άγνωστος καλλιτέχνης", "Ο δίσκος ♪", "Ένα σχόλιο",
+             ("ΑΓΝΩΣΤΟΣ", "Καλλιτέχνης", "Δίσκος", "1998", "Σχόλιο v1", 3, 17))
+    cyr = ("Песня", "Неизвестный исполнитель", "Альбом ♪", "Комментарий",
+           ("НЕИЗВЕСТНЫЙ", "Исполнитель", "Альбом", "1998", "Коммент v1", 5, 13))
+    p53, p51 = {"textEncoding": "windows-1253"}, {"textEncoding": "windows-1251"}
+    d, r = legacy_mp3("cp1253", "windows-1253", *greek)
+    cs.append(audio_ok("Text encoding: Greek Windows-1253 in ID3v2.3's encoding 0 and ID3v1", d, r, p53))
+    # The same file at the default: ISO-8859-1, as the specifications say (the user's mojibake)
+    t, a, al, cm, v1 = greek
+    m = lambda x: mojibake(x, "cp1253")
+    d2, r2 = legacy_mp3(None, None, m(t), m(a), al, m(cm), (m(v1[0]), m(v1[1]), m(v1[2]), v1[3], m(v1[4]), v1[5], v1[6]))
+    assert d2 == d
+    cs.append(audio_ok("Text encoding: the same Greek file at the default, as ISO-8859-1", d2, r2))
+    d, r = legacy_mp3("cp1251", "windows-1251", *cyr)
+    cs.append(audio_ok("Text encoding: Cyrillic Windows-1251 in ID3v2.3's encoding 0 and ID3v1", d, r, p51))
+    # A byte Windows-1253 doesn't define (D2): U+FFFD and a warning at its offset (the tag's 10
+    # bytes, the frame's 10, the encoding byte, "Α")
+    rec = ARec("mp3", "audio/mpeg")
+    fr = Fr("TIT2", b"\x00\xc1\xd2\xc3", {"encoding": "ISO-8859-1", "values": ["Α\ufffdΓ"]},
+            common=("title", "Α\ufffdΓ"))
+    tag = Id3Writer(3, [fr]).write(rec)
+    d = bytes(mp3_file(rec, bytes(tag), frames=4))
+    cs.append(subset_case("Text encoding: a byte Windows-1253 doesn't define", d,
+                          {"format": "mp3", "textEncoding": "windows-1253",
+                           "tags": {"id3v2": {"title": "Α\ufffdΓ"}},
+                           "warnings": [{"code": "textEncoding", "offset": 22}]}, p53))
+    cs.append(subset_case("Text encoding: RIFF INFO in a WAV, Windows-1251",
+                          legacy_wav("cp1251", "Песня", "Исполнитель"),
+                          {"format": "wav", "textEncoding": "windows-1251",
+                           "tags": {"riff": {"title": "Песня", "artist": "Исполнитель",
+                                             "chunks": [{"id": "INAM", "value": "Песня"},
+                                                        {"id": "IART", "value": "Исполнитель"}]}}}, p51))
+    cs.append(subset_case("Text encoding: RIFF INFO in a WAV at the default (not ASCII: its hex)",
+                          legacy_wav("cp1251", "Песня", "Исполнитель"),
+                          {"format": "wav",
+                           "tags": {"riff": {"chunks": [{"id": "INAM", "value": None,
+                                                         "valueHex": "Песня".encode("cp1251").hex().upper(),
+                                                         "valueError": "notAscii"},
+                                                        {"id": "IART", "value": None,
+                                                         "valueHex": "Исполнитель".encode("cp1251").hex().upper(),
+                                                         "valueError": "notAscii"}]}}}))
+    cs.append(subset_case("Text encoding: RIFF INFO in an AVI, Windows-1253",
+                          legacy_avi("cp1253", "Η ταινία"),
+                          {"format": "avi", "textEncoding": "windows-1253",
+                           "tags": {"riff": {"title": "Η ταινία",
+                                             "chunks": [{"id": "INAM", "value": "Η ταινία"}]}}}, p53))
+    return cs
+
+
 def doc(cs):
     return {"source": SOURCE, "made": "python -I scripts/bitsmixer/media-oracle.py --write", "cases": cs}
 
@@ -5004,6 +5111,22 @@ def write_json(path, d):
 
 def main():
     args = sys.argv[1:]
+    if "--generated" in args:
+        # Task 159: into a copy of src-shared/ops, never the repo's
+        out_ops = os.path.abspath(args[args.index("--generated") + 1])
+        assert os.path.normcase(out_ops) != os.path.normcase(OPS), "a copy of src-shared/ops, not the repo's"
+        FILES.clear()
+        BY_HASH.clear()
+        lc = legacy_cases()
+        vdir = os.path.join(out_ops, "parse", "media-parse", "vectors")
+        for f, data in FILES.items():
+            with open(os.path.join(vdir, f), "wb") as x:
+                x.write(data)
+        write_json(os.path.join(vdir, "generated.json"),
+                   {"source": SOURCE + "; task 159's Text encoding cases, made when the tests run",
+                    "made": "python -I scripts/bitsmixer/media-oracle.py --generated <ops>", "cases": lc})
+        print(f"generated.json: {len(lc)} cases, {len(FILES)} files, {sum(map(len, FILES.values())):,} bytes")
+        return 0
     cs = cases()
     d = doc(cs)
     path = os.path.join(DIR, "made.json")

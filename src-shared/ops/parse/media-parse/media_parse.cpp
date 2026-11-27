@@ -6,6 +6,7 @@
 #include "engine/list.h"
 #include "engine/op.h"
 #include "media/media.h"
+#include "text/encodings.h"
 
 #include <string>
 #include <vector>
@@ -99,6 +100,8 @@ public:
         media::Options o;
         o.maxEntries = static_cast<uint64_t>(p.maxEntries);
         o.checkCancel = [&ctx]() { ctx.checkCancel(); };
+        // Task 159: the Text encoding for the specifications' ISO-8859-1 and ASCII text
+        if (p.textEncoding != "spec") o.textEncoding = text::findEncoding(p.textEncoding);
         media::Result r;
         try {
             r = media::parse(f, in.rope(), ctx.store(), ctx.limits.outputBudget,

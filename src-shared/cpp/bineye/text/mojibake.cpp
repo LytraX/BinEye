@@ -4,6 +4,7 @@
 #include "text/stats.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 #include <functional>
 #include <mutex>
@@ -287,6 +288,8 @@ bool Stepper::run(size_t budget, const std::function<void()>& cancel,
             // Only a clean reading wanted: a character the wrong encoding can't hold ends it
             if (clean_) {
                 failed_ = done_ = true;
+                brokenFrom_ = i;
+                brokenTo_ = i + 1;
                 return true;
             }
             flush(i);
@@ -304,6 +307,8 @@ bool Stepper::run(size_t budget, const std::function<void()>& cancel,
     }
     if (!flush(end)) {
         failed_ = done_ = true;
+        brokenFrom_ = runStart;
+        brokenTo_ = end;
         return true;
     }
     pos_ = end;
@@ -343,19 +348,119 @@ bool step(const std::vector<uint32_t>& cps, const Encoding& wrong, const Encodin
     return s.result(out, left);
 }
 
+namespace {
+
+// A character in words: “Ω” (U+03A9); a control character by its code point only
+std::string quoted(uint32_t cp) {
+    char u[16];
+    std::snprintf(u, sizeof u, "U+%04X", static_cast<unsigned>(cp));
+    if (cp < 0x20 || (cp >= 0x7F && cp < 0xA0)) return u;
+    uint8_t b[4];
+    size_t n = utf8Of(cp, b);
+    return "“" + std::string(reinterpret_cast<const char*>(b), n) + "” (" + u + ")";
+}
+
+struct FirstError {
+    bool found = false;
+    uint64_t off = 0;
+    size_t len = 0;
+    void codePoint(uint32_t) {}
+    void invalid(const uint8_t*, size_t n, uint64_t at) {
+        if (found) return;
+        found = true;
+        off = at;
+        len = n;
+    }
+};
+
+} // namespace
+
+// The first spot in the characters [from, to) that doesn't read back cleanly, in words (task 159)
+static std::string whyRange(const std::vector<uint32_t>& cps, size_t from, size_t to,
+                            const Encoding& wrong, const Encoding& right,
+                            const std::function<void()>& cancel) {
+    Encoder en(wrong);
+    std::vector<uint8_t> bytes;
+    std::vector<uint64_t> ends; // per character: the end of its bytes
+    uint8_t b[8];
+    for (size_t i = from; i < to; ++i) {
+        if (cancel && (i & 0xFFFF) == 0xFFFF) cancel();
+        bool ok = true;
+        uint32_t reported = cps[i];
+        size_t n = en.encode(cps[i], b, ok, reported);
+        if (!ok)
+            return "character " + std::to_string(i + 1) + ", " + quoted(cps[i]) + ", isn't in " +
+                   shortName(wrong);
+        bytes.insert(bytes.end(), b, b + n);
+        ends.push_back(bytes.size());
+    }
+    size_t n = en.finish(b);
+    bytes.insert(bytes.end(), b, b + n);
+    if (!ends.empty()) ends.back() = bytes.size();
+    Decoder d(right);
+    FirstError e;
+    for (size_t at = 0; at < bytes.size(); at += 1u << 16) {
+        d.push(bytes.data() + at, std::min<size_t>(1u << 16, bytes.size() - at), e);
+        if (cancel) cancel();
+    }
+    d.end(e);
+    if (!e.found || ends.empty()) return "";
+    size_t k =
+        static_cast<size_t>(std::upper_bound(ends.begin(), ends.end(), e.off) - ends.begin());
+    if (k >= ends.size()) k = ends.size() - 1;
+    std::string hex;
+    for (size_t j = 0; j < e.len && e.off + j < bytes.size(); ++j) {
+        char h[4];
+        std::snprintf(h, sizeof h, "%s%02X", j ? " " : "", bytes[static_cast<size_t>(e.off + j)]);
+        hex += h;
+    }
+    return "character " + std::to_string(from + k + 1) + ", " + quoted(cps[from + k]) +
+           (e.off + e.len <= ends[k] ? ", gives " : ", starts ") + hex + " in " + shortName(wrong) +
+           ", which " + shortName(right) + " doesn't read";
+}
+
 Fixer::Fixer(std::vector<uint32_t> cps, std::vector<const Encoding*> wrong, const Encoding& right)
     : orig_(std::move(cps)),
       list_(wrong.empty() ? autoWrong() : std::move(wrong)),
-      right_(&right) {}
+      right_(&right),
+      chosen_(list_.size() == 1) {
+    if (chosen_) phase_ = Phase::Clean;
+}
 
 bool Fixer::run(size_t budget, const std::function<void()>& cancel) {
     budget = std::max<size_t>(budget, 1);
     switch (phase_) {
+    case Phase::Clean: {
+        // A chosen Wrong encoding (task 159): one step over the whole text, taken when it reads
+        // back cleanly, whatever the badness says
+        if (!stepper_) stepper_ = std::make_unique<Stepper>(orig_, *list_[0], *right_, true);
+        if (!stepper_->run(budget, cancel)) return false;
+        size_t left = 0;
+        cleanTaken_ = stepper_->result(next_, &left);
+        auto broken = stepper_->broken();
+        stepper_.reset();
+        if (cleanTaken_) {
+            cur_.swap(next_);
+            steps_ = {list_[0]};
+            left_ = 0;
+        } else if (broken.second > broken.first) {
+            // Its first broken spot in words, from the run it stopped in
+            why_ = whyRange(orig_, broken.first, broken.second, *list_[0], *right_, cancel);
+        }
+        phase_ = Phase::Before;
+        return false;
+    }
     case Phase::Before: {
         size_t to = std::min(orig_.size(), pos_ + std::min(budget, orig_.size() - pos_));
         before_ += badnessRange(orig_, pos_, to);
         pos_ = to;
         if (pos_ < orig_.size()) return false;
+        if (cleanTaken_) {
+            pos_ = 0;
+            after_ = 0;
+            phase_ = Phase::After;
+            return false;
+        }
         if (before_ == 0) {
             phase_ = Phase::Done;
             return true;
@@ -371,9 +476,9 @@ bool Fixer::run(size_t budget, const std::function<void()>& cancel) {
             while (cut > kSample / 2 && orig_[cut - 1] != ' ' && orig_[cut - 1] != '\n') --cut;
             if (cut == kSample / 2) cut = kSample;
             std::vector<uint32_t> sample(orig_.begin(), orig_.begin() + static_cast<long>(cut));
-            steps_ = search(std::move(sample), list_, *right_, cancel);
+            steps_ = search(std::move(sample), list_, *right_, cancel, chosen_ ? 1 : 4);
         } else {
-            steps_ = search(orig_, list_, *right_, cancel);
+            steps_ = search(orig_, list_, *right_, cancel, chosen_ ? 1 : 4);
         }
         if (steps_.empty()) {
             after_ = before_;
@@ -412,8 +517,9 @@ bool Fixer::run(size_t budget, const std::function<void()>& cancel) {
         after_ += badnessRange(cur_, pos_, to);
         pos_ = to;
         if (pos_ < cur_.size()) return false;
-        // A long text keeps its start's steps only when its whole comes out better
-        if (long_ && after_ >= before_) {
+        // A long text keeps its start's steps only when its whole comes out better (a chosen
+        // encoding's clean step is kept whatever: task 159)
+        if (long_ && !cleanTaken_ && after_ >= before_) {
             steps_.clear();
             cur_.clear();
             after_ = before_;
@@ -435,6 +541,8 @@ Fixed Fixer::take() {
     f.steps = steps_;
     f.left = steps_.empty() ? 0 : left_;
     f.cps = steps_.empty() ? std::move(orig_) : std::move(cur_);
+    f.chosen = chosen_;
+    if (steps_.empty()) f.why = why_;
     return f;
 }
 
@@ -448,6 +556,19 @@ std::string shortName(const Encoding& e) {
 }
 
 std::string describe(const Fixed& f, const Encoding& right) {
+    auto places = [&](std::string s) {
+        // The places the last step left as they were (fix 1): never completed, never guessed
+        if (f.left == 1)
+            s += "; 1 place left as it was";
+        else if (f.left > 1)
+            s += "; " + std::to_string(f.left) + " places left as they were";
+        return s;
+    };
+    if (f.chosen) {
+        // Task 159: the user named the pair, so the words name the step
+        if (f.steps.empty()) return f.why.empty() ? "nothing to fix" : "nothing fixed: " + f.why;
+        return places("read as " + shortName(*f.steps[0]) + ", now " + shortName(right));
+    }
     if (f.steps.empty()) return "nothing to fix";
     std::string s = shortName(right) + " read as ";
     size_t i = 0;
@@ -465,12 +586,12 @@ std::string describe(const Fixed& f, const Encoding& right) {
         first = false;
         i = j;
     }
-    // The places the last step left as they were (fix 1): never completed, never guessed
-    if (f.left == 1)
-        s += "; 1 place left as it was";
-    else if (f.left > 1)
-        s += "; " + std::to_string(f.left) + " places left as they were";
-    return s;
+    return places(s);
+}
+
+std::string whyNotClean(const std::vector<uint32_t>& cps, const Encoding& wrong,
+                        const Encoding& right, const std::function<void()>& cancel) {
+    return whyRange(cps, 0, cps.size(), wrong, right, cancel);
 }
 
 } // namespace bineye::text::mojibake

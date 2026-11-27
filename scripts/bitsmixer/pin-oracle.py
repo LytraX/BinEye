@@ -112,6 +112,9 @@ def expected(text, path, kind, first=False):
     if kind == "bytes":
         return raw
     if kind == "text":
+        # Task 159: an object or an array says to pin it as a tree
+        if n.kind in ("object", "array"):
+            return ("treeAsText", {"found": n.kind})
         if n.kind != "string":
             return ("wrongKind", {"found": jo_kind(n), "want": "text"})
         s = "".join("�" if 0xD800 <= ord(c) <= 0xDFFF else c for c in n.text)

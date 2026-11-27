@@ -7,8 +7,9 @@
 //   float, A-law and µ-law (and WAVEFORMATEXTENSIBLE with those as its subformat), else fact's
 //   sample count, over the sample rate. RF64's sizes come from ds64.
 // - data is never read. LIST/INFO, bext, cue (with LIST/adtl's labels as the chapters' titles),
-//   smpl and an id3 chunk (the ID3 reader) are; INFO's and bext's text is ASCII, or its hex with
-//   the reason, as their encoding isn't stated.
+//   smpl and an id3 chunk (the ID3 reader) are; INFO's, adtl's and bext's text is ASCII, or its
+//   hex with the reason, as their encoding isn't stated, or in the Text encoding chosen (task
+//   159).
 #include "media/internal.h"
 #include "media/riff.h"
 
@@ -152,20 +153,26 @@ void parseWav(Ctx& c) {
                 b.string("id", ch.name);
                 b.number("offset", at);
                 b.number("size", ch.span(to));
-                asciiMember(b, "value", v);
+                // ASCII, or the Text encoding chosen (task 159)
+                std::string tv = legacyMember(c, b, "value", v, ch.data(), "INFO chunk " + ch.name);
                 b.end();
                 static const char* const common[][2] = {{"INAM", "title"},     {"IART", "artist"},
                                                         {"IPRD", "album"},     {"ICRD", "date"},
                                                         {"IGNR", "genre"},     {"ICMT", "comment"},
                                                         {"ICOP", "copyright"}, {"ISFT", "encoder"}};
                 for (auto& m : common)
-                    if (ch.name == m[0] && isAscii(v) && !v.empty()) c.tag(riffSrc, m[1], v);
+                    if (ch.name == m[0] && !tv.empty()) c.tag(riffSrc, m[1], tv);
             } else if (list == "adtl" && (ch.is("labl") || ch.is("note")) && avail >= 4) {
                 std::string v =
                     in.str(ch.data(), static_cast<size_t>(std::min<uint64_t>(avail, kMaxText)));
                 uint32_t id = le32(reinterpret_cast<const uint8_t*>(v.data()));
                 std::string text = trimEnd(v.substr(4), false);
-                if (ch.is("labl") && isAscii(text)) labels[id] = text;
+                // ASCII, or the Text encoding chosen (task 159)
+                if (c.legacyOn())
+                    text = c.legacy(text, ch.data() + 4, "adtl chunk " + ch.name);
+                else if (!isAscii(text))
+                    text.clear();
+                if (ch.is("labl") && !text.empty()) labels[id] = text;
             } else if (!list.empty()) {
                 // another list's chunks: their nodes only
             } else if (ch.is("ds64")) {
@@ -258,9 +265,11 @@ void parseWav(Ctx& c) {
                         b.string("name", name);
                         b.number("offset", ch.data() + off);
                         b.number("size", len);
-                        asciiMember(b, "value", t);
+                        // ASCII, or the Text encoding chosen (task 159)
+                        std::string tv = legacyMember(c, b, "value", t, ch.data() + off,
+                                                      std::string("bext ") + name);
                         b.end();
-                        if (isAscii(t) && !t.empty()) c.tag(src, name, t);
+                        if (!tv.empty()) c.tag(src, name, tv);
                     };
                     auto num = [&](const char* name, size_t off, size_t len, uint64_t val,
                                    bool sgn) {
@@ -302,9 +311,10 @@ void parseWav(Ctx& c) {
                         b.string("name", "codingHistory");
                         b.number("offset", ch.data() + 602);
                         b.number("size", avail - 602);
-                        asciiMember(b, "value", hist);
+                        std::string tv = legacyMember(c, b, "value", hist, ch.data() + 602,
+                                                      "bext codingHistory");
                         b.end();
-                        if (isAscii(hist) && !hist.empty()) c.tag(src, "codingHistory", hist);
+                        if (!tv.empty()) c.tag(src, "codingHistory", tv);
                     }
                 }
             } else if (ch.is("cue ") && avail >= 4) {

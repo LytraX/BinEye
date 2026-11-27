@@ -175,10 +175,9 @@
         }
       },
       "error": {
-        "key": "parse.path.text.errors.wrongKind",
+        "key": "parse.path.text.errors.treeAsText",
         "values": {
-          "found": "object",
-          "want": "text"
+          "found": "object"
         }
       }
     },

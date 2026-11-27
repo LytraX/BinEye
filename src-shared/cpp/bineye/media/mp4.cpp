@@ -1360,7 +1360,11 @@ void Moov::udtaText(const Box& u, const std::string& key) {
             items.number("macLanguage", lang);
         else if (!language(lang & 0x7FFF).empty())
             items.string("language", language(lang & 0x7FFF));
-        if (record::validUtf8(v)) {
+        // A Mac language code's text is in that language's Mac encoding: the Text encoding chosen
+        // reads it (task 159); else UTF-8 when it's valid
+        bool mac = lang < 0x400 && c_.legacyOn();
+        if (mac) v = c_.legacy(v, p + 4, "user data text " + key);
+        if (mac || record::validUtf8(v)) {
             items.string("value", v);
             if (first) {
                 if (const char* nm = commonOf(kUdtaCommon, key))

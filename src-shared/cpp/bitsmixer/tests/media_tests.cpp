@@ -9,11 +9,15 @@
 // vectors' MP4, its mdat grown), a 1 GiB Matroska with a SeekHead to its Tags after the Clusters
 // and one without (its 1,024 Clusters of 1 MiB skipped by their sizes), and a 1 GiB OpenDML AVI
 // (the vectors' hdrl, a RIFF AVI and an AVIX RIFF of 512 MiB of movi each). `--bench-media
-// <out.json>`: their times, best of 5 (never in CI).
+// <out.json>`: their times, best of 5 (never in CI). Task 159: an MP3 whose ID3v2.3 text of
+// encoding 0 and ID3v1 are Windows-1253 Greek, made here (media-oracle.py --generated makes the
+// full records when the tests run, never committed: made.json is near 1 MB), read with the Text
+// encoding and without.
 #include "check.h"
 #include "core/store.h"
 #include "engine/run.h"
 #include "media/media.h"
+#include "text/encodings.h"
 #include "vectors.h"
 
 #include <nlohmann/json.hpp>
@@ -465,6 +469,70 @@ Files make(Store& store, const std::string& opsDir, uint64_t mib) {
     return f;
 }
 
+// Task 159: an ID3v2.3 tag with TIT2 of encoding 0, two MPEG-1 Layer III frames (128 kbit/s,
+// 44.1 kHz: 417 bytes each) and an ID3v1 tag, its text the bytes given
+std::vector<uint8_t> legacyMp3(const std::string& title, const std::string& v1title) {
+    std::vector<uint8_t> frame = {'T', 'I', 'T', '2'};
+    be32(frame, static_cast<uint32_t>(title.size() + 1));
+    frame.insert(frame.end(), {0, 0, 0});
+    frame.insert(frame.end(), title.begin(), title.end());
+    std::vector<uint8_t> b = {'I', 'D', '3', 3, 0, 0, 0, 0, 0, static_cast<uint8_t>(frame.size())};
+    b.insert(b.end(), frame.begin(), frame.end());
+    for (int k = 0; k < 2; ++k) {
+        std::vector<uint8_t> f(417, 0);
+        f[0] = 0xFF;
+        f[1] = 0xFB;
+        f[2] = 0x90;
+        f[3] = 0x44;
+        b.insert(b.end(), f.begin(), f.end());
+    }
+    std::vector<uint8_t> v1(128, 0);
+    v1[0] = 'T';
+    v1[1] = 'A';
+    v1[2] = 'G';
+    std::copy(v1title.begin(), v1title.end(), v1.begin() + 3);
+    v1[127] = 17;
+    b.insert(b.end(), v1.begin(), v1.end());
+    return b;
+}
+
+bool has(const std::vector<uint8_t>& hay, const std::string& needle) {
+    // As bytes: a char above 0x7F is negative where char is signed
+    const std::vector<uint8_t> n(needle.begin(), needle.end());
+    return std::search(hay.begin(), hay.end(), n.begin(), n.end()) != hay.end();
+}
+
+void runTextEncodingTests(Tally& t, Store& store) {
+    // "Το τραγούδι" and "ΑΓΝΩΣΤΟΣ" in Windows-1253
+    const std::string title = "\xD4\xEF \xF4\xF1\xE1\xE3\xEF\xFD\xE4\xE9";
+    const std::string caps = "\xC1\xC3\xCD\xD9\xD3\xD4\xCF\xD3";
+    std::vector<uint8_t> mp3 = legacyMp3(title, caps);
+    Rope in = ropeOf(store, mp3);
+    auto record = [&](const text::Encoding* e) {
+        media::Options o;
+        o.textEncoding = e;
+        ChunkSink out(store);
+        media::parse(media::detect(in).format, in, store, UINT64_MAX, out, o);
+        return readRope(out.finish());
+    };
+    const text::Encoding* greek = text::findEncoding("windows-1253");
+    t.check(greek != nullptr, "media: the engine has Windows-1253");
+    if (!greek) return;
+    std::vector<uint8_t> chosen = record(greek), spec = record(nullptr);
+    t.check(
+        has(chosen,
+            "\xCE\xA4\xCE\xBF \xCF\x84\xCF\x81\xCE\xB1\xCE\xB3\xCE\xBF\xCF\x8D\xCE\xB4\xCE\xB9"),
+        "media: Windows-1253 chosen reads ID3v2's encoding 0 as Greek");
+    t.check(has(chosen, "\xCE\x91\xCE\x93\xCE\x9D\xCE\xA9\xCE\xA3\xCE\xA4\xCE\x9F\xCE\xA3"),
+            "media: Windows-1253 chosen reads ID3v1 as Greek");
+    t.check(has(chosen, "textEncoding") && has(chosen, "windows-1253"),
+            "media: the record says the Text encoding chosen");
+    // The default: ISO-8859-1, as the specifications say (the user's mojibake, "ÁÃÍÙÓÔÏÓ")
+    t.check(has(spec, "\xC3\x81\xC3\x83\xC3\x8D\xC3\x99\xC3\x93\xC3\x94\xC3\x8F\xC3\x93"),
+            "media: the default reads ID3v1 as ISO-8859-1");
+    t.check(!has(spec, "textEncoding"), "media: the default record has no textEncoding");
+}
+
 StoreConfig config() {
     StoreConfig c;
     c.memoryBudget = 448ull << 20;
@@ -476,6 +544,7 @@ StoreConfig config() {
 
 void runMediaTests(Tally& t, const std::string& opsDir) {
     Store store(config());
+    runTextEncodingTests(t, store);
     Files f = make(store, opsDir, 1024);
     auto check = [&](const char* what, const Rope& in, uint64_t size) {
         Parsed p = parse(store, in);

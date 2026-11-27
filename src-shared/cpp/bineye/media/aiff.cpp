@@ -5,7 +5,8 @@
 // - COMM gives the stream: its sample rate is an 80-bit IEEE 754 extended number, read exactly as
 //   a rational (its mantissa over a power of two); the duration is its sample frames over it.
 // - SSND's sound data is never read. NAME, AUTH, "(c) ", ANNO and COMT are text (ASCII, else its
-//   hex with the reason); MARK and INST are listed; an ID3 chunk is read by the ID3 reader.
+//   hex with the reason, or in the Text encoding chosen: task 159, MARK's names too); MARK and
+//   INST are listed; an ID3 chunk is read by the ID3 reader.
 #include "media/internal.h"
 #include "media/riff.h"
 
@@ -148,13 +149,14 @@ void parseAiff(Ctx& c) {
             b.string("id", ch.name);
             b.number("offset", at);
             b.number("size", ch.span(end));
-            asciiMember(b, "value", v);
+            // ASCII, or the Text encoding chosen (task 159)
+            std::string tv = legacyMember(c, b, "value", v, ch.data(), ch.name + " chunk");
             b.end();
             const char* common = ch.is("NAME")   ? "title"
                                  : ch.is("AUTH") ? "artist"
                                  : ch.is("(c) ") ? "copyright"
                                                  : "comment";
-            if (isAscii(v) && !v.empty()) c.tag(src, common, v);
+            if (!tv.empty()) c.tag(src, common, tv);
         } else if (ch.is("COMT") && avail >= 2) {
             uint8_t n2[2];
             in.read(ch.data(), 2, n2);
@@ -174,7 +176,7 @@ void parseAiff(Ctx& c) {
                 b.objectAt(p, 8 + len);
                 b.number("timestamp", be32(ct));
                 b.number("marker", be16(ct + 4));
-                asciiMember(b, "text", v);
+                legacyMember(c, b, "text", v, p + 8, "COMT comment");
                 b.end();
                 p += 8 + len + (len & 1);
             }
@@ -192,7 +194,8 @@ void parseAiff(Ctx& c) {
                 d.objectAt(p, 7 + len);
                 d.number("id", be16(m));
                 d.number("position", be32(m + 2));
-                asciiMember(d, "name", in.str(p + 7, static_cast<size_t>(len)));
+                legacyMember(c, d, "name", in.str(p + 7, static_cast<size_t>(len)), p + 7,
+                             "MARK marker");
                 d.end();
                 // A pstring is padded to an even length, its count byte included
                 p += 7 + len + ((len + 1) & 1);

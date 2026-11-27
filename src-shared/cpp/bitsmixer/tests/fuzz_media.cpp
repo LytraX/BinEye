@@ -6,7 +6,9 @@
 // ID3v2.3, RF64, AIFF-C), bit 4 BigTIFF (an ID3v2.4 tag of 2,048 bytes), bits 5 and 6 Most entries
 // (4, 64, 4,096, the default). Task 158's video: bit 7 with Detect's 7 picks one of 14 to 21 by
 // bits 3 to 5 (MP4, MOV, QuickTime without ftyp, 3GP, Matroska, WebM, AVI, FLV).
-// BM_FUZZ_MEDIA_FORMAT=0..21 fixes the format (the tasks' runs of 60 s per format). The rules: no
+// BM_FUZZ_MEDIA_FORMAT=0..21 fixes the format (the tasks' runs of 60 s per format), and
+// BM_FUZZ_MEDIA_TEXT=<an encoding's id> sets the Text encoding (task 159: windows-1253, shift_jis,
+// utf-16le...), so the readers' ISO-8859-1 and ASCII text goes through its decoder. The rules: no
 // crash, no leak, no hang; the same outcome on a rope cut at places (its outputs' bytes, or its
 // error and values); the record is one Format JSON writes; the bytes read stay within a few times
 // the input (media::Result::touched); and the limits hold.
@@ -16,6 +18,7 @@
 #include "media/media.h"
 #include "record/format.h"
 #include "record/record.h"
+#include "text/encodings.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -191,6 +194,22 @@ int fixedFormat() {
     return f;
 }
 
+// Task 159: BM_FUZZ_MEDIA_TEXT's encoding id, "" for the default
+const std::string& fixedText() {
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable : 4996) // getenv: read once, on the fuzzer's thread
+#endif
+    static std::string t = [] {
+        const char* e = std::getenv("BM_FUZZ_MEDIA_TEXT");
+        return std::string(e && text::findEncoding(e) ? e : "");
+    }();
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
+    return t;
+}
+
 } // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
@@ -205,6 +224,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     static const int64_t limits[] = {4, 64, 4096, 1000000};
     RawParams p{{"format", RawParam::ofString("detect")},
                 {"maxEntries", RawParam::ofInt(limits[(mode >> 5) & 3])}};
+    if (!fixedText().empty()) p["textEncoding"] = RawParam::ofString(fixedText());
     Out whole = run(p, in, false, mode);
     Out cut = run(p, in, true, mode + size);
     if (!(whole == cut)) {
@@ -242,6 +262,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
             try {
                 media::Options o;
                 o.maxEntries = static_cast<uint64_t>(limits[(mode >> 5) & 3]);
+                if (!fixedText().empty()) o.textEncoding = text::findEncoding(fixedText());
                 media::Result res = media::parse(d.format, whole2, store(), UINT64_MAX, out, o);
                 if (res.touched > 8 * in.size() + 4096) fail("it read more than 8 times its input");
             } catch (const media::MediaError&) {

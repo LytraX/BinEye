@@ -26,6 +26,10 @@
 #include <utility>
 #include <vector>
 
+namespace bineye::text {
+struct Encoding;
+}
+
 namespace bineye::media {
 
 enum class Format : uint8_t {
@@ -89,6 +93,11 @@ struct Options {
     uint64_t maxEntries = 1000000;
     // Called every few hundred entries: the op's cancel check (it throws)
     std::function<void()> checkCancel;
+    // Task 159: the *Text encoding* chosen for text the specifications define as ISO-8859-1 or
+    // ASCII and real files store in a local code page (ID3v1, ID3v2's encoding 0, RIFF INFO,
+    // bext, AIFF's text chunks, QuickTime's text with a Mac language code); nullptr: as the
+    // specifications say
+    const text::Encoding* textEncoding = nullptr;
 };
 
 // An embedded picture: a range of the input, or (`decoded`) the bytes decoded from that range (an

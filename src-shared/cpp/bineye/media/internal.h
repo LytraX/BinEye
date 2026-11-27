@@ -18,6 +18,8 @@
 
 namespace bineye::media {
 
+class Ctx;
+
 // ---- limits ------------------------------------------------------------------------------------
 
 // IFDs inside IFDs (IFD0 → Exif → Interop is 3; a SubIFD's Exif 4)
@@ -190,6 +192,10 @@ bool isAscii(std::string_view s);
 // ASCII text kept as such, else null with its hex and reason ("notAscii"): a chunk whose encoding
 // isn't stated (RIFF INFO, AIFF's text chunks, bext)
 void asciiMember(record::TreeBuilder& b, std::string_view name, const std::string& text);
+// Task 159: asciiMember, or with a Text encoding chosen the text in it (Ctx::legacy); the text
+// the common names take ("" when it isn't ASCII and none is chosen)
+std::string legacyMember(Ctx& c, record::TreeBuilder& b, std::string_view name,
+                         const std::string& text, uint64_t offset, std::string_view field);
 // Trailing NULs (and spaces, `spaces`) off: ID3v1's fields, bext's, INFO's
 std::string trimEnd(std::string s, bool spaces);
 // A picture type's words (ID3v2's APIC table, which FLAC's PICTURE uses too), or nullptr
@@ -305,6 +311,14 @@ public:
         return opt.maxEntries > entries_ ? opt.maxEntries - entries_ : 0;
     }
     void warn(std::string code, uint64_t offset, std::string text);
+    // Task 159: text the specifications define as ISO-8859-1 or ASCII, in the chosen Text
+    // encoding (opt.textEncoding; legacyOn() false: as the specifications say). `bytes` are the
+    // input's from `offset`, or a Src's from `pos` (an unsynchronised ID3 tag: each byte's own
+    // offset); a unit the encoding doesn't define is U+FFFD, with a warning naming `field` and the
+    // unit's offset
+    bool legacyOn() const { return opt.textEncoding != nullptr; }
+    std::string legacy(std::string_view bytes, uint64_t offset, std::string_view field,
+                       const Src* s = nullptr, uint64_t pos = 0);
     // A warning in words from a pattern: each {} is the next value, {,} the next number with its
     // thousands grouped (one function, so each call's words cost no code of their own)
     void say(std::string_view code, uint64_t offset, const char* words,

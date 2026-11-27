@@ -1,4 +1,7 @@
-// Pin as raw bytes: the item's own bytes in the parsed input, as written (shared, no copy).
+// Pin as raw bytes: the item's own bytes in the parsed input, as written (shared, no copy). An
+// object or array a built record wrote about its input (task 159: Parse media's tags, gps) has no
+// bytes there: its two bytes are the record's own `{}` or `[]`, past the root's range, so it's
+// refused in words (notInInput), as the Tree view's "Its bytes" says since task 156.
 // A Tree monitor's pin (task 120; UI.md, "Pins"): internal, the page adds it per pin. Its path must
 // find one item of the record (record/select.h); `first` takes the first of several.
 #include "bm_ops_gen.h"
@@ -54,6 +57,10 @@ public:
                 return;
             }
             record::Item it = selected(ctx, r);
+            const record::Item root = r.root();
+            bool container = it.kind == record::Kind::Object || it.kind == record::Kind::Array;
+            if (container && it.offset + it.length > root.offset + root.length)
+                throw InputError(spec::errors::notInInput, {{"found", record::kindName(it.kind)}});
             ctx.out(spec::outputs::out)
                 .appendShared(in.rope().slice(it.offset, it.offset + it.length));
         } catch (const record::SelectError& e) {

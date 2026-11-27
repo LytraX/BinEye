@@ -3,6 +3,7 @@
 
 #include "compress/codec.h"
 #include "core/floats.h"
+#include "text/codec.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -293,6 +294,17 @@ void asciiMember(record::TreeBuilder& b, std::string_view name, const std::strin
         b.string(std::string(name) + "Hex", hex(text.substr(0, static_cast<size_t>(kMaxHexBytes))));
         b.string(std::string(name) + "Error", "notAscii");
     }
+}
+
+std::string legacyMember(Ctx& c, record::TreeBuilder& b, std::string_view name,
+                         const std::string& text, uint64_t offset, std::string_view field) {
+    if (!c.legacyOn()) {
+        asciiMember(b, name, text);
+        return isAscii(text) ? text : std::string();
+    }
+    std::string v = c.legacy(text, offset, field);
+    b.string(name, v);
+    return v;
 }
 
 std::string trimEnd(std::string s, bool spaces) {
@@ -911,6 +923,49 @@ std::string headHex(const Rope& in) {
 Ctx::Ctx(const Rope& r, record::TreeRecord& record, const Options& o)
     : in(r), rec(record), opt(o) {}
 
+namespace {
+
+// A legacy decoder's sink (task 159): UTF-8 out, each error unit U+FFFD and its offset kept
+struct LegacySink {
+    std::string* out;
+    std::vector<std::pair<uint64_t, std::string>>* errors; // (its first byte's index, its hex)
+    void codePoint(uint32_t cp) {
+        uint8_t b[4];
+        out->append(reinterpret_cast<const char*>(b), text::utf8Of(cp, b));
+    }
+    void invalid(const uint8_t* p, size_t n, uint64_t off) {
+        codePoint(0xFFFD);
+        if (errors->size() < 16) errors->push_back({off, spacedHex(p, n)});
+    }
+};
+
+// An encoding's name in words: "Windows-1253" for "Greek (Windows-1253)"
+std::string encodingWord(const text::Encoding& e) {
+    std::string n = e.name;
+    size_t open = n.rfind('('), close = n.rfind(')');
+    if (open != std::string::npos && close != std::string::npos && close > open + 1)
+        return n.substr(open + 1, close - open - 1);
+    return n;
+}
+
+} // namespace
+
+std::string Ctx::legacy(std::string_view bytes, uint64_t offset, std::string_view field,
+                        const Src* s, uint64_t pos) {
+    std::string out;
+    std::vector<std::pair<uint64_t, std::string>> errors;
+    LegacySink sink{&out, &errors};
+    text::Decoder d(*opt.textEncoding);
+    d.push(reinterpret_cast<const uint8_t*>(bytes.data()), bytes.size(), sink);
+    d.end(sink);
+    for (auto& [i, h] : errors) {
+        uint64_t at = s ? (s->plain(pos + i, 1) ? s->at(pos + i) : s->at(pos)) : offset + i;
+        say("textEncoding", at, "The {} at {}: {} isn't {} text, read as U+FFFD",
+            {std::string(field), at, h, encodingWord(*opt.textEncoding)});
+    }
+    return out;
+}
+
 void Ctx::count(uint64_t n) {
     uint64_t before = entries_;
     entries_ += n;
@@ -1178,6 +1233,8 @@ void Ctx::write(ChunkSink& out) {
     root.string("format", word);
     if (!mime.empty()) root.string("mime", mime);
     if (!raw.empty()) root.string("raw", raw);
+    // Task 159: the Text encoding chosen, when it isn't the specifications'
+    if (opt.textEncoding) root.string("textEncoding", opt.textEncoding->id);
     if (image.hasWidth) root.number("width", image.width);
     if (image.hasHeight) root.number("height", image.height);
     if (!image.bitDepth.empty()) {

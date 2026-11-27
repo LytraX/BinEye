@@ -1,0 +1,166 @@
+{
+  "source": "made (task 159): the pins of what isn't in the input. Parse media's record of the vectors' ID3v2.2 MP3 (mp3-id3v2-2-pic-mpeg-2-vbri, by media-oracle.py); $.tags is an object Parse media wrote, so as raw bytes it's refused in words (notInInput), as text it says to pin it as a tree (treeAsText); a frame that has its bytes in the input (TT2 at 10, 14 bytes) still gives them, and the title's text is unchanged. Expected values from the file's own bytes",
+  "graph": {
+    "nodes": {
+      "in": {
+        "type": "input",
+        "value": {
+          "hex": "4944330200000000017b545432000008004f6c642054616754503100001101fffe53006f006d0065006f006e00650054434f0000050028313329434f4d00000e00646575004b6f6d6d656e7461725049430000b1004a50470050696300ffd8ffdb0043000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40ffc00011080004000403012200021100031100ffc40014000001000000000000000000000000000000ffda000c03010002000300003f00121d66b9db4f62620d4bdd460107f9fed10d6b69a2d39f6cb4d9a86a2a85ee829abe968b544aafd0ffd9fff3806400000000000000000000000000000000000000000000000000000000000000005642524900010240004b000004e000000005000200010002000a0010002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000fff3806400000000000000000000000000000000000000000000000000000000000000000000000000000000001f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868dfff38064000000000000000000000000000000000000000000000000000000000000000000000000000000000020272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878efff38064000000000000000000000000000000000000000000000000000000000000000000000000000000000021282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888ffff380640000000000000000000000000000000000000000000000000000000000000000000000000000000000222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990fff380640000000000000000000000000000000000000000000000000000000000000000000000000000000000232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91"
+        }
+      },
+      "media": {
+        "type": "op",
+        "op": "parse.media.parse",
+        "opVersion": 2
+      },
+      "tagsBytes": {
+        "type": "op",
+        "op": "parse.path.bytes",
+        "opVersion": 4,
+        "params": {
+          "path": "$.tags"
+        }
+      },
+      "gpsBytes": {
+        "type": "op",
+        "op": "parse.path.bytes",
+        "opVersion": 4,
+        "params": {
+          "path": "$.streams"
+        }
+      },
+      "tagsText": {
+        "type": "op",
+        "op": "parse.path.text",
+        "opVersion": 4,
+        "params": {
+          "path": "$.tags"
+        }
+      },
+      "frameBytes": {
+        "type": "op",
+        "op": "parse.path.bytes",
+        "opVersion": 4,
+        "params": {
+          "path": "$.tags.id3v2.frames[0]"
+        }
+      },
+      "titleText": {
+        "type": "op",
+        "op": "parse.path.text",
+        "opVersion": 4,
+        "params": {
+          "path": "$.tags.id3v2.title"
+        }
+      },
+      "rootBytes": {
+        "type": "op",
+        "op": "parse.path.bytes",
+        "opVersion": 4,
+        "params": {
+          "path": "$"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "in.out",
+        "to": "media.in"
+      },
+      {
+        "from": "media.media",
+        "to": "tagsBytes.in"
+      },
+      {
+        "from": "media.media",
+        "to": "gpsBytes.in"
+      },
+      {
+        "from": "media.media",
+        "to": "tagsText.in"
+      },
+      {
+        "from": "media.media",
+        "to": "frameBytes.in"
+      },
+      {
+        "from": "media.media",
+        "to": "titleText.in"
+      },
+      {
+        "from": "media.media",
+        "to": "rootBytes.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "$.tags as raw bytes: not in the input, in words (it was {})",
+      "request": {
+        "node": "tagsBytes"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.path.bytes.errors.notInInput",
+        "errorNode": "tagsBytes"
+      }
+    },
+    {
+      "name": "$.streams (an array Parse media wrote) as raw bytes: the same",
+      "request": {
+        "node": "gpsBytes"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.path.bytes.errors.notInInput",
+        "errorNode": "gpsBytes"
+      }
+    },
+    {
+      "name": "$.tags as text: pin it as a tree, Format JSON for JSON text",
+      "request": {
+        "node": "tagsText"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "parse.path.text.errors.treeAsText",
+        "errorNode": "tagsText"
+      }
+    },
+    {
+      "name": "A frame with its bytes in the input: unchanged, its 14 bytes",
+      "request": {
+        "node": "frameBytes"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "545432000008004f6c6420546167"
+        },
+        "size": 14
+      }
+    },
+    {
+      "name": "The title as text: unchanged",
+      "request": {
+        "node": "titleText"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "Old Tag"
+        }
+      }
+    },
+    {
+      "name": "The root as raw bytes: the whole input, unchanged",
+      "request": {
+        "node": "rootBytes"
+      },
+      "expect": {
+        "outcome": "value",
+        "size": 1509
+      }
+    }
+  ]
+}
