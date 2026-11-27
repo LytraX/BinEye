@@ -1256,6 +1256,16 @@ Internal ops the page adds per pin (UI.md, "Pins"), in `src-shared/ops/parse/pat
   same bytes as Parse JSON gives for the item's text alone); the item's own bytes (shared). Their
   errors: the path's (`path*`), `notFound`, `severalMatches` (unless `first`), `wrongKind`,
   `integerTooWide`, `floatOverflow`, `notRecord`.
+- **What isn't in the input** (task 159; `.bytes` and `.text` version 4):
+  - `.bytes` refuses an object or an array whose bytes lie past the root's range, in words
+    (`notInInput`). Only a built record has such an item: Parse media's `$.tags` or `$.streams`,
+    whose two bytes are the record's own `{}` or `[]`. Before, that pin gave `{}`.
+  - `.text` refuses any object or array (`treeAsText`) by saying to pin it as a tree, and that
+    Format JSON turns a tree into JSON text.
+  - Unchanged: an array item with its range in the input (a frame, a chunk), the root, every
+    parsed record's raw bytes.
+  - The proof is `graphs/media-pins.json`: Parse media on an MP3 vector, then the pins of
+    `$.tags`, `$.streams`, a frame, the title and the root.
 - `parse.path.check`: no input; nothing out, or the path's error. The path field's parser.
 - **Vectors** (`vectors/made.json` each, 85 cases): one JSON with duplicates, escapes, a lone
   surrogate, huge numbers and nesting; the paths by name, index, from the end, by key, wildcard;
@@ -2453,6 +2463,28 @@ wrong encoding and decoded with the right one. Own code, no library (ftfy's idea
   stands in for the clean one a text has. It repeats while it improves, at most 4 steps; when no
   single step improves, two clean steps whose second does (UTF-8 read as DOS 866 twice: its middle
   text looks worse).
+- **A Wrong encoding chosen** (task 159; version 3). Auto's rule needs the badness to fall, and
+  some mojibake has none: Greek read as ISO-8859-1 is clean-looking accented Latin ("ÁÃÍÙÓÔÏÓ").
+  - With *Wrong* chosen (not Auto), the step is one, taken when the whole text reads back cleanly
+    (every character held by the wrong encoding, no error unit in the right one), whatever its
+    badness.
+  - When it doesn't, fix 1's rule applies with one step at most: its stretches, taken when the
+    badness falls.
+  - One step, never repeated: the user named one. A double mojibake is undone once.
+  - **The words:** "read as ISO-8859-1, now Windows-1253" (with fix 1's places left).
+  - When nothing is taken, "nothing fixed: " and the first broken spot: "character 10, “€”
+    (U+20AC), isn't in ISO-8859-1", or "character 3, “Ò” (U+00D2), gives D2 in ISO-8859-1, which
+    Windows-1253 doesn't read". Only ASCII is still "nothing to fix".
+  - Auto is unchanged.
+  - **Before** (reproduced on `fca2bfac`): "ΑΓΝΩΣΤΟΣ" read as ISO-8859-1, with ISO-8859-1 and
+    Windows-1253 chosen, gave "nothing to fix". Greek with lower-case letters, and every Cyrillic
+    text tried, were already fixed: their mojibake's case breaks counted.
+  - **Its vectors** (12 more, 579 in all): Greek in Windows-1253 and Cyrillic in Windows-1251 read
+    as ISO-8859-1, three each with the same parameters, so the lifting rule (`lift_tests.cpp`) also
+    runs them as a list, item by item; the user's capitals under Auto (unchanged); a character
+    ISO-8859-1 can't hold and a byte Windows-1253 doesn't define (unchanged, with why); ASCII only;
+    a double mojibake undone once; fix 1's parts with the pair chosen. The three chosen cases task
+    135 had now say their step in the new words.
 - **Auto's list,** in the order tried (the first wins a tie): Windows-1252, ISO-8859-1, the other
   Windows pages, the DOS pages, Shift_JIS, GBK, Big5.
 - **The badness,** what mojibake leaves and clean text rarely has: U+FFFD (4), a C1 control (3),
@@ -4828,6 +4860,77 @@ Gzip -9 of the worker against `e899c746`, each built from a copy at a path of th
 stop. No library; `media/mkv.cpp`, `avi.cpp` and `flv.cpp` build with `-Oz`, as the other readers
 do. Parse media over its three tasks: +72.0 KB (145), +56.7 KB (157), +45.4 KB (158), about
 174 KB gzipped, each measured against its own base.
+
+### The Text encoding (task 159)
+
+Old files often keep text that their specification calls ISO-8859-1 or ASCII in a local code page
+instead: Greek tags in Windows-1253, Cyrillic in Windows-1251. Read as the specification says,
+the record is right and unreadable ("ÁÃÍÙÓÔÏÓ" for "ΑΓΝΩΣΤΟΣ"). The *Text encoding* parameter
+(`textEncoding`, under More options) reads that text in a code page the user chooses. The op is
+still version 2 (157's isn't pushed). `paramsVersion` stays 1: the new parameter's default is
+the old reading.
+
+- **Its values:** `spec` (the default, "As the specs say"), or any encoding of the engine's table
+  (`text/encodings.h`), with the control Fix mojibake's encodings use.
+- **Never guessed:** the user chooses it. Nothing reads a code page from the text.
+- **The text that takes it** (each reader calls `Ctx::legacy`):
+
+| Text | Reader | Its specification says |
+| --- | --- | --- |
+| ID3v1 and v1.1's fields | `id3.cpp` | ISO-8859-1 |
+| ID3v2.2 to 2.4's strings of text encoding 0: text frames, TXXX, COMM and USLT (their descriptions too) | `id3.cpp` | ISO-8859-1 |
+| RIFF INFO's chunks (WAV, AVI) | `wav.cpp`, `avi.cpp` | not stated (157: ASCII, else hex) |
+| WAV's adtl `labl` and `note` | `wav.cpp` | not stated |
+| bext's text fields and its coding history | `wav.cpp` | ASCII (EBU Tech 3285) |
+| AIFF's NAME, AUTH, `(c) ` and ANNO, COMT's comments, MARK's marker names | `aiff.cpp` | ASCII (AIFF 1.3) |
+| AVI's `strn` | `avi.cpp` | not stated (UTF-8 when it's valid) |
+| QuickTime's user data text whose language is a Mac language code | `mp4.cpp` | that language's Mac encoding |
+
+- **What doesn't take it, and why:**
+  - text whose encoding is stated as UTF-8 or UTF-16: ID3v2's encodings 1 to 3, Vorbis comments,
+    APEv2, iTunes' `ilst`, QuickTime's keys, 3GPP's user data, Matroska's UTF-8 elements, FLV's
+    AMF strings, XMP;
+  - QuickTime's user data text with an ISO 639 language (UTF-8, by QTFF);
+  - identifiers: ID3v2's URLs (W frames, WXXX's URL), MIME types (APIC, GEOB), PRIV's and UFID's
+    owners, Matroska's String elements (CodecID, Language). They're ASCII in practice, and a code
+    page doesn't make one;
+  - the images' text (Exif's ASCII, PNG's tEXt and zTXt, GIF's and JPEG's comments, IPTC): left
+    out of this task, whose case was audio. `Ctx::legacy` would take them as it is;
+  - ASF: its text is UTF-16, and ASF isn't read (below).
+- **The record:**
+  - `textEncoding` at the top, after `mime`: the encoding's id, only when it isn't `spec`;
+  - a unit the chosen encoding doesn't define is U+FFFD, with a `textEncoding` warning at the
+    unit's offset in the input: "The ID3v2 frame TIT2 at 22: D2 isn't Windows-1253 text, read as
+    U+FFFD". At most 16 such warnings for one value;
+  - every value's range stays the input's, so "Its bytes", a Hex view's marks and pins are the same
+    whatever the encoding. An unsynchronised ID3 tag's units keep their own offsets (its Piece).
+- **The proofs:**
+  - `media-oracle.py --generated <ops>` writes 7 cases into a copy of `src-shared/ops` when the
+    tests run. They're never committed: `made.json` is 798 KB. The cases:
+    - a Greek Windows-1253 MP3, as a whole record (ID3v2.3's encoding 0 with a UTF-16 TALB that
+      doesn't take it, COMM, ID3v1.1);
+    - the same file at the default (ISO-8859-1's reading);
+    - a Cyrillic Windows-1251 MP3, as a whole record;
+    - a byte Windows-1253 doesn't define (U+FFFD, its warning at 22);
+    - RIFF INFO in a WAV, in Windows-1251 and at the default (hex, `notAscii`);
+    - RIFF INFO in an AVI, in Windows-1253;
+  - `tests/media_tests.cpp` makes a Greek MP3 at test time and checks both readings, in CI;
+  - the fuzz target takes `BM_FUZZ_MEDIA_TEXT`: 6 runs of 60 s (MP3 in Windows-1253 and Shift_JIS,
+    WAV, AIFF, MOV, AVI), no finding.
+- **The WebAssembly growth** (the whole task, Fix mojibake's and the pins' changes too): gzip -9 of
+  the worker against `fca2bfac`, each built from a copy at a path of the same length, **+10.2 KB**
+  (2,042,797 → 2,053,001 bytes; raw 5,845,346 → 5,870,359). It wasn't broken down. The likely
+  bulk is the text decoders' code instantiated for Parse media's own sink.
+
+### ASF isn't read (task 159)
+
+Task 159 asked for ASF (WMV, WMA, ASF). Microsoft's *Advanced Systems Format (ASF) Specification*,
+revision 01.20.06 (January 2012, the last), comes under an end-user licence agreement. Its term
+"expires without notice on January 1, 2012", after which "you must cease creating any new
+Implementations". It also asks that an implementation implement the specification in its entirety
+(Parse media reads headers only), and that a product not disclose the specification's
+information. Revisions 01.20.05 (June 2010) and 01.20.03 (December 2004) carry the same terms. So
+no ASF reader was written, and Detect still calls an ASF file "not a format Parse media reads".
 
 ## The legacy algorithms (task 146)
 

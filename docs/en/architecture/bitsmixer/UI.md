@@ -1432,7 +1432,8 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
 - **Its type is fixed when it's made,** from the item: a string `text` (its escapes read), a number
   `number`, true or false `bool`, an object or an array `record` (its sub-tree, for another Tree
   view or a pin of a pin), null `bytes`. The chip changes it; *raw bytes* (the item's own bytes,
-  zero copy) always fits. A number pin's chip shows its kind (`uint8`, `int16`, `binary64`; `u8`
+  zero copy) fits any item with bytes in the input. An object or an array a built record
+  wrote (Parse media's `tags`) has none: the pin's ⚠ says so (task 159; before, it gave `{}`). A number pin's chip shows its kind (`uint8`, `int16`, `binary64`; `u8`
   and `i16` before task 131 fix 1).
 - **In the engine** each pin is a hidden op (`<tree>~pin~<id>`, `parse.path.<type>`, graph-glue.ts)
   wired from the record; a wire from the pin's port is that op's. The port's id is the pin's id,
@@ -2724,6 +2725,40 @@ reading the files themselves):
 - **A 1 GiB AVI made in the page** (the vectors' hdrl, then 1 MiB Blob parts by reference, an AVIX
   RIFF): "from 1 GiB of AVI"; `duration.decimal` pinned → 12, dmlh's 300 frames × avih's 40,000
   µs as Node reads them; the record in 141 ms from the wire (measured in the page).
+
+### The Text encoding, Fix mojibake's chosen pair, the pins (task 159)
+
+Parse media's *More options* gain **Text encoding**: "As the specs say" (the default), or an
+encoding of the engine's table, with the control Fix mojibake's encodings use. It reads the text the
+specifications call ISO-8859-1 or ASCII (ID3v1, ID3v2's encoding 0, RIFF INFO, bext, AIFF's text
+chunks, QuickTime's text with a Mac language code) in a code page the user chooses (ENGINE.md, "The
+Text encoding"). The record says `textEncoding` at its top.
+
+**The scenario:** an old MP3 whose Greek tags show as "ÁÃÍÙÓÔÏÓ", read two ways.
+
+1. The MP3 in a File node, then Parse media with *Text encoding* Windows-1253: a Tree view's
+   `tags.id3v2.title` and `tags.id3v1.title` read as Greek.
+2. Or, as the user built it, at the default: a Query on *Media* with
+   `$.tags.id3v1['title','artist','album','comment']`, its *Values* (a list of texts) → Fix
+   mojibake, *Wrong* ISO-8859-1, *Right* Windows-1253. It runs once per item: each comes back
+   Greek, and *What was fixed* says "read as ISO-8859-1, now Windows-1253".
+3. A pin of `$.tags` (an object Parse media wrote) as raw bytes no longer gives `{}`. Its ⚠ says
+   it isn't in the input, and to pin it as a tree or pin a value that has bytes. As text, it says
+   to pin it as a tree, and that Format JSON turns a tree into JSON text.
+
+**The proofs** (Chrome Beta at 100 %, 17 checks, no console error). The expected texts come from
+Node, which decodes the file's own bytes with `TextDecoder('windows-1253')`:
+
+- **A:** the bar says "from 1.9 KiB of MP3"; `$.textEncoding` pinned → "windows-1253";
+  `tags.id3v2.title` → "Το τραγούδι"; `tags.id3v1.title` → "ΑΓΝΩΣΤΟΣ".
+- **B:**
+  - at the default, `tags.id3v1.title` is "ÁÃÍÙÓÔÏÓ";
+  - Fix mojibake's list gives ID3v1's four fields as Node reads them in Windows-1253: "ΑΓΝΩΣΤΟΣ",
+    "Καλλιτέχνης", "Δίσκος", "Σχόλιο v1";
+  - each item's *What was fixed* is the new words;
+  - a Text view on it shows item 1 of 4.
+- **C:** the raw bytes pin's ⚠ and the text pin's ⚠ give the words above (`notInInput`,
+  `treeAsText`).
 
 ## The status icon and progress
 

@@ -99,6 +99,16 @@ own; their changes are listed under the release they lead to. Versions follow
   the Pictures output. A 1 GiB video costs a few hundred bytes of reading: the media data is
   skipped by its sizes, never read. A compressed AIFF-C no longer gets a duration, since its
   frame count can't be read exactly, and an M4A or MP4 also says how long its edit lists play.
+- Parse media reads old files' tags in a local code page: More options, Text encoding (Windows-1253
+  for Greek, Windows-1251 for Cyrillic, Shift_JIS...). It applies to ID3v1, ID3v2's Latin-1 text,
+  WAV's and AVI's INFO, AIFF's text chunks and QuickTime's older text. By default that text is read
+  as the specifications say. Unicode text is never changed by it.
+- Fix mojibake applies the pair you choose: with Wrong encoding chosen, the text is read back
+  whenever it reads back without an error, even when it looked clean (Greek tags read as
+  ISO-8859-1), and What was fixed says "read as ISO-8859-1, now Windows-1253". When it can't, it
+  says which character stopped it.
+- A Tree view's pin of an object Parse media wrote (its tags, its streams) as raw bytes says it
+  isn't in the file, where it gave {}. As text, it says to pin it as a tree.
 - BitsMixer's views resize live: while you drag a Tree, Hex, Text, Entropy or Check view's corner
   (or an Input's), its rows, columns, chart and scrollbar follow the drag, instead of keeping the
   old size until you let go. The wires follow too, and the resize is still one change to undo.

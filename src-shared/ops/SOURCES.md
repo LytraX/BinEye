@@ -193,6 +193,13 @@ own algorithms from. The SHA-256 of each download, its first 16 hex digits:
 - **FNV's 128-bit and wider** variants are in the draft and `test_fnv.c` too; they aren't ops here
   (the brief's question, the report).
 
+## Task 159: the Text encoding; ASF not read
+
+| Specification | Its version and date | What's used |
+| --- | --- | --- |
+| The engine's encoding tables (WHATWG's Encoding Standard, as Decode text uses them: `src-shared/encodings`) | as task 135 | the Text encoding's decoders; no new table |
+| Microsoft, Advanced Systems Format (ASF) Specification | Revision 01.20.06, January 2012 (the Download Center's version 1.20.06, published 2012-05-08) | **Only its End User License Agreement and its table of contents were read.** Its term ended on 2012-01-01, and after that "you must cease creating any new Implementations". So nothing of it is used, and no ASF reader was written (ENGINE.md, "ASF isn't read"). Revisions 01.20.05 (June 2010) and 01.20.03 (December 2004) carry the same terms |
+
 ## Task 158: Parse media (video)
 
 No library, and no library's source read (ffmpeg, MediaInfo, libmatroska, libebml, mp4v2, Bento4,
