@@ -61,6 +61,10 @@ void parsePng(Ctx& c) {
     c.node("signature", 0, 8);
     uint64_t at = 8;
     bool ihdr = false, plte = false, idat = false, iend = false, afterIdat = false;
+    // "No IDAT chunk" only when the walk proves it (task 145 fix 1): not when the cut chunk is an
+    // IDAT (the image data is there, cut), nor when a chunk's length stops the walk (the rest,
+    // unread, may hold one)
+    bool idatUnproven = false;
     uint8_t colorType = 0;
     uint64_t idatStart = 0, idatBytes = 0, idatChunks = 0, idatRun = 0, idatRunStart = 0,
              idatRunEnd = 0;
@@ -84,6 +88,7 @@ void parsePng(Ctx& c) {
         std::string type = fourcc(h + 4);
         if (len > 0x7FFFFFFFu) {
             flushIdat();
+            idatUnproven = true;
             c.say("chunkLength", at,
                   "The chunk {} at {} says it's {,} bytes long, past PNG's 2^31 - 1: the rest "
                   "isn't read",
@@ -93,6 +98,7 @@ void parsePng(Ctx& c) {
         uint64_t data = at + 8, end = data + len + 4;
         if (end > size) {
             flushIdat();
+            idatUnproven = type == "IDAT";
             c.say("truncated", at,
                   "The chunk {} at {} is {,} bytes long, past the end of the file ({})",
                   {type, at, len + 12, size});
@@ -379,7 +385,7 @@ void parsePng(Ctx& c) {
         d.number("idatChunks", idatChunks);
         d.number("idatBytes", idatBytes);
         d.number("idatStart", idatStart);
-    } else {
+    } else if (!idatUnproven) {
         c.say("noIdat", at, "No IDAT chunk: the PNG has no image data");
     }
     if (!iend && at >= size)

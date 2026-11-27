@@ -9068,6 +9068,56 @@
       }
     },
     {
+      "name": "PNG: cut inside its only IDAT",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "png-cut-inside-its-only-idat-5c25ef75.png"
+        }
+      },
+      "out": {
+        "media": {
+          "jsonSubset": {
+            "format": "png",
+            "warnings": [
+              {
+                "code": "truncated",
+                "offset": 33
+              }
+            ]
+          }
+        },
+        "formatName": {
+          "text": "png"
+        }
+      }
+    },
+    {
+      "name": "PNG: a chunk's length past 2^31 - 1 before IDAT",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "png-a-chunk-s-length-past-2-31-1-before-idat-3ba0fff8.png"
+        }
+      },
+      "out": {
+        "media": {
+          "jsonSubset": {
+            "format": "png",
+            "warnings": [
+              {
+                "code": "chunkLength",
+                "offset": 33
+              }
+            ]
+          }
+        },
+        "formatName": {
+          "text": "png"
+        }
+      }
+    },
+    {
       "name": "JPEG: trailing bytes after EOI",
       "params": {},
       "in": {

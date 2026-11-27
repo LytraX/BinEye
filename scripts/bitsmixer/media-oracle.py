@@ -19,8 +19,9 @@ IPTC's datasets, the ICC profile's description, the comments, the thumbnails, th
   an AVIF-shaped file (ftyp, meta, hdlr, pitm, iinf, iloc v0 to v2, iref, iprp; an Exif item, an XMP
   item, a thumbnail).
 - Made by hand (no writer makes them): an IFD loop, an offset past the end, a count that
-  overflows, a PNG with a bad CRC and one cut in a chunk, JPEG's trailing bytes, a MakerNote, EXIF
-  and XMP disagreeing, a box of size 0 and one past the end, an iloc extent outside the file.
+  overflows, a PNG with a bad CRC, one cut in a chunk (in its only IDAT too) and one whose chunk
+  length stops the walk, JPEG's trailing bytes, a MakerNote, EXIF and XMP disagreeing, a box of
+  size 0 and one past the end, an iloc extent outside the file.
 
     python -I scripts/bitsmixer/media-oracle.py           checks the vectors files
     python -I scripts/bitsmixer/media-oracle.py --write   writes made.json and the files (then
@@ -1720,6 +1721,27 @@ def png_truncated():
     return data[:second + 100], {"format": "png", "warnings": [{"code": "truncated", "offset": second}]}
 
 
+def png_cut_only_idat():
+    """Task 145 fix 1: a PNG cut inside its only IDAT: the cut, and no "No IDAT chunk" (it's there)"""
+    pw = PngWriter()
+    pw.add(b"IHDR", struct.pack(">IIBBBBB", 4, 2, 8, 0, 0, 0, 0))
+    pw.add(b"IDAT", zlib.compress(b"\0" * 10))
+    pw.add(b"IEND", b"")
+    data = bytes(pw.b)
+    first = data.index(b"IDAT") - 4
+    return data[:first + 8 + 3], {"format": "png", "warnings": [{"code": "truncated", "offset": first}]}
+
+
+def png_length_stops():
+    """Task 145 fix 1: a chunk's length past 2^31 - 1 before IDAT stops the walk: the rest isn't
+    read, so no "No IDAT chunk" either (the rest may hold one)"""
+    data, rec = rich_png()
+    second = 8 + 25
+    b = bytearray(data)
+    b[second:second + 4] = struct.pack(">I", 0x80000000)
+    return bytes(b), {"format": "png", "warnings": [{"code": "chunkLength", "offset": second}]}
+
+
 def jpeg_trailing():
     j = tiny_jpeg(8, 8, 4)
     return j + b"NOT A JPEG " * 30, {"format": "jpeg",
@@ -1830,6 +1852,8 @@ def cases():
                             ("BigTIFF: a count whose size overflows", count_overflow()),
                             ("PNG: a bad CRC", png_bad_crc()),
                             ("PNG: cut inside a chunk", png_truncated()),
+                            ("PNG: cut inside its only IDAT", png_cut_only_idat()),
+                            ("PNG: a chunk's length past 2^31 - 1 before IDAT", png_length_stops()),
                             ("JPEG: trailing bytes after EOI", jpeg_trailing())]:
         cs.append(subset_case(name, d, want))
     d, r = heic("past")
