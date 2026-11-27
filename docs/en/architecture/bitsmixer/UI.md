@@ -2692,6 +2692,39 @@ reading the files themselves):
 - **An MP3 that loses sync:** its one warning's row says "Not in the input: Parse media wrote it",
   and the file's Hex view marks nothing.
 
+### Video (task 158)
+
+The picker also finds Parse media by video, movie, codec, resolution, frame rate, location, and
+each video format's name and extensions. Its *Format* gains MP4, MOV, 3GP, Matroska, WebM, AVI and
+FLV, whose labels the Tree view's bar names a record's source by ("from 29.5 KiB of MOV"). A 3GP2
+file's word, `3g2`, has no value of its own (the 3GP value reads it): the bar names it "3G2"
+(`mediaFormatName`'s own words). Nothing else is new on the page.
+
+**The scenario:** a phone video's place and date, and a large AVI read at once.
+
+1. The video in a File node, then Parse media.
+2. A Tree view on *Media*: `duration` (and an MP4's `playedDuration`), `streams` (codec, width,
+   height, rotation, frame rate where stated), `gps` with its `source`, `tags.quicktime` (make,
+   model, `date`).
+3. Pin `gps.latitude` and `tags.quicktime.date` to Text views; Query `$.streams` for the tracks.
+4. A Matroska's attached cover: *Pictures* → First → a Hex view.
+5. A 1 GiB AVI: Parse media reads its headers and skips movi by its size, so its record comes at
+   once, whatever the file's size.
+
+**The proofs** (Chrome Beta at 100 %, 18 checks, no console error; the expected values from Node,
+reading the files themselves):
+
+- **A MOV the M4's AVFoundation wrote** (H.264 rotated 90, AAC, QuickTime's metadata with a
+  location): Format `mov`; the bar says "Parse media" and "from 29.5 KiB of MOV"; Query `$.streams`
+  matches once, `$.streams[*].codec` twice, the trak boxes Node counts; `gps.latitude` pinned →
+  37.3349 and `gps.text` → "+37.3349-122.0090+010.000/", the ISO 6709 text Node finds;
+  `tags.quicktime.date` → "2024-05-06T12:34:56+0200".
+- **A Matroska of our writer's:** "from 1.4 KiB of Matroska"; *Pictures* → First → a Hex view: the
+  attachment's 168 bytes, its FileData as Node finds it.
+- **A 1 GiB AVI made in the page** (the vectors' hdrl, then 1 MiB Blob parts by reference, an AVIX
+  RIFF): "from 1 GiB of AVI"; `duration.decimal` pinned → 12, dmlh's 300 frames × avih's 40,000
+  µs as Node reads them; the record in 141 ms from the wire (measured in the page).
+
 ## The status icon and progress
 
 `features/nodes/status/`: the model (`status-model.ts`, pure and tested), the glyphs and the

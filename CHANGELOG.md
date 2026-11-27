@@ -92,6 +92,13 @@ own; their changes are listed under the release they lead to. Versions follow
   rate, channels and depth, every tag with its bytes, the common names (title, artist, album...)
   from each block that states them, its chapters, and its cover art on the Pictures output, decoded
   when the file stores it encoded. A 1 GiB WAV or M4A costs a few hundred bytes of reading.
+- Parse media reads video too: MP4, MOV and 3GP (fragmented MP4 included), Matroska and WebM, AVI
+  (and OpenDML's large files) and FLV. A video's duration as the file states it, its streams'
+  codec, size, rotation and frame rate (only where the file states one), a phone video's place
+  (GPS) and date, every tag with its bytes, chapters, and a Matroska file's attached pictures on
+  the Pictures output. A 1 GiB video costs a few hundred bytes of reading: the media data is
+  skipped by its sizes, never read. A compressed AIFF-C no longer gets a duration, since its
+  frame count can't be read exactly, and an M4A or MP4 also says how long its edit lists play.
 - BitsMixer's views resize live: while you drag a Tree, Hex, Text, Entropy or Check view's corner
   (or an Input's), its rows, columns, chart and scrollbar follow the drag, instead of keeping the
   old size until you let go. The wires follow too, and the resize is still one change to undo.

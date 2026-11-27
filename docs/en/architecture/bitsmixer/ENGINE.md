@@ -4044,25 +4044,27 @@ linked already: it's the decoder, the 7z reader's chain, Index and the new words
 
 ## Parse media (task 145)
 
-**Parse media** (`parse.media.parse`, category Parse) reads an image or audio file's structure and
-metadata into a record: images (task 145) and audio (task 157, "Audio" below); the video task
-(158) extends the same op, record, box reader and moov reader. The readers are in
+**Parse media** (`parse.media.parse`, category Parse) reads an image, audio or video file's
+structure and metadata into a record: images (task 145), audio (task 157, "Audio" below) and
+video (task 158, "Video" below), on one record, box reader and moov reader. The readers are in
 `bineye/media/`, the op in `ops/parse/media-parse/`.
 
 - **Input:** `in`, bytes.
 - **Outputs:**
   - `media`: the record;
   - `formatName`: text, the format's word (`jpeg`, `png`, `gif`, `webp`, `tiff`, `bmp`, `heic`,
-    `avif`, `heif`; `mp3`, `flac`, `ogg`, `wav`, `aiff`, `m4a`, or `mp4` for an ISOBMFF file with
-    a video track), labelled *Format*. Its id isn't `format` because the parameter has that one;
+    `avif`, `heif`; `mp3`, `flac`, `ogg`, `wav`, `aiff`, `m4a`; `mp4`, `mov`, `3gp`, `3g2`, `mkv`,
+    `webm`, `avi`, `flv`), labelled *Format*. Its id isn't `format` because the parameter has that
+    one;
   - `pictures`: a list of bytes. Its payload is the input, shared, and each item is a range of it
     (`list::kSource`), never a copy. A picture the file stores encoded (task 157: an unsynchronised
     or compressed ID3 frame, base64 in a Vorbis comment, an Ogg packet over pages) is its decoded
     bytes, written after the input's; such a list isn't marked `kSource`.
 - **Parameters:**
   - *Format*: `detect` (the default), `jpeg`, `png`, `gif`, `webp`, `tiff`, `bmp`, `heif` (shown
-    as "HEIC / AVIF"), `mp3`, `flac`, `ogg`, `wav`, `aiff` or `m4a` (task 157; each value's label
-    is what the Tree view's bar names the format by, "from 4.7 KiB of MP3");
+    as "HEIC / AVIF"), `mp3`, `flac`, `ogg`, `wav`, `aiff`, `m4a` (task 157), `mp4`, `mov`,
+    `threegp` ("3GP"), `mkv` ("Matroska"), `webm`, `avi` or `flv` (task 158). Each value's label is
+    what the Tree view's bar names the format by ("from 4.7 KiB of MP3");
   - *Most entries* (advanced): default 1,000,000, at most 16,777,216.
 - **Run:** a whole op in one step. It reads kilobytes (below), so it stays short.
 - **Lists:** it isn't run per item. The lifting rule refuses a record per item (`listOfRecords`),
@@ -4457,7 +4459,8 @@ as `mp4`.
   extended rate read exactly: its mantissa over a power of two, or none past 64 bits; AIFF-C's
   compression type and name), SSND's offset, block size and data's range, FVER, NAME, AUTH,
   `(c) `, ANNO, COMT, MARK, INST, an `ID3 ` chunk. The duration is COMM's sample frames ÷ the
-  rate, as the specification defines them.
+  rate, as the specification defines them, for AIFF and the uncompressed AIFF-C types only. A
+  compressed AIFF-C has none (task 158, "Video", question 1).
 - **M4A** (`media/mp4.cpp`, `media/mp4.h`, on `media/isobmff.h`): the box structure (`ilst` is a
   container now, so its items are nodes); ftyp; mdat skipped by its size; moov's mvhd, each trak's
   tkhd, mdhd (its language when it packs three letters a to z, else `languageCode`), hdlr, and the
@@ -4468,8 +4471,8 @@ as `mp4`.
   udta's or moov's meta (ISO's full box or QuickTime's plain one) and its ilst: every item with
   its data boxes (well-known types 1, 2, 4, 5 as text; 21 and 22 as integers; 13, 14, 27 and
   covr's 0 as a picture's range; others as hex), `----` items by their mean and name; Nero's
-  chpl. The duration: mvhd's, else the first audio track's mdhd. Edit lists and iTunSMPB aren't
-  applied (158 reads edit lists; iTunSMPB is kept raw).
+  chpl. The duration: mvhd's, else the first audio track's mdhd. Task 158 adds the edit lists'
+  `playedDuration` beside it ("Video"); iTunSMPB is kept raw.
   - **Not in a public specification, read as real files lay them out:** iTunes' aART, trkn, disk
     (the number at bytes 2–3, the total at 4–5), gnre (ID3v1's genre plus one), covr's data type
     0, and Nero's chpl (version 1: 4 reserved bytes, a count, then each start in 100 ns units and
@@ -4529,8 +4532,8 @@ isn't whole or fails its CRC).
   TPE2, ALBUMARTIST and YEAR mapped to album artist and year; Windows cutting an odd-sized INFO
   chunk's last byte and showing Latin-1 as UTF-8; Windows' 2.0 s for FLACs whose STREAMINFO says
   2.5; Apple's ima4 AIFF-C, whose numSampleFrames counts packets of 64 where the specification
-  says sample frames (the record follows the specification); afinfo's count of a VBRI header's
-  frames (one less than it states).
+  says sample frames (since task 158, a compressed AIFF-C has no duration); afinfo's count of a
+  VBRI header's frames (one less than it states, which the record keeps as stated).
 - **Fuzz:** the `media` target's audio signatures (`BM_FUZZ_MEDIA_FORMAT` 7 to 13), 60 s each, and
   WebP on the RIFF reader: no finding.
 - **The engine on every target:** Windows natively (319,956 passed) and in WebAssembly (317,983),
@@ -4542,6 +4545,289 @@ isn't whole or fails its CRC).
 
 Gzip -9 of the worker against `b7ca5f04`, built at paths of the same length: **+56.7 KB**
 (1,940,553 → 1,997,280 bytes; 5,622,766 → 5,749,561 raw), under the task's 70 KB stop. No library.
+
+### Video (task 158)
+
+Parse media reads MP4, MOV and 3GP (and fragmented MP4), Matroska and WebM, AVI with OpenDML, and
+FLV, from their public specifications (SOURCES.md, "Task 158"). No library is used, and no
+library's source was read. The op is still version 2: 157's version wasn't pushed. The *Format*
+parameter gains `mp4`, `mov`, `threegp` (shown as "3GP"), `mkv` ("Matroska"), `webm`, `avi` and
+`flv`.
+
+**Detect**, after the images' and audio's signatures:
+
+| Format | Signature | Word |
+| --- | --- | --- |
+| MP4, MOV, 3GP | an `ftyp` whose brands name it. M4A's brands come first (157's rule). Then the major brand, else the first compatible one, that's QuickTime's `qt  `, 3GPP2's `3g2*`, 3GPP's `3gp*`, `3gr*`, `3gs*`, `3ge*`, `3gh*`, `3gm*` or `3gt*`, or one of MP4's (`mp41`, `mp42`, `isom`, `iso2` to `iso9`, `avc1`, `dash`, `msdh`, `msix`, `M4V `, `M4VH`, `M4VP`, `mp71`, `f4v `, `cmfc`, `cmf2`, `MSNV`, `XAVC`). An MP4 brand whose tracks are all audio is still **m4a** (`mp4TrackKinds`) | **mov**, **3g2**, **3gp**, **mp4** |
+| QuickTime without `ftyp` | a first box of `moov`, `mdat`, `wide`, `free` or `skip`, **and** a `moov` among the top-level boxes (`hasMoov`, at most 4,096 boxes walked by their sizes) | **mov** |
+| Matroska, WebM | the EBML header `1A 45 DF A3`, whose `DocType`, read within the first 4 KiB, is `matroska` or `webm` | **mkv**, **webm** |
+| AVI | `RIFF` at 0, `AVI ` at 8 | **avi** |
+| FLV | `FLV`, then version 1 | **flv** |
+
+**M4A and the movies are one family.** Any of `m4a`, `mp4`, `mov` and `threegp` chosen reads a
+file Detect calls any of them. The word stays Detect's, except that a chosen movie value makes an
+`m4a` an `mp4`.
+
+**The record adds** (absent when the file doesn't state it):
+
+| Member | What |
+| --- | --- |
+| `durationFrom` | also `mehd` (a fragmented MP4's whole duration, when mvhd's is 0), `info` (Matroska), `avih`, `dmlh` (AVI) and `onMetaData` (FLV) |
+| `playedDuration`, `playedDurationFrom` | an MP4's (and an M4A's) edit lists' duration, `"elst"` (below) |
+| `streams[]` | also `kind` `video`, `text`, `timecode`, `metadata`, `subtitle` (Matroska), `midi` (AVI). A video stream adds `width` and `height` (the sample entry's, PixelWidth/Height, BITMAPINFOHEADER's), `displayWidth` and `displayHeight` (tkhd's 16.16, or Matroska's), `rotation` (0, 90, 180 or 270, only where tkhd's matrix is exactly one), `matrix` (tkhd's 9 values as stored, when it isn't the identity), `frameRate` and `frameCount` (below), `codecs` (RFC 6381's, from avcC, av1C or vpcC's stated bytes). Then the codec's configuration as stated (`avcC`, `hvcC`, `av1C`, `vpcC`, `esds`), `pixelAspectRatio`, `colour` (`colr`'s nclx or nclc with H.273's names, or the ICC profile's range; Matroska's Colour), `cleanAperture`, `compressorName`, `depth`, `edits`, and the format's own objects (`strh`, `bitmapInfoHeader`, `waveFormatEx`, `vprp`, `indx`, `flv`, `timecode`) |
+| `mp4`, `mov`, `3gp`, `3g2`, `mkv`, `webm`, `avi`, `flv` | the format's own facts (below) |
+| `tags.<source>` | also `quicktime` (moov's meta with `keys`: every item by its key and namespace), `udta` (the user data's ©-items and other boxes), `3gpp` (TS 26.244's user data), `matroska` (`tags`: each Tag with its `targets` and its SimpleTags, nested), `riff` (AVI's INFO) and `flv` (`onMetaData`, its AMF values as a tree) |
+| `gps` | also `text` (ISO 6709's string as stated) and `source`: `quicktime:location.ISO6709`, `udta:©xyz`, `3gpp:loci`. The first location stated is kept; a later one stays in its tags |
+| `chapters[]` | also Matroska's: `{source "matroska", edition, depth, uid, stringUid, start, end, unit "ns", hidden, enabled, title, language}`, a nested atom after its parent with its `depth` |
+| `pictures[]` | also QuickTime's `com.apple.quicktime.artwork` (`quicktime:artwork`) and a Matroska attachment whose MIME is an image (`matroska:attachment`, its FileDescription as `description`) |
+
+**The common names:**
+
+- **QuickTime's keys** (QTFF, "QuickTime Metadata Keys"): `com.apple.quicktime.` + title,
+  artist, album, creationdate (`date`), genre, comment, composer, copyright, description, make,
+  model, software.
+- **The user data's ©-items** (QTFF's text atoms): ©nam, ©ART, ©alb, ©day, ©cmt, ©too `encoder`,
+  ©wrt, ©cpy, ©mak, ©mod, ©swr, ©des, ©gen. An item holding `data` boxes, as ffmpeg writes them, is
+  read as iTunes' items are.
+- **3GPP:** titl `title`, perf `artist`, albm `album`, gnre, cprt, dscp `description`, yrrc `date`
+  (a number). auth, rtng, clsf, kywd and loci are kept raw.
+- **Matroska:** Info's Title `title`; the tags document's TITLE, ARTIST, COMPOSER, GENRE, COMMENT,
+  COPYRIGHT, ENCODER, DESCRIPTION, DATE_RELEASED and DATE_RECORDED (`date`), only from a tag for
+  the whole segment (no UIDs in its Targets, its TargetTypeValue 50 or not stated). A track's or a
+  chapter's tag is kept, never mapped.
+- **AVI:** INFO's, as WAV's.
+- **FLV:** none. onMetaData's properties are the muxer's (FLV 10.1, E.5).
+
+#### The formats' rules
+
+- **MP4, MOV and 3GP** (`media/mp4.cpp`, 157's moov reader extended):
+  - **the top level:** ftyp, the first moov, the first mdat (`mdatOffset`, `mdatSize`; more are
+    counted, `mdats`), `moof` boxes counted (`fragments`) and never read, each `sidx`'s header
+    (`references` counted, never read). A moov of size 0 runs to the end, as 14496-12 says. The
+    structure no longer opens `moof` and `traf`;
+  - **tkhd:** its matrix and its width and height (16.16). `rotation` is given only when the
+    matrix is exactly a rotation: a, b, c, d of 0 and ±1, u and v of 0, w of 1 (any translation);
+  - **mvhd:** `creationDate` and `modificationDate` (seconds since 1904-01-01 UTC as ISO 8601; 0
+    is unset);
+  - **the sample entries:**
+    - a `vide` track's VisualSampleEntry (QTFF's video sample description has the same bytes):
+      width, height, compressor name, depth. Then its boxes: avcC (profile, compatibility,
+      level, NAL length, the SPS and PPS counts), hvcC (profile space, tier, profile,
+      compatibility, constraints, level, chroma format, bit depths, the stated average frame
+      rate, its NAL arrays' types and counts), av1C, vpcC (version 1), esds (an MPEG-4 Visual
+      stream's DecoderSpecificInfo isn't read: it's a VOL header, not an AudioSpecificConfig),
+      pasp, colr, clap, btrt;
+    - a `soun` track's: QTFF's sound description v1 and v2 (v2's rate is a 64-bit float, written
+      as stated; its channels and bits), the codec boxes inside QuickTime's `wave` too;
+    - a `tmcd` track's timecode description (flags, timescale, frame duration, frames a second);
+    - a text, subtitle or caption track: its FourCC;
+  - **stts:** its entry count and first entry only. One entry is one constant delta: `frameRate`
+    is the track's timescale over it (reduced), and `frameCount` its sample count. Otherwise
+    neither is given: never an average;
+  - **elst** (157's question 3): each edit as stated (`segmentDuration` in the movie's timescale,
+    `mediaTime`, -1 for an empty edit, `mediaRate`), at most 1,024 listed (`editsMore`). Its
+    segment durations summed, over mvhd's timescale, are the stream's `playedDuration`. The
+    record's `playedDuration` is the longest track's, given only when every track has an edit list
+    that can be read whole. `duration` stays mvhd's;
+  - **mvex:** mehd's fragment duration and the trex count. With mvhd's duration 0, mehd's is the
+    duration (`durationFrom: "mehd"`);
+  - **moov's meta with `keys`** (QuickTime's metadata, hdlr `mdta`): ilst's items are keys'
+    1-based indexes. Each item gives its key, namespace and data boxes (types 1, 2, 4, 5 as text;
+    21, 22 as integers; 23 and 24 as the big-endian floats they are; 13, 14 as a picture's range).
+    `com.apple.quicktime.location.ISO6709` is the GPS. An item naming a key that isn't there is a
+    warning;
+  - **udta:** meta and chpl as in 157; a ©-item as QTFF's text list (each with its language: an
+    ISO 639-2/T code, or `macLanguage` below 0x400) or as data boxes; ©xyz is the GPS; 3GPP's
+    items; Adobe's `XMP_` as the XMP packet; any other box by its key and range;
+  - **ISO 6709** (`iso6709`): latitude, longitude and an optional altitude, then an optional CRS
+    and `/`. Degrees as stated keep their digits; degrees with minutes (and seconds) are computed
+    as a double, as Exif's GPS is. Anything else is a warning, and no GPS;
+  - **loci:** its longitude, latitude and altitude are 16.16 fixed-point. Each is exactly a
+    decimal, written as stated;
+  - **the handler's name:** QuickTime's (component type `mhlr` or `dhlr`) is a Pascal string.
+- **Matroska and WebM** (`media/mkv.cpp`):
+  - EBML elements: an ID of 1 to 4 bytes (its marker kept), a size of 1 to 8 bytes (all ones:
+    unknown). An element longer than its parent is a warning (`ebmlSize`). It's read to its
+    parent's end, and nothing after it in that parent;
+  - the EBML header (its versions and DocType), then the Segment (its size, or `null` when
+    unknown);
+  - **the top-level elements are read up to the first Cluster.** At it, if the SeekHead names an
+    element after it (other than a Cluster), the reader jumps: the SeekHead's elements not yet
+    read (Cues, Chapters, Tags, Attachments, a second SeekHead, whose entries are followed too)
+    are read in their offsets' order, and **the Clusters are never walked** (`clusters` is then
+    absent). Without one, the walk goes on: **each Cluster is skipped by its size** (its header
+    read) and counted;
+  - **a Cluster of unknown size** (a live WebM) has no size to skip by. Its children are walked by
+    their sizes until a top-level ID, at most the entries left before *Most entries*. Then a
+    warning (`clusterWalk`) says where the walk stopped and how many bytes weren't read;
+  - a SeekHead entry past the Segment is a warning (`seekOutside`) and isn't followed. One whose
+    target holds another element is a warning (`seekMismatch`);
+  - **Info:** TimestampScale (1,000,000 ns when not stated, RFC 9559's default), Duration (its
+    float as stored, `duration`, with `durationBytes` 4 or 8), DateUTC (`dateUtc` in ns since
+    2001-01-01, and `date` in ISO 8601), Title, MuxingApp, WritingApp, SegmentUUID;
+  - **the duration** is Duration × TimestampScale ns, exactly. A binary float is a fraction whose
+    denominator is a power of two, so the seconds are a `{num, den}` whose `decimal` is always
+    exact: **the decimal is the stored float's own value, every digit of it**. A float64 Duration
+    of 1001.1 ms gives 1.0011000000000000227373675443232059478759765625 s, not 1.0011
+    (`exactRatio`);
+  - **each TrackEntry:** its type (as `kind`), CodecID (as `codec`), CodecPrivate's range (and
+    for `V_MS/VFW/FOURCC` its BITMAPINFOHEADER's FourCC, for `A_MS/ACM` its format tag, for AVC
+    its `codecs`), Language, and LanguageBCP47, which wins as `language` (the other is
+    `languageLegacy`). Then Name, the enabled, default, forced and lacing flags, CodecDelay,
+    SeekPreRoll, and DefaultDuration in ns (a video track's `frameRate` is 10⁹ over it, reduced).
+    Video gives the pixel and display sizes, crops, interlacing, stereo and alpha modes, and
+    Colour. Audio gives SamplingFrequency and OutputSamplingFrequency (floats as stored), Channels
+    and BitDepth. **Only what's stated:** RFC 9559's defaults aren't written for an element that
+    isn't there;
+  - **Tags:** each Tag's Targets (TargetTypeValue, TargetType, the UIDs), then its SimpleTags,
+    nested (name, language, default, string, or a binary's range);
+  - **Chapters:** each EditionEntry (`editions`: its UID, flags and atom count), and each
+    ChapterAtom as a chapter. Its title and language are the first ChapterDisplay's;
+  - **Attachments:** each AttachedFile (name, MIME, description, UID, its data's range); an image
+    is a picture too;
+  - **Cues:** its range and CuePoints counted, never read.
+- **AVI** (`media/avi.cpp`, on 157's `media/riff.h`):
+  - hdrl's avih (every field), each strl's strh (every field), strf (BITMAPINFOHEADER for `vids`,
+    WAVEFORMATEX for `auds`), strn, vprp and indx (a super index's header: its entries in use, its
+    chunk id), and odml's dmlh;
+  - LIST INFO's chunks to `tags.riff`, as WAV's;
+  - **movi and idx1 are skipped by their sizes, never read** (`idx1.entries` is its size over 16).
+    The AVIX RIFFs after the first are listed by offset and size (`avix`), each skipped;
+  - **the duration:** the total frames × avih's dwMicroSecPerFrame, exactly. dmlh's total frames
+    (OpenDML's, the whole file's) are used when there's a dmlh (`durationFrom: "dmlh"`), else
+    avih's, which are the first RIFF's (`"avih"`);
+  - **a stream:** `frameRate` (video) or `rate` is strh's dwRate / dwScale, reduced. `frameCount`
+    is dwLength, and the stream's `duration` is dwLength × dwScale / dwRate. All as stated;
+  - the codec: a video stream's biCompression, an audio stream's format tag (`0x0055`), named by
+    our tables. An audio `bitrate` is its stated nAvgBytesPerSec × 8;
+  - a chunk past what holds it is a warning (`chunkCut`), and that level's walk stops.
+- **FLV** (`media/flv.cpp`):
+  - the header (version, its audio and video flags, DataOffset), then the tags from DataOffset,
+    each skipped by its DataSize. The first script tag named `onMetaData` is read (AMF 0: numbers,
+    booleans, strings and long strings, objects, ECMA and strict arrays, dates, null, undefined,
+    references; a typed object as an object). So are the first audio and video tags' codec bytes,
+    with AAC's AudioSpecificConfig (the stream's `sampleRate` and `channels`) and AVC's
+    configuration record (`codecs`) when that tag is the sequence header;
+  - **the walk stops** once it has them (as the header's flags say), or after 64 tags. The tags
+    after them are never walked (`tagsWalked`, `notWalkedFrom`);
+  - the audio tag's SoundRate, SoundSize and SoundType are in the stream's `flv` object as stated.
+    They aren't the stream's `sampleRate` or `channels`, since FLV 10.1 says AAC's are always 3 and
+    1 and its AudioSpecificConfig says the real ones;
+  - **the duration** is onMetaData's `duration` (a double of seconds), the muxer's claim, given as
+    the exact fraction the double is (`durationFrom: "onMetaData"`). Its width, height, frame rate
+    and data rates stay in `tags.flv.onMetaData`;
+  - onMetaData cut short (its tag ends inside its values) is a warning (`amfCut`), and what was
+    read stays. A name that's there twice, or isn't UTF-8, is a warning (`amfName`): its value is
+    read past, not kept.
+
+**157's four questions, answered by the orchestrator (2026-11-27), each with a vector:**
+
+1. **A compressed AIFF-C has no duration.** Apple's writers put packets where AIFF-C says sample
+   frames (an ima4 file's COMM counts its 34-byte packets of 64 frames). So numSampleFrames can't
+   be read as frames exactly. The uncompressed types (NONE, sowt, twos, fl32, FL32, fl64, FL64,
+   in24, in32, `raw `) keep it. `comm.sampleFrames` is kept as stated. The vector: "AIFF-C: ima4,
+   compressed: no duration".
+2. **No `albumArtist` from ID3's TPE2 or Vorbis's ALBUMARTIST.** Both stay raw under their own
+   names (157's vectors hold it). iTunes' aART is iTunes' own `albumArtist`.
+3. **The edit lists' `playedDuration`**, for M4A and the movies alike (above). The vector: "M4A:
+   an edit list's played duration".
+4. **VBRI's frame count is kept as stated**, without subtracting one. afinfo's duration is one
+   frame shorter (it counts the VBRI frame out). With no public specification, the record doesn't
+   adjust it (157's VBRI vector).
+
+#### The bytes read
+
+`tests/media_tests.cpp` adds four 1 GiB files built at test time (never committed), each held
+under 64 KiB read:
+
+| File | Its size | Bytes read |
+| --- | --- | --- |
+| an MP4 with 1 GiB of mdat, moov after it (the vectors' H.264 and AAC moov) | 1,073,743,161 | 1,541 |
+| a Matroska of 1,024 Clusters of 1 MiB, a SeekHead naming its Tags after them | 1,073,754,593 | 565 |
+| the same without a SeekHead: the Clusters skipped by their sizes | 1,073,754,455 | 12,685 (12 bytes a Cluster) |
+| an OpenDML AVI: the vectors' hdrl, a RIFF AVI and an AVIX of 512 MiB of movi each | 1,073,742,628 | 442 |
+
+157's M4A with moov last now reads 1,584 bytes (it was 1,512): stts is read now.
+
+**Speed** (`--bench-media`, best of 5, 2026-11-27; the same machines as 145 fix 1's):
+
+| Case | Windows | M4 | Ubuntu VM | wasm |
+| --- | --- | --- | --- | --- |
+| the MP4, 1 GiB, moov last | 0.177 ms | 0.060 ms | 0.092 ms | 0.250 ms |
+| the Matroska, 1 GiB, SeekHead | 0.131 ms | 0.043 ms | 0.054 ms | 0.095 ms |
+| the Matroska, 1 GiB, walked | 0.946 ms | 0.376 ms | 0.508 ms | 1.164 ms |
+| the OpenDML AVI, 1 GiB | 0.108 ms | 0.036 ms | 0.053 ms | 0.088 ms |
+
+A fraction of a millisecond, or about one for the 1,024 Clusters walked: the bytes read are the
+same on every target, and the media data is never read.
+
+#### Limits
+
+145's and 157's, and:
+
+- the top-level boxes, the moof count, sidx, edits, keys, ilst's items, the user data's values,
+  hvcC's arrays, every EBML element, the AVI chunks and the FLV tags and AMF properties count
+  against *Most entries*;
+- an unknown-size Cluster's walk stops with a warning before *Most entries*;
+- the FLV walk stops after 64 tags;
+- the nesting of AMF values and Matroska's SimpleTags and ChapterAtoms is held to fixed depths
+  (32 and 8);
+- every element's, box's and chunk's size is checked against what holds it before anything in it
+  is read.
+
+No error was added: a file Detect takes has a header the readers can always start on.
+
+#### Proofs
+
+- **`media-oracle.py`** writes every format above with its own writers, and works out each
+  record: 104 cases, 87 files. Task 158's are 27: 16 whole records, 6 made by hand (subsets), 3
+  with a *Format* chosen in the movies' family, and 2 refusals. The cases made by hand: a box whose size runs past the file, a tkhd
+  matrix that isn't a rotation (a whole record), a moov of size 0, an EBML element longer than its
+  parent, a SeekHead pointing outside the Segment, Clusters of unknown size (a whole record) and
+  one past *Most entries*, an AVI whose movi runs past the file, an AVI with an AVIX RIFF (a whole
+  record), and an FLV whose onMetaData is cut. moov after a 1 GiB mdat is in the tests above.
+- **The systems' own encoders and readers** (the task's evidence):
+  - **the M4:** a Swift program of ours on AVFoundation's AVAssetWriter wrote 7 movies. They are
+    H.264 and HEVC, in MOV, MP4, M4V and 3GP, with AAC, QuickTime's metadata and a location, or
+    the common keys, and rotations. `avconvert` re-wrapped 2 of them. AVFoundation's own reading
+    (`video-read.swift`) and Spotlight (`mdls`) read them and our vectors: 288 fields compared, 278 agree, 10 disagree, 44 not compared
+    (bit rates, which Spotlight measures, and the files AVFoundation can't open: our Matroska,
+    WebM, AVI and FLV, and three made-by-hand MP4s);
+  - **Windows:** MediaTranscoder made 3 MP4s (H.264 and HEVC) and an AVI from the Mac's MP4.
+    VideoProperties wrote their titles (not the AVI's). The Shell property system read those,
+    the Mac's files and our vectors: 213 fields compared, 191 agree (9 by the system's rounding),
+    22 disagree, 67 not compared (bit rates, which the system measures);
+  - **No system tool here writes Matroska or FLV:** our writer and hand-made files are their only
+    files;
+  - **Every disagreement is explained:**
+    - AVFoundation leaves out a video track whose codec configuration it can't use: our vectors'
+      made-up parameter sets, an avc1 without avcC, AV1 and VP9 with no samples;
+    - AVFoundation gives a movie's duration less AAC's priming (2,112 samples) where the record
+      gives mvhd's;
+    - AVFoundation gives 0 s for our fragmented MP4 with no samples, where mehd states 12 s;
+    - Windows names H.264 and HEVC by its decoder's subtype (`H264`, `HEVC`), where the record
+      gives the sample entry's FourCC as stored (`avc1`, `hvc1`);
+    - Windows gives an AVI the longest stream's length (dwLength × dwScale / dwRate), where the
+      record gives the frames × µs a frame, as the task says. The record has each stream's
+      duration too;
+    - Windows gives FLV the onMetaData's width and height and SoundRate's nominal 44,000 Hz,
+      where the record gives AudioSpecificConfig's 44,100;
+    - Windows takes a Matroska TITLE whose Targets name a track as the file's title.
+- **Fuzz:** the `media` target with each video signature at the front (`BM_FUZZ_MEDIA_FORMAT` 14 to
+  21: MP4, MOV, QuickTime without ftyp, 3GP, Matroska, WebM, AVI, FLV), and M4A and an mp42 ftyp
+  again (12, 13: the moov reader grew), 60 s each: no finding.
+- **The engine on every target:** Windows natively (320,051 passed) and in WebAssembly (318,078),
+  104,837 cases compared, 0 differences; the M4 (320,048) and the Ubuntu VM (320,051) against
+  Windows, 104,837 cases each, 0 differences. 0 build warnings but the M4's two duplicate
+  `libcrypto.a` linker notes.
+
+#### The WebAssembly growth
+
+Gzip -9 of the worker against `e899c746`, each built from a copy at a path of the same length:
+**+45.4 KB** (2,002,591 → 2,047,966 bytes; 5,749,579 → 5,845,354 raw), under the task's 70 KB
+stop. No library; `media/mkv.cpp`, `avi.cpp` and `flv.cpp` build with `-Oz`, as the other readers
+do. Parse media over its three tasks: +72.0 KB (145), +56.7 KB (157), +45.4 KB (158), about
+174 KB gzipped, each measured against its own base.
 
 ## The legacy algorithms (task 146)
 

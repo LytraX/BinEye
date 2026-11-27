@@ -193,6 +193,35 @@ own algorithms from. The SHA-256 of each download, its first 16 hex digits:
 - **FNV's 128-bit and wider** variants are in the draft and `test_fnv.c` too; they aren't ops here
   (the brief's question, the report).
 
+## Task 158: Parse media (video)
+
+No library, and no library's source read (ffmpeg, MediaInfo, libmatroska, libebml, mp4v2, Bento4,
+GPAC): the readers are written from these documents, as the author knows them (none was fetched for
+this task; "as published" means the version publicly served). Where a document is silent, the
+record says so (ENGINE.md, "Video").
+
+| Specification | Its version and date | What's used |
+| --- | --- | --- |
+| ISO/IEC 14496-12, ISO base media file format | 2022 (free from ISO's Publicly Available Standards) | tkhd's matrix, width and height, edts and elst, stts, the VisualSampleEntry, pasp, colr, clap, btrt, mvex, mehd, trex, moof, sidx, a box of size 0 |
+| Apple, QuickTime File Format Specification | 2016 | the movie's boxes as QuickTime writes them (no ftyp, wide, the plain meta), the video and sound sample descriptions (v1, v2 and its 64-bit rate, wave), the timecode sample description, hdlr's Pascal name, the metadata's keys and ilst by key index, the data types 23 and 24, the "QuickTime Metadata Keys" (com.apple.quicktime.*), the user data's text atoms and ©xyz, colr's nclc |
+| 3GPP TS 26.244, Transparent end-to-end packet switched streaming service; 3GPP file format (3GP) | Release 17 (V17.0.0), 2022-03 | the 3GPP brands, the user data: titl, dscp, cprt, perf, auth, gnre, rtng, clsf, kywd, loci, albm, yrrc |
+| ISO 6709, Standard representation of geographic point location by coordinates | 2008 (its Annex H's string, as QuickTime and Apple's ©xyz use it) | ±DD.D, ±DDMM.M, ±DDMMSS.S, ±DDD.D and their minutes and seconds, the altitude, the CRS, the terminating / |
+| The codec configuration records: ISO/IEC 14496-15 (AVCDecoderConfigurationRecord, HEVCDecoderConfigurationRecord) isn't free, so their public descriptions (Wikipedia's "Advanced Video Coding" and "High Efficiency Video Coding", the MP4RA's registrations) | as published | avcC's version, profile, compatibility, level, NAL length size, SPS and PPS; hvcC's fields to its NAL arrays |
+| AOMedia, "AV1 Codec ISO Media File Format Binding" | v1.2.0, 2019-12 | av1C's fields, the codecs parameter (av01.P.LLT.DD) |
+| "VP Codec ISO Media File Format Binding" (webmproject.org) | v1.0, 2017-03 | vpcC (version 1), the codecs parameter (vp09.PP.LL.DD) |
+| RFC 6381, The 'Codecs' and 'Profiles' Parameters for "Bucket" Media Types | 2011-08 | avc1.PPCCLL |
+| ITU-T H.273, Coding-independent code points for video signal type identification | 2021-07 (free from ITU) | colour primaries, transfer characteristics and matrix coefficients' names |
+| H.264 (Annex A) and H.265 (Annex A) profile names (ITU-T, free) | 2021-08; 2023-09 | profile_idc's names |
+| RFC 8794, Extensible Binary Meta Language | 2020-07 | the element ID and size VINTs, unknown sizes, the EBML header's elements |
+| RFC 9559, Matroska Media Container Format Specification | 2024-10 | the Segment, SeekHead, Info (its defaults, Duration, DateUTC from 2001), Tracks and TrackEntry's elements, Video, Colour, Audio, Cues, Chapters (EditionEntry, ChapterAtom, ChapterDisplay), Attachments |
+| IETF CELLAR, "Matroska Media Container Tagging Specification" (the tags document) | draft-ietf-cellar-tags, as published 2024 | Tags, Targets (TargetTypeValue 50's default), SimpleTag, the tag names |
+| IETF CELLAR, "Matroska Media Container Codec Specifications" (the codec mappings) | draft-ietf-cellar-codec, as published 2024 | the CodecIDs' names, CodecPrivate for V_MS/VFW/FOURCC (BITMAPINFOHEADER) and A_MS/ACM (WAVEFORMATEX) |
+| Microsoft, "AVI RIFF File Reference" (learn.microsoft.com) | as published | RIFF AVI, hdrl, avih (MainAVIHeader), strl, strh (AVIStreamHeader), strf (BITMAPINFOHEADER, WAVEFORMATEX), strn, movi, idx1 |
+| OpenDML AVI File Format Extensions | 1.02, 1997-02-28 | odml, dmlh's total frames, indx (AVISUPERINDEX's header), the AVIX RIFFs, vprp (VideoPropHeader) |
+| Adobe, "Video File Format Specification, Version 10.1" (FLV and F4V) | 2010-06 | Annex E: the FLV header, the tags, AUDIODATA's and VIDEODATA's first bytes, AACAUDIODATA, AVCVIDEOPACKET, SCRIPTDATA, onMetaData's properties |
+| Adobe, "Action Message Format -- AMF 0" | 2007-12 | the AMF 0 types: number, boolean, string, object, null, undefined, reference, ECMA array, object end, strict array, date, long string, XML document, typed object |
+| Microsoft's registered WAVE format tags (mmreg.h's list, as RFC 2361 and learn.microsoft.com give them) | as published | AVI's audio format tags beyond 157's (AAC, WMA, AC-3, DTS) |
+
 ## Task 157: Parse media (audio)
 
 No library, and no library's source read (TagLib, ffmpeg, MediaInfo, mutagen, libFLAC, libvorbis,
