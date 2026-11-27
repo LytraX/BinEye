@@ -49,7 +49,7 @@ describe('the sheet store', () => {
       },
     });
     expect(s.nodes.find(n => n.id === f)).toMatchObject({ kind: 'file', source: null });
-    expect(s.nodes.find(n => n.id === m)).toMatchObject({ width: 560, height: 320 });
+    expect(s.nodes.find(n => n.id === m)).toMatchObject({ width: 600, height: 320 });
     expect(s.zStack).toEqual([a, f, m]);
     s.bringToFront(a);
     expect(useSheetStore.getState().zStack).toEqual([f, m, a]);
@@ -251,7 +251,7 @@ describe('the sheet store', () => {
     });
     expect(after.nodes.find(n => n.id === f)).toMatchObject({ source: src });
     // Never under the monitor's smallest size
-    expect(after.nodes.find(n => n.id === m)).toMatchObject({ width: 420, height: 160 });
+    expect(after.nodes.find(n => n.id === m)).toMatchObject({ width: 358, height: 160 });
   });
 });
 

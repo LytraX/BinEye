@@ -297,9 +297,15 @@ function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
               <HoverHint hint={() => t('tools.bitsmixer.nodes.entropy.blockSizeHint')} />
             </button>
           )}
-          <span className={styles.monitorSize} data-bm-entropy-fact>
-            {fact}
-          </span>
+          {fact && (
+            <span
+              className={`${styles.monitorSize} ${styles.monitorSizeShrinks}`}
+              data-bm-entropy-fact
+            >
+              {fact}
+              <HoverHint hint={() => fact} />
+            </span>
+          )}
           {hoverText !== null && (
             <span className={styles.monitorAt} data-bm-entropy-hover>
               {hoverText}

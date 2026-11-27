@@ -29,9 +29,9 @@ export interface WindowPlan {
   around: number[];
 }
 
-/** How many rows a value of this many bytes has */
-export function rowCount(bytes: number): number {
-  return Math.ceil(bytes / ROW_BYTES);
+/** How many rows a value of this many bytes has (rows of `rowBytes`: the view's 16 or 8) */
+export function rowCount(bytes: number, rowBytes = ROW_BYTES): number {
+  return Math.ceil(bytes / rowBytes);
 }
 
 /** The first row a view may start at: its last rows end at the value's end */
@@ -78,8 +78,23 @@ export function parseOffset(text: string): number | null {
 }
 
 /** The first row that shows an offset near the top of the view (a row of context above it) */
-export function rowForOffset(offset: number, rows: number, totalRows: number): number {
-  return clampFirstRow(Math.floor(offset / ROW_BYTES) - 1, rows, totalRows);
+export function rowForOffset(
+  offset: number,
+  rows: number,
+  totalRows: number,
+  rowBytes = ROW_BYTES
+): number {
+  return clampFirstRow(Math.floor(offset / rowBytes) - 1, rows, totalRows);
+}
+
+/**
+ * The windows' view (in their 16-byte rows) for a view that shows `span` bytes from `first`, in
+ * rows of any width (task 156 fix 1: the Hex view at 8; the Input's editor does the same): the
+ * windows hold bytes, so only the byte range matters
+ */
+export function bytesView(first: number, span: number): HexView {
+  const firstRow = Math.floor(first / ROW_BYTES);
+  return { firstRow, rows: Math.max(1, Math.ceil((first + span) / ROW_BYTES) - firstRow) };
 }
 
 /** The scrollbar's thumb: its top and height in px, at least `minThumb` high */

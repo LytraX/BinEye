@@ -1,5 +1,6 @@
 /**
- * The hex view (UI.md, "The hex monitor"): offsets, 16 bytes in two groups of 8, and their text,
+ * The hex view (UI.md, "The hex monitor"): offsets, 16 bytes in two groups of 8 (or 8 bytes, when
+ * 16 don't fit its width: `fitHexLayout`, the monitor's choice, task 156 fix 1), and their text,
  * drawn on one canvas in the bits sheet's manner (a canvas at the displayed resolution through
  * `prepareCanvas` and `useCanvasScale`, the theme's colours, no DOM per byte). Only the visible
  * rows are drawn, from the windows the monitor holds; a byte whose window hasn't come yet is a dim
@@ -51,6 +52,8 @@ interface HexViewProps {
   firstRow: number;
   /** The value's extent: its size, or what's known of it */
   bytes: number;
+  /** Bytes a row: 16, or 8 when 16 don't fit (the monitor's `fitHexLayout`) */
+  rowBytes?: number;
   windows: HexWindows;
   onFirstRow: (row: number) => void;
   /** The offset under the pointer (null when it leaves) */
@@ -66,6 +69,7 @@ function HexViewComponent({
   height,
   firstRow,
   bytes,
+  rowBytes = ROW_BYTES,
   windows,
   onFirstRow,
   onHover,
@@ -77,7 +81,7 @@ function HexViewComponent({
   const scale = useCanvasScale();
   const [hover, setHover] = useState<number | null>(null);
   const rows = rowsFor(height);
-  const totalRows = rowCount(bytes);
+  const totalRows = rowCount(bytes, rowBytes);
   const digits = offsetDigits(bytes);
   const canvasWidth = Math.max(1, width - SCROLLBAR_WIDTH);
   const charWidth = useRef(7.2);
@@ -103,7 +107,7 @@ function HexViewComponent({
         rows,
         bytes,
         digits,
-        layout: hexLayout(digits, ROW_BYTES),
+        layout: hexLayout(digits, rowBytes),
         byteAt: offset => {
           const w = windows.shownWindow(Math.floor(offset / WINDOW_BYTES));
           const i = offset % WINDOW_BYTES;
@@ -124,6 +128,7 @@ function HexViewComponent({
     rows,
     totalRows,
     bytes,
+    rowBytes,
     digits,
     windows,
     windows.version,
@@ -186,7 +191,7 @@ function HexViewComponent({
     const hit = hexHitTest(
       x,
       y,
-      { top: HEADER_HEIGHT, firstRow, rows, layout: hexLayout(digits, ROW_BYTES), bytes },
+      { top: HEADER_HEIGHT, firstRow, rows, layout: hexLayout(digits, rowBytes), bytes },
       charWidth.current,
       false
     );

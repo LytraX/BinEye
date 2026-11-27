@@ -56,7 +56,11 @@ export function useCornerResize(
       e.preventDefault();
       e.stopPropagation();
       stop.current?.();
-      const { size: from, min: least } = latest.current;
+      const { size: saved, min: least } = latest.current;
+      const from = {
+        width: Math.max(saved.width, least.width),
+        height: Math.max(saved.height, least.height),
+      };
       // The canvas's zoom: the pointer moves in screen px, the node is sized in its own
       const shell = (e.currentTarget as HTMLElement).closest<HTMLElement>(
         '[data-node-canvas-node]'
@@ -104,9 +108,11 @@ export function useCornerResize(
     [nodeId]
   );
 
+  // A saved size under the least (a document from before a node's least grew, task 156 fix 1) is
+  // laid out at the least; the document isn't written until the node is resized
   return {
-    width: live?.width ?? size.width,
-    height: live?.height ?? size.height,
+    width: live?.width ?? Math.max(size.width, min.width),
+    height: live?.height ?? Math.max(size.height, min.height),
     resizing: live !== null,
     onResizeDown,
   };

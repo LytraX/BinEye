@@ -314,8 +314,9 @@
 }
 
 .path {
-  flex: 1;
-  min-width: 0;
+  // The path and its bytes share a narrow footer (task 156 fix 1): each ends with an ellipsis
+  flex: 1 1 auto;
+  min-width: 3em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -329,7 +330,11 @@
 }
 
 .range {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  position: relative;
   color: var(--joy-palette-text-tertiary);
   white-space: nowrap;
 }

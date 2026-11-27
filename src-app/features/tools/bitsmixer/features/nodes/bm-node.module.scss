@@ -576,6 +576,16 @@
   }
 }
 
+// A chip of the bar that gives way at a small width (task 156 fix 1: the Entropy view's fact at its
+// least): an ellipsis, its words on hover
+.monitorSizeShrinks {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  position: relative;
+}
+
 .monitorAt {
   color: var(--joy-palette-text-tertiary);
   font-family: monospace;

@@ -321,8 +321,15 @@ export interface BmSheet {
 export const FILE_OUT = 'out';
 export const MONITOR_IN = 'in';
 
-export const HEX_MONITOR_DEFAULT_SIZE = { width: 560, height: 320 };
-export const HEX_MONITOR_MIN_SIZE = { width: 420, height: 160 };
+/**
+ * The Hex view's sizes (task 156 fix 1), from its rows' layout (`hexLayout`, `hexWidth`) at the
+ * widest character of its font (`HEX_CHAR_WIDTH`, 7.23 px), offsets of up to 10 digits (1 TiB),
+ * plus the scrollbar (10) and the frame (2); `hex-fit.test.ts` holds them to it:
+ * - the least: 8 bytes a row and their text, 345.4 + 12, so 358;
+ * - the default: 16 bytes a row and their text, 583.9 + 12, so 600 (560 before: 16 didn't fit)
+ */
+export const HEX_MONITOR_DEFAULT_SIZE = { width: 600, height: 320 };
+export const HEX_MONITOR_MIN_SIZE = { width: 358, height: 160 };
 export const TEXT_MONITOR_DEFAULT_SIZE = { width: 560, height: 320 };
 export const TEXT_MONITOR_MIN_SIZE = { width: 320, height: 160 };
 export const TREE_MONITOR_DEFAULT_SIZE = { width: 460, height: 360 };

@@ -318,6 +318,16 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   // A value the op wrote (task 156): its range is in the record's own block, past the input, so
   // there's nothing of the input to mark
   const made = built && sel !== null && madeByOp(sel.item, builtFacts?.inputSize ?? null);
+  // The footer's words (and their hovers, which start with them: a narrow footer cuts them)
+  const madeText = builtFacts?.op
+    ? t('tools.bitsmixer.nodes.tree.built.made', { op: opTitle(builtFacts.op) })
+    : t('tools.bitsmixer.nodes.tree.built.madeNone');
+  const rangeText = sel
+    ? t('tools.bitsmixer.nodes.tree.range', {
+        size: formatSize(sel.item.length),
+        offset: `0x${sel.item.offset.toString(16).toUpperCase()}`,
+      })
+    : '';
   useEffect(() => {
     if (made) {
       const h = useHighlight.getState();
@@ -878,7 +888,9 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
               <>
                 <span
                   className={treeStyles.path}
-                  title={t('tools.bitsmixer.nodes.tree.path')}
+                  // The path first: a narrow footer cuts it with an ellipsis (task 156 fix 1)
+                  title={`${path}
+${t('tools.bitsmixer.nodes.tree.path')}`}
                   data-bm-tree-path-text
                 >
                   {path}
@@ -891,18 +903,19 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
                   sel &&
                   (made ? (
                     <span className={treeStyles.range} data-bm-tree-range="made">
-                      <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.built.madeHint')} />
-                      {builtFacts?.op
-                        ? t('tools.bitsmixer.nodes.tree.built.made', { op: opTitle(builtFacts.op) })
-                        : t('tools.bitsmixer.nodes.tree.built.madeNone')}
+                      <HoverHint
+                        hint={() =>
+                          `${madeText}. ${t('tools.bitsmixer.nodes.tree.built.madeHint')}`
+                        }
+                      />
+                      {madeText}
                     </span>
                   ) : (
                     <span className={treeStyles.range} data-bm-tree-range>
-                      <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.rangeHint')} />
-                      {t('tools.bitsmixer.nodes.tree.range', {
-                        size: formatSize(sel.item.length),
-                        offset: `0x${sel.item.offset.toString(16).toUpperCase()}`,
-                      })}
+                      <HoverHint
+                        hint={() => `${rangeText}. ${t('tools.bitsmixer.nodes.tree.rangeHint')}`}
+                      />
+                      {rangeText}
                     </span>
                   ))
                 )}

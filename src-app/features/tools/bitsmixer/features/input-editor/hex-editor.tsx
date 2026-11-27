@@ -10,9 +10,9 @@ import { encodingOf, type EncodingId } from '@shared/tools/bitsmixer/encodings/e
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import {
   drawHexRows,
+  fitHexLayout,
+  hexCharWidth,
   hexHitTest,
-  hexLayout,
-  hexWidth,
   HEX_FONT,
   PAD_X,
   ROW_HEIGHT,
@@ -53,22 +53,12 @@ export function editorDigits(size: number): number {
   return d;
 }
 
-let measuredCw = 0;
-/** The font's character width in CSS px (measured once) */
-function charWidth(): number {
-  if (measuredCw) return measuredCw;
-  const ctx = document.createElement('canvas').getContext('2d');
-  if (!ctx) return 7.2;
-  ctx.font = HEX_FONT;
-  measuredCw = ctx.measureText('0').width || 7.2;
-  return measuredCw;
-}
+/** The font's character width in CSS px (measured once): the hex renderer's */
+const charWidth = hexCharWidth;
 
-/** 16 bytes a row when they fit the width, else 8 */
+/** 16 bytes a row when they fit the width, else 8: the Hex view's rule too (`fitHexLayout`) */
 export function editorLayout(width: number, size: number): HexLayout {
-  const digits = editorDigits(size);
-  const wide = hexLayout(digits, 16);
-  return hexWidth(wide, charWidth()) <= width - SCROLLBAR_WIDTH ? wide : hexLayout(digits, 8);
+  return fitHexLayout(width - SCROLLBAR_WIDTH, editorDigits(size));
 }
 
 /** The pasted-not-hex hint is said once a session */

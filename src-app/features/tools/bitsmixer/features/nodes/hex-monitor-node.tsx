@@ -20,10 +20,13 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText, specOf } from '@/bitsmixer/engine/ops';
-import { HexView, rowsFor } from '@/bitsmixer/features/hex/hex-view';
+import { HexView, rowsFor, SCROLLBAR_WIDTH } from '@/bitsmixer/features/hex/hex-view';
+import { fitHexLayout } from '@/bitsmixer/features/hex/hex-render';
 import {
+  bytesView,
   clampFirstRow,
   parseOffset,
+  ROW_BYTES,
   rowCount,
   rowForOffset,
 } from '@/bitsmixer/features/hex/hex-windows';
@@ -123,12 +126,16 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   const viewHeight = corner.height - BAR_HEIGHT;
   const rows = rowsFor(viewHeight);
   const readRows = useSettled(rows, corner.resizing);
-  const [firstRow, setFirstRow] = useState(0);
+  // The view's place: the first byte shown (task 156 fix 1), so a change of the row width (16 or
+  // 8) keeps that byte in the first row
+  const [top, setTop] = useState(0);
   const goToRef = useRef<HTMLButtonElement>(null);
   const { openEditPopper, closeEditPopper } = useEditPopper();
   const [hovered, setHovered] = useState<number | null>(null);
-  // The windows asked: the rows of the settled size, so a drag doesn't ask per frame
-  const view = useMemo(() => ({ firstRow, rows: readRows }), [firstRow, readRows]);
+  // The windows asked: the bytes of the settled size's rows (16 a row, the most a row holds), so a
+  // drag doesn't ask per frame, and the row width (worked out from the value's size, below) doesn't
+  // change what's read
+  const view = useMemo(() => bytesView(top, readRows * ROW_BYTES), [top, readRows]);
   const firstPort = useSheetStore(s => {
     const n = engineSource ? s.nodes.find(x => x.id === engineSource) : undefined;
     return n?.kind === 'op' ? specOf(n.op)?.outputs[0]?.id : undefined;
@@ -150,8 +157,12 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
     shownPort
   );
   const bytes = windows.shownExtent;
-  const totalRows = rowCount(bytes);
-  const shownFirst = clampFirstRow(firstRow, rows, totalRows);
+  const digits = offsetDigits(bytes);
+  // 16 bytes a row when they fit, else 8 (task 156 fix 1): the Input's editor's rule
+  const rowBytes = fitHexLayout(corner.width - 2 - SCROLLBAR_WIDTH, digits).rowBytes;
+  const totalRows = rowCount(bytes, rowBytes);
+  const shownFirst = clampFirstRow(Math.floor(top / rowBytes), rows, totalRows);
+  const setFirstRow = useCallback((row: number) => setTop(row * rowBytes), [rowBytes]);
 
   const anchorRefs = useMemo(
     () => new Map<string, React.RefObject<HTMLElement | null>>([[MONITOR_IN, barRef]]),
@@ -176,8 +187,9 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   );
 
   const jump = useCallback(
-    (offset: number) => setFirstRow(rowForOffset(offset, rows, rowCount(windows.shownExtent))),
-    [rows, windows.shownExtent]
+    (offset: number) =>
+      setFirstRow(rowForOffset(offset, rows, rowCount(windows.shownExtent, rowBytes), rowBytes)),
+    [rows, windows.shownExtent, rowBytes, setFirstRow]
   );
 
   // A Tree monitor's selected row on this value (task 120): marked, and scrolled to when it's
@@ -195,8 +207,8 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   );
   useEffect(() => {
     if (!range) return;
-    const row = Math.floor(range.offset / 16);
-    if (row < firstRow || row >= firstRow + rows) jump(range.offset);
+    const row = Math.floor(range.offset / rowBytes);
+    if (row < shownFirst || row >= shownFirst + rows) jump(range.offset);
     // Only a new range moves the view
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [range]);
@@ -226,10 +238,9 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
 
   const toEnd = async () => {
     const size = await windows.end();
-    if (size !== null) setFirstRow(clampFirstRow(Infinity, rows, rowCount(size)));
+    if (size !== null) setFirstRow(clampFirstRow(Infinity, rows, rowCount(size, rowBytes)));
   };
 
-  const digits = offsetDigits(bytes);
   let sizeText = '';
   if (isRecord || scalar) sizeText = '';
   else if (source && !sourceCancelled && windows.shownSize !== null)
@@ -352,6 +363,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
             height={viewHeight}
             firstRow={shownFirst}
             bytes={bytes}
+            rowBytes={rowBytes}
             windows={windows}
             onFirstRow={setFirstRow}
             onHover={setHovered}

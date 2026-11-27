@@ -65,6 +65,34 @@ export function hexWidth(l: HexLayout, cw: number): number {
   return PAD_X * 2 + l.chars * cw;
 }
 
+let measuredCw = 0;
+/** The font's character width in CSS px, measured once (`HEX_FONT` is monospace) */
+export function hexCharWidth(): number {
+  if (measuredCw) return measuredCw;
+  const ctx =
+    typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+  if (!ctx) return HEX_CHAR_WIDTH;
+  ctx.font = HEX_FONT;
+  measuredCw = ctx.measureText('0').width || HEX_CHAR_WIDTH;
+  return measuredCw;
+}
+
+/**
+ * The character width the node sizes are worked out with (task 156 fix 1): `HEX_FONT`'s at 100 %,
+ * Cascadia Mono 12 px, measured in Chrome Beta and WebView2 on Windows (Consolas, SF Mono and Menlo
+ * are as wide or narrower)
+ */
+export const HEX_CHAR_WIDTH = 7.23;
+
+/**
+ * The rows' width rule (task 156 fix 1), the Input's editor's and the Hex view's: 16 bytes a row
+ * when the 16-byte layout (offset, bytes, text) fits `width` (the canvas's, CSS px), else 8
+ */
+export function fitHexLayout(width: number, digits: number, cw = hexCharWidth()): HexLayout {
+  const wide = hexLayout(digits, 16);
+  return hexWidth(wide, cw) <= width ? wide : hexLayout(digits, 8);
+}
+
 export interface HexCaret {
   offset: number;
   nibble: 0 | 1;
