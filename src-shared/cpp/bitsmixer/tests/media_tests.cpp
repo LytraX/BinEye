@@ -16,6 +16,10 @@
 // Windows' MediaTranscoder wrote: its Header Object, a Data Object of 1 GiB, its Simple Index), and
 // a WMA made here (File Properties, a WMA 2 stream, a Content Description in Greek, an Extended
 // Content Description with WM/AlbumTitle, WM/TrackNumber and WM/Picture), its record checked.
+// Task 161 fix 1: a baseline JPEG whose 16 MiB scan has a stuffed FF 00 every 200 bytes and a
+// restart marker every 4 KiB, its EOI, then a second JPEG of 1 MiB (as MPF stores one) and bytes
+// after it, so the file doesn't end with EOI and the scan is searched: each byte of it read once,
+// the whole file's bytes and one window at most.
 #include "check.h"
 #include "core/store.h"
 #include "engine/run.h"
@@ -429,10 +433,38 @@ bool wmvBig(Store& store, const std::string& opsDir, const Rope& round, uint64_t
     return true;
 }
 
+// Task 161 fix 1: a JPEG whose scan is `scanRounds` rounds of 64 KiB (a stuffed FF 00 every 200
+// bytes, a restart marker every 4 KiB), its EOI, a second JPEG of 1 MiB, then `tail` zero bytes
+Rope jpegScan(Store& store, uint64_t scanRounds, size_t tail) {
+    const std::vector<uint8_t> head = {
+        0xFF, 0xD8,                                                            // SOI
+        0xFF, 0xC0, 0,    17, 8, 0, 16, 0, 16,   3, 1,    0x22, 0,    2, 0x11, // SOF0, 16 x 16
+        1,    3,    0x11, 1,                                                   //
+        0xFF, 0xDA, 0,    12, 3, 1, 0,  2, 0x11, 3, 0x11, 0,    0x3F, 0};      // SOS
+    std::vector<uint8_t> w(65536);
+    for (size_t i = 0; i < w.size(); ++i) w[i] = static_cast<uint8_t>(0x11 + i % 0xD0);
+    for (size_t i = 100; i + 1 < w.size(); i += 200) {
+        w[i] = 0xFF;
+        w[i + 1] = 0x00;
+    }
+    for (size_t i = 4000, r = 0; i + 1 < w.size(); i += 4096, ++r) {
+        w[i] = 0xFF;
+        w[i + 1] = static_cast<uint8_t>(0xD0 + r % 8);
+    }
+    Rope round = ropeOf(store, w);
+    std::vector<uint8_t> eoi = {0xFF, 0xD9};
+    Rope first = big(store, head, round, scanRounds, eoi);
+    Rope second = big(store, head, round, 16, eoi);
+    Rope r = Rope::concat(first, second);
+    if (tail) r = Rope::concat(r, ropeOf(store, std::vector<uint8_t>(tail, 0)));
+    return r;
+}
+
 struct Files {
     Rope tiff, png, jpeg, wav, m4a, mp3, ogg;
     Rope mp4, mkvSeek, mkvWalk, avi; // task 158
     Rope wmv;                        // task 161
+    Rope jpegScan;                   // task 161 fix 1
     uint64_t tiffSize = 0, pngSize = 0, jpegSize = 0, mp3Frames = 0;
     bool haveJpeg = false, haveM4a = false, haveOgg = false, haveMp4 = false, haveAvi = false,
          haveWmv = false;
@@ -537,6 +569,7 @@ Files make(Store& store, const std::string& opsDir, uint64_t mib) {
     f.mkvWalk = mkvBig(store, round, false);
     f.haveAvi = aviBig(store, opsDir, round, f.avi);
     f.haveWmv = wmvBig(store, opsDir, round, rounds, f.wmv);
+    f.jpegScan = jpegScan(store, 256, 16);
     return f;
 }
 
@@ -759,6 +792,18 @@ void runMediaTests(Tally& t, const std::string& opsDir) {
     t.check(f.haveWmv, "media: the vectors' WMV is there");
     if (f.haveWmv) check("a WMV with a Data Object of 1 GiB", f.wmv, f.wmv.size());
     {
+        // Task 161 fix 1: its scan searched for EOI, each byte read once
+        Parsed p = parse(store, f.jpegScan);
+        std::printf(
+            "media: a JPEG with a 16 MiB scan and data after its EOI, %llu bytes: %llu "
+            "bytes read\n",
+            static_cast<unsigned long long>(f.jpegScan.size()),
+            static_cast<unsigned long long>(p.r.touched));
+        t.check(p.r.touched <= f.jpegScan.size() + 65536,
+                "media: a JPEG's scan search reads " + std::to_string(p.r.touched) +
+                    " bytes, more than the file and 64 KiB");
+    }
+    {
         // Its frames walked: their 4-byte headers, and kilobytes more
         Parsed p = parse(store, f.mp3);
         std::printf("media: a CBR MP3 of %llu bytes (%llu frames): %llu bytes read\n",
@@ -808,6 +853,7 @@ void runMediaBench(const std::string& path, const std::string& opsDir, uint64_t 
     if (f.haveWmv)
         row("Parse media, a WMV of " + std::to_string(f.wmv.size() >> 20) + " MiB", f.wmv,
             f.wmv.size());
+    row("Parse media, a JPEG, its 16 MiB scan searched", f.jpegScan, f.jpegScan.size());
     std::ofstream o(path);
     o << results.dump(1) << "\n";
 }

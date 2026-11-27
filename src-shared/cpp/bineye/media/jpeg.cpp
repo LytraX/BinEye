@@ -353,26 +353,35 @@ void parseJpeg(Ctx& c) {
                 break;
             }
             // Search: FF 00 is a stuffed byte, FF D0-D7 a restart, FF FF fill; another marker's
-            // segment is skipped by its length (a progressive file's next tables and scans)
+            // segment is skipped by its length (a progressive file's next tables and scans).
+            // Task 161 fix 1: through a window refilled only when the position leaves it, so each
+            // byte of the scan is read once (the scan's bytes and one window at most), however
+            // many FFs it holds; a segment longer than the window is jumped, never read
             uint64_t p = end;
             uint64_t found = UINT64_MAX;
             std::vector<uint8_t> buf(65536);
-            while (p + 1 < size) {
-                size_t n = static_cast<size_t>(std::min<uint64_t>(buf.size(), size - p));
-                in.read(p, n, buf.data());
-                size_t i = 0;
-                while (i < n && buf[i] != 0xFF) ++i;
-                if (i == n) {
-                    p += n;
+            uint64_t wAt = 0;
+            size_t wLen = 0;
+            // The window holding `pos`, read from `pos` when it doesn't: false past the end
+            auto hold = [&](uint64_t pos) {
+                if (pos >= wAt && pos - wAt < wLen) return true;
+                if (pos >= size) return false;
+                wAt = pos;
+                wLen = static_cast<size_t>(std::min<uint64_t>(buf.size(), size - pos));
+                in.read(pos, wLen, buf.data());
+                return true;
+            };
+            while (p + 1 < size && hold(p)) {
+                const uint8_t* from = buf.data() + (p - wAt);
+                size_t left = wLen - static_cast<size_t>(p - wAt);
+                const void* ff = std::memchr(from, 0xFF, left);
+                if (!ff) {
+                    p += left;
                     continue;
                 }
-                uint64_t q = p + i;
-                uint8_t b;
-                if (i + 1 < n) {
-                    b = buf[i + 1];
-                } else if (!in.read(q + 1, 1, &b)) {
-                    break;
-                }
+                uint64_t q = p + static_cast<uint64_t>(static_cast<const uint8_t*>(ff) - from);
+                if (!hold(q + 1)) break;
+                uint8_t b = buf[q + 1 - wAt];
                 if (b == 0x00 || (b >= 0xD0 && b <= 0xD7)) {
                     p = q + 2;
                 } else if (b == 0xFF) {
@@ -383,7 +392,10 @@ void parseJpeg(Ctx& c) {
                 } else {
                     // A segment between scans (a progressive file's tables, its next SOS)
                     uint8_t l2[2];
-                    if (!in.read(q + 2, 2, l2)) break;
+                    if (!hold(q + 2)) break;
+                    l2[0] = buf[q + 2 - wAt];
+                    if (!hold(q + 3)) break;
+                    l2[1] = buf[q + 3 - wAt];
                     c.count();
                     p = q + 2 + be16(l2);
                 }
