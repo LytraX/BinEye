@@ -36,6 +36,7 @@ import { categoryColor } from './node-look';
 import { glyphOf } from './op-node';
 import { ResultStrip } from './result-strip';
 import { SourceStatus } from './status/source-status';
+import { useCornerResize } from './use-corner-resize';
 import styles from './bm-node.module.scss';
 
 export const INPUT_NODE_MIN_WIDTH = INPUT_MIN_SIZE.width;
@@ -77,10 +78,11 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
   const loaded = (src?.ref as { mode?: string } | undefined)?.mode === 'embedded' || name !== null;
   const width = node.width ?? INPUT_DEFAULT_SIZE.width;
   const maxHeight = node.height ?? INPUT_DEFAULT_SIZE.height;
-  // A resize under way: the size follows the pointer here, the sheet hears of it on release
-  const [live, setLive] = useState<{ w: number; h: number } | null>(null);
-  const shownWidth = live?.w ?? width;
-  const shownHeight = live?.h ?? maxHeight;
+  // The corner handle (task 156): the width and the field's greatest height; the field is laid
+  // out at the drag's size, the sheet hears of it on release
+  const corner = useCornerResize(node.id, { width, height: maxHeight }, INPUT_MIN_SIZE);
+  const shownWidth = corner.width;
+  const shownHeight = corner.height;
 
   const anchorRefs = useMemo(
     () => new Map<string, React.RefObject<HTMLElement | null>>([[FILE_OUT, outRef]]),
@@ -134,35 +136,6 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
       size: 0,
     });
     useSheetStore.getState().setSource(node.id, id);
-  };
-
-  // The corner handle: the node's width and the field's greatest height
-  const onResizeDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const shell = bodyRef.current?.closest<HTMLElement>('[data-node-canvas-node]');
-    if (!shell) return;
-    const zoom = shell.getBoundingClientRect().width / shell.offsetWidth || 1;
-    const start = { x: e.clientX, y: e.clientY, w: width, h: maxHeight };
-    let size = { w: width, h: maxHeight };
-    const move = (ev: MouseEvent) => {
-      if ((ev.buttons & 1) === 0) return end();
-      size = {
-        w: Math.max(INPUT_MIN_SIZE.width, start.w + (ev.clientX - start.x) / zoom),
-        h: Math.max(INPUT_MIN_SIZE.height, start.h + (ev.clientY - start.y) / zoom),
-      };
-      setLive(size);
-    };
-    const end = () => {
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mouseup', end);
-      window.removeEventListener('blur', end);
-      setLive(null);
-      useSheetStore.getState().resizeNode(node.id, size.w, size.h);
-    };
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', end);
-    window.addEventListener('blur', end);
   };
 
   return (
@@ -239,7 +212,7 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
         <span
           className={styles.resize}
           title={t('tools.bitsmixer.nodes.input.resize')}
-          onMouseDown={onResizeDown}
+          onMouseDown={corner.onResizeDown}
         />
       </div>
     </BmNodeFrame>

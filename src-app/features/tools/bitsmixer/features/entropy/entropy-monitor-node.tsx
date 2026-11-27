@@ -34,6 +34,7 @@ import { formatSize, hexOffset } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { categoryColor, headerTextColor, nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
+import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { EntropyChart, PLOT } from './entropy-chart';
 import {
@@ -52,6 +53,12 @@ const BAR_HEIGHT = 30;
 function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
   const { node } = props;
   const { t, i18n } = useTranslation();
+  // The corner handle (task 156): the chart is drawn again at the drag's size, once a frame
+  const corner = useCornerResize(
+    node.id,
+    { width: node.width, height: node.height },
+    ENTROPY_MONITOR_MIN_SIZE
+  );
   const barRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const blockRef = useRef<HTMLButtonElement>(null);
@@ -149,7 +156,7 @@ function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
   const hoverText = (() => {
     if (!hover) return null;
     if (entropyMode) {
-      const plotW = node.width - 2 - PLOT.left - PLOT.right;
+      const plotW = corner.width - 2 - PLOT.left - PLOT.right;
       const [a, b] = blocksAt(hover.x, plotW, total);
       if (a >= blocks.count) return null;
       const last = Math.min(b, blocks.count - 1);
@@ -240,37 +247,7 @@ function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
     });
   };
 
-  // The corner handle, as the Hex view's
-  const onResizeDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const shell = bodyRef.current?.closest<HTMLElement>('[data-node-canvas-node]');
-    const body = bodyRef.current;
-    if (!shell || !body) return;
-    const zoom = shell.getBoundingClientRect().width / shell.offsetWidth || 1;
-    const start = { x: e.clientX, y: e.clientY, w: node.width, h: node.height };
-    let next = { w: node.width, h: node.height };
-    const move = (ev: MouseEvent) => {
-      if ((ev.buttons & 1) === 0) return end();
-      next = {
-        w: Math.max(ENTROPY_MONITOR_MIN_SIZE.width, start.w + (ev.clientX - start.x) / zoom),
-        h: Math.max(ENTROPY_MONITOR_MIN_SIZE.height, start.h + (ev.clientY - start.y) / zoom),
-      };
-      shell.style.width = `${next.w}px`;
-      body.style.height = `${next.h}px`;
-    };
-    const end = () => {
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mouseup', end);
-      window.removeEventListener('blur', end);
-      useSheetStore.getState().resizeNode(node.id, next.w, next.h);
-    };
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', end);
-    window.addEventListener('blur', end);
-  };
-
-  const viewHeight = node.height - BAR_HEIGHT;
+  const viewHeight = corner.height - BAR_HEIGHT;
   const axisEnd = offsetText(size ?? total * node.blockSize);
 
   return (
@@ -284,14 +261,14 @@ function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
           <MonitorIcon kind="monitor.entropy" />
         </span>
       }
-      width={node.width}
+      width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
     >
       <div
         ref={bodyRef}
         className={styles.monitorBody}
-        style={{ height: node.height }}
+        style={{ height: corner.height }}
         data-bm-entropy-view={node.id}
       >
         <div ref={barRef} className={styles.monitorBar} style={{ height: BAR_HEIGHT }}>
@@ -336,7 +313,7 @@ function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
         ) : (
           <div title={entropyMode ? t('tools.bitsmixer.nodes.entropy.clickHint') : undefined}>
             <EntropyChart
-              width={node.width - 2}
+              width={corner.width - 2}
               height={viewHeight}
               mode={node.mode}
               values={blocks.values}
@@ -354,7 +331,7 @@ function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
         <span
           className={styles.resize}
           title={t('tools.bitsmixer.nodes.entropy.resize')}
-          onMouseDown={onResizeDown}
+          onMouseDown={corner.onResizeDown}
         />
       </div>
     </BmNodeFrame>

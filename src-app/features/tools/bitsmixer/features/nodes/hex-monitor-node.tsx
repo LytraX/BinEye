@@ -2,8 +2,8 @@
  * The hex monitor (bitsmixer-nodes.md 2.5; UI.md, "The hex monitor"): an input port and a hex view
  * of the value wired into it, scrolled through the whole value with 64 KB windows asked as the
  * view moves. A bar over the view: the value's size, and icon buttons for Go to offset (the edit
- * popper), Start and End. Its size is the node's: the corner handle resizes it (live on the
- * element, written to the sheet on release).
+ * popper), Start and End. Its size is the node's: the corner handle resizes it (`useCornerResize`:
+ * laid out live, written to the sheet on release, the windows asked once the size settles).
  *
  * A view, not a field (the user's first use, 2026-11-19: a hex monitor was taken for an input):
  * a dark header with light text and an eye, no text field anywhere, the bytes on a darker ground.
@@ -45,6 +45,7 @@ import { MonitorIcon } from './monitor-icon';
 import { QUERY_OP, useRecordFacts } from './record-facts';
 import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
 import { ScalarCopy, ScalarInView } from './scalar-value';
+import { useCornerResize, useSettled } from './use-corner-resize';
 import styles from './bm-node.module.scss';
 
 /** The bar over the view, in CSS px */
@@ -113,13 +114,21 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   );
   const canvas = useNodeCanvasEngine();
 
-  const viewHeight = node.height - BAR_HEIGHT;
+  // The corner handle (task 156): the view lays out at the drag's size, its reads wait for it
+  const corner = useCornerResize(
+    node.id,
+    { width: node.width, height: node.height },
+    HEX_MONITOR_MIN_SIZE
+  );
+  const viewHeight = corner.height - BAR_HEIGHT;
   const rows = rowsFor(viewHeight);
+  const readRows = useSettled(rows, corner.resizing);
   const [firstRow, setFirstRow] = useState(0);
   const goToRef = useRef<HTMLButtonElement>(null);
   const { openEditPopper, closeEditPopper } = useEditPopper();
   const [hovered, setHovered] = useState<number | null>(null);
-  const view = useMemo(() => ({ firstRow, rows }), [firstRow, rows]);
+  // The windows asked: the rows of the settled size, so a drag doesn't ask per frame
+  const view = useMemo(() => ({ firstRow, rows: readRows }), [firstRow, readRows]);
   const firstPort = useSheetStore(s => {
     const n = engineSource ? s.nodes.find(x => x.id === engineSource) : undefined;
     return n?.kind === 'op' ? specOf(n.op)?.outputs[0]?.id : undefined;
@@ -220,36 +229,6 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
     if (size !== null) setFirstRow(clampFirstRow(Infinity, rows, rowCount(size)));
   };
 
-  // The corner handle: the node's size follows the pointer, written to the sheet on release
-  const onResizeDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const shell = bodyRef.current?.closest<HTMLElement>('[data-node-canvas-node]');
-    const body = bodyRef.current;
-    if (!shell || !body) return;
-    const zoom = shell.getBoundingClientRect().width / shell.offsetWidth || 1;
-    const start = { x: e.clientX, y: e.clientY, w: node.width, h: node.height };
-    let size = { w: node.width, h: node.height };
-    const move = (ev: MouseEvent) => {
-      if ((ev.buttons & 1) === 0) return end();
-      size = {
-        w: Math.max(HEX_MONITOR_MIN_SIZE.width, start.w + (ev.clientX - start.x) / zoom),
-        h: Math.max(HEX_MONITOR_MIN_SIZE.height, start.h + (ev.clientY - start.y) / zoom),
-      };
-      shell.style.width = `${size.w}px`;
-      body.style.height = `${size.h}px`;
-    };
-    const end = () => {
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mouseup', end);
-      window.removeEventListener('blur', end);
-      useSheetStore.getState().resizeNode(node.id, size.w, size.h);
-    };
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', end);
-    window.addEventListener('blur', end);
-  };
-
   const digits = offsetDigits(bytes);
   let sizeText = '';
   if (isRecord || scalar) sizeText = '';
@@ -281,11 +260,11 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
           <MonitorIcon kind="monitor.hex" />
         </span>
       }
-      width={node.width}
+      width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
     >
-      <div ref={bodyRef} className={styles.monitorBody} style={{ height: node.height }}>
+      <div ref={bodyRef} className={styles.monitorBody} style={{ height: corner.height }}>
         <div ref={barRef} className={styles.monitorBar} style={{ height: BAR_HEIGHT }}>
           {isRecord && facts && source && !sourceCancelled && !sourceResult?.error ? (
             <RecordChip facts={facts} className={styles.monitorSize} />
@@ -355,7 +334,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
           <ScalarInView
             type={scalar}
             bytes={windows.shownWindow(0)}
-            width={node.width - 2}
+            width={corner.width - 2}
             height={viewHeight}
             loading={t('tools.bitsmixer.nodes.hex.loading')}
           />
@@ -369,7 +348,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
           />
         ) : (
           <HexView
-            width={node.width - 2}
+            width={corner.width - 2}
             height={viewHeight}
             firstRow={shownFirst}
             bytes={bytes}
@@ -383,7 +362,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
         <span
           className={styles.resize}
           title={t('tools.bitsmixer.nodes.hex.resize')}
-          onMouseDown={onResizeDown}
+          onMouseDown={corner.onResizeDown}
         />
       </div>
     </BmNodeFrame>

@@ -220,6 +220,11 @@ export function keyOf(item: RecordItem, record: RecordView): string | null {
 export interface TreeViewProps {
   width: number;
   height: number;
+  /**
+   * The height whose rows are read (task 156): the settled one while the corner is dragged, so
+   * the rows a drag uncovers are asked for once it settles; `height` when absent
+   */
+  readHeight?: number;
   record: RecordView;
   root: OpenNode;
   top: number;
@@ -246,6 +251,7 @@ export interface TreeViewProps {
 function TreeViewComponent({
   width,
   height,
+  readHeight,
   record,
   root,
   top,
@@ -276,11 +282,14 @@ function TreeViewComponent({
     if (row) rows.push(row);
   }
 
-  // What the rows on screen need: their items, their parents' (a path's names), their bytes
+  // What the rows on screen need: their items, their parents' (a path's names), their bytes. A
+  // drag of the corner shows what's held, and asks for the rows it uncovers once it settles
+  const readShown = readHeight === undefined ? shown : treeRowsFor(readHeight);
   useEffect(() => {
-    const items = rows.filter(r => r.comment === undefined).map(r => r.item);
+    const wanted = rows.slice(0, readShown);
+    const items = wanted.filter(r => r.comment === undefined).map(r => r.item);
     const ranges: { offset: number; length: number }[] = [];
-    for (const r of rows) {
+    for (const r of wanted) {
       if (r.comment !== undefined) {
         // A comment row's bytes (task 127), as far as it shows
         const c = record.comments?.[r.comment];
@@ -293,7 +302,7 @@ function TreeViewComponent({
     record.want(items, ranges);
     // record.version: a read came, so the ranges of the items it brought are known now
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [first, shown, root, record.version, record.trailer]);
+  }, [first, Math.min(shown, readShown), root, record.version, record.trailer]);
 
   const selectedRow = selected ? rowOf(root, selected) : null;
 

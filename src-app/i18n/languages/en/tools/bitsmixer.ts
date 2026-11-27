@@ -660,6 +660,23 @@ export default {
       },
       range: 'Its bytes: {{size}} at {{offset}}',
       rangeHint: 'Where the selected value is in the parsed bytes: its offset and its length',
+      // A record an op built about its input (task 156): Parse media, List archive, Strings, …
+      built: {
+        record: 'Record',
+        chipHint:
+          'A tree {{op}} built about its input: its names and most of its values are the op’s words, not text read from the input',
+        chipHintNone:
+          'A tree an op built about its input: its names and most of its values are the op’s words, not text read from the input',
+        size: 'The tree as JSON (the number its port shows): {{size}}',
+        from: 'from {{size}} of {{format}}',
+        fromText: 'from {{size}} of text',
+        fromBytes: 'from {{size}} of input',
+        fromHint: 'What {{op}} read: its input, {{size}}',
+        made: 'Not in the input: {{op}} wrote it',
+        madeNone: 'Not in the input: the op wrote it',
+        madeHint:
+          'A value the op wrote (a warning, a name, a computed field): its bytes aren’t in the input, so a Hex view of the input has nothing to mark. A row whose bytes are in the input marks them',
+      },
       resize: 'Drag to resize',
       keys: 'Arrows move, Left and Right fold and unfold, Home and End go to the first and last row',
       stale: 'Showing the tree before the last change, until the new one is read',
@@ -1039,6 +1056,11 @@ export default {
     chipMatches_one: '{{n}} match',
     chipMatches_other: '{{n}} matches',
     chipHint: '{{text}} of text, {{total}} in all',
+    // A record an op built about its input (task 156): no text was parsed
+    chipHintBuilt:
+      '{{total}} in all: the input it was built about, the values the op wrote, and the index',
+    built_one: 'A tree an op built about its input: {{n}} item',
+    built_other: 'A tree an op built about its input: {{n}} items',
     parsed_one: 'Parsed {{format}}: {{n}} item from {{size}} of text',
     parsed_other: 'Parsed {{format}}: {{n}} items from {{size}} of text',
     matches_one: '{{n}} match',

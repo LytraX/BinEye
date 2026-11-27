@@ -71,6 +71,7 @@ import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
 import { useRecordJson } from './record-json';
 import { ScalarCopy, ScalarInView } from './scalar-value';
 import { isScalar } from '@/bitsmixer/utils/value-text';
+import { useCornerResize } from './use-corner-resize';
 import styles from './bm-node.module.scss';
 
 /** The bar over the view, in CSS px */
@@ -168,7 +169,13 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   // Auto has its answer
   const encReady = useEncodingReady(enc) && !(autoOn && auto.state === 'pending');
 
-  const viewHeight = node.height - BAR_HEIGHT;
+  // The corner handle (task 156): the rows are laid out again at the drag's width
+  const corner = useCornerResize(
+    node.id,
+    { width: node.width, height: node.height },
+    TEXT_MONITOR_MIN_SIZE
+  );
+  const viewHeight = corner.height - BAR_HEIGHT;
   const [anchor, setAnchor] = useState<Anchor>({ block: 0, row: 0 });
   const [pending, setPending] = useState<Pending>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
@@ -247,7 +254,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
 
   const cw = charWidth();
   const gutter = gutterChars(index.total, extent);
-  const cols = textCols(node.width - 2, gutter, cw);
+  const cols = textCols(corner.width - 2, gutter, cw);
 
   // The blocks' layouts, kept while their windows, their neighbours', the encoding and the
   // columns are the same
@@ -402,36 +409,6 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [range]);
 
-  // The corner handle: the node's size follows the pointer, written to the sheet on release
-  const onResizeDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const shell = bodyRef.current?.closest<HTMLElement>('[data-node-canvas-node]');
-    const body = bodyRef.current;
-    if (!shell || !body) return;
-    const zoom = shell.getBoundingClientRect().width / shell.offsetWidth || 1;
-    const start = { x: e.clientX, y: e.clientY, w: node.width, h: node.height };
-    let next = { w: node.width, h: node.height };
-    const move = (ev: MouseEvent) => {
-      if ((ev.buttons & 1) === 0) return end();
-      next = {
-        w: Math.max(TEXT_MONITOR_MIN_SIZE.width, start.w + (ev.clientX - start.x) / zoom),
-        h: Math.max(TEXT_MONITOR_MIN_SIZE.height, start.h + (ev.clientY - start.y) / zoom),
-      };
-      shell.style.width = `${next.w}px`;
-      body.style.height = `${next.h}px`;
-    };
-    const end = () => {
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mouseup', end);
-      window.removeEventListener('blur', end);
-      useSheetStore.getState().resizeNode(node.id, next.w, next.h);
-    };
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', end);
-    window.addEventListener('blur', end);
-  };
-
   const anchorRefs = useMemo(
     () => new Map<string, React.RefObject<HTMLElement | null>>([[MONITOR_IN, barRef]]),
     []
@@ -505,14 +482,14 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
           <MonitorIcon kind="monitor.text" />
         </span>
       }
-      width={node.width}
+      width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
     >
       <div
         ref={bodyRef}
         className={styles.monitorBody}
-        style={{ height: node.height }}
+        style={{ height: corner.height }}
         data-bm-text-monitor={node.id}
       >
         <div ref={barRef} className={styles.monitorBar} style={{ height: BAR_HEIGHT }}>
@@ -616,7 +593,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
           <ScalarInView
             type={scalar}
             bytes={windows.shownWindow(0)}
-            width={node.width - 2}
+            width={corner.width - 2}
             height={viewHeight}
             loading={t('tools.bitsmixer.nodes.text.loading')}
           />
@@ -630,7 +607,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
           />
         ) : (
           <TextView
-            width={node.width - 2}
+            width={corner.width - 2}
             height={viewHeight}
             charWidth={cw}
             gutter={gutter}
@@ -652,7 +629,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
         <span
           className={styles.resize}
           title={t('tools.bitsmixer.nodes.text.resize')}
-          onMouseDown={onResizeDown}
+          onMouseDown={corner.onResizeDown}
         />
       </div>
     </BmNodeFrame>

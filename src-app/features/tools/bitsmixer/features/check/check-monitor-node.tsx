@@ -89,6 +89,7 @@ import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-nod
 import { categoryColor, headerTextColor, nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
 import { portGlyph } from '@/bitsmixer/features/nodes/op-node';
+import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { ChoiceChip, type Choice } from './choice-chip';
 import { failureWords, operandWords, typedWords, valueWords, type T } from './check-words';
@@ -444,35 +445,12 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
     }
   };
 
-  // The corner handle, as the other monitors'
-  const onResizeDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const shell = bodyRef.current?.closest<HTMLElement>('[data-node-canvas-node]');
-    const body = bodyRef.current;
-    if (!shell || !body) return;
-    const zoom = shell.getBoundingClientRect().width / shell.offsetWidth || 1;
-    const start = { x: e.clientX, y: e.clientY, w: node.width, h: node.height };
-    let size = { w: node.width, h: node.height };
-    const move = (ev: MouseEvent) => {
-      if ((ev.buttons & 1) === 0) return done();
-      size = {
-        w: Math.max(CHECK_MONITOR_MIN_SIZE.width, start.w + (ev.clientX - start.x) / zoom),
-        h: Math.max(CHECK_MONITOR_MIN_SIZE.height, start.h + (ev.clientY - start.y) / zoom),
-      };
-      shell.style.width = `${size.w}px`;
-      body.style.height = `${size.h}px`;
-    };
-    const done = () => {
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mouseup', done);
-      window.removeEventListener('blur', done);
-      useSheetStore.getState().resizeNode(node.id, size.w, size.h);
-    };
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', done);
-    window.addEventListener('blur', done);
-  };
+  // The corner handle (task 156): the rows are laid out at the drag's size
+  const corner = useCornerResize(
+    node.id,
+    { width: node.width, height: node.height },
+    CHECK_MONITOR_MIN_SIZE
+  );
 
   const enabled = counts.total;
   const full = node.rows.length >= MAX_ROWS;
@@ -487,14 +465,14 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
           <MonitorIcon kind="monitor.check" />
         </span>
       }
-      width={node.width}
+      width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchors}
     >
       <div
         ref={bodyRef}
         className={cc([nodeStyles.monitorBody, styles.body])}
-        style={{ height: node.height, ...THEME } as React.CSSProperties}
+        style={{ height: corner.height, ...THEME } as React.CSSProperties}
         data-bm-check-monitor={node.id}
         tabIndex={0}
         onKeyDown={onKeyDown}
@@ -567,7 +545,11 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
           </button>
         </div>
         <OutputsSection check={node.id} anchors={anchors} />
-        <span className={nodeStyles.resize} title={t(`${K}.resize`)} onMouseDown={onResizeDown} />
+        <span
+          className={nodeStyles.resize}
+          title={t(`${K}.resize`)}
+          onMouseDown={corner.onResizeDown}
+        />
       </div>
     </BmNodeFrame>
   );

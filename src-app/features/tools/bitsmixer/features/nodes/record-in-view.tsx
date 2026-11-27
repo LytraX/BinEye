@@ -42,12 +42,17 @@ export function recordChipText(facts: RecordFacts): { text: string; hint: string
       : t('tools.bitsmixer.record.chip', {
           count: facts.items,
           n: facts.items.toLocaleString('en-US'),
-          format: formatName(facts.format, facts.dialect),
+          // A built record isn't a JSON text parsed (task 156): it's a record
+          format: facts.built
+            ? t('tools.bitsmixer.nodes.tree.built.record')
+            : formatName(facts.format, facts.dialect),
         });
-  const hint = t('tools.bitsmixer.record.chipHint', {
-    text: formatSize(facts.text),
-    total: formatSize(facts.total),
-  });
+  const hint = facts.built
+    ? t('tools.bitsmixer.record.chipHintBuilt', { total: formatSize(facts.total) })
+    : t('tools.bitsmixer.record.chipHint', {
+        text: formatSize(facts.text),
+        total: formatSize(facts.total),
+      });
   return { text, hint };
 }
 
@@ -58,6 +63,12 @@ export function recordLineText(facts: RecordFacts): string {
     return t('tools.bitsmixer.record.matches', {
       count: facts.matches,
       n: facts.matches.toLocaleString('en-US'),
+    });
+  }
+  if (facts.built) {
+    return t('tools.bitsmixer.record.built', {
+      count: facts.items,
+      n: facts.items.toLocaleString('en-US'),
     });
   }
   return t('tools.bitsmixer.record.parsed', {

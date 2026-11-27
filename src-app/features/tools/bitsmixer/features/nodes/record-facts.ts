@@ -16,6 +16,7 @@ import {
   DIALECT,
   FORMAT,
   ITEM_SIZE,
+  TRAILER_SCATTERED,
   TRAILER_SIZE,
   TRAILER_UTF16BE,
   TRAILER_UTF16LE,
@@ -52,6 +53,11 @@ export interface RecordFacts {
    * strip's line is read as UTF-16 (task 130)
    */
   utf16?: 'le' | 'be';
+  /**
+   * An op built it about its input (task 156; the trailer's TRAILER_SCATTERED: Parse media, List
+   * archive, Strings, …): its source is the whole input and the values the op wrote, not a text
+   */
+  built?: boolean;
 }
 
 /** The format's name, as the views show it (JSON's by its dialect, task 127) */
@@ -94,6 +100,7 @@ export function recordFactsOf(tail: Uint8Array, total: number, query: boolean): 
     dialect: t.dialect,
     htmlErrors: t.format === FORMAT.html ? t.htmlErrors : undefined,
     utf16: t.flags & TRAILER_UTF16LE ? 'le' : t.flags & TRAILER_UTF16BE ? 'be' : undefined,
+    ...(t.flags & TRAILER_SCATTERED ? { built: true } : {}),
   };
 }
 

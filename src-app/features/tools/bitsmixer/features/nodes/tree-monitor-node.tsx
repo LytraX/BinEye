@@ -45,7 +45,9 @@ import { cssSelectorOf, htmlRowQueries } from '@/bitsmixer/features/query/html-q
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
-import { errorText, specOf } from '@/bitsmixer/engine/ops';
+import { errorText, opTitle, specOf } from '@/bitsmixer/engine/ops';
+import { isBuiltRecord, madeByOp } from '@/bitsmixer/features/tree/record-origin';
+import { useBuiltFacts } from '@/bitsmixer/features/tree/use-record-origin';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { nodeAt, type TreeRow } from '@/bitsmixer/features/tree/tree-rows';
 import { keyChoice } from '@/bitsmixer/features/tree/pin-key';
@@ -95,6 +97,7 @@ import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor, headerTextColor, nodeTitle } from './node-look';
 import { MonitorIcon } from './monitor-icon';
 import { formatName } from './record-facts';
+import { useCornerResize, useSettled } from './use-corner-resize';
 import styles from './bm-node.module.scss';
 
 const BAR_HEIGHT = 30;
@@ -163,6 +166,51 @@ export function complexOnPath(
   return false;
 }
 
+/**
+ * A built record's part of the bar (task 156): the op that built it as the chip, the record's own
+ * size (its JSON's, as its port says), and what it was built from ("from 2.5 MiB of JPEG")
+ */
+function BuiltBar({ facts }: { facts: ReturnType<typeof useBuiltFacts> }) {
+  const { t } = useTranslation();
+  const K = 'tools.bitsmixer.nodes.tree.built' as const;
+  const op = facts?.op ? opTitle(facts.op) : null;
+  const inputSize = facts?.inputSize ?? null;
+  const from =
+    inputSize === null
+      ? null
+      : facts?.format
+        ? t(`${K}.from`, { size: formatSize(inputSize), format: facts.format })
+        : t(facts?.inputText ? `${K}.fromText` : `${K}.fromBytes`, { size: formatSize(inputSize) });
+  return (
+    <>
+      <span
+        className={treeStyles.format}
+        style={{ position: 'relative' }}
+        data-bm-tree-format="built"
+      >
+        {op ?? t(`${K}.record`)}
+        <HoverHint hint={() => (op ? t(`${K}.chipHint`, { op }) : t(`${K}.chipHintNone`))} />
+      </span>
+      {facts?.jsonSize != null && (
+        <span className={styles.monitorSize} style={{ position: 'relative' }} data-bm-tree-size>
+          {formatSize(facts.jsonSize)}
+          <HoverHint hint={() => t(`${K}.size`, { size: formatSize(facts.jsonSize ?? 0) })} />
+        </span>
+      )}
+      {from && (
+        <span className={styles.monitorAt} style={{ position: 'relative' }} data-bm-tree-source>
+          {from}
+          <HoverHint
+            hint={() =>
+              t(`${K}.fromHint`, { op: op ?? t(`${K}.record`), size: formatSize(inputSize ?? 0) })
+            }
+          />
+        </span>
+      )}
+    </>
+  );
+}
+
 function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   const { node } = props;
   const { t } = useTranslation();
@@ -202,6 +250,14 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
     [active, endNode, endPort, isListValue]
   );
   const record = useRecord(end);
+  // A record an op built about its input (task 156): its own size, its source in words, and the
+  // values the op wrote, which aren't in the input
+  const built = isBuiltRecord(record.trailer);
+  const builtFacts = useBuiltFacts(
+    edge?.from ?? null,
+    end ? { node: end.node, port: end.port ?? '' } : null,
+    built
+  );
   // XML's white space between elements: hidden by default (task 125), the row menu shows it
   const [showSpace, setShowSpace] = useState(false);
   // The file's comments as rows (task 127): off by default, from the row menu; not saved
@@ -218,7 +274,15 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   };
   const [copied, setCopied] = useState(false);
 
-  const viewHeight = node.height - BAR_HEIGHT - FOOTER_HEIGHT;
+  // The corner handle (task 156): the rows follow the drag
+  const corner = useCornerResize(
+    node.id,
+    { width: node.width, height: node.height },
+    TREE_MONITOR_MIN_SIZE
+  );
+  const viewHeight = corner.height - BAR_HEIGHT - FOOTER_HEIGHT;
+  // The rows read: the settled size's, so a drag doesn't ask per frame
+  const readHeight = useSettled(viewHeight, corner.resizing);
   const xsel = xmlPath(tree.selected);
   const jsel = xml ? null : stepsOf(record, tree.root, tree.selected);
   const sel: { item: RecordItem } | null = xml ? xsel : jsel;
@@ -251,7 +315,15 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   const valuesKey = useSheetStore(s => recordSources(s, endNode).join('|'));
   const selOffset = sel?.item.offset ?? -1;
   const selLength = sel?.item.length ?? 0;
+  // A value the op wrote (task 156): its range is in the record's own block, past the input, so
+  // there's nothing of the input to mark
+  const made = built && sel !== null && madeByOp(sel.item, builtFacts?.inputSize ?? null);
   useEffect(() => {
+    if (made) {
+      const h = useHighlight.getState();
+      if (h.range?.tree === node.id) h.setRange(null);
+      return;
+    }
     if (selOffset < 0 || !valuesKey) return;
     useHighlight.getState().setRange({
       values: valuesKey.split('|'),
@@ -259,7 +331,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
       length: selLength,
       tree: node.id,
     });
-  }, [selOffset, selLength, valuesKey, node.id]);
+  }, [selOffset, selLength, valuesKey, node.id, made]);
   // A byte picked in a hex monitor on one of them: the deepest row that holds it
   const pick = useHighlight(s =>
     s.pick && valuesKey.split('|').includes(s.pick.value) ? s.pick : null
@@ -433,36 +505,6 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
         ? 'asWritten'
         : what;
     note(t(`tools.bitsmixer.nodes.tree.copy.done.${done}`));
-  };
-
-  // The corner handle, as the other monitors'
-  const onResizeDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const shell = bodyRef.current?.closest<HTMLElement>('[data-node-canvas-node]');
-    const body = bodyRef.current;
-    if (!shell || !body) return;
-    const zoom = shell.getBoundingClientRect().width / shell.offsetWidth || 1;
-    const start = { x: e.clientX, y: e.clientY, w: node.width, h: node.height };
-    let next = { w: node.width, h: node.height };
-    const move = (ev: MouseEvent) => {
-      if ((ev.buttons & 1) === 0) return done();
-      next = {
-        w: Math.max(TREE_MONITOR_MIN_SIZE.width, start.w + (ev.clientX - start.x) / zoom),
-        h: Math.max(TREE_MONITOR_MIN_SIZE.height, start.h + (ev.clientY - start.y) / zoom),
-      };
-      shell.style.width = `${next.w}px`;
-      body.style.height = `${next.h}px`;
-    };
-    const done = () => {
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mouseup', done);
-      window.removeEventListener('blur', done);
-      useSheetStore.getState().resizeNode(node.id, next.w, next.h);
-    };
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', done);
-    window.addEventListener('blur', done);
   };
 
   // Each pin's port is anchored to its row in the Pins section (refs kept per pin id)
@@ -705,14 +747,14 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
           <MonitorIcon kind="monitor.tree" />
         </span>
       }
-      width={node.width}
+      width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
     >
       <div
         ref={bodyRef}
         className={styles.monitorBody}
-        style={{ height: node.height }}
+        style={{ height: corner.height }}
         data-bm-tree-monitor={node.id}
       >
         <div ref={barRef} className={styles.monitorBar} style={{ height: BAR_HEIGHT }}>
@@ -723,16 +765,23 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
               })}
             </span>
           )}
+          {trailer && empty === null && !isListValue && built && <BuiltBar facts={builtFacts} />}
           {trailer && empty === null && !isListValue && (
             <>
-              <span
-                className={treeStyles.format}
-                title={t('tools.bitsmixer.nodes.tree.format')}
-                data-bm-tree-format
-              >
-                {formatName(trailer.format, trailer.dialect)}
-              </span>
-              <span className={styles.monitorSize}>{formatSize(trailer.itemsOffset)}</span>
+              {!built && (
+                <>
+                  <span
+                    className={treeStyles.format}
+                    title={t('tools.bitsmixer.nodes.tree.format')}
+                    data-bm-tree-format
+                  >
+                    {formatName(trailer.format, trailer.dialect)}
+                  </span>
+                  <span className={styles.monitorSize} data-bm-tree-size>
+                    {formatSize(trailer.itemsOffset)}
+                  </span>
+                </>
+              )}
               <span className={styles.monitorAt} data-bm-tree-count>
                 {t('tools.bitsmixer.nodes.tree.items', { count: trailer.itemCount })}
               </span>
@@ -774,7 +823,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
             info={listInfo}
             pinned={listPinned}
             onPin={onPinItem}
-            width={node.width - 2}
+            width={corner.width - 2}
             height={viewHeight + FOOTER_HEIGHT}
           />
         ) : empty !== null || !tree.root ? (
@@ -783,8 +832,9 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
           </div>
         ) : (
           <TreeView
-            width={node.width - 2}
+            width={corner.width - 2}
             height={viewHeight}
+            readHeight={readHeight}
             record={record}
             root={tree.root}
             top={tree.top}
@@ -838,7 +888,15 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
                     {copyNote}
                   </span>
                 ) : (
-                  sel && (
+                  sel &&
+                  (made ? (
+                    <span className={treeStyles.range} data-bm-tree-range="made">
+                      <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.built.madeHint')} />
+                      {builtFacts?.op
+                        ? t('tools.bitsmixer.nodes.tree.built.made', { op: opTitle(builtFacts.op) })
+                        : t('tools.bitsmixer.nodes.tree.built.madeNone')}
+                    </span>
+                  ) : (
                     <span className={treeStyles.range} data-bm-tree-range>
                       <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.rangeHint')} />
                       {t('tools.bitsmixer.nodes.tree.range', {
@@ -846,7 +904,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
                         offset: `0x${sel.item.offset.toString(16).toUpperCase()}`,
                       })}
                     </span>
-                  )
+                  ))
                 )}
                 <button
                   type="button"
@@ -871,7 +929,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
         {ask && (
           <div
             className={pinStyles.ask}
-            style={{ left: 40, top: Math.min(ask.y, node.height - 90) }}
+            style={{ left: 40, top: Math.min(ask.y, corner.height - 90) }}
             data-bm-pin-ask
             tabIndex={-1}
             ref={el => el?.focus({ preventScroll: true })}
@@ -948,7 +1006,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
         <span
           className={styles.resize}
           title={t('tools.bitsmixer.nodes.tree.resize')}
-          onMouseDown={onResizeDown}
+          onMouseDown={corner.onResizeDown}
         />
       </div>
       <PinsSection
