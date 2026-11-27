@@ -192,3 +192,32 @@ own algorithms from. The SHA-256 of each download, its first 16 hex digits:
   library and isn't run; the made cases are the oracle's, which reproduces all of these first.
 - **FNV's 128-bit and wider** variants are in the draft and `test_fnv.c` too; they aren't ops here
   (the brief's question, the report).
+
+## Task 145: Parse media (images)
+
+No library, and no library's source read (exiv2, ExifTool, TagLib, ffmpeg, MediaInfo): the
+readers are written from these documents, as the author knows them. Nothing was downloaded for
+this task.
+
+| Specification | Its version and date | What's used |
+| --- | --- | --- |
+| Adobe, TIFF Revision 6.0 | Final, 1992-06-03 | the header, IFDs, field types 1 to 12, baseline and extension tags, strips and tiles, the enumerated values' words |
+| Adobe, TIFF Supplement 1, and TIFF Technical Note 2 | 1995-07; 2006 (TN2, JPEG in TIFF) | SubIFDs (330), the IFD type (13), JPEGTables (347) |
+| BigTIFF's design (Aware Systems' "BigTIFF" proposal, as libtiff 4 implements it) | 2007 | the header (43, offset size 8), 64-bit counts and offsets, LONG8, SLONG8, IFD8 (16 to 18) |
+| CIPA DC-008-2023, Exif 3.0 | 2023 | the Exif, GPS and Interoperability IFDs' tags and their words, the UTF-8 type (129), UserComment's character codes, the thumbnail (IFD1), Exif in JPEG's APP1 |
+| Adobe, DNG Specification | 1.7.1.0, 2023-09 | DNGVersion, DNGBackwardVersion, UniqueCameraModel, LocalizedCameraModel |
+| Microsoft, "Photo Metadata Policies" (Windows imaging) | as documented by Microsoft | the XP tags (40091 to 40095), UTF-16LE text in BYTEs |
+| Adobe, XMP Specification parts 1 and 3 | Part 1 2012; Part 3 2020 | RDF's forms (properties as attributes or elements, Alt, Seq, Bag, x-default); XMP in JPEG (APP1, its extended parts, their GUID and offsets), TIFF (700), PNG (iTXt `XML:com.adobe.xmp`), WebP, HEIF (a `mime` item) |
+| IPTC-NAA, Information Interchange Model | 4.2, 2014 | datasets' markers and lengths (extended too), records 1 and 2's names, 1:90's UTF-8 escape |
+| Adobe, Photoshop File Formats Specification | 2016 | image resource blocks (8BIM, the Pascal name, sizes, padding), resource 0x0404 (IPTC) |
+| ICC.1:2022 (profile version 4.4) and ICC.1:2001-04 (version 2) | 2022; 2001 | the header's size and `acsp`, the tag table, `mluc` (v4) and `desc` (v2) |
+| ITU-T T.81 (JPEG), with JFIF 1.02 (ITU-T T.871) | 1992; 2011 | markers, segments, SOFn's fields, SOS, the entropy-coded data's stuffing and restarts, EOI; JFIF's APP0 and JFXX |
+| Adobe, Technical Note 5116 | 2002 | APP14's transform (YCbCr, YCCK, RGB, CMYK) |
+| W3C, Portable Network Graphics (PNG) Specification (Third Edition) | 2025 (Recommendation) | every chunk read here, their order, CRC-32, Latin-1 keywords, zTXt, iTXt, eXIf, cICP, acTL, fcTL, fdAT (APNG) |
+| CompuServe, Graphics Interchange Format Version 89a | 1990 | the header, logical screen descriptor, colour tables, image descriptor, sub-blocks, graphic control, comment, plain text and application extensions |
+| NETSCAPE2.0's application extension (Netscape Navigator 2.0's looping) | as GIF89a readers know it | its sub-block 1 and loop count |
+| RFC 9649, WebP Image Format | 2024-11 | RIFF, VP8, VP8L, VP8X's flags and canvas, ANIM, ANMF, ICCP, EXIF, XMP |
+| Microsoft, BITMAPFILEHEADER, BITMAPCOREHEADER, BITMAPINFOHEADER, BITMAPV4HEADER, BITMAPV5HEADER (learn.microsoft.com, Win32 GDI) | as served | every field, compression values, CSType, intents, the embedded and linked profile |
+| ISO/IEC 14496-12, ISO base media file format | 2022 (seventh edition; free from ISO's Publicly Available Standards) | boxes (sizes, `uuid`, full boxes), `ftyp`, `meta`, `hdlr`, `pitm`, `iloc`, `iinf`, `infe`, `iref`, `idat`, the containers |
+| HEIF and AVIF: ISO/IEC 23008-12 isn't free, so the public documents: the Alliance for Open Media's AVIF specification (v1.1.0, 2022) and MIAF's (ISO/IEC 23000-22's) published brands | 2022 | the brands, `iprp`, `ipco`, `ipma`, `ispe`, `pixi`, `colr` (nclx, prof, rICC), `irot`, `imir`, the `thmb`, `cdsc` and `auxl` references, the Exif item's 4-byte offset, a hidden image's flag. Where these were silent, nothing was taken from a real file's behaviour |
+

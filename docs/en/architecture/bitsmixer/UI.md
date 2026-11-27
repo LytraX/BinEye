@@ -2512,6 +2512,34 @@ Hash ops.
   (`"18446744073709551615"`) is one of `readInt`'s forms. No migration: an old value's stored form
   is still valid.
 
+## Parse media (task 145)
+
+**Parse media** is in Parse. The picker finds it by metadata, exif, xmp, iptc, gps, photo, camera,
+image info, tags, mediainfo, forensics, and each format's name and extensions.
+
+- **Ports:**
+  - *File* in;
+  - *Media* (the tree), *Format* (its word) and *Pictures* (a list of the embedded thumbnails) out.
+- **Parameters:** *Format* (Detect, or a format; a choice) and *Most entries* (More options).
+- **Nothing new on the page:** the op counts among the parsers from its spec (a record out of
+  bytes in), so Query, pins and the highlight work as for Parse JSON.
+  - A row of an EXIF entry, an IPTC dataset, a comment, a picture, a frame, a HEIF item or a
+    structure node marks its bytes in a Hex view of the file.
+  - A named section (`exif.IFD0`, `gps`) has no bytes of its own; its entries' rows have.
+
+**The scenario:** a photo's GPS and camera, and its thumbnail.
+
+1. The photo into an Input, then Parse media.
+2. A Tree view on *Media*: `format`, `width`, `height`, `tags.exif.make` and `model`, `gps` with
+   `latitude` and `longitude` in decimal degrees.
+3. Query `$.gps`.
+4. Pin `tags.exif.model` to a Text view.
+5. *Pictures* → Item at 0 → a Hex view: the EXIF thumbnail's own bytes, FF D8 to FF D9.
+6. A Hex view of the file: selecting an EXIF entry's row marks its value's bytes.
+
+A damaged file still gives its tree, with `warnings` (a PNG's bad CRC names the chunk and its
+offset).
+
 ## The status icon and progress
 
 `features/nodes/status/`: the model (`status-model.ts`, pure and tested), the glyphs and the

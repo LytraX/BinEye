@@ -4042,6 +4042,265 @@ a path of the same length: **1,865,235 → 1,868,517 bytes, +3,282**. AES, SHA-2
 linked already: it's the decoder, the 7z reader's chain, Index and the new words.
 
 
+## Parse media (task 145)
+
+**Parse media** (`parse.media.parse`, category Parse) reads an image file's structure and metadata
+into a record. Images now; the audio and video tasks extend the same op, record and box reader.
+The readers are in `bineye/media/`, the op in `ops/parse/media-parse/`.
+
+- **Input:** `in`, bytes.
+- **Outputs:**
+  - `media`: the record;
+  - `formatName`: text, the format's word (`jpeg`, `png`, `gif`, `webp`, `tiff`, `bmp`, `heic`,
+    `avif`, `heif`), labelled *Format*. Its id isn't `format` because the parameter has that one;
+  - `pictures`: a list of bytes. Its payload is the input, shared, and each item is a range of it
+    (`list::kSource`), never a copy.
+- **Parameters:**
+  - *Format*: `detect` (the default), `jpeg`, `png`, `gif`, `webp`, `tiff`, `bmp`, or `heif` (shown
+    as "HEIC / AVIF");
+  - *Most entries* (advanced): default 1,000,000, at most 16,777,216.
+- **Run:** a whole op in one step. It reads kilobytes (below), so it stays short.
+- **Lists:** it isn't run per item. The lifting rule refuses a record per item (`listOfRecords`),
+  as for List archive and Strings.
+
+### It reads the structure, never the payload
+
+Every read goes through `media::Bytes` (`media/internal.h`), which checks the range against the
+input first and counts the bytes read (`Result::touched`). `tests/media_tests.cpp` builds files
+over a 64 MiB round shared 16 times, so they cost no memory, and holds each run under 64 KiB read:
+
+| File | Its size | Bytes read |
+| --- | --- | --- |
+| a TIFF with one strip of 1 GiB | 1,073,741,934 | 166 |
+| a PNG with one IDAT of 1 GiB | 1,073,741,881 | 45 |
+| the vectors' camera JPEG, its scan data grown to 20 MB | 20,003,014 | 4,234 |
+
+What's never read:
+
+- **pixels:** a strip or tile, an IDAT or fdAT (their CRCs included), a JPEG scan, a GIF frame's
+  LZW data (skipped by its sub-blocks' lengths, one byte read per sub-block), a VP8 or VP8L
+  bitstream past its first 10 or 5 bytes, a HEIF item's coded data;
+- **MakerNote:** kept as a range. Vendors' formats aren't public, and reading them would be
+  guessing.
+
+A JPEG's EOI is searched for only when the file doesn't end with FF D9. The search reads the scans,
+skipping a segment between them by its length, to say how many bytes trail EOI. A file that ends
+with FF D9 is taken to end with its EOI, so an MPF image appended after the first EOI isn't seen
+there (MPF isn't read).
+
+### Detect
+
+Fixed signatures only (`media::detect`, the first 32 bytes, and an `ftyp` of up to 4 KiB):
+
+| Format | Signature |
+| --- | --- |
+| JPEG | `FF D8 FF` |
+| PNG | the 8-byte signature, then `IHDR` at 12 |
+| GIF | `GIF87a`, `GIF89a` |
+| WebP | `RIFF` at 0, `WEBP` at 8 |
+| TIFF | `II*\0`, `MM\0*`, BigTIFF's `II+\0`, `MM\0+` |
+| BMP | `BM`, and a DIB header size at 14 of 12, 40, 52, 56, 64, 108 or 124 |
+| HEIF | an `ftyp` at 0 (32- or 64-bit size, or 0) whose major or compatible brands include one of these sets |
+
+The HEIF brands give the word:
+
+- `avif`, `avis`, `avio`: **avif**;
+- else `heic`, `heix`, `heim`, `heis`, `hevc`, `hevx`, `hevm`, `hevs`: **heic**;
+- else `mif1`, `mif2`, `msf1`: **heif**.
+
+No match: `detectNone`, with the first 8 bytes in hex. A chosen format that Detect doesn't see:
+`notFormat` (with the head), or `notFormatIs` (with Detect's word). A raw built on TIFF reads as
+TIFF. The record names it only where the file states it: `raw` `dng` (the `DNGVersion` tag) or
+`cr2` (`CR` at 8, its version in `tiff.cr2Major` and `cr2Minor`).
+
+### The record
+
+A JSON record, built by `record/tree_record.h`.
+
+**The builder.** It generalises the record of matches to a tree:
+
+- every scalar and every name is JSON text in a block after the input;
+- containers' children sit side by side in the items, the root last, the trailer
+  `kTrailerScattered`.
+- **A range in the input is only possible for an array's item** (`objectAt`, `arrayAt`): a
+  member's name must come before its value's bytes (keyDelta), and names are in the block, after
+  the input. So the objects that mark bytes in a Hex view are array items: EXIF entries, IPTC
+  datasets, comments, pictures, structure nodes, GIF and WebP frames, HEIF items. A named
+  container's own range is two bytes of the block (`{}` or `[]`).
+- **Sections are built by cursors** (`TreeBuilder`): the root's, and detached ones for `exif`,
+  `iptc`, `comments`, `structure` and the format's details. A parser finds things in file order
+  (EXIF before a JPEG's frame, structure interleaved with EXIF), and the record still reads in one
+  order: `Ctx::write` attaches each section.
+- An open container's children wait in memory, spilling to a sink of their own past 256 KiB.
+
+**The top level** is the same for every format, and the audio and video tasks add theirs to it.
+Absent means the file doesn't state it: nothing is estimated or defaulted.
+
+| Member | What |
+| --- | --- |
+| `format`, `mime` | the word; its media type (`image/heic-sequence` and `image/heif-sequence` for a sequence brand as major) |
+| `raw` | `dng` or `cr2`, as above |
+| `width`, `height` | as the header states them: SOFn, IHDR, the logical screen, VP8X or VP8/VP8L, IFD0, the DIB header, the primary item's `ispe` |
+| `bitDepth` | a number, or an array when samples differ (TIFF's BitsPerSample, HEIF's `pixi`) |
+| `colorType` | PNG's, in its words |
+| `colorSpace` | JPEG's from JFIF (`greyscale`, `YCbCr`) or Adobe's APP14 transform (`YCbCr`, `YCCK`, `RGB`, `CMYK`); TIFF's PhotometricInterpretation; BMP's CSType; HEIF's `colr` (`nclx` or `ICC profile`) |
+| `frames` | GIF's frames, an APNG's acTL, an animated WebP's ANMF, HEIF's image items that aren't hidden, a thumbnail or auxiliary |
+| `resolution` | `{x, y, unit, source}`: the format's own (`jfif`, `png:pHYs`, `tiff`, `bmp`), else the first Exif block's IFD0 (`exif`). A value is a number when exact, else `{num, den}`. `unit`: `inch`, `centimetre`, `metre`, `none`, or absent when unstated |
+| `jpeg`, `png`, `gif`, `webp`, `tiff`, `bmp`, `heic`/`avif`/`heif` | the format's own facts (below) |
+| `tags` | the common names, **by source**: `tags.exif.model`, `tags.xmp.title`, `tags.iptc.copyright`, `tags["png:tEXt"].title`, `tags["jpeg:COM"].comment`, `tags["gif:comment"].comment`. Two blocks that disagree are both kept, never merged; within one block the first wins |
+| `exif` | each IFD by name (`IFD0`, `Exif`, `GPS`, `Interop`, `IFD1`, `SubIFD0`..., a second block's with `-2`), an array of entries |
+| `gps` | `latitude`, `longitude` (decimal degrees, signed by their refs), `altitude` (as stated), `altitudeRef` and its words, `timestamp` (UTC, when both date and time are there), else `date` or `time` |
+| `xmp` | `text` (the packet, for Parse XML; `null` when it isn't UTF-8), `start`, `end`, `source`; `extended` (JPEG: `guid`, `size`, `parts`, `text`) |
+| `iptc` | IIM datasets: `record`, `dataset`, `name` (IIM 4.2's records 1 and 2), `value`, `range` |
+| `icc` | `start`, `end` (a split JPEG profile: from the first part's data to the last's end), `size` (as joined or inflated), `parts`, `description` (its `desc` or the first `mluc` record), `source` |
+| `comments` | JPEG COM, GIF comment extensions, PNG `tEXt`/`zTXt`/`iTXt` (keyword, language, translated keyword, `compressed`) |
+| `pictures` | `{kind, source, mime, offset, size}`: EXIF IFD1's JPEG thumbnail, JFXX's, HEIF's `thmb` items (their coded data, no mime) |
+| `structure` | `{name, offset, size, children}` in file order, nested where the format nests |
+| `warnings` | `{code, offset, text}`, at most 1,000 (`warningsMore` counts the rest) |
+
+**An EXIF entry** is `{tag, name, type, count, value, meaning, range}`:
+
+- Names come from TIFF 6.0, CIPA DC-008-2023 (Exif 3.0), the GPS and Interoperability IFDs, DNG
+  and Microsoft's XP tags. An unknown tag has no `name`; an unknown type keeps its number and no
+  value.
+- `value` is a scalar for one value, else an array of at most 1,024 (`valueCut`, with a warning).
+- A RATIONAL is `{num, den, decimal}`, with `decimal` only where it's exact (the reduced denominator
+  has no prime but 2 and 5).
+- ASCII is trimmed of its trailing NULs. A byte past 127 gives `value: null`, `valueHex` and
+  `valueError: "notAscii"`. Exif 3.0's UTF-8 type the same, with `notUtf8`.
+- UNDEFINED is hex. ExifVersion, FlashpixVersion and InteroperabilityVersion add `text`;
+  UserComment adds `charset`, and `text` for ASCII only (its other charsets' byte order isn't
+  stated). XP tags add `text` (UTF-16LE, as Microsoft documents).
+- An enumerated value has `meaning`, in the specification's words; Flash's bits are spelt out.
+- MakerNote has no value.
+- The entry object's range is its value's bytes, so its row marks them.
+
+**The format's facts:**
+
+- `jpeg`: `jfifVersion`, `jfifUnits`, the aspect or thumbnail size, `adobeVersion`,
+  `adobeTransform`, `process`, `components`, `sampling`, `heightInDnl`;
+- `png`: `colorType`, `compression`, `filter`, `interlace`, `paletteEntries`, `transparencyBytes`,
+  `gamma`, `chromaticities`, `srgbIntent`, `cicp`, `significantBits`, `physUnit`, `modified` (tIME),
+  `iccName`, `plays`, `idatChunks`, `idatBytes`, `idatStart`;
+- `gif`: `version`, `colorResolution`, the global table, `loops`, and `frames`, each
+  `{left, top, width, height, interlaced, localColors, delay, disposal, transparentIndex}`;
+- `webp`: `kind`, VP8X's flags, `backgroundColor`, `loops`, and `frames`, each
+  `{x, y, width, height, duration, blending, disposal}`;
+- `tiff`: `byteOrder`, `bigTiff`, `ifds`, CR2's version;
+- `bmp`: every header field, with the words for compression, CSType and intent, the masks, the
+  linked profile's name (when ASCII) and range;
+- HEIF: `majorBrand`, `minorVersion`, `compatibleBrands`, `handler`, `primaryItem`, and `items`,
+  each `{id, type, name, contentType, hidden, primary, construction, extents, start, end,
+  properties, <reference type>: [ids]}`; the primary's `nclx`, `rotation` and `mirror`.
+
+### The formats' rules
+
+- **TIFF** (`media/tiff.cpp`):
+  - IFD chains in both byte orders, BigTIFF's 64-bit counts and offsets, SubIFDs and the Exif, GPS
+    and Interop pointers (LONG, IFD, LONG8, IFD8), walked depth first;
+  - a loop is a warning, its IFD read once; a sub-IFD's next pointer is a warning, not followed;
+  - strips and tiles: their offsets and counts are checked, and one structure node gives their
+    hull and count;
+  - IFD1 of an Exif block gives the thumbnail;
+  - a TIFF file's IFD0 gives the image's facts, its XMP (700), IPTC (33723), Photoshop resources
+    (34377) and ICC profile (34675).
+- **JPEG** (`media/jpeg.cpp`): the markers to SOS:
+  - APP0 JFIF and JFXX; APP1 Exif, XMP, and XMP's extended parts (joined by the GUID the standard
+    packet names in `xmpNote:HasExtendedXMP`, else the first part's; they must tile its full length
+    once each); APP2 ICC (joined by sequence, 1 to its count, each once); APP2 MPF (its node);
+  - APP13's Photoshop resources (IPTC in 0x0404); APP14 Adobe; COM (ASCII, else hex: its encoding
+    isn't stated);
+  - SOFn (the first: size, precision, components, sampling; a later one is a warning).
+- **PNG** (`media/png.cpp`):
+  - every chunk's CRC is checked but IDAT's and fdAT's, and a chunk over 16 MiB says it isn't;
+  - the order PNG gives is checked (PLTE and the colour chunks before IDAT, consecutive IDATs,
+    nothing after IEND), as is an unknown critical chunk;
+  - consecutive IDATs are one structure node;
+  - zTXt and compressed iTXt are inflated through 140's zlib decoder, at most 1 MiB, and iCCP at
+    most 16 MiB;
+  - an `iTXt` keyed `XML:com.adobe.xmp` is XMP.
+- **GIF** (`media/gif.cpp`): the screen descriptor, the colour tables' sizes, graphic control,
+  comment, plain text and application extensions (NETSCAPE2.0's and ANIMEXTS1.0's loops), frames.
+- **WebP** (`media/webp.cpp`): RIFF's size against the file, VP8X, VP8, VP8L, ANIM, ANMF (with
+  their own chunks), ICCP, EXIF (a leading `Exif\0\0`, which RFC 9649 doesn't have, is a warning
+  and skipped), XMP.
+- **BMP** (`media/bmp.cpp`): the file header, every DIB header version (OS/2 2.x's common part
+  only), the bit masks, the colour table, an embedded or linked profile, the pixel data's range.
+- **ISOBMFF** (`media/isobmff.h`, its own module for the video task):
+  - `readBox`: 32- and 64-bit sizes, size 0 to the end of what holds the box, `uuid`, each size
+    checked against its holder;
+  - `fullBox`: a full box's version and flags;
+  - `container`: the boxes of boxes and their headers' extra bytes;
+  - `structure`: every box, nested, at most 32 deep.
+- **HEIF** (`media/heif.cpp`): `ftyp`; `meta`'s `hdlr`, `pitm` (v0, v1), `iinf` (v0, v1) and `infe`
+  (v0 to v3: hidden by flag 1, `mime`'s content type), `iloc` (v0 to v2, field sizes 0, 4 or 8,
+  construction 0 or 1, extents checked against the file or `idat`), `iref` (v0, v1), `iprp`'s
+  `ipco` (`ispe`, `pixi`, `colr`, `irot`, `imir`) and `ipma` (7- or 15-bit indexes).
+  - The Exif item: its 4-byte offset, then the TIFF reader. Its nodes go under an "Exif item"
+    node after the boxes.
+  - The XMP item, by its content type `application/rdf+xml`.
+  - An item's data is one range only when its extents follow each other.
+- **XMP's common names** (`media/xmp.cpp`): a small XML scanner, namespaces matched by URI. A
+  property is an `rdf:Description` attribute or child element: a text, or an `rdf:Alt` (its
+  `x-default`, else the first), `Seq` or `Bag` (joined by "; ").
+  - The names: `tiff:` Make, Model, Software, DateTime, Artist, Copyright, ImageDescription,
+    Orientation; `xmp:` CreatorTool, ModifyDate; `exif:` DateTimeOriginal, UserComment; `dc:`
+    title, creator, rights, description.
+- **IPTC**: 1:90 `ESC % G` makes record 2's text UTF-8; without it, text past ASCII is `null` with
+  `valueHex` and `valueError: "charset"`.
+  - The common names: 2:05 title, 2:80 artist, 2:116 copyright, 2:120 description.
+- **ICC**: the `acsp` signature, the declared size against the profile's, the tag table, `desc`.
+
+### Limits and errors
+
+- Every offset is checked before it's read. Every count is counted against *Most entries*: IFD
+  entries, strips, segments, chunks, GIF blocks, RIFF chunks, boxes, iloc items and extents, ipma
+  entries, IPTC datasets and Photoshop resources. Past it: `limitEntries`.
+- **Depths:** IFDs 8, boxes 32, XMP elements 256.
+- **Texts:** a tag's text 64 KiB, a comment 1 MiB, XMP 16 MiB, an inflated chunk 16 MiB, an
+  entry's values 1,024, hex 1 KiB. A cut is a warning naming where (`textCut`, `valueCut`).
+- **Errors** (the op fails only when the header can't be read): `empty`, `detectNone`, `notFormat`,
+  `notFormatIs`, `limitEntries`, `tiffShort`, `tiffHeader`, `pngIhdr`, `gifShort`.
+  - `pngIhdrFirst`, `webpShort`, `bmpShort` and `heifFtyp` are declared and thrown by the readers,
+    but Detect's signatures already rule them out from the op.
+- **Warnings' words** are the engine's English, as Detect encoding's reasons are: `Ctx::say` fills
+  a pattern (`{}`, `{,}` for a grouped number) from its values, one function for every site.
+
+### Proofs
+
+- **`scripts/bitsmixer/media-oracle.py`** (standard library only): its own writers of every format,
+  with metadata it chose. It works out each record from what it wrote, by the specifications and
+  apart from the engine. 46 cases, 37 files (59 KB):
+  - 29 whole records (`json`);
+  - 8 made by hand checked as `jsonSubset` (the runner's new form: the members listed, so a
+    warning's code and offset are checked without restating its words);
+  - 9 errors.
+  - `--write`, then prettier on `made.json`; without it, the script checks the vectors are what it
+    writes.
+- **The systems' own readers** (the task's evidence, not in CI; the runner's `BM_RECORD_DUMP`
+  writes each record): WIC on Windows and `sips`/`mdls` on macOS, on files their encoders made
+  from our own picture. Every disagreement left is a reader's default or assumption (WIC's 96 DPI
+  for a GIF; sips's sRGB name for files that embed no profile).
+- **Fuzz:** `tests/fuzz_media.cpp` (`media`). A mode byte picks the format, whose signature goes in
+  front of the fuzzer's bytes (`BM_FUZZ_MEDIA_FORMAT` fixes it). It checks:
+  - the same outcome on a cut rope;
+  - a record Format JSON writes;
+  - at most 8 times the input read.
+
+### The WebAssembly growth (over the task's stop)
+
+Gzip -9 of the worker against `cee777b6`: **+72.0 KB** (1,868,514 → 1,940,509 bytes), over the
+task's 60 KB stop. No library is added: it's the readers' code (about 112 KB of WebAssembly, the
+biggest being HEIF's run, JPEG's and PNG's readers and TIFF's entry), and 11.6 KB of data (the tag
+names, the specifications' words, the warnings' patterns).
+
+- **What brought it down:** `-Oz` for `media/` and `tree_record.cpp` (from +121.6 KB), the one
+  warning formatter, and an insertion sort in place of `std::sort`'s instantiations (−4.7 KB).
+- **What's left needs a decision** (the task's report): warnings worded by the page, as errors are;
+  HEIF moved to the video task with ISOBMFF; or Parse media in a module of its own, loaded when
+  it's used.
+
+
 ## The legacy algorithms (task 146)
 
 Batch 3's last ops: the hashes and ciphers that old file formats, CTFs and reverse engineering still

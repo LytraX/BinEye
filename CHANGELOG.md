@@ -79,6 +79,13 @@ own; their changes are listed under the release they lead to. Versions follow
   RAR name in a code page the archive doesn't state) no longer hides the archive: the entry is
   listed with its name's bytes in hex and the reason, every other entry as usual, and Extract file
   reaches it by its place in the list (its new Index option).
+- BitsMixer has Parse media: a photo's or an image's metadata as a tree, on the desktop and in the
+  browser. JPEG, PNG and APNG, GIF, WebP, TIFF (BigTIFF, DNG, CR2...), BMP, HEIC and AVIF: the
+  size, depth and colours as the file states them, the camera's tags, every EXIF entry with its
+  words, GPS in decimal degrees, XMP, IPTC, the ICC profile's name, the comments, the embedded
+  thumbnail, and the file's segments, chunks or boxes. A row marks its bytes in a Hex view. Only the
+  file's structure is read, so a 1 GiB image costs a few hundred bytes of reading; a damaged file
+  still gives what it holds, with warnings.
 
 ### Fixed
 
