@@ -42,6 +42,17 @@ aborting (`-sABORTING_MALLOC=0`). Its `.wasm` is given to the module as bytes th
 `instantiateWasm` hook: Emscripten 7 compiles the `wasmBinary` option out, and a `blob:` worker in
 VS Code can't fetch the file (14.5.3).
 
+The page fetches the bytes early. The worker compiles and instantiates them during `hello`.
+The browser's Cache Storage entry holds the bytes for offline startup. Chromium's persistent
+compiled-code cache uses a streaming response with a resource URL, whereas both of our worker
+hosts instantiate from an `ArrayBuffer`. A second start can still compile code on first use.
+[V8's WebAssembly compilation pipeline](https://v8.dev/docs/wasm-compilation-pipeline)
+
+The first graph edit that looks up an op loads only that op's metadata (ENGINE.md). Before task 163,
+that call lazily compiled the generated constructor for all 156 specifications. The constructor's
+body took around 1 ms in Chrome Beta while V8 spent about a second compiling it. Each op now has
+its own short loader. The same lookup applies when a saved graph already refers to one or more ops.
+
 ## One thread, in slices
 
 There are no threads: pthreads need cross-origin isolation, which the site doesn't send yet and VS
@@ -264,6 +275,7 @@ The web's own steps:
 | --- | --- |
 | a path | `openFile('/etc/passwd')` is refused |
 | memory and slices | the store's peak within its budget, the memory at most 512 MB; 99 % of the slices within 10 ms, none over 30 ms |
+| first graph edit | a fresh worker loads an empty graph and adds Parse media in under 150 ms, including round-trip transport |
 | small file reads | Parse media walks a generated 3.2 MiB CBR MP3 through a Blob and a reopened masked OPFS entry. Worker-side host reads are bounded by the file's 64 KiB blocks plus a few whole-chunk reads for hashing. |
 | terminate | the worker terminated mid-run: the request ends with `engine-gone` (`killed`); the next one starts a new worker, with the file and the graph again, and gives the same bytes |
 | cancel by terminate | a slice stalled for 5 s: the cancel can't get in, and the transport terminates the worker after 1 s |

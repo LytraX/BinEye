@@ -196,7 +196,10 @@ the hosts answer as `{ code: "document", reason }`. The format is DOCUMENT.md.
 
 ## The op interface
 
-An op is one class, made by the generated table for its id. The table gives it its spec.
+An op is one class, made by the generated table for its id. `findOp` binary-searches the generated
+index of ids and loaders. The matching loader initializes its specification once in a stable slot.
+Opening a graph or adding its first op builds only the specifications that the graph uses. Full
+enumeration through `opTable()` initializes all slots and returns them in their original order.
 
 ```cpp
 #include "bm_ops_gen.h"   // the generated header: bineye::bitsmixer::ops::<op>::Params, errors, port indices
