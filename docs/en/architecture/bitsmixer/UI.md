@@ -931,8 +931,9 @@ new frame.
   Meanwhile the view lays out what it holds.
   - **Hex view:** its rows follow the drag; its windows are planned for the settled rows, so a drag
     asks nothing, and the windows it uncovers come on release (a 64 KB window holds 4,096 rows, so
-    most drags need none). A row stays 16 bytes at every width (the 16 or 8 of "The input node" is
-    the Input's field).
+    most drags need none). Its row width (16 bytes or 8, "The hex monitor") follows the drag too:
+    it's the layout's, not the reads'; the windows are asked by bytes, so they're the same at
+    either width (task 156 fix 1).
   - **Tree view:** its rows follow; the rows a drag uncovers that aren't read yet say *Loading…*
     until it settles (`TreeView`'s `readHeight`). Without it, an engine reply landing mid-drag cost
     a frame in the desktop's Release build.
@@ -966,12 +967,37 @@ the bytes sit on the view's own darker ground (`tools.bitsmixer.hex.view`).
 `features/hex/hex-render.ts` (shared with the Input node's hex editor since task 114, which draws
 them the same pixel for pixel), as the bits sheet's bitmaps are (`prepareCanvas` at the displayed
 resolution, the theme's colours, nothing in the DOM per byte): the column header, then per row the
-offset, 16 bytes in two groups of 8 and their text (printable ASCII, else a dot). Zero bytes are
+offset, 16 bytes in two groups of 8 and their text (printable ASCII, else a dot), or 8 bytes when
+16 don't fit (below). Zero bytes are
 dimmer; a byte whose window hasn't come yet is a dim `··`; the byte under the pointer is lit in both
 columns and its offset shows in the bar. The scrollbar is the minimaps' thumb: a drag or a click on
 the track moves the view. The wheel scrolls rows, here and not the canvas's zoom (a native listener
 stops it); the arrow keys, Page Up and Down, Home and End move it when it has the focus. The canvas
 keeps the rows it drew last (`bmRows`), which the task's checks read.
+
+**16 bytes a row, or 8** (task 156 fix 1): the Input node's rule, one function for both
+(`fitHexLayout` in `hex-render.ts`; the Input's `editorLayout` calls it). A row is 16 bytes when the
+16-byte layout (`hexLayout`: the offset, the bytes with the gap between their groups, the text,
+10 px each side) fits the canvas, else 8, and the header shows 8 columns. The width is measured from
+the font (`hexCharWidth`, `measureText`), so it follows the offsets' digits and the platform's font.
+
+- **At 100 % on Windows** (Cascadia Mono 12 px, 7.03 px a character): 16 bytes with 8-digit offsets
+  need 554.4 px of canvas, so a node of 567 px; each further offset digit needs 7 px more. Before,
+  the view always drew 16: the default node (560 px) cut the text column by a few pixels, and the
+  least (420 px) cut the bytes ("… 0d 0e 0") with no text at all.
+- **Its sizes** (`HEX_MONITOR_MIN_SIZE`, `HEX_MONITOR_DEFAULT_SIZE`) are the layout's at the widest
+  character of the font's list (`HEX_CHAR_WIDTH`, 7.23 px: SF Mono and Menlo on macOS) and offsets
+  of up to 10 digits (1 TiB), plus the scrollbar and the frame; a test holds them to it. **The
+  least is 358 px** (8 bytes and their text; it was 420), **the default 600** (16 bytes; it was 560).
+  A document with a Hex view narrower than the least opens at the least (`useCornerResize`), and
+  the document isn't changed until the node is resized.
+- **Its place is a byte:** the view keeps the first byte it shows, not a row. A change of the row
+  width (a drag across the boundary) keeps that byte in the first row: at 8 it starts the row, at
+  16 it's in the row that holds it. Going to an offset, a Tree view's "Its bytes", the hover, Start
+  and End work in the rows of either width.
+- **The windows are asked by bytes** (`bytesView`): the bytes of the settled rows at 16 a row, the
+  most a row holds, so the reads don't depend on the row width; the Input's editor does the same
+  (`setView`).
 
 **The windows** (`features/hex/hex-windows.ts`, pure and tested; `features/hex/use-hex-windows.ts`
 asks them):

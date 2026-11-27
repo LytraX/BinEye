@@ -89,6 +89,8 @@ own; their changes are listed under the release they lead to. Versions follow
 - BitsMixer's views resize live: while you drag a Tree, Hex, Text, Entropy or Check view's corner
   (or an Input's), its rows, columns, chart and scrollbar follow the drag, instead of keeping the
   old size until you let go. The wires follow too, and the resize is still one change to undo.
+  A Hex view too narrow for 16 bytes a row shows 8, as the Input does, so its bytes and their text
+  are never cut; it can be made narrower than before, and keeps its place when its rows change.
 - A Tree view on a tree an op built about a file (Parse media, List archive, Strings, Find all,
   Find bytes, Detect encoding's candidates) names that op instead of "JSON", gives the tree's own
   size (the one the op's output shows) and what it was built from, such as "from 2.5 MiB of JPEG".
