@@ -16,8 +16,6 @@
 
 namespace bineye::media {
 
-namespace {
-
 const char* videoCodecName(const std::string& f) {
     static const char* const m[][2] = {
         {"H264", "H.264/AVC"},
@@ -56,6 +54,12 @@ const char* videoCodecName(const std::string& f) {
         {"WMV1", "Windows Media Video 7"},
         {"WMV2", "Windows Media Video 8"},
         {"WMV3", "Windows Media Video 9"},
+        // Task 161: ASF's
+        {"WVC1", "VC-1"},
+        {"WMVA", "VC-1 (WMVA)"},
+        {"MP42", "Microsoft MPEG-4 v2"},
+        {"MP4S", "Microsoft MPEG-4 (ISO)"},
+        {"M4S2", "Microsoft MPEG-4 (ISO)"},
         {"UYVY", "Uncompressed YUV 4:2:2"},
         {"YUY2", "Uncompressed YUV 4:2:2"},
         {"NV12", "Uncompressed YUV 4:2:0"},
@@ -67,6 +71,8 @@ const char* videoCodecName(const std::string& f) {
         if (f == x[0]) return x[1];
     return nullptr;
 }
+
+namespace {
 
 const char* streamKind(const std::string& t) {
     if (t == "vids") return "video";

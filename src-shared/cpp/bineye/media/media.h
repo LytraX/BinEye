@@ -3,7 +3,7 @@
 // read through the input's random access, from the formats' public specifications. Images (task
 // 145: JPEG, PNG, GIF, WebP, TIFF and the raws built on it, BMP, HEIC and AVIF) and audio (task
 // 157: MP3, FLAC, Ogg, WAV and RF64, AIFF and AIFF-C, M4A) and video (task 158: MP4, MOV and 3GP,
-// Matroska and WebM, AVI with OpenDML, FLV) in the same record.
+// Matroska and WebM, AVI with OpenDML, FLV; task 161: ASF, WMV and WMA) in the same record.
 //
 // - **Only the structure is read**, at offsets: never a pixel or a sample, never a payload it
 //   doesn't need (an IDAT, a strip, a scan, an image item's data, an mdat, a WAV's data, an MP3's
@@ -50,12 +50,14 @@ enum class Format : uint8_t {
     Mp4, // MP4, MOV, 3GP and 3G2: one reader, Detect's word says which
     Matroska,
     Avi,
-    Flv
+    Flv,
+    // Task 161
+    Asf // ASF, WMV and WMA: one reader, the streams say which
 };
 
 // What Detect found: a format and its word ("jpeg", "png", "gif", "webp", "tiff", "bmp", "heic",
 // "avif", "heif", "mp3", "flac", "ogg", "wav", "aiff", "m4a", "mp4", "mov", "3gp", "3g2", "mkv",
-// "webm", "avi", "flv"), or nothing
+// "webm", "avi", "flv", "asf", "wmv", "wma"), or nothing
 struct Detected {
     bool found = false;
     Format format = Format::Jpeg;

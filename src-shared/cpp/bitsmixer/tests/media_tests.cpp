@@ -12,7 +12,10 @@
 // <out.json>`: their times, best of 5 (never in CI). Task 159: an MP3 whose ID3v2.3 text of
 // encoding 0 and ID3v1 are Windows-1253 Greek, made here (media-oracle.py --generated makes the
 // full records when the tests run, never committed: made.json is near 1 MB), read with the Text
-// encoding and without.
+// encoding and without. Task 161: a 1 GiB WMV (the vectors' WMV that
+// Windows' MediaTranscoder wrote: its Header Object, a Data Object of 1 GiB, its Simple Index), and
+// a WMA made here (File Properties, a WMA 2 stream, a Content Description in Greek, an Extended
+// Content Description with WM/AlbumTitle, WM/TrackNumber and WM/Picture), its record checked.
 #include "check.h"
 #include "core/store.h"
 #include "engine/run.h"
@@ -361,11 +364,78 @@ bool aviBig(Store& store, const std::string& opsDir, const Rope& round, Rope& ou
     return true;
 }
 
+// Task 161: a GUID's 16 stored bytes from its text (the first three fields little-endian)
+std::vector<uint8_t> guid(const char* t) {
+    std::vector<uint8_t> v;
+    auto nib = [](char c) { return c <= '9' ? c - '0' : (c & ~0x20) - 'A' + 10; };
+    for (const char* p = t; *p; ++p) {
+        if (*p == '-') continue;
+        v.push_back(static_cast<uint8_t>(nib(p[0]) * 16 + nib(p[1])));
+        ++p;
+    }
+    std::swap(v[0], v[3]);
+    std::swap(v[1], v[2]);
+    std::swap(v[4], v[5]);
+    std::swap(v[6], v[7]);
+    return v;
+}
+void le64(std::vector<uint8_t>& b, uint64_t v) {
+    le32(b, static_cast<uint32_t>(v));
+    le32(b, static_cast<uint32_t>(v >> 32));
+}
+// An ASF object: its GUID, its size, its body
+std::vector<uint8_t> asfObj(const char* g, const std::vector<uint8_t>& body) {
+    std::vector<uint8_t> o = guid(g);
+    le64(o, 24 + body.size());
+    o.insert(o.end(), body.begin(), body.end());
+    return o;
+}
+// UTF-8 to UTF-16LE (the BMP only, as the tests' texts are), with its NUL
+std::vector<uint8_t> w16(const std::string& s) {
+    std::vector<uint8_t> o;
+    for (size_t i = 0; i < s.size();) {
+        auto c = static_cast<uint8_t>(s[i]);
+        uint32_t cp = c;
+        size_t n = c < 0x80 ? 1 : c < 0xE0 ? 2 : 3;
+        if (n == 2) cp = ((c & 0x1Fu) << 6) | (static_cast<uint8_t>(s[i + 1]) & 0x3Fu);
+        if (n == 3)
+            cp = ((c & 0x0Fu) << 12) | ((static_cast<uint8_t>(s[i + 1]) & 0x3Fu) << 6) |
+                 (static_cast<uint8_t>(s[i + 2]) & 0x3Fu);
+        le16(o, cp);
+        i += n;
+    }
+    le16(o, 0);
+    return o;
+}
+
+// A 1 GiB WMV: the vectors' WMV's Header Object, a Data Object of 1 GiB of rounds, then the
+// file's own objects after its Data Object (its Simple Index)
+bool wmvBig(Store& store, const std::string& opsDir, const Rope& round, uint64_t rounds,
+            Rope& out) {
+    std::vector<uint8_t> b;
+    if (!vectorFile(opsDir, "windows-mediatranscoder.wmv", b) || b.size() < 30) return false;
+    uint64_t h = 0;
+    for (int k = 7; k >= 0; --k) h = (h << 8) | b[16 + static_cast<size_t>(k)];
+    if (h + 50 > b.size()) return false;
+    uint64_t d = 0;
+    for (int k = 7; k >= 0; --k) d = (d << 8) | b[h + 16 + static_cast<size_t>(k)];
+    if (h + d > b.size()) return false;
+    std::vector<uint8_t> head(b.begin(), b.begin() + static_cast<ptrdiff_t>(h + 50));
+    uint64_t size = 50 + rounds * round.size();
+    for (int k = 0; k < 8; ++k)
+        head[h + 16 + static_cast<size_t>(k)] = static_cast<uint8_t>(size >> (8 * k));
+    std::vector<uint8_t> tail(b.begin() + static_cast<ptrdiff_t>(h + d), b.end());
+    out = big(store, head, round, rounds, tail);
+    return true;
+}
+
 struct Files {
     Rope tiff, png, jpeg, wav, m4a, mp3, ogg;
     Rope mp4, mkvSeek, mkvWalk, avi; // task 158
+    Rope wmv;                        // task 161
     uint64_t tiffSize = 0, pngSize = 0, jpegSize = 0, mp3Frames = 0;
-    bool haveJpeg = false, haveM4a = false, haveOgg = false, haveMp4 = false, haveAvi = false;
+    bool haveJpeg = false, haveM4a = false, haveOgg = false, haveMp4 = false, haveAvi = false,
+         haveWmv = false;
 };
 
 Files make(Store& store, const std::string& opsDir, uint64_t mib) {
@@ -466,6 +536,7 @@ Files make(Store& store, const std::string& opsDir, uint64_t mib) {
     f.mkvSeek = mkvBig(store, round, true);
     f.mkvWalk = mkvBig(store, round, false);
     f.haveAvi = aviBig(store, opsDir, round, f.avi);
+    f.haveWmv = wmvBig(store, opsDir, round, rounds, f.wmv);
     return f;
 }
 
@@ -533,6 +604,108 @@ void runTextEncodingTests(Tally& t, Store& store) {
     t.check(!has(spec, "textEncoding"), "media: the default record has no textEncoding");
 }
 
+// Task 161: a WMA made here, its record checked
+void runAsfTests(Tally& t, Store& store) {
+    std::vector<uint8_t> fp = guid("4F2E2A1B-3C4D-4E5F-8091-A2B3C4D5E6F7");
+    for (uint64_t v : {uint64_t{0}, uint64_t{0}, uint64_t{1}}) le64(fp, v);
+    le64(fp, 51120000); // the play duration, 100 ns
+    le64(fp, 20000000); // the send duration
+    le64(fp, 3000);     // the preroll, ms
+    for (uint32_t v : {2u, 4488u, 4488u, 96000u}) le32(fp, v);
+    std::vector<uint8_t> wfx;
+    le16(wfx, 0x0161);
+    le16(wfx, 2);
+    le32(wfx, 44100);
+    le32(wfx, 12000);
+    le16(wfx, 4459);
+    le16(wfx, 16);
+    le16(wfx, 0);
+    std::vector<uint8_t> sp = guid("F8699E40-5B4D-11CF-A8FD-00805F5C442B");
+    std::vector<uint8_t> nec = guid("20FB5700-5B55-11CF-A8FD-00805F5C442B");
+    sp.insert(sp.end(), nec.begin(), nec.end());
+    le64(sp, 0);
+    le32(sp, static_cast<uint32_t>(wfx.size()));
+    le32(sp, 0);
+    le16(sp, 1);
+    le32(sp, 0);
+    sp.insert(sp.end(), wfx.begin(), wfx.end());
+    // "Το τραγούδι" by "Άγνωστος"
+    const std::string titleText =
+        "\xCE\xA4\xCE\xBF \xCF\x84\xCF\x81\xCE\xB1\xCE\xB3\xCE\xBF\xCF\x8D\xCE\xB4\xCE\xB9";
+    const std::string authorText =
+        "\xCE\x86\xCE\xB3\xCE\xBD\xCF\x89\xCF\x83\xCF\x84\xCE\xBF\xCF\x82";
+    std::vector<uint8_t> title = w16(titleText), author = w16(authorText), empty = w16("");
+    std::vector<uint8_t> cd;
+    for (auto* x : {&title, &author, &empty, &empty, &empty})
+        le16(cd, static_cast<uint32_t>(x->size()));
+    for (auto* x : {&title, &author, &empty, &empty, &empty})
+        cd.insert(cd.end(), x->begin(), x->end());
+    std::vector<uint8_t> ecd;
+    le16(ecd, 3);
+    auto attr = [&](const char* name, uint32_t type, const std::vector<uint8_t>& v) {
+        std::vector<uint8_t> n = w16(name);
+        le16(ecd, static_cast<uint32_t>(n.size()));
+        ecd.insert(ecd.end(), n.begin(), n.end());
+        le16(ecd, type);
+        le16(ecd, static_cast<uint32_t>(v.size()));
+        ecd.insert(ecd.end(), v.begin(), v.end());
+    };
+    attr("WM/AlbumTitle", 0, w16("An album"));
+    std::vector<uint8_t> seven;
+    le32(seven, 7);
+    attr("WM/TrackNumber", 3, seven);
+    const std::vector<uint8_t> png = {0x89, 'P', 'N', 'G', 13, 10, 26, 10, 1, 2, 3, 4};
+    std::vector<uint8_t> pic = {3};
+    le32(pic, static_cast<uint32_t>(png.size()));
+    for (const auto& x : {w16("image/png"), w16("Front cover")})
+        pic.insert(pic.end(), x.begin(), x.end());
+    pic.insert(pic.end(), png.begin(), png.end());
+    attr("WM/Picture", 1, pic);
+    std::vector<uint8_t> kids = join({asfObj("8CABDCA1-A947-11CF-8EE4-00C00C205365", fp),
+                                      asfObj("B7DC0791-A9B7-11CF-8EE6-00C00C205365", sp),
+                                      asfObj("75B22633-668E-11CF-A6D9-00AA0062CE6C", cd),
+                                      asfObj("D2D0A440-E307-11D2-97F0-00A0C95EA850", ecd)});
+    std::vector<uint8_t> hb;
+    le32(hb, 4);
+    hb.push_back(1);
+    hb.push_back(2);
+    hb.insert(hb.end(), kids.begin(), kids.end());
+    std::vector<uint8_t> file = asfObj("75B22630-668E-11CF-A6D9-00AA0062CE6C", hb);
+    std::vector<uint8_t> data = guid("4F2E2A1B-3C4D-4E5F-8091-A2B3C4D5E6F7");
+    le64(data, 1);
+    le16(data, 0x101);
+    data.resize(data.size() + 64);
+    std::vector<uint8_t> dobj = asfObj("75B22636-668E-11CF-A6D9-00AA0062CE6C", data);
+    file.insert(file.end(), dobj.begin(), dobj.end());
+    Rope in = ropeOf(store, file);
+    media::Detected d = media::detect(in);
+    t.check(d.found && d.format == media::Format::Asf && d.word == "wma",
+            "media: Detect calls our WMA an ASF, a wma");
+    ChunkSink out(store);
+    media::Result r =
+        media::parse(media::Format::Asf, in, store, UINT64_MAX, out, media::Options{});
+    std::vector<uint8_t> rec = readRope(out.finish());
+    t.check(r.format == "wma", "media: our WMA is a wma");
+    t.check(has(rec, "\"num\":21120000,\"den\":10000000,\"decimal\":2.112") &&
+                has(rec, "\"durationFrom\":\"asf\""),
+            "media: our WMA's duration is its play duration less its preroll");
+    t.check(has(rec, "\"title\":\"" + titleText + "\"") &&
+                has(rec, "\"artist\":\"" + authorText + "\""),
+            "media: our WMA's Content Description, UTF-16, as its title and artist");
+    t.check(has(rec, "\"album\":\"An album\"") && has(rec, "\"track\":7"),
+            "media: our WMA's WM/AlbumTitle and WM/TrackNumber as its album and track");
+    t.check(has(rec, "\"codecName\":\"Windows Media Audio 2\"") && has(rec, "\"sampleRate\":44100"),
+            "media: our WMA's stream");
+    t.check(r.pictures.size() == 1 && r.pictures[0].size == png.size() &&
+                r.pictures[0].offset + png.size() <= file.size() &&
+                std::equal(png.begin(), png.end(),
+                           file.begin() + static_cast<ptrdiff_t>(r.pictures[0].offset)),
+            "media: our WMA's WM/Picture is its PNG's range");
+    t.check(
+        has(rec, "\"description\":\"Front cover\"") && has(rec, "\"typeName\":\"Cover (front)\""),
+        "media: our WMA's picture's type and description");
+}
+
 StoreConfig config() {
     StoreConfig c;
     c.memoryBudget = 448ull << 20;
@@ -545,6 +718,7 @@ StoreConfig config() {
 void runMediaTests(Tally& t, const std::string& opsDir) {
     Store store(config());
     runTextEncodingTests(t, store);
+    runAsfTests(t, store);
     Files f = make(store, opsDir, 1024);
     auto check = [&](const char* what, const Rope& in, uint64_t size) {
         Parsed p = parse(store, in);
@@ -581,6 +755,9 @@ void runMediaTests(Tally& t, const std::string& opsDir) {
     check("a Matroska without a SeekHead (1,024 Clusters skipped)", f.mkvWalk, f.mkvWalk.size());
     t.check(f.haveAvi, "media: the vectors' OpenDML AVI is there");
     if (f.haveAvi) check("an OpenDML AVI", f.avi, f.avi.size());
+    // Task 161
+    t.check(f.haveWmv, "media: the vectors' WMV is there");
+    if (f.haveWmv) check("a WMV with a Data Object of 1 GiB", f.wmv, f.wmv.size());
     {
         // Its frames walked: their 4-byte headers, and kilobytes more
         Parsed p = parse(store, f.mp3);
@@ -628,6 +805,9 @@ void runMediaBench(const std::string& path, const std::string& opsDir, uint64_t 
     if (f.haveAvi)
         row("Parse media, an OpenDML AVI of " + std::to_string(f.avi.size() >> 20) + " MiB", f.avi,
             f.avi.size());
+    if (f.haveWmv)
+        row("Parse media, a WMV of " + std::to_string(f.wmv.size() >> 20) + " MiB", f.wmv,
+            f.wmv.size());
     std::ofstream o(path);
     o << results.dump(1) << "\n";
 }

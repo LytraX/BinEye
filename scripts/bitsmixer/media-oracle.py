@@ -41,6 +41,7 @@ import json
 import os
 import struct
 import sys
+import uuid
 import zlib
 
 sys.dont_write_bytecode = True
@@ -48,6 +49,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OPS = os.path.normpath(os.path.join(HERE, "..", "..", "src-shared", "ops"))
 DIR = os.path.join(OPS, "parse", "media-parse", "vectors")
 OP = "parse.media.parse"
+# Task 161: files Windows' own writers made (windows.json's cases, hand-written): not this script's
+WINDOWS = "windows-"
 SOURCE = ("scripts/bitsmixer/media-oracle.py (task 145): files made by its own writers, the "
           "records worked out from what they wrote by the specifications")
 
@@ -4891,7 +4894,7 @@ def input_value(name, data, ext):
 EXT = {"jpeg": "jpg", "png": "png", "gif": "gif", "webp": "webp", "tiff": "tif", "bmp": "bmp",
        "heic": "heic", "avif": "avif", "mp3": "mp3", "flac": "flac", "ogg": "ogg", "wav": "wav",
        "aiff": "aiff", "m4a": "m4a", "mp4": "mp4", "mov": "mov", "3gp": "3gp", "3g2": "3g2", "mkv": "mkv",
-       "webm": "webm", "avi": "avi", "flv": "flv"}
+       "webm": "webm", "avi": "avi", "flv": "flv", "asf": "asf", "wmv": "wmv", "wma": "wma"}
 
 
 def ok_case(name, data, rec, params=None):
@@ -5006,6 +5009,476 @@ def cases():
     return cs
 
 
+# ---- ASF (task 161): our own writer, every object the reader reads ----------------------------
+# Written from what the reader's sources teach (SOURCES.md, task 161): VLC's layouts, the Windows
+# Media Format SDK's attribute list, and Windows' own files. GUIDs as text, stored with their first
+# three fields little-endian (uuid's bytes_le).
+
+ASF_G = {
+    "Header": "75B22630-668E-11CF-A6D9-00AA0062CE6C",
+    "Data": "75B22636-668E-11CF-A6D9-00AA0062CE6C",
+    "Simple Index": "33000890-E5B1-11CF-89F4-00A0C90349CB",
+    "Index": "D6E229D3-35DA-11D1-9034-00A0C90349BE",
+    "File Properties": "8CABDCA1-A947-11CF-8EE4-00C00C205365",
+    "Stream Properties": "B7DC0791-A9B7-11CF-8EE6-00C00C205365",
+    "Header Extension": "5FBF03B5-A92E-11CF-8EE3-00C00C205365",
+    "Codec List": "86D15240-311D-11D0-A3A4-00A0C90348F6",
+    "Marker": "F487CD01-A951-11CF-8EE6-00C00C205365",
+    "Content Description": "75B22633-668E-11CF-A6D9-00AA0062CE6C",
+    "Extended Content Description": "D2D0A440-E307-11D2-97F0-00A0C95EA850",
+    "Stream Bitrate Properties": "7BF875CE-468D-11D1-8D82-006097C9A2B2",
+    "Content Encryption": "2211B3FB-BD23-11D2-B4B7-00A0C955FC6E",
+    "Extended Content Encryption": "298AE614-2622-4C17-B935-DAE07EE9289C",
+    "Padding": "1806D474-CADF-4509-A4BA-9AABCB96AAE8",
+    "Extended Stream Properties": "14E6A5CB-C672-4332-8399-A96952065B5A",
+    "Language List": "7C4346A9-EFE0-4BFC-B229-393EDE415C85",
+    "Metadata": "C5F8CBEA-5BAF-4877-8467-AA8C44FA4CCA",
+    "Metadata Library": "44231C94-9498-49D1-A141-1D134E457054",
+    "Compatibility": "26F18B5D-4584-47EC-9F5F-0E651F0452C9",
+    "audio": "F8699E40-5B4D-11CF-A8FD-00805F5C442B",
+    "video": "BC19EFC0-5B4D-11CF-A8FD-00805F5C442B",
+    "command": "59DACFC0-59E6-11D0-A3AC-00A0C90348F6",
+    "none": "20FB5700-5B55-11CF-A8FD-00805F5C442B",
+    "audioSpread": "BFC3CD50-618F-11CF-8BB2-00AA00B4E220",
+    "reserved1": "ABD3D211-A9BA-11CF-8EE6-00C00C205365",
+    "reserved2": "86D15241-311D-11D0-A3A4-00A0C90348F6",
+    "markerReserved": "4CFEDB20-75F6-11CF-9C0F-00A0C90349CB",
+}
+ASF_TYPES = ["string", "bytes", "bool", "dword", "qword", "word", "guid"]
+ASF_COMMON = {"WM/AlbumTitle": "album", "WM/AlbumArtist": "albumArtist", "WM/Year": "date",
+              "WM/Genre": "genre", "WM/TrackNumber": "track", "WM/PartOfSet": "disc",
+              "WM/Composer": "composer", "WM/ToolName": "encoder"}
+
+
+def gbytes(text):
+    return uuid.UUID(text).bytes_le
+
+
+def w16(s, nul=True):
+    return (s + ("\0" if nul else "")).encode("utf-16-le")
+
+
+def filetime(iso_seconds, frac100ns=0):
+    return (iso_seconds + 11644473600) * 10000000 + frac100ns
+
+
+class AO:
+    """An ASF object laid out: its GUID's name (or a GUID's text), its bytes after the 24-byte
+    header (`prefix`, then `kids`, then `tail`), its offset once built"""
+
+    def __init__(self, name, prefix=b"", kids=None, tail=b"", size=None, guid=None, node_name=None):
+        self.name, self.prefix, self.kids, self.tail, self.forced = name, prefix, kids, tail, size
+        self.guid = guid or ASF_G[name]
+        self.node_name = node_name or name
+
+    def build(self, at):
+        self.at = at
+        body = bytearray(self.prefix() if callable(self.prefix) else self.prefix)
+        for k in self.kids or []:
+            body += k.build(at + 24 + len(body))
+        body += self.tail
+        self.size = 24 + len(body)
+        if callable(self.prefix):
+            body[:len(self.prefix())] = self.prefix()
+        return gbytes(self.guid) + struct.pack("<Q", self.forced if self.forced is not None else self.size) + bytes(body)
+
+    def nodes(self):
+        if self.kids is None:
+            return node(self.node_name, self.at, self.size)
+        kids = [k.nodes() for k in self.kids]
+        if self.name == "Header":
+            kids = [node("header", 0, 30)] + kids
+        return node(self.node_name, self.at, self.size, kids)
+
+
+def header_ext(kids, reserved=6):
+    he = AO("Header Extension", kids=kids)
+    he.prefix = lambda: gbytes(ASF_G["reserved1"]) + struct.pack("<HI", reserved, sum(k.size for k in kids) if all(hasattr(k, "size") for k in kids) else 0)
+    return he
+
+
+class AsfFile:
+    """Lays out a Header Object's children, the Data Object and what follows, and gathers the
+    record (ARec) from the values written"""
+
+    def __init__(self):
+        self.rec = ARec("asf", "application/vnd.ms-asf")
+        self.attrs = []      # (object, record bytes builder, expected dict) in their order
+        self.tags = []       # common names (name, value) in the order the reader states them
+        self.languages = []
+
+    def layout(self, children, after, count=None):
+        hdr = AO("Header", kids=children)
+        hdr.prefix = lambda: struct.pack("<IBB", len(children) if count is None else count, 1, 2)
+        out = bytearray(hdr.build(0))
+        # Header Extension's data size needs its kids' sizes: build twice (the sizes don't move)
+        out = bytearray(hdr.build(0))
+        for a in after:
+            out += a.build(len(out))
+        self.hdr, self.after = hdr, after
+        return out
+
+
+def asf_text_value(v):
+    return w16(v)
+
+
+def ecd_record(name, typ, value_bytes):
+    nb = w16(name)
+    return struct.pack("<H", len(nb)) + nb + struct.pack("<HH", typ, len(value_bytes)) + value_bytes
+
+
+def meta_record(name, typ, value_bytes, stream=0, lang=0):
+    nb = w16(name)
+    return struct.pack("<HHHHI", lang, stream, len(nb), typ, len(value_bytes)) + nb + value_bytes
+
+
+def attr_expect(name, typ, obj, value_bytes, at, size, stream=None, lang=None, languages=(), value=None):
+    e = {"name": name, "type": typ}
+    if typ <= 6:
+        e["typeName"] = ASF_TYPES[typ]
+    e["object"] = obj
+    if stream is not None:
+        e["stream"] = stream
+    if lang is not None:
+        e["languageIndex"] = lang
+        if lang < len(languages):
+            e["language"] = languages[lang]
+    e["valueSize"] = len(value_bytes)
+    if typ == 1:
+        e["valueHex"] = value_bytes[:1024].hex().upper()
+    elif value is not None:
+        e.update(value)
+    e["offset"], e["size"] = at, size
+    return e
+
+
+def wm_picture(ptype, mime, desc, data):
+    return struct.pack("<BI", ptype, len(data)) + w16(mime) + w16(desc) + data
+
+
+def wfx_bytes(tag, ch, rate, avg, align, bits, extra):
+    return struct.pack("<HHIIHHH", tag, ch, rate, avg, align, bits, len(extra)) + extra
+
+
+def wfx_expect(tag, ch, rate, avg, align, bits, extra):
+    return {"formatTag": tag, "channels": ch, "samplesPerSec": rate, "avgBytesPerSec": avg,
+            "blockAlign": align, "bitsPerSample": bits, "cbSize": len(extra), "extraSize": len(extra),
+            "extra": extra.hex().upper()}
+
+
+def stream_props(kind, number, type_data, ec="none", ec_data=b"", flags_extra=0, time_offset=0):
+    flags = number | flags_extra
+    body = gbytes(ASF_G[kind] if kind in ASF_G else kind) + gbytes(ASF_G[ec]) + struct.pack(
+        "<QIIHI", time_offset, len(type_data), len(ec_data), flags, 0) + type_data + ec_data
+    sp = {"type": ASF_G[kind] if kind in ASF_G else kind, "errorCorrection": ASF_G[ec],
+          "errorCorrectionName": ec, "timeOffset": time_offset, "typeSpecificSize": len(type_data),
+          "errorCorrectionSize": len(ec_data), "flags": flags, "reserved": 0}
+    return body, sp
+
+
+def esp_bytes(f, names=(), exts=(), inner=None):
+    b = struct.pack("<QQIIIIIIIIHHQHH", f["startTime"], f["endTime"], f["dataBitrate"], f["bufferSize"],
+                    f["initialBufferFullness"], f["alternateDataBitrate"], f["alternateBufferSize"],
+                    f["alternateInitialBufferFullness"], f["maximumObjectSize"], f["flags"], f["number"],
+                    f["languageIndex"], f["averageTimePerFrame"], len(names), len(exts))
+    for lang, nm in names:
+        nb = w16(nm)
+        b += struct.pack("<HH", lang, len(nb)) + nb
+    for gid, ds, info in exts:
+        b += gbytes(gid) + struct.pack("<HI", ds, len(info)) + info
+    return b
+
+
+def esp_expect(f, at, size, names=(), exts=()):
+    e = {"offset": at, "size": size}
+    for k in ("startTime", "endTime", "dataBitrate", "bufferSize", "initialBufferFullness", "alternateDataBitrate",
+              "alternateBufferSize", "alternateInitialBufferFullness", "maximumObjectSize", "flags", "languageIndex",
+              "averageTimePerFrame"):
+        e[k] = f[k]
+    if names:
+        e["names"] = [{"languageIndex": lang, "name": nm} for lang, nm in names]
+    if exts:
+        e["payloadExtensions"] = [{"id": gid, "dataSize": ds, "infoSize": len(info)} for gid, ds, info in exts]
+    return e
+
+
+def esp_fields(number, lang, avg, start=3000, end=5112, rate=96024, flags=0):
+    return {"startTime": start, "endTime": end, "dataBitrate": rate, "bufferSize": 3000,
+            "initialBufferFullness": 0, "alternateDataBitrate": rate, "alternateBufferSize": 3000,
+            "alternateInitialBufferFullness": 0, "maximumObjectSize": 4459, "flags": flags, "number": number,
+            "languageIndex": lang, "averageTimePerFrame": avg}
+
+
+def asf_file(variant="wma"):
+    """`wma`: one audio stream, every header object and every attribute type, a picture, markers,
+    the Data Object and a Simple Index after it. `wmv`: audio and video streams, a command stream
+    inside its Extended Stream Properties, payload extensions and stream names, AspectRatio in
+    Metadata, an Index. `drm`: a WMA whose header has Content Encryption and Extended Content
+    Encryption (only that they're there) and an encrypted stream"""
+    rec = ARec("wmv" if variant == "wmv" else "wma", "video/x-ms-wmv" if variant == "wmv" else "audio/x-ms-wma")
+    languages = ["en-us", "el-gr"]
+    created = filetime(1714979289, 5000000)  # 2024-05-06T07:08:09.5Z
+    play, send, preroll = 51120000, 18601386, 3000
+    fp = gbytes("4F2E2A1B-3C4D-4E5F-8091-A2B3C4D5E6F7") + struct.pack(
+        "<QQQQQQIIII", 0, created, 6, play, send, preroll, 2, 4488, 4488, 96582)
+    fp_obj = AO("File Properties", prefix=fp)
+    # Streams
+    wma_extra = bytes.fromhex("0088000000000F000000")
+    wfx = wfx_bytes(0x0161, 2, 44100, 12003, 4459, 16, wma_extra)
+    a_body, a_sp = stream_props("audio", 1, wfx, ec="audioSpread", ec_data=bytes([1, 0x6B, 0x11, 0x6B, 0x11, 1, 0, 0]),
+                                flags_extra=0x8000 if variant == "drm" else 0)
+    sp_a = AO("Stream Properties", prefix=a_body)
+    sbr = AO("Stream Bitrate Properties", prefix=struct.pack("<H", 2 if variant == "wmv" else 1) +
+             struct.pack("<HI", 1, 96582) + (struct.pack("<HI", 2, 68409) if variant == "wmv" else b""))
+    children = [fp_obj, sbr, sp_a]
+    sp_v = None
+    if variant == "wmv":
+        bih = struct.pack("<IiiHH", 40 + 5, 160, 120, 1, 24) + b"WVC1" + struct.pack("<IiiII", 0, 0, 0, 0, 0)
+        v_extra = bytes.fromhex("0F12345678")
+        vt = struct.pack("<IIBH", 160, 120, 2, len(bih) + len(v_extra)) + bih + v_extra
+        v_body, v_sp = stream_props("video", 2, vt)
+        sp_v = AO("Stream Properties", prefix=v_body)
+        children.append(sp_v)
+    # The Header Extension: Language List, ESPs, Metadata, Metadata Library, Padding
+    ll = AO("Language List", prefix=struct.pack("<H", len(languages)) + b"".join(
+        struct.pack("<B", len(w16(l))) + w16(l) for l in languages))
+    esp_a_f = esp_fields(1, 1 if variant == "wmv" else 0, 0)
+    esp_a = AO("Extended Stream Properties", prefix=esp_bytes(esp_a_f))
+    he_kids = [ll, esp_a]
+    exts_v = [("399595EC-8667-4E2D-8FDB-98814CE76C1E", 8, b""), ("1B1EE554-F9EA-4BC8-821A-376B74E4C4B8", 0, b"\x01\x02")]
+    names_v = [(0, "Video"), (1, "Βίντεο")]
+    if variant == "wmv":
+        esp_v_f = esp_fields(2, 0, 666666, start=3066, end=5065, rate=64000, flags=2)
+        esp_v = AO("Extended Stream Properties", prefix=esp_bytes(esp_v_f, names_v, exts_v))
+        # A command stream whose Stream Properties is inside its Extended Stream Properties
+        c_body, c_sp = stream_props("command", 3, b"")
+        inner = AO("Stream Properties", prefix=c_body)
+        esp_c_f = esp_fields(3, 0, 0, rate=0)
+        esp_c = AO("Extended Stream Properties", prefix=esp_bytes(esp_c_f), kids=[inner])
+        he_kids += [esp_v, esp_c]
+    meta_recs = [("IsVBR", 2, struct.pack("<H", 0), 1, 0, {"value": False}),
+                 ("Test/StreamOne", 3, struct.pack("<I", 42), 1, 0, {"value": 42})]
+    if variant == "wmv":
+        meta_recs += [("AspectRatioX", 3, struct.pack("<I", 4), 2, 0, {"value": 4}),
+                      ("AspectRatioY", 3, struct.pack("<I", 3), 2, 0, {"value": 3})]
+    meta = AO("Metadata", prefix=struct.pack("<H", len(meta_recs)) + b"".join(
+        meta_record(n, t, v, s, l) for n, t, v, s, l, _ in meta_recs))
+    music = "D1607DBC-E323-4BE2-86A1-48A42A28441E"
+    big = bytes((i * 7) & 255 for i in range(1500))
+    lib_recs = [("WM/MediaClassPrimaryID", 6, gbytes(music), 0, 0, {"value": music}),
+                ("Test/Library", 1, big, 0, 0, None),
+                ("WM/SubTitle", 0, w16("Ελληνικός τίτλος"), 0, 1, {"value": "Ελληνικός τίτλος"}),
+                ("Test/LibraryBool", 2, struct.pack("<H", 1), 2 if variant == "wmv" else 1, 0, {"value": True})]
+    lib = AO("Metadata Library", prefix=struct.pack("<H", len(lib_recs)) + b"".join(
+        meta_record(n, t, v, s, l) for n, t, v, s, l, _ in lib_recs))
+    pad = AO("Padding", prefix=bytes(64))
+    he_kids += [meta, lib, pad]
+    he = header_ext(he_kids)
+    children.append(he)
+    # Codec List
+    codecs = [(2, "Windows Media Audio 9.2", " 96 kbps, 44 kHz, stereo 1-pass CBR", bytes([0x61, 0x01]))]
+    if variant == "wmv":
+        codecs.append((1, "Windows Media Video 9 Advanced Profile", "", b"WVC1"))
+    cl_body = gbytes(ASF_G["reserved2"]) + struct.pack("<I", len(codecs))
+    for t, n, d_, info in codecs:
+        cl_body += struct.pack("<H", t) + struct.pack("<H", len(n) + 1) + w16(n) + struct.pack("<H", len(d_) + 1) + w16(d_) + \
+            struct.pack("<H", len(info)) + info
+    cl = AO("Codec List", prefix=cl_body)
+    # Content Description, every field
+    cd_vals = ["Our title", "Our artist", "© Us 2024", "A description", "PG"]
+    cd_b = [w16(v) for v in cd_vals]
+    cd = AO("Content Description", prefix=struct.pack("<5H", *map(len, cd_b)) + b"".join(cd_b))
+    # Extended Content Description, every type, WM/Picture, the common names
+    pic = tiny_picture(11)
+    ecd_recs = [("WM/AlbumTitle", 0, w16("Our album"), {"value": "Our album"}),
+                ("WM/Year", 0, w16("2024"), {"value": "2024"}),
+                ("WM/Genre", 0, w16("Jazz"), {"value": "Jazz"}),
+                ("WM/TrackNumber", 3, struct.pack("<I", 7), {"value": 7}),
+                ("WM/PartOfSet", 0, w16("1/2"), {"value": "1/2"}),
+                ("WM/IsCompilation", 2, struct.pack("<I", 1), {"value": True}),
+                ("WM/EncodingTime", 4, struct.pack("<Q", created), {"value": created, "time": "2024-05-06T07:08:09.5Z"}),
+                ("Test/WORD", 5, struct.pack("<H", 0xBEEF), {"value": 0xBEEF}),
+                ("Test/QWORD", 4, struct.pack("<Q", 0x0123456789ABCDEF), {"value": 0x0123456789ABCDEF}),
+                ("Test/Bytes", 1, bytes([1, 2, 3, 0xFE, 0xFF]), None),
+                ("WM/Picture", 1, wm_picture(3, "image/png", "Front cover", pic), None)]
+    ecd = AO("Extended Content Description", prefix=struct.pack("<H", len(ecd_recs)) + b"".join(
+        ecd_record(n, t, v) for n, t, v, _ in ecd_recs))
+    # Marker: two, their presentation times counting the preroll
+    mk_body = gbytes(ASF_G["markerReserved"]) + struct.pack("<IHH", 2, 0, len(w16("Markers", False))) + w16("Markers", False)
+    marks = [(0, 30000000, "Intro"), (4488, 40000000, "Verse")]
+    for off, t, title in marks:
+        db = w16(title)
+        mk_body += struct.pack("<QQHIII", off, t, 12 + len(db), 0, 0, len(db) // 2) + db
+    mk = AO("Marker", prefix=mk_body)
+    children += [cl, cd, ecd, mk]
+    if variant == "drm":
+        children += [AO("Content Encryption", prefix=struct.pack("<I", 4) + b"\x01\x02\x03\x04" + struct.pack("<I", 0) +
+                        struct.pack("<I", 0) + struct.pack("<I", 0)),
+                     AO("Extended Content Encryption", prefix=struct.pack("<I", 8) + bytes(range(8)))]
+    pad2 = AO("Padding", prefix=bytes(32))
+    children.append(pad2)
+    data = AO("Data", prefix=gbytes("4F2E2A1B-3C4D-4E5F-8091-A2B3C4D5E6F7") + struct.pack("<QH", 6, 0x101) + bytes(6 * 64))
+    idx = [AO("Simple Index", prefix=bytes(16) + struct.pack("<QII", 10000000, 1, 0))]
+    if variant == "wmv":
+        idx.append(AO("Index", prefix=struct.pack("<IHI", 10000000, 1, 0) + struct.pack("<HH", 2, 0)))
+    hdr = AO("Header", kids=children)
+    hdr.prefix = lambda: struct.pack("<IBB", len(children), 1, 2)
+    hdr.build(0)  # the kids' sizes, for the Header Extension's data size
+    out = bytearray(hdr.build(0))
+    for a in [data] + idx:
+        out += a.build(len(out))
+    # The file's size in File Properties
+    out[fp_obj.at + 24 + 16:fp_obj.at + 24 + 24] = struct.pack("<Q", len(out))
+    # ---- the record ----
+    d = {"header": {"objects": len(children), "reserved1": 1, "reserved2": 2},
+         "data": {"offset": data.at, "size": data.size},
+         "indexes": [{"object": x.name, "offset": x.at, "size": x.size} for x in idx],
+         "fileProperties": {"fileId": "4F2E2A1B-3C4D-4E5F-8091-A2B3C4D5E6F7", "fileSize": len(out),
+                            "creationDate": created, "creationTime": "2024-05-06T07:08:09.5Z", "dataPackets": 6,
+                            "playDuration": play, "sendDuration": send, "preroll": preroll, "flags": 2,
+                            "broadcast": False, "seekable": True, "minDataPacketSize": 4488,
+                            "maxDataPacketSize": 4488, "maxBitrate": 96582},
+         "headerExtension": {"offset": he.at, "size": he.size, "reserved": 6, "dataSize": he.size - 46},
+         "languages": languages,
+         "codecs": [{"type": t, "typeName": {1: "video", 2: "audio"}.get(t, "unknown"), "name": n, "description": d_,
+                     "informationSize": len(info), "information": info.hex().upper()} for t, n, d_, info in codecs]}
+    if variant == "drm":
+        d["drm"] = ["contentEncryption", "extendedContentEncryption"]
+    d["markerName"] = "Markers"
+    rec.details = d
+    rec.word = "asf"
+    rec.duration(play - preroll * 10000, 10000000, "asf")
+    a = {"kind": "audio", "number": 1, "codec": "0x0161", "codecName": "Windows Media Audio 2", "sampleRate": 44100,
+         "channels": 2, "bitsPerSample": 16, "bitrate": 12003 * 8, "language": languages[esp_a_f["languageIndex"]],
+         "averageBitrate": 96582, "encrypted": variant == "drm", "streamProperties": a_sp,
+         "waveFormatEx": wfx_expect(0x0161, 2, 44100, 12003, 4459, 16, wma_extra),
+         "extendedStreamProperties": esp_expect(esp_a_f, esp_a.at, esp_a.size)}
+    rec.streams = [a]
+    if variant == "wmv":
+        rec.streams.append({
+            "kind": "video", "number": 2, "codec": "WVC1", "codecName": "VC-1", "width": 160, "height": 120,
+            "bitsPerPixel": 24, "frameRate": rate_value(10000000, 666666), "language": "en-us", "averageBitrate": 68409,
+            "encrypted": False, "streamProperties": v_sp,
+            "image": {"encodedWidth": 160, "encodedHeight": 120, "flags": 2, "formatDataSize": len(bih) + len(v_extra)},
+            "bitmapInfoHeader": {"size": 45, "width": 160, "height": 120, "planes": 1, "bitCount": 24,
+                                 "compression": "WVC1", "sizeImage": 0, "xPelsPerMeter": 0, "yPelsPerMeter": 0,
+                                 "clrUsed": 0, "clrImportant": 0, "extraSize": len(v_extra), "extra": v_extra.hex().upper()},
+            "extendedStreamProperties": esp_expect(esp_v_f, esp_v.at, esp_v.size, names_v, exts_v)})
+        c_sp["inExtendedStreamProperties"] = True
+        rec.streams.append({"kind": "command", "number": 3, "language": "en-us", "encrypted": False,
+                            "streamProperties": c_sp,
+                            "extendedStreamProperties": esp_expect(esp_c_f, esp_c.at, esp_c.size)})
+    # Tags: Content Description's common names, then the attributes' (stream 0, language 0)
+    for k, nm in zip(("title", "artist", "copyright", "comment"), cd_vals):
+        rec.tag("asf", k, nm)
+    attrs = []
+    p = meta.at + 26
+    for n, t, v, s, l, val in meta_recs:
+        size = 12 + len(w16(n)) + len(v)
+        attrs.append(attr_expect(n, t, "metadata", v, p, size, stream=s, lang=l if l else None, languages=languages, value=val))
+        p += size
+    p = lib.at + 26
+    for n, t, v, s, l, val in lib_recs:
+        size = 12 + len(w16(n)) + len(v)
+        attrs.append(attr_expect(n, t, "metadataLibrary", v, p, size, stream=s, lang=l, languages=languages, value=val))
+        p += size
+    p = ecd.at + 26
+    pic_at = None
+    for n, t, v, val in ecd_recs:
+        size = 6 + len(w16(n)) + len(v)
+        attrs.append(attr_expect(n, t, "extendedContentDescription", v, p, size, value=val))
+        if n == "WM/Picture":
+            pic_at = p + size - len(v) + 5 + len(w16("image/png")) + len(w16("Front cover"))
+        p += size
+    for e in attrs:
+        if e.get("stream", 0) or e.get("languageIndex", 0):
+            continue
+        if e["name"] in ASF_COMMON and e["type"] == 0:
+            rec.tag("asf", ASF_COMMON[e["name"]], e["value"])
+        elif e["name"] in ASF_COMMON and e["type"] in (3, 5):
+            rec.tag("asf", ASF_COMMON[e["name"]], e["value"])
+    rec.member("asf", "contentDescription", dict(zip(("title", "author", "copyright", "description", "rating"), cd_vals)))
+    rec.member("asf", "attributes", attrs)
+    rec.picture("asf:WM/Picture", "image/png", pic_at, len(pic), pic, ptype=3, desc="Front cover")
+    p = mk.at + 24 + 16 + 8 + len(w16("Markers", False))
+    for off, t, title in marks:
+        size = 34 + len(w16(title))
+        rec.chapters.append({"source": "asf:marker", "start": t - preroll * 10000, "unit": "100 ns", "title": title,
+                             "presentationTime": t, "packetOffset": off, "entryLength": 12 + len(w16(title)),
+                             "sendTime": 0, "flags": 0})
+        p += size
+    rec.structure = [hdr.nodes(), data.nodes()] + [x.nodes() for x in idx]
+    return bytes(out), rec
+
+
+def asf_hand(kind):
+    """Made by hand from the WMA: what the reader must say, and where"""
+    data, rec = asf_file()
+    b = bytearray(data)
+    hdr_size = struct.unpack_from("<Q", b, 16)[0]
+    def find(name, start=30):
+        g = gbytes(ASF_G[name])
+        return b.index(g, start)
+    if kind == "past":
+        # The Data Object's size runs past the file
+        at = rec.details["data"]["offset"]
+        b[at + 16:at + 24] = struct.pack("<Q", 1 << 40)
+        return bytes(b), {"format": "wma", "warnings": [{"code": "objectCut", "offset": at}]}
+    if kind == "count":
+        b[24:28] = struct.pack("<I", 99)
+        return bytes(b), {"format": "wma", "asf": {"header": {"objects": 99}},
+                          "warnings": [{"code": "objectCount", "offset": 24}]}
+    if kind == "picture":
+        # WM/Picture's data size past its value
+        ecd = find("Extended Content Description")
+        name = w16("WM/Picture")
+        at = b.index(struct.pack("<H", len(name)) + name, ecd)
+        v = at + 2 + len(name) + 4
+        b[v + 1:v + 5] = struct.pack("<I", 100000)
+        return bytes(b), {"format": "wma", "warnings": [{"code": "pictureCut", "offset": at}]}
+    if kind == "type":
+        ecd = find("Extended Content Description")
+        name = w16("Test/WORD")
+        at = b.index(struct.pack("<H", len(name)) + name, ecd)
+        b[at + 2 + len(name):at + 4 + len(name)] = struct.pack("<H", 9)
+        # (an array in a subset is whole: the attribute's valueError is in ENGINE.md's words)
+        return bytes(b), {"format": "wma", "warnings": [{"code": "attributeType", "offset": at}]}
+    if kind == "extension":
+        # The Header Extension's size runs past the Header Object
+        he = rec.details["headerExtension"]["offset"]
+        b[he + 16:he + 24] = struct.pack("<Q", hdr_size + 4096)
+        # It's read to the Header's end, so the objects after it aren't there: the count says so
+        return bytes(b), {"format": "wma", "warnings": [{"code": "objectCut", "offset": he},
+                                                        {"code": "objectCount", "offset": 24}]}
+    raise ValueError(kind)
+
+
+def asf_cases():
+    cs = []
+    d, r = asf_file()
+    cs.append(audio_ok("ASF: a WMA, every header object, every attribute type, WM/Picture, markers", d, r))
+    d, r = asf_file("wmv")
+    cs.append(audio_ok("ASF: a WMV, VC-1 and WMA 2, a command stream inside its ESP, names, payload extensions, an Index", d, r))
+    d, r = asf_file("drm")
+    cs.append(audio_ok("ASF: a DRM'd WMA (its encryption objects only), an encrypted stream", d, r))
+    for kind, name in [("past", "ASF: an object whose size runs past the file"),
+                       ("count", "ASF: a Header Object whose object count is wrong"),
+                       ("picture", "ASF: a WM/Picture cut"),
+                       ("type", "ASF: an attribute of a type not known"),
+                       ("extension", "ASF: a Header Extension past the header")]:
+        cs.append(subset_case(name, *asf_hand(kind)))
+    wmv, _ = asf_file("wmv")
+    cs.append(subset_case("ASF: WMA chosen on a WMV: one family, the streams name it", wmv,
+                          {"format": "wmv", "mime": "video/x-ms-wmv"}, {"format": "wma"}))
+    cs.append(err_case("ASF: a Header Object cut short of its 30 bytes",
+                       gbytes(ASF_G["Header"]) + struct.pack("<Q", 30) + b"\x01\x00", "asfHeader", {}))
+    fl, _ = flac_rich()
+    cs.append(err_case("WMA chosen: a FLAC", fl, "notFormatIs", {"format": "ASF, WMV or WMA", "seen": "flac"},
+                       {"format": "wma"}))
+    return cs
+
+
 # ---- task 159: the Text encoding ---------------------------------------------------------------
 
 def legacy_mp3(codec, enc_id, title, artist, album, comment, v1):
@@ -5117,13 +5590,14 @@ def main():
         assert os.path.normcase(out_ops) != os.path.normcase(OPS), "a copy of src-shared/ops, not the repo's"
         FILES.clear()
         BY_HASH.clear()
-        lc = legacy_cases()
+        lc = legacy_cases() + asf_cases()
         vdir = os.path.join(out_ops, "parse", "media-parse", "vectors")
         for f, data in FILES.items():
             with open(os.path.join(vdir, f), "wb") as x:
                 x.write(data)
         write_json(os.path.join(vdir, "generated.json"),
-                   {"source": SOURCE + "; task 159's Text encoding cases, made when the tests run",
+                   {"source": SOURCE + "; task 159's Text encoding cases and task 161's ASF cases, made when the "
+                              "tests run",
                     "made": "python -I scripts/bitsmixer/media-oracle.py --generated <ops>", "cases": lc})
         print(f"generated.json: {len(lc)} cases, {len(FILES)} files, {sum(map(len, FILES.values())):,} bytes")
         return 0
@@ -5134,7 +5608,7 @@ def main():
     if "--write" in args:
         os.makedirs(DIR, exist_ok=True)
         for f in os.listdir(DIR):
-            if f.endswith(exts) and f not in FILES:
+            if f.endswith(exts) and f not in FILES and not f.startswith(WINDOWS):
                 os.remove(os.path.join(DIR, f))
         for f, data in FILES.items():
             with open(os.path.join(DIR, f), "wb") as out:
@@ -5148,7 +5622,7 @@ def main():
     if have != json.loads(json.dumps(d)):
         bad += 1
         print(f"{os.path.relpath(path, OPS)} isn't what --write writes")
-    on_disk = {f for f in os.listdir(DIR) if f.endswith(exts)}
+    on_disk = {f for f in os.listdir(DIR) if f.endswith(exts) and not f.startswith(WINDOWS)}
     if on_disk != set(FILES):
         bad += 1
         print("the files aren't the ones --write writes")

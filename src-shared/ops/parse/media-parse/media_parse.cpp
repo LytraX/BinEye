@@ -53,6 +53,10 @@ media::Format chosen(spec::Format f) {
         return media::Format::Avi;
     case F::flv:
         return media::Format::Flv;
+    case F::asf:
+    case F::wmv:
+    case F::wma:
+        return media::Format::Asf;
     case F::heif:
     default:
         return media::Format::Heif;
@@ -62,11 +66,11 @@ media::Format chosen(spec::Format f) {
 [[noreturn]] void throwMedia(const media::MediaError& e) {
     std::vector<ErrorValue> v;
     for (auto& [k, x] : e.values) v.push_back({k, x});
-    static const ErrorId* const ids[] = {&spec::errors::tiffShort,      &spec::errors::tiffHeader,
-                                         &spec::errors::pngIhdr,        &spec::errors::pngIhdrFirst,
-                                         &spec::errors::gifShort,       &spec::errors::webpShort,
-                                         &spec::errors::bmpShort,       &spec::errors::heifFtyp,
-                                         &spec::errors::flacStreamInfo, &spec::errors::oggPage};
+    static const ErrorId* const ids[] = {
+        &spec::errors::tiffShort,    &spec::errors::tiffHeader, &spec::errors::pngIhdr,
+        &spec::errors::pngIhdrFirst, &spec::errors::gifShort,   &spec::errors::webpShort,
+        &spec::errors::bmpShort,     &spec::errors::heifFtyp,   &spec::errors::flacStreamInfo,
+        &spec::errors::oggPage,      &spec::errors::asfHeader};
     for (const ErrorId* id : ids)
         if (e.why == id->name) throw InputError(*id, v);
     throw InputError(spec::errors::heifFtyp, v);

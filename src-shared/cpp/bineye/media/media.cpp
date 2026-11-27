@@ -842,6 +842,16 @@ Detected detect(const Rope& in) {
     }
     if (is(0, "RIFF", 4) && is(8, "AVI ", 4)) return set(Format::Avi, "avi");
     if (is(0, "FLV", 3) && n >= 4 && h[3] == 1) return set(Format::Flv, "flv");
+    // Task 161: ASF's Header Object GUID; WMV or WMA by its stream types
+    static const uint8_t kAsf[16] = {0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11,
+                                     0xA6, 0xD9, 0x00, 0xAA, 0x00, 0x62, 0xCE, 0x6C};
+    if (n >= 16 && std::memcmp(h, kAsf, 16) == 0) {
+        Bytes bytes(in);
+        d.found = true;
+        d.format = Format::Asf;
+        d.word = asfWord(bytes);
+        return d;
+    }
     // Task 157: audio
     if (is(0, "ID3", 3) && n >= 10 && h[3] >= 2 && h[3] <= 4 && h[4] != 0xFF &&
         !((h[6] | h[7] | h[8] | h[9]) & 0x80)) {
@@ -907,6 +917,8 @@ const char* formatTitle(Format f) {
         return "AVI";
     case Format::Flv:
         return "FLV";
+    case Format::Asf:
+        return "ASF, WMV or WMA";
     }
     return "";
 }
@@ -1543,6 +1555,10 @@ Result parse(Format format, const Rope& in, Store& store, uint64_t budget, Chunk
         c.word = "flv";
         c.mime = "video/x-flv";
         parseFlv(c);
+        break;
+    case Format::Asf:
+        // wmv, wma or asf by the streams it reads
+        parseAsf(c);
         break;
     }
     c.write(out);

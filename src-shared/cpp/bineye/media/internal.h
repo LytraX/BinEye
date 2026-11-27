@@ -437,11 +437,17 @@ void parseM4a(Ctx& c); // M4A and the movies (task 158: MP4, MOV, 3GP)
 void parseMatroska(Ctx& c);
 void parseAvi(Ctx& c);
 void parseFlv(Ctx& c);
+void parseAsf(Ctx& c); // ASF, WMV and WMA (task 161)
 
 // ---- video's shared helpers (task 158) ---------------------------------------------------------
 
 // A WAVEFORMATEX format tag's name (WAV's and AVI's), or nullptr
 const char* waveFormatName(uint32_t tag);
+// A BITMAPINFOHEADER compression FourCC's codec name (AVI's and ASF's), or nullptr
+const char* videoCodecName(const std::string& fourcc);
+// For Detect (task 161): an ASF file's word by its Header Object's stream types ("wmv", "wma",
+// "asf"), the objects' headers walked
+std::string asfWord(Bytes& in);
 
 // Seconds since 1970-01-01 UTC as ISO 8601 ("2026-11-27T10:20:30Z"), with `nanos` as a fraction
 // when not 0 ("…30.5Z"); "" past year 9999 or before year 1

@@ -313,6 +313,10 @@ describe('how a built record is known', () => {
     expect(mediaFormatName('flv')).toBe('FLV');
     expect(mediaFormatName('3gp')).toBe('3GP');
     expect(mediaFormatName('3g2')).toBe('3G2');
+    // Task 161: ASF, WMV and WMA, by the Format values' labels
+    expect(mediaFormatName('asf')).toBe('ASF');
+    expect(mediaFormatName('wmv')).toBe('WMV');
+    expect(mediaFormatName('wma')).toBe('WMA');
     expect(mediaFormatName('<x>')).toBeNull();
     expect(archiveFormatName('sevenZip')).toBe('7z');
     expect(archiveFormatName('detect')).toBeNull();

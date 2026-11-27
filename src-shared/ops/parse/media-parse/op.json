@@ -114,7 +114,14 @@
     "codec",
     "resolution",
     "frame rate",
-    "location"
+    "location",
+    "asf",
+    ".asf",
+    "wmv",
+    ".wmv",
+    "wma",
+    ".wma",
+    "windows media"
   ],
   "since": "4.3.0",
   "inputs": [
@@ -163,7 +170,10 @@
         "mkv",
         "webm",
         "avi",
-        "flv"
+        "flv",
+        "asf",
+        "wmv",
+        "wma"
       ],
       "default": "detect",
       "control": "choice"

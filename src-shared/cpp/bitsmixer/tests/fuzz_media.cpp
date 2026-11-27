@@ -5,8 +5,10 @@
 // format and its reader gets the hostile bytes; bit 3 picks big-endian TIFF (an unsynchronised
 // ID3v2.3, RF64, AIFF-C), bit 4 BigTIFF (an ID3v2.4 tag of 2,048 bytes), bits 5 and 6 Most entries
 // (4, 64, 4,096, the default). Task 158's video: bit 7 with Detect's 7 picks one of 14 to 21 by
-// bits 3 to 5 (MP4, MOV, QuickTime without ftyp, 3GP, Matroska, WebM, AVI, FLV).
-// BM_FUZZ_MEDIA_FORMAT=0..21 fixes the format (the tasks' runs of 60 s per format), and
+// bits 3 to 5 (MP4, MOV, QuickTime without ftyp, 3GP, Matroska, WebM, AVI, FLV); task 161: FLV's
+// with bit 6 is ASF instead (22: its Header Object's GUID, a size past the end, so the rest is its
+// objects, and the count bit 4 picks: 6 or the most).
+// BM_FUZZ_MEDIA_FORMAT=0..22 fixes the format (the tasks' runs of 60 s per format), and
 // BM_FUZZ_MEDIA_TEXT=<an encoding's id> sets the Text encoding (task 159: windows-1253, shift_jis,
 // utf-16le...), so the readers' ISO-8859-1 and ASCII text goes through its decoder. The rules: no
 // crash, no leak, no hang; the same outcome on a rope cut at places (its outputs' bytes, or its
@@ -172,6 +174,15 @@ std::vector<uint8_t> signature(int format, uint8_t mode) {
         return {'R', 'I', 'F', 'F', 0xFF, 0xFF, 0xFF, 0x7F, 'A', 'V', 'I', ' '};
     case 21:
         return {'F', 'L', 'V', 1, 5, 0, 0, 0, 9, 0, 0, 0, 0};
+    // Task 161: ASF's Header Object, its size past the end, its object count
+    case 22: {
+        std::vector<uint8_t> b = {0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11,
+                                  0xA6, 0xD9, 0x00, 0xAA, 0x00, 0x62, 0xCE, 0x6C,
+                                  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F};
+        uint8_t n = (mode & 0x10) ? 0xFF : 6;
+        b.insert(b.end(), {n, n, n, n, 1, 2});
+        return b;
+    }
     default:
         return {};
     }
@@ -186,7 +197,7 @@ int fixedFormat() {
         const char* e = std::getenv("BM_FUZZ_MEDIA_FORMAT");
         if (!e || !*e) return -1;
         int v = std::atoi(e);
-        return v >= 0 && v <= 21 ? v : -1;
+        return v >= 0 && v <= 22 ? v : -1;
     }();
 #ifdef _MSC_VER
 #pragma warning(pop)
@@ -218,6 +229,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     int format = fixedFormat() >= 0 ? fixedFormat() : mode & 7;
     if (fixedFormat() < 0 && format != 7 && (mode & 0x80)) format += 7;
     if (fixedFormat() < 0 && format == 7 && (mode & 0x80)) format = 14 + ((mode >> 3) & 7);
+    if (fixedFormat() < 0 && format == 21 && (mode & 0x40)) format = 22;
     std::vector<uint8_t> in = signature(format, mode);
     // A BMP's DIB size and a WebP's RIFF size from the fuzzer's bytes, when it has some
     in.insert(in.end(), data + 1, data + size);
