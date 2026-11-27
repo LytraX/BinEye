@@ -206,7 +206,7 @@ struct OpSpec {
     bool holdsFor(const std::map<std::string, RawParam>& raw) const;
 };
 
-// Every op, from the generated table
+// Full enumeration initializes every spec. Lookup initializes only the matching spec.
 const std::vector<OpSpec>& opTable();
 const OpSpec* findOp(const std::string& id);
 

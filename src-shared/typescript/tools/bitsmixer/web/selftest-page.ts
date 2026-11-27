@@ -222,6 +222,7 @@ async function copyFromExtension(): Promise<{ handle: FileSystemFileHandle; info
 }
 
 async function openInput(t: Selftest): Promise<BmFileRef> {
+  await checkFirstEdit(t);
   const client = t.client;
   let ref: BmFileRef;
   if (cfg.input === 'extension') {
@@ -291,6 +292,30 @@ function chain(file: string, ivByte = 0): BmGraph {
 
 async function slices(tr: WorkerTransport): Promise<Json> {
   return tr.command({ cmd: 'slices' });
+}
+
+async function checkFirstEdit(t: Selftest): Promise<void> {
+  t.step('first graph edit');
+  // Run before the main worker exercises any op. Workers can share compiled code.
+  const client = new BmClient(makeTransport());
+  try {
+    const empty = await client.load({ nodes: {} });
+    const { ms, value } = await timed(() =>
+      client.edit({ addNode: { id: 'parse', type: 'op', op: 'parse.media.parse' } })
+    );
+    // Leave room for scheduling and transport, while catching the old cold registry compile.
+    const limit = 150;
+    t.check(
+      'the first op edit takes under 150 ms after worker startup',
+      value > empty && ms < limit,
+      {
+        ms: round(ms),
+        limit,
+      }
+    );
+  } finally {
+    client.dispose();
+  }
 }
 
 /** 5,335 CBR MPEG-1 Layer III frames at 192 kb/s, with ID3v2.3 and ID3v1 and no Xing/VBRI. */
