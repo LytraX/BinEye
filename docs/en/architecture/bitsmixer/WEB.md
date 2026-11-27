@@ -168,6 +168,16 @@ A file comes to the engine open, as a handle (`FileSource::adopt`), with its **c
 name, size and `lastModified` (task 107 keys file inputs by it). An OPFS sync access handle is
 exclusive, so one file can be open in one worker at a time.
 
+**Small file reads.** `platform_web.cpp` caches eight aligned 64 KiB blocks in WebAssembly, a
+512 KiB LRU shared by all handles. A scan typically needs its current block, a block near the end
+for tags or a directory, and room for other files in use. A hit avoids a synchronous trip through
+JavaScript to `FileReaderSync` or OPFS. An unaligned read of up to 64 KiB can span two blocks. The
+cache remembers the available bytes in the last block and a larger request goes straight to the
+host. Each write attempt or truncate drops all blocks for that handle, including any old partial
+end block. Close and reopen for creation also clear its blocks, including for the reused spill
+handle. The cache holds the bytes as stored on disk, so a document entry or spill read still applies
+its own mask after reading.
+
 **Spill to OPFS.** Before the engine starts, the worker:
 
 1. sweeps: every OPFS folder `bm-spill-*` whose `navigator.locks` lock nobody holds or waits for
@@ -254,6 +264,7 @@ The web's own steps:
 | --- | --- |
 | a path | `openFile('/etc/passwd')` is refused |
 | memory and slices | the store's peak within its budget, the memory at most 512 MB; 99 % of the slices within 10 ms, none over 30 ms |
+| small file reads | Parse media walks a generated 3.2 MiB CBR MP3 through a Blob and a reopened masked OPFS entry. Worker-side host reads are bounded by the file's 64 KiB blocks plus a few whole-chunk reads for hashing. |
 | terminate | the worker terminated mid-run: the request ends with `engine-gone` (`killed`); the next one starts a new worker, with the file and the graph again, and gives the same bytes |
 | cancel by terminate | a slice stalled for 5 s: the cancel can't get in, and the transport terminates the worker after 1 s |
 | trap, abort | `unreachable` and `abort()` in the engine: the worker goes (`crash`), the next request works |

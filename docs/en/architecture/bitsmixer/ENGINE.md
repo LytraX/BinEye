@@ -139,8 +139,14 @@ it, cached ones included.
 
 The store's rules:
 
-- **Inputs** are read with plain reads into budgeted chunks, never memory-mapped. An input's chunk is
-  dropped as soon as nothing pins it, because the OS keeps the file in its cache.
+- **Inputs** are read into budgeted chunks and hashed when first pinned. Unpinning drops an input
+  chunk. A partial rope read of an already hashed input asks the source for the requested range
+  directly. A 4-byte MP3 frame header previously reloaded up to 1 MiB from the source and, for a
+  masked document entry, unmasked that entire chunk again.
+- **Web file reads** of up to 64 KiB use a 512 KiB LRU cache in WebAssembly. It holds eight aligned
+  blocks shared by opened files, document containers and the spill. A hit copies from memory
+  without a trip to JavaScript. A larger read goes straight to the host. Writes, truncation and
+  close discard the cached blocks for that handle. Native builds use the OS file cache.
 - **Spill** goes to one file per store, which is deleted on close (Windows) or unlinked (POSIX). The
   file sits in a folder of its own with a lock file. Opening a store removes the folders of stores
   that are gone (a crash, a power cut). **Spill is masked** (task 112): the store draws a key per
