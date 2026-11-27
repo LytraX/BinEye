@@ -152,14 +152,24 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(webview)
 
-# this will compile your entire dist/ folder into a static lib named assets_res
+# The production bundle (vite build), compiled into a static lib named assets_res. It comes from
+# BINEYE_DIST_DIR (dist/ by default, CI's too); scripts/build-release.mjs points it at a bundle of
+# its own, so a local Release build leaves dist/ alone. The names stay dist/... and package.json
+# wherever it comes from: the server opens dist/ + path (src-bin/infrastructure/Server.cpp)
+set(BINEYE_DIST_DIR "${CMAKE_SOURCE_DIR}/dist" CACHE PATH
+  "The production bundle (vite build) the app embeds as dist/")
 
-file(GLOB_RECURSE ASSETS_FILES "${CMAKE_SOURCE_DIR}/dist/*")
+file(GLOB_RECURSE ASSETS_FILES "${BINEYE_DIST_DIR}/*")
 
 cmrc_add_resource_library(assets_res
   ALIAS assets::res
   NAMESPACE assets
+  WHENCE "${BINEYE_DIST_DIR}"
+  PREFIX dist
   ${ASSETS_FILES}
+)
+cmrc_add_resources(assets_res
+  WHENCE "${CMAKE_SOURCE_DIR}"
   "${CMAKE_SOURCE_DIR}/package.json"
 )
 
@@ -599,12 +609,21 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   )
 
   # The VC runtime the MSIX carries: VCToolsRedistDir is set by the VS developer environment
-  # (vcvars), the folder under it is named after the target architecture. VC143 is the
-  # redistributable of the VS 2022 toolset (v143). The app imports vcruntime140 and msvcp140 on
+  # (vcvars), the folder under it is named after the target architecture and the toolset:
+  # Microsoft.VC143.CRT for VS 2022's v143 (CI's), Microsoft.VC145.CRT for VS 18's v145 (task 155:
+  # the runtime of the toolset that built the exe; the newest when there are several, VC143 when
+  # there is none, as before). The app imports vcruntime140 and msvcp140 on
   # both architectures, and vcruntime140_1 additionally on x64; the arm64 folder has all three
   # (its vcruntime140_1 is Microsoft's ARM64X hybrid), so every architecture copies the same set.
   file(TO_CMAKE_PATH "$ENV{VCToolsRedistDir}" BINEYE_VC_REDIST_DIR)
-  set(BINEYE_VC_CRT_DIR "${BINEYE_VC_REDIST_DIR}/${BINEYE_ARCH}/Microsoft.VC143.CRT")
+  file(GLOB BINEYE_VC_CRT_DIRS LIST_DIRECTORIES true
+    "${BINEYE_VC_REDIST_DIR}/${BINEYE_ARCH}/Microsoft.VC*.CRT")
+  if(BINEYE_VC_CRT_DIRS)
+    list(SORT BINEYE_VC_CRT_DIRS COMPARE NATURAL ORDER DESCENDING)
+    list(GET BINEYE_VC_CRT_DIRS 0 BINEYE_VC_CRT_DIR)
+  else()
+    set(BINEYE_VC_CRT_DIR "${BINEYE_VC_REDIST_DIR}/${BINEYE_ARCH}/Microsoft.VC143.CRT")
+  endif()
 
   # Add custom target to create MSIX package
   # Note: Requires makeappx.exe from Windows SDK (comes with Visual Studio)
