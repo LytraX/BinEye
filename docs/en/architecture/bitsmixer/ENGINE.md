@@ -4143,6 +4143,31 @@ skipping a segment between them by its length, to say how many bytes trail EOI. 
 with FF D9 is taken to end with its EOI, so an MPF image appended after the first EOI isn't seen
 there (MPF isn't read).
 
+**The search reads each byte of the scans once** (task 161 fix 1): through a 64 KiB window,
+refilled only when the position leaves it, and a segment between scans longer than the window is
+jumped, never read. So it reads at most the scans' bytes and one window, whatever the bytes: a
+16 MiB scan with a stuffed FF 00 every 200 bytes reads 16,842,777 bytes. Before, each FF 00, FF FF
+or restart marker moved the position 1 or 2 bytes and read a fresh window there: that scan read
+5.8 GB (a stuffed byte every 200 bytes is ordinary in a real scan).
+
+**The other forward walks** read a fixed header per step of at least its own size, or a bounded
+window once, so none reads a byte more than a few times:
+
+| Walk | Bytes read |
+| --- | --- |
+| JPEG's markers before SOS | 2 bytes for each FF fill byte (each byte read twice at most), then each segment's header and its read parts |
+| GIF's sub-blocks | 1 byte per sub-block, the length byte, never the data |
+| PNG's chunks | 8-byte headers; a non-image chunk's data once, for its CRC |
+| MP3's frame walk | 4 bytes per frame; no sync search (lost sync is a warning) |
+| FLAC's metadata blocks | 4-byte headers, a block's body read once when it's read |
+| Ogg's pages | each page header and its packets until the headers are read, then one window of 65,307 bytes at the end |
+| ISO BMFF boxes (HEIF, MP4, M4A) | 8 or 16 bytes per box of at least 8 |
+| RIFF and IFF chunks (WAV, AVI, WebP, AIFF) | 8 bytes per chunk of at least 8 |
+| Matroska's elements, an unknown-size Cluster's children | 12 bytes per element of at least 2 (at most 6 times each byte), each counted toward Most entries |
+| FLV's tags | 11 bytes per tag of at least 15 |
+| ASF's objects | 24 bytes per object of at least 24, the Header's objects' bodies once |
+| ZIP's end record (archives) | its last 65,557 bytes, once; 7z, RAR and tar search nothing |
+
 ### Detect
 
 Fixed signatures only (`media::detect`, the first 32 bytes, and an `ftyp` of up to 4 KiB):
