@@ -30,6 +30,17 @@ ChunkHash Chunk::hash() {
     return hash_;
 }
 
+void Chunk::read(size_t offset, uint8_t* dst, size_t n) {
+    if (n < size_ && fromInput() && hashed_.load()) {
+        // A pin would reload the whole source chunk and drop it as soon as the copy ends.
+        if (!readInput(offset, dst, n))
+            throw EngineError(engine_errors::ioError, {{"what", "reading an input"}});
+        return;
+    }
+    ChunkPin pin(self_.lock());
+    std::memcpy(dst, pin.data() + offset, n);
+}
+
 bool Chunk::resident() const {
     std::lock_guard<std::mutex> l(store_->mutex_);
     return data_ != nullptr;
@@ -344,9 +355,9 @@ bool Store::evictOne(std::unique_lock<std::mutex>& l) {
     return false;
 }
 
-bool Chunk::readInput(uint8_t* dst) const {
-    if (external_) return external_->readAt(sourceOffset_, dst, size_);
-    return plat::readAt(*source_, sourceOffset_, dst, size_);
+bool Chunk::readInput(size_t offset, uint8_t* dst, size_t n) const {
+    if (external_) return external_->readAt(sourceOffset_ + offset, dst, n);
+    return plat::readAt(*source_, sourceOffset_ + offset, dst, n);
 }
 
 ChunkPtr Store::sourceChunk(std::shared_ptr<const ChunkSource> src, uint64_t offset,
@@ -401,7 +412,7 @@ const uint8_t* Store::pin(Chunk* c) {
     bool ok = false;
     if (buf) {
         if (c->fromInput())
-            ok = c->readInput(buf);
+            ok = c->readInput(0, buf, c->size_);
         else {
             ok = plat::readAt(spill_, static_cast<uint64_t>(c->spillOffset_), buf, c->spillLength_);
             // Spill is masked (bitsmixer-sources.md 8.2): unmasked as it comes back

@@ -21,7 +21,7 @@
  */
 import { BmClient } from '../client/client';
 import { BmError } from '../client/errors';
-import type { BmFileRef, BmGraph } from '../client/types';
+import type { BmFileRef, BmGraph, BmInputValue } from '../client/types';
 import {
   equal,
   INPUT_SIZE,
@@ -293,6 +293,69 @@ async function slices(tr: WorkerTransport): Promise<Json> {
   return tr.command({ cmd: 'slices' });
 }
 
+/** 5,335 CBR MPEG-1 Layer III frames at 192 kb/s, with ID3v2.3 and ID3v1 and no Xing/VBRI. */
+function readCacheMp3(): Blob {
+  const bytes = new Uint8Array(3_340_288);
+  // A 450-byte ID3v2.3 tag, including the header and padding.
+  bytes.set([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 3, 56]);
+  const frameHeader = [0xff, 0xfb, 0xb0, 0];
+  const end = bytes.length - 128;
+  for (let at = 450; at < end; at += 626) bytes.set(frameHeader, at);
+  bytes.set([0x54, 0x41, 0x47], end);
+  return new Blob([bytes], { type: 'audio/mpeg' });
+}
+
+async function checkReadCache(t: Selftest): Promise<void> {
+  t.step('small file reads');
+  const tr = makeTransport();
+  extraTransports.push(tr);
+  const client = new BmClient(tr);
+  const mp3 = readCacheMp3();
+  const dir = await navigator.storage.getDirectory();
+  const name = `bm-selftest-reads-${crypto.randomUUID()}.bineye`;
+  const entry = 'sources/test.mp3';
+  const mask = '67452301efcdab890f1e2d3c4b5a6978';
+
+  async function check(value: BmInputValue, kind: 'blob' | 'sah', maxEntries: number) {
+    const before = Number(((await slices(tr)).fileReads as Json)[kind]);
+    await client.load({
+      nodes: {
+        file: { type: 'input', value },
+        parse: { type: 'op', op: 'parse.media.parse', params: { maxEntries } },
+      },
+      wires: [{ from: 'file.out', to: 'parse.in' }],
+    });
+    const result = await client.request('parse', 'formatName', 0, 3).result;
+    const reads = Number(((await slices(tr)).fileReads as Json)[kind]) - before;
+    const blocks = Math.ceil(mp3.size / KB64);
+    // Allow the first whole-chunk reads for hashes and an extra trip to a distant tag block.
+    const limit = blocks + 2 * Math.ceil(mp3.size / (1 << 20)) + 4;
+    t.check(
+      `Parse media on a ${kind === 'blob' ? 'Blob' : 'masked OPFS document entry'} reads about one block per 64 KiB`,
+      new TextDecoder().decode(result.bytes) === 'mp3' && reads >= blocks && reads <= limit,
+      { reads, blocks, limit }
+    );
+  }
+
+  try {
+    const { file } = await client.openFile(mp3);
+    await check({ file }, 'blob', 1_000_000);
+    const handle = await dir.getFileHandle(name, { create: true });
+    const doc = (await client.openFile(handle, { writable: true })).file;
+    await client.docCreate('doc', doc);
+    await client.docSave('doc', { manifest: '{}', add: [{ name: entry, from: { file }, mask }] });
+    await client.docClose('doc');
+    await client.docOpen('doc', doc, true);
+    // A different limit ensures this run has its own evaluation key; both allow every frame.
+    await check({ entry: { doc: 'doc', name: entry, mask } }, 'sah', 1_000_001);
+    await client.docClose('doc');
+    await client.closeFile(doc);
+  } finally {
+    client.dispose();
+    await dir.removeEntry(name).catch(() => undefined);
+  }
+}
+
 // ---- the web's failures ---------------------------------------------------------------------------
 
 async function failures(t: Selftest): Promise<void> {
@@ -315,6 +378,8 @@ async function failures(t: Selftest): Promise<void> {
     Number(sl.p99) <= 10 && Number(sl.maxMs) <= 30,
     sl
   );
+
+  await checkReadCache(t);
 
   t.step('terminate');
   // The worker terminated mid-run: the pending request ends, the next one starts a new worker

@@ -62,8 +62,7 @@ size_t Rope::read(uint64_t offset, size_t n, uint8_t* dst) const {
         const Piece& p = pieces_[k];
         auto in = static_cast<size_t>(offset + done - pieceStart(k));
         size_t take = std::min<size_t>(p.length - in, n - done);
-        ChunkPin pin(p.chunk);
-        std::memcpy(dst + done, pin.data() + p.offset + in, take);
+        p.chunk->read(p.offset + in, dst + done, take);
         done += take;
     }
     return done;

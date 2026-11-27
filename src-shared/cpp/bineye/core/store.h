@@ -65,6 +65,8 @@ public:
     Store& store() const { return *store_; }
     // The content hash; a chunk from an input file is hashed when it's first read
     ChunkHash hash();
+    // Copies a range within the chunk. An already hashed input can serve a partial read directly.
+    void read(size_t offset, uint8_t* dst, size_t n);
     bool resident() const; // for tests and stats
 
 private:
@@ -91,7 +93,7 @@ private:
     std::shared_ptr<const ChunkSource> external_; // or an input kept alive by its chunks
     uint64_t sourceOffset_ = 0;
     bool fromInput() const { return source_ || external_; }
-    bool readInput(uint8_t* dst) const;
+    bool readInput(size_t offset, uint8_t* dst, size_t n) const;
     int64_t spillOffset_ = -1; // its copy in the spill file
     size_t spillLength_ = 0;
 };

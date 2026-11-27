@@ -6,6 +6,7 @@
 //   - a File or Blob, read in slices with FileReaderSync;
 //   - an OPFS file, through its FileSystemSyncAccessHandle: the inputs it opened, and the spill
 //     file.
+//   Small reads are cached here in WebAssembly, before the JavaScript call.
 //   A file comes to the engine as a handle already open (FileSource::adopt); the store's spill
 //   folder, its lock and its file are made by the worker before the engine starts, and named to
 //   the store (StoreConfig::spillFolder), so openFile() only looks that name up.
@@ -29,9 +30,14 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <algorithm>
+#include <array>
 #include <cerrno>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
+#include <memory>
+#include <new>
 #include <system_error>
 
 // clang-format off
@@ -52,7 +58,7 @@ EM_JS(int, bm_web_open, (const char* path, int create, double* size), {
   return h;
 });
 
-// 1 when exactly n bytes were read
+// The number of bytes read (can be short at EOF), or -1 on an I/O error
 EM_JS(int, bm_web_read, (int h, double off, uint8_t* dst, double n), {
   return Module['bmIO'].read(h, off, HEAPU8, dst, n);
 });
@@ -98,6 +104,78 @@ static int webHandle(const File& f) {
     return static_cast<int>(f.handle & ~kWebBit);
 }
 
+namespace {
+
+constexpr size_t kReadBlock = 64u << 10;
+using BlockBytes = std::array<uint8_t, kReadBlock>;
+
+struct ReadBlock {
+    int handle = 0;
+    uint64_t offset = 0;
+    size_t length = 0;
+    uint64_t used = 0;
+    std::unique_ptr<BlockBytes> bytes;
+};
+
+// One worker, 512 KiB shared across all its file handles. LRU keeps distant hot blocks (e.g. a
+// file's header and footer) across nearby reads without reserving space per open file.
+std::array<ReadBlock, 8> readBlocks;
+uint64_t readClock = 0;
+
+void invalidateReads(int handle) {
+    for (auto& block : readBlocks) {
+        if (block.handle == handle) block.length = 0;
+    }
+}
+
+bool readWebDirect(int handle, uint64_t offset, uint8_t* dst, size_t n) {
+    return bm_web_read(handle, static_cast<double>(offset), dst, static_cast<double>(n)) ==
+           static_cast<int>(n);
+}
+
+ReadBlock* readBlock(int handle, uint64_t offset) {
+    ReadBlock* slot = &readBlocks.front();
+    for (auto& block : readBlocks) {
+        if (block.length && block.handle == handle && block.offset == offset) {
+            block.used = ++readClock;
+            return &block;
+        }
+        if (!block.length || (slot->length && block.used < slot->used)) slot = &block;
+    }
+
+    slot->length = 0;
+    // Allocate only on a small read. Under memory pressure the caller can still read directly.
+    if (!slot->bytes) slot->bytes.reset(new (std::nothrow) BlockBytes);
+    if (!slot->bytes) return nullptr;
+    const int got =
+        bm_web_read(handle, static_cast<double>(offset), slot->bytes->data(), kReadBlock);
+    if (got <= 0) return nullptr;
+    slot->handle = handle;
+    slot->offset = offset;
+    slot->length = static_cast<size_t>(got);
+    slot->used = ++readClock;
+    return slot;
+}
+
+bool readWeb(int handle, uint64_t offset, uint8_t* dst, size_t n) {
+    if (n > kReadBlock) return readWebDirect(handle, offset, dst, n);
+    while (n) {
+        const size_t within = static_cast<size_t>(offset % kReadBlock);
+        const size_t take = std::min(n, kReadBlock - within);
+        const ReadBlock* block = readBlock(handle, offset - within);
+        // A failed read-ahead is speculative. Try the exact remaining range as before.
+        if (!block) return readWebDirect(handle, offset, dst, n);
+        if (within + take > block->length) return false;
+        std::memcpy(dst, block->bytes->data() + within, take);
+        offset += take;
+        dst += take;
+        n -= take;
+    }
+    return true;
+}
+
+} // namespace
+
 File openFile(const std::string& utf8Path, OpenMode mode) {
     File f;
     if (host()) {
@@ -105,6 +183,7 @@ File openFile(const std::string& utf8Path, OpenMode mode) {
         double size = 0;
         int h = bm_web_open(utf8Path.c_str(), mode != OpenMode::Read, &size);
         if (h < 0) return f;
+        if (mode != OpenMode::Read) invalidateReads(h);
         f.handle = kWebBit | h;
         f.size = static_cast<uint64_t>(size);
         return f;
@@ -126,7 +205,9 @@ File openFile(const std::string& utf8Path, OpenMode mode) {
 
 void closeFile(File& f) {
     if (isWeb(f)) {
-        bm_web_close(webHandle(f));
+        int h = webHandle(f);
+        invalidateReads(h);
+        bm_web_close(h);
     } else if (f.ok()) {
         ::close(static_cast<int>(f.handle));
     }
@@ -134,10 +215,7 @@ void closeFile(File& f) {
 }
 
 bool readAt(const File& f, uint64_t offset, void* dst, size_t n) {
-    if (isWeb(f)) {
-        return bm_web_read(webHandle(f), static_cast<double>(offset), static_cast<uint8_t*>(dst),
-                           static_cast<double>(n)) == 1;
-    }
+    if (isWeb(f)) return readWeb(webHandle(f), offset, static_cast<uint8_t*>(dst), n);
     auto* p = static_cast<uint8_t*>(dst);
     while (n) {
         ssize_t got = ::pread(static_cast<int>(f.handle), p, n, static_cast<off_t>(offset));
@@ -152,8 +230,11 @@ bool readAt(const File& f, uint64_t offset, void* dst, size_t n) {
 
 bool writeAt(const File& f, uint64_t offset, const void* src, size_t n) {
     if (isWeb(f)) {
-        return bm_web_write(webHandle(f), static_cast<double>(offset),
-                            static_cast<const uint8_t*>(src), static_cast<double>(n)) == 1;
+        int h = webHandle(f);
+        // Even a failed or short write can have changed bytes or extended the file.
+        invalidateReads(h);
+        return bm_web_write(h, static_cast<double>(offset), static_cast<const uint8_t*>(src),
+                            static_cast<double>(n)) == 1;
     }
     auto* p = static_cast<const uint8_t*>(src);
     while (n) {
@@ -175,7 +256,11 @@ uint64_t fileLength(const File& f) {
 }
 
 bool truncateFile(const File& f, uint64_t size) {
-    if (isWeb(f)) return bm_web_truncate(webHandle(f), static_cast<double>(size)) == 1;
+    if (isWeb(f)) {
+        int h = webHandle(f);
+        invalidateReads(h);
+        return bm_web_truncate(h, static_cast<double>(size)) == 1;
+    }
     return f.ok() && ::ftruncate(static_cast<int>(f.handle), static_cast<off_t>(size)) == 0;
 }
 

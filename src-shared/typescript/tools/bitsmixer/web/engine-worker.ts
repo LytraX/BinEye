@@ -90,6 +90,7 @@ const io = {
   lockedFolder: '',
   lastError: '',
   writeFailures: 0,
+  fileReads: { blob: 0, sah: 0 },
 
   add(e: Entry): number {
     const h = this.next++;
@@ -99,17 +100,18 @@ const io = {
 
   read(h: number, off: number, heap: Uint8Array, dst: number, n: number): number {
     const e = this.handles.get(h);
-    if (!e) return 0;
+    if (!e) return -1;
+    if (testHooks) this.fileReads[e.kind]++;
     try {
       if (e.kind === 'blob') {
         const ab = new FileReaderSync().readAsArrayBuffer(e.blob.slice(off, off + n));
         heap.set(new Uint8Array(ab), dst);
-        return ab.byteLength === n ? 1 : 0;
+        return ab.byteLength;
       }
-      return e.sah.read(heap.subarray(dst, dst + n), { at: off }) === n ? 1 : 0;
+      return e.sah.read(heap.subarray(dst, dst + n), { at: off });
     } catch (error) {
       this.lastError = describe(error);
-      return 0;
+      return -1;
     }
   },
 
@@ -657,6 +659,7 @@ async function handle(m: ToWorker): Promise<void> {
           p99: percentile(0.99),
           p999: percentile(0.999),
           memory: engine.HEAPU8.byteLength,
+          ...(testHooks ? { fileReads: io.fileReads } : {}),
           heap: parse(engine.UTF8ToString(engine._bm_heap())),
         });
         return;
