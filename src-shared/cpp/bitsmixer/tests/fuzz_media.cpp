@@ -1,0 +1,199 @@
+// Parse media (task 145): a libFuzzer target. The fuzzer's bytes: a mode byte, then the rest. The
+// mode's low 3 bits pick a format (JPEG, PNG, GIF, WebP, TIFF, BMP, HEIF; 7 is Detect on the bytes
+// as they are), whose signature the target puts in front of the rest, so Detect always takes that
+// format and its reader gets the hostile bytes; bit 3 picks big-endian TIFF, bit 4 BigTIFF, bits 5
+// and 6 Most entries (4, 64, 4,096, the default). BM_FUZZ_MEDIA_FORMAT=0..6 fixes the format (the
+// task's run of 60 s per format).
+// The rules: no crash, no leak, no hang; the same outcome on a rope cut at places (its outputs'
+// bytes, or its error and values); the record is one Format JSON writes; the bytes read stay within
+// a few times the input (media::Result::touched); and the limits hold.
+#include "core/store.h"
+#include "engine/op_spec.h"
+#include "engine/run.h"
+#include "media/media.h"
+#include "record/format.h"
+#include "record/record.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+
+using namespace bineye;
+using namespace bineye::bitsmixer;
+
+namespace {
+
+[[noreturn]] void fail(const char* what) {
+    std::fprintf(stderr, "media: %s\n", what);
+    std::abort();
+}
+
+Store* gStore = nullptr;
+void closeStore() {
+    if (gStore && gStore->stats().chunksLive == 0) {
+        delete gStore;
+        gStore = nullptr;
+    }
+}
+Store& store() {
+    static Store* s = [] {
+        StoreConfig c;
+        c.memoryBudget = 32u << 20;
+        c.chunkSize = 4u << 10;
+        c.spillLimit = 64u << 20;
+        gStore = new Store(c);
+        std::atexit(closeStore);
+        return gStore;
+    }();
+    return *s;
+}
+
+std::vector<uint8_t> readAll(const Rope& r) {
+    std::vector<uint8_t> b(static_cast<size_t>(r.size()));
+    if (!b.empty()) r.read(0, b.size(), b.data());
+    return b;
+}
+
+std::vector<size_t> cutsOf(size_t n, uint64_t seed) {
+    std::vector<size_t> cuts;
+    if (n < 2) return cuts;
+    uint64_t x = seed * 0x9E3779B97F4A7C15ull + 1;
+    size_t count = 1 + static_cast<size_t>(seed % 9);
+    for (size_t k = 0; k < count; ++k) {
+        x ^= x >> 12;
+        x ^= x << 25;
+        x ^= x >> 27;
+        cuts.push_back(1 + static_cast<size_t>((x * 0x2545F4914F6CDD1Dull) % (n - 1)));
+    }
+    std::sort(cuts.begin(), cuts.end());
+    cuts.erase(std::unique(cuts.begin(), cuts.end()), cuts.end());
+    return cuts;
+}
+
+struct Out {
+    std::vector<std::vector<uint8_t>> values;
+    std::string error;
+    bool operator==(const Out& o) const { return values == o.values && error == o.error; }
+};
+
+Out run(const RawParams& params, const std::vector<uint8_t>& in, bool cut, uint64_t seed) {
+    const OpSpec* op = findOp("parse.media.parse");
+    if (!op) fail("the op isn't in the table");
+    Out r;
+    RunInputs inputs;
+    inputs["in"] = ropeFromBytesCut(store(), in.data(), in.size(),
+                                    cut ? cutsOf(in.size(), seed) : std::vector<size_t>{});
+    try {
+        RunResult res = runOp(store(), *op, params, inputs);
+        for (auto& o : res.outputs) r.values.push_back(readAll(o));
+    } catch (const OpError& e) {
+        r.error = e.id().name;
+        for (auto& v : e.values()) r.error += " " + v.name + "=" + v.value;
+    }
+    return r;
+}
+
+// The signature that makes Detect take the format, before the fuzzer's bytes
+std::vector<uint8_t> signature(int format, uint8_t mode) {
+    switch (format) {
+    case 0:
+        return {0xFF, 0xD8, 0xFF};
+    case 1:
+        return {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 0, 0, 0, 13, 'I', 'H', 'D', 'R'};
+    case 2:
+        return {'G', 'I', 'F', '8', '9', 'a'};
+    case 3:
+        return {'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'E', 'B', 'P'};
+    case 4:
+        if (mode & 0x10)
+            return (mode & 8) ? std::vector<uint8_t>{'M', 'M', 0, '+', 0, 8, 0, 0}
+                              : std::vector<uint8_t>{'I', 'I', '+', 0, 8, 0, 0, 0};
+        return (mode & 8) ? std::vector<uint8_t>{'M', 'M', 0, '*'}
+                          : std::vector<uint8_t>{'I', 'I', '*', 0};
+    case 5:
+        return {'B', 'M', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 124, 0, 0, 0};
+    case 6:
+        return {0, 0, 0, 24, 'f', 't', 'y', 'p', 'h', 'e', 'i', 'c',
+                0, 0, 0, 0,  'm', 'i', 'f', '1', 'h', 'e', 'i', 'c'};
+    default:
+        return {};
+    }
+}
+
+int fixedFormat() {
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable : 4996) // getenv: read once, on the fuzzer's thread
+#endif
+    static int f = [] {
+        const char* e = std::getenv("BM_FUZZ_MEDIA_FORMAT");
+        return e && *e >= '0' && *e <= '6' && !e[1] ? *e - '0' : -1;
+    }();
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
+    return f;
+}
+
+} // namespace
+
+extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
+    if (size < 1) return 0;
+    uint8_t mode = data[0];
+    int format = fixedFormat() >= 0 ? fixedFormat() : mode & 7;
+    std::vector<uint8_t> in = signature(format, mode);
+    // A BMP's DIB size and a WebP's RIFF size from the fuzzer's bytes, when it has some
+    in.insert(in.end(), data + 1, data + size);
+    static const int64_t limits[] = {4, 64, 4096, 1000000};
+    RawParams p{{"format", RawParam::ofString("detect")},
+                {"maxEntries", RawParam::ofInt(limits[(mode >> 5) & 3])}};
+    Out whole = run(p, in, false, mode);
+    Out cut = run(p, in, true, mode + size);
+    if (!(whole == cut)) {
+        std::fprintf(stderr, "whole: %s / cut: %s\n", whole.error.c_str(), cut.error.c_str());
+        fail("the outcome differs on a cut rope");
+    }
+    if (!whole.error.empty()) {
+        // Only the op's own errors and its limit: never an engine error
+        return 0;
+    }
+    // The record is one Format JSON writes, minified
+    Rope rec = ropeFromBytesCut(store(), whole.values.at(0).data(), whole.values.at(0).size(), {});
+    record::Reader r(rec);
+    if (!r.valid()) fail("the record isn't one");
+    {
+        ChunkSink sink(store(), UINT64_MAX);
+        record::FormatOptions o;
+        o.pretty = false;
+        record::FormatRun f(r, o);
+        try {
+            while (!f.step(UINT64_MAX, sink)) {
+            }
+        } catch (const std::exception&) {
+            fail("Format JSON can't write the record");
+        }
+        sink.finish();
+    }
+    // The bytes read: the structure, read once or twice (HEIF's boxes; an XMP packet), never far
+    // past the input's own size
+    {
+        Rope whole2 = ropeFromBytesCut(store(), in.data(), in.size(), {});
+        ChunkSink out(store());
+        media::Detected d = media::detect(whole2);
+        if (d.found) {
+            try {
+                media::Options o;
+                o.maxEntries = static_cast<uint64_t>(limits[(mode >> 5) & 3]);
+                media::Result res = media::parse(d.format, whole2, store(), UINT64_MAX, out, o);
+                if (res.touched > 8 * in.size() + 4096) fail("it read more than 8 times its input");
+            } catch (const media::MediaError&) {
+            } catch (const media::LimitReached&) {
+            }
+        }
+        out.finish();
+    }
+    return 0;
+}

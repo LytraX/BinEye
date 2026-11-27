@@ -125,6 +125,16 @@ export const FUZZ_ARCHIVE = [
   'src-shared/ops/compress/archive-list/',
   'src-shared/ops/compress/archive-extract/',
 ];
+/** Parse media: hostile images behind each format's signature (tests/fuzz_media.cpp, task 145) */
+export const MEDIA_TARGET = 'media';
+/** Files only the media target depends on (the core's changes run it with every op) */
+export const FUZZ_MEDIA = [
+  'src-shared/cpp/bitsmixer/tests/fuzz_media.cpp',
+  'src-shared/cpp/bineye/media/',
+  'src-shared/cpp/bineye/record/tree_record.cpp',
+  'src-shared/cpp/bineye/record/tree_record.h',
+  'src-shared/ops/parse/media-parse/',
+];
 /** Files the regex and text targets depend on beside the core's (which run them with every op) */
 export const FUZZ_TEXT = [
   'src-shared/cpp/bineye/text/',
@@ -207,6 +217,7 @@ export function fuzzPlan(base, ops) {
         CIPHER_TARGET,
         COMPRESS_TARGET,
         ARCHIVE_TARGET,
+        MEDIA_TARGET,
       ],
       reasons: core,
     };
@@ -273,6 +284,13 @@ export function fuzzPlan(base, ops) {
   if (arc.length) {
     picked.push(ARCHIVE_TARGET);
     reasons.push(...arc);
+  }
+  const med = files.filter(f =>
+    FUZZ_MEDIA.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))
+  );
+  if (med.length) {
+    picked.push(MEDIA_TARGET);
+    reasons.push(...med);
   }
   const rec = files.filter(f =>
     FUZZ_RECORD.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))

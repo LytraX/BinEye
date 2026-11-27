@@ -1,0 +1,57 @@
+{
+  "title": "Parse media",
+  "description": "Reads an image file's structure and metadata into a tree: its format, size, depth and colours as the file states them; its common tags (make, model, dates, artist, title...) from each block that states them; every EXIF IFD, GPS in decimal degrees, XMP's packet, IPTC's datasets, the ICC profile's description, the comments, the embedded thumbnails, and its segments, chunks or boxes with their offsets. JPEG, PNG (and APNG), GIF, WebP, TIFF (BigTIFF, and the raws built on it: DNG, CR2...), BMP, HEIC and AVIF, from their public specifications. Only the structure is read, at offsets: never a pixel, so a 1 GiB file costs kilobytes. Nothing is guessed: a value the file doesn't state is absent, and a damaged part is a warning in the tree, with its offset",
+  "ports": {
+    "in": {
+      "label": "File",
+      "tooltip": "The image file's bytes"
+    },
+    "media": {
+      "label": "Media",
+      "tooltip": "A tree: format, mime, width, height, bitDepth, colorType or colorSpace, frames and resolution, as the file states them (absent when it doesn't); an object of the format's own facts (named after it: jpeg, png...); tags, the common names by the block that states them (tags.exif.model, tags.xmp.title: two blocks that disagree are both kept); exif, each IFD (IFD0, Exif, GPS, Interop, IFD1...) as its entries (tag, name, type, count, value, meaning, range), a rational as num, den and decimal (decimal only where it's exact), MakerNote kept as a range and never read; gps, in decimal degrees; xmp, its packet's text, for Parse XML; iptc, its datasets; icc, the profile's range, size and description; comments; pictures (the thumbnails); structure, the file's segments, chunks, IFDs or boxes in order, nested; warnings, each with its code, its offset and words. A row of an entry, a picture or a structure node marks its bytes in a Hex view of the file"
+    },
+    "formatName": {
+      "label": "Format",
+      "tooltip": "The format's short name: jpeg, png, gif, webp, tiff, bmp, heic, avif or heif"
+    },
+    "pictures": {
+      "label": "Pictures",
+      "tooltip": "The embedded pictures, each a range of the file (no copy): EXIF's JPEG thumbnail (IFD1), JFIF's JPEG thumbnail, HEIC's and AVIF's thumbnail items (their coded data)"
+    }
+  },
+  "params": {
+    "format": {
+      "label": "Format",
+      "tooltip": "Detect reads the fixed signatures only: JPEG's FF D8 FF, PNG's signature and IHDR, GIF87a or GIF89a, RIFF…WEBP, TIFF's II*\\0 or MM\\0* (BigTIFF's + for *), BMP's BM and a DIB header's size, an ISOBMFF ftyp whose brands name HEIF or AVIF. Never an extension, never a guess. A format chosen reads that format alone, and bytes of another fail, saying what Detect sees",
+      "values": {
+        "detect": "Detect",
+        "jpeg": "JPEG",
+        "png": "PNG",
+        "gif": "GIF",
+        "webp": "WebP",
+        "tiff": "TIFF",
+        "bmp": "BMP",
+        "heif": "HEIC / AVIF"
+      }
+    },
+    "maxEntries": {
+      "label": "Most entries",
+      "tooltip": "The most IFD entries, segments, chunks, blocks and boxes read: past it, the op stops, so a hostile file can't fill the memory. No real file reaches the default"
+    }
+  },
+  "errors": {
+    "empty": "The input is empty: a picture's file needs its header",
+    "detectNone": "Not a format Parse media reads: it starts with {{head}}",
+    "notFormat": "This isn't a {{format}}: it starts with {{head}}",
+    "notFormatIs": "This isn't a {{format}}: it's a {{seen}} (Detect's signature). Choose {{seen}}, or Detect",
+    "limitEntries": "More than {{limit}} entries (IFD entries, segments, chunks, blocks or boxes): raise Most entries",
+    "tiffShort": "The TIFF header at {{offset}} is cut short",
+    "tiffHeader": "The TIFF header at {{offset}} isn't one (II or MM, then 42, or BigTIFF's 43 with 8-byte offsets)",
+    "pngIhdr": "The PNG's IHDR is {{length}} bytes long, not 13: its header can't be read",
+    "pngIhdrFirst": "The PNG's first chunk is {{type}}, not IHDR: its header can't be read",
+    "gifShort": "The GIF ends inside its header and logical screen descriptor (13 bytes)",
+    "webpShort": "The WebP ends inside its RIFF header (12 bytes)",
+    "bmpShort": "The BMP ends inside its file header and DIB header's size (18 bytes)",
+    "heifFtyp": "The HEIF's first box isn't an ftyp with its brands"
+  }
+}

@@ -169,7 +169,47 @@ bool sameList(const Rope& got, const VectorValue& want, std::string& detail) {
 
 // A record output against an expected JSON value (task 141): written as minified JSON by the
 // engine's own writer, then compared as JSON values: numbers by value, members by name
-bool sameRecord(Store& st, const Rope& got, const VectorValue& want, std::string& detail) {
+// `want` within `got` (a jsonSubset, task 145): an object's listed members, an array's items one
+// for one, a scalar equal
+bool holds(const nlohmann::json& got, const nlohmann::json& want) {
+    if (want.is_object()) {
+        if (!got.is_object()) return false;
+        for (auto& [k, v] : want.items())
+            if (!got.contains(k) || !holds(got[k], v)) return false;
+        return true;
+    }
+    if (want.is_array()) {
+        if (!got.is_array() || got.size() != want.size()) return false;
+        for (size_t i = 0; i < want.size(); ++i)
+            if (!holds(got[i], want[i])) return false;
+        return true;
+    }
+    return got == want;
+}
+
+// BM_RECORD_DUMP (task 145): every record a case's op gives, written there as minified JSON, as
+// <FNV-1a 64 of the case's label, hex>.json, with the label in labels.txt (media-oracle.py
+// compares the records of files made by the systems' own encoders with their own readers)
+void dumpRecord(const std::string& label, const std::vector<uint8_t>& text) {
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable : 4996) // getenv: only read here, on the runner's thread
+#endif
+    const char* dir = std::getenv("BM_RECORD_DUMP");
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
+    if (!dir) return;
+    char name[32];
+    std::snprintf(name, sizeof name, "%016llx.json", static_cast<unsigned long long>(fnv(label)));
+    std::ofstream f(std::string(dir) + "/" + name, std::ios::binary);
+    f.write(reinterpret_cast<const char*>(text.data()), static_cast<std::streamsize>(text.size()));
+    std::ofstream l(std::string(dir) + "/labels.txt", std::ios::app);
+    l << name << '\t' << label << '\n';
+}
+
+bool sameRecord(Store& st, const Rope& got, const VectorValue& want, std::string& detail,
+                const std::string& label = {}) {
     try {
         record::Reader r(got);
         if (!r.valid()) {
@@ -183,9 +223,10 @@ bool sameRecord(Store& st, const Rope& got, const VectorValue& want, std::string
         while (!run.step(UINT64_MAX, sink)) {
         }
         std::vector<uint8_t> text = readRope(sink.finish());
+        if (!label.empty()) dumpRecord(label, text);
         auto a = nlohmann::json::parse(text.begin(), text.end());
         auto b = nlohmann::json::parse(want.json);
-        if (a == b) return true;
+        if (want.subset ? holds(a, b) : a == b) return true;
         std::string s(text.begin(), text.end());
         detail = "the record " + (s.size() > 600 ? s.substr(0, 600) + "..." : s);
         return false;
@@ -287,7 +328,7 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
                 else if (want.list)
                     ok = sameList(got, want, detail);
                 else if (want.record)
-                    ok = sameRecord(store, got, want, detail);
+                    ok = sameRecord(store, got, want, detail, label + " / " + port);
                 else
                     ok = readRope(got) == want.bytes;
             }
@@ -572,7 +613,7 @@ int main(int argc, char** argv) {
 #endif
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::string opsDir, only, report, spillRoot, detectReport, detectFile, benchText, mojibakeFile;
-    std::string benchHash, benchCipher, benchCompress, benchArchive, benchCheck;
+    std::string benchHash, benchCipher, benchCompress, benchArchive, benchCheck, benchMedia;
     std::string benchFloats;
     uint64_t benchMib = 1024;
     bool core = false, vectors = false, graphs = false, container = false, htmlOnly = false,
@@ -615,6 +656,8 @@ int main(int argc, char** argv) {
             benchCompress = argv[++i];
         else if (a == "--bench-archive" && i + 1 < argc)
             benchArchive = argv[++i];
+        else if (a == "--bench-media" && i + 1 < argc)
+            benchMedia = argv[++i];
         else if (a == "--bench-check" && i + 1 < argc)
             benchCheck = argv[++i];
         else if (a == "--bench-floats" && i + 1 < argc)
@@ -675,6 +718,10 @@ int main(int argc, char** argv) {
     }
     if (!benchArchive.empty()) {
         runArchiveBench(benchArchive, benchMib);
+        return 0;
+    }
+    if (!benchMedia.empty()) {
+        runMediaBench(benchMedia, opsDir, benchMib);
         return 0;
     }
     if (!benchText.empty()) {
@@ -757,6 +804,8 @@ int main(int argc, char** argv) {
             // 7z and RAR on cut ropes (task 147), with the archive ops' vectors
             if (only.empty() || only.rfind("compress.archive", 0) == 0)
                 runArchiveCutTests(t, opsDir);
+            // Parse media's reads on 1 GiB files (task 145), with its vectors
+            if (only.empty() || only == "parse.media.parse") runMediaTests(t, opsDir);
         }
         if (container) {
             std::printf("container\n");

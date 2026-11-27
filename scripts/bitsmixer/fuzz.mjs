@@ -46,6 +46,7 @@ import {
   CIPHER_TARGET,
   COMPRESS_TARGET,
   ARCHIVE_TARGET,
+  MEDIA_TARGET,
   CSS_TARGET,
   HTML_TARGET,
   JSON5_TARGET,
@@ -115,6 +116,7 @@ function plan() {
     id === CIPHER_TARGET ||
     id === COMPRESS_TARGET ||
     id === ARCHIVE_TARGET ||
+    id === MEDIA_TARGET ||
     ops.some(o => o.spec.id === id);
   if (a.op) {
     if (!known(a.op)) throw new Error(`no op ${a.op}`);
@@ -149,6 +151,7 @@ function plan() {
       CIPHER_TARGET,
       COMPRESS_TARGET,
       ARCHIVE_TARGET,
+      MEDIA_TARGET,
     ];
     return { mode: 'all', ops: all, seconds, reasons: ['--all'] };
   }
@@ -610,6 +613,34 @@ async function fuzzOne(id) {
         ]);
         fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([head, body]));
       }
+    }
+    seeds = k;
+  } else if (id === MEDIA_TARGET) {
+    // A mode byte (tests/fuzz_media.cpp: its low 3 bits the format, whose signature the target
+    // puts first), then the rest: the vectors' own files without their signature, in their
+    // format's mode, up to --max-len
+    fs.mkdirSync(fresh, { recursive: true });
+    const dir = path.join(REPO, 'src-shared', 'ops', 'parse', 'media-parse', 'vectors');
+    const kinds = [
+      [/\.jpg$/, 0, 3],
+      [/\.png$/, 1, 16],
+      [/\.gif$/, 2, 6],
+      [/\.webp$/, 3, 12],
+      [/\.tif$/, 4, 4],
+      [/\.bmp$/, 5, 18],
+      [/\.(heic|avif)$/, 6, 24],
+    ];
+    let k = 0;
+    for (const f of fs.readdirSync(dir).sort()) {
+      const kind = kinds.find(([re]) => re.test(f));
+      if (!kind) continue;
+      const raw = fs.readFileSync(path.join(dir, f));
+      // A HEIF's own ftyp goes (the target's is its own); the others' signature
+      const strip = kind[1] === 6 ? raw.readUInt32BE(0) : kind[2];
+      const rest = raw.subarray(strip, strip + maxLen);
+      const big = kind[1] === 4 && raw[0] === 0x4d;
+      const head = Buffer.from([kind[1] | (big ? 8 : 0) | 0x60]);
+      fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([head, rest]));
     }
     seeds = k;
   } else if (id === LIST_TARGET) {

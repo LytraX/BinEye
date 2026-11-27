@@ -87,6 +87,8 @@ describe('the Query node (task 121)', () => {
       'extract.strings.find',
       'parse.html.parse',
       'parse.json.parse',
+      // Parse media (task 145): its objects' ranges are the entries, boxes and pictures it read
+      'parse.media.parse',
       'parse.toml.parse',
       'parse.xml.parse',
       'parse.yaml.parse',

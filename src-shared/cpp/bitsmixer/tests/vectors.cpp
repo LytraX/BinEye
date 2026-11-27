@@ -271,6 +271,12 @@ static VectorValue readValue(const json& v, const fs::path& dir) {
         out.json = v["json"].dump();
         return out;
     }
+    if (v.contains("jsonSubset")) {
+        out.record = true;
+        out.subset = true;
+        out.json = v["jsonSubset"].dump();
+        return out;
+    }
     if (v.contains("concat")) {
         // Parts one after another (task 141): an archive's headers around generated data
         for (const json& part : v["concat"]) {
@@ -318,7 +324,7 @@ static VectorValue readValue(const json& v, const fs::path& dir) {
         out.sha256 = v["sha256"].get<std::string>();
     } else {
         throw std::runtime_error(
-            "a value needs text, hex, base64, file, generate, concat, json or sha256");
+            "a value needs text, hex, base64, file, generate, concat, json, jsonSubset or sha256");
     }
     return out;
 }

@@ -26,6 +26,10 @@ struct VectorValue {
     // minified JSON (record/format.h) and compared with this value as JSON values, field by field
     bool record = false;
     std::string json; // the expected value, dumped
+    // { "jsonSubset": <a JSON value> } (task 145): the record holds at least this: an object's
+    // members listed are there and hold their values so (others may be there too), an array has
+    // as many items, each holding its value so, a scalar is equal
+    bool subset = false;
 };
 
 // An op and its parameters (a round trip's step, a case's way back)

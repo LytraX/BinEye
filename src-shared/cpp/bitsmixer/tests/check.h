@@ -59,6 +59,10 @@ void runCompressBench(const std::string& path, uint64_t mib);
 void runArchiveBench(const std::string& path, uint64_t mib);
 // 7z and RAR extracted from ropes cut at many places: the whole archive's outcome (task 147)
 void runArchiveCutTests(Tally& t, const std::string& opsDir);
+// Parse media's reads on files of 1 GiB and a 20 MB JPEG (task 145, tests/media_tests.cpp), and
+// their speed (--bench-media)
+void runMediaTests(Tally& t, const std::string& opsDir);
+void runMediaBench(const std::string& path, const std::string& opsDir, uint64_t mib);
 // The Check's comparing ops with Ignore case off and on (task 141 fix 1, tests/check_bench.cpp)
 void runCheckBench(const std::string& path, uint64_t mib);
 // The regex engine (regex_tests.cpp, task 132): the templates, I-Regexp, replacement templates

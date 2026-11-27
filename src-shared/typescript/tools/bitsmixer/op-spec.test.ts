@@ -282,6 +282,8 @@ describe('BitsMixer ops', () => {
       'parse.toml.parse': 'several ports, no passThrough',
       'parse.xml.parse': 'several ports, no passThrough',
       'parse.html.parse': 'several ports, no passThrough',
+      // Task 145: a record, a text and a list
+      'parse.media.parse': 'several ports, no passThrough',
       'parse.json.format': 'record in, text out',
       // The conversions (task 130), as Format JSON
       'parse.yaml.format': 'record in, text out',

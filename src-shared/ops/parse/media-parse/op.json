@@ -1,0 +1,109 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "parse.media.parse",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "parse",
+  "aliases": [
+    "metadata",
+    "exif",
+    "xmp",
+    "iptc",
+    "gps",
+    "photo",
+    "camera",
+    "image info",
+    "tags",
+    "mediainfo",
+    "forensics",
+    "thumbnail",
+    "icc",
+    "jpeg",
+    "jpg",
+    ".jpg",
+    ".jpeg",
+    "png",
+    ".png",
+    "apng",
+    "gif",
+    ".gif",
+    "webp",
+    ".webp",
+    "tiff",
+    "tif",
+    ".tif",
+    ".tiff",
+    "bigtiff",
+    "dng",
+    ".dng",
+    "cr2",
+    ".cr2",
+    "nef",
+    "arw",
+    "raw",
+    "bmp",
+    ".bmp",
+    "heic",
+    ".heic",
+    "heif",
+    ".heif",
+    "avif",
+    ".avif",
+    "isobmff"
+  ],
+  "since": "4.3.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "media",
+      "type": "record"
+    },
+    {
+      "id": "formatName",
+      "type": "text"
+    },
+    {
+      "id": "pictures",
+      "type": "list",
+      "items": ["bytes"]
+    }
+  ],
+  "params": [
+    {
+      "id": "format",
+      "type": "enum",
+      "values": ["detect", "jpeg", "png", "gif", "webp", "tiff", "bmp", "heif"],
+      "default": "detect",
+      "control": "choice"
+    },
+    {
+      "id": "maxEntries",
+      "type": "int",
+      "default": 1000000,
+      "min": 1,
+      "max": 16777216,
+      "control": "number",
+      "advanced": true
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}
