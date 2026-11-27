@@ -193,6 +193,43 @@ own algorithms from. The SHA-256 of each download, its first 16 hex digits:
 - **FNV's 128-bit and wider** variants are in the draft and `test_fnv.c` too; they aren't ops here
   (the brief's question, the report).
 
+## Task 157: Parse media (audio)
+
+No library, and no library's source read (TagLib, ffmpeg, MediaInfo, mutagen, libFLAC, libvorbis,
+libopus, id3lib): the readers are written from these documents, as the author knows them (none was
+fetched for this task; "as published" means the version publicly served). Where a document is
+silent, the record says so (ENGINE.md, "Audio").
+
+| Specification | Its version and date | What's used |
+| --- | --- | --- |
+| id3.org, "ID3 tag version 2" (2.2) | 1998-03-26 | the header, 3-letter frames and 3-byte sizes, unsynchronisation, PIC's image format, the text encodings 0 and 1 |
+| id3.org, "ID3 tag version 2.3.0" | 1999-02-03 | the header, the extended header, frame flags (compression with its size, encryption, grouping), the text frames, TXXX, W frames, WXXX, COMM, USLT, APIC and its picture types, PRIV, UFID, GEOB, TCON's references, appendix A's genres |
+| id3.org, "ID3 tag version 2.4.0 – Main Structure" and "– Native Frames" | 2000-11-01 | syncsafe sizes, the extended header's flags (CRC, restrictions), the footer and an appended tag's place, frame flags (grouping, compression, encryption, unsynchronisation, data length indicator), encodings 2 and 3, NUL-separated values, TDRC, TCON's numbers |
+| id3.org, "ID3v2 Chapter Frame Addendum" | 1.0, 2005-12-02 | CHAP (element id, times, offsets, sub-frames) and CTOC (flags, children) |
+| ID3v1 and v1.1 (id3.org's ID3v1 page, and ID3v2.3's appendix A for the genres) | 1996; 1999 | the 128 bytes, v1.1's track |
+| The MPEG audio frame header: ISO/IEC 11172-3 and 13818-3 aren't free, so the public descriptions of their header (the sync, version, layer, bitrate and sample rate tables, padding, the side information's size, samples per frame and the frame's length) as mp3-tech.org and Wikipedia's "MP3" give them | as published, 2026 | the header's fields, the tables, the frame's size |
+| Xing's VBR header (Xing Technology's, as mp3-tech.org documents it) | as published | "Xing" and "Info", flags, frames, bytes, TOC, quality |
+| Fraunhofer's VBRI header (as mp3-tech.org documents it) | as published | version, delay, quality, bytes, frames, the TOC's fields |
+| Gabriel Bouvigne, "Mp3 info tag (LAME tag) specifications", rev. 1 | as published (lame.sourceforge.io) | the fields after Xing's, the replay gain words, encoder delay and padding, the tag's CRC-16 over the frame's first 190 bytes |
+| APE tag v2 (the Monkey's Audio wiki's "APEv2 specification", and "APE Tags Header") | as published | the header and footer, flags, items' size, flags, key and value, the standard keys |
+| RFC 9639, Free Lossless Audio Codec (FLAC) | 2024-12 | the metadata blocks (STREAMINFO, PADDING, APPLICATION, SEEKTABLE, VORBIS_COMMENT, CUESHEET, PICTURE), the frame's sync code, FLAC in Ogg (10.1) |
+| RFC 3533, The Ogg Encapsulation Format | 2003-05 | the page header, lacing, packets over pages, the CRC, grouping and chaining |
+| Xiph.Org, Vorbis I specification | 2020-07-04 | the identification header (section 4.2.2), the comment header (5.2) and its field names |
+| RFC 7845, Ogg Encapsulation for the Opus Audio Codec | 2016-04 | OpusHead (pre-skip, the input rate, gain, the mapping), OpusTags, the granule position at 48 kHz |
+| Microsoft and IBM, "Multimedia Programming Interface and Data Specifications 1.0" (RIFF, WAVE, LIST, INFO, cue, adtl, smpl, fact) | 1991-08 | chunks, padding, LIST, WAVEFORMATEX, INFO's ids |
+| Microsoft, "Multiple Channel Audio Data and WAVE Files" (WAVEFORMATEXTENSIBLE) | 2007 (learn.microsoft.com) | the valid bits, the channel mask, the subformat GUID |
+| RFC 2361, WAVE and AVI Codec Registries | 1998-06 | the format tags' names |
+| EBU Tech 3285, BWF (bext), version 2 | 2011-05 | bext's fields, the loudness values |
+| EBU Tech 3306, MBWF / RF64 | 2009-07 | RF64, ds64, the 0xFFFFFFFF sizes; ITU-R BS.2088's BW64 is the same layout |
+| Apple, "Audio Interchange File Format: AIFF, Version 1.3" | 1989-01-04 | FORM, COMM, SSND, MARK, INST, COMT, NAME, AUTH, (c), ANNO, the 80-bit extended rate |
+| Apple, AIFF-C (draft) | 1991-08-26 | AIFC, FVER, COMM's compression type and name |
+| ISO/IEC 14496-12, ISO base media file format | 2022 (free from ISO's Publicly Available Standards) | ftyp, moov, mvhd, trak, tkhd, mdia, mdhd and its language, hdlr, minf, stbl, stsd, the audio sample entry, btrt, meta, udta |
+| ISO/IEC 14496-1's descriptors and 14496-14's esds, and 14496-3's AudioSpecificConfig: not free, so their public summaries (the MP4RA's object types, Wikipedia's "MPEG-4 Part 3" for the audio object types and the sampling frequency index) | as published | ES_Descriptor's flags, DecoderConfigDescriptor, DecoderSpecificInfo, the expandable size, the object type, frequency and channel configuration |
+| Apple, ALAC's "ALACMagicCookieDescription" (its open-source release's document, not its code) | 2011 | the alac box's 24 bytes |
+| "Encapsulation of Opus in ISO Base Media File Format" (dOps) and "Encapsulation of FLAC in ISO Base Media File Format" (dfLa) | 0.6.8 (2018); 0.0.4 (2017) | dOps's fields, dfLa's metadata blocks |
+| Apple, QuickTime File Format Specification, "Metadata" and the user data ©-types | 2016 | meta (QuickTime's plain box), ilst, data's type indicator and locale, the well-known types (UTF-8, UTF-16, JPEG, PNG, BMP, signed and unsigned integers), ©nam, ©ART, ©alb, ©day, ©cmt, ©wrt, ©too, ©gen, ©lyr, cprt, `----` with mean and name |
+| Not in a public specification: iTunes' aART, trkn, disk, gnre and covr's type 0; Nero's chpl | — | read as real files lay them out (ENGINE.md says how); our writer's files and AVFoundation's are their check |
+
 ## Task 145: Parse media (images)
 
 No library, and no library's source read (exiv2, ExifTool, TagLib, ffmpeg, MediaInfo): the

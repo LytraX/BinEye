@@ -2661,6 +2661,37 @@ The expected values come from Node, reading the files themselves:
 - A warning's row names bytes of the record's own block, past the file: a warning has no range in
   the input.
 
+### Audio (task 157)
+
+The picker also finds Parse media by audio, music, song, id3, cover art, album art, duration, and
+each audio format's name and extensions. Its *Format* gains MP3, FLAC, Ogg, WAV, AIFF and M4A,
+whose labels the Tree view's bar names a record's source by ("from 4.7 KiB of MP3"; an M4A with a
+video track says MP4). Nothing else is new on the page.
+
+**The scenario:** a song's tags and cover.
+
+1. The song in a File node, then Parse media.
+2. A Tree view on *Media*: `duration` and `durationFrom`, `streams` (codec, rate, channels),
+   `tags.id3v2` (or `vorbis`, `itunes`...) with its common names and every frame.
+3. Pin `tags.id3v2.title` to a Text view.
+4. *Pictures* → First → a Hex view: the cover's own bytes.
+5. A Hex view of the file: selecting a frame's row marks its bytes; a warning's row says "Not in
+   the input: Parse media wrote it" and marks nothing.
+
+**The proofs** (Chrome Beta at 100 %, 26 checks, no console error; the expected values from Node,
+reading the files themselves):
+
+- **An MP3 of our writer's** (ID3v2.4 with a cover, Xing, LAME, ID3v1.1): Format `mp3`; the bar
+  says "Parse media" and "from 4.7 KiB of MP3"; `tags.id3v2.title` pinned → a Text view: "A Song;
+  Its Subtitle" (2.4's two values); *Pictures* → First → a Hex view: the APIC's 168 bytes, as Node
+  finds them in the frame.
+- **An M4A the M4's AVFoundation wrote** (iTunes items, our cover): "from 22.8 KiB of M4A",
+  `tags.itunes.title` "Swift Title", the covr's 4,494 bytes equal to the cover we gave it.
+- **A FLAC** (a PICTURE block): "of FLAC", `tags.vorbis.title` "Flac Title", the picture's 168
+  bytes; **an Ogg Opus** (beside a FLAC stream): "of Ogg", `tags.vorbis.title` "Opus Title".
+- **An MP3 that loses sync:** its one warning's row says "Not in the input: Parse media wrote it",
+  and the file's Hex view marks nothing.
+
 ## The status icon and progress
 
 `features/nodes/status/`: the model (`status-model.ts`, pure and tested), the glyphs and the

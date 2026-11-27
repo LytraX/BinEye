@@ -86,6 +86,12 @@ own; their changes are listed under the release they lead to. Versions follow
   thumbnail, and the file's segments, chunks or boxes. A row marks its bytes in a Hex view. Only the
   file's structure is read, so a 1 GiB image costs a few hundred bytes of reading; a damaged file
   still gives what it holds, with warnings.
+- Parse media reads audio too: MP3 (ID3v2, ID3v1, APEv2, Xing, VBRI and LAME's tag), FLAC, Ogg
+  Vorbis and Opus (and FLAC in Ogg), WAV (and RF64, BWF's bext), AIFF and AIFF-C, and M4A. A song's
+  duration as the file states it (or counted from its frames, never estimated), its streams' codec,
+  rate, channels and depth, every tag with its bytes, the common names (title, artist, album...)
+  from each block that states them, its chapters, and its cover art on the Pictures output, decoded
+  when the file stores it encoded. A 1 GiB WAV or M4A costs a few hundred bytes of reading.
 - BitsMixer's views resize live: while you drag a Tree, Hex, Text, Entropy or Check view's corner
   (or an Input's), its rows, columns, chart and scrollbar follow the drag, instead of keeping the
   old size until you let go. The wires follow too, and the resize is still one change to undo.

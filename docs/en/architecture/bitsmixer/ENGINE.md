@@ -4044,20 +4044,25 @@ linked already: it's the decoder, the 7z reader's chain, Index and the new words
 
 ## Parse media (task 145)
 
-**Parse media** (`parse.media.parse`, category Parse) reads an image file's structure and metadata
-into a record. Images now; the audio and video tasks extend the same op, record and box reader.
-The readers are in `bineye/media/`, the op in `ops/parse/media-parse/`.
+**Parse media** (`parse.media.parse`, category Parse) reads an image or audio file's structure and
+metadata into a record: images (task 145) and audio (task 157, "Audio" below); the video task
+(158) extends the same op, record, box reader and moov reader. The readers are in
+`bineye/media/`, the op in `ops/parse/media-parse/`.
 
 - **Input:** `in`, bytes.
 - **Outputs:**
   - `media`: the record;
   - `formatName`: text, the format's word (`jpeg`, `png`, `gif`, `webp`, `tiff`, `bmp`, `heic`,
-    `avif`, `heif`), labelled *Format*. Its id isn't `format` because the parameter has that one;
+    `avif`, `heif`; `mp3`, `flac`, `ogg`, `wav`, `aiff`, `m4a`, or `mp4` for an ISOBMFF file with
+    a video track), labelled *Format*. Its id isn't `format` because the parameter has that one;
   - `pictures`: a list of bytes. Its payload is the input, shared, and each item is a range of it
-    (`list::kSource`), never a copy.
+    (`list::kSource`), never a copy. A picture the file stores encoded (task 157: an unsynchronised
+    or compressed ID3 frame, base64 in a Vorbis comment, an Ogg packet over pages) is its decoded
+    bytes, written after the input's; such a list isn't marked `kSource`.
 - **Parameters:**
-  - *Format*: `detect` (the default), `jpeg`, `png`, `gif`, `webp`, `tiff`, `bmp`, or `heif` (shown
-    as "HEIC / AVIF");
+  - *Format*: `detect` (the default), `jpeg`, `png`, `gif`, `webp`, `tiff`, `bmp`, `heif` (shown
+    as "HEIC / AVIF"), `mp3`, `flac`, `ogg`, `wav`, `aiff` or `m4a` (task 157; each value's label
+    is what the Tree view's bar names the format by, "from 4.7 KiB of MP3");
   - *Most entries* (advanced): default 1,000,000, at most 16,777,216.
 - **Run:** a whole op in one step. It reads kilobytes (below), so it stays short.
 - **Lists:** it isn't run per item. The lifting rule refuses a record per item (`listOfRecords`),
@@ -4322,6 +4327,221 @@ of data (the tag names, the specifications' words, the warnings' patterns).
     change. A page may word a warning by its `code` later.
   - No module of its own: splitting the engine is a question for the whole engine.
 
+
+### Audio (task 157)
+
+Version 2 of the op (its outputs for these files changed). Six formats, from their public
+specifications (SOURCES.md, "Task 157"), no library and no library's source read.
+
+**Detect** (`media::detect`), after the images' signatures:
+
+| Format | Signature |
+| --- | --- |
+| MP3 | `ID3` with a version of 2 to 4, a revision that isn't FF and a syncsafe size; or an MPEG audio frame header at 0 that's valid (the sync, no reserved version, layer, bitrate, rate or emphasis) whose next frame's header, at its size, is valid too and of the same version, layer and rate |
+| FLAC | `fLaC`; also an ID3v2 tag whose end is followed by `fLaC` (read, with a warning: RFC 9639 has no such tag) |
+| Ogg | `OggS` at 0, version 0 |
+| WAV | `RIFF`, `RF64` or `BW64`, then `WAVE` at 8 |
+| AIFF | `FORM`, then `AIFF` or `AIFC` at 8 |
+| M4A | an `ftyp` whose brands include `M4A `, `M4B ` or `M4P `; or `mp42` or `isom`, then moov's tracks by their handlers (`mp4TrackKinds`: the top-level boxes walked, mdat skipped by its size): all `soun` is **m4a**, any other **mp4** |
+
+HEIF's brands are looked at first. An M4A chosen as *Format* on a file with a video track reads it
+as `mp4`.
+
+**The record adds** (absent when the file doesn't state it):
+
+| Member | What |
+| --- | --- |
+| `duration`, `durationFrom` | seconds as `{num, den, decimal}` (decimal only where exact), and its source: `samples` (FLAC's total samples, AIFF's frames, WAV's data over its block align, or fact), `xing`, `vbri`, `frames` (MP3's frames walked), `granule` (Ogg's last page), `mvhd` or `mdhd` |
+| `streams[]` | `kind` (`audio`; for M4A also `video`, `text` or hdlr's own), `codec` as stored (a FourCC, `0x0001`, a GUID, `MPEG-1 Layer III`, an Ogg signature), `codecName` (our table; none for an unknown code), `sampleRate` (a number, or `{num, den}` for AIFF's exact rate), `channels`, `channelMask`, `bitsPerSample`, `bitrate` (only where stated, or computed exactly from an exact byte count and duration; reduced), `language`, `encoder`, and the codec's own object (`flac`, `vorbis`, `opus`, `esds`, `alac`, `btrt`) |
+| `mp3`, `flac`, `ogg`, `wav`, `aiff`, `m4a` | the format's own facts (below) |
+| `tags.<source>` | `id3v2`, `id3v1`, `ape`, `vorbis` (FLAC, Ogg Vorbis, Opus), `riff` (INFO), `bext`, `aiff`, `itunes`: the common names the specification maps, and every raw frame, comment, item, field or chunk kept as an array beside them, each with its range (`frames`, `comments`, `items`, `fields`, `chunks`), plus the block's own facts (`header`, `vendor`). A second block of a source is `id3v2-2`, `vorbis-2` |
+| `chapters[]` | `{source, id, start, end, unit, title}`: ID3's CHAP (`ms`), Vorbis comments' CHAPTERxxx (`hh:mm:ss.sss`, as stated), FLAC's CUESHEET tracks and WAV's cue points (`samples`), M4A's chpl (`100 ns`) |
+| `pictures[]` | cover art: `kind` `picture`, `source`, `mime`, `type` and `typeName` (ID3's picture types, which FLAC's use), `description`, FLAC's `width`, `height`, `depth`, `colors`; `offset`, `size` (the encoded bytes' range when decoded), `decoded` (`unsync`, `zlib`, `base64`, `pages`) and `decodedSize` |
+
+**The common names** are the specifications' own mappings, never a convention they don't make:
+
+- ID3v2 (2.3 and 2.4 ids; 2.2's mapped to them): TIT2 `title`, TPE1 `artist`, TALB `album`, TYER
+  (2.3) or TDRC (2.4) `date`, TRCK `track`, TPOS `disc`, TCON `genre` (numbers as ID3v1's names),
+  TCOM `composer`, TSSE `encoder`, TCOP `copyright`, the first COMM with an empty description
+  `comment`, USLT `lyrics`. TPE2 is "band/orchestra/accompaniment" in the specification, so it's
+  kept raw, not mapped to `albumArtist`. TLEN is kept as a frame, never used as the duration.
+- Vorbis comments (the Vorbis I specification's field names, case-insensitive): TITLE, ARTIST,
+  ALBUM, DATE, TRACKNUMBER `track`, GENRE, DESCRIPTION `comment`, COPYRIGHT; several values joined
+  by "; ". ALBUMARTIST, YEAR and the like are kept raw.
+- APEv2's items: Title, Artist, Album, Year `date`, Track, Genre, Comment, Composer, Copyright.
+- RIFF INFO: INAM `title`, IART `artist`, IPRD `album` (the specification's "product"), ICRD
+  `date`, IGNR `genre`, ICMT `comment`, ICOP `copyright`, ISFT `encoder`.
+- AIFF: NAME `title`, AUTH `artist`, `(c) ` `copyright`, ANNO `comment`.
+- iTunes: ©nam, ©ART, ©alb, aART `albumArtist`, ©day `date`, ©gen or gnre `genre`, ©cmt, ©wrt,
+  ©lyr, ©too `encoder`, cprt; trkn and disk as numbers (`track`, `trackTotal`, `disc`,
+  `discTotal`).
+
+#### The formats' rules
+
+- **ID3v2** (`media/id3.cpp`):
+  - the header, the extended header (2.3's size, flags, padding size and CRC; 2.4's flags,
+    CRC and restrictions), the frames, the padding (counted, never read), 2.4's footer;
+  - 2.2's and 2.3's unsynchronisation is the whole tag's: it's decoded in memory first (at most
+    16 MiB, `Piece` keeps each byte's offset in the input), so a 00 inserted in a frame's header
+    or between frames is removed where it is; 2.4's is the frame's (or the tag flag's, for every
+    frame);
+  - a frame's range is its encoded bytes in the input; a compressed frame (2.3's with its
+    4-byte size, 2.4's with its data length indicator) is inflated through 140's zlib decoder, at
+    most 16 MiB; an encrypted frame is kept as its range;
+  - text by its encoding byte: ISO-8859-1, UTF-16 with a BOM (the frame's later strings keep its
+    byte order, as 2.4 says), UTF-16BE, UTF-8; one that doesn't decode is `null` with its hex and
+    reason (`notUtf16`, `notUtf8`, `noBom`). 2.4's NUL-separated values are each kept; 2.2's and
+    2.3's text after a NUL is ignored, as their specifications say;
+  - the frames read: every T and W frame, TXXX, WXXX, COMM, USLT (language, description, text),
+    APIC and 2.2's PIC, PRIV, UFID, GEOB (owner, file name, description, the data's range), CHAP
+    and CTOC with their sub-frames; any other frame is its range;
+  - TCON: 2.4's numbers ("17"), 2.3's references ("(17)", RX, CR, "((") and their refinement,
+    each as `genres` items (`number` and ID3v1's `name`, or `text`);
+  - a declared size past the input is a warning, and what's there is read; 2.4's footer and an
+    appended tag only where the specification places them (at the end, before ID3v1).
+- **ID3v1 and v1.1**: "TAG" in the last 128 bytes; ISO-8859-1 fields, trailing NULs and spaces
+  off; v1.1's track when byte 125 is 0 and 126 isn't; the genre's ID3v1 name (0 to 125).
+- **APEv2** (and v1): its 32-byte footer at the end (before ID3v1, beside an appended ID3v2.4),
+  the header when its flag says so, each item's key and value (UTF-8 text split at NULs, a binary
+  or locator item's range). Only the items: no picture is taken from them.
+- **MP3** (`media/mp3.cpp`):
+  - the tags at the end are found first (their signatures where their specifications place
+    them), so the audio's end is known; then the first frame's header at the audio's start (no
+    search: a header that isn't there is a warning);
+  - Xing or Info after the side information (layer III), or VBRI at 32 bytes after the header;
+    LAME's tag after Xing's fields, read when its version starts with a letter, its CRC (CRC-16
+    over the frame's first 190 bytes, from 0, reflected) checked, its fields as stated (the
+    replay gains' bits, the encoder delay and padding, the preset);
+  - **the duration:** Xing's or VBRI's frames × the frame's samples ÷ the rate. Without either,
+    the frames are walked to the audio's end, 4 bytes read a frame: a header that isn't the
+    stream's (version, layer and rate) or a frame past the end loses sync, a warning with its
+    offset, and no duration. The free format can't be walked. **Never the size over a bitrate;**
+  - **the bitrate:** Info's frame header's; Xing's or VBRI's bytes × 8 ÷ the duration; the walk's
+    one bitrate, or its bytes over its duration when frames differ; else none.
+- **FLAC** (`media/flac.cpp`): every metadata block to the last: STREAMINFO (first, else the op
+  fails), VORBIS_COMMENT, PICTURE, CUESHEET (its tracks, indices, and its tracks as chapters but
+  the lead-out), SEEKTABLE's count, APPLICATION's id, PADDING's size; each block's length checked
+  against the input; the first frame's sync code checked. Total samples of 0 is unknown: no
+  duration.
+- **Vorbis comments**: the vendor, every comment in order with its range (in Ogg, its first to
+  last byte, page headers between), METADATA_BLOCK_PICTURE's base64 decoded (at most 16 MiB) and
+  read as a FLAC PICTURE, CHAPTERxxx and CHAPTERxxxNAME as chapters.
+- **Ogg** (`media/ogg.cpp`):
+  - pages walked from the start, each read whole and its CRC checked, until every stream has its
+    header packets read: Vorbis's identification and comment headers (the setup header isn't
+    read), OpusHead and OpusTags, FLAC's mapping packet and its metadata blocks; packets joined
+    over pages in memory, at most 16 MiB; any other codec named by its first packet's signature
+    (Theora, Speex, Skeleton, Kate, VP8, CELT) and not read;
+  - a stream's duration: its last page's granule position, the last page found by searching back
+    from the end within 65,307 bytes, over its rate (Opus: less its pre-skip, at 48 kHz). The
+    file's: its longest stream's, when every stream of a known codec has one;
+  - a file that doesn't end with a whole page is cut: no duration, a warning. A first page after
+    other streams' pages, or a page near the end of a stream that didn't start at the file's
+    start, is a chained file, whose later streams aren't read (a warning);
+  - a picture's bytes over two pages are joined (`decoded: "pages"`), the range their hull.
+- **WAV** (`media/wav.cpp`, on `media/riff.h`):
+  - RIFF, RF64 and BW64; RF64's sizes of 0xFFFFFFFF from ds64 (its RIFF and data sizes, sample
+    count, table);
+  - fmt: WAVEFORMATEX, WAVEFORMATEXTENSIBLE's valid bits, channel mask and subformat GUID (its
+    format tag when it's the KSDATAFORMAT base GUID); the codec is the tag (`0x0001`) or the GUID;
+    the bitrate the stated average bytes a second × 8;
+  - the duration: data's size ÷ the block align for PCM, IEEE float, A-law and µ-law (else
+    fact's sample count) ÷ the rate; a data size that isn't whole blocks, or a data chunk past the
+    end, gives none;
+  - LIST/INFO and LIST/adtl (labl as the cue points' titles), bext (every field with its range,
+    loudness from version 2, the coding history), cue (as chapters), smpl, `id3 `/`ID3 ` (the ID3
+    reader); INFO's and bext's text is ASCII, else its hex with `notAscii` (no encoding is stated);
+  - a chunk past what holds it is a warning, and the walk stops; an odd size's pad byte is
+    skipped.
+- **AIFF and AIFF-C** (`media/aiff.cpp`, IFF on `media/riff.h`, big-endian): COMM (the 80-bit
+  extended rate read exactly: its mantissa over a power of two, or none past 64 bits; AIFF-C's
+  compression type and name), SSND's offset, block size and data's range, FVER, NAME, AUTH,
+  `(c) `, ANNO, COMT, MARK, INST, an `ID3 ` chunk. The duration is COMM's sample frames ÷ the
+  rate, as the specification defines them.
+- **M4A** (`media/mp4.cpp`, `media/mp4.h`, on `media/isobmff.h`): the box structure (`ilst` is a
+  container now, so its items are nodes); ftyp; mdat skipped by its size; moov's mvhd, each trak's
+  tkhd, mdhd (its language when it packs three letters a to z, else `languageCode`), hdlr, and the
+  first sample entry: an audio one's channels, sample size and rate, then esds (the descriptors'
+  expandable lengths checked against the box; ES, DecoderConfig with its object type and
+  bitrates, AudioSpecificConfig's object type, frequency and channels), alac, dOps, dfLa's
+  STREAMINFO, btrt; a track of another handler gives its FourCC only (158 reads the rest).
+  udta's or moov's meta (ISO's full box or QuickTime's plain one) and its ilst: every item with
+  its data boxes (well-known types 1, 2, 4, 5 as text; 21 and 22 as integers; 13, 14, 27 and
+  covr's 0 as a picture's range; others as hex), `----` items by their mean and name; Nero's
+  chpl. The duration: mvhd's, else the first audio track's mdhd. Edit lists and iTunSMPB aren't
+  applied (158 reads edit lists; iTunSMPB is kept raw).
+  - **Not in a public specification, read as real files lay them out:** iTunes' aART, trkn, disk
+    (the number at bytes 2–3, the total at 4–5), gnre (ID3v1's genre plus one), covr's data type
+    0, and Nero's chpl (version 1: 4 reserved bytes, a count, then each start in 100 ns units and
+    a length-prefixed title). Our own writer and AVFoundation's files are their check.
+
+#### The bytes read
+
+`tests/media_tests.cpp` adds four files built at test time (never committed):
+
+| File | Its size | Bytes read |
+| --- | --- | --- |
+| a WAV with 1 GiB of data | 1,073,741,868 | 44 |
+| an M4A with 1 GiB of mdat, moov after it (the vectors' own moov) | 1,073,743,280 | 1,512 |
+| a CBR MP3 of 524,286 frames, no Xing (walked) | 201,325,824 | 2,097,230 (4 bytes a frame) |
+| an Ogg Vorbis of 3,084 pages (the vectors' header pages, then our own) | 201,277,878 | 66,776 (the header pages and the last 65,307 bytes) |
+
+**Speed** (`--bench-media`, best of 5, 2026-11-27; the same machines as 145 fix 1's, Windows' run
+alone): a fraction of a millisecond but for the MP3 walked, whose time is its 524,286 reads of 4
+bytes.
+
+| Case | Windows | M4 | Ubuntu VM | wasm |
+| --- | --- | --- | --- | --- |
+| the WAV, 1 GiB | 0.074 ms | 0.021 ms | 0.035 ms | 0.048 ms |
+| the M4A, 1 GiB, moov last | 0.183 ms | 0.059 ms | 0.092 ms | 0.289 ms |
+| the CBR MP3, 201 MB, walked | 58.953 ms | 21.522 ms | 35.406 ms | 36.907 ms |
+| the Ogg Vorbis, 201 MB | 0.799 ms | 0.465 ms | 0.807 ms | 1.048 ms |
+
+#### Limits
+
+145's, and: the MP3 frame walk, the Ogg page walk, the APE items, Vorbis comments, CUESHEET
+tracks, cue points, ds64's table, smpl's loops, chpl's chapters and ilst's items count against
+*Most entries*; a decoded picture, a decompressed or unsynchronised frame, an unsynchronised
+2.2 or 2.3 tag, an Ogg header packet and base64 are capped at 16 MiB (`kMaxDecoded`), with a
+warning past it; ID3's declared size, a FLAC block's length, an esds descriptor's length, a RIFF
+or IFF chunk's size and an Ogg page's lacing are checked against the input before anything in
+them is read. Errors added: `flacStreamInfo` (no STREAMINFO first), `oggPage` (the first page
+isn't whole or fails its CRC).
+
+#### Proofs
+
+- **`media-oracle.py`** (standard library only) writes every format and feature above with its own
+  writers and works out each record: 77 cases (29 for audio: 19 whole records, 6 made by hand, 4
+  refusals), 65 files. Python's own `wave` writes one WAV independently. By hand: an ID3 tag whose
+  size runs past the file, unsynchronisation inside a frame header and before the padding, an MP3
+  that loses sync, one whose last frame is cut, a FLAC with total samples 0, an Ogg whose last
+  page is cut, two Ogg streams interleaved, an odd chunk's pad byte and a data chunk past the end,
+  an ilst item with a bad length, ID3v2, APEv2 and ID3v1 disagreeing.
+- **The systems' own encoders and readers** (the task's evidence): the M4's `afconvert` (WAV,
+  RF64, BW64, AIFF, AIFF-C, M4A with AAC, HE-AAC, ALAC and FLAC, M4B, MP4 with AAC and Opus,
+  FLAC; its MP3, Vorbis and every Ogg output fail), a Swift program of ours on AVFoundation (an
+  M4A with iTunes items and cover art), `afinfo` and `mdls`; Windows' MediaTranscoder (MP3, AAC
+  and ALAC M4A, FLAC, WAV) and MusicProperties, and the Shell property system. Every disagreement
+  is a tool's estimate, its decoder's view or a convention the specification doesn't make: a
+  duration from the size over a bitrate where the record counts frames or has none; M4A's
+  duration less iTunSMPB's priming and remainder where the record gives mvhd's; a 16-bit sample
+  size for AAC, MP3 and Opus, which state none; a computed bitrate beside the one esds states;
+  TPE2, ALBUMARTIST and YEAR mapped to album artist and year; Windows cutting an odd-sized INFO
+  chunk's last byte and showing Latin-1 as UTF-8; Windows' 2.0 s for FLACs whose STREAMINFO says
+  2.5; Apple's ima4 AIFF-C, whose numSampleFrames counts packets of 64 where the specification
+  says sample frames (the record follows the specification); afinfo's count of a VBRI header's
+  frames (one less than it states).
+- **Fuzz:** the `media` target's audio signatures (`BM_FUZZ_MEDIA_FORMAT` 7 to 13), 60 s each, and
+  WebP on the RIFF reader: no finding.
+- **The engine on every target:** Windows natively (319,956 passed) and in WebAssembly (317,983),
+  104,810 cases compared, 0 differences; the M4 (319,953) and the Ubuntu VM (319,956) against
+  Windows, 104,810 cases each, 0 differences. 0 build warnings but the M4's two duplicate
+  `libcrypto.a` linker notes.
+
+#### The WebAssembly growth
+
+Gzip -9 of the worker against `b7ca5f04`, built at paths of the same length: **+56.7 KB**
+(1,940,553 → 1,997,280 bytes; 5,622,766 → 5,749,561 raw), under the task's 70 KB stop. No library.
 
 ## The legacy algorithms (task 146)
 
