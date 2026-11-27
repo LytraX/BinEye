@@ -2540,6 +2540,25 @@ image info, tags, mediainfo, forensics, and each format's name and extensions.
 A damaged file still gives its tree, with `warnings` (a PNG's bad CRC names the chunk and its
 offset).
 
+**The proofs** (task 145 fix 1, Chrome Beta at 100 % and 200 %, 16 checks each, no console error).
+The expected values come from Node, reading the files themselves:
+
+- **A JPEG made by WIC** (with GPS and an IFD1 thumbnail) in a File node → Parse media → a Tree
+  view.
+  - Query `$.gps` → a Tree view: `latitude` 48.858194… and `longitude` 2.294478…, Node's sums of
+    the degrees, minutes and seconds WIC wrote.
+  - `tags.exif.model` pinned → a Text view: "WIC Model 7".
+  - *Pictures* → First → a Hex view: IFD1's 635 bytes, FF D8 to FF D9.
+  - A Hex view of the file: selecting `exif.IFD0[2]` (Model) marks its value's 12 bytes, "WIC
+    Model 7" and its NUL.
+- **A HEIC made by the M4's `sips`**, the same way: Format `heic`, `tags.exif.model` "Sips 26",
+  the Model entry's 8 bytes marked inside the Exif item; Query `$.gps` has no match (sips writes
+  none).
+- **A damaged PNG** (WIC's, a `tEXt` CRC flipped, cut inside IDAT): its tree, with two warnings, the
+  CRC at the chunk's offset (83) and the cut IDAT (135).
+- A warning's row names bytes of the record's own block, past the file: a warning has no range in
+  the input.
+
 ## The status icon and progress
 
 `features/nodes/status/`: the model (`status-model.ts`, pure and tested), the glyphs and the

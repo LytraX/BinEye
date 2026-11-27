@@ -4075,6 +4075,20 @@ over a 64 MiB round shared 16 times, so they cost no memory, and holds each run 
 | a PNG with one IDAT of 1 GiB | 1,073,741,881 | 45 |
 | the vectors' camera JPEG, its scan data grown to 20 MB | 20,003,014 | 4,234 |
 
+**Speed** (`--bench-media`, the best of 5; task 145 fix 1, on its final tree, 2026-11-27): Windows on
+the Xeon w7-3465X (MSVC), the M4 Pro (clang), the Ubuntu 24.04 Hyper-V VM on the same Xeon (gcc),
+and the WebAssembly runner in Node 26 on the Xeon. Each run reads the bytes above, the same on
+every target.
+
+| Case | Windows | M4 | Ubuntu VM | wasm |
+| --- | --- | --- | --- | --- |
+| the camera JPEG, 20 MB | 0.281 ms | 0.113 ms | 0.171 ms | 0.728 ms |
+| the TIFF, 1 GiB | 0.163 ms | 0.028 ms | 0.041 ms | 0.084 ms |
+| the PNG, 1 GiB | 0.129 ms | 0.023 ms | 0.035 ms | 0.054 ms |
+
+The times are a fraction of a millisecond whatever the file's size: the read is the structure,
+never the payload.
+
 What's never read:
 
 - **pixels:** a strip or tile, an IDAT or fdAT (their CRCs included), a JPEG scan, a GIF frame's
@@ -4216,6 +4230,9 @@ Absent means the file doesn't state it: nothing is estimated or defaulted.
   - the order PNG gives is checked (PLTE and the colour chunks before IDAT, consecutive IDATs,
     nothing after IEND), as is an unknown critical chunk;
   - consecutive IDATs are one structure node;
+  - `noIdat` only when the walk proves there's none (task 145 fix 1): not when the cut chunk is an
+    IDAT (the image data is there, cut short), nor when a chunk's length past 2^31 − 1 stops the
+    walk (the rest isn't read);
   - zTXt and compressed iTXt are inflated through 140's zlib decoder, at most 1 MiB, and iCCP at
     most 16 MiB;
   - an `iTXt` keyed `XML:com.adobe.xmp` is XMP.
@@ -4270,9 +4287,9 @@ Absent means the file doesn't state it: nothing is estimated or defaulted.
 
 - **`scripts/bitsmixer/media-oracle.py`** (standard library only): its own writers of every format,
   with metadata it chose. It works out each record from what it wrote, by the specifications and
-  apart from the engine. 46 cases, 37 files (59 KB):
+  apart from the engine. 48 cases, 39 files (61 KB):
   - 29 whole records (`json`);
-  - 8 made by hand checked as `jsonSubset` (the runner's new form: the members listed, so a
+  - 10 made by hand checked as `jsonSubset` (the runner's new form: the members listed, so a
     warning's code and offset are checked without restating its words);
   - 9 errors.
   - `--write`, then prettier on `made.json`; without it, the script checks the vectors are what it
@@ -4286,19 +4303,24 @@ Absent means the file doesn't state it: nothing is estimated or defaulted.
   - the same outcome on a cut rope;
   - a record Format JSON writes;
   - at most 8 times the input read.
+- **The engine on every target** (fix 1): the M4 and the Ubuntu VM natively, their reports against
+  Windows': 104,781 cases, 0 differences each.
 
 ### The WebAssembly growth (over the task's stop)
 
-Gzip -9 of the worker against `cee777b6`: **+72.0 KB** (1,868,514 → 1,940,509 bytes), over the
-task's 60 KB stop. No library is added: it's the readers' code (about 112 KB of WebAssembly, the
-biggest being HEIF's run, JPEG's and PNG's readers and TIFF's entry), and 11.6 KB of data (the tag
-names, the specifications' words, the warnings' patterns).
+Gzip -9 of the worker against `cee777b6`: **+72.0 KB** (1,868,514 → 1,940,539 bytes, with fix 1),
+over the task's 60 KB stop. No library is added: it's the readers' code (about 112 KB of
+WebAssembly, the biggest being HEIF's run, JPEG's and PNG's readers and TIFF's entry), and 11.6 KB
+of data (the tag names, the specifications' words, the warnings' patterns).
 
 - **What brought it down:** `-Oz` for `media/` and `tree_record.cpp` (from +121.6 KB), the one
   warning formatter, and an insertion sort in place of `std::sort`'s instantiations (−4.7 KB).
-- **What's left needs a decision** (the task's report): warnings worded by the page, as errors are;
-  HEIF moved to the video task with ISOBMFF; or Parse media in a module of its own, loaded when
-  it's used.
+- **Accepted as is** (fix 1, 2026-11-27): the 60 KB was an estimate, not a measured cost.
+  - HEIF and AVIF stay: HEIC is the iPhone's photo format.
+  - The warnings keep their English words in the record, beside `code` and `offset`. The record
+    is data: its words don't depend on the page's language, so a Check or a cache never sees them
+    change. A page may word a warning by its `code` later.
+  - No module of its own: splitting the engine is a question for the whole engine.
 
 
 ## The legacy algorithms (task 146)
