@@ -234,9 +234,16 @@ void parseAiff(Ctx& c) {
     s.number("channels", channels);
     s.number("bitsPerSample", bits);
     s.end();
-    // frames / (rn / rd) = frames * rd / rn
+    // frames / (rn / rd) = frames * rd / rn. A compressed AIFF-C has none (task 158): Apple's
+    // writers put packets where the specification says sample frames (an ima4 file's COMM counts
+    // its 34-byte packets of 64 frames), so numSampleFrames can't be read as frames exactly. It's
+    // kept as stated in comm.sampleFrames
+    static const char* const plain[] = {"NONE", "sowt", "twos", "fl32", "FL32",
+                                        "fl64", "FL64", "in24", "in32", "raw "};
+    bool uncompressed = !aifc;
+    for (const char* p : plain) uncompressed = uncompressed || ctype == p;
     uint64_t num;
-    if (rateOk && rn && mul64(frames, rd, num)) {
+    if (uncompressed && rateOk && rn && mul64(frames, rd, num)) {
         uint64_t den = rn;
         if (rd != 1) reduce(num, den);
         c.duration(num, den, "samples");

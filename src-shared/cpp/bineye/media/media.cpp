@@ -460,6 +460,272 @@ const char* genreName(uint64_t g) {
     return g < sizeof names / sizeof names[0] ? names[g] : nullptr;
 }
 
+// ---- video's helpers (task 158) ----------------------------------------------------------------
+
+std::string isoDate(int64_t seconds, uint32_t nanos) {
+    // Howard Hinnant's civil_from_days: the proleptic Gregorian calendar
+    int64_t days = seconds >= 0 ? seconds / 86400 : (seconds - 86399) / 86400;
+    int64_t secs = seconds - days * 86400;
+    int64_t z = days + 719468;
+    int64_t era = (z >= 0 ? z : z - 146096) / 146097;
+    int64_t doe = z - era * 146097;
+    int64_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    int64_t y = yoe + era * 400;
+    int64_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    int64_t mp = (5 * doy + 2) / 153;
+    int64_t d = doy - (153 * mp + 2) / 5 + 1;
+    int64_t m = mp < 10 ? mp + 3 : mp - 9;
+    if (m <= 2) ++y;
+    if (y < 1 || y > 9999) return "";
+    char buf[48];
+    std::snprintf(buf, sizeof buf, "%04d-%02d-%02dT%02d:%02d:%02d", static_cast<int>(y),
+                  static_cast<int>(m), static_cast<int>(d), static_cast<int>(secs / 3600),
+                  static_cast<int>(secs / 60 % 60), static_cast<int>(secs % 60));
+    std::string out = buf;
+    if (nanos) {
+        char f[16];
+        std::snprintf(f, sizeof f, ".%09u", static_cast<unsigned>(nanos));
+        std::string frac = f;
+        while (frac.back() == '0') frac.pop_back();
+        out += frac;
+    }
+    return out + "Z";
+}
+
+const char* primariesName(uint64_t v) {
+    switch (v) {
+    case 1:
+        return "BT.709";
+    case 2:
+        return "unspecified";
+    case 4:
+        return "BT.470 System M";
+    case 5:
+        return "BT.470 System B, G (BT.601 625)";
+    case 6:
+        return "SMPTE 170M (BT.601 525)";
+    case 7:
+        return "SMPTE 240M";
+    case 8:
+        return "Generic film";
+    case 9:
+        return "BT.2020";
+    case 10:
+        return "SMPTE ST 428-1 (XYZ)";
+    case 11:
+        return "SMPTE RP 431-2 (DCI-P3)";
+    case 12:
+        return "SMPTE EG 432-1 (Display P3)";
+    case 22:
+        return "EBU Tech 3213-E";
+    }
+    return nullptr;
+}
+
+const char* transferName(uint64_t v) {
+    switch (v) {
+    case 1:
+        return "BT.709";
+    case 2:
+        return "unspecified";
+    case 4:
+        return "BT.470 System M (gamma 2.2)";
+    case 5:
+        return "BT.470 System B, G (gamma 2.8)";
+    case 6:
+        return "SMPTE 170M (BT.601)";
+    case 7:
+        return "SMPTE 240M";
+    case 8:
+        return "Linear";
+    case 9:
+        return "Logarithmic (100:1)";
+    case 10:
+        return "Logarithmic (316.22777:1)";
+    case 11:
+        return "IEC 61966-2-4 (xvYCC)";
+    case 12:
+        return "BT.1361";
+    case 13:
+        return "IEC 61966-2-1 (sRGB)";
+    case 14:
+        return "BT.2020 (10-bit)";
+    case 15:
+        return "BT.2020 (12-bit)";
+    case 16:
+        return "SMPTE ST 2084 (PQ)";
+    case 17:
+        return "SMPTE ST 428-1";
+    case 18:
+        return "ARIB STD-B67 (HLG)";
+    }
+    return nullptr;
+}
+
+const char* matrixName(uint64_t v) {
+    switch (v) {
+    case 0:
+        return "Identity (RGB)";
+    case 1:
+        return "BT.709";
+    case 2:
+        return "unspecified";
+    case 4:
+        return "FCC 73.682";
+    case 5:
+        return "BT.470 System B, G (BT.601 625)";
+    case 6:
+        return "SMPTE 170M (BT.601 525)";
+    case 7:
+        return "SMPTE 240M";
+    case 8:
+        return "YCgCo";
+    case 9:
+        return "BT.2020 non-constant luminance";
+    case 10:
+        return "BT.2020 constant luminance";
+    case 11:
+        return "SMPTE ST 2085";
+    case 12:
+        return "Chromaticity-derived non-constant luminance";
+    case 13:
+        return "Chromaticity-derived constant luminance";
+    case 14:
+        return "ICtCp";
+    }
+    return nullptr;
+}
+
+bool exactRatio(double d, uint64_t mul, uint64_t div, uint64_t& num, uint64_t& den) {
+    if (!(d >= 0) || div == 0) return false;
+    uint64_t bits;
+    std::memcpy(&bits, &d, 8);
+    int exp = static_cast<int>((bits >> 52) & 0x7FF);
+    uint64_t mant = bits & ((uint64_t{1} << 52) - 1);
+    if (exp == 0x7FF) return false;
+    if (exp)
+        mant |= uint64_t{1} << 52;
+    else
+        exp = 1;
+    int e2 = exp - 1075; // d = mant × 2^e2, mant odd below
+    if (mant == 0 || mul == 0) {
+        num = 0;
+        den = 1;
+        return true;
+    }
+    while (!(mant & 1)) {
+        mant >>= 1;
+        ++e2;
+    }
+    // mant × mul / div × 2^e2, each pair reduced before it's multiplied
+    reduce(mul, div);
+    uint64_t m = mant;
+    reduce(m, div);
+    if (!mul64(m, mul, num)) return false;
+    den = div;
+    for (; e2 > 0; --e2) {
+        if (den % 2 == 0) {
+            den >>= 1;
+        } else {
+            if (num > UINT64_MAX / 2) return false;
+            num <<= 1;
+        }
+    }
+    for (; e2 < 0; ++e2) {
+        if (num % 2 == 0) {
+            num >>= 1;
+        } else {
+            if (den > UINT64_MAX / 2) return false;
+            den <<= 1;
+        }
+    }
+    return true;
+}
+
+void signedRationalMember(record::TreeBuilder& b, std::string_view name, int64_t num,
+                          uint64_t den) {
+    b.beginObject(name);
+    b.integer("num", num);
+    b.number("den", den);
+    std::string d = exactDecimal(num, den);
+    if (!d.empty()) b.numberText("decimal", d, d.find('.') == std::string::npos);
+    b.end();
+}
+
+namespace {
+
+// ISO 6709's part: a sign, then `whole` digits of degrees (2 or 3), or with minutes (+2) or
+// minutes and seconds (+4), and a fraction of the last. Its value in degrees: as the stated
+// decimal when it's degrees (its digits kept, its leading zeros and + off), else computed.
+// `angle` false: an altitude, any digits
+bool iso6709Part(const std::string& s, size_t& at, int whole, bool angle, std::string& out) {
+    if (at >= s.size() || (s[at] != '+' && s[at] != '-')) return false;
+    bool neg = s[at] == '-';
+    size_t from = ++at;
+    while (at < s.size() && s[at] >= '0' && s[at] <= '9') ++at;
+    size_t digits = at - from;
+    size_t fracAt = at;
+    if (at < s.size() && s[at] == '.') {
+        ++at;
+        size_t f = at;
+        while (at < s.size() && s[at] >= '0' && s[at] <= '9') ++at;
+        if (at == f) return false;
+    }
+    if (digits == 0) return false;
+    std::string intPart = s.substr(from, digits), frac = s.substr(fracAt, at - fracAt);
+    const size_t w = static_cast<size_t>(whole);
+    if (!angle || digits == w) {
+        size_t z = 0;
+        while (z + 1 < intPart.size() && intPart[z] == '0') ++z;
+        std::string v = intPart.substr(z) + frac;
+        bool zero = v.find_first_not_of("0.") == std::string::npos;
+        out = (neg && !zero ? "-" : "") + v;
+        return true;
+    }
+    if (digits != w + 2 && digits != w + 4) return false;
+    // Degrees, minutes (and seconds): a value computed, as Exif's GPS is
+    double deg = std::stod(intPart.substr(0, w));
+    double min = std::stod(intPart.substr(w, 2) + (digits == w + 2 ? frac : ""));
+    double sec = digits == w + 4 ? std::stod(intPart.substr(w + 2) + frac) : 0;
+    if (min >= 60 || sec >= 60) return false;
+    double v = deg + min / 60 + sec / 3600;
+    out = jsonDouble(neg ? -v : v);
+    return !out.empty();
+}
+
+} // namespace
+
+void iso6709(Ctx& c, const std::string& s, uint64_t offset, const std::string& source) {
+    if (c.hasGps) return;
+    size_t at = 0;
+    std::string lat, lon, alt;
+    bool ok = iso6709Part(s, at, 2, true, lat) && iso6709Part(s, at, 3, true, lon);
+    if (ok && at < s.size() && (s[at] == '+' || s[at] == '-'))
+        ok = iso6709Part(s, at, 0, false, alt);
+    // Then a CRS, or nothing, and the terminator
+    if (ok && s.compare(at, 3, "CRS") == 0) {
+        size_t slash = s.find('/', at);
+        at = slash == std::string::npos ? s.size() : slash;
+    }
+    ok = ok && at + 1 == s.size() && s[at] == '/';
+    if (!ok) {
+        c.say("iso6709", offset, "The location at {} isn't an ISO 6709 point: \"{}\"",
+              {offset, cutUtf8(s, 64)});
+        return;
+    }
+    c.hasGps = true;
+    Gps& g = c.gps;
+    g.hasLatitude = g.hasLongitude = true;
+    g.latitude = lat;
+    g.longitude = lon;
+    if (!alt.empty()) {
+        g.hasAltitude = true;
+        g.altitude = alt;
+    }
+    g.source = source;
+    g.text = s;
+}
+
 // ---- Detect ------------------------------------------------------------------------------------
 
 namespace {
@@ -523,16 +789,47 @@ Detected detect(const Rope& in) {
         if (brandIn(brands, {"heic", "heix", "heim", "heis", "hevc", "hevx", "hevm", "hevs"}))
             return set(Format::Heif, "heic");
         if (brandIn(brands, {"mif1", "mif2", "msf1"})) return set(Format::Heif, "heif");
-        // Task 157: M4A by its brands, else mp42 or isom by its tracks (moov read)
+        // Task 157: M4A by its brands
         if (brandIn(brands, {"M4A ", "M4B ", "M4P "})) return set(Format::M4a, "m4a");
-        if (brandIn(brands, {"mp42", "isom"})) {
-            Bytes b(in);
-            int k = mp4TrackKinds(b);
-            if (k == 1) return set(Format::M4a, "m4a");
-            if (k == 2) return set(Format::M4a, "mp4");
+        // Task 158: the major brand, else the first compatible one, that names a movie: QuickTime,
+        // 3GPP2, 3GPP, or MP4's (an MP4 with audio tracks only is an M4A, moov read: 157's rule)
+        for (auto& b : brands) {
+            if (b == "qt  ") return set(Format::Mp4, "mov");
+            if (b.compare(0, 3, "3g2") == 0) return set(Format::Mp4, "3g2");
+            if (b.compare(0, 3, "3gp") == 0 || b.compare(0, 3, "3gr") == 0 ||
+                b.compare(0, 3, "3gs") == 0 || b.compare(0, 3, "3ge") == 0 ||
+                b.compare(0, 3, "3gh") == 0 || b.compare(0, 3, "3gm") == 0 ||
+                b.compare(0, 3, "3gt") == 0)
+                return set(Format::Mp4, "3gp");
+            static const char* const mp4[] = {"mp41", "mp42", "isom", "iso2", "iso3", "iso4",
+                                              "iso5", "iso6", "iso7", "iso8", "iso9", "avc1",
+                                              "dash", "msdh", "msix", "M4V ", "M4VH", "M4VP",
+                                              "mp71", "f4v ", "cmfc", "cmf2", "MSNV", "XAVC"};
+            for (const char* m : mp4)
+                if (b == m) {
+                    Bytes bytes(in);
+                    return mp4TrackKinds(bytes) == 1 ? set(Format::M4a, "m4a")
+                                                     : set(Format::Mp4, "mp4");
+                }
         }
         return d;
     }
+    // Task 158: QuickTime without ftyp: a first box of moov, mdat, wide, free or skip, and a moov
+    // among the top-level boxes
+    if (n >= 8 && (is(4, "moov", 4) || is(4, "mdat", 4) || is(4, "wide", 4) || is(4, "free", 4) ||
+                   is(4, "skip", 4))) {
+        Bytes bytes(in);
+        if (hasMoov(bytes)) return set(Format::Mp4, "mov");
+    }
+    // Task 158: Matroska and WebM: the EBML header, its DocType
+    if (n >= 4 && h[0] == 0x1A && h[1] == 0x45 && h[2] == 0xDF && h[3] == 0xA3) {
+        std::string type = ebmlDocType(in);
+        if (type == "matroska") return set(Format::Matroska, "mkv");
+        if (type == "webm") return set(Format::Matroska, "webm");
+        return d;
+    }
+    if (is(0, "RIFF", 4) && is(8, "AVI ", 4)) return set(Format::Avi, "avi");
+    if (is(0, "FLV", 3) && n >= 4 && h[3] == 1) return set(Format::Flv, "flv");
     // Task 157: audio
     if (is(0, "ID3", 3) && n >= 10 && h[3] >= 2 && h[3] <= 4 && h[4] != 0xFF &&
         !((h[6] | h[7] | h[8] | h[9]) & 0x80)) {
@@ -590,6 +887,14 @@ const char* formatTitle(Format f) {
         return "AIFF";
     case Format::M4a:
         return "M4A";
+    case Format::Mp4:
+        return "MP4, MOV or 3GP";
+    case Format::Matroska:
+        return "Matroska or WebM";
+    case Format::Avi:
+        return "AVI";
+    case Format::Flv:
+        return "FLV";
     }
     return "";
 }
@@ -925,6 +1230,10 @@ void Ctx::write(ChunkSink& out) {
         rationalMember(root, "duration", durationNum, durationDen);
         root.string("durationFrom", durationFrom);
     }
+    if (hasPlayed) {
+        rationalMember(root, "playedDuration", playedNum, playedDen);
+        root.string("playedDurationFrom", playedFrom);
+    }
     if (streams_) {
         streams_->end();
         root.attach(streams_->item());
@@ -974,6 +1283,8 @@ void Ctx::write(ChunkSink& out) {
         if (!gps.timestamp.empty()) root.string("timestamp", gps.timestamp);
         if (!gps.date.empty()) root.string("date", gps.date);
         if (!gps.time.empty()) root.string("time", gps.time);
+        if (!gps.text.empty()) root.string("text", gps.text);
+        if (!gps.source.empty()) root.string("source", gps.source);
         root.end();
     }
     if (xmp.present) {
@@ -1088,6 +1399,9 @@ Result parse(Format format, const Rope& in, Store& store, uint64_t budget, Chunk
     Ctx c(in, rec, o);
     Detected d = detect(in);
     c.word = d.found && d.format == format ? d.word : "";
+    // M4A and the movies are one family (task 158): either chosen reads the other, by its word
+    bool movie = [](Format f) { return f == Format::M4a || f == Format::Mp4; }(format);
+    if (d.found && movie && (d.format == Format::M4a || d.format == Format::Mp4)) c.word = d.word;
     switch (format) {
     case Format::Jpeg:
         c.word = "jpeg";
@@ -1152,6 +1466,26 @@ Result parse(Format format, const Rope& in, Store& store, uint64_t budget, Chunk
         // m4a, or mp4 (a video track): Detect's word, or what moov says when M4A was chosen
         if (c.word.empty()) c.word = "m4a";
         parseM4a(c);
+        break;
+    case Format::Mp4:
+        // mp4, mov, 3gp or 3g2 by Detect; an M4A chosen as a movie is an mp4
+        if (c.word.empty() || c.word == "m4a") c.word = "mp4";
+        parseM4a(c);
+        break;
+    case Format::Matroska:
+        if (c.word.empty()) c.word = "mkv";
+        c.mime = c.word == "webm" ? "video/webm" : "video/x-matroska";
+        parseMatroska(c);
+        break;
+    case Format::Avi:
+        c.word = "avi";
+        c.mime = "video/x-msvideo";
+        parseAvi(c);
+        break;
+    case Format::Flv:
+        c.word = "flv";
+        c.mime = "video/x-flv";
+        parseFlv(c);
         break;
     }
     c.write(out);

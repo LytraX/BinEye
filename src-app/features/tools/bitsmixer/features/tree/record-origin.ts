@@ -76,10 +76,17 @@ export function recordOrigin(
 
 /**
  * Parse media's `formatName` words, as the views name them (the op's Format values, HEIF's, and
- * mp4: an ISOBMFF file with a video track, which the M4A value reads)
+ * the words no value has: 3gp and 3g2, which the 3GP value reads, its id `threegp`)
  */
 export function mediaFormatName(word: string): string | null {
-  const own: Record<string, string> = { heic: 'HEIC', avif: 'AVIF', heif: 'HEIF', mp4: 'MP4' };
+  const own: Record<string, string> = {
+    heic: 'HEIC',
+    avif: 'AVIF',
+    heif: 'HEIF',
+    mp4: 'MP4',
+    '3gp': '3GP',
+    '3g2': '3G2',
+  };
   if (own[word]) return own[word];
   if (!/^[a-z0-9]+$/.test(word)) return null;
   const label = opText(MEDIA_OP, `params.format.values.${word}`);

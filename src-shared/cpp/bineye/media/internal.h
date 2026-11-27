@@ -240,6 +240,10 @@ struct Gps {
     int altitudeRef = 0;
     std::string timestamp; // ISO 8601 UTC, "" when not stated
     std::string date, time;
+    // Where it's stated, for the video formats' (task 158: "quicktime:location.ISO6709",
+    // "udta:©xyz", "3gpp:loci"); "" for Exif's, whose source is the exif object
+    std::string source;
+    std::string text; // ISO 6709's string as stated
 };
 
 // The ICC profile (JPEG's APP2 parts joined, PNG's iCCP inflated, a box, a BMP's embedded one)
@@ -296,6 +300,10 @@ public:
     // Counts `n` entries read (IFD entries, segments, chunks, blocks, boxes): past Most entries,
     // LimitReached; every few hundred, the cancel check
     void count(uint64_t n = 1);
+    // The entries left before Most entries (task 158: a walk that stops with a warning instead)
+    uint64_t entriesLeft() const {
+        return opt.maxEntries > entries_ ? opt.maxEntries - entries_ : 0;
+    }
     void warn(std::string code, uint64_t offset, std::string text);
     // A warning in words from a pattern: each {} is the next value, {,} the next number with its
     // thousands grouped (one function, so each call's words cost no code of their own)
@@ -362,6 +370,10 @@ public:
     uint64_t durationNum = 0, durationDen = 1;
     std::string durationFrom;
     void duration(uint64_t num, uint64_t den, std::string from);
+    // Task 158: the duration an MP4's edit lists play (their segments summed), beside mvhd's
+    bool hasPlayed = false;
+    uint64_t playedNum = 0, playedDen = 1;
+    std::string playedFrom;
     // The streams: an array, each item its object (objectAt where it has a range)
     record::TreeBuilder& streams();
     // The chapters: an array, each {start, unit, end, title, source, ...}
@@ -407,7 +419,32 @@ void parseFlac(Ctx& c);
 void parseOgg(Ctx& c);
 void parseWav(Ctx& c);
 void parseAiff(Ctx& c);
-void parseM4a(Ctx& c);
+void parseM4a(Ctx& c); // M4A and the movies (task 158: MP4, MOV, 3GP)
+void parseMatroska(Ctx& c);
+void parseAvi(Ctx& c);
+void parseFlv(Ctx& c);
+
+// ---- video's shared helpers (task 158) ---------------------------------------------------------
+
+// A WAVEFORMATEX format tag's name (WAV's and AVI's), or nullptr
+const char* waveFormatName(uint32_t tag);
+
+// Seconds since 1970-01-01 UTC as ISO 8601 ("2026-11-27T10:20:30Z"), with `nanos` as a fraction
+// when not 0 ("…30.5Z"); "" past year 9999 or before year 1
+std::string isoDate(int64_t seconds, uint32_t nanos = 0);
+// ITU-T H.273's code points' names (colour primaries, transfer characteristics, matrix
+// coefficients), as MP4's colr, Matroska's Colour and VP9's vpcC state them; nullptr when unknown
+const char* primariesName(uint64_t v);
+const char* transferName(uint64_t v);
+const char* matrixName(uint64_t v);
+// An ISO 6709 point ("+37.3349-122.0090+010.000/", degrees, or degrees and minutes and seconds)
+// into c.gps with its source; a warning when it isn't one
+void iso6709(Ctx& c, const std::string& s, uint64_t offset, const std::string& source);
+// A double's exact value times mul / div as num / den, reduced (a binary double is a fraction whose
+// denominator is a power of two): false when it's negative, not finite, or past 64 bits
+bool exactRatio(double d, uint64_t mul, uint64_t div, uint64_t& num, uint64_t& den);
+// A signed rational member {num, den, decimal} (decimal only where it's exact)
+void signedRationalMember(record::TreeBuilder& b, std::string_view name, int64_t num, uint64_t den);
 
 // ---- audio's shared readers (task 157) ---------------------------------------------------------
 
@@ -431,6 +468,11 @@ inline bool sameStream(const MpegHeader& a, const MpegHeader& b) {
 // For Detect: an ISOBMFF file's tracks by their handlers, from moov (its top-level boxes walked,
 // mdat skipped by its size): 1 all audio ('soun'), 2 any other, 0 no moov or no track
 int mp4TrackKinds(Bytes& in);
+// For Detect (task 158): a QuickTime file without ftyp has a moov among its top-level boxes
+bool hasMoov(Bytes& in);
+// For Detect (task 158): an EBML header's DocType ("matroska", "webm"), "" when it has none or
+// isn't one (its elements read within the first 4 KiB)
+std::string ebmlDocType(const Rope& in);
 
 // An ID3v2 tag (2.2, 2.3, 2.4) whose header is at `at`, inside [at, limit): its frames to
 // tags[source] (the common names, every frame with its range), its pictures, its chapters (CHAP),

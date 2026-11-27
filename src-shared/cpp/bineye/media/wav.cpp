@@ -16,9 +16,7 @@
 
 namespace bineye::media {
 
-namespace {
-
-const char* formatName(uint32_t tag) {
+const char* waveFormatName(uint32_t tag) {
     switch (tag) {
     case 0x0001:
         return "PCM";
@@ -38,9 +36,28 @@ const char* formatName(uint32_t tag) {
         return "MPEG audio";
     case 0x0055:
         return "MP3";
+    // Task 158: the tags AVI files carry (Microsoft's registered format tags, mmreg.h's list)
+    case 0x00FF:
+        return "AAC";
+    case 0x0160:
+        return "Windows Media Audio 1";
+    case 0x0161:
+        return "Windows Media Audio 2";
+    case 0x0162:
+        return "Windows Media Audio Pro";
+    case 0x0163:
+        return "Windows Media Audio Lossless";
+    case 0x1610:
+        return "AAC (ADTS)";
+    case 0x2000:
+        return "AC-3";
+    case 0x2001:
+        return "DTS";
     }
     return nullptr;
 }
+
+namespace {
 
 bool sampled(uint32_t tag) {
     return tag == 1 || tag == 3 || tag == 6 || tag == 7;
@@ -368,7 +385,7 @@ void parseWav(Ctx& c) {
             std::snprintf(t, sizeof t, "0x%04X", tag);
             s.string("codec", t);
         }
-        if (const char* nm = formatName(subTag)) s.string("codecName", nm);
+        if (const char* nm = waveFormatName(subTag)) s.string("codecName", nm);
         s.number("sampleRate", rate);
         s.number("channels", channels);
         if (tag == 0xFFFE && fmtSize >= 8 + 28) {

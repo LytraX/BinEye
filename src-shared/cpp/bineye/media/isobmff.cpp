@@ -64,10 +64,9 @@ std::string why(Read r, const Box& b, uint64_t limit) {
 }
 
 bool container(const Box& b, uint64_t& skip) {
-    static const char* const plain[] = {"moov", "trak", "edts", "mdia", "minf", "dinf",
-                                        "stbl", "mvex", "moof", "traf", "mfra", "udta",
-                                        "iprp", "ipco", "grpl", "strk", "strd", "sinf",
-                                        "schi", "rinf", "tref", "meco", "ilst"};
+    static const char* const plain[] = {
+        "moov", "trak", "edts", "mdia", "minf", "dinf", "stbl", "mvex", "mfra", "udta", "iprp",
+        "ipco", "grpl", "strk", "strd", "sinf", "schi", "rinf", "tref", "meco", "ilst", "wave"};
     for (const char* t : plain)
         if (b.is(t)) {
             skip = 0;
@@ -108,6 +107,11 @@ void structure(Ctx& c, uint64_t start, uint64_t end, int depth) {
                 uint32_t f = 0;
                 if (fullBox(c.in, b, v, f)) skip = v == 0 ? 6 : 8;
             }
+            // QuickTime's meta isn't a full box (task 158): its hdlr comes first
+            uint8_t h[8];
+            if (b.is("meta") && b.dataSize() >= 8 && c.in.read(b.data(), 8, h) &&
+                std::memcmp(h + 4, "hdlr", 4) == 0 && be32(h) >= 8)
+                skip = 0;
             c.openNode(b.name, b.offset, b.size);
             if (skip <= b.dataSize()) structure(c, b.data() + skip, b.end(), depth + 1);
             c.closeNode();

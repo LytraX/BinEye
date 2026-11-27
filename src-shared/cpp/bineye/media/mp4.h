@@ -16,6 +16,7 @@ namespace bineye::media::mp4 {
 // What moov says, for the caller (the record's own parts are written as it's read)
 struct Movie {
     bool audioOnly = true; // every track's handler is 'soun'
+    bool video = false;    // a track's handler is 'vide'
     uint64_t tracks = 0;
 };
 

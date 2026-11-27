@@ -5,8 +5,11 @@
 // not the file. Task 157's audio the same way: a 1 GiB WAV, a 1 GiB M4A with moov after mdat (the
 // vectors' own, its mdat grown), a 200 MB CBR MP3 with no Xing header (its frames walked: 4 bytes
 // read a frame), and a 200 MB Ogg Vorbis (the vectors' header pages, then pages of our own: its
-// granule found in the last 65,307 bytes). `--bench-media <out.json>`: their times, best of 5
-// (never in CI).
+// granule found in the last 65,307 bytes). Task 158's video: a 1 GiB MP4 with moov after mdat (the
+// vectors' MP4, its mdat grown), a 1 GiB Matroska with a SeekHead to its Tags after the Clusters
+// and one without (its 1,024 Clusters of 1 MiB skipped by their sizes), and a 1 GiB OpenDML AVI
+// (the vectors' hdrl, a RIFF AVI and an AVIX RIFF of 512 MiB of movi each). `--bench-media
+// <out.json>`: their times, best of 5 (never in CI).
 #include "check.h"
 #include "core/store.h"
 #include "engine/run.h"
@@ -186,10 +189,12 @@ std::vector<uint8_t> wavHead(uint64_t size) {
     return b;
 }
 
-// The vectors' M4A with moov after mdat: its ftyp (the head) and moov (the tail)
-bool m4aParts(const std::string& opsDir, std::vector<uint8_t>& head, std::vector<uint8_t>& tail) {
+// The vectors' file whose name starts with `prefix` (an M4A, an MP4): its ftyp (the head) and moov
+// (the tail)
+bool boxParts(const std::string& opsDir, const char* prefix, std::vector<uint8_t>& head,
+              std::vector<uint8_t>& tail) {
     std::vector<uint8_t> b;
-    if (!vectorFile(opsDir, "m4a-moov-after-mdat", b)) return false;
+    if (!vectorFile(opsDir, prefix, b)) return false;
     size_t at = 0;
     while (at + 8 <= b.size()) {
         uint32_t n = rd32be(&b[at]);
@@ -230,10 +235,133 @@ std::vector<uint8_t> oggPage(uint32_t serial, uint32_t seq, uint64_t granule, ui
     return p;
 }
 
+// Task 158: EBML. A size of `len` bytes (RFC 8794's VINT), and an element of `data`
+void vint(std::vector<uint8_t>& b, uint64_t v, int len) {
+    v |= uint64_t{1} << (7 * len);
+    for (int k = len - 1; k >= 0; --k) b.push_back(static_cast<uint8_t>(v >> (8 * k)));
+}
+
+void el(std::vector<uint8_t>& b, uint32_t id, const std::vector<uint8_t>& data) {
+    for (int k = 3; k >= 0; --k)
+        if (id >> (8 * k)) b.push_back(static_cast<uint8_t>(id >> (8 * k)));
+    vint(b, data.size(), 8);
+    b.insert(b.end(), data.begin(), data.end());
+}
+
+std::vector<uint8_t> uintEl(uint32_t id, uint64_t v) {
+    std::vector<uint8_t> d, b;
+    for (int k = 7; k >= 0; --k) d.push_back(static_cast<uint8_t>(v >> (8 * k)));
+    el(b, id, d);
+    return b;
+}
+
+std::vector<uint8_t> textEl(uint32_t id, const std::string& t) {
+    std::vector<uint8_t> b;
+    el(b, id, std::vector<uint8_t>(t.begin(), t.end()));
+    return b;
+}
+
+std::vector<uint8_t> join(std::initializer_list<std::vector<uint8_t>> parts) {
+    std::vector<uint8_t> b;
+    for (auto& p : parts) b.insert(b.end(), p.begin(), p.end());
+    return b;
+}
+
+// A 1 GiB Matroska: 1,024 Clusters of 1 MiB (the round's slices), Info and Tracks before them,
+// Tags after; `seek`: a SeekHead first naming Info, Tracks and Tags
+Rope mkvBig(Store& store, const Rope& round, bool seek) {
+    const uint64_t cluster = 1u << 20, n = 1024;
+    double ms = 3600.0 * 1000; // an hour in ms, TimestampScale's 1,000,000 ns
+    uint64_t bits;
+    std::memcpy(&bits, &ms, 8);
+    std::vector<uint8_t> dur;
+    for (int k = 7; k >= 0; --k) dur.push_back(static_cast<uint8_t>(bits >> (8 * k)));
+    std::vector<uint8_t> durEl, info, tracks, tags, video, entry;
+    el(durEl, 0x4489, dur);
+    el(info, 0x1549A966, join({uintEl(0x2AD7B1, 1000000), durEl}));
+    el(video, 0xE0, join({uintEl(0xB0, 1920), uintEl(0xBA, 1080)}));
+    el(entry, 0xAE, join({uintEl(0xD7, 1), uintEl(0x83, 1), textEl(0x86, "V_VP9"), video}));
+    el(tracks, 0x1654AE6B, entry);
+    std::vector<uint8_t> st, tag;
+    el(st, 0x67C8, join({textEl(0x45A3, "TITLE"), textEl(0x4487, "A long film")}));
+    el(tag, 0x7373, st);
+    el(tags, 0x1254C367, tag);
+    // The SeekHead: three Seeks of 8-byte positions (its size is the same whatever they are)
+    auto seekHead = [&](uint64_t pi, uint64_t pt, uint64_t pg) {
+        std::vector<uint8_t> b, kids;
+        auto one = [&](uint32_t id, uint64_t pos) {
+            std::vector<uint8_t> s2, idb, e;
+            for (int k = 3; k >= 0; --k) idb.push_back(static_cast<uint8_t>(id >> (8 * k)));
+            el(s2, 0x53AB, idb);
+            auto p = uintEl(0x53AC, pos);
+            s2.insert(s2.end(), p.begin(), p.end());
+            el(e, 0x4DBB, s2);
+            kids.insert(kids.end(), e.begin(), e.end());
+        };
+        one(0x1549A966, pi);
+        one(0x1654AE6B, pt);
+        one(0x1254C367, pg);
+        el(b, 0x114D9B74, kids);
+        return b;
+    };
+    uint64_t shSize = seek ? seekHead(0, 0, 0).size() : 0;
+    const uint64_t clusterHead = 4 + 8;
+    uint64_t pi = shSize, pt = pi + info.size(), pc = pt + tracks.size();
+    uint64_t pg = pc + n * (clusterHead + cluster);
+    std::vector<uint8_t> head;
+    el(head, 0x1A45DFA3,
+       join({uintEl(0x4286, 1), uintEl(0x42F7, 1), textEl(0x4282, "matroska"), uintEl(0x4287, 4),
+             uintEl(0x4285, 2)}));
+    for (uint8_t ch : {uint8_t{0x18}, uint8_t{0x53}, uint8_t{0x80}, uint8_t{0x67}})
+        head.push_back(ch);
+    vint(head, pg + tags.size(), 8);
+    if (seek) {
+        auto sh = seekHead(pi, pt, pg);
+        head.insert(head.end(), sh.begin(), sh.end());
+    }
+    head.insert(head.end(), info.begin(), info.end());
+    head.insert(head.end(), tracks.begin(), tracks.end());
+    Rope r = ropeOf(store, head);
+    for (uint64_t k = 0; k < n; ++k) {
+        std::vector<uint8_t> ch = {0x1F, 0x43, 0xB6, 0x75};
+        vint(ch, cluster, 8);
+        uint64_t from = (k * cluster) % (round.size() - cluster);
+        r = Rope::concat(r, ropeOf(store, ch));
+        r = Rope::concat(r, round.slice(from, from + cluster));
+    }
+    return Rope::concat(r, ropeOf(store, tags));
+}
+
+// A 1 GiB OpenDML AVI: the vectors' AVI's hdrl, a RIFF AVI with 512 MiB of movi, an AVIX RIFF
+// with 512 MiB more
+bool aviBig(Store& store, const std::string& opsDir, const Rope& round, Rope& out) {
+    std::vector<uint8_t> b;
+    if (!vectorFile(opsDir, "avi-opendml-dmlh-indx-an-avix-riff", b) || b.size() < 20) return false;
+    uint32_t hdrlSize = static_cast<uint32_t>(b[16]) | (uint32_t{b[17]} << 8) |
+                        (uint32_t{b[18]} << 16) | (uint32_t{b[19]} << 24);
+    if (12 + 8 + uint64_t{hdrlSize} > b.size()) return false;
+    std::vector<uint8_t> hdrl(b.begin() + 12, b.begin() + 12 + 8 + hdrlSize);
+    const uint64_t half = uint64_t{512} << 20;
+    auto riff = [&](const char* type, const std::vector<uint8_t>& lead) {
+        std::vector<uint8_t> h = {'R', 'I', 'F', 'F'};
+        le32(h, static_cast<uint32_t>(4 + lead.size() + 12 + half));
+        for (int k = 0; k < 4; ++k) h.push_back(static_cast<uint8_t>(type[k]));
+        h.insert(h.end(), lead.begin(), lead.end());
+        for (char ch : std::string("LIST")) h.push_back(static_cast<uint8_t>(ch));
+        le32(h, static_cast<uint32_t>(4 + half));
+        for (char ch : std::string("movi")) h.push_back(static_cast<uint8_t>(ch));
+        return h;
+    };
+    out = big(store, riff("AVI ", hdrl), round, half / round.size(), {});
+    out = Rope::concat(out, big(store, riff("AVIX", {}), round, half / round.size(), {}));
+    return true;
+}
+
 struct Files {
     Rope tiff, png, jpeg, wav, m4a, mp3, ogg;
+    Rope mp4, mkvSeek, mkvWalk, avi; // task 158
     uint64_t tiffSize = 0, pngSize = 0, jpegSize = 0, mp3Frames = 0;
-    bool haveJpeg = false, haveM4a = false, haveOgg = false;
+    bool haveJpeg = false, haveM4a = false, haveOgg = false, haveMp4 = false, haveAvi = false;
 };
 
 Files make(Store& store, const std::string& opsDir, uint64_t mib) {
@@ -271,7 +399,7 @@ Files make(Store& store, const std::string& opsDir, uint64_t mib) {
     f.wav = big(store, wavHead(size), round, rounds, {});
     // The M4A: the vectors' ftyp, an mdat of the rounds, the vectors' moov
     std::vector<uint8_t> mh, mt;
-    if (m4aParts(opsDir, mh, mt)) {
+    if (boxParts(opsDir, "m4a-moov-after-mdat", mh, mt)) {
         be32(mh, static_cast<uint32_t>(size + 8));
         for (char ch : std::string("mdat")) mh.push_back(static_cast<uint8_t>(ch));
         f.m4a = big(store, mh, round, rounds, mt);
@@ -323,6 +451,17 @@ Files make(Store& store, const std::string& opsDir, uint64_t mib) {
         f.ogg = big(store, pagesHead, pr, 3, last);
         f.haveOgg = true;
     }
+    // Task 158. The MP4: the vectors' ftyp, an mdat of the rounds, the vectors' moov
+    std::vector<uint8_t> vh, vt;
+    if (boxParts(opsDir, "mp4-h-264-rotated-90", vh, vt)) {
+        be32(vh, static_cast<uint32_t>(size + 8));
+        for (char ch : std::string("mdat")) vh.push_back(static_cast<uint8_t>(ch));
+        f.mp4 = big(store, vh, round, rounds, vt);
+        f.haveMp4 = true;
+    }
+    f.mkvSeek = mkvBig(store, round, true);
+    f.mkvWalk = mkvBig(store, round, false);
+    f.haveAvi = aviBig(store, opsDir, round, f.avi);
     return f;
 }
 
@@ -366,6 +505,13 @@ void runMediaTests(Tally& t, const std::string& opsDir) {
                                                      std::to_string(p.r.touched) +
                                                      " bytes, more than 64 KiB and a page");
     }
+    // Task 158
+    t.check(f.haveMp4, "media: the vectors' MP4 is there");
+    if (f.haveMp4) check("an MP4 with moov after mdat", f.mp4, f.mp4.size());
+    check("a Matroska with a SeekHead", f.mkvSeek, f.mkvSeek.size());
+    check("a Matroska without a SeekHead (1,024 Clusters skipped)", f.mkvWalk, f.mkvWalk.size());
+    t.check(f.haveAvi, "media: the vectors' OpenDML AVI is there");
+    if (f.haveAvi) check("an OpenDML AVI", f.avi, f.avi.size());
     {
         // Its frames walked: their 4-byte headers, and kilobytes more
         Parsed p = parse(store, f.mp3);
@@ -402,6 +548,17 @@ void runMediaBench(const std::string& path, const std::string& opsDir, uint64_t 
     if (f.haveOgg)
         row("Parse media, an Ogg Vorbis of " + std::to_string(f.ogg.size() / 1000000) + " MB",
             f.ogg, f.ogg.size());
+    // Task 158
+    if (f.haveMp4)
+        row("Parse media, an MP4 of " + std::to_string(f.mp4.size() >> 20) + " MiB, moov last",
+            f.mp4, f.mp4.size());
+    row("Parse media, a Matroska of " + std::to_string(f.mkvSeek.size() >> 20) + " MiB, SeekHead",
+        f.mkvSeek, f.mkvSeek.size());
+    row("Parse media, a Matroska of " + std::to_string(f.mkvWalk.size() >> 20) + " MiB, walked",
+        f.mkvWalk, f.mkvWalk.size());
+    if (f.haveAvi)
+        row("Parse media, an OpenDML AVI of " + std::to_string(f.avi.size() >> 20) + " MiB", f.avi,
+            f.avi.size());
     std::ofstream o(path);
     o << results.dump(1) << "\n";
 }

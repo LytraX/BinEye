@@ -16,10 +16,10 @@ set(BINEYE_SHARED_SOURCES
   core/chunk_sink.cpp core/crc32.cpp core/errors.cpp core/floats.cpp core/hash.cpp core/number.cpp
   core/number_text.cpp core/numeric.cpp core/platform_posix.cpp core/platform_web.cpp
   core/platform_win.cpp core/rope.cpp core/store.cpp core/wide.cpp
-  media/aiff.cpp media/blocks.cpp media/bmp.cpp media/flac.cpp media/gif.cpp media/heif.cpp
-  media/id3.cpp media/isobmff.cpp media/jpeg.cpp media/media.cpp media/mp3.cpp media/mp4.cpp
-  media/ogg.cpp media/png.cpp media/riff.cpp media/tiff.cpp media/wav.cpp media/webp.cpp
-  media/xmp.cpp
+  media/aiff.cpp media/avi.cpp media/blocks.cpp media/bmp.cpp media/flac.cpp media/flv.cpp
+  media/gif.cpp media/heif.cpp media/id3.cpp media/isobmff.cpp media/jpeg.cpp media/media.cpp
+  media/mkv.cpp media/mp3.cpp media/mp4.cpp media/ogg.cpp media/png.cpp media/riff.cpp
+  media/tiff.cpp media/wav.cpp media/webp.cpp media/xmp.cpp
   record/comments.cpp record/convert.cpp record/convert_toml.cpp record/convert_yaml.cpp
   record/css_select.cpp record/format.cpp record/html_index.cpp record/html_text.cpp
   record/html_tokenizer.cpp record/item_text.cpp record/json_index.cpp record/jsonpath.cpp
@@ -72,10 +72,11 @@ if(EMSCRIPTEN)
     TARGET_DIRECTORY bineye_shared PROPERTIES COMPILE_OPTIONS "-Oz")
   # Parse media's readers and its record (task 145): they read kilobytes of a file's structure, so
   # their speed is the reads', not the code's (task 157's audio readers too)
-  set_source_files_properties(media/aiff.cpp media/blocks.cpp media/bmp.cpp media/flac.cpp
-    media/gif.cpp media/heif.cpp media/id3.cpp media/isobmff.cpp media/jpeg.cpp media/media.cpp
-    media/mp3.cpp media/mp4.cpp media/ogg.cpp media/png.cpp media/riff.cpp media/tiff.cpp
-    media/wav.cpp media/webp.cpp media/xmp.cpp record/tree_record.cpp
+  set_source_files_properties(media/aiff.cpp media/avi.cpp media/blocks.cpp media/bmp.cpp
+    media/flac.cpp media/flv.cpp media/gif.cpp media/heif.cpp media/id3.cpp media/isobmff.cpp
+    media/jpeg.cpp media/media.cpp media/mkv.cpp media/mp3.cpp media/mp4.cpp media/ogg.cpp
+    media/png.cpp media/riff.cpp media/tiff.cpp media/wav.cpp media/webp.cpp media/xmp.cpp
+    record/tree_record.cpp
     TARGET_DIRECTORY bineye_shared PROPERTIES COMPILE_OPTIONS "-Oz")
 endif()
 bineye_cpp_settings(bineye_shared)

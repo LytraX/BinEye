@@ -1468,9 +1468,9 @@ def cr2():
 
 # 14496-12's and HEIF's boxes of boxes, and the bytes before their first child
 CONTAINERS = {"moov": 0, "trak": 0, "edts": 0, "mdia": 0, "minf": 0, "dinf": 0, "stbl": 0,
-              "mvex": 0, "moof": 0, "traf": 0, "mfra": 0, "udta": 0, "iprp": 0, "ipco": 0,
+              "mvex": 0, "mfra": 0, "udta": 0, "iprp": 0, "ipco": 0,
               "grpl": 0, "strk": 0, "strd": 0, "sinf": 0, "schi": 0, "rinf": 0, "tref": 0,
-              "meco": 0, "ilst": 0, "meta": 4, "iref": 4, "dref": 8, "stsd": 8, "iinf": None}
+              "meco": 0, "ilst": 0, "wave": 0, "meta": 4, "iref": 4, "dref": 8, "stsd": 8, "iinf": None}
 
 
 class B:
@@ -3255,12 +3255,17 @@ def aiff_file(aifc=False, rate=fractions.Fraction(44100), frames=1000, ctype="NO
     s = {"kind": "audio", "sampleRate": rate_value(rate.numerator, rate.denominator), "channels": 2, "bitsPerSample": 16}
     if aifc:
         s["codec"] = ctype
-        s["codecName"] = {"NONE": "PCM", "sowt": "PCM (little-endian)", "fl32": "32-bit float"}[ctype]
+        s["codecName"] = {"NONE": "PCM", "sowt": "PCM (little-endian)", "fl32": "32-bit float",
+                          "ima4": "IMA 4:1"}[ctype]
     else:
         s["codecName"] = "PCM"
     rec.streams.append(s)
     d = fractions.Fraction(frames) / rate
-    if rate.denominator == 1:
+    # Task 158: a compressed AIFF-C has no duration (Apple's writers count packets in COMM)
+    if aifc and ctype not in ("NONE", "sowt", "twos", "fl32", "FL32", "fl64", "FL64", "in24", "in32",
+                                 "raw "):
+        pass
+    elif rate.denominator == 1:
         rec.duration(frames, rate.numerator, "samples")
     else:
         rec.duration(d.numerator, d.denominator, "samples")
@@ -3395,11 +3400,12 @@ def chpl_box(chapters):
     return B("chpl", b)
 
 
-def m4a_file(variant="aac"):
+def m4a_file(variant="aac", as_movie=False):
     """M4A: ftyp, moov (mvhd, traks, udta's meta/ilst and chpl) and mdat; `variant`: "aac" (moov
     first), "end" (moov after mdat), "lossless" (ALAC, Opus's dOps and FLAC's dfLa tracks),
     "video" (an mp42 with a video track: mp4), "badilst" (an item whose size runs past ilst)"""
-    rec = ARec("mp4" if variant == "video" else "m4a", "video/mp4" if variant == "video" else "audio/mp4")
+    movie = variant == "video" or as_movie
+    rec = ARec("mp4" if movie else "m4a", "video/mp4" if movie else "audio/mp4")
     brands = [b"mp42", b"isom"] if variant == "video" else [b"M4A ", b"mp42", b"isom"]
     ftyp = B("ftyp", brands[0] + struct.pack(">I", 0x200) + b"".join(brands))
     img = tiny_picture(41)
@@ -3459,7 +3465,12 @@ def m4a_file(variant="aac"):
         es = esds_box(0x40, 2, 4, 2, 0x300, 160000, 128000)
         # moov at the end: a language of 0 (a QuickTime writer's), not three letters: its number
         lang = 0 if variant == "end" else "eng"
-        tracks.append(trak(1, "soun", "SoundHandler", 44100, 1345050, lang, audio_entry("mp4a", 2, 16, 44100, [es])))
+        if variant == "elst":
+            # Task 158: an edit list (AAC's priming of 2,112 samples): the played duration
+            tracks.append(mtrak(1, "soun", "SoundHandler", 44100, 1345050, lang,
+                                audio_entry("mp4a", 2, 16, 44100, [es]), edts=elst_box([(30000, 2112, 1.0)])))
+        else:
+            tracks.append(trak(1, "soun", "SoundHandler", 44100, 1345050, lang, audio_entry("mp4a", 2, 16, 44100, [es])))
         streams.append({"kind": "audio", "codec": "mp4a", "codecName": "AAC LC", "sampleRate": 44100, "channels": 2,
                         "bitrate": 128000, "trackId": 1, "handlerName": "SoundHandler",
                         "duration": ratio(1345050, 44100), "timescale": 44100, "enabled": True,
@@ -3472,9 +3483,11 @@ def m4a_file(variant="aac"):
         if variant == "video":
             vis = B("avc1", bytes(6) + struct.pack(">H", 1) + bytes(16) + struct.pack(">HH", 64, 48) + bytes(50))
             tracks.append(trak(2, "vide", "VideoHandler", 30000, 915000, "und", vis))
+            # Task 158: its entry's width and height, its tkhd's zeros (a matrix of 0s, no rotation)
             streams.append({"kind": "video", "codec": "avc1", "codecName": "H.264/AVC", "language": "und",
                             "trackId": 2, "handlerName": "VideoHandler", "duration": ratio(915000, 30000),
-                            "timescale": 30000, "enabled": True})
+                            "timescale": 30000, "enabled": True, "width": 64, "height": 48,
+                            "displayWidth": 0, "displayHeight": 0, "matrix": [0] * 9, "depth": 0})
     moov = B("moov", children=[mvhd(1000, dur)] + tracks + [udta])
     mdat = B("mdat", bytes(range(256)) * 8)
     boxes = [ftyp, mdat, moov] if variant == "end" else [ftyp, moov, mdat]
@@ -3489,8 +3502,7 @@ def m4a_file(variant="aac"):
     rec.structure = [b.nodes() for b in boxes]
     rec.details = {"majorBrand": brands[0].decode(), "minorVersion": 0x200,
                    "compatibleBrands": [x.decode() for x in brands],
-                   "mvhd": {"version": 0, "creationTime": 3786825600, "modificationTime": 3786825601,
-                            "timescale": 1000, "duration": dur},
+                   "mvhd": mvhd_expect(1000, dur),
                    "tracks": len(tracks), "mdatOffset": mdat.at, "mdatSize": mdat.size}
     for t, s in zip(tracks, streams):
         s["range"] = {"start": t.at, "end": t.at + t.size}
@@ -3505,7 +3517,1232 @@ def m4a_file(variant="aac"):
     rec.chapters = [{"source": "m4a:chpl", "start": 0, "unit": "100 ns", "title": "Opening"},
                     {"source": "m4a:chpl", "start": 150000000, "unit": "100 ns", "title": "Second ✓"}]
     rec.duration(dur, 1000, "mvhd")
+    if variant == "elst":
+        streams[0]["edits"] = edits_expect([(30000, 2112, 1.0)])
+        streams[0]["playedDuration"] = ratio(30000, 1000)
+        rec.r["playedDuration"] = ratio(30000, 1000)
+        rec.r["playedDurationFrom"] = "elst"
     return bytes(out), rec
+
+
+# ---- the movies: MP4, MOV, 3GP (task 158) -----------------------------------------------------
+
+FROM_1904 = 2082844800
+
+
+def iso_date(seconds_1970, nanos=0):
+    import datetime
+    t = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc) + datetime.timedelta(seconds=seconds_1970)
+    s = t.strftime("%Y-%m-%dT%H:%M:%S")
+    if nanos:
+        s += ("." + f"{nanos:09d}").rstrip("0")
+    return s + "Z"
+
+
+def mvhd_expect(scale, dur, created=3786825600, modified=3786825601, version=0):
+    m = {"version": version, "creationTime": created}
+    if created:
+        m["creationDate"] = iso_date(created - FROM_1904)
+    m["modificationTime"] = modified
+    if modified:
+        m["modificationDate"] = iso_date(modified - FROM_1904)
+    m["timescale"] = scale
+    m["duration"] = dur
+    return m
+
+
+def mvhd_at(scale, dur, created, modified):
+    return B("mvhd", full(0) + struct.pack(">IIII", created, modified, scale, dur) +
+             struct.pack(">IH", 0x10000, 0x100) + bytes(10) + bytes(36) + bytes(24) + struct.pack(">I", 3))
+
+
+ONE = 0x10000
+IDENTITY = [ONE, 0, 0, 0, ONE, 0, 0, 0, 0x40000000]
+ROTATIONS = {0: (ONE, 0, 0, ONE), 90: (0, ONE, -ONE, 0), 180: (-ONE, 0, 0, -ONE), 270: (0, -ONE, ONE, 0)}
+
+
+def matrix_for(rot, tx=0, ty=0):
+    a, b, c, d = ROTATIONS[rot]
+    return [a, b, 0, c, d, 0, tx, ty, 0x40000000]
+
+
+def rotation_of(m):
+    if m[2] or m[5] or m[8] != 0x40000000:
+        return None
+    for r, (a, b, c, d) in ROTATIONS.items():
+        if (m[0], m[1], m[3], m[4]) == (a, b, c, d):
+            return r
+    return None
+
+
+def tkhd_video(tid, dur, matrix, w, h, flags=3, version=0):
+    if version == 0:
+        body = full(0, flags) + struct.pack(">IIIII", 0, 0, tid, 0, dur)
+    else:
+        body = full(1, flags) + struct.pack(">QQIIQ", 0, 0, tid, 0, dur)
+    body += bytes(8) + struct.pack(">hhhh", 0, 0, 0, 0) + struct.pack(">9i", *matrix) + struct.pack(">II", w, h)
+    return B("tkhd", body)
+
+
+def fixed_value(v):
+    return v // ONE if v % ONE == 0 else ratio(v, ONE)
+
+
+def visual_entry(fourcc, w, h, kids, compressor="", depth=24):
+    cn = compressor.encode()
+    name = bytes([len(cn)]) + cn + bytes(31 - len(cn))
+    head = bytes(6) + struct.pack(">H", 1) + bytes(16) + struct.pack(">HH", w, h) + \
+        struct.pack(">II", 0x480000, 0x480000) + bytes(4) + struct.pack(">H", 1) + name + struct.pack(">hh", depth, -1)
+    return B(fourcc, head + b"".join(k.build(0) for k in kids))
+
+
+AVC_PROFILES = {66: "Baseline", 77: "Main", 88: "Extended", 100: "High", 110: "High 10", 122: "High 4:2:2",
+                244: "High 4:4:4 Predictive", 44: "CAVLC 4:4:4 Intra"}
+HEVC_PROFILES = {1: "Main", 2: "Main 10", 3: "Main Still Picture", 4: "Format range extensions"}
+PRIMARIES = {1: "BT.709", 2: "unspecified", 9: "BT.2020", 12: "SMPTE EG 432-1 (Display P3)", 6: "SMPTE 170M (BT.601 525)"}
+TRANSFERS = {1: "BT.709", 2: "unspecified", 13: "IEC 61966-2-1 (sRGB)", 16: "SMPTE ST 2084 (PQ)", 18: "ARIB STD-B67 (HLG)",
+             6: "SMPTE 170M (BT.601)"}
+MATRICES = {0: "Identity (RGB)", 1: "BT.709", 2: "unspecified", 6: "SMPTE 170M (BT.601 525)",
+            9: "BT.2020 non-constant luminance"}
+
+
+def avcc_box(profile, compat, level, sps=(b"\x67\x64\x00\x1f\xac\xd9",), pps=(b"\x68\xeb\xe3",)):
+    b = bytes([1, profile, compat, level, 0xFC | 3, 0xE0 | len(sps)])
+    for x in sps:
+        b += struct.pack(">H", len(x)) + x
+    b += bytes([len(pps)])
+    for x in pps:
+        b += struct.pack(">H", len(x)) + x
+    facts = {"configurationVersion": 1, "profile": profile, "profileCompatibility": f"{compat:02X}", "level": level,
+             "nalLengthSize": 4, "sequenceParameterSets": len(sps), "pictureParameterSets": len(pps)}
+    if profile in AVC_PROFILES:
+        facts["profileName"] = AVC_PROFILES[profile]
+    return B("avcC", b), facts
+
+
+def hvcc_box(space, tier, prof, compat, constraints, level, chroma, luma, chromab, avg, const, layers, nal, arrays):
+    b = bytes([1, (space << 6) | (tier << 5) | prof]) + struct.pack(">I", compat) + constraints + bytes([level])
+    b += struct.pack(">H", 0xF000) + bytes([0xFC, 0xFC | chroma, 0xF8 | (luma - 8), 0xF8 | (chromab - 8)])
+    b += struct.pack(">H", avg) + bytes([(const << 6) | (layers << 3) | (1 << 2) | (nal - 1), len(arrays)])
+    for typ, nals in arrays:
+        b += bytes([0x80 | typ]) + struct.pack(">H", len(nals))
+        for n in nals:
+            b += struct.pack(">H", len(n)) + n
+    facts = {"configurationVersion": 1, "profileSpace": space, "tier": "High" if tier else "Main", "profile": prof,
+             "profileCompatibility": f"{compat:08X}", "constraints": hexu(constraints), "level": level,
+             "chromaFormat": chroma, "chromaFormatName": ["4:0:0", "4:2:0", "4:2:2", "4:4:4"][chroma],
+             "bitDepthLuma": luma, "bitDepthChroma": chromab, "avgFrameRate": avg, "constantFrameRate": const,
+             "temporalLayers": layers, "nalLengthSize": nal,
+             "arrays": [{"nalUnitType": t, "count": len(n)} for t, n in arrays]}
+    if prof in HEVC_PROFILES:
+        facts["profileName"] = HEVC_PROFILES[prof]
+    return B("hvcC", b), facts
+
+
+def av1c_box(profile, level, tier, high, twelve, mono, sx, sy, pos):
+    b = bytes([0x81, (profile << 5) | level,
+               (tier << 7) | (high << 6) | (twelve << 5) | (mono << 4) | (sx << 3) | (sy << 2) | pos, 0])
+    bits = (12 if twelve and profile == 2 else 10) if high else 8
+    facts = {"profile": profile, "level": level, "tier": tier, "bitDepth": bits, "monochrome": bool(mono),
+             "chromaSubsamplingX": sx, "chromaSubsamplingY": sy, "chromaSamplePosition": pos}
+    return B("av1C", b), facts, f"av01.{profile}.{level:02d}{'H' if tier else 'M'}.{bits:02d}"
+
+
+def vpcc_box(profile, level, bits, chroma, rng, prim, trc, mat):
+    b = full(1) + bytes([profile, level, (bits << 4) | (chroma << 1) | rng, prim, trc, mat]) + struct.pack(">H", 0)
+    facts = {"profile": profile, "level": level, "bitDepth": bits, "chromaSubsampling": chroma, "fullRange": bool(rng),
+             "colourPrimaries": prim, "transferCharacteristics": trc, "matrixCoefficients": mat}
+    return B("vpcC", b), facts, f"vp09.{profile:02d}.{level:02d}.{bits:02d}"
+
+
+def colr_nclx(prim, trc, mat, full_range, qt=False):
+    if qt:
+        b = B("colr", b"nclc" + struct.pack(">HHH", prim, trc, mat))
+    else:
+        b = B("colr", b"nclx" + struct.pack(">HHH", prim, trc, mat) + bytes([0x80 if full_range else 0]))
+    facts = {"type": "nclc" if qt else "nclx", "colourPrimaries": prim, "transferCharacteristics": trc,
+             "matrixCoefficients": mat}
+    for k, table, v in (("colourPrimariesName", PRIMARIES, prim), ("transferCharacteristicsName", TRANSFERS, trc),
+                        ("matrixCoefficientsName", MATRICES, mat)):
+        if v in table:
+            facts[k] = table[v]
+    if not qt:
+        facts["fullRange"] = full_range
+    return b, facts
+
+
+def srational(num, den):
+    r = {"num": num, "den": den}
+    d = exact_decimal(num, den)
+    if d is not None:
+        r["decimal"] = d
+    return r
+
+
+def elst_box(edits, version=0):
+    b = full(version) + struct.pack(">I", len(edits))
+    for seg, mt, rate in edits:
+        r = int(rate * ONE)
+        if version == 0:
+            b += struct.pack(">Iii", seg, mt, r)
+        else:
+            b += struct.pack(">Qqi", seg, mt, r)
+    return B("edts", children=[B("elst", b)])
+
+
+def edits_expect(edits):
+    return [{"segmentDuration": s, "mediaTime": m, "mediaRate": exact_decimal(int(r * ONE), ONE)} for s, m, r in edits]
+
+
+def stts_box(entries):
+    return B("stts", full(0) + struct.pack(">I", len(entries)) + b"".join(struct.pack(">II", n, d) for n, d in entries))
+
+
+def hdlr_qt(kind, name):
+    n = name.encode()
+    return B("hdlr", full(0) + b"mhlr" + kind.encode() + bytes(12) + bytes([len(n)]) + n)
+
+
+def mtrak(tid, kind, hname, scale, dur, lang, entry, tk=None, edts=None, stts=None, qt=False, mv_dur=None):
+    head = {"vide": "vmhd", "soun": "smhd"}.get(kind, "gmhd" if qt else "nmhd")
+    stbl = B("stbl", children=[B("stsd", children=[entry], prefix=full(0) + struct.pack(">I", 1)),
+                               stts if stts is not None else B("stts", full(0) + bytes(4)),
+                               B("stsz", full(0) + bytes(8)), B("stco", full(0) + bytes(4))])
+    minf = B("minf", children=[B(head, full(0) + bytes(4)),
+                               B("dinf", children=[B("dref", children=[B("url ", full(0, 1))],
+                                                     prefix=full(0) + struct.pack(">I", 1))]), stbl])
+    h = hdlr_qt(kind, hname) if qt else hdlr(kind, hname)
+    kids = [tk if tk is not None else tkhd(tid, mv_dur if mv_dur is not None else dur * 1000 // scale)]
+    if edts is not None:
+        kids.append(edts)
+    kids.append(B("mdia", children=[mdhd(scale, dur, lang), h, minf]))
+    return B("trak", children=kids)
+
+
+def track_expect(kind, codec, name, tid, hname, scale, dur, lang, extra=None, enabled=True):
+    s = {"kind": kind, "codec": codec}
+    if name:
+        s["codecName"] = name
+    if extra:
+        s.update(extra)
+    if isinstance(lang, int):
+        s["languageCode"] = lang
+    else:
+        s["language"] = lang
+    s.update({"trackId": tid, "handlerName": hname, "duration": ratio(dur, scale), "timescale": scale,
+              "enabled": enabled})
+    return s
+
+
+def video_expect(entry_w, entry_h, matrix, tkw, tkh, frame=None, codecs=None, depth=24, compressor=None):
+    v = {}
+    if codecs:
+        v["codecs"] = codecs
+    v["width"], v["height"] = entry_w, entry_h
+    v["displayWidth"], v["displayHeight"] = fixed_value(tkw), fixed_value(tkh)
+    r = rotation_of(matrix)
+    if r is not None:
+        v["rotation"] = r
+    if not (r == 0 and matrix[6] == 0 and matrix[7] == 0):
+        v["matrix"] = list(matrix)
+    if frame:
+        scale, delta, count = frame
+        v["frameRate"] = rate_value(scale, delta)
+        v["frameCount"] = count
+    v["depth"] = depth
+    if compressor:
+        v["compressorName"] = compressor
+    return v
+
+
+def keys_box(keys):
+    b = full(0) + struct.pack(">I", len(keys))
+    for k in keys:
+        kb = k.encode()
+        b += struct.pack(">I", 8 + len(kb)) + b"mdta" + kb
+    return B("keys", b)
+
+
+def qt_meta(keys, values):
+    """QuickTime's metadata: hdlr 'mdta', keys, and ilst items by their keys' indexes. `values`:
+    (key index, [data boxes])"""
+    items = [B(struct.pack(">I", i).decode("latin-1"), children=ds) for i, ds in values]
+    ilst = B("ilst", children=items)
+    meta = B("meta", children=[B("hdlr", full(0) + bytes(4) + b"mdta" + bytes(12) + b"\0"), keys_box(keys), ilst])
+    return meta, items
+
+
+QT_COMMON = {"com.apple.quicktime.title": "title", "com.apple.quicktime.artist": "artist",
+             "com.apple.quicktime.album": "album", "com.apple.quicktime.creationdate": "date",
+             "com.apple.quicktime.genre": "genre", "com.apple.quicktime.comment": "comment",
+             "com.apple.quicktime.composer": "composer", "com.apple.quicktime.copyright": "copyright",
+             "com.apple.quicktime.description": "description", "com.apple.quicktime.make": "make",
+             "com.apple.quicktime.model": "model", "com.apple.quicktime.software": "software"}
+
+
+def qt_meta_expect(rec, keys, items):
+    out = []
+    for it in items:
+        idx = struct.unpack(">I", it.t.encode("latin-1"))[0]
+        key = keys[idx - 1]
+        o = {"key": key, "namespace": "mdta", "index": idx, "offset": it.at, "size": it.size, "data": []}
+        first = True
+        for d in it.children:
+            typ = struct.unpack(">I", d.payload[:4])[0] & 0xFFFFFF
+            v = d.payload[8:]
+            e = {"type": typ}
+            if typ == 1:
+                e["value"] = v.decode()
+                if first and key in QT_COMMON and v:
+                    rec.tag("quicktime", QT_COMMON[key], v.decode())
+                first = False
+            elif typ == 23:
+                e["value"] = struct.unpack(">f", v)[0]
+            elif typ == 24:
+                e["value"] = struct.unpack(">d", v)[0]
+            elif typ in (21, 22):
+                e["value"] = int.from_bytes(v, "big", signed=(typ == 21))
+            elif typ in (13, 14):
+                e["dataOffset"], e["dataSize"] = d.at + 16, len(v)
+                if key == "com.apple.quicktime.artwork":
+                    rec.picture("quicktime:artwork", {13: "image/jpeg", 14: "image/png"}[typ], d.at + 16, len(v), v)
+            o["data"].append(e)
+        out.append(o)
+    rec.member("quicktime", "items", out)
+
+
+def qt_text(text, lang="eng"):
+    t = text.encode()
+    code = lang if isinstance(lang, int) else lang_code(lang)
+    return struct.pack(">HH", len(t), code) + t
+
+
+def qt_text_expect(box, values):
+    """A user data text item's record: its values ((text, lang) with their offsets)"""
+    vals = []
+    p = box.at + 8
+    for text, lang in values:
+        t = text.encode()
+        e = {}
+        if isinstance(lang, int):
+            e["macLanguage"] = lang
+        else:
+            e["language"] = lang
+        e["value"] = text
+        vals.append(e)
+        p += 4 + len(t)
+    return {"key": box.t.replace("\xa9", "©"), "offset": box.at, "size": box.size, "values": vals}
+
+
+def gps_iso(rec, text, lat, lon, alt=None, source="quicktime:location.ISO6709"):
+    g = {"latitude": lat, "longitude": lon}
+    if alt is not None:
+        g["altitude"] = alt
+    g["text"] = text
+    g["source"] = source
+    rec.r.setdefault("gps", g)
+
+
+def mp4_movie(variant="mp4"):
+    """MP4 (H.264 rotated 90 degrees, with avcC, pasp, colr, btrt, one stts entry, an edit list;
+    AAC with priming in its edit list; iTunes' ilst; udta's ©xyz and a ©too of data boxes).
+    `variant`: "shear" (a matrix that isn't a rotation), "size0" (moov last, of size 0 to the end)"""
+    rec = ARec("mp4", "video/mp4")
+    brands = [b"isom", b"iso2", b"avc1", b"mp41"]
+    ftyp = B("ftyp", brands[0] + struct.pack(">I", 0x200) + b"".join(brands))
+    scale = 600
+    avcc, avc_facts = avcc_box(100, 0, 40)
+    colr, colr_facts = colr_nclx(1, 1, 1, False)
+    vkids = [avcc, colr, B("pasp", struct.pack(">II", 1, 1)), B("btrt", struct.pack(">III", 0, 9000000, 8000000))]
+    ventry = visual_entry("avc1", 1920, 1080, vkids, compressor="", depth=24)
+    if variant == "shear":
+        matrix = [ONE, 0x4000, 0, 0, ONE, 0, 0, 0, 0x40000000]
+    else:
+        matrix = matrix_for(90, 1080 << 16, 0)
+    vedits = [(6006, 0, 1.0)]
+    vtk = tkhd_video(1, 6006, matrix, 1920 << 16, 1080 << 16)
+    vtrak = mtrak(1, "vide", "VideoHandler", 30000, 300300, "und", ventry, tk=vtk, edts=elst_box(vedits),
+                  stts=stts_box([(300, 1001)]))
+    es = esds_box(0x40, 2, 3, 2, 0x300, 192000, 128000)
+    aentry = audio_entry("mp4a", 2, 16, 48000, [es])
+    aedits = [(6000, 1024, 1.0)]
+    atrak = mtrak(2, "soun", "SoundHandler", 48000, 481024, "eng", aentry, edts=elst_box(aedits), mv_dur=6000)
+    items_b = [item(ikey("©nam"), data_box(1, "A Phone Video".encode())),
+               item(ikey("©too"), data_box(1, b"Our MP4 writer"))]
+    meta = B("meta", children=[hdlr("mdir", ""), B("ilst", children=items_b)], prefix=full(0))
+    xyz = B("\xa9xyz", qt_text("+40.20361-075.00417/"))
+    too = B("\xa9too", children=[data_box(1, b"Lavf61.7.100")])
+    other = B("Xtra", b"\x00\x01\x02")
+    udta = B("udta", children=[meta, xyz, too, other])
+    moov = B("moov", children=[mvhd(scale, 6006), vtrak, atrak, udta], size0=(variant == "size0"))
+    mdat = B("mdat", bytes(range(256)) * 4)
+    boxes = [ftyp, mdat, moov] if variant == "size0" else [ftyp, moov, mdat]
+    out = bytearray()
+    for b in boxes:
+        out += b.build(len(out))
+    rec.structure = [b.nodes() for b in boxes]
+    rec.details = {"majorBrand": "isom", "minorVersion": 0x200, "compatibleBrands": [x.decode() for x in brands],
+                   "mvhd": mvhd_expect(scale, 6006), "tracks": 2, "mdatOffset": mdat.at, "mdatSize": mdat.size}
+    v = track_expect("video", "avc1", "H.264/AVC", 1, "VideoHandler", 30000, 300300, "und",
+                     video_expect(1920, 1080, matrix, 1920 << 16, 1080 << 16, frame=(30000, 1001, 300),
+                                  codecs="avc1.640028"))
+    v["bitrate"] = 8000000
+    v["edits"] = edits_expect(vedits)
+    v["playedDuration"] = ratio(6006, scale)
+    v["pixelAspectRatio"] = {"hSpacing": 1, "vSpacing": 1}
+    v["colour"] = colr_facts
+    v["avcC"] = avc_facts
+    v["btrt"] = {"bufferSize": 0, "maxBitrate": 9000000, "avgBitrate": 8000000}
+    v["range"] = {"start": vtrak.at, "end": vtrak.at + vtrak.size}
+    a = track_expect("audio", "mp4a", "AAC LC", 2, "SoundHandler", 48000, 481024, "eng",
+                     {"sampleRate": 48000, "channels": 2, "bitrate": 128000})
+    a["edits"] = edits_expect(aedits)
+    a["playedDuration"] = ratio(6000, scale)
+    a["esds"] = {"objectType": 64, "objectTypeName": "MPEG-4 Audio", "streamType": 5, "bufferSize": 0x300,
+                 "maxBitrate": 192000, "avgBitrate": 128000, "audioObjectType": 2, "audioObjectTypeName": "AAC LC",
+                 "samplingFrequencyIndex": 3, "samplingFrequency": 48000, "channelConfiguration": 2}
+    rec.streams = [v, a]
+    ilst_expect(rec, items_b)
+    gps_iso(rec, "+40.20361-075.00417/", 40.20361, -75.00417, source="udta:©xyz")
+    rec.tag("udta", "encoder", "Lavf61.7.100")
+    rec.member("udta", "items", [
+        qt_text_expect(xyz, [("+40.20361-075.00417/", "eng")]),
+        {"key": "©too", "offset": too.at, "size": too.size, "data": [{"type": 1, "value": "Lavf61.7.100"}]},
+        {"key": "Xtra", "offset": other.at, "size": other.size}])
+    rec.duration(6006, scale, "mvhd")
+    rec.r["playedDuration"] = ratio(6006, scale)
+    rec.r["playedDurationFrom"] = "elst"
+    return bytes(out), rec
+
+
+def mov_movie(ftyp_=True):
+    """MOV: 'qt  ' (or no ftyp: wide, mdat, moov), HEVC rotated 180 with hvcC, nclc and clap; LPCM in a
+    sound description v2; a timecode track and a text track (no edit lists: no played duration);
+    QuickTime metadata (keys: title, make, model, software, creationdate, a location, a float, artwork);
+    udta's ©xyz (a second location: the first stated is kept); handler names as Pascal strings"""
+    rec = ARec("mov", "video/quicktime")
+    scale = 600
+    hvcc, hv_facts = hvcc_box(0, 0, 2, 0x20000000, b"\x90\x00\x00\x00\x00\x00", 123, 1, 10, 10, 0, 0, 1, 4,
+                              [(32, [b"\x40\x01\x0c"]), (33, [b"\x42\x01\x01", b"\x42\x01\x02"]), (34, [b"\x44\x01"])])
+    colr, colr_facts = colr_nclx(9, 18, 9, False, qt=True)
+    clap = B("clap", struct.pack(">8i", 3840, 1, 2160, 1, -2, 1, 0, 1))
+    ventry = visual_entry("hvc1", 3840, 2160, [hvcc, colr, clap], compressor="HEVC", depth=24)
+    matrix = matrix_for(180, 3840 << 16, 2160 << 16)
+    vedits = [(300, -1, 1.0), (5700, 0, 1.0)]
+    vtrak = mtrak(1, "vide", "Core Media Video", 600, 5700, "und", ventry,
+                  tk=tkhd_video(1, 6000, matrix, 3840 << 16, 2160 << 16), edts=elst_box(vedits),
+                  stts=stts_box([(570, 10)]), qt=True)
+    lpcm = B("lpcm", bytes(6) + struct.pack(">H", 1) + struct.pack(">HHI", 2, 0, 0) +
+             struct.pack(">HHhHI", 3, 16, -2, 0, 65536) + struct.pack(">I", 72) + struct.pack(">d", 48000.0) +
+             struct.pack(">IIIIII", 2, 0x7F000000, 24, 12, 6, 1))
+    aedits = [(6000, 0, 1.0)]
+    atrak = mtrak(2, "soun", "Core Media Audio", 48000, 480000, "eng", lpcm, edts=elst_box(aedits), qt=True,
+                  mv_dur=6000)
+    tc = B("tmcd", bytes(6) + struct.pack(">H", 1) + bytes(4) + struct.pack(">IIIBB", 0, 600, 20, 30, 0))
+    tctrak = mtrak(3, "tmcd", "Core Media Time Code", 600, 6000, "und", tc, qt=True, mv_dur=6000)
+    tx = B("text", bytes(6) + struct.pack(">H", 1) + bytes(40))
+    txtrak = mtrak(4, "text", "Core Media Text", 600, 6000, "eng", tx, qt=True, mv_dur=6000)
+    img = tiny_picture(158)
+    keys = ["com.apple.quicktime.title", "com.apple.quicktime.make", "com.apple.quicktime.model",
+            "com.apple.quicktime.software", "com.apple.quicktime.creationdate",
+            "com.apple.quicktime.location.ISO6709", "com.apple.quicktime.location.accuracy.horizontal",
+            "com.apple.quicktime.artwork"]
+    meta, items = qt_meta(keys, [(1, [data_box(1, "A Day Out".encode())]),
+                                 (2, [data_box(1, b"Apple")]), (3, [data_box(1, b"iPhone 15")]),
+                                 (4, [data_box(1, b"17.1")]),
+                                 (5, [data_box(1, b"2024-05-06T12:34:56+0200")]),
+                                 (6, [data_box(1, b"+37.3349-122.0090+010.000/")]),
+                                 (7, [data_box(23, struct.pack(">f", 4.75))]),
+                                 (8, [data_box(13, img)])])
+    xyz = B("\xa9xyz", qt_text("+51.5007-000.1246/", 0))
+    udta = B("udta", children=[xyz])
+    moov = B("moov", children=[mvhd(scale, 6000), vtrak, atrak, tctrak, txtrak, meta, udta])
+    mdat = B("mdat", bytes(range(256)) * 4)
+    if ftyp_:
+        brands = [b"qt  ", b"qt  "]
+        boxes = [B("ftyp", brands[0] + struct.pack(">I", 0x200) + b"".join(brands[1:])), mdat, moov]
+    else:
+        boxes = [B("wide", b""), mdat, moov]
+    out = bytearray()
+    for b in boxes:
+        out += b.build(len(out))
+    rec.structure = [b.nodes() for b in boxes]
+    rec.details = {"mvhd": mvhd_expect(scale, 6000), "tracks": 4, "mdatOffset": mdat.at, "mdatSize": mdat.size}
+    if ftyp_:
+        rec.details.update({"majorBrand": "qt  ", "minorVersion": 0x200, "compatibleBrands": ["qt  "]})
+    v = track_expect("video", "hvc1", "H.265/HEVC", 1, "Core Media Video", 600, 5700, "und",
+                     video_expect(3840, 2160, matrix, 3840 << 16, 2160 << 16, frame=(600, 10, 570), compressor="HEVC"))
+    v["edits"] = edits_expect(vedits)
+    v["playedDuration"] = ratio(6000, scale)
+    v["colour"] = colr_facts
+    v["cleanAperture"] = {"width": srational(3840, 1), "height": srational(2160, 1),
+                          "horizOffset": srational(-2, 1), "vertOffset": srational(0, 1)}
+    v["hvcC"] = hv_facts
+    v["range"] = {"start": vtrak.at, "end": vtrak.at + vtrak.size}
+    a = track_expect("audio", "lpcm", "PCM", 2, "Core Media Audio", 48000, 480000, "eng",
+                     {"sampleRate": 48000, "channels": 2, "bitsPerSample": 24})
+    a["edits"] = edits_expect(aedits)
+    a["playedDuration"] = ratio(6000, scale)
+    t = track_expect("timecode", "tmcd", "Timecode", 3, "Core Media Time Code", 600, 6000, "und")
+    t["timecode"] = {"flags": 0, "dropFrame": False, "timescale": 600, "frameDuration": 20, "framesPerSecond": 30}
+    x = track_expect("text", "text", "QuickTime Text", 4, "Core Media Text", 600, 6000, "eng")
+    rec.streams = [v, a, t, x]
+    for s_, tr in zip(rec.streams, (vtrak, atrak, tctrak, txtrak)):
+        s_["range"] = {"start": tr.at, "end": tr.at + tr.size}
+    qt_meta_expect(rec, keys, items)
+    gps_iso(rec, "+37.3349-122.0090+010.000/", 37.3349, -122.009, 10.0)
+    rec.member("udta", "items", [qt_text_expect(xyz, [("+51.5007-000.1246/", 0)])])
+    rec.duration(6000, scale, "mvhd")
+    return bytes(out), rec
+
+
+def gpp_box(t, body):
+    return B(t, full(0) + body)
+
+
+def gpp_movie(two=False):
+    """3GP (3gp6; or 3G2, 3g2a): MPEG-4 Visual (esds) and AMR-NB tracks, 3GPP TS 26.244's user data:
+    titl, perf, auth, albm with a track, yrrc, gnre, cprt, dscp, rtng, clsf, kywd, loci (the GPS);
+    a display width of 176.5. The 3G2 has a ©xyz in degrees and minutes instead"""
+    word = "3g2" if two else "3gp"
+    rec = ARec(word, "video/3gpp2" if two else "video/3gpp")
+    brands = [b"3g2a", b"3g2a", b"isom"] if two else [b"3gp6", b"3gp6", b"isom"]
+    ftyp = B("ftyp", brands[0] + struct.pack(">I", 0) + b"".join(brands[1:]))
+    dec = bytes([0x20, (4 << 2) | 1]) + (0x4000).to_bytes(3, "big") + struct.pack(">II", 384000, 256000) + \
+        bytes([5, 4]) + b"\x00\x00\x01\xb0"
+    es = struct.pack(">HB", 1, 0) + bytes([4, len(dec)]) + dec + bytes([6, 1, 2])
+    vesds = B("esds", full(0) + bytes([3, len(es)]) + es)
+    ventry = visual_entry("mp4v", 176, 144, [vesds], compressor="", depth=24)
+    tkw = (176 << 16) | 0x8000
+    vtrak = mtrak(1, "vide", "VideoHandler", 15, 150, "eng", ventry,
+                  tk=tkhd_video(1, 10000, IDENTITY, tkw, 144 << 16), stts=stts_box([(150, 1)]))
+    damr = B("damr", b"FFMP" + bytes([0, 0x81, 0xFF, 0, 1]))
+    aentry = audio_entry("samr", 1, 16, 8000, [damr])
+    atrak = mtrak(2, "soun", "SoundHandler", 8000, 80000, "eng", aentry)
+    eng = struct.pack(">H", lang_code("eng"))
+    u = [gpp_box("titl", eng + "3GP Title".encode() + b"\0"),
+         gpp_box("perf", eng + "﻿Performer ☺".encode("utf-16-be") + b"\0\0"),
+         gpp_box("auth", eng + b"An Author\0"),
+         gpp_box("albm", eng + b"An Album\0" + bytes([7])),
+         gpp_box("yrrc", struct.pack(">H", 2024)),
+         gpp_box("gnre", eng + b"Documentary\0"),
+         gpp_box("cprt", eng + b"2024 Us\0"),
+         gpp_box("dscp", eng + b"A description\0"),
+         gpp_box("rtng", b"NONE" + b"ALL " + eng + b"Fine\0"),
+         gpp_box("clsf", b"SELF" + struct.pack(">H", 3) + eng + b"Home\0"),
+         gpp_box("kywd", eng + bytes([2]) + bytes([4]) + b"one\0" + bytes([4]) + b"two\0"),
+         gpp_box("loci", eng + b"Harbour\0" + bytes([1]) +
+                 struct.pack(">iii", int(-122.5 * ONE), int(37.25 * ONE), int(12.75 * ONE)) + b"Earth\0" + b"A note\0")]
+    if two:
+        u = u[:1] + [B("\xa9xyz", qt_text("+4012.2166-07500.2502/"))]
+    udta = B("udta", children=u)
+    moov = B("moov", children=[mvhd(1000, 10000), vtrak, atrak, udta])
+    mdat = B("mdat", bytes(64))
+    boxes = [ftyp, moov, mdat]
+    out = bytearray()
+    for b in boxes:
+        out += b.build(len(out))
+    rec.structure = [b.nodes() for b in boxes]
+    rec.details = {"majorBrand": brands[0].decode(), "minorVersion": 0,
+                   "compatibleBrands": [x.decode() for x in brands[1:]],
+                   "mvhd": mvhd_expect(1000, 10000), "tracks": 2, "mdatOffset": mdat.at, "mdatSize": mdat.size}
+    v = track_expect("video", "mp4v", "MPEG-4 Visual", 1, "VideoHandler", 15, 150, "eng",
+                     video_expect(176, 144, IDENTITY, tkw, 144 << 16, frame=(15, 1, 150)))
+    v["bitrate"] = 256000
+    v["esds"] = {"objectType": 32, "objectTypeName": "MPEG-4 Visual", "streamType": 4, "bufferSize": 0x4000,
+                 "maxBitrate": 384000, "avgBitrate": 256000}
+    a = track_expect("audio", "samr", "AMR-NB", 2, "SoundHandler", 8000, 80000, "eng",
+                     {"sampleRate": 8000, "channels": 1})
+    rec.streams = [v, a]
+    for s_, tr in zip(rec.streams, (vtrak, atrak)):
+        s_["range"] = {"start": tr.at, "end": tr.at + tr.size}
+    items = []
+
+    def base(b):
+        return {"key": b.t, "offset": b.at, "size": b.size}
+    for b in u:
+        o = base(b)
+        if b.t == "titl":
+            o.update({"language": "eng", "value": "3GP Title"})
+            rec.tag("3gpp", "title", "3GP Title")
+        elif b.t == "perf":
+            o.update({"language": "eng", "value": "Performer ☺"})
+            rec.tag("3gpp", "artist", "Performer ☺")
+        elif b.t == "auth":
+            o.update({"language": "eng", "value": "An Author"})
+        elif b.t == "albm":
+            o.update({"language": "eng", "value": "An Album", "track": 7})
+            rec.tag("3gpp", "album", "An Album")
+        elif b.t == "yrrc":
+            o["year"] = 2024
+            rec.tag("3gpp", "date", 2024)
+        elif b.t == "gnre":
+            o.update({"language": "eng", "value": "Documentary"})
+            rec.tag("3gpp", "genre", "Documentary")
+        elif b.t == "cprt":
+            o.update({"language": "eng", "value": "2024 Us"})
+            rec.tag("3gpp", "copyright", "2024 Us")
+        elif b.t == "dscp":
+            o.update({"language": "eng", "value": "A description"})
+            rec.tag("3gpp", "description", "A description")
+        elif b.t == "rtng":
+            o.update({"entity": "NONE", "criteria": "ALL ", "language": "eng", "value": "Fine"})
+        elif b.t == "clsf":
+            o.update({"entity": "SELF", "table": 3, "language": "eng", "value": "Home"})
+        elif b.t == "kywd":
+            o.update({"language": "eng", "keywords": ["one", "two"]})
+        elif b.t == "loci":
+            o.update({"language": "eng", "name": "Harbour", "role": 1,
+                      "longitude": srational(int(-122.5 * ONE), ONE), "latitude": srational(int(37.25 * ONE), ONE),
+                      "altitude": srational(int(12.75 * ONE), ONE), "astronomicalBody": "Earth", "notes": "A note"})
+            rec.r["gps"] = {"latitude": 37.25, "longitude": -122.5, "altitude": 12.75, "source": "3gpp:loci"}
+        else:
+            continue
+        items.append(o)
+    rec.member("3gpp", "items", items)
+    if two:
+        xyz = u[1]
+        rec.member("udta", "items", [qt_text_expect(xyz, [("+4012.2166-07500.2502/", "eng")])])
+        rec.r["gps"] = {"latitude": 40 + 12.2166 / 60 + 0 / 3600, "longitude": -(75 + 0.2502 / 60 + 0 / 3600),
+                        "text": "+4012.2166-07500.2502/", "source": "udta:©xyz"}
+    rec.duration(10000, 1000, "mvhd")
+    return bytes(out), rec
+
+
+def fragmented_mp4():
+    """A fragmented MP4: moov with mvex (mehd, two trex) and an mvhd duration of 0 (mehd's is the
+    duration), AV1 (av1C) and VP9 (vpcC) tracks; a sidx, then two moofs and mdats, and an mfra"""
+    rec = ARec("mp4", "video/mp4")
+    brands = [b"iso6", b"iso6", b"cmfc", b"dash"]
+    ftyp = B("ftyp", brands[0] + struct.pack(">I", 0) + b"".join(brands[1:]))
+    av1c, av_facts, av_codecs = av1c_box(0, 8, 0, 1, 0, 0, 1, 1, 0)
+    colr, colr_facts = colr_nclx(9, 16, 9, True)
+    ventry = visual_entry("av01", 1280, 720, [av1c, colr], compressor="", depth=24)
+    vtrak = mtrak(1, "vide", "VideoHandler", 90000, 0, "und", ventry,
+                  tk=tkhd_video(1, 0, IDENTITY, 1280 << 16, 720 << 16), stts=stts_box([]))
+    vpcc, vp_facts, vp_codecs = vpcc_box(0, 31, 8, 1, 0, 1, 1, 1)
+    vp = visual_entry("vp09", 640, 360, [vpcc], compressor="", depth=24)
+    vptrak = mtrak(2, "vide", "VideoHandler", 30, 0, "und", vp,
+                   tk=tkhd_video(2, 0, IDENTITY, 640 << 16, 360 << 16), stts=stts_box([]))
+    mvex = B("mvex", children=[B("mehd", full(0) + struct.pack(">I", 12000)),
+                               B("trex", full(0) + struct.pack(">IIIII", 1, 1, 0, 0, 0)),
+                               B("trex", full(0) + struct.pack(">IIIII", 2, 1, 0, 0, 0))])
+    moov = B("moov", children=[mvhd(1000, 0), vtrak, vptrak, mvex])
+    sidx = B("sidx", full(0) + struct.pack(">IIIIHH", 1, 90000, 0, 0, 0, 2) +
+             struct.pack(">III", 100, 540000, 0x90000000) * 2)
+
+    def moof(n):
+        return B("moof", children=[B("mfhd", full(0) + struct.pack(">I", n)),
+                                   B("traf", children=[B("tfhd", full(0, 0x20000) + struct.pack(">I", 1)),
+                                                       B("trun", full(0, 1) + struct.pack(">Ii", 0, 0))])])
+    boxes = [ftyp, moov, sidx, moof(1), B("mdat", bytes(32)), moof(2), B("mdat", bytes(48)),
+             B("mfra", children=[B("mfro", full(0) + struct.pack(">I", 16))])]
+    out = bytearray()
+    for b in boxes:
+        out += b.build(len(out))
+    rec.structure = [b.nodes() for b in boxes]
+    rec.details = {"majorBrand": "iso6", "minorVersion": 0, "compatibleBrands": [x.decode() for x in brands[1:]],
+                   "mvhd": mvhd_expect(1000, 0), "mvex": {"fragmentDuration": 12000, "trackExtends": 2},
+                   "tracks": 2, "mdatOffset": boxes[4].at, "mdatSize": boxes[4].size, "mdats": 2, "fragments": 2,
+                   "sidx": [{"version": 0, "referenceId": 1, "timescale": 90000, "earliestPresentationTime": 0,
+                             "firstOffset": 0, "references": 2}]}
+    v = track_expect("video", "av01", "AV1", 1, "VideoHandler", 90000, 0, "und",
+                     video_expect(1280, 720, IDENTITY, 1280 << 16, 720 << 16, codecs=av_codecs))
+    v["colour"] = colr_facts
+    v["av1C"] = av_facts
+    w = track_expect("video", "vp09", "VP9", 2, "VideoHandler", 30, 0, "und",
+                     video_expect(640, 360, IDENTITY, 640 << 16, 360 << 16, codecs=vp_codecs))
+    w["vpcC"] = vp_facts
+    rec.streams = [v, w]
+    for s_, tr in zip(rec.streams, (vtrak, vptrak)):
+        s_["range"] = {"start": tr.at, "end": tr.at + tr.size}
+    rec.duration(12000, 1000, "mehd")
+    return bytes(out), rec
+
+
+def mp4_box_past_end():
+    """An MP4 whose last box (mdat) says it runs past the file"""
+    d, rec = mp4_movie()
+    b = bytearray(d)
+    at = rec.details["mdatOffset"]
+    b[at:at + 4] = struct.pack(">I", rec.details["mdatSize"] + 1000)
+    return bytes(b), {"format": "mp4", "warnings": [{"code": "box", "offset": at}]}
+
+
+def movie_cases():
+    cs = []
+    d, r = mp4_movie()
+    cs.append(audio_ok("MP4: H.264 rotated 90, avcC, colr, pasp, btrt, one stts entry, edit lists, AAC, ilst, udta's ©xyz", d, r))
+    mp4_data, mp4_rec = d, r
+    d, r = mp4_movie("shear")
+    cs.append(audio_ok("MP4: a tkhd matrix that isn't a rotation", d, r))
+    d, r = mp4_movie("size0")
+    cs.append(audio_ok("MP4: moov last, of size 0 (to the end)", d, r))
+    d, r = mov_movie()
+    cs.append(audio_ok("MOV: HEVC rotated 180, hvcC, nclc, clap, LPCM v2, timecode and text tracks, QuickTime metadata, a location, artwork", d, r))
+    mov_data, mov_rec = d, r
+    d, r = mov_movie(ftyp_=False)
+    cs.append(audio_ok("MOV: QuickTime without ftyp (wide, mdat, moov)", d, r))
+    d, r = gpp_movie()
+    cs.append(audio_ok("3GP: MPEG-4 Visual, AMR, 3GPP's user data, loci", d, r))
+    d, r = gpp_movie(two=True)
+    cs.append(audio_ok("3G2: ©xyz in degrees and minutes", d, r))
+    d, r = fragmented_mp4()
+    cs.append(audio_ok("MP4: fragmented (mvex, mehd, sidx, moofs), AV1 and VP9", d, r))
+    d, r = m4a_file("elst")
+    cs.append(audio_ok("M4A: an edit list's played duration (task 158)", d, r))
+    cs.append(subset_case("MP4: a box whose size runs past the file", *mp4_box_past_end()))
+    # Chosen: the movies and M4A are one family
+    cs.append(audio_ok("MOV chosen: an MP4 reads as Detect's mp4", mp4_data, mp4_rec, {"format": "mov"}))
+    cs.append(audio_ok("M4A chosen: a MOV reads as Detect's mov", mov_data, mov_rec, {"format": "m4a"}))
+    d, r = m4a_file("aac", as_movie=True)
+    cs.append(audio_ok("MP4 chosen: an M4A reads as an mp4", d, r, {"format": "mp4"}))
+    fl, _ = flac_rich()
+    cs.append(err_case("MP4 chosen: a FLAC", fl, "notFormatIs", {"format": "MP4, MOV or 3GP", "seen": "flac"},
+                       {"format": "mp4"}))
+    return cs
+
+
+# ---- Matroska and WebM (task 158) ---------------------------------------------------------------
+
+def ebml_size(n, length=None):
+    """A VINT for n: the shortest that isn't all ones (RFC 8794, 4), or `length` bytes"""
+    L = length or 1
+    while length is None and n >= (1 << (7 * L)) - 1:
+        L += 1
+    v = (1 << (7 * L)) | n
+    return v.to_bytes(L, "big")
+
+
+UNKNOWN = b"\x01\xff\xff\xff\xff\xff\xff\xff"
+
+
+class M:
+    """An EBML element: its ID's bytes (the marker kept), its payload or children"""
+
+    def __init__(self, id_, payload=b"", children=None, size=None, unknown=False, size_len=None):
+        self.id, self.payload, self.children = id_, payload, children
+        self.forced, self.unknown, self.size_len = size, unknown, size_len
+        self.at = None
+
+    def build(self, at):
+        self.at = at
+        idb = self.id.to_bytes((self.id.bit_length() + 7) // 8, "big")
+        body = bytearray()
+        if self.children is not None:
+            # The header's length isn't known before the body: build the body at a guessed offset,
+            # then again at the real one
+            probe = len(idb) + len(ebml_size(0, self.size_len))
+            for _ in range(3):
+                body = bytearray()
+                for c in self.children:
+                    body += c.build(at + probe + len(body))
+                head = len(idb) + (8 if self.unknown else len(ebml_size(len(body), self.size_len)))
+                if head == probe:
+                    break
+                probe = head
+        else:
+            body = bytearray(self.payload)
+        size = UNKNOWN if self.unknown else ebml_size(self.forced if self.forced is not None else len(body),
+                                                      self.size_len)
+        self.head = len(idb) + len(size)
+        self.size = self.head + len(body)
+        return idb + size + bytes(body)
+
+    def data(self):
+        return self.at + self.head
+
+
+def mu(id_, v):
+    n = max(1, (v.bit_length() + 7) // 8)
+    return M(id_, v.to_bytes(n, "big"))
+
+
+def ms(id_, text):
+    return M(id_, text.encode())
+
+
+def mf(id_, v, width=8):
+    return M(id_, struct.pack(">d" if width == 8 else ">f", v))
+
+
+def mkv_float_value(v):
+    return int(v) if v == int(v) and v >= 0 else v
+
+
+def ebml_header(doc, version=4):
+    return M(0x1A45DFA3, children=[mu(0x4286, 1), mu(0x42F7, 1), mu(0x42F2, 4), mu(0x42F3, 8),
+                                   ms(0x4282, doc), mu(0x4287, version), mu(0x4285, 2)])
+
+
+def ebml_expect(doc, version=4):
+    return {"version": 1, "readVersion": 1, "maxIdLength": 4, "maxSizeLength": 8, "docType": doc,
+            "docTypeVersion": version, "docTypeReadVersion": 2}
+
+
+MKV_NAMES = {0x114D9B74: "SeekHead", 0x1549A966: "Info", 0x1654AE6B: "Tracks", 0x1C53BB6B: "Cues",
+             0x1043A770: "Chapters", 0x1254C367: "Tags", 0x1941A469: "Attachments", 0x1F43B675: "Cluster",
+             0xEC: "Void", 0xBF: "CRC-32"}
+
+
+def mkv_id_hex(i):
+    return f"{i:X}" if i > 0xFFFFFF else f"{i:06X}" if i > 0xFFFF else f"{i:04X}" if i > 0xFF else f"{i:02X}"
+
+
+def seek_head(entries):
+    """entries: (id, position in the segment)"""
+    return M(0x114D9B74, children=[M(0x4DBB, children=[M(0x53AB, i.to_bytes((i.bit_length() + 7) // 8, "big")),
+                                                       mu(0x53AC, p)]) for i, p in entries])
+
+
+def mkv_duration(rec, d, scale, width=8):
+    f = fractions.Fraction(struct.unpack(">d" if width == 8 else ">f", struct.pack(">d" if width == 8 else ">f", d))[0])
+    v = f * scale / 1000000000
+    rec.duration(v.numerator, v.denominator, "info")
+
+
+def cluster(ts, blocks, unknown=False):
+    kids = [mu(0xE7, ts)] + [M(0xA3, bytes([0x81]) + struct.pack(">h", k * 40) + bytes([0x80]) + bytes(20 + k))
+                             for k in range(blocks)]
+    return M(0x1F43B675, children=kids, unknown=unknown)
+
+
+def mkv_rich():
+    """Matroska: a SeekHead naming what's after the Clusters (Cues, Chapters, Tags, Attachments): the
+    reader jumps there and never walks the Clusters. Info (a float64 Duration of 10010.5 ms, DateUTC,
+    a title, the apps, a UUID); an AVC track (CodecPrivate, DefaultDuration, Colour, the display),
+    an Opus track (CodecDelay, SeekPreRoll) and a forced German subtitle (BCP 47); chapters with a
+    nested atom; tags for the segment and for a track; a cover and a font attached"""
+    rec = ARec("mkv", "video/x-matroska")
+    head = ebml_header("matroska", 4)
+    date_ns = 757382400 * 1000000000 + 250000000  # 2025-01-01T00:00:00.25Z
+    info = M(0x1549A966, children=[mu(0x2AD7B1, 1000000), mf(0x4489, 10010.5), M(0x4461, struct.pack(">q", date_ns)),
+                                   ms(0x7BA9, "A Holiday ☀"), ms(0x4D80, "libebml v1.4.5 + libmatroska v1.7.1"),
+                                   ms(0x5741, "Our MKV writer"), M(0x73A4, bytes(range(16)))])
+    avcc = bytes([1, 0x64, 0, 0x29, 0xFF, 0xE1, 0, 4, 0x67, 0x64, 0, 0x29, 1, 0, 2, 0x68, 0xEB])
+    video = M(0xAE, children=[mu(0xD7, 1), mu(0x73C5, 0x1111), mu(0x83, 1), mu(0x88, 1), mu(0x9C, 0),
+                              mu(0x23E383, 40000000), ms(0x536E, "Main video"), ms(0x22B59C, "und"),
+                              ms(0x86, "V_MPEG4/ISO/AVC"), M(0x63A2, avcc),
+                              M(0xE0, children=[mu(0xB0, 1920), mu(0xBA, 1080), mu(0x54B0, 1920), mu(0x54BA, 800),
+                                                mu(0x54AA, 8), mu(0x9A, 2),
+                                                M(0x55B0, children=[mu(0x55B1, 1), mu(0x55B2, 8), mu(0x55B9, 1),
+                                                                    mu(0x55BA, 1), mu(0x55BB, 1)])])])
+    opus_head = b"OpusHead" + bytes([1, 2]) + struct.pack("<HIhB", 312, 48000, 0, 0)
+    audio = M(0xAE, children=[mu(0xD7, 2), mu(0x73C5, 0x2222), mu(0x83, 2), mu(0x55AA, 0), ms(0x22B59C, "eng"),
+                              ms(0x86, "A_OPUS"), M(0x63A2, opus_head), mu(0x56AA, 6500000), mu(0x56BB, 80000000),
+                              M(0xE1, children=[mf(0xB5, 48000.0), mu(0x9F, 2), mu(0x6264, 16)])])
+    sub = M(0xAE, children=[mu(0xD7, 3), mu(0x73C5, 0x3333), mu(0x83, 0x11), mu(0x55AA, 1), mu(0x88, 0),
+                            ms(0x22B59C, "ger"), ms(0x22B59D, "de"), ms(0x86, "S_TEXT/UTF8"),
+                            ms(0x536E, "Deutsch (forced)")])
+    tracks = M(0x1654AE6B, children=[video, audio, sub])
+    clusters = [cluster(0, 3), cluster(1000, 2)]
+    cues = M(0x1C53BB6B, children=[M(0xBB, children=[mu(0xB3, t), M(0xB7, children=[mu(0xF7, 1), mu(0xF1, 0)])])
+                                   for t in (0, 1000, 2000)])
+    atom2 = M(0xB6, children=[mu(0x73C4, 12), mu(0x91, 2000000000),
+                              M(0x80, children=[ms(0x85, "Inside"), ms(0x437C, "eng")])])
+    chapters = M(0x1043A770, children=[M(0x45B9, children=[
+        mu(0x45BC, 77), mu(0x45DB, 1), mu(0x45BD, 0),
+        M(0xB6, children=[mu(0x73C4, 11), ms(0x5654, "intro"), mu(0x91, 0), mu(0x92, 5000000000), mu(0x98, 0),
+                          M(0x80, children=[ms(0x85, "Opening ✓"), ms(0x437C, "eng"), ms(0x437D, "en")]),
+                          M(0x80, children=[ms(0x85, "Ouverture"), ms(0x437C, "fre")]), atom2]),
+        M(0xB6, children=[mu(0x73C4, 13), mu(0x91, 5000000000), mu(0x4598, 1),
+                          M(0x80, children=[ms(0x85, "Second")])])])])
+    nested = M(0x67C8, children=[ms(0x45A3, "URL"), ms(0x4487, "https://example.org/")])
+    tag1 = M(0x7373, children=[M(0x63C0, children=[mu(0x68CA, 50), ms(0x63CA, "MOVIE")]),
+                               M(0x67C8, children=[ms(0x45A3, "TITLE"), ms(0x447A, "eng"), mu(0x4484, 1),
+                                                   ms(0x4487, "The Holiday Film")]),
+                               M(0x67C8, children=[ms(0x45A3, "ARTIST"), ms(0x4487, "Us")]),
+                               M(0x67C8, children=[ms(0x45A3, "DATE_RELEASED"), ms(0x4487, "2025")]),
+                               M(0x67C8, children=[ms(0x45A3, "COMMENT"), ms(0x4487, "Shot on a phone"), nested]),
+                               M(0x67C8, children=[ms(0x45A3, "THUMB"), M(0x4485, b"\x01\x02\x03")])])
+    tag2 = M(0x7373, children=[M(0x63C0, children=[mu(0x68CA, 30), mu(0x63C5, 0x2222)]),
+                               M(0x67C8, children=[ms(0x45A3, "TITLE"), ms(0x4487, "Track title")]),
+                               M(0x67C8, children=[ms(0x45A3, "ENCODER"), ms(0x4487, "libopus")])])
+    tags = M(0x1254C367, children=[tag1, tag2])
+    cover = tiny_picture(1580)
+    font = b"\x00\x01\x00\x00" + bytes(28)
+    att = M(0x1941A469, children=[
+        M(0x61A7, children=[ms(0x467E, "The cover"), ms(0x466E, "cover.jpg"), ms(0x4660, "image/jpeg"),
+                            M(0x465C, cover), mu(0x46AE, 0xABCD)]),
+        M(0x61A7, children=[ms(0x466E, "font.ttf"), ms(0x4660, "font/ttf"), M(0x465C, font), mu(0x46AE, 0xBEEF)])])
+    void = M(0xEC, bytes(16))
+    # Lay out twice: the SeekHead's positions need the elements' offsets in the segment
+    order = [None, void, info, tracks] + clusters + [cues, chapters, tags, att]
+    positions = [(0x1549A966, 0), (0x1654AE6B, 0), (0x1C53BB6B, 0), (0x1043A770, 0), (0x1254C367, 0),
+                 (0x1941A469, 0)]
+    for _ in range(3):
+        sh = seek_head(positions)
+        order[0] = sh
+        seg = M(0x18538067, children=order)
+        out = bytearray(head.build(0))
+        out += seg.build(len(out))
+        base = seg.data()
+        new = [(i, e.at - base) for i, e in [(0x1549A966, info), (0x1654AE6B, tracks), (0x1C53BB6B, cues),
+                                             (0x1043A770, chapters), (0x1254C367, tags), (0x1941A469, att)]]
+        if new == positions:
+            break
+        positions = new
+    rec.details = {"ebml": ebml_expect("matroska", 4),
+                   "segment": {"offset": seg.at, "dataOffset": seg.data(), "size": seg.size - seg.head},
+                   "info": {"timestampScale": 1000000, "duration": 10010.5, "durationBytes": 8, "dateUtc": date_ns,
+                            "date": "2025-01-01T00:00:00.25Z", "title": "A Holiday ☀",
+                            "muxingApp": "libebml v1.4.5 + libmatroska v1.7.1", "writingApp": "Our MKV writer",
+                            "segmentUuid": hexu(bytes(range(16)))},
+                   "seekHead": [{"id": mkv_id_hex(i), "name": MKV_NAMES[i], "position": p, "offset": base + p}
+                                for i, p in positions],
+                   "cues": {"offset": cues.at, "size": cues.size, "cuePoints": 3},
+                   "editions": [{"uid": 77, "hidden": False, "default": True, "chapters": 2}],
+                   "attachments": [{"name": "cover.jpg", "mime": "image/jpeg", "description": "The cover", "uid": 0xABCD,
+                                    "dataOffset": att.children[0].children[3].data(), "dataSize": len(cover)},
+                                   {"name": "font.ttf", "mime": "font/ttf", "uid": 0xBEEF,
+                                    "dataOffset": att.children[1].children[2].data(), "dataSize": len(font)}]}
+    rec.tag("matroska", "title", "A Holiday ☀")
+    rec.streams = [
+        {"kind": "video", "codec": "V_MPEG4/ISO/AVC", "codecName": "H.264/AVC", "codecs": "avc1.640029",
+         "width": 1920, "height": 1080, "displayWidth": 1920, "displayHeight": 800, "cropBottom": 8,
+         "interlaced": 2,
+         "colour": {"matrixCoefficients": 1, "matrixCoefficientsName": "BT.709", "bitsPerChannel": 8, "colourRange": 1,
+                    "transferCharacteristics": 1, "transferCharacteristicsName": "BT.709", "primaries": 1,
+                    "primariesName": "BT.709"},
+         "defaultDuration": 40000000, "frameRate": 25, "language": "und", "trackNumber": 1, "trackUid": 0x1111,
+         "name": "Main video", "default": True, "lacing": False,
+         "codecPrivate": {"offset": video.children[9].data(), "size": len(avcc)}},
+        {"kind": "audio", "codec": "A_OPUS", "codecName": "Opus", "sampleRate": 48000, "channels": 2,
+         "bitsPerSample": 16, "language": "eng", "trackNumber": 2, "trackUid": 0x2222, "forced": False,
+         "codecDelay": 6500000, "seekPreRoll": 80000000,
+         "codecPrivate": {"offset": audio.children[6].data(), "size": len(opus_head)}},
+        {"kind": "subtitle", "codec": "S_TEXT/UTF8", "codecName": "Text (SubRip)", "language": "de",
+         "languageLegacy": "ger", "trackNumber": 3, "trackUid": 0x3333, "name": "Deutsch (forced)", "default": False,
+         "forced": True}]
+    rec.tag("matroska", "artist", "Us")
+    rec.tag("matroska", "date", "2025")
+    rec.tag("matroska", "comment", "Shot on a phone")
+    rec.member("matroska", "tags", [
+        {"targets": {"typeValue": 50, "type": "MOVIE"},
+         "simpleTags": [{"name": "TITLE", "language": "eng", "default": True, "string": "The Holiday Film"},
+                        {"name": "ARTIST", "string": "Us"}, {"name": "DATE_RELEASED", "string": "2025"},
+                        {"name": "COMMENT", "string": "Shot on a phone",
+                         "children": [{"name": "URL", "string": "https://example.org/"}]},
+                        {"name": "THUMB", "binary": {"offset": tag1.children[5].children[1].data(), "size": 3}}]},
+        {"targets": {"typeValue": 30, "trackUid": 0x2222},
+         "simpleTags": [{"name": "TITLE", "string": "Track title"}, {"name": "ENCODER", "string": "libopus"}]}])
+    rec.chapters = [
+        {"source": "matroska", "edition": 1, "uid": 11, "stringUid": "intro", "start": 0, "unit": "ns",
+         "end": 5000000000, "hidden": False, "title": "Opening ✓", "language": "eng", "languageBcp47": "en"},
+        {"source": "matroska", "edition": 1, "depth": 1, "uid": 12, "start": 2000000000, "unit": "ns",
+         "title": "Inside", "language": "eng"},
+        {"source": "matroska", "edition": 1, "uid": 13, "start": 5000000000, "unit": "ns", "enabled": True,
+         "title": "Second"}]
+    rec.picture("matroska:attachment", "image/jpeg", att.children[0].children[3].data(), len(cover), cover,
+                desc="The cover")
+    seg_kids = [node(MKV_NAMES[e.id], e.at, e.size) for e in [sh, void, info, tracks, clusters[0], cues, chapters,
+                                                              tags, att]]
+    rec.structure = [node("EBML", 0, head.size), node("Segment", seg.at, seg.size, seg_kids)]
+    mkv_duration(rec, 10010.5, 1000000)
+    return bytes(out), rec
+
+
+def webm_walked(live=False):
+    """WebM without a SeekHead: its top-level elements walked, each Cluster skipped by its size (a float32
+    Duration); `live`: a Segment and Clusters of unknown size (their children walked), and a float64
+    Duration of 1001.1 ms (its decimal exact, the double's own)"""
+    rec = ARec("webm", "video/webm")
+    head = ebml_header("webm", 4)
+    dur, width = (1001.1, 8) if live else (5000.0, 4)
+    info = M(0x1549A966, children=[mu(0x2AD7B1, 1000000), mf(0x4489, dur, width), ms(0x4D80, "Lavf"),
+                                   ms(0x5741, "Lavf")])
+    tracks = M(0x1654AE6B, children=[
+        M(0xAE, children=[mu(0xD7, 1), mu(0x83, 1), ms(0x86, "V_VP8"), mu(0x23E383, 33366666),
+                          M(0xE0, children=[mu(0xB0, 640), mu(0xBA, 360), mu(0x53C0, 1)])]),
+        M(0xAE, children=[mu(0xD7, 2), mu(0x83, 2), ms(0x86, "A_VORBIS"), M(0x63A2, b"\x02" + bytes(30)),
+                          M(0xE1, children=[mf(0xB5, 44100.0, 4), mu(0x9F, 2)])])])
+    cl = [cluster(0, 2, unknown=live), cluster(33, 3, unknown=live), cluster(66, 1, unknown=live)]
+    tags = M(0x1254C367, children=[M(0x7373, children=[M(0x63C0, children=[]),
+                                                       M(0x67C8, children=[ms(0x45A3, "ENCODER"),
+                                                                           ms(0x4487, "Lavf61")])])])
+    seg = M(0x18538067, children=[info, tracks] + cl + [tags], unknown=live)
+    out = bytearray(head.build(0))
+    out += seg.build(len(out))
+    rec.details = {"ebml": ebml_expect("webm", 4),
+                   "segment": {"offset": seg.at, "dataOffset": seg.data(),
+                               "size": None if live else seg.size - seg.head},
+                   "info": {"timestampScale": 1000000, "duration": mkv_float_value(struct.unpack(">d" if width == 8 else ">f", struct.pack(">d" if width == 8 else ">f", dur))[0]),
+                            "durationBytes": width, "muxingApp": "Lavf", "writingApp": "Lavf"},
+                   "clusters": 3}
+    rec.streams = [{"kind": "video", "codec": "V_VP8", "codecName": "VP8", "width": 640, "height": 360,
+                    "alphaMode": 1, "defaultDuration": 33366666, "frameRate": rate_value(1000000000, 33366666),
+                    "trackNumber": 1},
+                   {"kind": "audio", "codec": "A_VORBIS", "codecName": "Vorbis", "sampleRate": 44100, "channels": 2,
+                    "trackNumber": 2,
+                    "codecPrivate": {"offset": tracks.children[1].children[3].data(), "size": 31}}]
+    rec.tag("matroska", "encoder", "Lavf61")
+    rec.member("matroska", "tags", [{"targets": {}, "simpleTags": [{"name": "ENCODER", "string": "Lavf61"}]}])
+    kids = []
+    for e in [info, tracks] + cl + [tags]:
+        kids.append(node(MKV_NAMES[e.id], e.at, e.size))
+    rec.structure = [node("EBML", 0, head.size), node("Segment", seg.at, seg.size, kids)]
+    mkv_duration(rec, dur, 1000000, width)
+    return bytes(out), rec
+
+
+def mkv_over_long():
+    """An EBML element (a TagString) whose size runs past its SimpleTag"""
+    d, rec = webm_walked()
+    b = bytearray(d)
+    at = b.index(b"\x44\x87")
+    b[at + 2] = 0x80 | 60
+    return bytes(b), {"format": "webm", "warnings": [{"code": "ebmlSize", "offset": at}]}
+
+
+def mkv_seek_outside():
+    """A SeekHead entry pointing past the Segment"""
+    rec = ARec("mkv", "video/x-matroska")
+    head = ebml_header("matroska", 4)
+    info = M(0x1549A966, children=[mu(0x2AD7B1, 1000000), mf(0x4489, 1000.0)])
+    sh = seek_head([(0x1254C367, 1 << 40)])
+    seg = M(0x18538067, children=[sh, info, cluster(0, 1)])
+    out = bytearray(head.build(0))
+    out += seg.build(len(out))
+    return bytes(out), {"format": "mkv", "warnings": [{"code": "seekOutside", "offset": sh.children[0].at}]}
+
+
+def mkv_cluster_limit():
+    """A Cluster of unknown size whose children pass Most entries: the walk stops with a warning"""
+    head = ebml_header("webm", 4)
+    cl = cluster(0, 40, unknown=True)
+    seg = M(0x18538067, children=[M(0x1549A966, children=[mu(0x2AD7B1, 1000000)]), cl], unknown=True)
+    out = bytearray(head.build(0))
+    out += seg.build(len(out))
+    return bytes(out), {"format": "webm", "warnings": [{"code": "clusterWalk"}]}
+
+
+# ---- AVI (task 158) -------------------------------------------------------------------------------
+
+def rlist(t, chunks):
+    data = t.encode() + b"".join(chunks)
+    return riff_chunk(b"LIST", data)
+
+
+class R:
+    """A RIFF chunk or LIST, laid out with its offset (for the structure)"""
+
+    def __init__(self, cid, data=b"", kids=None, list_type=None, size=None):
+        self.cid, self.data, self.kids, self.type, self.forced = cid, data, kids, list_type, size
+
+    def build(self, at):
+        self.at = at
+        if self.kids is not None:
+            body = bytearray(self.type.encode())
+            for k in self.kids:
+                body += k.build(at + 8 + len(body))
+        else:
+            body = bytearray(self.data)
+        n = len(body)
+        self.size = 8 + n
+        out = self.cid.encode() + struct.pack("<I", self.forced if self.forced is not None else n) + bytes(body)
+        if n & 1:
+            out += b"\0"
+        return out
+
+    def nodes(self):
+        if self.kids is not None and self.type != "movi":
+            return node(f"{self.cid} {self.type}", self.at, self.size, [k.nodes() for k in self.kids])
+        if self.kids is not None:
+            return node(f"LIST {self.type}", self.at, self.size)
+        return node(self.cid, self.at, self.size)
+
+
+def avi_file(odml=True, bad_movi=False):
+    """AVI: avih, a video strl (strh, a BITMAPINFOHEADER of H264, strn, vprp, an indx super index) and an
+    audio strl (WAVEFORMATEX, MP3); OpenDML's dmlh (more frames than avih's), LIST INFO, JUNK, movi and
+    idx1 (never read), an AVIX RIFF after. `bad_movi`: movi's size runs past the file"""
+    rec = ARec("avi", "video/x-msvideo")
+    avih = struct.pack("<IIIIIIIIII", 40000, 250000, 0, 0x910, 250, 0, 2, 1048576, 1280, 720) + bytes(16)
+    strh_v = b"vids" + b"H264" + struct.pack("<IHHIIIIIIII", 0, 0, 0, 0, 1, 25, 0, 300, 1048576, 0xFFFFFFFF, 0) + \
+        struct.pack("<hhhh", 0, 0, 1280, 720)
+    bih = struct.pack("<IiiHH", 40, 1280, -720, 1, 24) + b"H264" + struct.pack("<IiiII", 1280 * 720 * 3, 0, 0, 0, 0)
+    vprp = struct.pack("<IIIIIIIII", 0, 0, 25, 1280, 720, (16 << 16) | 9, 1280, 720, 1) + bytes(32)
+    indx = struct.pack("<HBBI", 4, 0, 0, 2) + b"00dc" + bytes(12) + struct.pack("<QII", 0, 0, 0) * 2
+    strh_a = b"auds" + bytes(4) + struct.pack("<IHHIIIIIIII", 0, 0, 0, 0, 1152, 44100, 0, 400, 0, 0xFFFFFFFF, 0) + \
+        struct.pack("<hhhh", 0, 0, 0, 0)
+    wfx = struct.pack("<HHIIHHH", 0x55, 2, 44100, 16000, 1, 0, 12) + bytes(12)
+    v_strl = R("LIST", kids=[R("strh", strh_v), R("strf", bih), R("strn", b"Video\0"), R("vprp", vprp),
+                             R("indx", indx)], list_type="strl")
+    a_strl = R("LIST", kids=[R("strh", strh_a), R("strf", wfx), R("strn", b"Audio track\0")], list_type="strl")
+    kids = [R("avih", avih), v_strl, a_strl]
+    if odml:
+        kids.append(R("LIST", kids=[R("dmlh", struct.pack("<I", 300) + bytes(244))], list_type="odml"))
+    hdrl = R("LIST", kids=kids, list_type="hdrl")
+    info = R("LIST", kids=[R("INAM", b"An AVI\0"), R("IART", b"Us\0"), R("ICRD", b"2025-01-02\0"),
+                           R("ISFT", b"Our AVI writer\0")], list_type="INFO")
+    junk = R("JUNK", bytes(12))
+    movi = R("LIST", kids=[R("00dc", bytes(40)), R("01wb", bytes(25))], list_type="movi")
+    idx1 = R("idx1", bytes(32))
+    riff = R("RIFF", kids=[hdrl, info, junk, movi, idx1], list_type="AVI ")
+    avix = R("RIFF", kids=[R("LIST", kids=[R("00dc", bytes(64))], list_type="movi")], list_type="AVIX")
+    parts = [riff, avix] if odml else [riff]
+    out = bytearray()
+    for p in parts:
+        out += p.build(len(out))
+    if bad_movi:
+        out[movi.at + 4:movi.at + 8] = struct.pack("<I", 1 << 30)
+        return bytes(out), {"format": "avi", "warnings": [{"code": "chunkCut", "offset": movi.at}]}
+    rec.details = {"avih": {"microSecPerFrame": 40000, "maxBytesPerSec": 250000, "paddingGranularity": 0,
+                            "flags": 0x910, "hasIndex": True, "interleaved": True, "totalFrames": 250,
+                            "initialFrames": 0, "streams": 2, "suggestedBufferSize": 1048576, "width": 1280,
+                            "height": 720},
+                   "movi": {"offset": movi.at, "size": movi.size},
+                   "idx1": {"offset": idx1.at, "size": idx1.size, "entries": 2}}
+    if odml:
+        rec.details["odml"] = {"totalFrames": 300}
+        rec.details["avix"] = [{"offset": avix.at, "size": avix.size}]
+    v = {"kind": "video", "codec": "H264", "codecName": "H.264/AVC", "width": 1280, "height": 720,
+         "bitsPerPixel": 24, "frameRate": 25, "frameCount": 300, "duration": ratio(300, 25), "name": "Video",
+         "strh": {"type": "vids", "handler": "H264", "flags": 0, "priority": 0, "language": 0, "initialFrames": 0,
+                  "scale": 1, "rate": 25, "start": 0, "length": 300, "suggestedBufferSize": 1048576,
+                  "quality": 0xFFFFFFFF, "sampleSize": 0, "frame": [0, 0, 1280, 720]},
+         "bitmapInfoHeader": {"size": 40, "width": 1280, "height": -720, "planes": 1, "bitCount": 24,
+                              "compression": "H264", "sizeImage": 1280 * 720 * 3},
+         "vprp": {"videoFormatToken": 0, "videoStandard": 0, "verticalRefreshRate": 25, "hTotalInT": 1280,
+                  "vTotalInLines": 720, "frameAspectX": 16, "frameAspectY": 9, "frameWidthInPixels": 1280,
+                  "frameHeightInLines": 720, "fieldsPerFrame": 1},
+         "indx": {"longsPerEntry": 4, "indexSubType": 0, "indexType": 0, "entriesInUse": 2, "chunkId": "00dc"}}
+    a = {"kind": "audio", "codec": "0x0055", "codecName": "MP3", "sampleRate": 44100, "channels": 2,
+         "bitrate": 128000, "rate": rate_value(44100, 1152), "duration": ratio(400 * 1152, 44100), "name": "Audio track",
+         "strh": {"type": "auds", "handler": "0x00000000", "flags": 0, "priority": 0, "language": 0,
+                  "initialFrames": 0, "scale": 1152, "rate": 44100, "start": 0, "length": 400,
+                  "suggestedBufferSize": 0, "quality": 0xFFFFFFFF, "sampleSize": 0, "frame": [0, 0, 0, 0]},
+         "waveFormatEx": {"formatTag": 0x55, "channels": 2, "samplesPerSec": 44100, "avgBytesPerSec": 16000,
+                          "blockAlign": 1, "bitsPerSample": 0}}
+    rec.streams = [v, a]
+    rec.member("riff", "chunks", [{"id": k.cid, "offset": k.at, "size": k.size, "value": k.data.rstrip(b"\0").decode()}
+                                  for k in info.kids])
+    for k, nm in (("INAM", "title"), ("IART", "artist"), ("ICRD", "date"), ("ISFT", "encoder")):
+        rec.tag("riff", nm, [x for x in info.kids if x.cid == k][0].data.rstrip(b"\0").decode())
+    rec.structure = [node("RIFF AVI ", 0, riff.size, [node("header", 0, 12)] + [k.nodes() for k in riff.kids])]
+    if odml:
+        rec.structure.append(node("RIFF AVIX", avix.at, avix.size))
+        rec.duration(300 * 40000, 1000000, "dmlh")
+    else:
+        rec.duration(250 * 40000, 1000000, "avih")
+    return bytes(out), rec
+
+
+# ---- FLV (task 158) -------------------------------------------------------------------------------
+
+def amf_str(s):
+    b = s.encode()
+    return struct.pack(">H", len(b)) + b
+
+
+def amf(v):
+    if isinstance(v, bool):
+        return b"\x01" + bytes([1 if v else 0])
+    if isinstance(v, (int, float)):
+        return b"\x00" + struct.pack(">d", float(v))
+    if isinstance(v, str):
+        return b"\x02" + amf_str(v)
+    if isinstance(v, list):
+        return b"\x0a" + struct.pack(">I", len(v)) + b"".join(amf(x) for x in v)
+    if isinstance(v, dict):
+        return b"\x03" + b"".join(amf_str(k) + amf(x) for k, x in v.items()) + b"\x00\x00\x09"
+    if v is None:
+        return b"\x05"
+    raise ValueError(v)
+
+
+def amf_expect(v):
+    if isinstance(v, bool) or v is None or isinstance(v, str):
+        return v
+    if isinstance(v, (int, float)):
+        f = float(v)
+        return int(f) if f == int(f) else f
+    if isinstance(v, list):
+        return [amf_expect(x) for x in v]
+    return {k: amf_expect(x) for k, x in v.items()}
+
+
+def flv_tag(t, ts, data):
+    return bytes([t]) + len(data).to_bytes(3, "big") + (ts & 0xFFFFFF).to_bytes(3, "big") + bytes([ts >> 24]) + \
+        bytes(3) + data
+
+
+def flv_file(cut=False):
+    """FLV: the header, onMetaData (an ECMA array: numbers, booleans, strings, an object, a strict array,
+    a date), AAC's and AVC's sequence headers; the tags after them aren't walked. `cut`: onMetaData's tag
+    ends in its values"""
+    rec = ARec("flv", "video/x-flv")
+    meta = {"duration": 12.5, "width": 1280.0, "height": 720.0, "videodatarate": 2500.0, "framerate": 25.0,
+            "videocodecid": 7.0, "audiodatarate": 128.0, "audiosamplerate": 44100.0, "audiosamplesize": 16.0,
+            "stereo": True, "audiocodecid": 10.0, "encoder": "Lavf61.7.100", "filesize": 4096.0,
+            "keyframes": {"times": [0.0, 2.5], "filepositions": [13.0, 900.0]}, "nothing": None}
+    body = b"\x02" + amf_str("onMetaData") + b"\x08" + struct.pack(">I", len(meta) + 1) + \
+        b"".join(amf_str(k) + amf(v) for k, v in meta.items()) + \
+        amf_str("created") + b"\x0b" + struct.pack(">dh", 1735689600000.0, 0) + b"\x00\x00\x09"
+    if cut:
+        body = body[:60]
+    head = b"FLV\x01\x05" + struct.pack(">I", 9) + struct.pack(">I", 0)
+    script = flv_tag(18, 0, body)
+    aac = bytes([0xAF, 0x00, 0x12, 0x10])
+    avc = bytes([0x17, 0x00, 0, 0, 0, 1, 0x64, 0, 0x1F, 0xFF, 0xE1, 0, 2, 0x67, 0x64])
+    a_tag, v_tag = flv_tag(8, 0, aac), flv_tag(9, 0, avc)
+    out = bytearray(head)
+    at_s = len(out)
+    out += script + struct.pack(">I", len(script))
+    at_a = len(out)
+    out += a_tag + struct.pack(">I", len(a_tag))
+    at_v = len(out)
+    out += v_tag + struct.pack(">I", len(v_tag))
+    # The tags after: never walked
+    for k in range(5):
+        t = flv_tag(9, 40 * (k + 1), bytes([0x27, 1, 0, 0, 0]) + bytes(30))
+        out += t + struct.pack(">I", len(t))
+    if cut:
+        return bytes(out), {"format": "flv", "duration": ratio(25, 2), "durationFrom": "onMetaData",
+                            "tags": {"flv": {"onMetaData": {"duration": 12.5, "width": 1280}}},
+                            "warnings": [{"code": "amfCut", "offset": at_s + 11}]}
+    rec.details = {"header": {"version": 1, "audio": True, "video": True, "dataOffset": 9}, "tagsWalked": 3,
+                   "notWalkedFrom": at_v + len(v_tag) + 4}
+    m = amf_expect(meta)
+    m["created"] = {"milliseconds": 1735689600000, "date": "2025-01-01T00:00:00Z", "timeZone": 0}
+    rec.member("flv", "onMetaData", m)
+    rec.streams = [{"kind": "audio", "codec": 10, "codecName": "AAC", "sampleRate": 44100, "channels": 2,
+                    "audioSpecificConfig": {"audioObjectType": 2, "samplingFrequencyIndex": 4, "channelConfiguration": 2},
+                    "flv": {"soundFormat": 10, "soundRate": 3, "soundRateName": "44 kHz", "soundSize": 16,
+                            "soundType": "stereo", "aacPacketType": 0, "timestamp": 0}},
+                   {"kind": "video", "codec": 7, "codecName": "H.264/AVC", "codecs": "avc1.64001F",
+                    "flv": {"codecId": 7, "frameType": 1, "frameTypeName": "key frame", "avcPacketType": 0,
+                            "timestamp": 0}}]
+    rec.structure = [node("header", 0, 9), node("script tag", at_s, len(script) + 4),
+                     node("audio tag", at_a, len(a_tag) + 4), node("video tag", at_v, len(v_tag) + 4)]
+    rec.duration(25, 2, "onMetaData")
+    return bytes(out), rec
+
+
+def video_cases():
+    cs = []
+    d, r = mkv_rich()
+    cs.append(audio_ok("Matroska: a SeekHead to what's after the Clusters, AVC, Opus, a forced subtitle, chapters, tags, attachments", d, r))
+    d, r = webm_walked()
+    cs.append(audio_ok("WebM: no SeekHead, its Clusters skipped by their sizes, a float32 Duration", d, r))
+    d, r = webm_walked(live=True)
+    cs.append(audio_ok("WebM: live, a Segment and Clusters of unknown size, a float64 Duration of 1001.1", d, r))
+    cs.append(subset_case("Matroska: an element whose size runs past its parent", *mkv_over_long()))
+    cs.append(subset_case("Matroska: a SeekHead pointing outside the Segment", *mkv_seek_outside()))
+    d, want = mkv_cluster_limit()
+    cs.append(subset_case("WebM: a Cluster of unknown size past Most entries", d, want, {"maxEntries": 40}))
+    d, r = avi_file()
+    cs.append(audio_ok("AVI: OpenDML (dmlh, indx, an AVIX RIFF), H264 and MP3 streams, vprp, INFO", d, r))
+    d, r = avi_file(odml=False)
+    cs.append(audio_ok("AVI: no OpenDML, avih's frames", d, r))
+    cs.append(subset_case("AVI: movi's size runs past the file", *avi_file(bad_movi=True)))
+    d, r = flv_file()
+    cs.append(audio_ok("FLV: onMetaData (AMF 0), AAC's and AVC's sequence headers, the rest not walked", d, r))
+    cs.append(subset_case("FLV: onMetaData cut", *flv_file(cut=True)))
+    fl, _ = flac_rich()
+    cs.append(err_case("Matroska chosen: a FLAC", fl, "notFormatIs", {"format": "Matroska or WebM", "seen": "flac"},
+                       {"format": "mkv"}))
+    return cs
 
 
 # ---- the audio cases ------------------------------------------------------------------------------
@@ -3588,6 +4825,8 @@ def audio_cases():
     cs.append(audio_ok("AIFF: COMM, SSND, text chunks, COMT, MARK, INST, ID3", d, r))
     d, r = aiff_file(aifc=True, rate=fractions.Fraction(88201, 2), ctype="sowt", cname="little-endian")
     cs.append(audio_ok("AIFF-C: sowt, a sample rate of 44100.5 read exactly", d, r))
+    d, r = aiff_file(aifc=True, frames=1723, ctype="ima4", cname="IMA 4:1")
+    cs.append(audio_ok("AIFF-C: ima4, compressed: no duration (task 158)", d, r))
     for v, label in (("aac", "M4A: AAC (esds), iTunes items, covr, a freeform item, chpl"),
                      ("end", "M4A: moov after mdat"),
                      ("lossless", "M4A: ALAC, Opus (dOps) and FLAC (dfLa) tracks"),
@@ -3638,7 +4877,8 @@ def input_value(name, data, ext):
 
 EXT = {"jpeg": "jpg", "png": "png", "gif": "gif", "webp": "webp", "tiff": "tif", "bmp": "bmp",
        "heic": "heic", "avif": "avif", "mp3": "mp3", "flac": "flac", "ogg": "ogg", "wav": "wav",
-       "aiff": "aiff", "m4a": "m4a", "mp4": "mp4"}
+       "aiff": "aiff", "m4a": "m4a", "mp4": "mp4", "mov": "mov", "3gp": "3gp", "3g2": "3g2", "mkv": "mkv",
+       "webm": "webm", "avi": "avi", "flv": "flv"}
 
 
 def ok_case(name, data, rec, params=None):
@@ -3747,6 +4987,9 @@ def cases():
     cs.append(err_case("Most entries: 3", j, "limitEntries", {"limit": 3}, {"maxEntries": 3}))
     # Task 157: audio
     cs += audio_cases()
+    # Task 158: video
+    cs += movie_cases()
+    cs += video_cases()
     return cs
 
 

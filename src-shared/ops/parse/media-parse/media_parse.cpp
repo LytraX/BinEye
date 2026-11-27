@@ -41,6 +41,17 @@ media::Format chosen(spec::Format f) {
         return media::Format::Aiff;
     case F::m4a:
         return media::Format::M4a;
+    case F::mp4:
+    case F::mov:
+    case F::threegp:
+        return media::Format::Mp4;
+    case F::mkv:
+    case F::webm:
+        return media::Format::Matroska;
+    case F::avi:
+        return media::Format::Avi;
+    case F::flv:
+        return media::Format::Flv;
     case F::heif:
     default:
         return media::Format::Heif;
@@ -77,7 +88,11 @@ public:
             if (!d.found)
                 throw InputError(spec::errors::notFormat, {{"format", media::formatTitle(f)},
                                                            {"head", media::headHex(in.rope())}});
-            if (d.format != f)
+            // M4A and the movies are one family (task 158): either reads the other
+            auto movie = [](media::Format x) {
+                return x == media::Format::M4a || x == media::Format::Mp4;
+            };
+            if (d.format != f && !(movie(d.format) && movie(f)))
                 throw InputError(spec::errors::notFormatIs,
                                  {{"format", media::formatTitle(f)}, {"seen", d.word}});
         }

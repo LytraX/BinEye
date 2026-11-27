@@ -305,6 +305,14 @@ describe('how a built record is known', () => {
     expect(mediaFormatName('ogg')).toBe('Ogg');
     expect(mediaFormatName('m4a')).toBe('M4A');
     expect(mediaFormatName('mp4')).toBe('MP4');
+    // Task 158: video, by the Format values' labels, and 3GP's words
+    expect(mediaFormatName('mov')).toBe('MOV');
+    expect(mediaFormatName('mkv')).toBe('Matroska');
+    expect(mediaFormatName('webm')).toBe('WebM');
+    expect(mediaFormatName('avi')).toBe('AVI');
+    expect(mediaFormatName('flv')).toBe('FLV');
+    expect(mediaFormatName('3gp')).toBe('3GP');
+    expect(mediaFormatName('3g2')).toBe('3G2');
     expect(mediaFormatName('<x>')).toBeNull();
     expect(archiveFormatName('sevenZip')).toBe('7z');
     expect(archiveFormatName('detect')).toBeNull();
