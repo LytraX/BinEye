@@ -46,7 +46,7 @@ type ShiftKind = keyof typeof SHIFTS;
 type CompositeKind = keyof typeof COMPOSITES;
 export type GateIconKind = GateKind | ShiftKind | CompositeKind;
 
-/** Where the icon is drawn: the node body's corner, or a palette menu entry (task 3) */
+/** Where the icon is drawn: the node body's corner, or a palette menu entry */
 export type GateIconSize = 'corner' | 'menu';
 
 /** The outline's opacity, chosen by eye against 1.0 and 0.5 (GATES.md, "Colour and opacity") */

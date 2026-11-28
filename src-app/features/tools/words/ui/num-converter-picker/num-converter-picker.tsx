@@ -9,7 +9,7 @@ import { ConverterPicker } from './converter-picker';
 import { CHIP_GAP, chipsThatFit } from './chips-that-fit';
 import { NumConverterPickerProps } from './types';
 
-/** The trigger's widest box (as before); chips past it go into the `+N` chip */
+/** The trigger's widest box; chips past it go into the `+N` chip */
 const MAX_WIDTH = 240;
 
 interface NumConverterPickerTriggerProps extends NumConverterPickerProps {

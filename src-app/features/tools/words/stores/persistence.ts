@@ -11,10 +11,10 @@
  *   nothing on their own after a load: there is no settle time.)
  * - **Unsaved flag:** set by a document change after a load or save; never in VS Code (the text
  *   document tracks unsaved changes there).
- * - **Looking around isn't an edit** (task 120 fix 1): a calculator sheet's pan and zoom live in
+ * - **Looking around isn't an edit**: a calculator sheet's pan and zoom live in
  *   the document, but a change of only those (`isViewOnlyChange`) neither sets the unsaved flag
  *   nor sends the document to VS Code. It is kept in the document, so the next save, or the next
- *   real change's update, writes it; the session keeps it as before.
+ *   real change's update, writes it; the session keeps it too.
  *
  * The session (in VS Code, the view state) is restored when this module loads, before the
  * subscribers start. After a crash, `startEmptyAfterCrash` stops all session writes until the

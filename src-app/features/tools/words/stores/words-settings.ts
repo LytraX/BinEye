@@ -3,7 +3,7 @@
  * kept under `tool-words-settings` in the settings storage: the storage file on the desktop,
  * localStorage everywhere else (VS Code included).
  * - Read once, when this module loads. The stored object is merged over the defaults with a
- *   shallow spread, as before. A value that can't be read is kept under
+ *   shallow spread. A value that can't be read is kept under
  *   `tool-words-settings.unreadable.<ISO timestamp>` and the defaults are used.
  * - Written 100 ms after a change, or when the storage is flushed (page hidden, window closing);
  *   nothing is written until the first change.

@@ -163,7 +163,7 @@ describe('number sheet', () => {
       (int: BitInt, i: number, bits: number) => void
     > = {
       none: (int, i, bits) => int.setWordOf(i, bits, 0n),
-      // What the "all" button writes (task 33: no floating point, so it works at 1024 bits)
+      // What the "all" button writes (no floating point, so it works at 1024 bits)
       all: (int, i, bits) => int.setWordOf(i, bits, (1n << BigInt(bits)) - 1n),
       'bitwise-not': (int, i, bits) => int.bitwiseNotWord(i, bits),
       'shift-left': (int, i, bits) => int.shiftWordLeft(i, bits, 1),

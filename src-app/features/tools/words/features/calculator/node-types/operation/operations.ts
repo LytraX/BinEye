@@ -443,7 +443,7 @@ export function shiftOutcome(
 }
 
 // ---------------------------------------------------------------------------
-// Bits (task T3, OPERATION.md "Bits"): the rotates and the counting operations
+// Bits (OPERATION.md "Bits"): the rotates and the counting operations
 // ---------------------------------------------------------------------------
 
 export type RotateOperation = typeof BitOperations.RotateLeft | typeof BitOperations.RotateRight;
@@ -586,7 +586,7 @@ export function bitTest(
 }
 
 // ---------------------------------------------------------------------------
-// Compare (task T4, OPERATION.md "Compare")
+// Compare (OPERATION.md "Compare")
 // ---------------------------------------------------------------------------
 
 export type CompareOperation =
@@ -619,7 +619,7 @@ export function compare(
 }
 
 // ---------------------------------------------------------------------------
-// Width and sign (task T4, OPERATION.md "Width and sign")
+// Width and sign (OPERATION.md "Width and sign")
 // ---------------------------------------------------------------------------
 
 export type TargetWidthOperation =

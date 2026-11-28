@@ -1,5 +1,5 @@
 /**
- * Whether the document has view changes since it was opened or saved (task 120 fix 1): a
+ * Whether the document has view changes since it was opened or saved: a
  * calculator sheet's pan or zoom. They don't mark it unsaved (no `*`, no prompt before a discard),
  * but Save is offered for them, and writes them. Not part of the session: it starts clear.
  */

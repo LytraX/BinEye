@@ -59,7 +59,7 @@ export function useMainToolbarHandler() {
     try {
       const picked = await fileSystem.pickFile(BINEYE_FILE_FILTER);
       // A BitsMixer document goes to BitsMixer (its first bytes say so); anything else is read
-      // here as before (task 112)
+      // here
       const kind = picked.path
         ? await kindOfPath(picked.path)
         : picked.file

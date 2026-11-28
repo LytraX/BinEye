@@ -1,5 +1,5 @@
 /**
- * Task T4: the four comparisons and the six width and sign operations, each against an
+ * The four comparisons and the six width and sign operations, each against an
  * independent reference. The references read a pattern with `BigInt.asIntN` / `BigInt.asUintN`,
  * never with the operation module's own `operandValue` or `widen`. The target-width control's
  * state, the ports, `create`, the copy text and the sheet's value identity are tested here too.

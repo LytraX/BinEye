@@ -104,7 +104,7 @@ function NumberInputComponent({
     displayText(type, intValue, bits, base, signed, floatShown)
   );
   const [isEditing, setIsEditing] = useState(false);
-  // The BF16 and E5M2 lines' ids name their format (the FLOAT line's id is as before)
+  // The BF16 and E5M2 lines' ids name their format (the FLOAT line's id doesn't)
   const formatSuffix = floatLabel && floatLabel !== 'F' ? `-${floatLabel}` : '';
   const id = `${sheetId}-${type}-${index}-b${block}-${bits}-${base}${formatSuffix}`;
   const isConverter = useCase === 'converter';

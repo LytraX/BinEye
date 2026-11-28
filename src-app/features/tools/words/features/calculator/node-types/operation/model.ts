@@ -292,7 +292,7 @@ const SIGN_PORT_TOOLTIPS = {
   output: 'tools.words.nodes.operationPort.otherReading',
 } as const satisfies { a: TranslationKey; output: TranslationKey };
 
-/** The compare, width and sign tooltips (task T4) */
+/** The compare, width and sign tooltips */
 const COMPARE_WIDTH_PORT_TOOLTIPS: Partial<
   Record<BitOperation, { a: TranslationKey; b?: TranslationKey; output: TranslationKey }>
 > = {

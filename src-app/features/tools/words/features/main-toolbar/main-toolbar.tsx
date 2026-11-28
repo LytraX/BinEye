@@ -30,7 +30,7 @@ export function MainToolbar() {
   ];
   if (documentFile) {
     buttons.push(
-      // A view change (a pan, a zoom) offers Save without marking the document (task 120 fix 1)
+      // A view change (a pan, a zoom) offers Save without marking the document
       {
         key: 'save',
         label: t('ui.save'),

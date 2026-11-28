@@ -57,7 +57,7 @@ export function nodeDefinitions(): NodeKindDefinition[] {
   return Object.values(NODE_DEFINITIONS) as NodeKindDefinition[];
 }
 
-/** Minimap colour of a node whose kind is unknown (as before the registry) */
+/** Minimap colour of a node whose kind is unknown */
 const UNKNOWN_NODE_COLOR_TOKEN: NodeColorToken = 'numberAtomic';
 
 /** A node's colour token: its kind's, or the node's own (Number Link) */
@@ -67,7 +67,7 @@ export function nodeColorToken(node: CalculatorNode): NodeColorToken {
   return definition.view.nodeColorToken?.(node) ?? definition.view.colorToken;
 }
 
-/** Estimated size (header included) of an unmeasured node of an unknown kind (as before) */
+/** Estimated size (header included) of an unmeasured node of an unknown kind */
 const UNKNOWN_NODE_SIZE = { width: 380, height: 120 };
 
 /** Estimated size (header included) of a node that hasn't been measured: its kind's `minSize` */

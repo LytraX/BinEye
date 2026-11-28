@@ -160,7 +160,7 @@ describe('entryItemProps', () => {
 });
 
 // The Logic menu as GATES.md, "Menus and toolbar" asks for it: the seven gates, a divider, the
-// three composites, each with its icon; the other four menus as they were (task 82)
+// three composites, each with its icon; the other four menus as they were
 describe('the Logic menu', () => {
   const LOGIC: BitOperation[] = [
     BitOperations.BitwiseAnd,
