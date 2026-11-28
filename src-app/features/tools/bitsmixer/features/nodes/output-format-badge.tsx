@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { findFreeNear } from '@features/node-canvas/placement/placement';
 import type { FormatDetection } from '@shared/format/detection/types';
+import { readFormatId } from '@shared/tools/bitsmixer/op-spec';
 import { FormatBadge } from '@ui/controls/format-badge/format-badge';
 import { allOps, opTitle } from '@/bitsmixer/engine/ops';
 import { estimatedSize } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
@@ -16,15 +17,20 @@ interface Props {
 export function OutputFormatBadge({ node, port, formats }: Props) {
   const { t } = useTranslation();
   const engine = useNodeCanvasEngine();
-  const readers = allOps().filter(op =>
-    op.reads?.some(id => formats.matches.some(m => m.id === id || m.chain.includes(id)))
-  );
+  const formatIds = formats.matches.flatMap(m => [m.id, ...m.chain.slice().reverse()]);
+  const readers = allOps().flatMap(op => {
+    const read = formatIds
+      .map(id => op.reads?.find(read => readFormatId(read) === id))
+      .find(read => read !== undefined);
+    return read === undefined ? [] : [{ op, params: typeof read === 'string' ? {} : read.params }];
+  });
   return (
     <FormatBadge
       {...formats}
       label={t('tools.bitsmixer.formatBadge.label')}
       evidence={(strength, offset) => t(`tools.bitsmixer.formatBadge.${strength}`, { offset })}
-      actions={readers.map(op => ({
+      emptyActionsLabel={t('tools.bitsmixer.formatBadge.noReader')}
+      actions={readers.map(({ op, params }) => ({
         id: op.id,
         label: t('tools.bitsmixer.formatBadge.readWith', { op: opTitle(op.id) }),
         run: () => {
@@ -33,7 +39,7 @@ export function OutputFormatBadge({ node, port, formats }: Props) {
           if (!source || !input) return;
           const store = useSheetStore.getState();
           const occupied = store.nodes.flatMap(n => engine.getNodeRect(n.id) ?? []);
-          const reader = { kind: 'op', op: op.id } as const;
+          const reader = { kind: 'op', op: op.id, params } as const;
           const rect = engine.getContainerRect();
           const view = engine.getViewport();
           const within = rect

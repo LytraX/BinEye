@@ -263,6 +263,31 @@ export const noteSchema = z.strictObject({
   factor: z.number().positive().optional(),
 });
 
+function readFormatSchema<Id extends z.ZodType<string>>(id: Id) {
+  return z.union([
+    id,
+    z.strictObject({
+      id,
+      params: z.record(
+        z.string().regex(ID),
+        z.union([
+          z.boolean(),
+          z.number(),
+          z.string(),
+          z.strictObject({ hex: z.string().regex(/^([0-9a-fA-F]{2})*$/) }),
+        ])
+      ),
+    }),
+  ]);
+}
+
+const readFormat = readFormatSchema(z.string().regex(/^[a-z0-9][a-z0-9+-]*$/));
+type ReadFormat = z.infer<typeof readFormat>;
+
+export function readFormatId(read: ReadFormat): string {
+  return typeof read === 'string' ? read : read.id;
+}
+
 export const opSpecSchema = z.strictObject({
   $schema: z.string().optional(),
   /** `<category>.<family>.<name>`: never reused, never renamed */
@@ -278,10 +303,7 @@ export const opSpecSchema = z.strictObject({
    */
   internal: z.boolean().optional(),
   aliases: z.array(z.string().min(1)).optional(),
-  reads: z
-    .array(z.string().regex(/^[a-z0-9][a-z0-9+-]*$/))
-    .min(1)
-    .optional(),
+  reads: z.array(readFormat).min(1).optional(),
   /** The first BinEye with the op */
   since: z.string().regex(/^\d+\.\d+\.\d+$/),
   inputs: z.array(portSchema),
@@ -484,6 +506,53 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
   const all = [...portIds, ...paramIds];
   for (const id of new Set(all)) {
     if (all.filter(x => x === id).length > 1) say(`the id "${id}" is used twice`);
+  }
+  const readIds = new Set<string>();
+  for (const read of spec.reads ?? []) {
+    const id = readFormatId(read);
+    if (readIds.has(id)) say(`reads: "${id}" is declared twice`);
+    readIds.add(id);
+    if (typeof read === 'string') continue;
+    for (const [key, value] of Object.entries(read.params)) {
+      const param = spec.params.find(p => p.id === key);
+      let valid = false;
+      switch (param?.type) {
+        case 'enum':
+          valid = typeof value === 'string' && !!param.values?.includes(value);
+          break;
+        case 'int': {
+          const integer =
+            typeof value === 'number' || typeof value === 'string' ? readInt(value) : null;
+          const min = param.min === undefined ? null : readInt(param.min);
+          const max = param.max === undefined ? null : readInt(param.max);
+          valid =
+            integer !== null &&
+            (min === null || integer >= min) &&
+            (max === null || integer <= max);
+          break;
+        }
+        case 'bool':
+          valid = typeof value === 'boolean';
+          break;
+        case 'number':
+        case 'range':
+          valid =
+            typeof value === 'number' &&
+            Number.isFinite(value) &&
+            (typeof param.min !== 'number' || value >= param.min) &&
+            (typeof param.max !== 'number' || value <= param.max);
+          break;
+        case 'text':
+        case 'regex':
+        case 'encoding':
+          valid = typeof value === 'string';
+          break;
+        case 'bytes':
+          valid = typeof value === 'object';
+          break;
+      }
+      if (!valid) say(`reads "${id}": invalid preset for param "${key}"`);
+    }
   }
   for (const p of spec.params) {
     const allowed: readonly string[] = CONTROL_TYPES[p.control];
@@ -700,7 +769,8 @@ export function opSchemaJson(formatIds?: readonly string[]): Record<string, unkn
     const reads = schema.properties?.reads;
     if (!reads || typeof reads !== 'object')
       throw new Error('The op schema must describe its format IDs');
-    Object.assign(reads, { items: { type: 'string', enum: [...formatIds] }, uniqueItems: true });
+    const { $schema: _dialect, ...items } = z.toJSONSchema(readFormatSchema(z.enum(formatIds)));
+    Object.assign(reads, { items, uniqueItems: true });
   }
   return {
     $schema: schema.$schema,

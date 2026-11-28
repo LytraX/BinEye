@@ -15,7 +15,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuWand } from 'react-icons/lu';
 import cc from 'classcat';
-import { Popper } from '@mui/base/Popper';
+import { Popover } from '@ui/popover/popover';
 import { EdgeFrame } from '@ui/controls/edge-frame/edge-frame';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import {
@@ -310,7 +310,8 @@ function RegexTemplates({
         <LuWand />
         {!open && <HoverHint hint={() => t('tools.bitsmixer.nodes.regex.templates.button')} />}
       </button>
-      <Popper
+      <Popover
+        onDismiss={() => setOpen(false)}
         open={open}
         anchorEl={buttonRef.current}
         placement="bottom-end"
@@ -375,7 +376,7 @@ function RegexTemplates({
             </React.Fragment>
           ))}
         </div>
-      </Popper>
+      </Popover>
     </>
   );
 }

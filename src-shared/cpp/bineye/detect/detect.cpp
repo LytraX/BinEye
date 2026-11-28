@@ -53,6 +53,10 @@ uint64_t Reader::size() const {
     return windows_.source.size;
 }
 
+bool Reader::complete() const {
+    return windows_.source.complete;
+}
+
 bool Reader::read(uint64_t offset, size_t n, void* dst) {
     if (offset > size() || n > size() - offset) return false;
     auto* out = static_cast<uint8_t*>(dst);
@@ -412,6 +416,7 @@ Result CatalogIndex::find(const Source& src, Work& work) const {
         if (!e.parent.empty()) {
             parent = matched.find(ids_.at(e.parent));
             if (parent == matched.end() && !e.independentRules) continue;
+            if (e.fallback && parent != matched.end() && parent->second.refined) continue;
         }
         Reader reader(windows, e.budget);
         std::vector<Refinement> selected;

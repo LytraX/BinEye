@@ -2,7 +2,7 @@ import { PropsWithChildren, useState } from 'react';
 import { IoMdMore } from 'react-icons/io';
 import { ButtonGroup, IconButton } from '@mui/joy';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
-import { Popper } from '@mui/base/Popper';
+import { Popover } from '@ui/popover/popover';
 import { ControlSurface } from '@ui/control-surface';
 import { NumToolbarItem } from './num-toolbar-item';
 import styles from './num-toolbar.module.scss';
@@ -53,7 +53,8 @@ export function NumToolbar({
         <IoMdMore />
       </IconButton>
       {open && (
-        <Popper
+        <Popover
+          onDismiss={handleClose}
           open
           anchorEl={anchorEl}
           placement="bottom"
@@ -75,7 +76,7 @@ export function NumToolbar({
               <ButtonGroup variant="plain">{children}</ButtonGroup>
             </ControlSurface>
           </ClickAwayListener>
-        </Popper>
+        </Popover>
       )}
     </div>
   );

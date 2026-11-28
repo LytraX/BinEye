@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import Color from 'color';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
-import { Popper, PopperProps } from '@mui/base/Popper';
+import type { PopperProps } from '@mui/base/Popper';
+import { Popover } from '@ui/popover/popover';
 import { MenuItem, MenuList } from '@mui/joy';
 import { SheetType, SheetTypes } from '@shared/tools/words/domain/sheet';
 import { themeColor } from '@shared/theme/theme';
@@ -50,7 +51,7 @@ export function NewSheetSelectionPopup({
   };
 
   return (
-    <Popper open={open} anchorEl={anchorEl} style={{ zIndex: 100 }}>
+    <Popover onDismiss={() => onClose?.()} open={open} anchorEl={anchorEl} style={{ zIndex: 100 }}>
       <ClickAwayListener
         onClickAway={() => {
           onClose?.();
@@ -84,6 +85,6 @@ export function NewSheetSelectionPopup({
           </MenuItem>
         </MenuList>
       </ClickAwayListener>
-    </Popper>
+    </Popover>
   );
 }

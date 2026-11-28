@@ -486,7 +486,7 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
       onClick={e => {
         e.stopPropagation();
         setOpenedAt('badge');
-        setOpen(o => !o);
+        setOpen(o => !o || openedAt !== 'badge');
       }}
     >
       {count === null
@@ -594,7 +594,7 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
           onClick={e => {
             e.stopPropagation();
             setOpenedAt('icon');
-            setOpen(o => !o);
+            setOpen(o => !o || openedAt !== 'icon');
           }}
         >
           <StatusGlyph kind={icon.kind} colors={COLORS} />

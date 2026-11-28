@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuCircleHelp } from 'react-icons/lu';
 import cc from 'classcat';
-import { Popper } from '@mui/base/Popper';
+import { Popover } from '@ui/popover/popover';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { FORMAT } from '@shared/tools/bitsmixer/record/record';
 import styles from './query-field.module.scss';
@@ -125,7 +125,8 @@ export function QueryExamples({
         <LuCircleHelp />
         {!open && <HoverHint hint={() => t('tools.bitsmixer.nodes.query.examples.button')} />}
       </button>
-      <Popper
+      <Popover
+        onDismiss={() => setOpen(false)}
         open={open}
         anchorEl={buttonRef.current}
         placement="bottom-end"
@@ -186,7 +187,7 @@ export function QueryExamples({
             </div>
           ))}
         </div>
-      </Popper>
+      </Popover>
     </>
   );
 }

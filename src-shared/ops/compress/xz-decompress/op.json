@@ -16,6 +16,10 @@
     "malware",
     "packed"
   ],
+  "reads": [
+    { "id": "xz", "params": { "format": "xz" } },
+    { "id": "lzma", "params": { "format": "lzma" } }
+  ],
   "since": "4.3.0",
   "inputs": [
     {

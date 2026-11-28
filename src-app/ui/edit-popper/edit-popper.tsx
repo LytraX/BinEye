@@ -1,6 +1,6 @@
 import { FormControl, FormHelperText, Input } from '@mui/joy';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
-import { Popper } from '@mui/base/Popper';
+import { Popover } from '@ui/popover/popover';
 import { ControlSurface } from '@ui/control-surface';
 import { useEditPopperStore } from './edit-popper-store';
 
@@ -65,7 +65,13 @@ export function EditPopper() {
   };
 
   return (
-    <Popper open={open} anchorEl={anchorEl} style={{ zIndex: 1000 }} {...popperProps}>
+    <Popover
+      onDismiss={closePopper}
+      open={open}
+      anchorEl={anchorEl}
+      style={{ zIndex: 1000 }}
+      {...popperProps}
+    >
       <ClickAwayListener onClickAway={closePopper}>
         <ControlSurface>
           <FormControl sx={{ maxWidth: 240 }}>
@@ -95,6 +101,6 @@ export function EditPopper() {
           </FormControl>
         </ControlSurface>
       </ClickAwayListener>
-    </Popper>
+    </Popover>
   );
 }

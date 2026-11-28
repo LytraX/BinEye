@@ -14,7 +14,7 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
-import { Popper } from '@mui/base/Popper';
+import { Popover } from '@ui/popover/popover';
 import {
   FORMAT,
   isComplexKey,
@@ -416,7 +416,8 @@ export function QueryCompletion({
   if (!state.open || !anchor) return null;
   const typedPart = state.partial.replace(/^\?@\.?/, '').toLowerCase();
   return (
-    <Popper
+    <Popover
+      onDismiss={() => state.close()}
       open
       anchorEl={anchor}
       placement="bottom-start"
@@ -469,6 +470,6 @@ export function QueryCompletion({
           );
         })}
       </div>
-    </Popper>
+    </Popover>
   );
 }

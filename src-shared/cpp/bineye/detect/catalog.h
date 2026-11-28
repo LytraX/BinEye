@@ -56,6 +56,7 @@ class Reader {
 public:
     Reader(const Windows&, uint32_t budget);
     uint64_t size() const;
+    bool complete() const;
     uint64_t remaining() const { return remaining_; }
     bool read(uint64_t offset, size_t n, void* dst);
 
@@ -84,6 +85,7 @@ struct Entry {
     // Reader preferences also preserve the words for ambiguous or damaged input.
     uint8_t mediaOrder = 0, archiveOrder = 0;
     bool independentRules = false;
+    bool fallback = false;
 };
 
 std::span<const Entry> catalog();

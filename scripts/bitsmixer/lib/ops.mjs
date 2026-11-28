@@ -72,12 +72,15 @@ export function loadOps(opsDir = OPS_DIR, { exclude = [] } = {}) {
     if (ids.has(spec.id))
       throw new Error(`${rel}: the id ${spec.id} is also ${ids.get(spec.id)}'s`);
     ids.set(spec.id, rel);
+    const readIds = Array.isArray(spec.reads)
+      ? spec.reads.map(read => (typeof read === 'string' ? read : read?.id))
+      : [];
     if (
       spec.reads !== undefined &&
       (!Array.isArray(spec.reads) ||
         !spec.reads.length ||
-        new Set(spec.reads).size !== spec.reads.length ||
-        spec.reads.some(id => !formatIds.has(id)))
+        new Set(readIds).size !== readIds.length ||
+        readIds.some(id => !formatIds.has(id)))
     )
       throw new Error(`${rel}: reads must list distinct IDs from the format catalog`);
     // A parameter's unit: only the page reads it (its field reads sizes), so it's

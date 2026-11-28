@@ -5,6 +5,7 @@
   "paramsVersion": 1,
   "category": "compress",
   "aliases": ["bzip2", "bz2", ".bz2", "bunzip2", "forensics", "malware", "packed"],
+  "reads": ["bzip2"],
   "since": "4.3.0",
   "inputs": [
     {

@@ -13,7 +13,7 @@
 import React, { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import { Popper } from '@mui/base/Popper';
+import { Popover } from '@ui/popover/popover';
 import {
   encodingOf,
   encodingOrDefault,
@@ -195,7 +195,8 @@ function EncodingPickerComponent({
           </span>
         </button>
       )}
-      <Popper
+      <Popover
+        onDismiss={() => close(false)}
         open={open}
         anchorEl={triggerRef.current}
         placement="bottom-start"
@@ -299,7 +300,7 @@ function EncodingPickerComponent({
             ))}
           </div>
         </div>
-      </Popper>
+      </Popover>
     </>
   );
 }

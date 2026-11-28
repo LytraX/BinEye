@@ -15,6 +15,7 @@
     "malware",
     "packed"
   ],
+  "reads": ["zstd", "zstd-skippable"],
   "since": "4.3.0",
   "inputs": [
     {

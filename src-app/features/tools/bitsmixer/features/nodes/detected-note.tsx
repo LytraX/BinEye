@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Popper } from '@mui/base/Popper';
+import { Popover } from '@ui/popover/popover';
 import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
 import { detectId, detectJsonId } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
@@ -108,7 +108,8 @@ export function DetectedNote({ nodeId }: { nodeId: string }) {
         })}
       </span>
       {open && anchor.current && (
-        <Popper
+        <Popover
+          onDismiss={() => setOpen(false)}
           open
           anchorEl={anchor.current}
           placement="bottom-start"
@@ -143,7 +144,7 @@ export function DetectedNote({ nodeId }: { nodeId: string }) {
             ))}
             <div className={styles.noteQuiet}>{t('tools.bitsmixer.nodes.detect.hint')}</div>
           </div>
-        </Popper>
+        </Popover>
       )}
     </>
   );

@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
-import { Popper } from '@mui/base/Popper';
+import { Popover } from '@ui/popover/popover';
 import type { FormatMatch, FormatStrength } from '@shared/format/detection/types';
 import styles from './format-badge.module.scss';
 
@@ -14,11 +14,19 @@ interface FormatBadgeProps {
   matches: readonly FormatMatch[];
   complete: boolean;
   actions?: readonly FormatBadgeAction[];
+  emptyActionsLabel?: string;
   label: string;
   evidence: (strength: FormatStrength, offset: string) => string;
 }
 
-export function FormatBadge({ matches, complete, actions, label, evidence }: FormatBadgeProps) {
+export function FormatBadge({
+  matches,
+  complete,
+  actions,
+  emptyActionsLabel,
+  label,
+  evidence,
+}: FormatBadgeProps) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -52,7 +60,8 @@ export function FormatBadge({ matches, complete, actions, label, evidence }: For
       >
         {text}
       </button>
-      <Popper
+      <Popover
+        onDismiss={() => setOpen(false)}
         open={open}
         anchorEl={button.current}
         placement="bottom-start"
@@ -89,7 +98,7 @@ export function FormatBadge({ matches, complete, actions, label, evidence }: For
                 </li>
               ))}
             </ul>
-            {!!actions?.length && (
+            {actions?.length ? (
               <div className={styles.actions}>
                 {actions.map(action => (
                   <button
@@ -105,10 +114,12 @@ export function FormatBadge({ matches, complete, actions, label, evidence }: For
                   </button>
                 ))}
               </div>
-            )}
+            ) : emptyActionsLabel ? (
+              <div className={styles.emptyActions}>{emptyActionsLabel}</div>
+            ) : null}
           </div>
         </ClickAwayListener>
-      </Popper>
+      </Popover>
     </>
   );
 }

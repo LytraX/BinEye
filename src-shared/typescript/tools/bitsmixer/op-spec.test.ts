@@ -251,6 +251,20 @@ describe('BitsMixer ops', () => {
     expect(readJson(path.join(OPS, 'op.schema.json'))).toEqual(opSchemaJson([...formatIds]));
   });
 
+  it('rejects duplicate reader formats and invalid parameter presets', () => {
+    const op = ops.find(op => op.spec.id === 'compress.deflate.decompress');
+    if (!op) throw new Error('missing Deflate decompress spec');
+    const spec = {
+      ...op.spec,
+      reads: ['zlib', { id: 'zlib', params: { format: 'invalid', missing: true } }],
+    };
+    expect(checkOpSpecRules(spec)).toEqual([
+      'compress.deflate.decompress: reads: "zlib" is declared twice',
+      'compress.deflate.decompress: reads "zlib": invalid preset for param "format"',
+      'compress.deflate.decompress: reads "zlib": invalid preset for param "missing"',
+    ]);
+  });
+
   it('has unique ids', () => {
     const ids = ops.map(o => o.spec.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -451,7 +465,7 @@ describe('BitsMixer ops', () => {
 
     it("keeps the spec's rules", () => {
       expect(checkOpSpecRules(op.spec)).toEqual([]);
-      const reads = op.spec.reads ?? [];
+      const reads = (op.spec.reads ?? []).map(read => (typeof read === 'string' ? read : read.id));
       expect(new Set(reads).size).toBe(reads.length);
       expect(reads.filter(id => !formatIds.has(id))).toEqual([]);
     });

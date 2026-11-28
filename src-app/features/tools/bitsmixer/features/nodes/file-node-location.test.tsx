@@ -112,4 +112,23 @@ describe('the File node’s location', () => {
     fireEvent.click(word);
     expect(popover()).not.toBeNull();
   });
+  it('replaces the name popover with the mode popover and toggles it closed', () => {
+    const { container } = fileNode();
+    const name = screen.getByText('capture.bin', { exact: false }).closest('[role="button"]');
+    const mode = container.querySelector('[data-bm-source-mode="linked"] [role="button"]');
+    if (!name || !mode) throw new Error('missing popover triggers');
+
+    fireEvent.click(name);
+    const first = popover();
+    expect(first).not.toBeNull();
+    fireEvent.click(mode);
+    expect(document.querySelectorAll('[data-bm-source-popover]')).toHaveLength(1);
+    expect(popover()).not.toBe(first);
+    expect(name).toHaveAttribute('aria-expanded', 'false');
+    expect(mode).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.click(mode);
+    expect(popover()).toBeNull();
+    expect(mode).toHaveAttribute('aria-expanded', 'false');
+  });
 });

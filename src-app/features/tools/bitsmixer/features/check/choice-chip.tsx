@@ -7,7 +7,7 @@
  */
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import cc from 'classcat';
-import { Popper } from '@mui/base/Popper';
+import { Popover } from '@ui/popover/popover';
 import { LuCheck } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import pinStyles from '@/bitsmixer/features/tree/pins.module.scss';
@@ -156,7 +156,8 @@ export function ChoiceChip<V extends string>({
         <span className={styles.chipText}>{label}</span>
         {!open && hint && <HoverHint hint={() => hint} />}
       </button>
-      <Popper
+      <Popover
+        onDismiss={() => close(false)}
         open={open}
         anchorEl={chipRef.current}
         placement="bottom-start"
@@ -213,7 +214,7 @@ export function ChoiceChip<V extends string>({
           ))}
           {children && <div className={styles.menuEditor}>{children}</div>}
         </div>
-      </Popper>
+      </Popover>
     </span>
   );
 }

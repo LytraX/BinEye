@@ -1,6 +1,6 @@
 import { Children, cloneElement, ReactElement, useState } from 'react';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
-import { Popper } from '@mui/base/Popper';
+import { Popover } from '@ui/popover/popover';
 import { MenuSurface } from './menu-surface';
 import { hasShortcutsInChildren, hasTickedInChildren, flattenMenuChildren } from './utils';
 import {
@@ -41,7 +41,8 @@ export function ContextMenu({
   const reserveTick = hasTickedInChildren(flattenedChildren);
 
   return (
-    <Popper
+    <Popover
+      onDismiss={onClose}
       open={open}
       anchorEl={anchorEl}
       placement={placement}
@@ -83,6 +84,6 @@ export function ContextMenu({
           })}
         </div>
       </ClickAwayListener>
-    </Popper>
+    </Popover>
   );
 }

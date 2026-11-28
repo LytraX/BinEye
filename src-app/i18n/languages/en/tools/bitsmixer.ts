@@ -1048,6 +1048,7 @@ export default {
     strong: 'Strong · {{offset}}',
     weak: 'Maybe · {{offset}}',
     readWith: 'Read with {{op}}',
+    noReader: 'No reader yet',
   },
   strip: {
     noInput: 'no input',

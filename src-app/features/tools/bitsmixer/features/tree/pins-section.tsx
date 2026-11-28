@@ -22,7 +22,7 @@ import {
   LuX,
 } from 'react-icons/lu';
 import cc from 'classcat';
-import { Popper } from '@mui/base/Popper';
+import { Popover } from '@ui/popover/popover';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -387,7 +387,8 @@ function TypeChip({ tree, pin, item }: { tree: string; pin: TreePin; item?: stri
         </span>
         {!open && <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.typeHint')} />}
       </button>
-      <Popper
+      <Popover
+        onDismiss={() => close(false)}
         open={open}
         anchorEl={chipRef.current}
         placement="bottom-end"
@@ -438,7 +439,7 @@ function TypeChip({ tree, pin, item }: { tree: string; pin: TreePin; item?: stri
             </div>
           ))}
         </div>
-      </Popper>
+      </Popover>
     </span>
   );
 }

@@ -2,7 +2,7 @@ import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
 import { FocusTrap } from '@mui/base/FocusTrap';
-import { Popper } from '@mui/base/Popper';
+import { Popover } from '@ui/popover/popover';
 import { Box, Chip, SvgIcon } from '@mui/joy';
 import { SxProps } from '@mui/joy/styles/types';
 import { ConverterPicker } from './converter-picker';
@@ -251,7 +251,8 @@ export function NumConverterPicker({
           </Box>
         </Box>
       </Box>
-      <Popper
+      <Popover
+        onDismiss={() => close(false)}
         open={open}
         anchorEl={triggerRef.current}
         placement="bottom-end"
@@ -281,7 +282,7 @@ export function NumConverterPicker({
             </FocusTrap>
           </Box>
         </ClickAwayListener>
-      </Popper>
+      </Popover>
     </>
   );
 }

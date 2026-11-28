@@ -21,6 +21,10 @@
     "malware",
     "packed"
   ],
+  "reads": [
+    { "id": "gzip", "params": { "format": "gzip" } },
+    { "id": "zlib", "params": { "format": "zlib" } }
+  ],
   "since": "4.3.0",
   "inputs": [
     {

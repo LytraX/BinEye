@@ -9,7 +9,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Popper } from '@mui/base/Popper';
+import { Popover } from '@ui/popover/popover';
 import {
   decodeHtmlError,
   HTML_ERROR_SIZE,
@@ -97,7 +97,8 @@ export function HtmlErrorsNote({ nodeId, facts }: { nodeId: string; facts: Recor
         {t('tools.bitsmixer.record.parseErrors', { count, n: count.toLocaleString('en-US') })}
       </span>
       {open && anchor.current && (
-        <Popper
+        <Popover
+          onDismiss={() => setOpen(false)}
           open
           anchorEl={anchor.current}
           placement="bottom-start"
@@ -146,7 +147,7 @@ export function HtmlErrorsNote({ nodeId, facts }: { nodeId: string; facts: Recor
               </div>
             )}
           </div>
-        </Popper>
+        </Popover>
       )}
     </>
   );

@@ -323,6 +323,50 @@ Verdict pe(Reader& in, Evidence& evidence, Profile, std::vector<Refinement>&) {
     return Pass;
 }
 
+Verdict ne(Reader& in, Evidence& evidence, Profile, std::vector<Refinement>&) {
+    uint8_t pointer[4], h[64];
+    if (!in.read(60, sizeof pointer, pointer)) return Reject;
+    const uint64_t at = le32(pointer);
+    if (at < 64 || !in.read(at, sizeof h, h)) return Reject;
+    const auto os = h[0x36];
+    const auto entry = le16(h + 4), entrySize = le16(h + 6);
+    const auto segments = le16(h + 0x1c), segmentTable = le16(h + 0x22);
+    if ((os != 1 && os != 2) || entry < sizeof h || !entrySize ||
+        !within(at + entry, entrySize, in.size()) ||
+        (segments &&
+         (segmentTable < sizeof h || !within(at + segmentTable, 8ull * segments, in.size()))))
+        return Reject;
+    evidence.range = {at, 2};
+    return Pass;
+}
+
+Verdict linear(Reader& in, Evidence& evidence, Profile, std::vector<Refinement>&) {
+    uint8_t pointer[4], h[0xac];
+    if (!in.read(60, sizeof pointer, pointer)) return Reject;
+    const uint64_t at = le32(pointer);
+    if (at < 64 || !in.read(at, sizeof h, h)) return Reject;
+    const bool lx = h[1] == 'X';
+    const uint32_t headerSize = lx ? 0xc4 : sizeof h;
+    const auto page = le32(h + 0x28), table = le32(h + 0x40), objects = le32(h + 0x44);
+    if (le16(h + 2) || le32(h + 4) || page != 4096 || table < headerSize || !objects ||
+        !within(at + table, 24ull * objects, in.size()))
+        return Reject;
+    evidence.range = {at, 2};
+    return Pass;
+}
+
+Verdict dos(Reader& in, Evidence&, Profile, std::vector<Refinement>&) {
+    uint8_t h[28];
+    if (!in.complete() || !in.read(0, sizeof h, h)) return Reject;
+    const auto last = le16(h + 2), pages = le16(h + 4), relocations = le16(h + 6);
+    const uint32_t header = 16u * le16(h + 8), table = le16(h + 24);
+    if (!pages || last >= 512 || header < sizeof h) return Reject;
+    const uint64_t length = 512ull * (pages - 1) + (last ? last : 512);
+    if (length != in.size() || header >= length) return Reject;
+    if (!table && !relocations) return Pass;
+    return table >= sizeof h && within(table, 4ull * relocations, header) ? Pass : Reject;
+}
+
 Verdict elf(Reader& in, Evidence& evidence, Profile, std::vector<Refinement>&) {
     auto& signature = evidence.range;
     uint8_t h[64];
@@ -433,13 +477,35 @@ Verdict bzip(Reader& in, Evidence& evidence, Profile, std::vector<Refinement>&) 
 
 Verdict lzma(Reader& in, Evidence& evidence, Profile, std::vector<Refinement>&) {
     auto& signature = evidence.range;
-    uint8_t h[13];
-    if (!in.read(0, sizeof h, h) || h[0] >= 225) return Reject;
+    uint8_t h[18];
+    if (!in.read(0, sizeof h, h) || h[0] >= 225 || h[13]) return Reject;
     uint32_t dict = le32(h + 1);
     if (dict < 4096 ||
         !(std::has_single_bit(dict) || (dict % 3 == 0 && std::has_single_bit(dict / 3))))
         return Reject;
     signature = {0, sizeof h};
+    return Pass;
+}
+
+Verdict pem(Reader& in, Evidence& evidence, Profile, std::vector<Refinement>&) {
+    constexpr size_t prefix = 11;
+    uint8_t line[128];
+    const auto length = static_cast<size_t>(std::min<uint64_t>(sizeof line, in.size() - prefix));
+    if (!in.read(prefix, length, line)) return Reject;
+    auto end = std::find_if(line, line + length, [](uint8_t c) { return c == '\n' || c == '\r'; });
+    if (end == line + length || end - line <= 5 || std::memcmp(end - 5, "-----", 5)) return Reject;
+    bool separator = true;
+    for (auto* p = line; p != end - 5; ++p) {
+        if (*p == ' ' || *p == '-') {
+            if (separator) return Reject;
+            separator = true;
+        } else {
+            if (*p < 0x21 || *p > 0x7e) return Reject;
+            separator = false;
+        }
+    }
+    if (separator) return Reject;
+    evidence.range.length = static_cast<uint32_t>(end - line + prefix);
     return Pass;
 }
 

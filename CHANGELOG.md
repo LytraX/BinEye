@@ -15,8 +15,10 @@ own; their changes are listed under the release they lead to. Versions follow
 ### Added
 
 - BitsMixer: Detect format identifies binaries from their signatures and exposes matches as a
-  record. Bytes outputs show the matches in a badge with signature offsets and shortcuts to
-  Parse media or List archive where available.
+  record. Bytes outputs show the matches in a badge with signature offsets and shortcuts to the
+  op that reads them: Parse media, List archive, or the gzip, zlib, bzip2, XZ, LZMA and Zstandard
+  decompressors, set for that format. It knows 16-bit Windows and OS/2 (NE), linear (LE, LX) and
+  plain DOS executables. Opening one of the sheet's popovers closes any other.
 
 - BitsMixer: the Reroute, a dot a wire passes through. Double-click a wire, or Alt-click it, and a
   dot appears where you clicked. The picker lists it under Wiring. Drag either socket's knob around
