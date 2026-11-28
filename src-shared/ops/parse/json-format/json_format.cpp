@@ -1,7 +1,7 @@
-// Format JSON (task 121; ENGINE.md, "Format JSON"): a record back into JSON text, pretty or
+// Format JSON (ENGINE.md, "Format JSON"): a record back into JSON text, pretty or
 // minified (record/format.h). Every value of a JSON tree keeps its own source text byte for byte
 // (a string's escapes, a number as written); only the whitespace between tokens is the layout's.
-// A YAML or TOML tree (task 124) is written as JSON writes its values: strings quoted with JSON's
+// A YAML or TOML tree is written as JSON writes its values: strings quoted with JSON's
 // escapes, numbers as JSON writes them, date-times as strings, aliases as their anchors' values;
 // .inf, nan and a name that is a mapping or a list are refused with their path. A Query's matches
 // (a root with no bytes of its own) come out as an array.
@@ -29,7 +29,7 @@ namespace spec = bineye::bitsmixer::ops::parse_json_format;
 // copied, and the whitespace around it)
 constexpr uint64_t kBytesPerToken = 32;
 
-// A list (task 131; bitsmixer-lists.md 4) as a JSON array: a text as a string with JSON's escapes,
+// A list (bitsmixer-lists.md 4) as a JSON array: a text as a string with JSON's escapes,
 // a number as JSON writes it (an integer's digits; a float's shortest digits that read back the
 // same, with ".0" when they'd read as an integer), a bool as true or false, bytes as a Base64
 // string only when asked. The layout is the record's: one item a line when pretty, "[]" when
@@ -164,17 +164,17 @@ private:
                              : p.indent == spec::Indent::tab ? "\t"
                                                              : "  ";
         if (list::readInfo(in)) {
-            // A list (task 131): a JSON array of its items
+            // A list: a JSON array of its items
             list_ = std::make_unique<ListJson>(in, p.style == spec::Style::pretty, indent,
                                                p.bytesItems == spec::BytesItems::base64);
             return;
         }
         reader_ = std::make_unique<record::Reader>(in);
         if (!reader_->valid()) throw InputError(spec::errors::notRecord, {});
-        // XML's tree isn't JSON's (task 125): elements, attributes and mixed content map onto JSON
+        // XML's tree isn't JSON's: elements, attributes and mixed content map onto JSON
         // in several ways, none of them the one
         if (reader_->format() == record::kFormatXml) throw InputError(spec::errors::xmlTree, {});
-        // HTML (task 129): as XML
+        // HTML: as XML
         if (reader_->format() == record::kFormatHtml) throw InputError(spec::errors::htmlTree, {});
         record::FormatOptions o;
         o.pretty = p.style == spec::Style::pretty;

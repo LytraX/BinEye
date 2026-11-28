@@ -1,6 +1,6 @@
-// Matches regex (task 132; ENGINE.md, "Regex (RE2)"): whether a pattern matches anywhere in a text,
+// Matches regex (ENGINE.md, "Regex (RE2)"): whether a pattern matches anywhere in a text,
 // as a bool. On a list of texts, a list of bools (for Filter, later). ^ and $ make it the whole
-// text (or a whole line, with Multi-line). On bytes (task 135), each byte a character (RE2's
+// text (or a whole line, with Multi-line). On bytes, each byte a character (RE2's
 // Latin-1 mode, regex.h).
 #include "bm_ops_gen.h"
 #include "engine/op.h"

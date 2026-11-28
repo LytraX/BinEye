@@ -1,8 +1,8 @@
 // Pin as raw bytes: the item's own bytes in the parsed input, as written (shared, no copy). An
-// object or array a built record wrote about its input (task 159: Parse media's tags, gps) has no
+// object or array a built record wrote about its input (Parse media's tags, gps) has no
 // bytes there: its two bytes are the record's own `{}` or `[]`, past the root's range, so it's
-// refused in words (notInInput), as the Tree view's "Its bytes" says since task 156.
-// A Tree monitor's pin (task 120; UI.md, "Pins"): internal, the page adds it per pin. Its path must
+// refused in words (notInInput), as the Tree view's "Its bytes" says.
+// A Tree monitor's pin (UI.md, "Pins"): internal, the page adds it per pin. Its path must
 // find one item of the record (record/select.h); `first` takes the first of several.
 #include "bm_ops_gen.h"
 #include "engine/op.h"
@@ -22,7 +22,7 @@ void cancelCheck(void* ctx) {
     static_cast<OpContext*>(ctx)->checkCancel();
 }
 
-// An XML record's pin (task 125): its XPath's node or value
+// An XML record's pin: its XPath's node or value
 record::XmlPick pickedXml(OpContext& ctx, const record::Reader& r) {
     auto p = spec::readParams(ctx.params);
     xpath::EvalLimits lim;
@@ -48,7 +48,7 @@ public:
         const Value& in = ctx.input(spec::inputs::in);
         record::Reader r(in.rope());
         try {
-            // XML (task 125): the node's own bytes
+            // XML: the node's own bytes
             if (r.valid() && record::markupFormat(r.format())) {
                 record::XmlPick pk = pickedXml(ctx, r);
                 if (!pk.node || !pk.declared) record::xmlWrongKind(pk, "bytes (a node)");

@@ -1,4 +1,4 @@
-// Count (task 131; bitsmixer-lists.md 4): a list's items, as an integer number value at the
+// Count (bitsmixer-lists.md 4): a list's items, as an integer number value at the
 // narrowest width that holds it (ENGINE.md, "The number value"). Read from the list's trailer.
 #include "bm_ops_gen.h"
 #include "engine/list.h"

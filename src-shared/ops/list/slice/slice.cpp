@@ -1,4 +1,4 @@
-// Slice list (task 131; bitsmixer-lists.md 4): the items [start, end) as Python's list[start:end]
+// Slice list (bitsmixer-lists.md 4): the items [start, end) as Python's list[start:end]
 // takes them: a negative index counts from the end, and one past either end is clamped there, so
 // a range that holds nothing is an empty list, never an error.
 //

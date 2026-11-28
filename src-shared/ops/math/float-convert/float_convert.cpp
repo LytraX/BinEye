@@ -1,4 +1,4 @@
-// Float conversions (task 133; ENGINE.md, "The Math ops"): An integer to a 64-bit float (rounded to
+// Float conversions (ENGINE.md, "The Math ops"): An integer to a 64-bit float (rounded to
 // nearest past 2^53), or a float to an integer of a width, truncated toward zero and clamped as the
 // calculator's FTOI (NaN is 0; past the range, the nearest end). The semantics are core/numeric.h's
 // (the calculator's, OPERATION.md and FLOAT_OPERATION.md); the vectors are made by running Words'

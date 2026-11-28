@@ -1,6 +1,6 @@
 // Pin as text: a string's text, its escapes read (a lone surrogate as U+FFFD). An object or an
-// array says to pin it as a tree, which Format JSON turns into JSON text (task 159).
-// A Tree monitor's pin (task 120; UI.md, "Pins"): internal, the page adds it per pin. Its path must
+// array says to pin it as a tree, which Format JSON turns into JSON text.
+// A Tree monitor's pin (UI.md, "Pins"): internal, the page adds it per pin. Its path must
 // find one item of the record (record/select.h); `first` takes the first of several.
 #include "bm_ops_gen.h"
 #include "engine/op.h"
@@ -20,7 +20,7 @@ void cancelCheck(void* ctx) {
     static_cast<OpContext*>(ctx)->checkCancel();
 }
 
-// An XML record's pin (task 125): its XPath's node or value
+// An XML record's pin: its XPath's node or value
 record::XmlPick pickedXml(OpContext& ctx, const record::Reader& r) {
     auto p = spec::readParams(ctx.params);
     xpath::EvalLimits lim;
@@ -49,7 +49,7 @@ public:
     void run(OpContext& ctx) override {
         record::Reader r(ctx.input(spec::inputs::in).rope());
         try {
-            // XML (task 125): the string-value of the node, or string() of the value
+            // XML: the string-value of the node, or string() of the value
             if (r.valid() && record::markupFormat(r.format())) {
                 std::string s = pickedXml(ctx, r).text;
                 ctx.out(spec::outputs::out)

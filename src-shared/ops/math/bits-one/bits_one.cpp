@@ -1,4 +1,4 @@
-// Bits of one integer (task 133; ENGINE.md, "The Math ops"): NOT (the bits flipped), or a count of
+// Bits of one integer (ENGINE.md, "The Math ops"): NOT (the bits flipped), or a count of
 // A's bits: set ones, leading zeros, trailing zeros, or the highest set bit's index. The semantics
 // are core/numeric.h's (the calculator's, OPERATION.md and FLOAT_OPERATION.md); the vectors are
 // made by running Words' calculation code under Jest (scripts/bitsmixer/math-oracle.test.ts) and

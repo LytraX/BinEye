@@ -1,4 +1,4 @@
-// Length (task 134; the Check monitor's *length*): a text's code points, as an integer number value
+// Length (the Check monitor's *length*): a text's code points, as an integer number value
 // at the narrowest width that holds it. A text is valid UTF-8 (ENGINE.md, "The list value": a text
 // item is valid UTF-8, and so is every text value), so its code points are its bytes that aren't
 // continuation bytes (10xxxxxx). Read a span at a time, in steps of about the slice's bytes. The

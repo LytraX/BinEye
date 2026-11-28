@@ -1,4 +1,4 @@
-// Parse YAML (task 124): YAML 1.2 text into a record (record/record.h), whose leaves are byte
+// Parse YAML: YAML 1.2 text into a record (record/record.h), whose leaves are byte
 // ranges of the input. The value is the input itself, shared (no byte is copied), then the
 // items, then the trailer: ENGINE.md, "Records" and "Parse YAML".
 //
@@ -80,7 +80,7 @@ public:
                 ctx.progress.set(indexer_->position(), in.size());
                 if (done) {
                     indexer_->finish();
-                    // The comments, from the same run (task 127)
+                    // The comments, from the same run
                     record::writeCommentsRecord(in.rope(), indexer_->comments().all(),
                                                 record::kFormatYaml, record::kDialectJson, 0,
                                                 ctx.out(spec::outputs::comments));

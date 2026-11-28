@@ -1,5 +1,5 @@
-// Slice: the input's bytes [start, start + length), or [start, end). Since task 141 fix 1 by
-// Python's rule for b[start:end], as Slice list's: a negative start counts from the end, a
+// Slice: the input's bytes [start, start + length), or [start, end), by Python's rule for
+// b[start:end], as Slice list's: a negative start counts from the end, a
 // negative length stops that many bytes before the end, and an index past either end stops there,
 // so a range that holds nothing is empty, never an error. The vectors are Python's slices
 // (op-oracle.py). A negative value needs the input's size: a run and a seek (readWindow) both see

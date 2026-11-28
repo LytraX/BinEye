@@ -1,4 +1,4 @@
-// Write number (task 133; bitsmixer-nodes.md row 57): a number as bytes, an integer of 8, 16, 24,
+// Write number (bitsmixer-nodes.md row 57): a number as bytes, an integer of 8, 16, 24,
 // 32, 64 or 128 bits (signed or not) or an IEEE 754 float of 32 or 64 bits, little or big endian.
 //
 // - An integer that doesn't fit the type is the node's error (notFitSigned, notFitUnsigned),

@@ -1,11 +1,11 @@
-// Compare text (task 134; the Check monitor's < ≤ > ≥ = ≠ on text): two texts by code points, as
+// Compare text (the Check monitor's < ≤ > ≥ = ≠ on text): two texts by code points, as
 // Sort orders texts (engine/item_order.h). A text is valid UTF-8, and UTF-8's byte order is its
 // code points' order, so the texts' bytes are compared as unsigned bytes: the first that differs
 // decides, and a text that is the start of the other is less. Windowed: both are read a span at a
 // time, side by side, stopping at the first difference; a whole op in steps. The vectors are made
 // by scripts/bitsmixer/check-oracle.py (Python's comparison of str, which is by code points).
 //
-// Ignore case (task 141 fix 1): the code points are compared folded, by Unicode's simple case
+// Ignore case: the code points are compared folded, by Unicode's simple case
 // folding (unicode::fold, as Contains text and the regex ops), so < and > order the folded code
 // points. A fold can change a character's UTF-8 length (the Kelvin sign is 3 bytes, k is 1), so
 // the two texts are read side by side at their own byte positions, each through a buffer that

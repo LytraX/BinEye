@@ -1,4 +1,4 @@
-// Replace (task 132; ENGINE.md, "The text ops"): a text's matches of Find, as written, replaced by
+// Replace (ENGINE.md, "The text ops"): a text's matches of Find, as written, replaced by
 // another; all of them, left to right and not overlapping, or the first. Ignore case compares code
 // points by Unicode's simple case folding (CaseFolding.txt's C and S rows): one code point to one,
 // so a match has as many code points as Find. A byte that isn't UTF-8 matches only itself. The

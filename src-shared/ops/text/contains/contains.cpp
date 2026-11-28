@@ -1,4 +1,4 @@
-// Contains text (task 133; ENGINE.md, "Contains text"): whether a text contains Find, as written,
+// Contains text (ENGINE.md, "Contains text"): whether a text contains Find, as written,
 // anywhere, at its start or at its end; a bool. The plain-text partner of Matches regex, for
 // Filter. Ignore case compares code points by Unicode's simple case folding, as Replace does
 // (CaseFolding.txt's C and S rows: one code point to one). A byte that isn't UTF-8 matches only

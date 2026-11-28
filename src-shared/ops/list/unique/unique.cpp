@@ -1,4 +1,4 @@
-// Unique (task 133; bitsmixer-lists.md 4): the first of each item, the order kept, equal as Sort
+// Unique (bitsmixer-lists.md 4): the first of each item, the order kept, equal as Sort
 // compares (engine/item_order.h: 1 and 1.0 one value, -0 and 0 one, every NaN one). No item is
 // copied: the list shares its input's payload, and only the index is new. The vectors are made by
 // scripts/bitsmixer/choose-oracle.py.

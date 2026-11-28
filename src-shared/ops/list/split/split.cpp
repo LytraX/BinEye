@@ -1,4 +1,4 @@
-// Split (task 131; bitsmixer-lists.md 3): a text or bytes into a list, at each line break or at a
+// Split (bitsmixer-lists.md 3): a text or bytes into a list, at each line break or at a
 // separator. No standard; the vectors are made by scripts/bitsmixer/list-oracle.py from Python's
 // str.splitlines() and bytes.split().
 //
@@ -12,7 +12,7 @@
 // - Keep empty items off: the empty ones are left out. Most items: at most that many, the last one
 //   holding the rest of the input as it is (a separator or line breaks in it), so nothing is lost.
 // - A text's list is a list of texts: its separator must be valid UTF-8, so each item is too.
-// - A pattern (task 132; bytes too since task 135): the items between the matches of a regular
+// - A pattern (bytes too): the items between the matches of a regular
 // expression
 //   (RE2, text/regex.h), the empty matches by the regex ops' rule, so a pattern that can match
 //   nothing splits between characters, with an empty item at each end, as Python's re.split()
@@ -113,7 +113,7 @@ private:
         sep_ = p_.separator;
         bool text = ctx.outputType(spec::outputs::out).base == ValueType::Text;
         if (p_.by == spec::By::pattern) {
-            // On bytes (task 135), each byte a character (RE2's Latin-1 mode, regex.h)
+            // On bytes, each byte a character (RE2's Latin-1 mode, regex.h)
             try {
                 re_ = std::make_unique<regex::Regex>(
                     p_.pattern, regex::Flags{p_.ignoreCase, p_.multiLine, p_.dotAll, !text});

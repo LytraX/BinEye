@@ -1,7 +1,7 @@
-// Blowfish decrypt (task 146): Blowfish written here (cipher/blowfish.h; OpenSSL keeps it in its
+// Blowfish decrypt: Blowfish written here (cipher/blowfish.h; OpenSSL keeps it in its
 // legacy provider, ENGINE.md "The legacy algorithms"), in ECB, CBC, CFB64 and OFB
-// (cipher/modes64.h), with a key of 1 to 72 bytes as OpenSSL's BF_set_key takes (task 146 fix 1;
-// the standard's 4 to 56 is in the key's hover). The run (block64_op.inc) is DES's too: PKCS #7
+// (cipher/modes64.h), with a key of 1 to 72 bytes as OpenSSL's BF_set_key takes (the
+// standard's 4 to 56 is in the key's hover). The run (block64_op.inc) is DES's too: PKCS #7
 // padding, seekable in ECB and CBC. The key never reaches an error or a log.
 #include "bm_ops_gen.h"
 #include "engine/op.h"

@@ -1,4 +1,4 @@
-// Trim (task 132; ENGINE.md, "The text ops"): a text without the white space (Unicode's
+// Trim (ENGINE.md, "The text ops"): a text without the white space (Unicode's
 // White_Space) or the chosen characters at its start, its end, or both. Characters are code
 // points; a byte that isn't UTF-8 is a character that's never trimmed. The vectors are made by
 // scripts/bitsmixer/text-oracle.py from Python's str.strip(), lstrip() and rstrip() with the

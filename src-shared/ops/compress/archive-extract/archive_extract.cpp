@@ -1,5 +1,5 @@
-// Extract file (task 141; ENGINE.md, "Archives"): one entry's bytes from a ZIP or a tar, by its
-// name and occurrence; and (task 147, ENGINE.md, "7z and RAR") from a 7z or a RAR.
+// Extract file (ENGINE.md, "Archives"): one entry's bytes from a ZIP or a tar, by its
+// name and occurrence; and (ENGINE.md, "7z and RAR") from a 7z or a RAR.
 // bineye/compress/archive.h reads the index; archive_glue.inc decodes the data and words the
 // failures; compress/libarchive_data.h has libarchive decode a 7z's and a RAR's.
 //
@@ -46,7 +46,7 @@ namespace ar = bineye::compress::archive;
 constexpr uint64_t kEntryCost = 256;
 
 // The most memory a 7z's or a RAR's decoder may say it needs (its dictionary, PPMd's model, BCJ2's
-// side streams), as 140's LZMA decoders' limit
+// side streams), as the LZMA decoders' limit
 constexpr uint64_t kMaxDecoderMemory = uint64_t{256} << 20;
 
 // The 7z coders libarchive 3.8.9 decodes (init_decompression), by their IDs
@@ -164,7 +164,7 @@ public:
         return true;
     }
 
-    // A 7z entry under 7zAES (task 147 fix 1): the engine's own decoder, checked as libarchive's
+    // A 7z entry under 7zAES: the engine's own decoder, checked as libarchive's
     // path is. A wrong password and damage look alike (7z has no check value): the same words
     bool aesStep(OpContext& ctx, const Value& in, uint64_t bytes, ChunkSink& out) {
         if (!aesData_) {
@@ -236,7 +236,7 @@ private:
             name_ = p.entry;
             occurrence_ = static_cast<uint64_t>(p.occurrence);
             max_ = static_cast<uint64_t>(p.maxOutput);
-            // Index (task 147 fix 1): the entry's place from 0, for one whose name can't be read
+            // Index: the entry's place from 0, for one whose name can't be read
             if (!p.index.empty()) {
                 if (!name_.empty()) throw InputError(spec::errors::entryAndIndex);
                 byIndex_ = true;
@@ -252,7 +252,7 @@ private:
             fmt_ = chooseFormat(p.format, in.rope());
             zip_ = fmt_ == ar::Format::Zip;
             other_ = fmt_ == ar::Format::SevenZip || fmt_ == ar::Format::Rar;
-            // A 7z's encrypted header needs the password to be read at all (task 147)
+            // A 7z's encrypted header needs the password to be read at all
             if (fmt_ == ar::Format::SevenZip)
                 secret_ = sevenZipSecret(bytesOf(ctx.input(spec::inputs::password)));
             try {
@@ -287,7 +287,7 @@ private:
                                   {"occurrence", std::to_string(occurrence_)}});
             }
             // The whole index is read, as List archive reads it: a broken one fails the same way.
-            // A 7z's and a RAR's entries before it are kept by their blocks (task 147): its own
+            // A 7z's and a RAR's entries before it are kept by their blocks: its own
             // block's are decoded before it. By Index, it's the entry at that place (a ZIP's and a
             // tar's places are counted here; a 7z's and a RAR's are theirs, the same)
             if (!other_) e.ordinal = count_;
@@ -340,7 +340,7 @@ private:
         if (e_.encryption == ar::Encryption::Strong)
             throw InputError(spec::errors::strongEncryption, {{"name", n}});
         if (e_.encrypted) {
-            // The password: the Password input's bytes, never stored by the op (task 141 fix 1)
+            // The password: the Password input's bytes, never stored by the op
             password_ = bytesOf(ctx.input(spec::inputs::password));
             if (password_.empty())
                 throw InputError(spec::errors::noPassword,
@@ -367,7 +367,7 @@ private:
                 {{"name", n}, {"size", std::to_string(e_.size)}, {"limit", std::to_string(max_)}});
     }
 
-    // A 7z's or a RAR's entry (task 147): a folder, a link, an anti-item, an encryption or a method
+    // A 7z's or a RAR's entry: a folder, a link, an anti-item, an encryption or a method
     // libarchive doesn't read, a decoder past the memory limit, past Most output; then a stored
     // range of the archive, or libarchive's to decode
     void checkOther(OpContext& ctx) {
@@ -383,8 +383,8 @@ private:
             break;
         }
         if (e_.anti) throw InputError(spec::errors::anti, {{"name", n}});
-        // 7zAES under LZMA or LZMA2 and liblzma's filters is the engine's own to decode (task 147
-        // fix 1); another chain under it, and RAR's encryption, aren't read
+        // 7zAES under LZMA or LZMA2 and liblzma's filters is the engine's own to decode; another
+        // chain under it, and RAR's encryption, aren't read
         bool aes = false;
         if (e_.encrypted && fmt_ == ar::Format::SevenZip && e_.encryptionText == "7zAES") {
             if (!e_.sevenZip || !ar::sevenZipChainDecoded(*e_.sevenZip))

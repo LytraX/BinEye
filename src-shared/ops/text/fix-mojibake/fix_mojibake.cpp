@@ -1,12 +1,12 @@
-// Fix mojibake (task 135; ENGINE.md, "Fix mojibake"): text that was bytes in one encoding read with
+// Fix mojibake (ENGINE.md, "Fix mojibake"): text that was bytes in one encoding read with
 // another, read back (text/mojibake.h: the steps, the badness, the words). Two outputs: the text,
 // fixed or as it was, and what was fixed in words.
 //
 // - Wrong encoding: Auto (its list) or one chosen; Right encoding: UTF-8 or one chosen.
-// - A step fixes every stretch that comes back cleanly and leaves the others as they were (fix 1).
+// - A step fixes every stretch that comes back cleanly and leaves the others as they were.
 // - A text that isn't valid UTF-8 (it can't come from a `text` port, but a fuzzer sends anything)
 //   is read as WHATWG's UTF-8 decode reads it, U+FFFD per error unit.
-// A whole op that runs in steps (fix 1; ENGINE.md, "Slices"): on the web one thread does
+// A whole op that runs in steps (ENGINE.md, "Slices"): on the web one thread does
 // everything and a cancel gets in only between steps, so each step does about its budget of work:
 // a part of the input read, a part of the fix (text/mojibake.h's Fixer), a part of the output
 // written. Before, the whole ran in one slice, and a cancel of a long one passed the page's 1 s

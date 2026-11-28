@@ -1,4 +1,4 @@
-// FNV-1 and FNV-1a, 32 and 64 bits (task 149): written here from Fowler, Noll and Vo's description
+// FNV-1 and FNV-1a, 32 and 64 bits: written here from Fowler, Noll and Vo's description
 // (hash/fnv.h). One byte at a time, so streaming is the state alone. The digest is big-endian, as
 // the authors write their test values.
 #include "bm_ops_gen.h"

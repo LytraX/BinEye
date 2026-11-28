@@ -1,4 +1,4 @@
-// ML-DSA key generation (task 139): FIPS 204's ML-DSA.KeyGen_internal(ξ), OpenSSL 3's, from the
+// ML-DSA key generation: FIPS 204's ML-DSA.KeyGen_internal(ξ), OpenSSL 3's, from the
 // 32-byte seed ξ (OpenSSL's "seed" parameter). Out: the public key and the private key in FIPS
 // 204's encodings. One step.
 #include "bm_ops_gen.h"

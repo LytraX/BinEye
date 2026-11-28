@@ -1,4 +1,4 @@
-// Parse JSON (RFC 8259; JSONC and JSON5, task 127): JSON text into a record (record/record.h),
+// Parse JSON (RFC 8259; JSONC and JSON5): JSON text into a record (record/record.h),
 // whose leaves are byte ranges of the input. The value is the input itself, shared (no byte is
 // copied), then the items, then the comment table (JSONC, JSON5), then the trailer: ENGINE.md,
 // "Records". The Comments output is a record of the comments as strings, from the same run.
@@ -99,7 +99,7 @@ public:
                 ctx.progress.set(indexer_->position(), in.size());
                 if (done) {
                     indexer_->finish();
-                    // The comments, from the same run (task 127)
+                    // The comments, from the same run
                     record::writeCommentsRecord(in.rope(), indexer_->comments().all(),
                                                 record::kFormatJson, dialect_, 0,
                                                 ctx.out(spec::outputs::comments));

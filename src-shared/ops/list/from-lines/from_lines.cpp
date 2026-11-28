@@ -1,4 +1,4 @@
-// The List input's items (task 133; UI.md, "The List input"): an internal op the page puts after
+// The List input's items (UI.md, "The List input"): an internal op the page puts after
 // a List input's text. One item a line (LF, CRLF or CR; a final line break makes no empty item, as
 // Split's lines), read as the item type says:
 // - text: the line as it is;

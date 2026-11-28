@@ -1,4 +1,4 @@
-// Join (task 131; bitsmixer-lists.md 4): a list of texts or of bytes into one value, a separator
+// Join (bitsmixer-lists.md 4): a list of texts or of bytes into one value, a separator
 // between each two items. No standard; the vectors are made by scripts/bitsmixer/list-oracle.py
 // from Python's str.join() and bytes.join().
 //

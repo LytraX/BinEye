@@ -5,7 +5,7 @@
 //
 // Streaming: the codec keeps a character split between pieces (up to 3 bytes); the BOM check
 // holds the first 4 bytes until it can decide.
-// - Encoding: Detect (task 135) holds the first 64 KiB (or the whole input, when it's shorter),
+// - Encoding: Detect holds the first 64 KiB (or the whole input, when it's shorter),
 //   picks the best of Detect encoding's candidates (text/detect.h) and decodes with it, BOM and
 //   all as for a set encoding. The page shows which on the strip from a Detect encoding of its own
 //   on the same input: the same bytes, the same pick.

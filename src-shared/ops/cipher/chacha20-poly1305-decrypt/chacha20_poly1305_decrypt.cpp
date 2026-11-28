@@ -1,4 +1,4 @@
-// ChaCha20-Poly1305 decrypt (task 139): RFC 8439 section 2.8, OpenSSL 3's AEAD. The plaintext is
+// ChaCha20-Poly1305 decrypt: RFC 8439 section 2.8, OpenSSL 3's AEAD. The plaintext is
 // written as it's decrypted, but the engine holds it back ("holdOutput") until the run ends, and
 // the run ends only after OpenSSL has checked the tag: a wrong tag fails the run, and nothing it
 // wrote is ever seen (ENGINE.md, "The AEAD rule").

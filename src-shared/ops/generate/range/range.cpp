@@ -1,4 +1,4 @@
-// Range (task 133; bitsmixer-lists.md 3): a list of numbers From to To, To included, by Step. Each
+// Range (bitsmixer-lists.md 3): a list of numbers From to To, To included, by Step. Each
 // item is From + i × Step, never a running sum, so floats don't drift: in binary64 the product is
 // rounded, then the sum, as Python's `from + i * step` does (scripts/bitsmixer/choose-oracle.py).
 //
@@ -158,8 +158,8 @@ private:
             uint64_t n = estimate > 0 ? static_cast<uint64_t>(estimate) : 0;
             // The estimate's neighbours, under the run's time limit and cancel. A step far below
             // From's precision rounds From + i × Step back to From for every i (1 to 1 by 1e-300),
-            // so the walk up stops at the count limit, and the count is then searched for (task
-            // 137 fix 1: before, it walked on for ever)
+            // so the walk up stops at the count limit, and the count is then searched for (a
+            // walk alone would go on for ever)
             uint64_t walked = 0;
             auto tick = [&] {
                 if ((++walked & 4095) == 0) ctx.checkCancel();

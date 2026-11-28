@@ -1,4 +1,4 @@
-// Chunk (task 131; bitsmixer-lists.md 3): bytes cut into chunks of one size, in order, the last one
+// Chunk (bitsmixer-lists.md 3): bytes cut into chunks of one size, in order, the last one
 // shorter when the size doesn't divide the input. No standard; the vectors are made by
 // scripts/bitsmixer/list-oracle.py.
 //

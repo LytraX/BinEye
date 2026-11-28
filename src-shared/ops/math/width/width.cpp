@@ -1,4 +1,4 @@
-// Width and sign (task 133; ENGINE.md, "The Math ops"): Changes an integer's width or how its bits
+// Width and sign (ENGINE.md, "The Math ops"): Changes an integer's width or how its bits
 // are read, as the calculator: SEXT extends by copies of the top bit (signed), ZEXT by zeros
 // (unsigned), TRUNC keeps the low bits, RESIZE grows by the value's own sign and shrinks to the low
 // bits; SIGNED and UNSIGNED read the same bits the other way (FF: −1 or 255). The semantics are

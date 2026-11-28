@@ -1,4 +1,4 @@
-// Equal (task 134; the Check monitor's = and ≠ on bytes and text): whether two values are the same
+// Equal (the Check monitor's = and ≠ on bytes and text): whether two values are the same
 // bytes. Two outputs:
 // - Equal: true or false;
 // - Same for (internal: the op node doesn't draw it; the Check monitor reads it for its words,
@@ -12,7 +12,7 @@
 // Equal at once, but the common start is still read for Same for. The vectors are made by
 // scripts/bitsmixer/check-oracle.py (Python's == on bytes and its own loop for the common start).
 //
-// Ignore ASCII case (task 141 fix 1): the bytes A–Z match a–z, and nothing else (bytes aren't
+// Ignore ASCII case: the bytes A–Z match a–z, and nothing else (bytes aren't
 // text). The run compares 64-byte blocks with memcmp and folds only a block that differs, so
 // equal bytes cost what they did; Same for is where they first differ once folded.
 #include "bm_ops_gen.h"

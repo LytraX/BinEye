@@ -1,8 +1,8 @@
-// Archive format (task 141 fix 1; ENGINE.md, "Archives", Detect): the internal op behind List
+// Archive format (ENGINE.md, "Archives", Detect): the internal op behind List
 // archive's and Extract file's note on Detect ("tar (ustar)"), added by the page beside the node on
 // the same input, as Decode text's Detect encoding is. It runs archive::detect, the ops' own rule:
 // the signatures alone, the first 512 bytes and the end record. Its text: zip, tar-ustar, tar-gnu;
-// and (task 147) 7z, rar4, rar5, from their signatures at 0.
+// and 7z, rar4, rar5, from their signatures at 0.
 #include "bm_ops_gen.h"
 #include "compress/archive.h"
 #include "engine/op.h"

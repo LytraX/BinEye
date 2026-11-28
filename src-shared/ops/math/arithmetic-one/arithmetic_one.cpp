@@ -1,4 +1,4 @@
-// Negate, absolute, root (task 133; ENGINE.md, "The Math ops"): −A, |A| or √A.
+// Negate, absolute, root (ENGINE.md, "The Math ops"): −A, |A| or √A.
 // The semantics are core/numeric.h's (the calculator's, OPERATION.md and FLOAT_OPERATION.md); the
 // vectors are made by running Words' calculation code under Jest
 // (scripts/bitsmixer/math-oracle.test.ts) and Python's fractions for what Words hasn't.

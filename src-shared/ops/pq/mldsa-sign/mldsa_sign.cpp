@@ -1,4 +1,4 @@
-// ML-DSA sign (task 139): FIPS 204's pure ML-DSA.Sign(sk, M, ctx), OpenSSL 3's. Streaming: the
+// ML-DSA sign: FIPS 204's pure ML-DSA.Sign(sk, M, ctx), OpenSSL 3's. Streaming: the
 // message goes in pieces into SHAKE256 for μ = H(tr ‖ 0 ‖ |ctx| ‖ ctx ‖ M, 64) (algorithm 2 and
 // algorithm 7's line 6; tr is the private key's bytes 64 to 127), and OpenSSL signs μ itself
 // (its "mu" parameter: the external-μ form of FIPS 204's ML-DSA.Sign_internal) when the input

@@ -1,4 +1,4 @@
-// Kinds of the matches (task 134, internal: the Check monitor's *is of type* on a path): the kind
+// Kinds of the matches (internal: the Check monitor's *is of type* on a path): the kind
 // of each item a Query found, as a list of texts. A Query's matches are the children of its
 // synthetic root (record.h's kSynthetic), in the query's order; any other record gives its root's
 // kind alone. The names are the Check monitor's (the type picker's), by format: JSON, YAML and

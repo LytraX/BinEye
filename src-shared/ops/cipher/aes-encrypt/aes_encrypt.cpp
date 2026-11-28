@@ -1,4 +1,4 @@
-// AES encrypt (task 139): the block cipher is OpenSSL 3's (FIPS 197), in one of NIST SP 800-38A's
+// AES encrypt: the block cipher is OpenSSL 3's (FIPS 197), in one of NIST SP 800-38A's
 // modes (ECB, CBC, CTR, CFB128, OFB) or GCM (SP 800-38D). ECB's and CBC's PKCS #7 padding (RFC 5652
 // section 6.3) is added here, not by OpenSSL, so the op owns its errors; the other modes take any
 // length.

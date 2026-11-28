@@ -1,4 +1,4 @@
-// Last (task 131; bitsmixer-lists.md 4): a list's last item, shared from its payload; an empty list
+// Last (bitsmixer-lists.md 4): a list's last item, shared from its payload; an empty list
 // is an error.
 #include "bm_ops_gen.h"
 #include "engine/list.h"

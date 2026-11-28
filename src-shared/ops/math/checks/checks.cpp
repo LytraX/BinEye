@@ -1,11 +1,11 @@
-// The Check monitor's summary (task 134, internal; docs/local/plans/bitsmixer-check-monitor.md 4
+// The Check monitor's summary (internal; docs/local/plans/bitsmixer-check-monitor.md 4
 // and 6): its rows' bools in, *passed* and *failures* out.
 // - Row 1 .. Row 64 (a variadic input, expanded by the op table's generator): the page wires each
 //   checked row's last hidden op to Row k, k from 1 to `rows`. They're absentWhenFailed: a row
 //   whose ops fail arrives absent instead of failing the summary, and an absent row counts as not
 //   passed, so one row's failure never takes the other rows' results with it;
 // - `notChecked`: the rows the page couldn't make hidden ops for (an input missing, types that
-//   don't fit). They count as not passed (the user, 2026-11-23: 10.3).
+//   don't fit). They count as not passed.
 // Passed is true when every one of the `rows` inputs is true and nothing is not checked; Failures
 // is the rows that didn't pass, an integer. Disabled rows aren't counted at all (the page leaves
 // them out). The vectors are made by scripts/bitsmixer/check-oracle.py.

@@ -1,4 +1,4 @@
-// Item at (task 131; bitsmixer-lists.md 4): one item of a list by its index, negative from the end
+// Item at (bitsmixer-lists.md 4): one item of a list by its index, negative from the end
 // (Python's list[i]); past either end is an error with the numbers. The item is shared from the
 // list's payload, not copied, and has the list's item type (a number item is a number value).
 #include "bm_ops_gen.h"

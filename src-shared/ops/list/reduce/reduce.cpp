@@ -1,4 +1,4 @@
-// Reduce (task 133; bitsmixer-lists.md 5.3): one number from a list of numbers, taken whole.
+// Reduce (bitsmixer-lists.md 5.3): one number from a list of numbers, taken whole.
 //
 // - Sum, Product: ADD and MUL folded from the first item, as a chain of Arithmetic nodes
 //   (core/numeric.h, the kind table): integers at the widest width so far, wrapping at it
@@ -166,7 +166,7 @@ public:
     }
 
 private:
-    // Sum and Product while every item is an integer of 64 bits or less (task 133's speed): the
+    // Sum and Product while every item is an integer of 64 bits or less (for speed): the
     // same rule as integerOp's (the widest width so far, signed when any is, the exact result
     // wrapped), on 64-bit patterns: a sum or product modulo 2^64 is right modulo 2^width. The
     // first item that isn't such an integer hands the state to the general path

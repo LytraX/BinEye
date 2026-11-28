@@ -1,10 +1,10 @@
-// Detect encoding (task 135; ENGINE.md, "Detect encoding"): which of the table's encodings bytes
+// Detect encoding (ENGINE.md, "Detect encoding"): which of the table's encodings bytes
 // are in, from their first 64 KiB (text/detect.h, the method and its words). Two outputs:
 // - Encoding: the best candidate's id, as a text (what Decode text's encoding takes);
 // - Candidates: a record (record/match_record.h's shape: an array of objects), each candidate's
 //   encoding, score (0 to 100), errors and why, best first; each object's range is the bytes read,
 //   so a Tree view's row marks them in the input's views;
-// - Found (internal, task 144): false when the detector named no encoding (an empty input, or its
+// - Found (internal): false when the detector named no encoding (an empty input, or its
 //   "no encoding reads it as text": UTF-8's reading with score 0). A Text view's Auto reads it and
 //   Encoding, never the record, which shares the whole input.
 // Only the window is read: a value of any size costs its first 64 KiB.

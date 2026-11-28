@@ -1,4 +1,4 @@
-// Text to number (task 131; bitsmixer-lists.md 5.1a): the one number reader (core/number.h) on a
+// Text to number (bitsmixer-lists.md 5.1a): the one number reader (core/number.h) on a
 // text: white space around it, a sign, decimal digits with a fraction and an exponent, or 0x, 0o,
 // 0b; the decimal mark and the group separator chosen, never guessed; As Auto, Integer or Float.
 // The vectors are made by scripts/bitsmixer/number-oracle.py, its own reader of the same rules

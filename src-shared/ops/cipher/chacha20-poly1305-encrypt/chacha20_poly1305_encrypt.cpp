@@ -1,4 +1,4 @@
-// ChaCha20-Poly1305 encrypt (task 139): RFC 8439 section 2.8, OpenSSL 3's AEAD. The ciphertext is
+// ChaCha20-Poly1305 encrypt: RFC 8439 section 2.8, OpenSSL 3's AEAD. The ciphertext is
 // ChaCha20 from block counter 1; the tag, the second output, is Poly1305 over the associated data,
 // the ciphertext and their lengths, with the one-time key of block 0. Streaming: the ciphertext as
 // it comes, the tag when the input ends.

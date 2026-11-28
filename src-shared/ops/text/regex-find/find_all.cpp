@@ -1,4 +1,4 @@
-// Find all (task 132; ENGINE.md, "Regex (RE2)"): every match of a pattern in a text, left to right
+// Find all (ENGINE.md, "Regex (RE2)"): every match of a pattern in a text, left to right
 // and not overlapping (text/regex.h: the empty matches' rule). Three outputs:
 // - Matches: a record whose root is an array of the matches (record/match_record.h), each an
 //   object of its text, its start and end (in code points, the end past its last), and its groups
@@ -6,7 +6,7 @@
 // - Values: a list of texts, each match's whole text or one group's (empty where the group took no
 //   part), slices of the input, nothing copied;
 // - Count.
-// On bytes (task 135): each byte a character (RE2's Latin-1 mode, regex.h); Values a list of bytes,
+// On bytes: each byte a character (RE2's Latin-1 mode, regex.h); Values a list of bytes,
 // start and end in bytes, and the text and groups in the record the bytes read as Latin-1 (each
 // byte the character up to U+00FF it stands for, as the pattern reads it), so ASCII in a binary
 // reads as it is.

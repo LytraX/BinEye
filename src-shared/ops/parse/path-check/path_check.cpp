@@ -1,4 +1,4 @@
-// Check a pin's path (task 120; UI.md, "The path field"): a JSONPath, or an XPath (task 125): the
+// Check a pin's path (UI.md, "The path field"): a JSONPath, or an XPath: the
 // engine's own parser checks a pin's path as it's typed, so the page and the engine can't disagree
 // on what's valid. No input; gives nothing, or the path's error with its position. Internal: the
 // page adds one per Tree monitor while a path is being edited.
@@ -21,12 +21,12 @@ public:
     void run(OpContext& ctx) override {
         auto p = spec::readParams(ctx.params);
         try {
-            // A Query's CSS selector on an HTML tree (task 129)
+            // A Query's CSS selector on an HTML tree
             if (p.language == spec::Language::css) {
                 record::checkCss(p.path);
                 return;
             }
-            // On an XML tree a pin's path is an XPath (task 125)
+            // On an XML tree a pin's path is an XPath
             if (p.language == spec::Language::xpath) {
                 record::checkXPath(p.path);
                 return;

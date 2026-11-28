@@ -1,4 +1,4 @@
-// Parse XML (task 125): XML 1.0 text into a record (record/record.h) whose nodes are byte ranges
+// Parse XML: XML 1.0 text into a record (record/record.h) whose nodes are byte ranges
 // of the input. The value is the input itself, shared (no byte is copied), then the items, then
 // the trailer: ENGINE.md, "Records" and "Parse XML".
 //
@@ -103,7 +103,7 @@ public:
                 ctx.progress.set(indexer_->position(), in.size());
                 if (done) {
                     indexer_->finish();
-                    // The comments, from the same run (task 127): its comment nodes
+                    // The comments, from the same run: its comment nodes
                     record::writeCommentsRecord(in.rope(), indexer_->comments().all(),
                                                 record::kFormatXml, record::kDialectJson,
                                                 indexer_->trailerFlags(),

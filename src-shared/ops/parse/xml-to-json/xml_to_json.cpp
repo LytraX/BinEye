@@ -1,4 +1,4 @@
-// XML to JSON (task 130; ENGINE.md, "XML to JSON"): an XML or HTML record as JSON text by the
+// XML to JSON (ENGINE.md, "XML to JSON"): an XML or HTML record as JSON text by the
 // convention the user picks (record/convert.h): xmltodict-style, BadgerFish or JsonML, with
 // *Always arrays for*, *Guess numbers and bools* and *Trim text*; the layout Format JSON's. Any
 // other record is refused: Format JSON writes those.

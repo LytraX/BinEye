@@ -1,4 +1,4 @@
-// Read number (task 133; bitsmixer-nodes.md row 57): a number from bytes at an offset, an integer
+// Read number (bitsmixer-nodes.md row 57): a number from bytes at an offset, an integer
 // of 8, 16, 24, 32, 64 or 128 bits (signed or not) or an IEEE 754 float of 32 or 64 bits, little or
 // big endian. Windowed: it reads only the bytes it needs, wherever they are in the input.
 //

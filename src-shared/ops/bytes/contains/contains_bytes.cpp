@@ -1,4 +1,4 @@
-// Contains bytes (task 134; the Check monitor's contains, starts with and ends with on bytes):
+// Contains bytes (the Check monitor's contains, starts with and ends with on bytes):
 // whether a run of bytes occurs in the input, byte by byte.
 // - At the start: the input's first bytes, as many as the pattern has, and nothing else;
 // - at the end: its last ones, and nothing else;
@@ -9,7 +9,7 @@
 // An empty pattern is the node's error, as Find bytes' is. The vectors are made by
 // scripts/bitsmixer/check-oracle.py (Python's `in`, bytes.startswith and bytes.endswith).
 //
-// Ignore ASCII case (task 141 fix 1): the pattern and the input's bytes are compared with A–Z
+// Ignore ASCII case: the pattern and the input's bytes are compared with A–Z
 // folded to a–z, nothing else. The search is the same KMP over folded bytes; the memchr skip looks
 // for the first byte's two cases when it's a letter (the earlier of two memchr hits).
 #include "bm_ops_gen.h"

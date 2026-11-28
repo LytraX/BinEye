@@ -1,4 +1,4 @@
-// Number to text (task 133; bitsmixer-lists.md 5.4): a number written as text through the one
+// Number to text (bitsmixer-lists.md 5.4): a number written as text through the one
 // place decimals and their rounding live (core/number_text.h): base 10, 16, 2 or 8; a float's
 // Shortest (Python's repr) or a fixed count of decimals (the exact binary64 rounded half to even);
 // the decimal mark and group separator chosen. The vectors are made by

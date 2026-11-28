@@ -1,4 +1,4 @@
-// Pin as a list (task 131; bitsmixer-lists.md 3): the array a pin's path finds, as a list of its
+// Pin as a list (bitsmixer-lists.md 3): the array a pin's path finds, as a list of its
 // items, each the item type the pin's chip says (engine/record_values.h, Query's Values' rules):
 // text, number (the one number reader), bool, or bytes (each item's own range in the source,
 // shared). A Tree monitor's pin (UI.md, "Pins"): internal, the page adds it per pin. Its path must

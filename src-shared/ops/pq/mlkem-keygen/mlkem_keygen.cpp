@@ -1,4 +1,4 @@
-// ML-KEM key generation (task 139): FIPS 203's ML-KEM.KeyGen_internal(d, z), OpenSSL 3's, from the
+// ML-KEM key generation: FIPS 203's ML-KEM.KeyGen_internal(d, z), OpenSSL 3's, from the
 // 64-byte seed d ‖ z (OpenSSL's "seed" parameter). Out: the encapsulation key and the decapsulation
 // key in FIPS 203's encodings. One step: a key pair is microseconds.
 #include "bm_ops_gen.h"

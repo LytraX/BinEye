@@ -1,4 +1,4 @@
-// Change case (task 132; ENGINE.md, "Case mapping"): Upper, Lower, Title, Upper first or Lower
+// Change case (ENGINE.md, "Case mapping"): Upper, Lower, Title, Upper first or Lower
 // first by Unicode's full default mappings (unicode_tables.inc, the UCD's version there), with no
 // locale.
 //
@@ -12,7 +12,7 @@
 //   and ’. A word's first Cased code point takes its titlecase mapping, the rest of the word is
 //   lowered (final sigma too). Anything else isn't changed and ends the word. Simpler than UAX
 //   #29's word boundaries on purpose: don't stays one word.
-// - Upper first and Lower first (task 133): the text's first letter (the first code point of
+// - Upper first and Lower first: the text's first letter (the first code point of
 //   general category L*) to its full titlecase mapping, everything else lowered (final sigma too);
 //   or the first letter to its full lowercase mapping (final sigma's test too), everything else
 //   uppered. The first letter of the whole text: a list of lines does it per line by the lifting

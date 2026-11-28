@@ -1,4 +1,4 @@
-// Byte frequency (task 140; ENGINE.md, "Entropy and byte frequency"): how many bytes of each
+// Byte frequency (ENGINE.md, "Entropy and byte frequency"): how many bytes of each
 // value, a list of 256 numbers (0x00's count first). Streaming; an empty input gives 256 zeros.
 #include "bm_ops_gen.h"
 #include "engine/list.h"

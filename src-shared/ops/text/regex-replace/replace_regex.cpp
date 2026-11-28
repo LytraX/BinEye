@@ -1,10 +1,10 @@
-// Replace by regex (task 132; ENGINE.md, "Regex (RE2)"): each match of a pattern (all, left to
+// Replace by regex (ENGINE.md, "Regex (RE2)"): each match of a pattern (all, left to
 // right and not overlapping, or the first) replaced by a template: $1 .. $99 or ${1} a group,
 // ${name} a named one, $0 or $& the whole match, $$ a dollar (regex::Template). $, not RE2's \1:
 // it's what editors and JavaScript write, and a backslash is already the pattern's escape. A group
 // that took no part gives nothing.
 //
-// On bytes (task 135): each byte a character (RE2's Latin-1 mode, regex.h), the output bytes; the
+// On bytes: each byte a character (RE2's Latin-1 mode, regex.h), the output bytes; the
 // replacement's characters are bytes as the pattern's are (U+0000 to U+00FF).
 //
 // A whole op in steps: about `bytes` of the text a step, a cancel between matches.

@@ -1,4 +1,4 @@
-// Query (task 121; ENGINE.md, "Query"): every value a JSONPath (RFC 9535) selects in a record, as
+// Query (ENGINE.md, "Query"): every value a JSONPath (RFC 9535) selects in a record, as
 // a record whose root is an array of the matches, in the query's order, and their count. Nothing
 // is copied: the output shares the input record's source and items, then adds one item per match
 // and a root (record/query.h).
@@ -6,8 +6,8 @@
 // A whole op run in steps (WholeOp::step): the evaluation stops anywhere in a long selector, so a
 // filter over a million items never holds the web worker's one thread for long, and a newer
 // expression (live typing) cancels the older run between steps. The language follows the record's
-// format: XPath 1.0 on XML (task 125); CSS selectors on HTML, or XPath when the expression starts
-// with `/`, `(` or a function call (task 129); JSONPath (RFC 9535) on the others.
+// format: XPath 1.0 on XML; CSS selectors on HTML, or XPath when the expression starts
+// with `/`, `(` or a function call; JSONPath (RFC 9535) on the others.
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 #include "record/query.h"
@@ -45,7 +45,7 @@ public:
     bool step(OpContext& ctx, uint64_t bytes) override {
         ctx.checkCancel();
         try {
-            // Once: XML's and HTML's runs are xml_ and css_, not run_ (task 131: a run that took
+            // Once: XML's and HTML's runs are xml_ and css_, not run_ (a run that took
             // more than one step started again at each one)
             if (!run_ && !xml_ && !css_) start(ctx);
             uint64_t steps =
@@ -92,12 +92,12 @@ private:
         reader_ = std::make_unique<record::Reader>(ctx.input(spec::inputs::in).rope());
         if (!reader_->valid()) throw InputError(spec::errors::notRecord, {});
         limit_ = static_cast<uint64_t>(p.maxMatches);
-        // No expression (the default, task 125 fix 1): the format's root, `/` on XML, `$` on the
+        // No expression (the default): the format's root, `/` on XML, `$` on the
         // others, so a new Query works on whatever tree is wired in
         expression_ = p.expression;
         bool markup = record::markupFormat(reader_->format());
         if (expression_.empty()) expression_ = markup ? "/" : "$";
-        // HTML (task 129): CSS selectors, or XPath when the expression starts with `/`, `(` or a
+        // HTML: CSS selectors, or XPath when the expression starts with `/`, `(` or a
         // function call (no CSS selector does)
         if (reader_->format() == record::kFormatHtml && !css::isXPath(expression_)) {
             auto c = record::checkCss(expression_);
@@ -125,7 +125,7 @@ private:
         run_ = std::make_unique<record::QueryRun>(*reader_, std::move(q), lim);
     }
 
-    // Values (task 131): the matches as a list of the item type, `steps` matches a step; a match
+    // Values: the matches as a list of the item type, `steps` matches a step; a match
     // that doesn't fit fails Values alone (its matches and count stay), naming it, unless Skip
     bool values(OpContext& ctx, uint64_t steps) {
         uint64_t n = css_ ? css_->matches() : xml_ ? xml_->matches() : run_->matches();

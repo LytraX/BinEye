@@ -1,4 +1,4 @@
-// Is valid UTF-8 (task 134; the Check monitor's *is valid UTF-8*): whether bytes are UTF-8 with no
+// Is valid UTF-8 (the Check monitor's *is valid UTF-8*): whether bytes are UTF-8 with no
 // invalid sequence, by Decode text's rule: the WHATWG Encoding Standard's UTF-8 decoder (its bytes
 // needed, bytes seen and lower and upper boundaries), so an overlong form, a surrogate, a code
 // point past U+10FFFF and a sequence cut at the end are invalid. The decoder's state is kept from

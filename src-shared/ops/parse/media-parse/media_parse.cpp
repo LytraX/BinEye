@@ -1,4 +1,4 @@
-// Parse media (task 145; ENGINE.md, "Parse media"): an image file's structure and metadata into a
+// Parse media (ENGINE.md, "Parse media"): an image file's structure and metadata into a
 // record, its format's word, and its embedded pictures as ranges of the input. bineye/media/
 // reads the formats (media.h says the rules); this op picks the format (Detect, or the one chosen,
 // checked against Detect's signatures) and words the failures.
@@ -93,7 +93,7 @@ public:
             if (!d.found)
                 throw InputError(spec::errors::notFormat, {{"format", media::formatTitle(f)},
                                                            {"head", media::headHex(in.rope())}});
-            // M4A and the movies are one family (task 158): either reads the other
+            // M4A and the movies are one family: either reads the other
             auto movie = [](media::Format x) {
                 return x == media::Format::M4a || x == media::Format::Mp4;
             };
@@ -104,7 +104,7 @@ public:
         media::Options o;
         o.maxEntries = static_cast<uint64_t>(p.maxEntries);
         o.checkCancel = [&ctx]() { ctx.checkCancel(); };
-        // Task 159: the Text encoding for the specifications' ISO-8859-1 and ASCII text
+        // The Text encoding for the specifications' ISO-8859-1 and ASCII text
         if (p.textEncoding != "spec") o.textEncoding = text::findEncoding(p.textEncoding);
         media::Result r;
         try {
@@ -118,7 +118,7 @@ public:
         ctx.out(spec::outputs::formatName)
             .write(reinterpret_cast<const uint8_t*>(r.format.data()), r.format.size());
         // The pictures: ranges of the input, its bytes shared (no copy). A picture the file stores
-        // encoded (task 157: unsynchronised, compressed, base64, over Ogg pages) is its decoded
+        // encoded (unsynchronised, compressed, base64, over Ogg pages) is its decoded
         // bytes, written after the input's: then the list isn't the input's ranges alone, so it
         // isn't marked kSource
         ChunkSink& pics = ctx.out(spec::outputs::pictures);

@@ -1,4 +1,4 @@
-// Strings (task 140; ENGINE.md, "Strings"): the runs of printable characters, as GNU strings reads
+// Strings (ENGINE.md, "Strings"): the runs of printable characters, as GNU strings reads
 // them by default: 0x20 to 0x7E and tab, one byte a character (ASCII), or two with a zero high byte
 // (UTF-16LE, at either alignment, as strings -el), or both. Find all's three outputs: Matches (a
 // record of the runs in the order they start: text, start, end, encoding), Values (the runs' bytes,
@@ -11,7 +11,7 @@
 // and an ASCII run can sit inside a UTF-16LE one (Shortest 1): the runs wait in `pending_` until
 // no open run can start before them.
 //
-// Most matches (task 144): past it, Strings stops reading and gives the first `maxMatches` runs on
+// Most matches: past it, Strings stops reading and gives the first `maxMatches` runs on
 // all three outputs, never an error. The last run given says so in Matches (`truncated: true`,
 // `stoppedAt`: where the first run not given starts, so every run before it is given), and the
 // internal output Truncated is true, for the node's note. Count is the count given.

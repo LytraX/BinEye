@@ -1,4 +1,4 @@
-// ML-DSA verify (task 139): FIPS 204's pure ML-DSA.Verify(pk, M, σ, ctx), OpenSSL 3's. Streaming as
+// ML-DSA verify: FIPS 204's pure ML-DSA.Verify(pk, M, σ, ctx), OpenSSL 3's. Streaming as
 // Sign is: μ from tr = H(pk, 64) and the message's pieces, and OpenSSL verifies σ on μ (its "mu"
 // parameter) when the input ends. Out: true, or false and its reason in words (Reason, empty when
 // true). A public key of the wrong length is the node's error; a signature of the wrong length is

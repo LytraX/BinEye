@@ -1,4 +1,4 @@
-// Format TOML (task 130; ENGINE.md, "Format TOML"): a data record whose root is a map as TOML 1.0
+// Format TOML (ENGINE.md, "Format TOML"): a data record whose root is a map as TOML 1.0
 // text (record/convert.h): a table's values, then its sub-tables, then its arrays of tables;
 // arrays on one line until they're long; dates and times from TOML kept. null, an integer past 64
 // bits, a root that isn't a map are refused with their path. XML and HTML: XML to JSON first.

@@ -1,4 +1,4 @@
-// All / Any (task 133; bitsmixer-lists.md 4): whether every item of a list of bools is true, or
+// All / Any (bitsmixer-lists.md 4): whether every item of a list of bools is true, or
 // one is. An empty list: All true, Any false. Taken whole, in steps; it stops at the first item
 // that decides. The vectors are made by scripts/bitsmixer/math-rules-oracle.py (Python's all() and
 // any()).

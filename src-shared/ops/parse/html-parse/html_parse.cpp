@@ -1,4 +1,4 @@
-// Parse HTML (task 129): HTML text into a record (record/record.h, format 5) whose nodes are byte
+// Parse HTML: HTML text into a record (record/record.h, format 5) whose nodes are byte
 // ranges of the input, as browsers build the tree (the WHATWG HTML Standard's 13.2). The value is
 // the input itself, shared (no byte is copied), then the items, the parse errors and the trailer:
 // ENGINE.md, "Records" and "Parse HTML".
@@ -69,7 +69,7 @@ public:
                 ctx.progress.set(indexer_->position(), in.size());
                 if (done) {
                     indexer_->finish();
-                    // The comments, from the same run (task 127): its comment nodes
+                    // The comments, from the same run: its comment nodes
                     record::writeCommentsRecord(in.rope(), indexer_->comments().all(),
                                                 record::kFormatHtml, record::kDialectJson,
                                                 indexer_->trailerFlags(),

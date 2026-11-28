@@ -1,4 +1,4 @@
-// Compare (task 133; ENGINE.md, "The Math ops"): Compares two numbers by value: true or false, for
+// Compare (ENGINE.md, "The Math ops"): Compares two numbers by value: true or false, for
 // Filter. The semantics are core/numeric.h's (the calculator's, OPERATION.md and
 // FLOAT_OPERATION.md); the vectors are made by running Words' calculation code under Jest
 // (scripts/bitsmixer/math-oracle.test.ts) and Python's fractions for what Words hasn't.

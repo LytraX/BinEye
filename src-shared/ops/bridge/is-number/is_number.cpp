@@ -1,4 +1,4 @@
-// Is number (task 133; bitsmixer-lists.md 5.1a): whether Text to number would read a text, with
+// Is number (bitsmixer-lists.md 5.1a): whether Text to number would read a text, with
 // the same parameters (the one reader, core/number.h). True or false, never an error but for
 // the parameters themselves (the decimal mark and the group separator one character). A text
 // past 64 KiB is false: Text to number takes at most that, and no number is that long. On a list

@@ -1,4 +1,4 @@
-// DES encrypt (task 146): DES (FIPS 46-3) and Triple DES (SP 800-67) on OpenSSL's default
+// DES encrypt: DES (FIPS 46-3) and Triple DES (SP 800-67) on OpenSSL's default
 // provider's DES-EDE3, in FIPS 81's modes (ECB, CBC, CFB64, OFB). Single DES is DES-EDE3 with its
 // key three times (E, D, E under one key is one E), and 3DES with two keys is K1 K2 K1, so no
 // legacy provider is needed (ENGINE.md, "The legacy algorithms"). The run (block64_op.inc) is

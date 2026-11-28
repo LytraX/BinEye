@@ -1,4 +1,4 @@
-// MurmurHash3 (task 149): written here from Austin Appleby's reference (hash/murmur3.h), x86_32,
+// MurmurHash3: written here from Austin Appleby's reference (hash/murmur3.h), x86_32,
 // x86_128 and x64_128, with a 32-bit seed. Streaming: only the part of a block a piece ends in is
 // kept between pieces; the tail and the length are mixed in when the input ends. The digest is the
 // bytes the reference writes to its output buffer (little-endian words).

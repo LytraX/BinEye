@@ -1,4 +1,4 @@
-// XZ decompress (task 140; ENGINE.md, "Compression"): bineye/compress/ does the format, and
+// XZ decompress (ENGINE.md, "Compression"): bineye/compress/ does the format, and
 // op_glue.inc the op's run (streaming; its push bounded by its output, and by Most output).
 #include "bm_ops_gen.h"
 #include "compress/codec.h"

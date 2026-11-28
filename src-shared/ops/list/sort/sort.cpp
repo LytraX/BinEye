@@ -1,4 +1,4 @@
-// Sort (task 133; bitsmixer-lists.md 4): a list in order, stable, by engine/item_order.h's order
+// Sort (bitsmixer-lists.md 4): a list in order, stable, by engine/item_order.h's order
 // (texts by code points, numbers by value with an integer and a float compared exactly and NaN
 // last in either order, false before true, bytes byte by byte). No item is copied: the list shares
 // its input's payload, and only the index is new. The vectors are made by

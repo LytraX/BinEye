@@ -1,4 +1,4 @@
-// Arithmetic (task 133; ENGINE.md, "The Math ops"): Adds, subtracts, multiplies, divides two
+// Arithmetic (ENGINE.md, "The Math ops"): Adds, subtracts, multiplies, divides two
 // numbers, gives the remainder, the smaller or the larger. The semantics are core/numeric.h's (the
 // calculator's, OPERATION.md and FLOAT_OPERATION.md); the vectors are made by running Words'
 // calculation code under Jest (scripts/bitsmixer/math-oracle.test.ts) and Python's fractions for

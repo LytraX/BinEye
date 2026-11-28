@@ -1,5 +1,5 @@
-// List archive (task 141; ENGINE.md, "Archives"): a ZIP's or a tar's entries, in Strings' shape
-// (a record, a list, a count); and (task 147, ENGINE.md, "7z and RAR") a 7z's and a RAR's, and
+// List archive (ENGINE.md, "Archives"): a ZIP's or a tar's entries, in Strings' shape
+// (a record, a list, a count); and (ENGINE.md, "7z and RAR") a 7z's and a RAR's, and
 // the archive's own facts (the Archive output). bineye/compress/archive.h reads the formats;
 // archive_glue.inc words their failures.
 //
@@ -79,7 +79,7 @@ private:
     void start(OpContext& ctx, const Value& in) {
         auto p = spec::readParams(ctx.params);
         fmt_ = chooseFormat(p.format, in.rope());
-        // A 7z's encrypted header needs the password (task 147); nothing else does. Not wired, it's
+        // A 7z's encrypted header needs the password; nothing else does. Not wired, it's
         // empty
         if (fmt_ == ar::Format::SevenZip) {
             const Value& pw = ctx.input(spec::inputs::password);
@@ -107,7 +107,7 @@ private:
             record_->beginMatch(e.dataStart, e.dataEnd - e.dataStart);
         else
             record_->beginMatch(e.markStart, e.markEnd - e.markStart);
-        // A name that can't be read (task 147 fix 1): null, with its stored bytes and the reason
+        // A name that can't be read: null, with its stored bytes and the reason
         if (e.nameError) {
             record_->null("name");
             record_->string("nameHex", storedHex(e.name));

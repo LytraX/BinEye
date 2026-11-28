@@ -1,4 +1,4 @@
-// ML-KEM encapsulate (task 139): FIPS 203's ML-KEM.Encaps_internal(ek, m), OpenSSL 3's, the 32-byte
+// ML-KEM encapsulate: FIPS 203's ML-KEM.Encaps_internal(ek, m), OpenSSL 3's, the 32-byte
 // randomness m given as OpenSSL's "ikme" parameter (never drawn here). The encapsulation key's
 // length is checked against the set first, in words; OpenSSL then runs FIPS 203's input check of
 // it (its coefficients reduced mod q): a key that fails it is refused (badKey).

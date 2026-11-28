@@ -1,4 +1,4 @@
-// Within (task 134; the Check monitor's ≈): |A − B| ≤ Tolerance, by the kind table
+// Within (the Check monitor's ≈): |A − B| ≤ Tolerance, by the kind table
 // (core/numeric.h):
 // - two integers: the difference exactly (wide integers), compared exactly with the tolerance (an
 //   integer, or a float: an integer and a float are compared exactly, as Compare does);

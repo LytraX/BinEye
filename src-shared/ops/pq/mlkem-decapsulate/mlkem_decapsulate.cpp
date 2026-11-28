@@ -1,4 +1,4 @@
-// ML-KEM decapsulate (task 139): FIPS 203's ML-KEM.Decaps(dk, c), OpenSSL 3's. The lengths are
+// ML-KEM decapsulate: FIPS 203's ML-KEM.Decaps(dk, c), OpenSSL 3's. The lengths are
 // checked against the set first, in words; OpenSSL then runs FIPS 203's input check of the
 // decapsulation key (the hash of its encapsulation key): a key that fails it is refused (badKey).
 // A wrong ciphertext isn't an error: implicit rejection gives a pseudo-random secret (FIPS 203

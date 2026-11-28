@@ -1,4 +1,4 @@
-// ChaCha20 (task 139): RFC 8439 section 2.4, OpenSSL 3's. Encryption and decryption are the same:
+// ChaCha20: RFC 8439 section 2.4, OpenSSL 3's. Encryption and decryption are the same:
 // the input XORed with the keystream of the key, the 12-byte nonce and a 32-bit block counter from
 // Counter on.
 //

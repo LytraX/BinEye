@@ -1,4 +1,4 @@
-// Filter (task 133; bitsmixer-lists.md 4, 5.1a): a list's items where a list of bools says so,
+// Filter (bitsmixer-lists.md 4, 5.1a): a list's items where a list of bools says so,
 // Matching (true) or Not matching (false). Both lists are taken whole; their lengths must match
 // (the error names both counts). No item is copied: the list shares its input's payload, and only
 // the index is new, as Reverse list's. A whole op in steps: about `bytes` / 16 items a step. The

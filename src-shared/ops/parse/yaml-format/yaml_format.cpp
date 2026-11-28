@@ -1,4 +1,4 @@
-// Format YAML (task 130; ENGINE.md, "Format YAML"): a data record (JSON and its dialects, YAML,
+// Format YAML (ENGINE.md, "Format YAML"): a data record (JSON and its dialects, YAML,
 // TOML) as YAML 1.2 text in block style (record/convert.h). Strings are quoted only when they need
 // it, a multi-line string is a literal block, numbers keep their digits; comments, tags and
 // anchors aren't written. XML and HTML are refused: XML to JSON first.

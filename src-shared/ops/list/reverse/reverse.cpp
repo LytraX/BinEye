@@ -1,4 +1,4 @@
-// Reverse list (task 131; bitsmixer-lists.md 4): the items in the other order. No item is copied:
+// Reverse list (bitsmixer-lists.md 4): the items in the other order. No item is copied:
 // the list shares its input's payload, and only the index is new. A whole op in steps: about
 // `bytes` / 16 items a step.
 #include "bm_ops_gen.h"

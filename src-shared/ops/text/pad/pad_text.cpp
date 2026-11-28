@@ -1,4 +1,4 @@
-// Pad text (task 132; ENGINE.md, "The text ops"): a text to a length in code points, the fill at
+// Pad text (ENGINE.md, "The text ops"): a text to a length in code points, the fill at
 // its start or its end, repeated and cut at the length. A text already at the length or past it is
 // unchanged, never cut. A byte that isn't UTF-8 counts as one character. The vectors are made by
 // scripts/bitsmixer/text-oracle.py (Python's str.rjust and str.ljust for a fill of one character,

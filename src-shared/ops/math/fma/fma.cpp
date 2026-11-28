@@ -1,4 +1,4 @@
-// Fused multiply-add (task 133; ENGINE.md, "The Math ops"): A × B + C rounded once, as a 64-bit
+// Fused multiply-add (ENGINE.md, "The Math ops"): A × B + C rounded once, as a 64-bit
 // float: exact where MUL then ADD rounds twice. The semantics are core/numeric.h's (the
 // calculator's, OPERATION.md and FLOAT_OPERATION.md); the vectors are made by running Words'
 // calculation code under Jest (scripts/bitsmixer/math-oracle.test.ts) and Python's fractions for

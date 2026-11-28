@@ -1,4 +1,4 @@
-// CRC (task 136): the CRC RevEng catalogue's model (Ross Williams's "A Painless Guide to CRC Error
+// CRC: the CRC RevEng catalogue's model (Ross Williams's "A Painless Guide to CRC Error
 // Detection Algorithms", section 15: width, poly, init, refin, refout, xorout), any width from 1 to
 // 64, own code. Streaming; the value a number when the input ends.
 //

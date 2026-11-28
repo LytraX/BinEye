@@ -1,4 +1,4 @@
-// Size (task 134; the Check monitor's *size*): a value's bytes, as an integer number value at the
+// Size (the Check monitor's *size*): a value's bytes, as an integer number value at the
 // narrowest width that holds it. A whole op: it runs when its input is finished, so a stream's
 // size is known when it ends; the bytes themselves are never read (the rope knows its size). The
 // vectors are made by scripts/bitsmixer/check-oracle.py (Python's len()).

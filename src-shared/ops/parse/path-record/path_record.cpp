@@ -1,5 +1,5 @@
 // Pin as a tree: an object's or an array's sub-tree, as a record of its own (its bytes shared).
-// A Tree monitor's pin (task 120; UI.md, "Pins"): internal, the page adds it per pin. Its path must
+// A Tree monitor's pin (UI.md, "Pins"): internal, the page adds it per pin. Its path must
 // find one item of the record (record/select.h); `first` takes the first of several.
 #include "bm_ops_gen.h"
 #include "engine/op.h"
@@ -30,7 +30,7 @@ public:
         try {
             auto p = spec::readParams(ctx.params);
             if (!r.valid()) throw record::SelectError{"notRecord", {}};
-            // XML (task 125): an element's subtree
+            // XML: an element's subtree
             if (record::markupFormat(r.format())) {
                 xpath::EvalLimits xl;
                 xl.check = cancelCheck;

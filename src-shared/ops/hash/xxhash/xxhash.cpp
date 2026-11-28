@@ -1,9 +1,9 @@
-// xxHash (task 149): the library the engine already links for the chunk store (vcpkg's xxhash,
+// xxHash: the library the engine already links for the chunk store (vcpkg's xxhash,
 // BSD-2-Clause), XXH32, XXH64, XXH3-64 and XXH3-128, by its own streaming state API, so a large
 // value is hashed in the evaluator's slices and never held. The digest is xxHash's canonical form
 // (XXH*_canonicalFromHash: big-endian, XXH128's high half first), what xxhsum prints.
 //
-// The seed is an int from 0 to 2^64 - 1 (task 150: the engine's uint64 range, a value past 2^53
+// The seed is an int from 0 to 2^64 - 1 (the engine's uint64 range, a value past 2^53
 // written as a string by the page, as documents write integers), so the engine refuses anything
 // else in words, typed or wired. XXH32 takes 0 to 2^32 - 1: a larger seed is the node's error,
 // never cut.

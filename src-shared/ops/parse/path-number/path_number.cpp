@@ -1,5 +1,5 @@
 // Pin as a number: an integer exactly (up to 1024 bits), else binary64 (ENGINE.md, "The number
-// value"). A Tree monitor's pin (task 120; UI.md, "Pins"): internal, the page adds it per pin. Its
+// value"). A Tree monitor's pin (UI.md, "Pins"): internal, the page adds it per pin. Its
 // path must find one item of the record (record/select.h); `first` takes the first of several.
 #include "bm_ops_gen.h"
 #include "engine/op.h"
@@ -20,7 +20,7 @@ void cancelCheck(void* ctx) {
     static_cast<OpContext*>(ctx)->checkCancel();
 }
 
-// An XML record's pin (task 125): its XPath's node or value
+// An XML record's pin: its XPath's node or value
 record::XmlPick pickedXml(OpContext& ctx, const record::Reader& r) {
     auto p = spec::readParams(ctx.params);
     xpath::EvalLimits lim;
@@ -49,7 +49,7 @@ public:
     void run(OpContext& ctx) override {
         record::Reader r(ctx.input(spec::inputs::in).rope());
         try {
-            // XML (task 125): number() of the node or the value; NaN is refused, as JSON's
+            // XML: number() of the node or the value; NaN is refused, as JSON's
             // numbers can't be one
             if (r.valid() && record::markupFormat(r.format())) {
                 record::XmlPick pk = pickedXml(ctx, r);

@@ -1,5 +1,5 @@
-// AES decrypt (task 139; it replaces task 102's AES-CBC decrypt, `cipher.aes.cbc-decrypt`, which a
-// document now opens as this op in CBC mode, DOCUMENT.md): the block cipher is OpenSSL 3's (FIPS
+// AES decrypt (it replaces AES-CBC decrypt, `cipher.aes.cbc-decrypt`, which a document opens as
+// this op in CBC mode, DOCUMENT.md): the block cipher is OpenSSL 3's (FIPS
 // 197), in one of NIST SP 800-38A's modes (ECB, CBC, CTR, CFB128, OFB) or GCM (SP 800-38D). ECB's
 // and CBC's PKCS #7 padding (RFC 5652 section 6.3) is removed here, not by OpenSSL, so the op owns
 // its error and holds back exactly one block.

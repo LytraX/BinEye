@@ -11,7 +11,7 @@
 //   &#N; with N in decimal, WHATWG's "html" error mode (what browsers write in a form), which
 //   holds every code point and every HTML and XML reader reads back.
 // - bom: the UTF encodings' U+FEFF first; the others have none.
-// - The CJK encoders are WHATWG's (task 135), through text::Encoder: ISO-2022-JP writes its escape
+// - The CJK encoders are WHATWG's, through text::Encoder: ISO-2022-JP writes its escape
 //   sequences as it switches, and ESC ( B at the end when it isn't in ASCII. Its 0E, 0F and 1B are
 //   errors (the standard's guard against escape injection): escape writes &#65533; for them, as
 //   WHATWG's encoder reports U+FFFD; error names the character.

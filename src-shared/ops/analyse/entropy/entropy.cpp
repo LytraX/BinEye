@@ -1,4 +1,4 @@
-// Entropy (task 140; ENGINE.md, "Entropy and byte frequency"): Shannon entropy in bits per byte of
+// Entropy (ENGINE.md, "Entropy and byte frequency"): Shannon entropy in bits per byte of
 // the whole value, and of each block of Block size bytes (the last one as long as it is), as a
 // list of numbers. Streaming: each block's counts are kept while it fills, then its entropy goes
 // to the list and its counts to the whole's. The logarithm is core/entropy.h's, the same bits on

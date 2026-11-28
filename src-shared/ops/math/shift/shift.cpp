@@ -1,4 +1,4 @@
-// Shift (task 133; ENGINE.md, "The Math ops"): Shifts or rotates an integer's bits by an amount, at
+// Shift (ENGINE.md, "The Math ops"): Shifts or rotates an integer's bits by an amount, at
 // its width, as the calculator: << and >> keep A's sign (>> fills with the sign bit when A is
 // signed), >>> fills with zeros and is unsigned, a rotate is unsigned. The semantics are
 // core/numeric.h's (the calculator's, OPERATION.md and FLOAT_OPERATION.md); the vectors are made by

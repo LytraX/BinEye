@@ -1,4 +1,4 @@
-// Bitwise (task 133; ENGINE.md, "The Math ops"): AND, OR or XOR of two integers' bits, at the
+// Bitwise (ENGINE.md, "The Math ops"): AND, OR or XOR of two integers' bits, at the
 // widest input's width; a narrower input is widened by zeros, and the result is unsigned, as the
 // calculator's gates. The semantics are core/numeric.h's (the calculator's, OPERATION.md and
 // FLOAT_OPERATION.md); the vectors are made by running Words' calculation code under Jest

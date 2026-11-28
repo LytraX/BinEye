@@ -1,4 +1,4 @@
-// Find bytes (task 132; bitsmixer-nodes.md row 25; ENGINE.md, "Find bytes"): every place a run of
+// Find bytes (bitsmixer-nodes.md row 25; ENGINE.md, "Find bytes"): every place a run of
 // bytes occurs in the input, left to right; after a match the search goes on past it, or one byte
 // on with Overlapping. Three outputs:
 // - Offsets: a list of numbers, each match's first byte;
