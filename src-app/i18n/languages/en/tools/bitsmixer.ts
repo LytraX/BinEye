@@ -27,6 +27,7 @@ export default {
     groups: {
       pinned: 'Pinned',
       inputs: 'Inputs',
+      wiring: 'Wiring',
       monitors: 'Monitors',
     },
     categories: {
@@ -295,6 +296,13 @@ export default {
       absent: 'This List’s items aren’t in the document: type new ones',
       newlineHint:
         'Each line is an item, so a text with a line break in it can’t be typed here: type it as one text in an Input and Split it',
+    },
+    // The Reroute (task 160): a wire's dot
+    reroute: {
+      title: 'Reroute',
+      description:
+        'A dot a wire passes through: bend a long wire, or split one wire to several nodes. Its menu turns it and says which way its sockets face; deleting it lets the wire through',
+      delete: 'Delete reroute',
     },
     input: {
       title: 'Input',
@@ -1382,6 +1390,13 @@ export default {
     insertConverters: 'Converters',
     insertConvertersHint:
       'Insert converters on wires: a wire from bytes into a port that takes text gets a Decode text chip (UTF-8). Off, the wire is refused, and Decode text goes between them by hand',
+    // The drop-to-add popover (task 160): a wire let go on empty canvas, and what can go there
+    dropAdd: {
+      carrying: 'The wire carries {{type}}',
+      wanted: 'The port wants {{type}}',
+      into: 'into {{port}}',
+      from: 'from {{port}}',
+    },
     // A wire's converter chip (task 136)
     converter: {
       title: '{{op}} on this wire',

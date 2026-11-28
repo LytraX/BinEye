@@ -39,7 +39,7 @@ export function HtmlErrorsNote({ nodeId, facts }: { nodeId: string; facts: Recor
   // The value the offsets are in: the parser's input
   const source = useSheetStore(s => {
     const e = s.edges.find(x => x.to.node === nodeId && x.to.port === 'in');
-    return e ? engineEndOf(s, { node: e.from.node, port: e.from.port }).node : null;
+    return e ? (engineEndOf(s, { node: e.from.node, port: e.from.port })?.node ?? null) : null;
   });
 
   // A new value: its own list, read again when shown
@@ -113,7 +113,7 @@ export function HtmlErrorsNote({ nodeId, facts }: { nodeId: string; facts: Recor
             data-bm-html-errors-list
           >
             <div className={styles.noteTitle}>{t('tools.bitsmixer.record.parseErrorsTitle')}</div>
-            {list === null && <div className={styles.noteQuiet}>…</div>}
+            {list === null && <div className={styles.noteQuiet}>β€¦</div>}
             {list?.map((e, k) => (
               <button
                 key={k}

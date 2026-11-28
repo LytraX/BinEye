@@ -8,6 +8,11 @@ interface ConnectionEdgeProps {
   toNodeId: string;
   toPointId: string;
   color: string;
+  /**
+   * A gesture on the line itself (task 160: making a junction by a double-click or an Alt-click
+   * on a wire); the canvas passes it only a tool that acts on one
+   */
+  onEdgeGesture?: (e: React.MouseEvent) => void;
 }
 
 /**
@@ -21,9 +26,11 @@ function ConnectionEdgeComponent({
   toNodeId,
   toPointId,
   color,
+  onEdgeGesture,
 }: ConnectionEdgeProps) {
   const engine = useNodeCanvasEngine();
   const pathRef = useRef<SVGPathElement>(null);
+  const hitRef = useRef<SVGPathElement>(null);
 
   useLayoutEffect(() => {
     const path = pathRef.current;
@@ -32,11 +39,44 @@ function ConnectionEdgeComponent({
       edgeKey,
       { nodeId: fromNodeId, portId: fromPointId },
       { nodeId: toNodeId, portId: toPointId },
-      path
+      path,
+      hitRef.current ?? undefined
     );
   }, [engine, edgeKey, fromNodeId, fromPointId, toNodeId, toPointId]);
 
-  return <path ref={pathRef} stroke={color} strokeWidth="1" fill="none" strokeLinecap="round" />;
+  return (
+    <>
+      {onEdgeGesture && (
+        /* The line is thin; this invisible wide one under it is what a gesture is caught on */
+        <path
+          ref={hitRef}
+          data-export="skip"
+          stroke="transparent"
+          strokeWidth="14"
+          fill="none"
+          strokeLinecap="round"
+          style={{ pointerEvents: 'stroke', cursor: 'pointer' }}
+          onDoubleClick={e => {
+            e.stopPropagation();
+            onEdgeGesture(e);
+          }}
+          onClick={e => {
+            if (!e.altKey) return;
+            e.stopPropagation();
+            onEdgeGesture(e);
+          }}
+        />
+      )}
+      <path
+        ref={pathRef}
+        stroke={color}
+        strokeWidth="1"
+        fill="none"
+        strokeLinecap="round"
+        pointerEvents={onEdgeGesture ? 'stroke' : undefined}
+      />
+    </>
+  );
 }
 
 export const ConnectionEdge = React.memo(ConnectionEdgeComponent);

@@ -7,7 +7,7 @@
  *
  * The bar: the mode (a segmented control), Block size (a chip that opens the edit popper, as the
  * Hex view keeps fields out of its bar), the whole value's entropy or the blocks read, and what
- * the pointer is over ("0x1000–0x1FFF: 7.98 bits per byte"; "0x41 'A': 1,234 (5.2 %)"). A click on
+ * the pointer is over ("0x1000β€“0x1FFF: 7.98 bits per byte"; "0x41 'A': 1,234 (5.2 %)"). A click on
  * a block marks its bytes in the sheet's highlight, as a Check failure or a Find match does: a Hex
  * view of the same value scrolls there and marks it.
  */
@@ -71,7 +71,7 @@ function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
   );
   const engineSource = useSheetStore(s => {
     const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
-    return e ? engineEndOf(s, e.from).node : null;
+    return e ? (engineEndOf(s, e.from)?.node ?? null) : null;
   });
   const noInput = useSheetStore(s => missingInput(s, node.id) !== null);
   const sourceResult = useEngineStore(s => (engineSource ? s.results[engineSource] : undefined));

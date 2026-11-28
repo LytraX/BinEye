@@ -1156,7 +1156,8 @@ function useRowHighlight(
     const sheet = useSheetStore.getState();
     const e = sheet.edges.find(x => x.to.node === check && x.to.port === row.what.input);
     if (!e) return;
-    const src = engineEndOf(sheet, e.from).node;
+    const src = engineEndOf(sheet, e.from)?.node;
+    if (!src) return;
     if (facts.same !== undefined && row.what.prop === 'value') {
       useHighlight
         .getState()
@@ -1461,7 +1462,8 @@ function AgainstChip({
     const e = rightLetter
       ? s.edges.find(x => x.to.node === check && x.to.port === rightLetter)
       : undefined;
-    return e ? `${engineEndOf(s, e.from).node}.${engineEndOf(s, e.from).port}` : null;
+    const end = e && engineEndOf(s, e.from);
+    return end ? `${end.node}.${end.port}` : null;
   });
   const rightInput = useMemo(() => {
     if (!rightEnd) return null;

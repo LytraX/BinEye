@@ -90,7 +90,7 @@ export function parserForText(head: Uint8Array): string {
   )
     return PARSE_XML;
   let text = new TextDecoder('utf-8', { fatal: false }).decode(head.subarray(0, SNIFF_BYTES));
-  if (text.startsWith('﻿')) text = text.slice(1);
+  if (text.startsWith('ο»Ώ')) text = text.slice(1);
   // An HTML page (task 129): its doctype or its html element first
   if (/^\s*<(!doctype\s+html[\s>]|html[\s>])/i.test(text)) return PARSE_HTML;
   // `<?xml`, or a tag (a name, a comment, the doctype) as the first thing
@@ -165,6 +165,7 @@ export function parserNow(sheet: Pick<BmSheet, 'nodes' | 'edges'>, from: PortRef
 export async function parserFromEngine(from: PortRef): Promise<string> {
   try {
     const end = engineEndOf(useSheetStore.getState(), from);
+    if (!end) return PARSE_JSON;
     const client = await runtime.ensureClient();
     const w = await client.request(end.node, end.port, 0, SNIFF_BYTES, { priority: 10 }).result;
     return parserForText(w.bytes);

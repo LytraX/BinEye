@@ -116,7 +116,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   );
   // Where its value is in the engine: a Tree monitor's pin is a hidden op (task 120)
   const engineSource = useSheetStore(s =>
-    edge ? engineEndOf(s, { node: edge.from.node, port: edge.from.port }).node : null
+    edge ? (engineEndOf(s, { node: edge.from.node, port: edge.from.port })?.node ?? null) : null
   );
   const sourceResult = useEngineStore(s => (engineSource ? s.results[engineSource] : undefined));
   const sourceCancelled = useEngineStore(s =>
@@ -136,7 +136,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   const engineEnd = useSheetStore(s => {
     if (!edge || !isRecord) return null;
     const e = engineEndOf(s, { node: edge.from.node, port: edge.from.port });
-    return `${e.node} ${e.port}`;
+    return e ? `${e.node} ${e.port}` : null;
   });
   const [endNode, endPort] = engineEnd ? engineEnd.split(' ') : [null, null];
   const recordJson = useRecordJson(isRecord && !noInput ? endNode : null, endPort);
@@ -194,6 +194,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   const listPort = useSheetStore(s => {
     if (!edge || !isListValue) return undefined;
     const end = engineEndOf(s, edge.from);
+    if (!end) return undefined;
     const n = s.nodes.find(x => x.id === end.node);
     const first = n?.kind === 'op' ? specOf(n.op)?.outputs[0]?.id : undefined;
     return end.port !== first ? end.port : undefined;
@@ -349,7 +350,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     [layoutOf, lastBlock]
   );
 
-  // Go to line: the edit popper, from its icon button; `0x…` is a byte offset
+  // Go to line: the edit popper, from its icon button; `0xΞΒ²Ξ²β€Β¬Ξ’Β¦` is a byte offset
   const openGoTo = () => {
     if (!goToRef.current) return;
     openEditPopper({
@@ -447,11 +448,11 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   } else if (active && index.counting) {
     linesText = t('tools.bitsmixer.nodes.text.counting', {
       done: formatSize(Math.min(extent, index.counted * BLOCK)),
-      size: size !== null ? formatSize(size) : '…',
+      size: size !== null ? formatSize(size) : 'ΞΒ²Ξ²β€Β¬Ξ’Β¦',
     });
   }
   // Not counted yet: the bar keeps what it showed (the last item's lines, stepping a list) and
-  // says "Counting lines…" only after half a second (task 133: it flashed on every step)
+  // says "Counting linesΞΒ²Ξ²β€Β¬Ξ’Β¦" only after half a second (task 133: it flashed on every step)
   const linesPending = active && !scalar && !(index.total !== null && size !== null);
   const linesShown = useSteadyText(linesText, linesPending, source);
   const offsetsShown = active && !scalar && index.before(anchor.block) === null && extent > 0;
@@ -505,7 +506,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
           )}
           {offsetsShown && (
             <span className={styles.monitorAt} title={t('tools.bitsmixer.nodes.text.offsetsShown')}>
-              0x…
+              0xΞΒ²Ξ²β€Β¬Ξ’Β¦
             </span>
           )}
           {isListValue && <ListStepper view={listView} />}

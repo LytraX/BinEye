@@ -68,14 +68,15 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   // Where its value is in the engine: a Tree monitor's pin is a hidden op (task 120)
   const engineSource = useSheetStore(s => {
     const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
-    return e ? engineEndOf(s, e.from).node : null;
+    // A wire through a Reroute with nothing on it has no engine source (task 160)
+    return e ? (engineEndOf(s, e.from)?.node ?? null) : null;
   });
   // A list (task 131): one item at a time, the stepper in the bar. Its port in the engine (Query's
   // Values isn't its first output)
   const listPort = useSheetStore(s => {
     const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
     if (!e || !isList(outputTypeOf(s, e.from))) return null;
-    return engineEndOf(s, e.from).port;
+    return engineEndOf(s, e.from)?.port ?? null;
   });
   const sourceResult = useEngineStore(s => (engineSource ? s.results[engineSource] : undefined));
   const sourceCancelled = useEngineStore(s =>
@@ -105,6 +106,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
     const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
     if (!e || !isRecord) return undefined;
     const end = engineEndOf(s, e.from);
+    if (!end) return undefined;
     const n = s.nodes.find(x => x.id === end.node);
     const first = n?.kind === 'op' ? specOf(n.op)?.outputs[0]?.id : undefined;
     return first && end.port !== first ? end.port : undefined;

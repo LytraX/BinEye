@@ -6,7 +6,7 @@
  *   is): a syntax error is underlined where it is, with the message under the field. A valid text
  *   becomes the parameter a moment after the last key, which makes the engine drop the older run;
  *   while the text is refused the last valid expression keeps running.
- * - **The count** beside the label: "12 matches" from the `count` port, "…" while it runs, "0
+ * - **The count** beside the label: "12 matches" from the `count` port, "Ξ²β‚¬Β¦" while it runs, "0
  *   matches" plainly. While the text is refused, it's the last valid expression's, and says so.
  * - **The focus** marks the matches in the Tree monitors on the same offsets (`useQueryMatches`).
  * - **Examples:** the "?" button (`QueryExamples`). **Completion** after `.`, `['` and `[`
@@ -61,7 +61,7 @@ export function countText(t: (k: string, o?: Record<string, unknown>) => string,
         n: c.count.toLocaleString('en-US'),
       });
     case 'running':
-      return '…';
+      return 'Ξ²β‚¬Β¦';
     default:
       return '';
   }
@@ -160,11 +160,11 @@ export function QueryField({
   // The input record's format (its trailer, read as the Tree view reads it): the examples follow it
   const inNode = useSheetStore(s => {
     const e = s.edges.find(x => x.to.node === nodeId && x.to.port === 'in');
-    return e ? engineEndOf(s, { node: e.from.node, port: e.from.port }).node : null;
+    return e ? (engineEndOf(s, { node: e.from.node, port: e.from.port })?.node ?? null) : null;
   });
   const inPort = useSheetStore(s => {
     const e = s.edges.find(x => x.to.node === nodeId && x.to.port === 'in');
-    return e ? engineEndOf(s, { node: e.from.node, port: e.from.port }).port : undefined;
+    return e ? engineEndOf(s, { node: e.from.node, port: e.from.port })?.port : undefined;
   });
   const boundNode = bind?.input?.node ?? null;
   const boundPort = bind?.input?.port;
@@ -194,13 +194,13 @@ export function QueryField({
   const value = queryShown(param, knownFormat);
 
   // The value changed from outside (another sheet, a query made from the tree, the format known):
-  // the field follows unless the user is changing it (129 fix 1: *Query…* focuses the field before
+  // the field follows unless the user is changing it (129 fix 1: *QueryΞ²β‚¬Β¦* focuses the field before
   // the record's format is known, and the root it shows then follows the format)
   useEffect(() => {
     if (focused && edited) return;
     setText(value);
     const el = inputRef.current;
-    // A field focused with its text selected (*Query…*) keeps it selected
+    // A field focused with its text selected (*QueryΞ²β‚¬Β¦*) keeps it selected
     if (el && focused && el.selectionStart === 0 && el.selectionEnd === el.value.length) {
       requestAnimationFrame(() => el.select());
     }
@@ -351,9 +351,12 @@ export function QueryField({
               n: count.last.toLocaleString('en-US'),
             })
           : countText(t as never, count)}
-        {count.state === 'running' && count.last !== null && ' …'}
+        {count.state === 'running' && count.last !== null && ' Ξ²β‚¬Β¦'}
         {invalid && (
-          <span className={styles.countStale}> · {t('tools.bitsmixer.nodes.query.lastValid')}</span>
+          <span className={styles.countStale}>
+            {' '}
+            Ξ’Β· {t('tools.bitsmixer.nodes.query.lastValid')}
+          </span>
         )}
       </span>
     );

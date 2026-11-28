@@ -42,6 +42,8 @@ export function nodeAccent(node: BmUiNode): string {
   )
     return categoryColor('input');
   if (node.kind === 'opaque') return themeColor('tools.bitsmixer.nodes.line');
+  // The Reroute (task 160): the dot carries no category colour, just the sheet's line
+  if (node.kind === 'reroute') return themeColor('tools.bitsmixer.nodes.line');
   if (isMonitorNode(node)) return categoryColor('monitor');
   const spec = specOf(node.op);
   return spec ? categoryColor(spec.category) : themeColor('tools.bitsmixer.nodes.line');
@@ -58,6 +60,7 @@ export function nodeTitle(node: BmUiNode | undefined): string {
   if (node.kind === 'input.number') return i18n.t('tools.bitsmixer.nodes.numberInput.title');
   if (node.kind === 'input.list') return i18n.t('tools.bitsmixer.nodes.listInput.title');
   if (node.kind === 'opaque') return node.raw.type;
+  if (node.kind === 'reroute') return i18n.t('tools.bitsmixer.nodes.reroute.title');
   if (node.kind === 'monitor.hex') return i18n.t('tools.bitsmixer.nodes.hex.title');
   if (node.kind === 'monitor.text') return i18n.t('tools.bitsmixer.nodes.text.title');
   if (node.kind === 'monitor.tree') return i18n.t('tools.bitsmixer.nodes.tree.title');

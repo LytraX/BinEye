@@ -32,7 +32,8 @@ export function listSources(sheet: Pick<BmSheet, 'nodes' | 'edges'>, listNode: s
     if (n?.kind !== 'op') break;
     const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === 'in');
     if (!e) break;
-    const from = engineEndOf(sheet as BmSheet, e.from).node;
+    const from = engineEndOf(sheet as BmSheet, e.from)?.node;
+    if (!from) break;
     if (SHARING_OPS.has(n.op)) {
       at = from;
       continue;
@@ -74,7 +75,8 @@ export function useItemErrorHighlight(nodeId: string): void {
   const values = useSheetStore(s => {
     if (!range) return '';
     const e = s.edges.find(x => x.to.node === nodeId && x.to.port === range.port);
-    return e ? listSources(s, engineEndOf(s, e.from).node).join('|') : '';
+    const end = e && engineEndOf(s, e.from);
+    return end ? listSources(s, end.node).join('|') : '';
   });
   useEffect(() => {
     const h = useHighlight.getState();

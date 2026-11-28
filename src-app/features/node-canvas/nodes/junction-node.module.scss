@@ -1,0 +1,11 @@
+// The junction's dot (task 160): a circle about the size of a port — a slightly stronger ring, so
+// it reads as a node and not as one more socket. Its sockets are the canvas's own port dots,
+// centred on it by `BaseNode`; nothing else belongs here.
+.dot {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--junction-ground, var(--node-background-color, #0f172a));
+  border: 1px solid var(--node-accent-color, #64748b);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}

@@ -95,6 +95,7 @@ const KNOWN: Record<string, string[]> = {
     'inputs',
     'rows',
   ],
+  reroute: ['id', 'type', 'x', 'y', 'sideIn', 'sideOut'],
 };
 
 function extraOf(
@@ -196,6 +197,21 @@ export function nodeFromDoc(n: NodeDoc): BmUiNode {
         as: n.as ?? 'automatic',
         ...(n.width !== undefined ? { width: n.width } : {}),
         ...(n.height !== undefined ? { height: n.height } : {}),
+        ...(extra ? { extra } : {}),
+      };
+    }
+    case 'reroute': {
+      // The Reroute (task 160): its sides, wrong ones read as the defaults, unknown fields kept
+      const extra = extraOf(raw, KNOWN.reroute);
+      const side = (v: unknown, d: 'left' | 'right' | 'top' | 'bottom') =>
+        v === 'left' || v === 'right' || v === 'top' || v === 'bottom' ? v : d;
+      return {
+        id: n.id,
+        x: n.x,
+        y: n.y,
+        kind: 'reroute',
+        sideIn: side(n.sideIn, 'left'),
+        sideOut: side(n.sideOut, 'right'),
         ...(extra ? { extra } : {}),
       };
     }
@@ -355,6 +371,17 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         ...(n.as !== 'automatic' ? { as: n.as } : {}),
         ...(n.width !== undefined ? { width: n.width } : {}),
         ...(n.height !== undefined ? { height: n.height } : {}),
+        ...n.extra,
+      };
+    case 'reroute':
+      // The Reroute (task 160): its sides are written only when they aren't the defaults
+      return {
+        id: n.id,
+        type: 'reroute',
+        x: n.x,
+        y: n.y,
+        ...(n.sideIn !== 'left' ? { sideIn: n.sideIn } : {}),
+        ...(n.sideOut !== 'right' ? { sideOut: n.sideOut } : {}),
         ...n.extra,
       };
     case 'monitor.text':

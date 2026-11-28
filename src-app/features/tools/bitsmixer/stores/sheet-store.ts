@@ -53,6 +53,12 @@ import {
   type TreePin,
 } from './types';
 import { DEFAULT_REPEAT } from './repeat';
+import type { PortSide } from '@features/node-canvas/geometry/ports';
+import { turnSide } from '@features/node-canvas/geometry/ports';
+import { JUNCTION_SIZE } from '@features/node-canvas/nodes/junction';
+import { dissolveNodeEdges } from '@features/node-canvas/graph/junction';
+import { portKey as canvasPortKey } from '@features/node-canvas/graph/edges';
+import type { RerouteNode } from './types';
 
 export interface Viewport {
   x: number;
@@ -69,6 +75,8 @@ export type NewNode =
   // The Number and List inputs (task 133)
   | { kind: 'input.number' }
   | { kind: 'input.list' }
+  // The Reroute (task 160): a dot on the sheet — its sides are all it is
+  | { kind: 'reroute' }
   | { kind: 'monitor.hex' }
   | { kind: 'monitor.text' }
   | { kind: 'monitor.tree' }
@@ -173,6 +181,18 @@ export interface SheetState extends BmSheet {
   select(id: string, add: boolean): void;
   clearSelection(): void;
   /**
+   * Turn the reroutes a quarter (task 160): both sockets of each go to the next side clockwise
+   * (left → top → right → bottom). The sheet's shortcut and the dot's menu both go through it
+   */
+  rotateReroutes(ids: readonly string[]): void;
+  /** Say which side a reroute's input or output sits on, from its menu */
+  setRerouteSide(id: string, sides: Partial<{ sideIn: PortSide; sideOut: PortSide }>): void;
+  /**
+   * Make a reroute in a wire (task 160): a double-click or an Alt-click on a line. The dot's
+   * input lands at `at`, the wire runs into it and out again, and the dot is selected
+   */
+  splitEdge(edgeKey: string, at: { x: number; y: number }): string | null;
+  /**
    * Sets the source a file, input or list input node reads (its old one goes when nothing else
    * reads it)
    */
@@ -271,6 +291,8 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
         group: 'none',
         as: 'automatic',
       };
+    } else if (node.kind === 'reroute') {
+      created = { id, x: at.x, y: at.y, kind: 'reroute', sideIn: 'left', sideOut: 'right' };
     } else if (node.kind === 'monitor.text') {
       created = {
         id,
@@ -324,7 +346,9 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   removeNode(id) {
     const gone = get().nodes.find(n => n.id === id);
     set(s => {
-      const edges = removeNodeEdges(s.edges, id);
+      // A Reroute is only a bend (task 160): deleting it dissolves it, its wires carry on
+      const edges =
+        gone?.kind === 'reroute' ? dissolveNodeEdges(s.edges, id) : removeNodeEdges(s.edges, id);
       return {
         nodes: tidyChecks(
           s.nodes.filter(n => n.id !== id),
@@ -569,6 +593,58 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
     set(s => ({
       nodes: mapNode(s.nodes, id, n => (n.kind === 'op' ? { ...n, advanced: shown } : n)),
     }));
+  },
+
+  /** Turn the dots a quarter (task 160): both sockets of each go to the next side clockwise */
+  rotateReroutes(ids) {
+    const change = new Set(ids);
+    set(s => ({
+      nodes: s.nodes.map(n =>
+        n.kind === 'reroute' && change.has(n.id)
+          ? { ...n, sideIn: turnSide(n.sideIn), sideOut: turnSide(n.sideOut) }
+          : n
+      ),
+    }));
+  },
+
+  /** Say which side a reroute's input or output sits on, from its menu */
+  setRerouteSide(id, sides: Partial<Pick<RerouteNode, 'sideIn' | 'sideOut'>>) {
+    set(s => ({
+      nodes: mapNode(s.nodes, id, n => (n.kind === 'reroute' ? { ...n, ...sides } : n)),
+    }));
+  },
+
+  /**
+   * Make a reroute in a wire (task 160): the dot lands at `at` (its input's centre is put there
+   * once it's measured), the wire runs into it and out again; the dot takes the selection, so its
+   * shortcut and menu reach it at once
+   */
+  splitEdge(edgeKey: string, at: { x: number; y: number }): string | null {
+    const edge = get().edges.find(e => canvasPortKey(e.to) === edgeKey);
+    if (!edge) return null;
+    const id = `n${get().nextId}`;
+    set(s => ({
+      nodes: [
+        ...s.nodes,
+        {
+          id,
+          x: Math.round(at.x - JUNCTION_SIZE / 2),
+          y: Math.round(at.y - JUNCTION_SIZE / 2),
+          kind: 'reroute',
+          sideIn: 'left',
+          sideOut: 'right',
+        } as RerouteNode,
+      ],
+      edges: [
+        ...s.edges.filter(e => e !== edge),
+        { from: edge.from, to: { node: id, port: 'in' } },
+        { from: { node: id, port: 'out' }, to: edge.to },
+      ],
+      zStack: [...s.zStack, id],
+      nextId: s.nextId + 1,
+      selected: [id],
+    }));
+    return id;
   },
 
   setBypass(ids, on) {

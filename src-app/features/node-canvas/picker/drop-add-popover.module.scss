@@ -1,0 +1,95 @@
+// The drop-to-add popover (task 160): a small panel at the point a wire was let go, sized by its
+// content and kept inside the window by the component. It floats over everything (a portal) and
+// dresses in the app's menu colours, so it belongs with the other floating panels.
+.popover {
+  position: fixed;
+  z-index: 1100;
+  min-width: 220px;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  background: var(--menu-bg-primary);
+  color: var(--menu-text-primary);
+  border: 1px solid var(--menu-border);
+  border-radius: var(--menu-border-radius);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  padding: 6px;
+  font-size: 13px;
+}
+
+.search {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--joy-palette-background-level1, inherit);
+  color: var(--menu-text-primary);
+  border: 1px solid var(--menu-border);
+  border-radius: var(--menu-border-radius);
+  padding: 5px 8px;
+  font-size: 13px;
+  outline: none;
+
+  &::placeholder {
+    color: var(--menu-text-secondary);
+  }
+}
+
+// What the wire carries, in the tool's words: a quiet line under the search
+.carrying {
+  padding: 6px 8px 2px;
+  color: var(--menu-text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.list {
+  margin-top: 4px;
+  max-height: 244px;
+  overflow-y: auto;
+}
+
+.none {
+  padding: 8px;
+  color: var(--menu-text-secondary);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--menu-border-radius);
+  cursor: pointer;
+
+  &.active {
+    background: var(--menu-bg-hover);
+    color: var(--menu-text-hover);
+  }
+
+  &.disabled {
+    color: var(--menu-text-disabled);
+    cursor: default;
+  }
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// The port the wire lands in, at the right of the row
+.detail {
+  margin-left: auto;
+  flex: none;
+  color: var(--menu-text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}

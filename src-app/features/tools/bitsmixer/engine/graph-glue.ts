@@ -79,7 +79,14 @@ export function listTextId(node: string): string {
 /** Item at: a Text view's item of a list (task 131), a pin on a list's row (task 131 fix 1) */
 export const ITEM_AT_OP = 'list.shape.item-at';
 
-/** The engine's graph of a sheet; `valueOf` gives a source's engine value (the source store's) */
+/**
+ * The engine's graph of a sheet; `valueOf` gives a source's engine value (the source store's)
+ *
+ * A Reroute (task 160) is never in the engine's graph: a wire that arrives at its input leaves
+ * from its output, so `engineEndOf` walks a wire's start back through the reroutes it passed and
+ * the graph carries one wire from the real source to the real receiver. The converter chip of a
+ * wire belongs to the segment its receiver ends on, and comes along with the resolved wire.
+ */
 export function projectGraph(
   sheet: BmSheet,
   valueOf: (source: string | null) => BmInputValue | null = sourceValue,
@@ -133,11 +140,8 @@ export function projectGraph(
   // Where a sheet's output port is in the engine: its node's, or a pin's hidden op (null while
   // it isn't in the graph)
   const endOf = (from: { node: string; port: string }): string | null => {
-    // A bypassed node's other outputs give no value (task 122)
-    const pair = passingPair(sheet.nodes.find(x => x.id === from.node));
-    if (pair && from.port !== pair.to) return null;
     const e = engineEndOf(sheet, from);
-    return nodes[e.node] ? `${e.node}.${e.port}` : null;
+    return e && nodes[e.node] ? `${e.node}.${e.port}` : null;
   };
   // What a wire gives its port (task 136): a converter that runs is a hidden op between its ends
   // (`<to>~conv~<port>`, Decode text or Encode text with the wire's parameters), wired from the
@@ -528,17 +532,30 @@ export function checkGraphsOf(
 
 /**
  * Where the value on a sheet's output port is in the engine: the node's own port, or for a Tree
- * monitor's pin, its hidden op's
+ * monitor's pin, its hidden op's. A Reroute's output isn't in the engine at all: the value is
+ * whatever feeds the reroute, walked back through any number of them (task 160). A reroute with
+ * nothing on its input names no engine end: what it feeds waits, as for an unplugged input.
  */
 export function engineEndOf(
   sheet: BmSheet,
   from: { node: string; port: string }
-): { node: string; port: string } {
-  const n = sheet.nodes.find(x => x.id === from.node);
-  if (n?.kind === 'monitor.tree') return { node: pinNodeId(n.id, from.port), port: 'out' };
+): { node: string; port: string } | null {
+  let cur = from;
+  for (let hops = 0; hops < 64; hops++) {
+    const n = sheet.nodes.find(x => x.id === cur.node);
+    if (n?.kind !== 'reroute') break;
+    const e = sheet.edges.find(x => x.to.node === cur.node && x.to.port === 'in');
+    if (!e) return null;
+    cur = e.from;
+  }
+  // A bypassed node's other outputs give no value (task 122)
+  const pair = passingPair(sheet.nodes.find(x => x.id === cur.node));
+  if (pair && cur.port !== pair.to) return null;
+  const node = sheet.nodes.find(x => x.id === cur.node);
+  if (node?.kind === 'monitor.tree') return { node: pinNodeId(node.id, cur.port), port: 'out' };
   // The Check monitor's outputs are its summary's (task 134)
-  if (n?.kind === 'monitor.check') return checkOutputEnd(n.id, from.port);
-  return from;
+  if (node?.kind === 'monitor.check') return checkOutputEnd(node.id, cur.port);
+  return cur;
 }
 
 const DECODE_OP = 'text.encoding.decode';
@@ -634,7 +651,14 @@ export function diffGraphs(prev: BmGraph, next: BmGraph): BmEdit[] {
     if (!prev.nodes[id] || gone.has(id)) added.add(id);
   }
   const nodeOf = (end: string) => end.slice(0, end.indexOf('.'));
-  const touches = (w: BmWire) => gone.has(nodeOf(w.from)) || gone.has(nodeOf(w.to));
+  // A wire whose source isn't a graph node came from a Reroute (task 160): the graph carries the
+  // wire from the reroute's real source, named here, so the diff sees one wire in and out
+  const graphFrom = (w: BmWire, graph: BmGraph): string | null =>
+    graph.nodes[nodeOf(w.from)] ? w.from : null;
+  const touches = (w: BmWire) => {
+    const from = graphFrom(w, next) ?? graphFrom(w, prev);
+    return (from !== null && gone.has(nodeOf(from))) || gone.has(nodeOf(w.to));
+  };
 
   const edits: BmEdit[] = [];
   // Wires out: removed, changed, or on a node that goes (removing the node would take them, but
@@ -700,9 +724,17 @@ export function diffGraphs(prev: BmGraph, next: BmGraph): BmEdit[] {
     if (done.has(node)) return;
     done.add(node);
     for (const w of into.get(node) ?? []) visit(nodeOf(w.from));
-    for (const w of into.get(node) ?? []) edits.push({ connect: { from: w.from, to: w.to } });
+    for (const w of into.get(node) ?? []) {
+      // A wire whose source is a Reroute names no graph node (task 160): it goes in below
+      if (next.nodes[nodeOf(w.from)]) edits.push({ connect: { from: w.from, to: w.to } });
+    }
   };
   for (const w of connects) visit(nodeOf(w.to));
+  // A wire whose source is a Reroute names no graph node (task 160): connect it from the source
+  // the graph carries now, after everything upstream of it
+  for (const w of connects) {
+    if (!next.nodes[nodeOf(w.from)]) edits.push({ connect: { from: w.from, to: w.to } });
+  }
   return edits;
 }
 

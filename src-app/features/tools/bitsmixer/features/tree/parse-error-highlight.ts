@@ -44,7 +44,7 @@ export function useParseErrorHighlight(nodeId: string, op: string): void {
   const source = useSheetStore(s => {
     if (!parser) return null;
     const e = s.edges.find(x => x.to.node === nodeId && x.to.port === 'in');
-    return e ? engineEndOf(s, { node: e.from.node, port: e.from.port }).node : null;
+    return e ? (engineEndOf(s, { node: e.from.node, port: e.from.port })?.node ?? null) : null;
   });
   useEffect(() => {
     const h = useHighlight.getState();

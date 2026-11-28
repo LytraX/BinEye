@@ -16,6 +16,40 @@ export interface Point {
 /** A transmitter sends (an output), a receiver takes one line (an input) */
 export type PortType = 'transmitter' | 'receiver';
 
+/**
+ * The side a port sits on and faces (task 160): a wire leaves and enters its port along that
+ * side's normal. A port's side defaults to `left` or `right` by its x, so every node's own ports
+ * stay left and right as they were; a junction node says its sides, and the wires follow them.
+ */
+export type PortSide = 'left' | 'right' | 'top' | 'bottom';
+
+/** The four sides, in the order a quarter turn (clockwise) carries them: left → top → right → bottom */
+export const PORT_SIDES: readonly PortSide[] = ['left', 'top', 'right', 'bottom'];
+
+/** The side's outward normal: down from a bottom side, up into a top side */
+export function sideNormal(side: PortSide): Point {
+  switch (side) {
+    case 'left':
+      return { x: -1, y: 0 };
+    case 'right':
+      return { x: 1, y: 0 };
+    case 'top':
+      return { x: 0, y: -1 };
+    case 'bottom':
+      return { x: 0, y: 1 };
+  }
+}
+
+/** The side a quarter turn (clockwise) carries this one to */
+export function turnSide(side: PortSide): PortSide {
+  return PORT_SIDES[(PORT_SIDES.indexOf(side) + 1) % 4];
+}
+
+/** The side a port with no declared side defaults to: left or right by its relative x */
+export function defaultSide(relativeX: number): PortSide {
+  return relativeX < 0.5 ? 'left' : 'right';
+}
+
 /** A port drawn as a diamond: a mapper's port */
 export type PortSubtype = 'mapper';
 
@@ -37,6 +71,11 @@ export interface ConnectionPointDefinition extends AnchorPositioning {
   stacked?: boolean;
   x: number; // 0-1 relative position, negative positions from opposite edge
   y: number; // 0-1 relative position, negative positions from opposite edge
+  /**
+   * The side this port faces; a wire's handle points along its normal. Absent: `left` or `right`
+   * by the x above, as every port was before task 160.
+   */
+  side?: PortSide;
   dataType?: string;
   bitResolution?: number; // Expected bit resolution (8, 16, 32, 64) for validation
   label?: string; // 'a', 'b', 'c', etc. for inputs/outputs
@@ -68,64 +107,56 @@ interface CurveEnd {
   x: number;
   y: number;
   relativeX?: number;
+  /** The side the port faces (task 160): the handle points along its normal. `relativeX`'s left/right */
+  side?: PortSide;
 }
 interface CurveOptions {
   maxControlDistance?: number;
   controlProportion?: number;
 }
 
-/** The two control points' x of the cubic curve `getCurvedPath` draws (their y are the ends') */
-function curveControls(from: CurveEnd, to: CurveEnd, options?: CurveOptions): [number, number] {
-  const { x: x1, relativeX: fromRelX } = from;
-  const { x: x2, relativeX: toRelX } = to;
-
-  const dx = x2 - x1;
-  const distance = Math.abs(dx);
+/**
+ * The two control points of the cubic curve `getCurvedPath` draws. The handle length rule is
+ * unchanged: `min(distance × proportion, maxControlDistance)` of the ends' horizontal distance.
+ * The handle directions come from the ports' sides (task 160): each handle runs along its port's
+ * side's normal. Without a side, a port is left or right by its `relativeX` — and the curve is
+ * exactly the one the canvas drew before sides existed: both handles horizontal, at the ends' y.
+ * An end with neither (a dragged wire's free end) follows the other end's side, as it did.
+ */
+function curveControls(from: CurveEnd, to: CurveEnd, options?: CurveOptions): [Point, Point] {
+  const distance = Math.abs(to.x - from.x);
   const proportion = options?.controlProportion ?? 0.5;
   const maxCtrl = options?.maxControlDistance ?? 100;
   const controlDistance = Math.min(distance * proportion, maxCtrl);
 
-  // Determine control point directions based on relative position (0-1)
-  // If relativeX is close to 0, point is on LEFT, extend control to LEFT
-  // If relativeX is close to 1, point is on RIGHT, extend control to RIGHT
-  // Default behavior (no relativeX): assume left-to-right (transmitter on left, receiver on right)
+  const fromSide =
+    from.side ?? (from.relativeX !== undefined ? defaultSide(from.relativeX) : undefined);
+  const toSide = to.side ?? (to.relativeX !== undefined ? defaultSide(to.relativeX) : undefined);
 
-  let cx1: number;
-  let cx2: number;
+  // Start: along its side; with no side at all, to the right, as before
+  const n1 = fromSide ? sideNormal(fromSide) : { x: 1, y: 0 };
+  const c1 = { x: from.x + n1.x * controlDistance, y: from.y + n1.y * controlDistance };
 
-  if (fromRelX !== undefined) {
-    // Use position-based anchoring for start point
-    cx1 = fromRelX < 0.5 ? x1 - controlDistance : x1 + controlDistance;
-  } else {
-    // Default: extend to the right
-    cx1 = x1 + controlDistance;
+  if (toSide) {
+    const n2 = sideNormal(toSide);
+    return [c1, { x: to.x + n2.x * controlDistance, y: to.y + n2.y * controlDistance }];
   }
-
-  if (toRelX !== undefined) {
-    // Use position-based anchoring for end point
-    cx2 = toRelX < 0.5 ? x2 - controlDistance : x2 + controlDistance;
-  } else {
-    // When toRelX is undefined (e.g., mouse position), extend in opposite direction of start point
-    // This creates a natural curve without bias toward any specific connection direction
-    if (fromRelX !== undefined) {
-      // Mirror the start point's direction for natural curve
-      cx2 = fromRelX < 0.5 ? x2 + controlDistance : x2 - controlDistance;
-    } else {
-      // Both undefined - use horizontal position to determine direction
-      cx2 = dx < 0 ? x2 + controlDistance : x2 - controlDistance;
-    }
+  if (fromSide) {
+    // A free end opposite the start's side: the mirror rule, on any axis
+    return [c1, { x: to.x - n1.x * controlDistance, y: to.y - n1.y * controlDistance }];
   }
-  return [cx1, cx2];
+  // Both ends free (a preview from an unmeasured port): by the horizontal distance, as before
+  const cx2 = distance === 0 || to.x >= from.x ? to.x - controlDistance : to.x + controlDistance;
+  return [c1, { x: cx2, y: to.y }];
 }
 
 /**
- * Generate a curved path between two points for SVG
- * @param from Starting point with absolute coordinates and optional relative position (0-1)
- * @param to Ending point with absolute coordinates and optional relative position (0-1)
+ * Generate a curved path between two points for SVG: one cubic, its handles pointed by the ports'
+ * sides. Left and right ends (every port that says no side) draw the canvas's original curve.
  */
 export function getCurvedPath(from: CurveEnd, to: CurveEnd, options?: CurveOptions): string {
-  const [cx1, cx2] = curveControls(from, to, options);
-  return `M ${from.x} ${from.y} C ${cx1} ${from.y}, ${cx2} ${to.y}, ${to.x} ${to.y}`;
+  const [c1, c2] = curveControls(from, to, options);
+  return `M ${from.x} ${from.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${to.x} ${to.y}`;
 }
 
 /** The middle of the curve `getCurvedPath` draws (the cubic at t = 0.5): where a wire's chip sits */
@@ -134,6 +165,9 @@ export function getCurveMidpoint(
   to: CurveEnd,
   options?: CurveOptions
 ): { x: number; y: number } {
-  const [cx1, cx2] = curveControls(from, to, options);
-  return { x: (from.x + 3 * cx1 + 3 * cx2 + to.x) / 8, y: (from.y + to.y) / 2 };
+  const [c1, c2] = curveControls(from, to, options);
+  return {
+    x: (from.x + 3 * c1.x + 3 * c2.x + to.x) / 8,
+    y: (from.y + 3 * c1.y + 3 * c2.y + to.y) / 8,
+  };
 }

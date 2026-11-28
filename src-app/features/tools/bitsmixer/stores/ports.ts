@@ -55,6 +55,12 @@ export function portsOf(node: BmUiNode): BmPort[] {
       return [{ id: FILE_OUT, direction: 'out', type: 'number' }];
     case 'input.list':
       return [{ id: FILE_OUT, direction: 'out', type: `list<${node.itemType}>` }];
+    // The Reroute (task 160): a wire's dot — its input in, any number of wires out
+    case 'reroute':
+      return [
+        { id: 'in', direction: 'in', type: 'any' },
+        { id: 'out', direction: 'out', type: 'any' },
+      ];
     case 'opaque':
       return [];
     case 'monitor.hex':
@@ -125,6 +131,21 @@ export function inputTakes(inp: BmPort, type: string): boolean {
   if (inp.type === 'any') return true;
   if (inp.type === 'record' && inp.id === MONITOR_IN && isList(type)) return true;
   return howTaken(inp, type) !== null;
+}
+
+/**
+ * The type that reaches a node's input in this sheet: the wire's, through its converter chip; the
+ * output of a Reroute carries whatever its input is fed (task 160), and a Reroute with nothing on
+ * its input carries `any` — it takes any wire, and what it feeds waits, as for an unplugged input.
+ */
+export function wiredInputType(sheet: FlowSheet, to: PortRef): string {
+  const e = edgeTo(sheet.edges, to);
+  if (!e) return 'any';
+  const carried = outputTypeOf(sheet, e.from);
+  const toNode = sheet.nodes.find(n => n.id === to.node);
+  const inp = toNode && portOf(toNode, to.port);
+  const op = inp ? converterOpFor(carried, inp.type) : null;
+  return op ? convertedType(carried, op) : carried;
 }
 
 /**
@@ -200,6 +221,13 @@ export function flowOf(sheet: FlowSheet, nodeId: string, seen = new Set<string>(
   if (!node || seen.has(nodeId)) return fixed;
   seen.add(nodeId);
   for (const p of portsOf(node)) if (p.direction === 'out') fixed.outputs[p.id] = p.type;
+  // The Reroute (task 160): its output carries whatever feeds its input; with nothing on it, `any`
+  if (node.kind === 'reroute') {
+    const e = sheet.edges.find(x => x.to.node === nodeId && x.to.port === 'in');
+    fixed.outputs.out = e ? outputTypeOf(sheet, e.from, seen) : 'any';
+    memo.set(nodeId, fixed);
+    return fixed;
+  }
   // A Tree view on a list (task 131 fix 1): each pin is an item, of the list's item type
   if (node.kind === 'monitor.tree') {
     const e = sheet.edges.find(x => x.to.node === nodeId && x.to.port === MONITOR_IN);
@@ -301,9 +329,33 @@ function withWire(sheet: FlowSheet, from: PortRef, to: PortRef): FlowSheet {
 }
 
 /**
+ * What a Reroute passes on (task 160): every receiver fed from its output, walked through any
+ * number of further reroutes. A reroute is only a bend, so a wire may enter it only if it would
+ * go into every receiver the bend leads to.
+ */
+function downstreamReceivers(
+  sheet: FlowSheet,
+  rerouteId: string,
+  seen = new Set<string>()
+): PortRef[] {
+  if (seen.has(rerouteId)) return [];
+  seen.add(rerouteId);
+  const out: PortRef[] = [];
+  for (const e of sheet.edges) {
+    if (e.from.node !== rerouteId) continue;
+    const n = sheet.nodes.find(x => x.id === e.to.node);
+    if (!n) continue;
+    if (n.kind === 'reroute') out.push(...downstreamReceivers(sheet, n.id, seen));
+    else out.push(e.to);
+  }
+  return out;
+}
+
+/**
  * Whether a wire from an output to an input may be made: the input takes the output's type
  * (`inputTakes`), and it closes no loop. An input that has a wire already is replaced (the
- * canvas's rule).
+ * canvas's rule). Into a Reroute's input it may be made when every receiver downstream of it
+ * takes it, and from a Reroute whose input has nothing on it it may be made to anything (task 160).
  */
 export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean {
   if (from.node === to.node) return false;
@@ -314,13 +366,24 @@ export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean 
   const inp = portOf(b, to.port);
   if (!out || !inp || out.direction !== 'out' || inp.direction !== 'in') return false;
   const carried = outputTypeOf(sheet, from);
-  // Bytes into a text port gets a Decode text chip (task 136), unless the setting is off
-  const decoded = insertingConverters() && converterOpFor(carried, inp.type) === DECODE_TEXT;
-  if (!decoded && !inputTakes(inp, carried)) return false;
   // The edge the new one replaces doesn't count for the loop check
   const existing = edgeTo(sheet.edges, to);
   const edges = existing ? sheet.edges.filter(e => e !== existing) : sheet.edges;
   if (wouldCreateLoop(edges, from, to)) return false;
+  if (b.kind === 'reroute') {
+    // A bend takes what every receiver it feeds takes (task 160)
+    return downstreamReceivers(sheet, b.id).every(t => {
+      const node = sheet.nodes.find(n => n.id === t.node);
+      const port = node && portOf(node, t.port);
+      if (!port) return false;
+      if (insertingConverters() && converterOpFor(carried, port.type) === DECODE_TEXT) return true;
+      return inputTakes(port, carried);
+    });
+  }
+  if (carried === 'any') return true;
+  // Bytes into a text port gets a Decode text chip (task 136), unless the setting is off
+  const decoded = insertingConverters() && converterOpFor(carried, inp.type) === DECODE_TEXT;
+  if (!decoded && !inputTakes(inp, carried)) return false;
   // A list flowing on mustn't reach an op that would give a list or a record per item (task 131)
   return brokenFrom(withWire(sheet, from, to), to.node) === null;
 }
@@ -420,6 +483,10 @@ export function wiredSource(
   const edge = edgeTo(sheet.edges, to);
   if (!edge) return null;
   const from = sheet.nodes.find(n => n.id === edge.from.node);
+  // A wire out of a Reroute reads from whatever feeds the reroute (task 160)
+  if (from?.kind === 'reroute') {
+    return wiredSource(sheet, { node: from.id, port: 'in' });
+  }
   const type = from ? outputTypeOf(sheet, edge.from) : 'bytes';
   if (from?.kind === 'monitor.check') {
     // The Check monitor's outputs are its summary's (task 134)
@@ -500,6 +567,13 @@ export function missingInput(
   if (node.kind === 'file' || node.kind === 'input' || node.kind === 'input.list')
     return hasValue(node.source) ? null : FILE_OUT;
   if (node.kind === 'input.number') return null;
+  // A Reroute has a value when its input does (task 160); with nothing on its input, what it
+  // feeds waits, as for an unplugged input
+  if (node.kind === 'reroute') {
+    const e = edgeTo(sheet.edges, { node: nodeId, port: 'in' });
+    if (!e) return 'in';
+    return missingInput(sheet, e.from.node, seen, hasValue) !== null ? 'in' : null;
+  }
   if (node.kind === 'opaque') return FILE_OUT;
   // The Check monitor's outputs always have a value: a row without one counts as not passed
   if (node.kind === 'monitor.check') return null;

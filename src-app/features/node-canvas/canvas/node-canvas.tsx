@@ -21,8 +21,14 @@ import { scrollerFor, wheelAction, type WheelGesture } from './wheel-rule';
 
 /** A connection dot's radius, in CSS px */
 export const DOT_RADIUS = 6;
-/** How near a dragged connection's end must come to a receiver's dot to hover it */
+// How near a dragged connection's end must come to a receiver's dot to hover it
 export const DOT_HOVER_RADIUS = 15;
+// A connection drag released clear of its starting port (and of every node) is a drop: on a port
+// it connects, on empty canvas it may become a new node (task 160's drop-to-add)
+const DROP_MOVE_RADIUS = 10;
+// The pointer's release lands on a node when it is over its element: the header's hit area is
+// its bar and the ports' reach around it, so a dot by the edge counts as the node too
+const NODE_RELEASE_REACH = 14;
 // Wheel zoom: ~10% per mouse wheel notch (deltaY ≈ 100), proportional for trackpads
 const WHEEL_ZOOM_SPEED = Math.log(1.1) / 100;
 const WHEEL_ZOOM_MAX_STEP = 1.25;
@@ -49,6 +55,21 @@ export interface ConnectionDrop {
   to: PortRef | null;
   /** The receiver it was picked up from, when it was dragged off one; `null` for a new one */
   pickedUp: PortRef | null;
+}
+
+/**
+ * A connection drag released on empty canvas (task 160): the tool may add a node there. `port` is
+ * the port the drag was drawn from — an output, or an input picked up with nothing on it (its
+ * wire then follows the pointer backwards) — and `world` / `client` is where it was released.
+ */
+export interface DropOnEmpty {
+  /** The port the drag started from, and which side of it the drag was drawn */
+  port: PortRef & { type: PortType };
+  /** The receiver whose wire was picked up and is being dragged, if there is one */
+  pickedUp: PortRef | null;
+  /** The release point, in world and in client (screen) coordinates */
+  world: { x: number; y: number };
+  client: { x: number; y: number };
 }
 
 export interface NodeCanvasProps<N extends CanvasNode> {
@@ -100,6 +121,22 @@ export interface NodeCanvasProps<N extends CanvasNode> {
    * (that keeps it as it is): connect it if `to` accepts it, otherwise drop a picked-up one
    */
   onConnectionDrop: (drop: ConnectionDrop) => void;
+  /**
+   * A connection drag was released on empty canvas, clear of every port and node (task 160's
+   * drop-to-add). The tool opens its popover there, and owns the release itself: `onConnectionDrop`
+   * is *not* called for it. Absent: releasing on empty canvas does only what it always did.
+   */
+  onDropOnEmpty?: (drop: DropOnEmpty) => void;
+  /**
+   * A wire's line was double-clicked, or Alt-clicked (task 160: make a junction in a wire). The
+   * point is in world and in client coordinates; `onNodeDrop`'s equivalent is what the tool does
+   * with the edge.
+   */
+  onEdgeMake?: (
+    edge: Edge,
+    world: { x: number; y: number },
+    client: { x: number; y: number }
+  ) => void;
   /** Overlays inside the container, outside the world layer (the minimap) */
   children?: React.ReactNode;
 }
@@ -170,6 +207,16 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
   const worldRef = useRef<HTMLDivElement>(null);
   const previewPathRef = useRef<SVGPathElement>(null);
   const cancelPointerRef = useRef<(() => void) | null>(null);
+  // The mouse-up that ended the last pointer session, so its release point (and what was under
+  // it) can be judged where the session ends (task 160's drop-to-add)
+  const lastMouseUpRef = useRef<MouseEvent | null>(null);
+  useEffect(() => {
+    const remember = (e: MouseEvent) => {
+      lastMouseUpRef.current = e;
+    };
+    window.addEventListener('mouseup', remember, { capture: true });
+    return () => window.removeEventListener('mouseup', remember, { capture: true });
+  }, []);
   const [isPanning, setIsPanning] = useState(false);
   const [isOverNode, setIsOverNode] = useState(false);
 
@@ -305,34 +352,38 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
     [engine, startPointerSession]
   );
 
-  // Drag a new connection from a transmitter, or an existing one off a receiver
+  // Drag a new connection from a transmitter, or an existing one off a receiver. An input with
+  // nothing on it drags too (task 160): its wire is drawn backwards, and its drop can pick what
+  // feeds it.
   const handleConnectionMouseDown = useCallback(
     (e: React.MouseEvent, nodeId: string, pointId: string, type: PortType) => {
       if (propsRef.current.spacePressed) return;
       e.stopPropagation();
       e.preventDefault();
 
-      let state: ConnectionState;
-      if (type === 'transmitter') {
-        state = { nodeId, pointId, type };
-      } else {
-        // Receiver: pick up its existing connection from the transmitter end
-        const source = sourceOf(propsRef.current.edges, { node: nodeId, port: pointId });
-        if (!source) return;
+      // The transmitter the wire is drawn from: the port itself, or the source of the wire a
+      // receiver picked up. An input with nothing on it drags too (task 160), drawing the wire
+      // backwards from itself: its drop on a transmitter feeds it, on empty canvas opens the tool's popover
+      const existing =
+        type === 'receiver'
+          ? sourceOf(propsRef.current.edges, { node: nodeId, port: pointId })
+          : null;
+      if (type === 'receiver' && !existing && !propsRef.current.onDropOnEmpty) return;
+      const source = existing ?? { node: nodeId, port: pointId };
 
-        state = {
-          nodeId: source.node,
-          pointId: source.port,
-          type: 'transmitter',
-          originalReceiverNodeId: nodeId,
-          originalReceiverPointId: pointId,
-        };
-      }
+      const state: ConnectionState = {
+        nodeId: source.node,
+        pointId: source.port,
+        type: 'transmitter',
+        ...(existing ? { originalReceiverNodeId: nodeId, originalReceiverPointId: pointId } : {}),
+      };
 
       propsRef.current.onConnectionStateChange(state);
 
       const from = { nodeId: state.nodeId, portId: state.pointId };
+      const startClient = { x: e.clientX, y: e.clientY };
       let pointer = engine.screenToWorld(e.clientX, e.clientY);
+      let lastClient = startClient;
       let hovered: PortRef | null = null;
 
       const updatePreview = () => {
@@ -343,6 +394,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
       startPointerSession(
         ev => {
           pointer = engine.screenToWorld(ev.clientX, ev.clientY);
+          lastClient = { x: ev.clientX, y: ev.clientY };
           updatePreview();
 
           let found: PortRef | null = null;
@@ -380,11 +432,45 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
           const releasedOnOriginal =
             !!original && getDistance(pointer, original) <= DOT_HOVER_RADIUS;
           if (!releasedOnOriginal) {
-            propsRef.current.onConnectionDrop({
-              from: { node: state.nodeId, port: state.pointId },
-              to: hovered,
-              pickedUp,
-            });
+            // Released on empty canvas after a real drag (task 160): the tool's drop-to-add owns
+            // the release, so the wire keeps whatever it had until the popover decides
+            const { onDropOnEmpty } = propsRef.current;
+            const movedClear =
+              Math.hypot(lastClient.x - startClient.x, lastClient.y - startClient.y) >
+              DROP_MOVE_RADIUS;
+            const overNode = (e: Event | null) => {
+              const target = e?.target ?? null;
+              if (isInsideNode(target)) return true;
+              if (!(target instanceof Element)) return false;
+              const rect = target.closest('[data-node-canvas-header-hit]')?.getBoundingClientRect();
+              if (!rect) return false;
+              const grown = {
+                left: rect.left - NODE_RELEASE_REACH,
+                top: rect.top - NODE_RELEASE_REACH,
+                right: rect.right + NODE_RELEASE_REACH,
+                bottom: rect.bottom + NODE_RELEASE_REACH,
+              };
+              return (
+                lastClient.x >= grown.left &&
+                lastClient.x <= grown.right &&
+                lastClient.y >= grown.top &&
+                lastClient.y <= grown.bottom
+              );
+            };
+            if (onDropOnEmpty && !hovered && movedClear && !overNode(lastMouseUpRef.current)) {
+              onDropOnEmpty({
+                port: { node: nodeId, port: pointId, type },
+                pickedUp,
+                world: pointer,
+                client: lastClient,
+              });
+            } else {
+              propsRef.current.onConnectionDrop({
+                from: { node: state.nodeId, port: state.pointId },
+                to: hovered,
+                pickedUp,
+              });
+            }
           }
 
           propsRef.current.onConnectionStateChange(null);
@@ -406,11 +492,11 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
   // --- Canvas handlers ---
 
   const handleContainerMouseDown = (e: React.MouseEvent) => {
-    if (e.button !== 0) return;
-
     // React bubbles events from portals (a node's select list or menu) up the component tree to
-    // here; they aren't on the canvas, so they never start a pan
+    // here; they aren't on the canvas
     if (!e.currentTarget.contains(e.target as Node)) return;
+
+    if (e.button !== 0) return;
 
     // Pan with space held, or by dragging the empty canvas when drag lock is enabled
     if (!spacePressed && !(dragLock && !isInsideNode(e.target))) return;
@@ -479,6 +565,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
 
             // A receiver has one edge, so its key identifies the edge
             const edgeKey = portKey(to);
+            const { onEdgeMake } = props;
 
             return (
               <ConnectionEdge
@@ -489,6 +576,18 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
                 toNodeId={to.node}
                 toPointId={to.port}
                 color={edgeColor(edge)}
+                {...(onEdgeMake
+                  ? {
+                      onEdgeGesture: (e: React.MouseEvent) => {
+                        if (spacePressed || e.button !== 0) return;
+                        e.stopPropagation();
+                        onEdgeMake(edge, engine.screenToWorld(e.clientX, e.clientY), {
+                          x: e.clientX,
+                          y: e.clientY,
+                        });
+                      },
+                    }
+                  : {})}
               />
             );
           })}

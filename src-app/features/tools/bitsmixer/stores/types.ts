@@ -8,6 +8,7 @@
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { OpaqueNodeDoc } from '@shared/format/bitsmixer/schema';
 import type { Edge } from '@features/node-canvas/graph/edges';
+import type { PortSide } from '@features/node-canvas/geometry/ports';
 import type { SizeForm } from './repeat';
 import type { CheckRow } from './check';
 
@@ -276,12 +277,32 @@ export interface OpaqueNode {
   raw: OpaqueNodeDoc;
 }
 
+/**
+ * The Reroute (task 160): a dot on the sheet a wire passes through — its input on one side, its
+ * output on any side, any number of wires out. It belongs to the sheet alone: the engine's graph
+ * resolves it away (`graph-glue.ts`), and deleting the dot dissolves it (the wires carry through).
+ * The canvas draws it (`node-canvas/nodes/junction-node.tsx`); these two sides are all the sheet
+ * keeps of it. Sides are written to the document only when they aren't the default in-left/out-right.
+ */
+export interface RerouteNode {
+  id: string;
+  x: number;
+  y: number;
+  kind: 'reroute';
+  /** The side its input sits on and faces; default `left` */
+  sideIn: PortSide;
+  /** The side its output sits on and faces; default `right` */
+  sideOut: PortSide;
+  extra?: Record<string, unknown>;
+}
+
 export type BmUiNode =
   | OpNode
   | FileNode
   | InputNode
   | NumberInputNode
   | ListInputNode
+  | RerouteNode
   | HexMonitorNode
   | TextMonitorNode
   | TreeMonitorNode

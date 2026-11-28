@@ -334,6 +334,22 @@ export const OpaqueNodeSchema = looseObject({
   y: number(),
 });
 
+/**
+ * The Reroute (task 160): a wire's dot — one input, any number of wires out. `sideIn` and
+ * `sideOut` are the sides its sockets sit on and face; absent, the defaults: left and right.
+ * An older BinEye doesn't know this kind: it keeps the dot as an opaque frame, its wires as
+ * they are — nothing is dropped, and they come back when that BinEye saves
+ */
+const PortSideSchema = zEnum(['left', 'right', 'top', 'bottom']);
+export const RerouteNodeSchema = looseObject({
+  id: Id,
+  type: literal('reroute'),
+  x: number(),
+  y: number(),
+  sideIn: optional(PortSideSchema),
+  sideOut: optional(PortSideSchema),
+});
+
 export type OpNodeDoc = zInfer<typeof OpNodeSchema>;
 export type SourceNodeDoc = zInfer<typeof SourceNodeSchema>;
 export type InputNodeDoc = zInfer<typeof InputNodeSchema>;
@@ -347,6 +363,7 @@ export type CheckMonitorNodeDoc = zInfer<typeof CheckMonitorNodeSchema>;
 export type CheckRowDoc = zInfer<typeof CheckRowSchema>;
 export type EntropyMonitorNodeDoc = zInfer<typeof EntropyMonitorNodeSchema>;
 export type OpaqueNodeDoc = zInfer<typeof OpaqueNodeSchema> & { opaque?: never };
+export type RerouteNodeDoc = zInfer<typeof RerouteNodeSchema>;
 export type KnownNodeDoc =
   | OpNodeDoc
   | SourceNodeDoc
@@ -357,7 +374,8 @@ export type KnownNodeDoc =
   | TextMonitorNodeDoc
   | TreeMonitorNodeDoc
   | CheckMonitorNodeDoc
-  | EntropyMonitorNodeDoc;
+  | EntropyMonitorNodeDoc
+  | RerouteNodeDoc;
 export type NodeDoc = KnownNodeDoc | OpaqueNodeDoc;
 
 /** The node kinds this build knows: a type, and for monitors their monitorType */
@@ -373,6 +391,8 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
       return NumberInputNodeSchema;
     case 'listInput':
       return ListInputNodeSchema;
+    case 'reroute':
+      return RerouteNodeSchema;
     case 'monitor':
       if (node.monitorType === 'hex') return HexMonitorNodeSchema;
       if (node.monitorType === 'text') return TextMonitorNodeSchema;

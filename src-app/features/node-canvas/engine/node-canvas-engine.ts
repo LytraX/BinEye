@@ -3,7 +3,9 @@ import {
   getCurvedPath,
   getCurveMidpoint,
   ConnectionPointDefinition,
+  PortSide,
   PortType,
+  defaultSide,
 } from '../geometry/ports';
 
 /**
@@ -29,6 +31,8 @@ export interface PortLayout {
   y: number;
   /** Effective relative X (0-1), used to pick the curve direction */
   relX: number;
+  /** The side the port faces (task 160): measured ports always have one */
+  side: PortSide;
   type: PortType;
 }
 
@@ -52,6 +56,7 @@ export interface WorldPort {
   x: number;
   y: number;
   relX: number;
+  side: PortSide;
   type: PortType;
 }
 
@@ -69,6 +74,8 @@ interface NodeEntry {
   observer: ResizeObserver | null;
   listeners: Set<() => void>;
   edges: Set<string>;
+  /** A `placeNodeWithPortAt` still waiting for the node's first measurement */
+  align: { portId: string; x: number; y: number } | null;
 }
 
 interface EdgeEntry {
@@ -76,6 +83,8 @@ interface EdgeEntry {
   from: PortRef;
   to: PortRef;
   path: SVGPathElement;
+  /** The invisible wide line a gesture on a thin wire is caught on (task 160), when it has one */
+  hit?: SVGPathElement;
 }
 
 export const MIN_ZOOM = 0.1;
@@ -289,6 +298,8 @@ export class NodeCanvasEngine {
 
   setNodePosition(id: string, x: number, y: number) {
     const entry = this.ensureNode(id);
+    // A position set by hand (a drag, a move) cancels a place still waiting for measurement
+    entry.align = null;
     if (entry.x === x && entry.y === y) return;
     entry.x = x;
     entry.y = y;
@@ -300,6 +311,11 @@ export class NodeCanvasEngine {
   getNodePosition(id: string): { x: number; y: number } | null {
     const entry = this.nodes.get(id);
     return entry ? { x: entry.x, y: entry.y } : null;
+  }
+
+  /** Whether a `placeNodeWithPortAt` for this node still waits for its first measurement */
+  alignPending(id: string): boolean {
+    return this.nodes.get(id)?.align != null;
   }
 
   getNodeLayout(id: string): NodeLayout | null {
@@ -338,6 +354,7 @@ export class NodeCanvasEngine {
       x: entry.x + port.x,
       y: entry.y + port.y,
       relX: port.relX,
+      side: port.side,
       type: port.type,
     };
   }
@@ -353,6 +370,7 @@ export class NodeCanvasEngine {
           x: entry.x + port.x,
           y: entry.y + port.y,
           relX: port.relX,
+          side: port.side,
           type: port.type,
         });
       });
@@ -443,7 +461,13 @@ export class NodeCanvasEngine {
           y += def.anchorOffset?.y ?? 0;
         }
 
-        ports.set(def.id, { x, y, relX: fx, type: def.type });
+        ports.set(def.id, {
+          x,
+          y,
+          relX: fx,
+          side: def.side ?? defaultSide(fx),
+          type: def.type,
+        });
       }
     }
 
@@ -455,11 +479,46 @@ export class NodeCanvasEngine {
       ports: ports.size > 0 ? ports : EMPTY_PORTS,
     };
 
-    if (entry.layout && layoutsEqual(entry.layout, next)) return;
+    if (entry.layout && layoutsEqual(entry.layout, next)) {
+      this.applyPendingAlign(entry);
+      return;
+    }
 
     entry.layout = next;
+    this.applyPendingAlign(entry);
     this.updateNodeEdges(entry);
     entry.listeners.forEach(listener => listener());
+    this.layoutListeners.forEach(listener => listener());
+  }
+
+  /**
+   * Move the node so its `portId` sits exactly at a world point (task 160: drop-to-add lands the
+   * wired port on the drop point). While the node hasn't been measured, the place is kept and
+   * applied at its first measurement; a position set by hand cancels it.
+   */
+  placeNodeWithPortAt(nodeId: string, portId: string, at: { x: number; y: number }) {
+    const entry = this.ensureNode(nodeId);
+    const port = entry.layout?.ports.get(portId);
+    if (!port) {
+      entry.align = { portId, x: at.x, y: at.y };
+      return;
+    }
+    entry.align = null;
+    this.setNodePosition(nodeId, at.x - port.x, at.y - port.y);
+  }
+
+  private applyPendingAlign(entry: NodeEntry) {
+    const align = entry.align;
+    if (!align) return;
+    const port = entry.layout?.ports.get(align.portId);
+    if (!port) return;
+    entry.align = null;
+    const x = align.x - port.x;
+    const y = align.y - port.y;
+    if (entry.x === x && entry.y === y) return;
+    entry.x = x;
+    entry.y = y;
+    this.applyNodePosition(entry);
     this.layoutListeners.forEach(listener => listener());
   }
 
@@ -478,6 +537,7 @@ export class NodeCanvasEngine {
         observer: null,
         listeners: new Set(),
         edges: new Set(),
+        align: null,
       };
       this.nodes.set(id, entry);
     }
@@ -519,10 +579,16 @@ export class NodeCanvasEngine {
 
   // --- Edges ---
 
-  attachEdge(key: string, from: PortRef, to: PortRef, path: SVGPathElement): () => void {
+  attachEdge(
+    key: string,
+    from: PortRef,
+    to: PortRef,
+    path: SVGPathElement,
+    hit?: SVGPathElement
+  ): () => void {
     this.detachEdge(key);
 
-    const edge: EdgeEntry = { key, from, to, path };
+    const edge: EdgeEntry = { key, from, to, path, ...(hit ? { hit } : {}) };
     this.edges.set(key, edge);
     this.ensureNode(from.nodeId).edges.add(key);
     this.ensureNode(to.nodeId).edges.add(key);
@@ -552,7 +618,10 @@ export class NodeCanvasEngine {
   getPathToPoint(from: PortRef, point: { x: number; y: number }): string | null {
     const start = this.getPortWorld(from.nodeId, from.portId);
     if (!start) return null;
-    return getCurvedPath({ x: start.x, y: start.y, relativeX: start.relX }, point);
+    return getCurvedPath(
+      { x: start.x, y: start.y, relativeX: start.relX, side: start.side },
+      point
+    );
   }
 
   private detachEdge(key: string) {
@@ -589,9 +658,11 @@ export class NodeCanvasEngine {
       return;
     }
 
-    const a = { x: from.x, y: from.y, relativeX: from.relX };
-    const b = { x: to.x, y: to.y, relativeX: to.relX };
-    edge.path.setAttribute('d', getCurvedPath(a, b));
+    const a = { x: from.x, y: from.y, relativeX: from.relX, side: from.side };
+    const b = { x: to.x, y: to.y, relativeX: to.relX, side: to.side };
+    const d = getCurvedPath(a, b);
+    edge.path.setAttribute('d', d);
+    edge.hit?.setAttribute('d', d);
     if (label) {
       const mid = getCurveMidpoint(a, b);
       label.style.transform = `translate(${mid.x}px, ${mid.y}px)`;
@@ -634,6 +705,7 @@ function layoutsEqual(a: NodeLayout, b: NodeLayout): boolean {
       Math.abs(port.x - other.x) > EPSILON ||
       Math.abs(port.y - other.y) > EPSILON ||
       port.relX !== other.relX ||
+      port.side !== other.side ||
       port.type !== other.type
     ) {
       return false;

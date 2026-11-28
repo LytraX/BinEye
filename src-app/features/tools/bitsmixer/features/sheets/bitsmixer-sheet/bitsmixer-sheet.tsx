@@ -17,13 +17,16 @@ import {
 } from '@features/node-canvas/canvas/node-canvas';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
-import { Edge, edgesByReceiver } from '@features/node-canvas/graph/edges';
+import { Edge, edgeTo, edgesByReceiver, portKey } from '@features/node-canvas/graph/edges';
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
+import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
+import { JUNCTION_IN, JUNCTION_OUT } from '@features/node-canvas/nodes/junction';
+import { DropAddPopover, type DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-minimap';
 import { ViewControls, ZoomChip } from '@features/node-canvas/ui/view-controls';
 import { PortLegend } from './port-legend';
 import type { MinimapNodes } from '@features/node-canvas/minimap/use-node-canvas-minimap';
-import { onBeforeLoad, useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { onBeforeLoad, useSheetStore, type NewNode } from '@/bitsmixer/stores/sheet-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import type { BmUiNode } from '@/bitsmixer/stores/types';
 import { OpNode } from '@/bitsmixer/features/nodes/op-node';
@@ -38,7 +41,17 @@ import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node';
 import { CheckMonitorNode } from '@/bitsmixer/features/check/check-monitor-node';
 import { EntropyMonitorNode } from '@/bitsmixer/features/entropy/entropy-monitor-node';
 import { nodeAccent } from '@/bitsmixer/features/nodes/node-look';
-import { converterOf, dropRefusal, inputByKey } from '@/bitsmixer/stores/ports';
+import {
+  converterOf,
+  dropRefusal,
+  inputByKey,
+  outputTypeOf,
+  portOf,
+} from '@/bitsmixer/stores/ports';
+import { hoverType, kindSignature } from '@/bitsmixer/features/nodes/port-hover';
+import { RerouteNodeView } from '@/bitsmixer/features/nodes/reroute-node';
+import { useEntries, Glyph } from '@/bitsmixer/features/picker/picker';
+import { dropCandidates, firstOutput, type DropCandidate, type DropDrag } from './drop-add';
 import { insertParseJson, insertTextToNumber, parserFromEngine, parserNow } from './insert-parse';
 import { DropHint } from './drop-hint';
 import { estimatedSize } from './placement';
@@ -114,6 +127,85 @@ function dropConnection(engine: NodeCanvasEngine, { from, to, pickedUp }: Connec
   }
 }
 
+/** Where a new node from the popover goes before its landing port is put on the point (the
+ * node's top-left a little up and left of it, as the picker's drag holds it) */
+function roughAt(node: NewNode, at: { x: number; y: number }): { x: number; y: number } {
+  const size = estimatedSize(node);
+  return {
+    x: Math.round(at.x - Math.min(40, size.width / 2)),
+    y: Math.round(at.y - Math.min(12, size.height / 2)),
+  };
+}
+
+/**
+ * `placeNodeWithPortAt` moves the node the instant its landing port is known — for a new node,
+ * at its first measurement. The store's copy must follow at the same step, or the document would
+ * keep the rough position. This listens for that one node until the place has happened.
+ */
+function keepStoreInStepWithEngine(engine: NodeCanvasEngine, id: string) {
+  const sync = () => {
+    const st = useSheetStore.getState();
+    const n = st.nodes.find(x => x.id === id);
+    if (!n) return;
+    const p = engine.getNodePosition(id);
+    if (!p) return;
+    if (Math.round(p.x) !== n.x || Math.round(p.y) !== n.y) {
+      st.moveNode(id, Math.round(p.x), Math.round(p.y));
+    }
+  };
+  if (!engine.alignPending(id)) {
+    sync();
+    return;
+  }
+  const off = engine.subscribeLayout(() => {
+    if (engine.alignPending(id)) return;
+    sync();
+    off();
+  });
+}
+
+/**
+ * The drop-to-add popover's choice (task 160): the node goes where the wire was let go, its
+ * landing port on the exact release point, and the wire rewires through it. Three cases: a new
+ * wire from the dragged output lands on the node's accepting input; a picked-up wire's source
+ * rewires through the new node into the port it fed; a drag pulled from an empty input is fed by
+ * the new node's output. When the wires can't be made, the node goes too and the old wire stays.
+ */
+function applyDropAdd(
+  engine: NodeCanvasEngine,
+  drop: DropOnEmpty,
+  drag: DropDrag,
+  cand: DropCandidate
+) {
+  const id = useSheetStore.getState().addNode(cand.node, roughAt(cand.node, drop.world));
+  engine.placeNodeWithPortAt(id, cand.landing, drop.world);
+  keepStoreInStepWithEngine(engine, id);
+  const s = useSheetStore.getState();
+  const landing = { node: id, port: cand.landing };
+  if (drop.pickedUp) {
+    const wire = edgeTo(s.edges, drop.pickedUp);
+    const out = firstOutput(cand.node);
+    if (wire) s.disconnect(drop.pickedUp);
+    if (
+      !wire ||
+      !out ||
+      !s.connect(wire.from, landing) ||
+      !s.connect({ node: id, port: out }, drop.pickedUp)
+    ) {
+      s.removeNode(id);
+      if (wire) s.connect(wire.from, drop.pickedUp); // the wire, as it was
+    }
+    return;
+  }
+  if (drag.direction === 'output') {
+    const from = { node: drop.port.node, port: drop.port.port };
+    if (!s.connect(from, landing)) s.removeNode(id);
+  } else {
+    const to = { node: drop.port.node, port: drop.port.port };
+    if (!s.connect(landing, to)) s.removeNode(id);
+  }
+}
+
 const MINIMAP_NODES: MinimapNodes<BmUiNode> = {
   getNodes: () => useSheetStore.getState().nodes,
   subscribeNodes(listener) {
@@ -137,8 +229,9 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 /**
- * The selection's keys (task 122): Alt+B toggles bypass on the selected nodes, Escape clears the
- * selection. Only while the sheet is shown (mounted), and never while typing in a field
+ * The selection's keys (task 122): Alt+B toggles bypass on the selected nodes, Alt+R turns the
+ * selected reroutes a quarter (task 160), Escape clears the selection. Only while the sheet is
+ * shown (mounted), and never while typing in a field
  */
 function useSelectionKeys() {
   useEffect(() => {
@@ -148,6 +241,15 @@ function useSelectionKeys() {
       if (isBypassKey(e)) {
         e.preventDefault();
         if (store.selected.length > 0) toggleBypassOf(store.selected);
+      } else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyR') {
+        // Alt+R: the quarter turn (the menu's *Turn a quarter*); Alt is what the webview leaves
+        const dots = store.selected.filter(
+          id => store.nodes.find(n => n.id === id)?.kind === 'reroute'
+        );
+        if (dots.length > 0) {
+          e.preventDefault();
+          store.rotateReroutes(dots);
+        }
       } else if (e.key === 'Escape' && store.selected.length > 0) {
         store.clearSelection();
       }
@@ -259,6 +361,88 @@ export function BitsMixerSheet() {
   }, []);
   useSelectionKeys();
 
+  // --- drop-to-add (task 160): a wire let go on empty canvas opens the popover there ---
+  const pickerEntries = useEntries();
+  const [dropAdd, setDropAdd] = useState<{
+    drop: DropOnEmpty;
+    drag: DropDrag;
+    carrying: string;
+  } | null>(null);
+  const handleDropOnEmpty = useCallback(
+    (drop: DropOnEmpty) => {
+      const st = useSheetStore.getState();
+      const sheet = { nodes: st.nodes, edges: st.edges };
+      if (drop.pickedUp) {
+        // The picked-up wire keeps flowing while the popover is open: its source carries the type
+        const wire = edgeTo(st.edges, drop.pickedUp);
+        if (!wire) return;
+        const carried = outputTypeOf(sheet, wire.from);
+        setDropAdd({
+          drop,
+          drag: { direction: 'output', carried },
+          carrying: t('tools.bitsmixer.sheet.dropAdd.carrying', { type: hoverType(carried) }),
+        });
+      } else if (drop.port.type === 'transmitter') {
+        const carried = outputTypeOf(sheet, { node: drop.port.node, port: drop.port.port });
+        setDropAdd({
+          drop,
+          drag: { direction: 'output', carried },
+          carrying: t('tools.bitsmixer.sheet.dropAdd.carrying', { type: hoverType(carried) }),
+        });
+      } else {
+        // Pulled off an input with nothing on it: the popover lists what its port would take
+        const node = st.nodes.find(n => n.id === drop.port.node);
+        const port = node && portOf(node, drop.port.port);
+        if (!port) return;
+        setDropAdd({
+          drop,
+          drag: { direction: 'input', port },
+          carrying: t('tools.bitsmixer.sheet.dropAdd.wanted', { type: hoverType(port.type) }),
+        });
+      }
+    },
+    [t]
+  );
+  // The list: the Reroute pinned first, then what takes the wire — exact, per item, with a chip
+  const dropChoices = useMemo(() => {
+    if (!dropAdd) return [];
+    const choices: DropCandidate[] = [
+      {
+        entry: {
+          key: 'reroute',
+          title: t('tools.bitsmixer.nodes.reroute.title'),
+          aliases: ['junction', 'dot', 'bend', 'turn'],
+          icon: (
+            <>
+              <Glyph port={kindSignature('in', 'any')} />
+              <Glyph port={kindSignature('out', 'any')} />
+            </>
+          ),
+          pinned: true,
+        },
+        node: { kind: 'reroute' },
+        // In a reversed drag the dot's output is what lands on the port
+        landing: dropAdd.drag.direction === 'input' ? JUNCTION_OUT : JUNCTION_IN,
+      },
+      ...dropCandidates(pickerEntries, dropAdd.drag, t),
+    ];
+    return choices;
+  }, [dropAdd, pickerEntries, t]);
+  const closeDropAdd = useCallback(() => setDropAdd(null), []);
+  const handleDropPick = useCallback(
+    (entry: DropEntry) => {
+      if (!dropAdd) return;
+      const cand = dropChoices.find(c => c.entry.key === entry.key);
+      setDropAdd(null);
+      if (cand) applyDropAdd(engine, dropAdd.drop, dropAdd.drag, cand);
+    },
+    [dropAdd, dropChoices, engine]
+  );
+  // A double-click or an Alt-click on a line makes a reroute in it, where the pointer was
+  const handleEdgeMake = useCallback((edge: Edge, world: { x: number; y: number }) => {
+    useSheetStore.getState().splitEdge(portKey(edge.to), world);
+  }, []);
+
   // A wire whose ends' types differ shows its converter's chip (task 136): Decode text for bytes
   // into a text port, Encode text (UTF-8 by default) for text into a bytes port; a list of either
   // per item too (the wire's type is the sheet's, task 131)
@@ -293,6 +477,8 @@ export function BitsMixerSheet() {
         return <NumberInputNode key={key} {...common} node={node} />;
       case 'input.list':
         return <ListInputNode key={key} {...common} node={node} />;
+      case 'reroute':
+        return <RerouteNodeView key={key} {...common} node={node} />;
       case 'opaque':
         return <OpaqueFrame key={key} {...common} node={node} />;
       case 'monitor.hex':
@@ -382,6 +568,8 @@ export function BitsMixerSheet() {
         onNodeDragStart={handleNodeDragStart}
         onNodeMove={handleNodeMove}
         onConnectionDrop={handleConnectionDrop}
+        onDropOnEmpty={handleDropOnEmpty}
+        onEdgeMake={handleEdgeMake}
       >
         <NodeCanvasMinimap containerRef={containerRef} nodes={MINIMAP_NODES} />
         <EngineNotice />
@@ -393,6 +581,15 @@ export function BitsMixerSheet() {
         <DropHint />
         {dropping && <div className={styles.dropping}>{t('tools.bitsmixer.sheet.dropHere')}</div>}
       </NodeCanvas>
+      {dropAdd && (
+        <DropAddPopover
+          carrying={dropAdd.carrying}
+          entries={dropChoices.map(c => c.entry)}
+          at={dropAdd.drop.client}
+          onPick={handleDropPick}
+          onCancel={closeDropAdd}
+        />
+      )}
     </div>
   );
 }

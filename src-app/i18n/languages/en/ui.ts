@@ -29,6 +29,23 @@ export default {
     centerFit: 'Center & Fit',
     dragLock: 'Drag Lock',
   },
+  // The drop-to-add popover (features/node-canvas/picker/drop-add-popover.tsx, task 160): a wire
+  // let go on empty canvas, and the tool's list of what can go there
+  dropAdd: {
+    searchPlaceholder: 'Search…',
+    none: 'Nothing fits here',
+  },
+  // A junction node's menu (features/node-canvas/nodes/junction-node.tsx, task 160)
+  junction: {
+    turn: 'Turn a quarter',
+    inputSide: 'Input side',
+    outputSide: 'Output side',
+    delete: 'Delete',
+    left: 'Left',
+    right: 'Right',
+    top: 'Top',
+    bottom: 'Bottom',
+  },
   // The start's loader (ui/start-loader; task 148). index.html draws `loading` itself, before any
   // script (vite.config.ts takes it from here)
   start: {

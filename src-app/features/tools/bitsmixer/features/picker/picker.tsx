@@ -62,7 +62,7 @@ import {
 } from './picker-search';
 import styles from './picker.module.scss';
 
-interface Entry extends PickerEntry {
+export interface Entry extends PickerEntry {
   /** A line under the title: how the entry is used (Tree view: after a parser) */
   note?: string;
   /** The note's longer words, in the entry's hover (the note's own when not given) */
@@ -77,14 +77,14 @@ interface Entry extends PickerEntry {
   outputs: SignaturePort[];
 }
 
-type Group = OpCategory | 'inputs' | 'monitors' | 'pinned';
+export type Group = OpCategory | 'inputs' | 'wiring' | 'monitors' | 'pinned';
 
-const GROUP_ORDER: readonly Group[] = ['inputs', 'monitors', ...CATEGORY_ORDER];
+const GROUP_ORDER: readonly Group[] = ['inputs', 'wiring', 'monitors', ...CATEGORY_ORDER];
 
 /** A drag must move this far before it's a drag, not a click */
 const DRAG_THRESHOLD = 4;
 
-function useEntries(): Entry[] {
+export function useEntries(): Entry[] {
   const { t } = useTranslation();
   return useMemo(() => {
     const parsers = parserTitles();
@@ -132,6 +132,18 @@ function useEntries(): Entry[] {
         color: categoryColor('input'),
         inputs: [],
         outputs: [kindSignature('out', 'list<text>')],
+      },
+      {
+        // The Reroute (task 160): a wire's dot, its own group beside the inputs
+        key: 'reroute',
+        title: t('tools.bitsmixer.nodes.reroute.title'),
+        aliases: ['junction', 'dot', 'bend', 'split wire', 'fan out', 'turn'],
+        description: t('tools.bitsmixer.nodes.reroute.description'),
+        node: { kind: 'reroute' },
+        group: 'wiring',
+        color: categoryColor('input'),
+        inputs: [kindSignature('in', 'any')],
+        outputs: [kindSignature('out', 'any')],
       },
       {
         key: 'monitor.hex',
@@ -256,7 +268,7 @@ function useEntries(): Entry[] {
  * in its side's colour, always at full strength (an entry has no wires), with its hover in the
  * port's own words
  */
-function Glyph({ port }: { port: SignaturePort }) {
+export function Glyph({ port }: { port: SignaturePort }) {
   const { glyph, stacked } = portGlyph(port.type, port.wholeList, port.items);
   return (
     <span
@@ -493,7 +505,11 @@ export function Picker() {
               <div className={styles.noMatch}>{t('tools.bitsmixer.picker.noMatch', { query })}</div>
             )}
             {groups.map(({ group, entries: list, open: groupOpen }) => {
-              const isOps = group !== 'inputs' && group !== 'monitors' && group !== 'pinned';
+              const isOps =
+                group !== 'inputs' &&
+                group !== 'wiring' &&
+                group !== 'monitors' &&
+                group !== 'pinned';
               const name = isOps
                 ? t(`tools.bitsmixer.picker.categories.${group}`)
                 : t(`tools.bitsmixer.picker.groups.${group}`);
