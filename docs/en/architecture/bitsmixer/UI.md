@@ -505,15 +505,25 @@ junction node (`node-canvas/nodes/junction-node.tsx`, its README "Junctions and 
 BitsMixer names it (`nodes.reroute`), draws it through `JunctionDot` on the node ground
 (`features/nodes/reroute-node.tsx`), and owns its rules. It has no bar, no title and no controls:
 just the dot and its two sockets, which hover like every port and fade like every unwired one.
+The dot is **26 px** across (task 160 fix 1 — big enough to grab and clearly a dot, not a third
+socket): its two sockets are the canvas's own port dots and stack at the node's top edge as every
+node's ports do (the *sides* steer the wires, not the dots), so the disc itself is clean ground —
+**pressing it moves the dot**, like any node. A selected
+dot wears the sheet's quiet outline like any other selected node (task 160 fix 1: it is selectable
+now, which is what makes Alt+R reach it).
 
 - **Making one.** Double-click a wire's line, or Alt-click it: a dot is made in it at that point
   (`splitEdge`; the canvas hands the gesture over as `onEdgeMake`). The picker has it too, as the
   only entry of its **Wiring** group (aliases "junction", "dot", "bend", "split wire"), and the
   drop-to-add popover below pins it first. Its search-list row carries the in-any/out-any signature.
-- **Its menu** opens on a right-click or a plain click on the dot's own surface (the canvas's
-  `junctionMenuItems`, worded `ui.junction.*`): *Turn a quarter* turns both sockets one side
+- **Its menu** opens on a **right-click** on the dot (the canvas's `junctionMenuItems`, worded
+  `ui.junction.*`) — and on nothing else: a plain click is selection and a press-drag is the move
+  (task 160 fix 1; before it, the click both selected and re-anchored the menu, and no item of it
+  could ever be clicked). *Turn a quarter* turns both sockets one side
   clockwise — the keyboard does the same to every selected reroute with **Alt+R** —
-  *Input side* and *Output side* name each socket's side from the four, and *Delete reroute*
+  *Input side* and *Output side* name each socket's side from the four — their submenus tick the
+  one it is, and the four rows hold one aligned tick column of SVG checks (task 160 fix 1; the
+  submenu's arrow is an SVG chevron too, no text glyphs) — and *Delete reroute*
   removes the dot and **dissolves** it: the wire that entered carries on to everything that left
   (`graph/junction.ts`'s `dissolveNodeEdges`; a dot with nothing on its input takes its wires with
   it, as there is nothing to carry on).
@@ -538,20 +548,25 @@ dissolve, rotate, sides), `engine/graph-glue-reroute.test.ts` (a reroute is neve
 graph; its source, its fan-out and its converter come out right), and the canvas's own suites
 below in the node-canvas README.
 
-**Drop-to-add: letting go of a wire on empty canvas.** A connection drag released on empty canvas —
-clear of every port and node, after a real move — opens the tool's popover at the point instead of
-ending the wire (the canvas's `onDropOnEmpty` and `DropAddPopover`; node-canvas README "Junctions
-and drop-to-add" for the frame). Three drags get here:
+**Drop-to-add: letting go of a wire on empty canvas.** A *new* connection drag released on empty
+canvas — clear of every port and node, after a real move — opens the tool's popover at the point
+instead of ending the wire (the canvas's `onDropOnEmpty` and `DropAddPopover`; node-canvas README
+"Junctions and drop-to-add" for the frame, and `canvas/drop-to-add.ts` for the one rule). Two
+drags are new wires and get here (task 160 fix 1):
 
 - **from an output**: the popover lists what could take what the wire carries. The line under the
-  search says it ("The wire carries bytes"); each row shows the node's picker signature and the
-  input the wire would land in ("into Key").
+  search says it ("The wire carries bytes"); each row is the node's title with the quiet word for
+  the input the wire would land in ("into Key") right after it, and the node's picker signature
+  at the row's right, in a glyph column of its own that lines up down the list (the pinned
+  Reroute's mark shares the column).
 - **from an input with nothing on it**: the input drags too, drawing the wire backwards from
   itself; the popover lists what could feed that port ("The port wants a number", rows say
   "from Output"), and the choice's output is wired into it.
-- **a picked-up receiver's wire**: the wire keeps following the pointer; what the popover adds is
-  wired between the wire's source and the receiver (source → new node's landing input, new node's
-  output → receiver). If either end won't take it, the wire is put back exactly as it was.
+
+A **picked-up standing wire** let go on empty canvas is not a new wire and never opens the popover
+(task 160 fix 1): it disconnects, exactly as it did before the popover existed — the canvas routes
+that release to the ordinary connection drop (`to: null` with the `pickedUp` port) and the tool's
+existing rule ends the wire.
 
 BitsMixer's candidates (`features/sheets/bitsmixer-sheet/drop-add.tsx`) are the picker's own
 entries, filtered and ordered by the port rules the sheet actually uses (`inputTakes`,
