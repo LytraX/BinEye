@@ -88,7 +88,7 @@ struct PreparedRun {
     std::vector<Value> inputs;
     Limits limits;
 };
-// The output budget's limit is from the inputs' sizes; for a streaming chain, a fused run passes
+// The output budget's limit is from the inputs' sizes; for a fused run of streaming ops, it passes
 // the sizes it knows (an upstream output not finished yet is bounded by its own budget).
 // A main input that arrives as a stream while the run goes (a fused run, evaluator.h): its size
 // isn't known yet, only a bound for the output budget; its constraints and maxInput are checked by

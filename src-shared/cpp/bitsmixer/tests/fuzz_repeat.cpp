@@ -1,7 +1,7 @@
 // Repeat: a libFuzzer target for a repeating node in the evaluator. The fuzzer's bytes
 // pick an op that can repeat (one input, a repeat pair), its parameters, the mode (until, max, the
 // text rule, the pass given) and the input. The evaluator runs it on the sliced executor, then the
-// pass given changes (a setRepeat edit: the chain's memo or the walk again) and it runs again.
+// pass given changes (a setRepeat edit: the passes' memo or the walk again) and it runs again.
 //
 // The rules: no crash, no leak, no hang (libFuzzer's -timeout), each request ends with a value or
 // an error, and the facts hold together: the pass given is from 1 to the last, the last at most the
@@ -176,7 +176,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
             return 0; // a graph refused (never expected: the harness's own check)
         }
         runOnce(ev, exec);
-        // Another pass given: the chain's memo, or the passes walked again
+        // Another pass given: the passes' memo, or the passes walked again
         Edit e;
         e.kind = Edit::Kind::SetRepeat;
         e.nodeId = "x";

@@ -2,7 +2,7 @@
 // Whole values the engine keeps for later (the cache's values), and the store's way to
 // get rid of them under pressure.
 //
-// The spill has a disk cap (without one, six edits of a large chain can leave about 20 GB of
+// The spill has a disk cap (without one, six edits of a long run of ops can leave about 20 GB of
 // spill). When the
 // store has no memory left and can't spill any more, it asks the pool to drop values: whole
 // values, least recently used first, never one that's held (a monitor shows it, a run uses it).

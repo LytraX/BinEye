@@ -18,7 +18,7 @@
 //   "size": the value's size; "error": key; "errorNode"; "cut": { "limit", "value" }
 // Of any step (counted since the step before):
 //   "status": { node: state }; "runs": { node: n }; "hits": { node: n }; "seeks": { node: n };
-//   "fused": { node: n } (runs fused in a chain with other nodes); "totalRuns": n;
+//   "fused": { node: n } (runs in a fused run with other nodes); "totalRuns": n;
 //   "repeat": { node: { passes, last, output, stop, past, list, error } } (a repeating
 //   node's facts, Session::repeatToJson; each field given must be equal, `error` by its key)
 // Lists: a request's "list": { "type", "items": [ text | hex ], "skipped" } compares

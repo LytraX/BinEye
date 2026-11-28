@@ -2281,7 +2281,7 @@ before, on every machine.
 ## The Check monitor's ops (task 134)
 
 The Check monitor (UI.md, "The Check monitor"; `docs/local/plans/bitsmixer-check-monitor.md`)
-evaluates nothing itself: each of its rows is a small chain of hidden ops in the engine's graph, and
+evaluates nothing itself: each of its rows is a few hidden ops in the engine's graph, and
 a summary op gives the node's two outputs. The task added the ops the rows need, public where
 they're useful on their own, with vectors from Python's standard library
 (`scripts/bitsmixer/check-oracle.py`, 225 cases).
@@ -2336,9 +2336,9 @@ nothing of its own.
 **Wires connect upstream first** (`session/graph_form.cpp`'s `readGraph`, the page's `diffGraphs`):
 a wire's types are checked against what its source gives at that moment, and a node run per item
 gives a list only once its list is wired in. A loaded graph's wires came sorted by their target
-(the page's order), so a chain such as a test per item then All (or a user's URL decode per item
-then Join, when Join's id sorted first) was refused with `graphTypeMismatch`. Both now connect a
-node's inputs before the wires out of it. Graph scenario `graphs/load-order.json`.
+(the page's order), so a run of ops such as a test per item then All (or a user's URL decode per
+item then Join, when Join's id sorted first) was refused with `graphTypeMismatch`. Both now connect
+a node's inputs before the wires out of it. Graph scenario `graphs/load-order.json`.
 
 **The proofs:**
 - the vectors: Size and Length on made texts with characters of every UTF-8 length; Equal on
@@ -5563,8 +5563,8 @@ A request names a node's output port and a byte window ("the first 64 KiB", "1 M
 with a priority, and gets a `Ticket`: the window, or an error, or *cancelled* or *stale*.
 
 - **Previews are prefixes.** A request's demand reaches upstream as a number of bytes: a node asks
-  its input for one more chunk when it has used what it has. A preview of a 2 GiB chain reads its
-  first chunk or two.
+  its input for one more chunk when it has used what it has. A preview after a 2 GiB run of ops
+  reads its first chunk or two.
 - **A seekable op computes a window alone** when its inputs are finished: a whole op (Reverse) reads
   its window straight from its input; a streaming one (AES-CBC) starts at its seek point. A
   streaming op seeks only when the window starts past what a prefix run would reach soon (four
@@ -5586,9 +5586,9 @@ with a priority, and gets a `Ticket`: the window, or an error, or *cancelled* or
 
 ### Fused runs, and the fusion policy
 
-Consecutive streaming nodes run as one chain, a *fused run*: each node's output goes straight into
+Consecutive streaming nodes run as one job, a *fused run*: each node's output goes straight into
 the next node, and is teed into the cache too, under its own key. Task 102 measured why: fused, a
-chain's intermediate values don't make a round trip through the spill (9.6 GB of re-reads became
+run's intermediate values don't make a round trip through the spill (9.6 GB of re-reads became
 2 MB), and the first run was 17–25 % faster.
 
 **The policy.** A node joins the run of the node it feeds when it's a streaming op, not bypassed,
@@ -5621,7 +5621,7 @@ run is cut where a value is shared or named. Finished values are stored under bo
   key out of the graph ends it. The next window of the value goes on from where it stopped. A host
   that drops each ticket once it has answered (the desktop's engine process, HOST.md) otherwise
   made every later window compute the prefix again from its start (task 108: 4.7 ms per 64 KiB
-  window at the start of a 2 GiB chain, 280 ms per 4 windows inside its first 64 MiB, and now
+  window at the start of a 2 GiB run of ops, 280 ms per 4 windows inside its first 64 MiB, and now
   0.5 ms and 1.1 ms).
 - **Work given up is planned again.** A run its job gave up (cancelled, or before a fused run's
   failure) is left unfinished, and nothing will finish it. A request never joins a run whose job is
@@ -5658,7 +5658,7 @@ thread does everything, so a window request or a cancel gets in only between sli
 - **A slice's budget is in bytes:** its chunks at the executor's piece size (`pieceBytes`: a whole
   chunk natively, 256 KiB in the web worker, with one chunk a slice). AES-CBC runs at about
   70 MB/s in WebAssembly, so a whole chunk through it alone was 10–15 ms, and a chunk through a
-  fused chain up to 73 ms.
+  fused run up to 73 ms.
 - **A whole op runs in steps** (`WholeOp::step`), each of about the slice's bytes. Before task 109
   a whole op was one slice: Reverse of 1.5 GiB took 1.5 s in one.
 - **A fused run counts every stage's bytes.** What a stage seals waits in the next stage's inbox,
@@ -5770,7 +5770,7 @@ group node will get the same mode.
 In the graph form on an op node, and as the edit `{ "setRepeat": { node, repeat } }` (`null` turns
 it off). Each field is optional, with the defaults shown (`session/graph_form.h`); `maxSize` (fix
 1), the size limit in bytes, too: absent, the default below. `maxSize` is in the node's key and the
-chain's.
+passes' memo.
 
 **Which ops:** the ones with a bypass pair that are pure (`OpSpec::repeatPair`). **`until: fails`
 needs an op some inputs fail** (task 123 fix 1): every op's spec says so in `failsOnInput` (`true`
@@ -5823,15 +5823,15 @@ with `past` in the facts.
 - **The node's value** is keyed by its recipe: pass 1's key with `until`, `max`, `text` and `pass`.
   Downstream keys follow it, so changing the pass given reruns what's after the node, never the
   passes.
-- **Stepping back:** a run's facts are kept by its chain (pass 1's key with the stop rules, not
-  `pass`). Another `pass` then computes that pass's key through the recipes of the passes before it,
-  no values read, and takes its value from the cache: one hit. When the value is gone, the passes
-  are walked again from pass 1, hits as far as the cache holds them.
+- **Stepping back:** a run's facts are kept by its passes' recipe (pass 1's key with the stop rules,
+  not `pass`). Another `pass` then computes that pass's key through the recipes of the passes
+  before it, no values read, and takes its value from the cache: one hit. When the value is gone,
+  the passes are walked again from pass 1, hits as far as the cache holds them.
 - A change upstream (an input, a parameter, a wire) changes pass 1's key: the passes run again from
   pass 1.
 
 **The job:** a repeating node's job runs one pass after another. Each pass is a job of its own (a
-chain of one stage for a streaming op, a whole job otherwise), never fused: the stop rules need the
+a one-stage job for a streaming op, a whole job otherwise), never fused: the stop rules need the
 pass's whole value. A pass found in the cache is looked at at once; one being made is waited on. The
 passes of a node whose value is still in the graph live with it: an edit elsewhere doesn't stop them;
 an edit that changes the node's key (its mode, its pass, upstream) cancels them by their tokens.
@@ -6248,11 +6248,11 @@ fuzz; `--build <fuzz dir> --base <ref>` runs it, `--all` every op, `--op <id>` o
 ### Benchmarks
 
 `bench-engine.mjs` runs `bm-engine-bench`, never in CI. It writes a 2 GiB Base64 file and, on the
-chain file → Base64 decode → AES-CBC decrypt → Reverse, measures 14.5.2's targets: a preview of
+run file → Base64 decode → AES-CBC decrypt → Reverse, measures 14.5.2's targets: a preview of
 64 KiB (under 100 ms) and a cancel (under 50 ms), five times each from a fresh evaluator; then a rerun
-after an edit (Base64 is a hit, AES-CBC and Reverse rerun) and its undo (a hit), and the chain on 1 GiB
-in a 16 MiB budget. It needs about 2.5 times the input's size free in its work folder, and removes
-what it wrote.
+after an edit (Base64 is a hit, AES-CBC and Reverse rerun) and its undo (a hit), and the same run on
+1 GiB in a 16 MiB budget. It needs about 2.5 times the input's size free in its work folder, and
+removes what it wrote.
 
 What the builds need:
 

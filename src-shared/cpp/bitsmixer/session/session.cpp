@@ -13,7 +13,7 @@ using json = nlohmann::json;
 namespace {
 
 // The pool's default size: the hardware's threads less one for the host's own, at least 2 and at
-// most 8. Streaming chains of 1 MiB chunks don't use more (the engine's benchmarks), and on Linux
+// most 8. Fused runs of 1 MiB chunks don't use more (the engine's benchmarks), and on Linux
 // every thread's stack counts against RLIMIT_DATA, which sits at the budget plus 64 MB (HOST.md).
 size_t defaultThreads() {
     size_t hw = std::thread::hardware_concurrency();

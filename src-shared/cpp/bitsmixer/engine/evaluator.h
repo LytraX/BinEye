@@ -6,7 +6,7 @@
 //   with a priority. Only what that window needs runs: previews are prefixes, a seekable op with
 //   finished inputs computes the window alone, and a request's demand reaches upstream as "this
 //   many bytes", a chunk at a time.
-// - Consecutive streaming nodes run fused, as one chain, each output teed into the cache. The run
+// - Consecutive streaming nodes run as one fused run, each output teed into the cache. The run
 //   is cut before and after a whole-buffer op, at a node whose output has several readers, and at
 //   a node a request names (the fusion policy, ENGINE.md).
 // - The cache (cache.h) holds finished values by key, in one budget with the store, spilling under
@@ -163,7 +163,7 @@ struct EvaluatorCounters {
     uint64_t runs = 0;  // op runs started (a fused run counts each of its nodes)
     uint64_t hits = 0;  // values found in the cache instead of running
     uint64_t seeks = 0; // windows computed alone (seekable ops)
-    uint64_t fused = 0; // runs that ran fused in a chain with other nodes
+    uint64_t fused = 0; // runs that ran in a fused run with other nodes
 };
 
 class Evaluator {

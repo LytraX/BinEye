@@ -129,7 +129,7 @@ struct RepeatJob {
     std::vector<RunPtr> prev, cur, chosen; // the pass before's outputs, this pass's, `pass`'s
     std::chrono::steady_clock::time_point started;
     RepeatStatus facts;      // so far
-    uint64_t knownLimit = 0; // the size limit a run before used (the chain's memo), else 0
+    uint64_t knownLimit = 0; // the size limit a run before used (the passes' memo), else 0
     bool list = false;       // the pair is a list: its passes run per item
 };
 
@@ -190,7 +190,7 @@ struct LiftJob {
 };
 
 struct Job {
-    enum class Kind : uint8_t { Chain, Whole, Seek, Repeat, Lift } kind = Kind::Chain;
+    enum class Kind : uint8_t { Fused, Whole, Seek, Repeat, Lift } kind = Kind::Fused;
     enum class Phase : uint8_t {
         Ready,
         Running,
@@ -357,14 +357,14 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // value from the cache has them); a base run key per node (the op's own, without repeat);
     // whether a value is readable text, by its key
     std::unordered_map<ValueKey, RepeatStatus, ValueKeyHash> repeatFacts;
-    // A repeating node's passes by its chain (the op's key with until, max and text, not `pass`):
-    // which pass is the last and why, so another `pass` reads its value from the cache at once
-    struct ChainMemo {
+    // A repeating node's passes by their recipe (the op's key with until, max and text, not
+    // `pass`): which pass is the last and why, so another `pass` reads its value from the cache
+    struct PassesMemo {
         RepeatStatus facts;
         bool cut = false;
         uint64_t sizeLimit = 0; // the size limit it ran under
     };
-    std::unordered_map<ValueKey, ChainMemo, ValueKeyHash> chains;
+    std::unordered_map<ValueKey, PassesMemo, ValueKeyHash> passMemos;
     std::map<NodeId, ValueKey> baseKeys;
     std::unordered_map<ValueKey, bool, ValueKeyHash> textMemo;
 
@@ -869,13 +869,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         auto job = std::make_shared<Job>();
         job->order = nextOrder++;
-        std::vector<std::unique_ptr<Stage>> chain;
-        chain.push_back(makeStage(id));
+        std::vector<std::unique_ptr<Stage>> row;
+        row.push_back(makeStage(id));
         if (n.spec->shape == Shape::Streaming) {
-            job->kind = Job::Kind::Chain;
+            job->kind = Job::Kind::Fused;
             // Walk upstream along the main inputs while the fusion policy allows
             for (;;) {
-                Stage& head = *chain.front();
+                Stage& head = *row.front();
                 if (head.mainIndex < 0) break;
                 const Wire* w = graph.wireInto(head.node, head.spec->inputs[head.mainIndex].id);
                 if (!w) break;
@@ -883,21 +883,21 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 size_t upPort = portIndex(*graph.node(up), w->from.port);
                 if (!resolve(up, upPort, nullptr) || !fusable(up, upPort)) break;
                 if (staticConstraint(up)) break;
-                chain.insert(chain.begin(), makeStage(up));
+                row.insert(row.begin(), makeStage(up));
             }
         } else {
             job->kind = Job::Kind::Whole;
         }
         // Register the outputs first: planning upstream can't come back here (no cycles)
-        for (auto& st : chain) {
+        for (auto& st : row) {
             for (auto& r : st->outs) {
                 r->job = job;
                 runs[r->key] = r;
             }
         }
         // The head's main input, and every stage's other inputs
-        for (size_t i = 0; i < chain.size(); ++i) {
-            Stage& st = *chain[i];
+        for (size_t i = 0; i < row.size(); ++i) {
+            Stage& st = *row[i];
             bool whole = job->kind == Job::Kind::Whole;
             planSides(st, whole);
             if (i == 0 && !whole && st.mainIndex >= 0) {
@@ -913,8 +913,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                         sizeBound(w->from.node, portIndex(*graph.node(w->from.node), w->from.port));
             }
         }
-        for (size_t i = 1; i < chain.size(); ++i) chain[i]->feeder = chain[i - 1]->outs[0];
-        job->stages = std::move(chain);
+        for (size_t i = 1; i < row.size(); ++i) row[i]->feeder = row[i - 1]->outs[0];
+        job->stages = std::move(row);
         jobs.push_back(job);
         return runs[vk];
     }
@@ -1046,7 +1046,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         auto job = std::make_shared<Job>();
         job->order = nextOrder++;
         job->priority = coord.priority;
-        job->kind = n.spec->shape == Shape::Streaming ? Job::Kind::Chain : Job::Kind::Whole;
+        job->kind = n.spec->shape == Shape::Streaming ? Job::Kind::Fused : Job::Kind::Whole;
         if (lifted(n)) {
             // Repeat on a list: each pass runs on the whole list, item by item
             job->kind = Job::Kind::Lift;
@@ -1111,7 +1111,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     if (wantsMet(j)) return StepResult::Suspended;
                     rr.begun = true;
                     rr.started = Clock::now();
-                    if (auto done = fromChain(j)) return *done;
+                    if (auto done = fromPasses(j)) return *done;
                     rr.pass = 1;
                     rr.cur = planPass(j);
                 }
@@ -1201,8 +1201,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return std::max<uint64_t>(kRepeatDefaultSize, in > UINT64_MAX / 4 ? UINT64_MAX : in * 4);
     }
 
-    // The chain's key: the op's own (pass 1's) with the stop rules, without `pass`
-    ValueKey chainKey(const NodeId& id, const RepeatMode& m) {
+    // The passes' key: the op's own (pass 1's) with the stop rules, without `pass`
+    ValueKey passesKey(const NodeId& id, const RepeatMode& m) {
         KeyHasher h;
         h.add(std::string("bm.repeat.chain")).add(baseRunKey(id));
         h.add(std::string(repeatUntilName(m.until))).add(m.max).add(uint64_t{m.text});
@@ -1210,13 +1210,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return h.finish();
     }
 
-    // Under mu. A chain run before (another `pass`): the pass asked for, from the cache, keyed
+    // Under mu. Passes run before (another `pass`): the pass asked for, from the cache, keyed
     // through the passes before it (their recipes, no values). Nothing when it isn't there.
-    std::optional<StepResult> fromChain(Job& j) {
+    std::optional<StepResult> fromPasses(Job& j) {
         Stage& head = *j.stages[0];
         RepeatJob& rr = *j.repeat;
-        auto memo = chains.find(chainKey(head.node, rr.mode));
-        if (memo == chains.end() || memo->second.facts.last == 0) return std::nullopt;
+        auto memo = passMemos.find(passesKey(head.node, rr.mode));
+        if (memo == passMemos.end() || memo->second.facts.last == 0) return std::nullopt;
         const RepeatStatus& known = memo->second.facts;
         if (known.stop == "time") return std::nullopt; // the machine's: run again
         uint64_t want = rr.mode.pass == 0 || rr.mode.pass > known.last ? known.last : rr.mode.pass;
@@ -1271,7 +1271,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             value = last[static_cast<size_t>(rr.to)]->cutValue;
         }
         repeatFacts[head.runKey] = f;
-        chains[chainKey(head.node, rr.mode)] = {f, cut, sizeLimit(rr)};
+        passMemos[passesKey(head.node, rr.mode)] = {f, cut, sizeLimit(rr)};
         head.main.reset();
         for (size_t p = 0; p < head.outs.size(); ++p) {
             const RunPtr& r = head.outs[p];
@@ -1763,9 +1763,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (j.endAt != SIZE_MAX && j.endAt > j.stages.size()) j.endAt = j.stages.size();
     }
 
-    // A chain with nothing half done: not begun, or flushed with nothing queued
+    // A fused run with nothing half done: not begun, or flushed with nothing queued
     static bool settled(const Job& j) {
-        if (j.kind != Job::Kind::Chain || j.stages.empty() || !j.stages[0]->begun) return true;
+        if (j.kind != Job::Kind::Fused || j.stages.empty() || !j.stages[0]->begun) return true;
         return j.flushed && j.flushAt == SIZE_MAX && j.endAt == SIZE_MAX && !lastQueued(j);
     }
 
@@ -1895,7 +1895,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 return StepResult::Finished;
             }
             // Nothing asked for yet (a job planned for a value nobody wants all of): don't run. A
-            // begun run first gets its prefix out (stepChain flushes it), then pauses there.
+            // begun run first gets its prefix out (stepFused flushes it), then pauses there.
             if (wantsMet(j) && settled(j)) return StepResult::Suspended;
             int64_t timeMs = -1;
             for (auto& st : j.stages) {
@@ -1910,7 +1910,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         if (j.kind == Job::Kind::Lift) return stepLift(j, maxChunks, used);
         if (whole) return stepWhole(j, maxChunks, used);
-        return stepChain(j, maxChunks, used);
+        return stepFused(j, maxChunks, used);
     }
 
     std::weak_ptr<Job> jobOf(Job& j) {
@@ -2435,8 +2435,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     }
 
     // A whole op runs in steps of about the slice's chunks (WholeOp::step), so a slice stays short
-    // even on a large input: between them the job goes back to the scheduler, Ready, as a chain's
-    // does between its slices (ENGINE.md, "Slices")
+    // even on a large input: between them the job goes back to the scheduler, Ready, as a fused
+    // run's does between its slices (ENGINE.md, "Slices")
     StepResult stepWhole(Job& j, size_t maxChunks, size_t& used) {
         Stage& st = *j.stages[0];
         size_t chunk = store.config().chunkSize;
@@ -2697,10 +2697,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     // A fused run, one slice. Its budget is in bytes pushed into any stage: the slice's chunks at
     // the executor's piece size (pieceBytes: 256 KiB on the web, a chunk natively), so a slice of
-    // a slow chain stays short (ENGINE.md, "Slices"). What a stage seals waits in the next
+    // a slow fused run stays short (ENGINE.md, "Slices"). What a stage seals waits in the next
     // stage's inbox; queued input goes first, the last stage first, and the head takes new input
     // only when nothing is queued. A preview's flush and the run's end go one stage at a time.
-    StepResult stepChain(Job& j, size_t maxChunks, size_t& used) {
+    StepResult stepFused(Job& j, size_t maxChunks, size_t& used) {
         std::vector<Pending> pend;
         try {
             for (size_t i = 0; i < j.stages.size(); ++i) {
@@ -3452,7 +3452,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     readers[r.get()].push_back(jobName(j.get()) + " " + port);
                 }
             }
-            const char* kind = j->kind == Job::Kind::Chain    ? "chain"
+            const char* kind = j->kind == Job::Kind::Fused    ? "fused"
                                : j->kind == Job::Kind::Whole  ? "whole"
                                : j->kind == Job::Kind::Repeat ? "repeat"
                                : j->kind == Job::Kind::Lift   ? "lift"
