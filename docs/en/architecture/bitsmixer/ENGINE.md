@@ -5959,7 +5959,9 @@ CyberChef or any other project.
 `version`, because cached results are keyed by it. So does a change of the version of the library
 its `op.json` names (`library.vcpkg`, task 140): a compressor's bytes can change with its library,
 and `check-version-bump.mjs` holds every op with a library to it. When the stored parameters change, raise
-`paramsVersion` (that needs a migration).
+`paramsVersion` (that needs a migration). Comments don't count: a `.cpp` or `.h` whose code is the
+base's, comments aside, hasn't changed (the check compares their tokens, strings and raw strings
+whole, through `scripts/utils/comments.ts`), so a comment-only edit needs no bump.
 
 ## The checks, and how to run them locally
 

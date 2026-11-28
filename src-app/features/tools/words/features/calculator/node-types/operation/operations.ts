@@ -890,7 +890,7 @@ export function halfAdder(a: ComputedValue, b: ComputedValue): AdderOutcome {
 /**
  * `full-adder`: `S = A ^ B ^ CIN`, `C = (A & B) | (A & CIN) | (B & CIN)` per bit (the majority
  * carry), same width and sign rules as `halfAdder`; a 1-bit `CIN` on wider operands carries into
- * bit 0 only. With any of the three unconnected there is no value (decided 2026-11-05), and
+ * bit 0 only. With any of the three unconnected there is no value, and
  * then `A + B + CIN = S + 2C` holds as exact integers.
  */
 export function fullAdder(a: ComputedValue, b: ComputedValue, cin: ComputedValue): AdderOutcome {

@@ -1,9 +1,9 @@
 /**
  * The launch decision runs once per launch (`use-index-controller-handler.ts`): the first mount of
  * the index reopens the restored document or opens the file from the command line; every later
- * visit to `/` (the sidebar's home button) shows the index and goes nowhere. Before 4.1.1 each
- * visit decided again: home bounced back to the Words tool, and a file from the command line was
- * read again, replacing the open document and its unsaved changes without asking.
+ * visit to `/` (the sidebar's home button) shows the index and goes nowhere. A visit that decided
+ * again would bounce home back to the Words tool, and read a file from the command line again,
+ * replacing the open document and its unsaved changes without asking.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router';

@@ -85,7 +85,7 @@ export function hasCarryRow(operation: BitOperation): boolean {
 }
 
 /**
- * What the operation's detail row shows (GATES.md, "Half adder", decided 2026-11-05): `HA` and
+ * What the operation's detail row shows (GATES.md, "Half adder"): `HA` and
  * `FA` keep their Carry row even with no value, reading `?`, so the anchored `carry-out` dot
  * never moves; `DIV`'s REMAINDER row appears only with a value; the operations that show no
  * row at all - everything else - are `'none'`. (`detail()` only ever returns a value for
@@ -666,7 +666,7 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
           x: 0,
           y: spreadY(i),
           dataType: 'number',
-          // a mux picks by number, so its data inputs are labelled `0` .. `5` (decided 2026-11-05)
+          // a mux picks by number, so its data inputs are labelled `0` .. `5`
           label: mux ? String(i) : letterId.toUpperCase(),
           description: {
             key: mux

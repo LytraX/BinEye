@@ -2339,7 +2339,7 @@ describe('composite ports and validity', () => {
 });
 
 describe('detailRowMode: what the detail row shows (fix round 1, F1)', () => {
-  // GATES.md, "Half adder", decided 2026-11-05: the Carry row is there in every state on the
+  // GATES.md, "Half adder": the Carry row is there in every state on the
   // adders, so the anchored carry-out dot never moves; `operator-node.tsx` renders this.
   it('HA and FA always show the Carry row: the carry with a value, `?` without', () => {
     expect(detailRowMode(BitOperations.HalfAdder, v(1n, 8))).toBe('value');

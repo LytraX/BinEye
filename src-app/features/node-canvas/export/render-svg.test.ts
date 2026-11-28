@@ -109,8 +109,10 @@ function renderPrimitives(primitives: ScenePrimitive[]): string[] {
 const WHITE = { color: '#ffffff', opacity: 1 };
 const ACCENT = { color: '#3b82f6', opacity: 1 };
 
-/** The scene's primitives: gradient, checkerboards, shadows, per-side borders, rotation, opacity,
-/** canvas */
+/**
+ * The scene's primitives: gradient, checkerboards, shadows, per-side borders, rotation, opacity,
+ * canvas
+ */
 const SCENE_26: ExportScene = {
   bounds: { x: 0, y: 0, width: 200, height: 120 },
   background: { color: '#1f2937', opacity: 1 },

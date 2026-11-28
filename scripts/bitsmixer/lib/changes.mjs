@@ -89,8 +89,10 @@ export const FUZZ_HASH = [
   'src-shared/cpp/bineye/hash/',
   'src-shared/ops/hash/',
 ];
-/** The ciphers and the post-quantum ops: round trips in pieces, hostile input
-/** (tests/fuzz_cipher.cpp; DES and Blowfish) */
+/**
+ * The ciphers and the post-quantum ops: round trips in pieces, hostile input
+ * (tests/fuzz_cipher.cpp; DES and Blowfish)
+ */
 export const CIPHER_TARGET = 'cipher';
 /** Files only the cipher target depends on (the core's changes run it with every op) */
 export const FUZZ_CIPHER = [

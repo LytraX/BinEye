@@ -486,6 +486,27 @@ export function codeWithoutComments(text: string, syntax: Syntax, file = 'file.t
   return lex(text, syntax).tokens.join('\n');
 }
 
+/**
+ * Whether two versions of a file hold the same code, comments aside: the same tokens in the same
+ * order (strings and raw strings whole, so a change inside one is a change). A file that's absent
+ * on one side (`null`) is a change.
+ */
+export function sameCode(
+  before: string | null,
+  after: string | null,
+  syntax: Syntax,
+  file = 'file.ts'
+): boolean {
+  if (before === null || after === null) return before === after;
+  if (before === after) return true;
+  if (syntax === 'ts') {
+    return codeWithoutComments(before, syntax, file) === codeWithoutComments(after, syntax, file);
+  }
+  const a = lex(before, syntax).tokens;
+  const b = lex(after, syntax).tokens;
+  return a.length === b.length && a.every((t, i) => t === b[i]);
+}
+
 /** The line (1-based) of each offset in `text` */
 function lineIndex(text: string) {
   const starts = [0];

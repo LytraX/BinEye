@@ -14,7 +14,7 @@
  * and reading (byte 1, `signed`); a float is a binary64 pattern tagged binary64. The calculator's
  * settings BitsMixer's ops use: Wrap at the input width (the integers), binary64 and rounding to
  * nearest, ties to even (the floats). An integer meeting a float goes through Words' ITOF first,
- * then the float operation (decided, bitsmixer-lists.md 8.5).
+ * then the float operation (bitsmixer-lists.md 8.5).
  *
  * What Words has no operation for is made by rule in scripts/bitsmixer/math-rules-oracle.py
  * (Python's fractions): an integer and a float compared exactly, a float into MOD or a bit

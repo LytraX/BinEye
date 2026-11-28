@@ -2,7 +2,7 @@
 //
 // - Sum, Product: ADD and MUL folded from the first item, as a chain of Arithmetic nodes
 //   (core/numeric.h, the kind table): integers at the widest width so far, wrapping at it
-//   (decided, 8.3); from the first float on, binary64. Empty: 0 and 1, unsigned 8-bit.
+//   (bitsmixer-lists.md 8.3); from the first float on, binary64. Empty: 0 and 1, unsigned 8-bit.
 // - Min, Max: the item itself, its kind and width kept, by value (Compare's order); the first of
 //   equal ones; a NaN wins (IEEE's minimum and maximum), the first NaN as it is.
 // - Average, Median: binary64. The average is the exact mean rounded once: every item's exact

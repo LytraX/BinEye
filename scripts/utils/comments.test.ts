@@ -5,7 +5,7 @@
  * language the check reads; the same words in a string, a URL, an identifier or JSX text are not.
  * And the code without its comments, which the proofs compare, keeps everything else.
  */
-import { codeWithoutComments, commentsOf, syntaxOf, taskReferences } from './comments';
+import { codeWithoutComments, commentsOf, sameCode, syntaxOf, taskReferences } from './comments';
 
 const refs = (text: string, file: string) => {
   const syntax = syntaxOf(file);
@@ -197,5 +197,45 @@ describe('codeWithoutComments', () => {
     expect(codeWithoutComments('"""doc"""\nx = 1  # c\n', 'python')).toBe(
       codeWithoutComments('"""other doc"""\nx = 1\n', 'python')
     );
+  });
+});
+
+// check-version-bump.mjs: an op's .cpp counts as changed only when its code did
+describe('sameCode (C++)', () => {
+  const op = [
+    '// Reverse: the bytes back to front',
+    'int run(int n) {',
+    '    /* the count */',
+    '    const char* name = "reverse";',
+    '    auto help = R"x(a" // b)x";',
+    '    return n + 1; // one more',
+    '}',
+  ].join('\n');
+  const same = (after: string) => sameCode(op, after, 'c', 'op.cpp');
+
+  it('a comment-only change is the same code', () => {
+    const after = op
+      .replace('// Reverse: the bytes back to front', '// Reverse: the last byte first')
+      .replace('/* the count */', '/* how many */')
+      .replace('// one more', '');
+    expect(same(after)).toBe(true);
+  });
+
+  it('a code change is not', () => {
+    expect(same(op.replace('n + 1', 'n + 2'))).toBe(false);
+  });
+
+  it('a change inside a string literal is not', () => {
+    expect(same(op.replace('"reverse"', '"reversed"'))).toBe(false);
+  });
+
+  it('a change inside a raw string is not, even where it reads like a comment', () => {
+    // Without raw strings, `"x(a"` would be a string and `// b)x";` a comment
+    expect(same(op.replace('a" // b)x', 'a" // c)x'))).toBe(false);
+  });
+
+  it('a file added or removed is a change', () => {
+    expect(sameCode(null, op, 'c')).toBe(false);
+    expect(sameCode(op, null, 'c')).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * The converter on a wire (bitsmixer-nodes.md 1.2, the user's decision of 2026-11-17): a
+ * The converter on a wire (bitsmixer-nodes.md 1.2): a
  * wire whose two ends' types differ, where a conversion needs a choice, carries a converter, drawn
  * as a small chip on the wire (`wire-chip.tsx`). Two pairs have one:
  * - **`bytes` into a port that takes only `text`:** *Decode text*, UTF-8 and *Invalid bytes: Error*

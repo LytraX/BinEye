@@ -303,7 +303,7 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
   const carryRow = hasCarryRow(node.operation);
   // The row to show, and what it shows (model.ts, `detailRowMode`): HA / FA keep the Carry row
   // always, reading `?` with no value so the carry dot never moves; DIV's REMAINDER row only
-  // appears with a value (GATES.md, "Half adder", decided 2026-11-05)
+  // appears with a value (GATES.md, "Half adder")
   const detailMode = detailRowMode(node.operation, detail);
   const anchorRefs = useMemo(() => {
     const refs = new Map<string, React.RefObject<HTMLElement | null>>();
@@ -412,7 +412,7 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
                 REMAINDER row, in the Number Monitor's row style. HA / FA: the same row reads the
                 per-bit Carry, and its `carry-out` dot is anchored to it as a flag dot rides its
                 option row (GATES.md, "What a composite is in the model"). On HA / FA the row is
-                always drawn - with no value it reads `?` (decided 2026-11-05), so the carry dot
+                always drawn - with no value it reads `?`, so the carry dot
                 never moves and the node never grows */}
             {detailMode !== 'none' && (
               <div
