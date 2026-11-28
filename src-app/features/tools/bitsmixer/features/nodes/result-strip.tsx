@@ -29,6 +29,7 @@ import { RecordChip, recordChipText } from './record-in-view';
 import { useRecordJson } from './record-json';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { HtmlErrorsNote } from './html-errors-note';
+import { OutputFormatBadge } from './output-format-badge';
 import styles from './bm-node.module.scss';
 
 interface ResultStripProps {
@@ -111,6 +112,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   // that's text
   // Another output's own type (Find all's Count, Find bytes' Matches), not the first's
   const outType = type ?? (opId ? listType : undefined);
+  const isBytes = (outType ?? 'bytes') === 'bytes' && !listOut;
   const isText = outType === 'text' || outType === 'record';
   // A record's size is its format and items, the sizes on hover
   const valueReady = !!result && !result.error && result.state !== 'error';
@@ -134,10 +136,15 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   // the strip's result is the node's first output's
   const portHead = usePortHead(
     otherPort && !listOut && valueReady ? nodeId : null,
-    otherPort && !listOut ? (port ?? null) : null
+    otherPort && !listOut ? (port ?? null) : null,
+    isBytes
   );
   const shown =
-    otherPort && !listOut ? (result && portHead ? { ...result, ...portHead } : undefined) : result;
+    otherPort && !listOut
+      ? result && portHead
+        ? { ...result, ...portHead, formats: portHead.formats }
+        : undefined
+      : result;
 
   let content: React.ReactNode;
   let tone: string | undefined;
@@ -256,6 +263,9 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
           <RecordChip facts={facts} className={styles.stripSize} />
         ) : (
           <span className={styles.stripSize}>{size}</span>
+        )}
+        {isBytes && !!result.formats?.matches.length && (
+          <OutputFormatBadge node={nodeId} port={shownPort ?? 'out'} formats={result.formats} />
         )}
         {facts?.declared && result.size !== null && (
           <span

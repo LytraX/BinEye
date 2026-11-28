@@ -1,0 +1,14 @@
+{
+  "title": "Detect format",
+  "description": "Identify file formats from their byte signatures and structure. Keep independent matches together and mark weak evidence as tentative.",
+  "ports": {
+    "in": { "label": "Bytes", "tooltip": "The bytes to look for format signatures in" },
+    "matches": {
+      "label": "Matches",
+      "tooltip": "Every match with its strength, confirmation and signature range"
+    },
+    "format": { "label": "Format", "tooltip": "The first match's ID, or empty if none was found" }
+  },
+  "params": {},
+  "errors": {}
+}

@@ -24,6 +24,7 @@ export function windowUrl(req: BmPieceRequest): string {
   if (req.port) q.push(`port=${encodeURIComponent(req.port)}`);
   if (req.priority !== undefined) q.push(`priority=${Math.trunc(req.priority)}`);
   if (req.pin) q.push('pin=1');
+  if (req.format) q.push('format=1');
   return `${SCHEME}://engine/w?${q.join('&')}`;
 }
 

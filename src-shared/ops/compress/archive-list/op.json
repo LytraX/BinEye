@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "compress.archive.list",
-  "version": 4,
+  "version": 5,
   "paramsVersion": 1,
   "category": "compress",
   "aliases": [
@@ -30,6 +30,7 @@
     "rar5",
     "solid"
   ],
+  "reads": ["zip", "tar", "7z", "rar4", "rar5"],
   "since": "4.3.0",
   "inputs": [
     {

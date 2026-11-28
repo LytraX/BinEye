@@ -241,6 +241,7 @@ export class BmClient {
       let cut: BmWindow['cut'];
       let repeat: BmWindow['repeat'];
       let lift: BmWindow['lift'];
+      let formats: BmWindow['formats'];
       for (const p of pieces) {
         if (cancelled) throw new BmError('cancelled', 'the request was cancelled');
         currentRid = this.nextId++;
@@ -252,6 +253,7 @@ export class BmClient {
           length: p.length,
           priority: options.priority,
           pin: options.pin,
+          ...(options.format ? { format: true } : {}),
         });
         const err = errorOfReply(reply);
         if (err) {
@@ -264,6 +266,7 @@ export class BmClient {
         cut = reply.cut;
         repeat = reply.repeat;
         lift = reply.lift;
+        formats = reply.formats ?? formats;
         if (bytes.byteLength < p.length) break; // the value ends here
       }
       return {
@@ -274,6 +277,7 @@ export class BmClient {
         cut,
         ...(repeat ? { repeat } : {}),
         ...(lift ? { lift } : {}),
+        ...(formats ? { formats } : {}),
       };
     })();
 

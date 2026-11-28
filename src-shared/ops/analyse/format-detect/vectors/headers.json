@@ -1,0 +1,96 @@
+{
+  "source": "Handwritten signatures from the Microsoft PE Format, PNG Third Edition, and WebAssembly Core Specification",
+  "cases": [
+    {
+      "name": "plain bytes",
+      "in": { "in": { "text": "hello" } },
+      "out": {
+        "format": { "text": "" },
+        "matches": {
+          "json": {
+            "complete": true,
+            "found": false,
+            "message": "No format found",
+            "head": "68 65 6C 6C 6F",
+            "matches": []
+          }
+        }
+      }
+    },
+    {
+      "name": "MZ without PE",
+      "in": { "in": { "hex": "4D5A" } },
+      "out": {
+        "format": { "text": "mz" },
+        "matches": {
+          "json": {
+            "complete": true,
+            "found": true,
+            "matches": [
+              {
+                "id": "mz",
+                "title": "DOS MZ header",
+                "family": "executable",
+                "strength": "weak",
+                "confirmation": "unchecked",
+                "chain": [],
+                "offset": 0,
+                "length": 2
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "PNG signature and IHDR",
+      "in": { "in": { "hex": "89504E470D0A1A0A0000000D49484452" } },
+      "out": {
+        "format": { "text": "png" },
+        "matches": {
+          "json": {
+            "complete": true,
+            "found": true,
+            "matches": [
+              {
+                "id": "png",
+                "title": "PNG image",
+                "family": "image",
+                "strength": "definitive",
+                "confirmation": "passed",
+                "chain": [],
+                "offset": 0,
+                "length": 8
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "empty WebAssembly module",
+      "in": { "in": { "hex": "0061736D01000000" } },
+      "out": {
+        "format": { "text": "wasm" },
+        "matches": {
+          "json": {
+            "complete": true,
+            "found": true,
+            "matches": [
+              {
+                "id": "wasm",
+                "title": "WebAssembly module",
+                "family": "executable",
+                "strength": "definitive",
+                "confirmation": "unchecked",
+                "chain": [],
+                "offset": 0,
+                "length": 8
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

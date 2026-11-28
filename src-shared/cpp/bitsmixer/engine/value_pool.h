@@ -8,6 +8,7 @@
 // values, least recently used first, never one that's held (a monitor shows it, a run uses it).
 // A dropped value's chunks free their memory and their spill space once nothing else uses them.
 #include "core/rope.h"
+#include "engine/format_memo.h"
 
 #include <cstdint>
 #include <list>
@@ -28,6 +29,7 @@ public:
     // The value, and it becomes the most recently used; false if it isn't there
     bool get(const ValueKey& key, Rope& out);
     bool contains(const ValueKey& key);
+    std::shared_ptr<FormatMemo> formats(const ValueKey& key);
     // A held value is never dropped; holds count, so each hold needs its release
     void hold(const ValueKey& key);
     void release(const ValueKey& key);
@@ -45,6 +47,7 @@ private:
         ValueKey key;
         Rope value;
         int holds = 0;
+        std::shared_ptr<FormatMemo> formats;
     };
     Store& store_;
     std::mutex mutex_;

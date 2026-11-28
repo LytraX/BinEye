@@ -47,6 +47,7 @@ import {
   COMPRESS_TARGET,
   ARCHIVE_TARGET,
   MEDIA_TARGET,
+  FORMAT_TARGET,
   CSS_TARGET,
   HTML_TARGET,
   JSON5_TARGET,
@@ -117,6 +118,7 @@ function plan() {
     id === COMPRESS_TARGET ||
     id === ARCHIVE_TARGET ||
     id === MEDIA_TARGET ||
+    id === FORMAT_TARGET ||
     ops.some(o => o.spec.id === id);
   if (a.op) {
     if (!known(a.op)) throw new Error(`no op ${a.op}`);
@@ -152,6 +154,7 @@ function plan() {
       COMPRESS_TARGET,
       ARCHIVE_TARGET,
       MEDIA_TARGET,
+      FORMAT_TARGET,
     ];
     return { mode: 'all', ops: all, seconds, reasons: ['--all'] };
   }
@@ -615,6 +618,19 @@ async function fuzzOne(id) {
       }
     }
     seeds = k;
+  } else if (id === FORMAT_TARGET) {
+    fs.mkdirSync(fresh, { recursive: true });
+    const seedsHex = [
+      '89504E470D0A1A0A0000000D49484452',
+      '0061736D01000000',
+      'CAFEBABE0000003400020100044A617661',
+      '504B0506000000000000000000000000000000000000',
+      '4D5A',
+    ];
+    seedsHex.forEach((hex, i) =>
+      fs.writeFileSync(path.join(fresh, `seed-${i}`), Buffer.from(hex, 'hex'))
+    );
+    seeds = seedsHex.length;
   } else if (id === MEDIA_TARGET) {
     // A mode byte (tests/fuzz_media.cpp: its low 3 bits the format, whose signature the target
     // puts first), then the rest: the vectors' own files without their signature, in their

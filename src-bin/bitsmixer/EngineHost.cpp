@@ -566,7 +566,8 @@ struct EngineHost::Impl {
             .copy(in, "node")
             .copy(in, "port")
             .copy(in, "priority")
-            .copy(in, "pin");
+            .copy(in, "pin")
+            .copy(in, "format");
         r.setU("offset", offset)
             .setU("length", length)
             .setU("region", region)

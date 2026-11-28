@@ -54,6 +54,7 @@ struct Completion {
     Ticket::Outcome outcome = Ticket::Outcome::Pending;
     Rope window;
     int64_t size = -1; // the value's size once it's complete
+    std::shared_ptr<const detect::Result> formats;
     NodeStatus status;
 };
 
@@ -81,6 +82,7 @@ public:
     // { "cmd": "status", "nodes"?: [...] } -> { "generation", "nodes": { id: status } }
     // { "cmd": "stats" } -> the store's numbers
     nlohmann::json command(const nlohmann::json& cmd);
+    static nlohmann::json formatsToJson(const detect::Result&);
 
     // An asynchronous window request; `rid` is the host's id for it (unique while pending)
     void request(uint64_t rid, const Request& rq, uint64_t tag);

@@ -29,7 +29,7 @@ void ValuePool::put(const ValueKey& key, Rope value) {
         lru_.splice(lru_.begin(), lru_, it->second);
         return;
     }
-    lru_.push_front(Entry{key, std::move(value), 0});
+    lru_.push_front(Entry{key, std::move(value), 0, {}});
     index_[key] = lru_.begin();
 }
 
@@ -45,6 +45,15 @@ bool ValuePool::get(const ValueKey& key, Rope& out) {
 bool ValuePool::contains(const ValueKey& key) {
     std::lock_guard<std::mutex> l(mutex_);
     return index_.count(key) != 0;
+}
+
+std::shared_ptr<FormatMemo> ValuePool::formats(const ValueKey& key) {
+    std::lock_guard<std::mutex> l(mutex_);
+    auto it = index_.find(key);
+    if (it == index_.end()) return std::make_shared<FormatMemo>();
+    auto& facts = it->second->formats;
+    if (!facts) facts = std::make_shared<FormatMemo>();
+    return facts;
 }
 
 void ValuePool::hold(const ValueKey& key) {

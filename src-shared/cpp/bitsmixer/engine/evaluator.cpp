@@ -59,6 +59,7 @@ struct Run {
     NodeId node; // the node it was planned for
     size_t port = 0;
     Rope produced;
+    std::shared_ptr<FormatMemo> formats;
     bool complete = false;
     bool input = false; // an input's value: its key is already its identity
     bool cut = false;
@@ -700,6 +701,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             }
             auto r = completeRun(*vk, node, 0, n.value->rope);
             r->input = true;
+            r->formats = n.value->formats;
             return r;
         }
         if (auto it = runs.find(*vk); it != runs.end()) {
@@ -1635,6 +1637,14 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (!r.complete && have < end) return;
         t->window_ = r.produced.slice(t->req_.offset, std::min(end, have));
         t->size_ = r.complete ? static_cast<int64_t>(have) : -1;
+        if (t->req_.format) {
+            if (!r.formats || r.formats->complete() != r.complete) {
+                r.formats =
+                    r.complete ? cache.pool().formats(r.key) : std::make_shared<FormatMemo>(false);
+            }
+            t->format_ = r.formats;
+            t->formatValue_ = r.produced;
+        }
         t->outcome_ = Ticket::Outcome::Value;
         t->status_.state =
             r.cut ? NodeState::Cut : (r.complete ? NodeState::Done : NodeState::Partial);
@@ -2989,6 +2999,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 t->status_.errorNode = failure->node;
             } else {
                 t->window_ = window;
+                if (t->req_.format && t->req_.offset == 0) {
+                    t->format_ = std::make_shared<FormatMemo>(false);
+                    t->formatValue_ = window;
+                }
                 t->outcome_ = Ticket::Outcome::Value;
                 t->status_.state = NodeState::Done;
                 if (t->req_.pin) {
@@ -3543,6 +3557,18 @@ Rope Ticket::window() const {
         return window_;
     }
     return window_;
+}
+
+std::shared_ptr<const detect::Result> Ticket::formats() const {
+    auto core = core_.lock();
+    if (!core) return {};
+    std::shared_ptr<FormatMemo> memo;
+    {
+        std::lock_guard<std::mutex> l(core->mu);
+        if (outcome_ != Outcome::Value) return {};
+        memo = format_;
+    }
+    return memo ? memo->get(formatValue_) : nullptr;
 }
 
 int64_t Ticket::valueSize() const {

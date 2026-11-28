@@ -57,8 +57,9 @@ inline std::string requestFromQuery(const std::string& query) {
                 if (end && *end == '\0' && !v.empty()) {
                     json_object_object_add(o, k.c_str(), json_object_new_int64(n));
                 }
-            } else if (k == "pin") {
-                json_object_object_add(o, "pin", json_object_new_boolean(v == "1"));
+            } else if (k == "pin" || k == "format") {
+                json_object_object_add(o, k == "pin" ? "pin" : "format",
+                                       json_object_new_boolean(v == "1"));
             }
         }
         start = amp + 1;

@@ -8,7 +8,8 @@
  * such a wire showed the first output's size (Query's record: "13.1 KiB" for 12 numbers).
  */
 import { useEffect, useMemo, useState } from 'react';
-import { HEAD_BYTES, runtime } from '@/bitsmixer/engine/runtime';
+import { HEAD_BYTES, STRIP_WINDOW, runtime } from '@/bitsmixer/engine/runtime';
+import type { FormatDetection } from '@shared/format/detection/types';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { wiredSource, type WiredSource } from '@/bitsmixer/stores/ports';
@@ -19,11 +20,20 @@ export interface WiredValue {
   head: Uint8Array;
   size: number | null;
   known: number;
+  formats?: FormatDetection;
 }
 
 /** An output's first bytes, by its own window: for an output that isn't the node's first */
-export function usePortHead(node: string | null, port: string | null): WiredValue | null {
+export function usePortHead(
+  node: string | null,
+  port: string | null,
+  format = false
+): WiredValue | null {
   const valueKey = useValueKey(node);
+  const complete = useEngineStore(s => {
+    const state = format && node ? s.status[node]?.state : undefined;
+    return state === 'done' || state === 'cut';
+  });
   const [value, setValue] = useState<WiredValue | null>(null);
   useEffect(() => {
     if (!node || port === null) {
@@ -33,12 +43,16 @@ export function usePortHead(node: string | null, port: string | null): WiredValu
     let gone = false;
     void runtime.ensureClient().then(async client => {
       try {
-        const w = await client.request(node, port, 0, HEAD_BYTES, { priority: 2 }).result;
+        const w = await client.request(node, port, 0, format ? STRIP_WINDOW : HEAD_BYTES, {
+          priority: 2,
+          ...(format ? { format: true } : {}),
+        }).result;
         if (!gone) {
           setValue({
             head: w.bytes.slice(0, HEAD_BYTES),
             size: w.size,
             known: w.bytes.byteLength,
+            ...(w.formats ? { formats: w.formats } : {}),
           });
         }
       } catch {
@@ -49,7 +63,7 @@ export function usePortHead(node: string | null, port: string | null): WiredValu
     return () => {
       gone = true;
     };
-  }, [node, port, valueKey]);
+  }, [node, port, valueKey, format, complete]);
   return value;
 }
 

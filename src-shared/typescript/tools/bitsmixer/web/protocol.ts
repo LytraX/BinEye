@@ -64,6 +64,7 @@ export type ToWorker =
       length: number;
       priority?: number;
       pin?: boolean;
+      format?: boolean;
     }
   | { t: 'cancel'; id: number; rid: number }
   /**
@@ -148,6 +149,7 @@ export function checkToWorker(m: unknown): string | null {
       )
         return 'request: priority';
       if (o.pin !== undefined && typeof o.pin !== 'boolean') return 'request: pin';
+      if (o.format !== undefined && typeof o.format !== 'boolean') return 'request: format';
       return null;
     case 'cancel':
       return isId(o.rid) ? null : 'cancel: rid';

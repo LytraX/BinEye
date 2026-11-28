@@ -25,6 +25,8 @@ struct Tally {
 
 // The core's own tests (core_tests.cpp)
 void runCoreTests(Tally& t, const std::string& spillRoot);
+void runFormatTests(Tally& t);
+void runFormatCorpus(Tally& t, const std::string& manifest, bool timed);
 // The graph scenarios (graph_tests.cpp), and the trimmed OpenSSL's algorithms
 void runGraphScenarios(const std::string& opsDir, const std::string& only,
                        const std::string& spillRoot, std::ofstream* report, Tally& t);

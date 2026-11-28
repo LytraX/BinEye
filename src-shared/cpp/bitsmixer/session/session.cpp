@@ -276,6 +276,11 @@ std::vector<Completion> Session::takeCompletions() {
         if (outcome == Ticket::Outcome::Value) {
             c.window = t->window();
             c.size = t->valueSize();
+            try {
+                c.formats = t->formats();
+            } catch (const OpError&) {
+                // A tail read can fail independently of the requested window.
+            }
         }
         c.status = t->status();
         out.push_back(std::move(c));
@@ -299,6 +304,23 @@ json Session::statusJson() {
     Graph g = eval_->graph();
     for (auto& [id, n] : g.nodes()) nodes[id] = statusToJson(eval_->status(id));
     return json{{"generation", eval_->generation()}, {"nodes", nodes}};
+}
+
+json Session::formatsToJson(const detect::Result& result) {
+    json matches = json::array();
+    for (const auto& match : result.matches) {
+        matches.push_back({{"id", match.id},
+                           {"title", match.title},
+                           {"family", detect::word(match.family)},
+                           {"strength", detect::word(match.strength)},
+                           {"confirmation", detect::word(match.confirmation)},
+                           {"chain", match.chain},
+                           {"offset", match.offset},
+                           {"length", match.length}});
+        if (!match.byteOrder.empty()) matches.back()["byteOrder"] = match.byteOrder;
+        if (!match.objectType.empty()) matches.back()["objectType"] = match.objectType;
+    }
+    return {{"complete", result.complete}, {"matches", std::move(matches)}};
 }
 
 size_t Session::pump(size_t chunks) {

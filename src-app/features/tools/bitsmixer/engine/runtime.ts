@@ -31,7 +31,8 @@ function linkReadFailed(nodeId: string): void {
 }
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import type { BmSheet } from '@/bitsmixer/stores/types';
-import { converterOf, missingInput } from '@/bitsmixer/stores/ports';
+import { converterOf, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
+import { specOf } from './ops';
 import { engineClient, isEngineOffline } from './engine-client';
 import { GraphSync } from './graph-sync';
 import {
@@ -255,7 +256,11 @@ class Runtime {
       for (const [id, s] of Object.entries(e.nodes)) {
         const result = useEngineStore.getState().results[id];
         // A value whose size wasn't known has finished: ask its strip again for the size
-        if (s.state === 'done' && before[id]?.state !== 'done' && result && result.size === null) {
+        if (
+          (s.state === 'done' || s.state === 'cut') &&
+          before[id]?.state !== s.state &&
+          result?.size === null
+        ) {
           this.refreshStrip(id);
         }
       }
@@ -356,7 +361,14 @@ class Runtime {
     }
     this.strips.get(id)?.cancel();
     clearTimeout(this.retryTimers.get(id));
-    const r = client.request(id, undefined, 0, STRIP_WINDOW, { priority: STRIP_PRIORITY });
+    const node = sheetNow.nodes.find(n => n.id === id);
+    const first = node?.kind === 'op' ? specOf(node.op)?.outputs[0]?.id : 'out';
+    const format =
+      !!node && !!first && outputTypeOf(sheetNow, { node: id, port: first }) === 'bytes';
+    const r = client.request(id, undefined, 0, STRIP_WINDOW, {
+      priority: STRIP_PRIORITY,
+      ...(format ? { format: true } : {}),
+    });
     const key = useEngineStore.getState().keys[id];
     this.strips.set(id, r);
     r.result.then(
@@ -368,7 +380,8 @@ class Runtime {
         if (store.problem?.kind === 'failing') store.setProblem(null);
         // The value finished before this reply came (its status said done first): its size is
         // known now, so ask once more
-        if (w.size === null && store.status[id]?.state === 'done' && !this.sizeAsked.has(id)) {
+        const state = store.status[id]?.state;
+        if (w.size === null && (state === 'done' || state === 'cut') && !this.sizeAsked.has(id)) {
           this.sizeAsked.add(id);
           setTimeout(() => this.refreshStrip(id), 0);
         }
@@ -384,6 +397,7 @@ class Runtime {
           cut: w.cut,
           ...(w.repeat ? { repeat: w.repeat } : {}),
           ...(w.lift ? { lift: w.lift } : {}),
+          ...(w.formats ? { formats: w.formats } : {}),
           // The same key and content as the strip shown: setResult keeps that one
           ...(key !== undefined ? { key } : {}),
         });

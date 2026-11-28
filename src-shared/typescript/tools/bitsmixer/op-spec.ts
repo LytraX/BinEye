@@ -278,6 +278,10 @@ export const opSpecSchema = z.strictObject({
    */
   internal: z.boolean().optional(),
   aliases: z.array(z.string().min(1)).optional(),
+  reads: z
+    .array(z.string().regex(/^[a-z0-9][a-z0-9+-]*$/))
+    .min(1)
+    .optional(),
   /** The first BinEye with the op */
   since: z.string().regex(/^\d+\.\d+\.\d+$/),
   inputs: z.array(portSchema),
@@ -690,11 +694,14 @@ export function checkOpTexts(spec: OpSpec, texts: OpTexts): string[] {
  * op.schema.json, made from the zod schema: what scripts/bitsmixer/write-op-schema.mjs writes and
  * op-spec.test.ts compares with the committed file.
  */
-export function opSchemaJson(): Record<string, unknown> {
-  const schema = z.toJSONSchema(opFileSchema, { target: 'draft-2020-12' }) as Record<
-    string,
-    unknown
-  >;
+export function opSchemaJson(formatIds?: readonly string[]): Record<string, unknown> {
+  const schema = z.toJSONSchema(opFileSchema, { target: 'draft-2020-12' });
+  if (formatIds) {
+    const reads = schema.properties?.reads;
+    if (!reads || typeof reads !== 'object')
+      throw new Error('The op schema must describe its format IDs');
+    Object.assign(reads, { items: { type: 'string', enum: [...formatIds] }, uniqueItems: true });
+  }
   return {
     $schema: schema.$schema,
     $id: 'https://bineye.lytrax.io/schemas/bitsmixer/op.schema.json',

@@ -437,6 +437,7 @@ tick.port1.onmessage = () => {
 function pumpFor(ms: number): void {
   const m = mod;
   if (!m || ending) return;
+  const startedBusy = m._bm_busy() !== 0;
   let used = 0;
   try {
     const t0 = performance.now();
@@ -478,7 +479,7 @@ function pumpFor(ms: number): void {
   const busy = m._bm_busy() !== 0;
   const now = performance.now();
   // Status and progress while work goes on, at most 10 a second, and once more when it stops
-  if ((busy && now - lastStatus >= 100) || (!busy && wasBusy)) {
+  if ((busy && now - lastStatus >= 100) || (!busy && (wasBusy || startedBusy))) {
     post({ t: 'event', event: { event: 'status', ...parse(m.UTF8ToString(m._bm_status())) } });
     lastStatus = now;
   }

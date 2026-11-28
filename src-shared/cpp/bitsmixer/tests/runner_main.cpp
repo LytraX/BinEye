@@ -614,7 +614,8 @@ int main(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::string opsDir, only, report, spillRoot, detectReport, detectFile, benchText, mojibakeFile;
     std::string benchHash, benchCipher, benchCompress, benchArchive, benchCheck, benchMedia;
-    std::string benchFloats;
+    std::string benchFloats, formatCorpus;
+    bool timeFormats = false;
     uint64_t benchMib = 1024;
     bool core = false, vectors = false, graphs = false, container = false, htmlOnly = false,
          convertOnly = false, liftOnly = false, textOnly = false;
@@ -662,6 +663,10 @@ int main(int argc, char** argv) {
             benchCheck = argv[++i];
         else if (a == "--bench-floats" && i + 1 < argc)
             benchFloats = argv[++i];
+        else if (a == "--format-corpus")
+            formatCorpus = next();
+        else if (a == "--time-formats")
+            timeFormats = true;
         else if (a == "--bench-mib" && i + 1 < argc)
             benchMib = std::stoull(argv[++i]);
         else if (a == "--html")
@@ -676,6 +681,12 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "unknown argument %s\n", a.c_str());
             return 2;
         }
+    }
+    if (!formatCorpus.empty()) {
+        Tally tally;
+        runFormatCorpus(tally, formatCorpus, timeFormats);
+        std::printf("%d passed, %d failed\n", tally.passed, tally.failed);
+        return tally.failed ? 1 : 0;
     }
     if (convertOnly) {
         // The conversions' rules and round trips alone
@@ -774,6 +785,8 @@ int main(int argc, char** argv) {
         if (core) {
             std::printf("core\n");
             runCoreTests(t, spillRoot);
+            runFormatTests(t);
+            runFormatCorpus(t, opsDir + "/analyse/format-detect/corpus.tsv", false);
         }
         std::ofstream out;
         if (!report.empty()) out.open(report, std::ios::binary);

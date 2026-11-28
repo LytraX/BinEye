@@ -106,6 +106,7 @@ struct Request {
     uint64_t length = UINT64_MAX; // UINT64_MAX: to the end
     int priority = 0;             // higher runs first: a visible monitor over one off screen
     bool pin = false;             // keep the window's chunks in memory while the ticket lives
+    bool format = false;          // include format evidence for the available value
 };
 
 class Evaluator;
@@ -123,6 +124,7 @@ public:
     Rope window() const;
     // The value's size, once it's complete (-1 before)
     int64_t valueSize() const;
+    std::shared_ptr<const detect::Result> formats() const;
     NodeStatus status() const; // the error or the cut, when there's one
     // Stops waiting; the work no other request needs is cancelled
     void cancel();
@@ -139,6 +141,8 @@ private:
     // Under EvalCore::mutex
     Outcome outcome_ = Outcome::Pending;
     Rope window_;
+    Rope formatValue_;
+    std::shared_ptr<FormatMemo> format_;
     int64_t size_ = -1;
     NodeStatus status_;
     std::vector<ChunkPin> pins_;

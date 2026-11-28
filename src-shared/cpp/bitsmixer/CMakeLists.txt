@@ -78,6 +78,7 @@ add_custom_command(
   COMMAND "${BM_NODE}" "${BM_REPO}/scripts/bitsmixer/gen-op-table.mjs" --out "${BM_GEN_DIR}"
           --ops "${BM_OPS_DIR}" --exclude "${_exclude}"
   DEPENDS ${BM_OP_JSON} ${BM_OP_TEXTS} ${BM_GENERATOR} "${BM_GEN_DIR}/bm_ops_list.txt"
+          "${CMAKE_CURRENT_LIST_DIR}/../bineye/detect/formats.inc"
           "${BM_OPS_DIR}/shared-params.json"
   COMMENT "Generating the BitsMixer op table"
   VERBATIM)
@@ -142,7 +143,7 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/bm_engine_ops_library.txt"
 
 add_executable(bm-engine-tests
   tests/concurrency_tests.cpp tests/detect_tests.cpp tests/container_tests.cpp tests/convert_tests.cpp tests/core_tests.cpp tests/fast_hash_tests.cpp tests/floats_tests.cpp tests/graph_json.cpp tests/graph_tests.cpp
-  tests/html_tests.cpp tests/jsonpath_tests.cpp tests/lift_tests.cpp tests/patch_tests.cpp tests/regex_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_bench.cpp tests/hash_bench.cpp tests/cipher_bench.cpp tests/compress_bench.cpp tests/archive_bench.cpp tests/archive_tests.cpp tests/media_tests.cpp tests/check_bench.cpp tests/text_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
+  tests/format_tests.cpp tests/html_tests.cpp tests/jsonpath_tests.cpp tests/lift_tests.cpp tests/patch_tests.cpp tests/regex_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_bench.cpp tests/hash_bench.cpp tests/cipher_bench.cpp tests/compress_bench.cpp tests/archive_bench.cpp tests/archive_tests.cpp tests/media_tests.cpp tests/check_bench.cpp tests/text_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
 bineye_cpp_settings(bm-engine-tests)
 target_link_libraries(bm-engine-tests PRIVATE bm_engine_session nlohmann_json::nlohmann_json OpenSSL::Crypto)
 if(NOT BM_STANDALONE)
@@ -175,7 +176,7 @@ if(EMSCRIPTEN)
   target_link_libraries(bm-engine-worker PRIVATE bm_engine_session)
   set(_bm_worker_exports
     _bm_init _bm_shutdown _bm_command _bm_request _bm_cancel _bm_take _bm_window_ptr
-    _bm_window_copy _bm_last _bm_pump _bm_busy _bm_status _bm_heap _bm_add_file _bm_test_trap
+    _bm_window_copy _bm_last _bm_pump _bm_busy _bm_status _bm_heap _bm_add_file _bm_detect_formats _bm_test_trap
     _bm_test_abort _bm_test_fill _bm_test_release _bm_test_stall _bm_test_generate _malloc _free)
   string(REPLACE ";" "," _bm_worker_exports "${_bm_worker_exports}")
   target_link_options(bm-engine-worker PRIVATE -O3 --no-entry
@@ -329,6 +330,12 @@ if(BM_ENGINE_FUZZ)
   endif()
   # Parse media: hostile images behind each format's signature (tests/fuzz_media.cpp)
   add_executable(bm-fuzz-media tests/fuzz_media.cpp)
+  add_executable(bm-fuzz-format tests/fuzz_format.cpp)
+  bineye_cpp_settings(bm-fuzz-format)
+  target_link_libraries(bm-fuzz-format PRIVATE bineye_shared)
+  if(NOT MSVC)
+    target_link_options(bm-fuzz-format PRIVATE -fsanitize=fuzzer)
+  endif()
   bineye_cpp_settings(bm-fuzz-media)
   target_link_libraries(bm-fuzz-media PRIVATE bm_engine)
   if(NOT MSVC)

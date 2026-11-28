@@ -1042,6 +1042,13 @@ export default {
     more_other: '{{count}} more passes',
   },
   // The result strip (4.1): the size and the first bytes
+  formatBadge: {
+    label: 'Detected formats',
+    definitive: 'Definitive · {{offset}}',
+    strong: 'Strong · {{offset}}',
+    weak: 'Maybe · {{offset}}',
+    readWith: 'Read with {{op}}',
+  },
   strip: {
     noInput: 'no input',
     // An input node without a value: its body says why, the strip points there

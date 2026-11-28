@@ -90,6 +90,13 @@ function expectations(text) {
 }
 
 let failures = 0;
+const sharedDetector = new Map([
+  ['parse.media.parse', ['src-shared/cpp/bineye/media/media.cpp']],
+  ['compress.archive.detect', ['src-shared/cpp/bineye/compress/archive.cpp']],
+  ['compress.archive.list', ['src-shared/cpp/bineye/compress/archive.cpp']],
+  ['compress.archive.extract', ['src-shared/cpp/bineye/compress/archive.cpp']],
+  ['analyse.format.detect', ['src-shared/cpp/bineye/detect/']],
+]);
 for (const op of loadOps()) {
   const rel = opFolder(op);
   const base = git(['show', `${a.base}:${rel}/op.json`]);
@@ -105,8 +112,8 @@ for (const op of loadOps()) {
     const now = portVersion(pinsNow, port);
     if (was !== now) reasons.push(`its library ${port} changed (${was} -> ${now})`);
   }
-  for (const f of changedFiles(a.base, [rel])) {
-    if (/\.(cpp|h)$/.test(f)) {
+  for (const f of changedFiles(a.base, [rel, ...(sharedDetector.get(op.spec.id) ?? [])])) {
+    if (/\.(cpp|h|inc)$/.test(f)) {
       const was = git(['show', `${a.base}:${f}`]);
       const now = fs.existsSync(path.join(REPO, f))
         ? fs.readFileSync(path.join(REPO, f), 'utf8')

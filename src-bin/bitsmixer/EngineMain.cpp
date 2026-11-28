@@ -378,6 +378,11 @@ private:
                 throw bineye::bitsmixer::FormError("request: priority");
             rq.priority = j["priority"].get<int>();
         }
+        if (j.contains("format")) {
+            if (!j["format"].is_boolean())
+                throw bineye::bitsmixer::FormError("request: format must be a bool");
+            rq.format = j["format"].get<bool>();
+        }
         if (j.contains("pin")) {
             if (!j["pin"].is_boolean())
                 throw bineye::bitsmixer::FormError("request: pin must be a bool");
@@ -588,6 +593,7 @@ private:
                 c.window.read(0, static_cast<size_t>(n), base + d.offset);
                 r["length"] = n;
                 r["size"] = c.size;
+                if (c.formats) r["formats"] = bineye::bitsmixer::Session::formatsToJson(*c.formats);
                 if (!c.status.cutLimit.empty()) {
                     r["cut"] = json{{"limit", c.status.cutLimit}, {"value", c.status.cutValue}};
                 }

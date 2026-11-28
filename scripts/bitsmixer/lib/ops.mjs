@@ -9,6 +9,14 @@ import { readInt } from '../../../src-shared/typescript/format/common/int-value.
 export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 export const OPS_DIR = path.join(REPO, 'src-shared', 'ops');
 
+export function loadFormatIds() {
+  const table = fs.readFileSync(
+    path.join(REPO, 'src-shared/cpp/bineye/detect/formats.inc'),
+    'utf8'
+  );
+  return Array.from(table.matchAll(/^FORMAT\("([a-z0-9+-]+)"/gm), m => m[1]);
+}
+
 function readJson(file) {
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -51,6 +59,7 @@ export function intOfSpec(v, what) {
 export function loadOps(opsDir = OPS_DIR, { exclude = [] } = {}) {
   const ops = [];
   const ids = new Map();
+  const formatIds = new Set(loadFormatIds());
   const shared = loadSharedParams(opsDir);
   for (const dir of findOpDirs(opsDir)) {
     const rel = path.relative(opsDir, dir).split(path.sep).join('/');
@@ -63,6 +72,14 @@ export function loadOps(opsDir = OPS_DIR, { exclude = [] } = {}) {
     if (ids.has(spec.id))
       throw new Error(`${rel}: the id ${spec.id} is also ${ids.get(spec.id)}'s`);
     ids.set(spec.id, rel);
+    if (
+      spec.reads !== undefined &&
+      (!Array.isArray(spec.reads) ||
+        !spec.reads.length ||
+        new Set(spec.reads).size !== spec.reads.length ||
+        spec.reads.some(id => !formatIds.has(id)))
+    )
+      throw new Error(`${rel}: reads must list distinct IDs from the format catalog`);
     // A parameter's unit: only the page reads it (its field reads sizes), so it's
     // checked here and left in the spec; the engine's table ignores it
     for (const p of spec.params ?? []) {

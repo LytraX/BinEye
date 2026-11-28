@@ -161,6 +161,7 @@ export interface BmRequestOptions {
   priority?: number;
   /** Keep the window's chunks in memory while it's shown */
   pin?: boolean;
+  format?: boolean;
   signal?: AbortSignal;
 }
 
@@ -176,6 +177,7 @@ export interface BmWindow {
   repeat?: BmRepeatFacts;
   /** A node run per item */
   lift?: BmLiftFacts;
+  formats?: import('../../../format/detection/types').FormatDetection;
 }
 
 /** A pending request: its result, and its cancel */
@@ -306,6 +308,7 @@ export interface BmPieceRequest {
   length: number;
   priority?: number;
   pin?: boolean;
+  format?: boolean;
 }
 
 /** The engine's reply to a window request (the host's own errors share the shape) */
@@ -318,6 +321,7 @@ export interface BmPieceReply {
   cut?: { limit: string; value: string };
   repeat?: BmRepeatFacts;
   lift?: BmLiftFacts;
+  formats?: BmWindow['formats'];
   error?: {
     code?: string;
     key?: string;

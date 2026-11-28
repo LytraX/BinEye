@@ -1,4 +1,5 @@
 #pragma once
+#include "engine/format_memo.h"
 // The graph the evaluator runs (evaluator.h): nodes and wires, given by the host through this API.
 // The tests load it from a JSON form (tests/graph_json.cpp).
 //
@@ -43,6 +44,7 @@ struct InputValue {
     Rope rope;
     ValueKey key;
     VType type; // bytes, text, or (the tests') a list
+    std::shared_ptr<FormatMemo> formats = std::make_shared<FormatMemo>();
 
     static std::shared_ptr<const InputValue> bytes(Store& store, const uint8_t* p, size_t n,
                                                    VType type = ValueType::Bytes);

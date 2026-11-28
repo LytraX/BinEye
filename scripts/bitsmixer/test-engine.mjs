@@ -4,6 +4,7 @@
 //
 //   node scripts/bitsmixer/test-engine.mjs --build <dir> [--report <file.jsonl>] [--op <id>]
 //        [--timeout <min>] [--suites core,vectors,graphs,container,concurrency] [--scale <n>]
+//        [--format-corpus <file.tsv> [--time-formats]]
 //
 // The suites: by default core, vectors, graphs (the graph scenarios and the evaluator's own
 // tests) and container (the document container). concurrency (the store and the evaluator from
@@ -37,6 +38,8 @@ const spill = fs.mkdtempSync(path.join(os.tmpdir(), 'bm-tests-'));
 const args = ['--ops', ops];
 if (a.report) args.push('--report', path.resolve(a.report));
 if (a.op) args.push('--op', a.op);
+if (a['format-corpus']) args.push('--format-corpus', path.resolve(a['format-corpus']));
+if (a['time-formats']) args.push('--time-formats');
 for (const s of (a.suites ?? '').split(',').filter(Boolean)) {
   if (!['core', 'vectors', 'graphs', 'container', 'concurrency'].includes(s))
     throw new Error(`unknown suite ${s}`);

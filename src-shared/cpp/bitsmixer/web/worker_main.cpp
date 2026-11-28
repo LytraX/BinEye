@@ -231,6 +231,11 @@ EMSCRIPTEN_KEEPALIVE const char* bm_request(double rid, const char* text) {
                 throw bineye::bitsmixer::FormError("request: priority");
             rq.priority = j["priority"].get<int>();
         }
+        if (j.contains("format")) {
+            if (!j["format"].is_boolean())
+                throw bineye::bitsmixer::FormError("request: format must be a bool");
+            rq.format = j["format"].get<bool>();
+        }
         if (j.contains("pin")) {
             if (!j["pin"].is_boolean())
                 throw bineye::bitsmixer::FormError("request: pin must be a bool");
@@ -266,6 +271,7 @@ EMSCRIPTEN_KEEPALIVE const char* bm_take() {
         if (c.outcome == bineye::bitsmixer::Ticket::Outcome::Value) {
             r["length"] = std::min<uint64_t>(c.window.size(), kMaxPiece);
             r["size"] = c.size;
+            if (c.formats) r["formats"] = bineye::bitsmixer::Session::formatsToJson(*c.formats);
             if (!c.status.cutLimit.empty()) {
                 r["cut"] = json{{"limit", c.status.cutLimit}, {"value", c.status.cutValue}};
             }
@@ -285,6 +291,18 @@ EMSCRIPTEN_KEEPALIVE const char* bm_take() {
 // The buffer windows are copied into (kMaxPiece bytes)
 EMSCRIPTEN_KEEPALIVE uint8_t* bm_window_ptr() {
     return g_window;
+}
+
+EMSCRIPTEN_KEEPALIVE const char* bm_detect_formats(const uint8_t* bytes, size_t size,
+                                                   int complete) {
+    bineye::detect::Source source{
+        size, bytes,
+        [](const void* ptr, uint64_t offset, size_t length, uint8_t* destination) {
+            std::memcpy(destination, static_cast<const uint8_t*>(ptr) + offset, length);
+            return length;
+        },
+        complete != 0};
+    return out(bineye::bitsmixer::Session::formatsToJson(bineye::detect::detect(source)).dump());
 }
 
 // Copies a finished window into the buffer and forgets it: its length, or -1 (an error reply's

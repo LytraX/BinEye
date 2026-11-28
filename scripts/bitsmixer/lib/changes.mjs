@@ -138,6 +138,13 @@ export const FUZZ_MEDIA = [
   'src-shared/cpp/bineye/record/tree_record.h',
   'src-shared/ops/parse/media-parse/',
 ];
+export const FORMAT_TARGET = 'format';
+const FUZZ_FORMAT = [
+  'src-shared/cpp/bitsmixer/tests/fuzz_format.cpp',
+  'src-shared/cpp/bineye/detect/',
+  'src-shared/cpp/bineye/media/',
+  'src-shared/cpp/bineye/compress/tar.cpp',
+];
 /** Files the regex and text targets depend on beside the core's (which run them with every op) */
 export const FUZZ_TEXT = [
   'src-shared/cpp/bineye/text/',
@@ -221,6 +228,7 @@ export function fuzzPlan(base, ops) {
         COMPRESS_TARGET,
         ARCHIVE_TARGET,
         MEDIA_TARGET,
+        FORMAT_TARGET,
       ],
       reasons: core,
     };
@@ -294,6 +302,13 @@ export function fuzzPlan(base, ops) {
   if (med.length) {
     picked.push(MEDIA_TARGET);
     reasons.push(...med);
+  }
+  const formats = files.filter(f =>
+    FUZZ_FORMAT.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))
+  );
+  if (formats.length) {
+    picked.push(FORMAT_TARGET);
+    reasons.push(...formats);
   }
   const rec = files.filter(f =>
     FUZZ_RECORD.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))

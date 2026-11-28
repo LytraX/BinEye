@@ -1,0 +1,77 @@
+.badge {
+  appearance: none;
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 5px;
+  border: 1px solid var(--menu-bg-hover);
+  border-radius: 4px;
+  background: var(--menu-bg-primary);
+  color: var(--menu-text-primary);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background: var(--menu-bg-hover);
+  }
+}
+
+.popover {
+  min-width: 192px;
+  max-width: 320px;
+  margin-top: 4px;
+  padding: 5px;
+  border: 1px solid var(--menu-bg-hover);
+  border-radius: 6px;
+  background: var(--menu-bg-primary);
+  color: var(--menu-text-primary);
+  box-shadow: 0 4px 16px #0006;
+  font-size: 12px;
+}
+
+.matches {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.match {
+  display: grid;
+  gap: 3px;
+  padding: 5px 7px;
+}
+
+.evidence {
+  opacity: 0.75;
+  font-size: 11px;
+}
+
+.actions {
+  display: grid;
+  gap: 2px;
+  border-top: 1px solid var(--menu-bg-hover);
+  padding-top: 4px;
+
+  button {
+    border: 0;
+    border-radius: 3px;
+    padding: 5px 7px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--menu-bg-hover);
+    }
+  }
+}

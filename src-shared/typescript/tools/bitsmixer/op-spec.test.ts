@@ -29,6 +29,14 @@ import { placeholders } from './op-texts';
 
 const OPS = path.resolve(__dirname, '../../../ops');
 const REPO = path.resolve(__dirname, '../../../..');
+const formatIds = new Set(
+  Array.from(
+    fs
+      .readFileSync(path.join(REPO, 'src-shared/cpp/bineye/detect/formats.inc'), 'utf8')
+      .matchAll(/^FORMAT\("([a-z0-9+-]+)"/gm),
+    m => m[1]
+  )
+);
 
 function opDirs(dir = OPS): string[] {
   const found: string[] = [];
@@ -240,7 +248,7 @@ describe('BitsMixer ops', () => {
   });
 
   it('op.schema.json is the zod schema', () => {
-    expect(readJson(path.join(OPS, 'op.schema.json'))).toEqual(opSchemaJson());
+    expect(readJson(path.join(OPS, 'op.schema.json'))).toEqual(opSchemaJson([...formatIds]));
   });
 
   it('has unique ids', () => {
@@ -272,6 +280,7 @@ describe('BitsMixer ops', () => {
       // Entropy's number and list, Byte frequency's list, Strings' three outputs
       'analyse.bytes.entropy': 'several ports, no passThrough',
       'analyse.bytes.frequency': 'bytes in, list out',
+      'analyse.format.detect': 'several ports, no passThrough',
       'extract.strings.find': 'several ports, no passThrough',
       'compress.archive.list': 'several ports, no passThrough',
       // Detect's note (internal)
@@ -442,6 +451,9 @@ describe('BitsMixer ops', () => {
 
     it("keeps the spec's rules", () => {
       expect(checkOpSpecRules(op.spec)).toEqual([]);
+      const reads = op.spec.reads ?? [];
+      expect(new Set(reads).size).toBe(reads.length);
+      expect(reads.filter(id => !formatIds.has(id))).toEqual([]);
     });
 
     it('has complete texts', () => {

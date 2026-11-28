@@ -6,6 +6,7 @@
  * identity.
  */
 import { create } from 'zustand';
+import type { FormatDetection } from '@shared/format/detection/types';
 import type {
   BmErrorInfo,
   BmNodeState,
@@ -30,6 +31,7 @@ export interface StripResult {
   repeat?: BmRepeatFacts;
   /** A node run per item: its items, as the value came */
   lift?: BmLiftFacts;
+  formats?: FormatDetection;
   /** The node's value key when it was asked (`keys`): a reply of the same key and content is
    * the value already shown, and keeps this object */
   key?: string;
@@ -151,7 +153,10 @@ export function sameResult(a: StripResult | undefined, b: StripResult): boolean 
   if (a.head.byteLength !== b.head.byteLength || a.head.some((v, i) => v !== b.head[i])) {
     return false;
   }
-  return JSON.stringify([a.cut, a.error, a.repeat]) === JSON.stringify([b.cut, b.error, b.repeat]);
+  return (
+    JSON.stringify([a.cut, a.error, a.repeat, a.formats]) ===
+    JSON.stringify([b.cut, b.error, b.repeat, b.formats])
+  );
 }
 
 /** A node's value key (`EngineState.keys`): changes only when the node's value can */

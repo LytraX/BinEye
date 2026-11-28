@@ -80,6 +80,7 @@ describe('the Query node', () => {
   it('takes every parser the specs have, and no op that reads a record or makes none', () => {
     // Find all and Find bytes too: their Matches record starts with their input
     expect([...parserOpIds()].sort()).toEqual([
+      'analyse.format.detect',
       'bytes.find.find',
       // List archive: its Entries are a record of matches, as Strings' are
       'compress.archive.list',
