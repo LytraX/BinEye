@@ -550,6 +550,81 @@ the op's (below).
     stale entry.
   - Jest: `stores/twin-sockets.test.ts`.
 
+### Chains
+
+An optional `chains` array holds a document's embedded definitions, including built-in chains.
+An instance on a sheet or inside a definition names its chain id and exact version hash.
+Wires use stable port ids such as `i1` and `o1` on the instance.
+
+```jsonc
+{ "id": "n5", "type": "chain", "x": 360, "y": 80,
+  "chain": "encode.pem.strip-decode", "hash": "sha256:<64 lowercase hex digits>",
+  "params": { "p1": "url" }, "forms": {} }
+```
+
+- A user chain id is `ch-` and 32 lowercase hex digits. A built-in id has the same
+  `category.family.name` shape as an op id and its card supplies a category.
+- A definition has `id`, `defVersion` (1), `hash`, `history`, `card`, `inputs`, `outputs`,
+  `params`, `pair`, `sheet`, `sources` and `view`. Its sheet holds `nodes`, `edges` and optional
+  `convertedEdges` and `twinSockets`. The viewport is `view: { zoom, pan: { x, y } }`.
+- `inputs` and `outputs` map each `port` to its `node`. A `chainInput` or `chainOutput` has
+  `port`, `name`, `order` and `valueType` alongside its node id and position. An input may
+  have an inline `default` and `test`, for example `{ "form": "text", "value": "PEM" }`.
+  Byte values can use paired hex digits, bools use a JSON boolean, and list values use
+  one item per line. Records take wires. `pair` is `null` or `{ from, to }` naming
+  an input and an output of the same type.
+- Promoted parameters have `id`, `name` and `targets: [{ node, param }]`. The instance's
+  `params` and `forms` use those ids. An instance can also carry `bypass`, `repeat` and `limits`.
+- Each definition has its own inline `data` sources. A sheet or another definition can use the
+  same source id independently. On write, the format follows references from every sheet
+  through nested instances and drops unreferenced readable versions. Repeated references
+  share one saved entry for the same id and hash. A copy under another chain id keeps its own
+  card and lineage, even when its canonical content has the same hash.
+
+**Canonical form.** The version is `sha256:<hex>` over UTF-8 JSON with sorted keys and no
+whitespace between tokens. The JSON holds the computed nodes and settings, the interface by
+port id (including types, defaults and tests), the promoted parameter ids and their targets,
+`pair`, the inline data and the full wire endpoints. Nodes and sources sort by id, interface
+references by port, promoted parameters by id, targets by node and parameter, and wires by
+their canonical JSON. Each wire starts at the upstream port reached through the reroutes.
+A converter travels with the receiving segment. Nested instances contribute their chain ids
+and hashes. The hash excludes layout, node sizes, reroutes, twin sockets, the viewport,
+port and promoted parameter names and order, the card, lineage and the inner op versions
+(including converters' versions).
+
+**Lineage.** `history` holds up to 64 hashes, newest first. When hashes differ, the document has
+an update available if its hash is in the source history. It has changed here if the source
+hash is in the document history. Otherwise both have changed. A hash mismatch on read
+recomputes the hash, records the old hash at the front of `history`, updates readable
+references, and supplies the notice “Its definition was changed outside BinEye.”
+
+**Unreadable definitions.** The format retains the entry as read and supplies an opaque
+instance with its wires and a reason. An opaque reference retains its recorded target if
+that dependency's hash is repaired for readable uses. The rest of the document opens.
+Messages below use “Example” as the definition name.
+
+| Check | Message |
+| --- | --- |
+| Newer `defVersion` | “Example was made by a newer BinEye. It's kept as it is, and computes nothing here.” |
+| Invalid schema | “Example's definition can't be read (node n4, op: Invalid input). It's kept as it is, and computes nothing.” |
+| File node | “Example contains a File node (n4). It's kept as it is, and computes nothing.” |
+| Effect | “Example uses an effect (bridge.words.send). It's kept as it is, and computes nothing.” |
+| Non-inline constant | “Example contains a constant (src-1) that isn't inline. It's kept as it is, and computes nothing.” |
+| Constant past 64 KiB | “Example has a constant (src-1) of 65537 bytes, past 64 KiB. It's kept as it is, and computes nothing.” |
+| All constants past 1 MiB | “Example holds 1114112 bytes of constants, past 1 MiB. It's kept as it is, and computes nothing.” |
+| Missing local constant | “Example's node n4 names a constant (src-1) its definition doesn't have.” |
+| Missing nested version | “Example uses Inner at a version this document doesn't have. It computes nothing.” |
+| Unreadable nested version | “Example uses Inner, whose definition can't be read. It computes nothing.” |
+| Repeated chain id on a path | “Example contains itself or a nested chain contains itself (through Inner).” |
+| A path deeper than 16 definitions | “Example is nested deeper than 16.” |
+
+The constant limits count decoded hex bytes and the UTF-8 bytes of stored text.
+
+The manifest stays at version 1. An older reader keeps `chains` as an unknown field, preserves
+the instances as opaque nodes and writes their wires back. Jest archives the codec at
+`8cbb8deb`, passes it a document with a nested built-in definition and reopens its save
+with the current codec. Old documents open without an upgrade.
+
 ### Versioning (as `DOCUMENT_V2.md`)
 
 - `version` is an integer; above 1 the document is refused (`newerVersion`: "made with a newer
@@ -568,8 +643,8 @@ the op's (below).
 - **Unknown fields are kept everywhere** (unlike Words): every object is read loose and written
   back with its fields. Before task 119 the app showed only the first sheet and wrote the others
   back as read; since 119 it shows and writes them all (`activeSheet`, above).
-- A node or source of a known kind with invalid fields fails the document (`invalidValue`, naming
-  it).
+- Invalid fields on a known node or source fail the document (`invalidValue`, naming it).
+  Unreadable chain definitions and instances are kept opaque as described above.
 - **Ops that went** (task 139) are read as the op that replaced them, with the parameters that make
   it do what the old one did (`manifest-glue.ts`, `REPLACED_OPS`), and saved as that op at its own
   version. One so far: **AES-CBC decrypt** (`cipher.aes.cbc-decrypt`, versions 1 and 2) opens as
