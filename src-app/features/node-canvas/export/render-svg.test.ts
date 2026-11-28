@@ -109,7 +109,8 @@ function renderPrimitives(primitives: ScenePrimitive[]): string[] {
 const WHITE = { color: '#ffffff', opacity: 1 };
 const ACCENT = { color: '#3b82f6', opacity: 1 };
 
-/** Task 26's primitives: gradient, checkerboards, shadows, per-side borders, rotation, opacity, canvas */
+/** The scene's primitives: gradient, checkerboards, shadows, per-side borders, rotation, opacity,
+/** canvas */
 const SCENE_26: ExportScene = {
   bounds: { x: 0, y: 0, width: 200, height: 120 },
   background: { color: '#1f2937', opacity: 1 },
@@ -361,7 +362,7 @@ const GOLDEN_26 = [
   '',
 ].join('\n');
 
-describe('renderSvg: task 26 primitives', () => {
+describe('renderSvg: the primitives (gradient, checkerboards, shadows, borders, rotation, opacity)', () => {
   it('writes the golden SVG of gradients, checkerboards, shadows, sides, rotation, canvases', () => {
     expect(renderSvg(SCENE_26, { fonts: FONTS, watermark: false })).toBe(GOLDEN_26);
   });

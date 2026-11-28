@@ -10,7 +10,7 @@ import { EXPORT_MARGIN } from './scene';
 import type { ExportScene, SceneRect } from './scene';
 import { WATERMARK_LOGO } from './watermark-logo';
 
-/** The logo's width as a share of the export's width (the user's design of 2026-11-01) */
+/** The logo's width as a share of the export's width */
 const WIDTH_RATIO = 0.12;
 /**
  * Smallest logo width, CSS px of the SVG: below it the name stops reading (its cap height would

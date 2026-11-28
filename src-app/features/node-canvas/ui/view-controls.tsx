@@ -1,5 +1,5 @@
 /**
- * A node sheet's view controls (task 114 fix 1), taken out of Words' calculator toolbar so every
+ * A node sheet's view controls, taken out of Words' calculator toolbar so every
  * sheet has them: Reset Zoom, Center & Fit, the Drag Lock toggle (the caller keeps it, in its
  * tool's settings), and the zoom chip (the sheet's settled zoom, in %). Both act on the sheet's
  * canvas engine (`useNodeCanvasEngine`). Two pieces, so a toolbar can put its own controls between
@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { useNodeCanvasEngine } from '../engine/engine-context';
 
-/** A tool's own setting beside Drag Lock (BitsMixer's *Insert converters on wires*, task 136) */
+/** A tool's own setting beside Drag Lock (BitsMixer's *Insert converters on wires*) */
 export interface ViewToggle {
   value: string;
   label: string;

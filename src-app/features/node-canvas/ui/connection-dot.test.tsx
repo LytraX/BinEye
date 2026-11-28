@@ -1,5 +1,5 @@
 /**
- * A list's port glyph (task 131 fix 1): the port's own glyph, unchanged, with an outline of the same
+ * A list's port glyph: the port's own glyph, unchanged, with an outline of the same
  * shape around it, centred on the anchor. Every shadow of the outline has no offset and no blur,
  * so its centre is the glyph's, and the glyph's centre is the anchor's (the dot is placed at the
  * root's centre, the root at the anchor). A port that isn't a list (Words' every port) has no
@@ -105,7 +105,7 @@ describe('the list glyph', () => {
   });
 });
 
-describe('a free port (task 138)', () => {
+describe('a free port', () => {
   const GROUND = '#1e293b';
 
   it('is its colour mixed with the node’s ground: opaque, never opacity', () => {

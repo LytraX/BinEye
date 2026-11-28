@@ -17,7 +17,7 @@ describe('reducedPngScale', () => {
     expect(reducedPngScale(null, 2)).toBeNull();
   });
 
-  it('with fitPngScale: a sheet too large for 4× (task 25: 9522 px wide)', () => {
+  it('with fitPngScale: a sheet too large for 4× (9522 px wide)', () => {
     const used = fitPngScale(9522, 1678, 4);
     expect(reducedPngScale(used, 4)).toBe(1.72);
     expect(reducedPngScale(fitPngScale(9522, 1678, 1), 1)).toBeNull();

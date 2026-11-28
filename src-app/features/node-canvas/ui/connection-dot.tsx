@@ -12,7 +12,7 @@ import {
 import styles from './connection-dot.module.scss';
 
 /**
- * A list's outline (task 131 fix 1): around the port's own glyph, centred on it, the same shape in
+ * A list's outline: around the port's own glyph, centred on it, the same shape in
  * the same colour, `LIST_OUTLINE.gap` px of the node's ground between them and `width` px wide.
  * Whole pixels, so it's crisp at 100 % and 200 %. Drawn as `box-shadow` spreads with no offset:
  * they follow the glyph's shape (a circle's radius, a square's corners, a diamond's rotation) and
@@ -27,7 +27,7 @@ export function listOutlineShadow(color: string): string {
 }
 
 /**
- * How strong a free port is drawn (task 138, the user's review): its colour's share in a mix with
+ * How strong a free port is drawn: its colour's share in a mix with
  * the node's ground, for the fill, the ring and the list outline alike; a wired one is its colour.
  * Opaque either way: nothing behind a port (the node's border, a wire) shows through it, as it did
  * with opacity. Shape and fill are the port's type, never its state (UI.md "Ports").
@@ -80,7 +80,7 @@ export interface PortShapeProps {
   subType?: PortSubtype;
   /** The shape; a circle by default (a mapper's: a diamond) */
   glyph?: PortGlyph;
-  /** A list: the glyph's outline around it (task 131 fix 1) */
+  /** A list: the glyph's outline around it */
   stacked?: boolean;
   /** Full strength when wired, faded (`FREE_STRENGTH`) when free; full by default (Words' ports) */
   wired?: boolean;
@@ -100,7 +100,7 @@ export interface PortShapeProps {
 }
 
 /**
- * A port's shape (task 138): the one component that draws a port, on a node, in the picker's
+ * A port's shape: the one component that draws a port, on a node, in the picker's
  * signatures and in the canvas's legend. The shape and fill are the type, the outline a list, the
  * colour the side, the strength wired or free.
  */
@@ -144,7 +144,7 @@ export function PortShape({
         height: `${radius * 2}px`,
         borderWidth: `${ring}px`,
         // Text is a ring in the colour on the node's own ground, a record the ring with a filled
-        // square inside (task 120), every other type filled
+        // square inside, every other type filled
         ...(glyph === 'framedSquare'
           ? {
               background: `linear-gradient(${c}, ${c}) center / 40% 40% no-repeat, var(--node-background-color)`,
@@ -168,13 +168,13 @@ export interface ConnectionDotProps {
   /** The dot's shape; a circle by default (a mapper's: a diamond) */
   glyph?: PortGlyph;
   /**
-   * Whether a wire is on the port (task 138): full strength when wired, faded when free. Absent,
+   * Whether a wire is on the port: full strength when wired, faded when free. Absent,
    * full strength (a tool whose ports don't say it: Words)
    */
   wired?: boolean;
-  /** The node's ground, a faded port's colour is mixed with (task 138) */
+  /** The node's ground, a faded port's colour is mixed with */
   ground?: string;
-  /** A list (task 131): an outline of the same shape around the glyph, centred (task 131 fix 1) */
+  /** A list: an outline of the same shape around the glyph, centred */
   stacked?: boolean;
   /** Dot center inside the node body, in CSS px (from the engine's measured layout) */
   left: number;
@@ -193,7 +193,7 @@ export interface ConnectionDotProps {
   /** The port's long name, shown as the dot's tooltip */
   description?: PortDescription;
   /**
-   * The tooltip in words, in place of `description` (a tool's own: BitsMixer's, task 138), asked
+   * The tooltip in words, in place of `description` (a tool's own: BitsMixer's), asked
    * by the port's id when the pointer reaches the dot, so it says what's wired then
    */
   hover?: (portId: string) => string | undefined;

@@ -1,5 +1,5 @@
 /**
- * What the canvas does with a wheel event (task 125 fix 1; node-canvas README, "The wheel"):
+ * What the canvas does with a wheel event (node-canvas README, "The wheel"):
  * scroll what's under the pointer when it can scroll that way, else zoom the canvas.
  *
  * - **The walk:** from the event's target up to the canvas's container, the first element that
@@ -14,7 +14,7 @@
  *   doesn't scroll either). Only a new gesture, after a gap, zooms.
  *
  * Elements with their own wheel handler (the Hex, Text and Tree views: virtual, never scrolled by
- * the browser) stop the event before it reaches the canvas, as before.
+ * the browser) stop the event before it reaches the canvas.
  */
 
 /** A pause this long between wheel events starts a new gesture */
