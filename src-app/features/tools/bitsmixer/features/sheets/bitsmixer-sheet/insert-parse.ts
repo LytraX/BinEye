@@ -23,7 +23,7 @@
  * `jsconfig.json`, `settings.json` and a `.json` in a `.vscode` folder are JSONC; else JSON.
  */
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
-import type { PortRef } from '@features/node-canvas/graph/edges';
+import { socketsOf, type EdgeSockets, type PortRef } from '@features/node-canvas/graph/edges';
 import { findFreeNear } from '@features/node-canvas/placement/placement';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
@@ -179,7 +179,8 @@ export function insertParseJson(
   engine: Pick<NodeCanvasEngine, 'getNodeRect' | 'getContainerRect' | 'getViewport'>,
   from: PortRef,
   tree: string,
-  op: string = PARSE_JSON
+  op: string = PARSE_JSON,
+  sockets: EdgeSockets = {}
 ): string | null {
   const store = useSheetStore.getState();
   const target = store.nodes.find(n => n.id === tree);
@@ -216,8 +217,12 @@ export function insertParseJson(
   }
   const s = useSheetStore.getState();
   if (
-    !s.connect(from, { node: id, port: 'in' }) ||
-    !s.connect({ node: id, port: 'out' }, { node: tree, port: MONITOR_IN })
+    !s.connect(from, { node: id, port: 'in' }, socketsOf({ fromTwin: sockets.fromTwin })) ||
+    !s.connect(
+      { node: id, port: 'out' },
+      { node: tree, port: MONITOR_IN },
+      socketsOf({ toTwin: sockets.toTwin })
+    )
   ) {
     s.removeNode(id);
     return null;
@@ -236,7 +241,8 @@ export const TEXT_TO_NUMBER = 'bridge.text.to-number';
 export function insertTextToNumber(
   engine: Pick<NodeCanvasEngine, 'getNodeRect' | 'getContainerRect' | 'getViewport'>,
   from: PortRef,
-  to: PortRef
+  to: PortRef,
+  sockets: EdgeSockets = {}
 ): string | null {
   const store = useSheetStore.getState();
   const target = store.nodes.find(n => n.id === to.node);
@@ -266,7 +272,10 @@ export function insertTextToNumber(
   );
   const id = store.addNode({ kind: 'op', op: TEXT_TO_NUMBER }, at);
   const s = useSheetStore.getState();
-  if (!s.connect(from, { node: id, port: 'in' }) || !s.connect({ node: id, port: 'out' }, to)) {
+  if (
+    !s.connect(from, { node: id, port: 'in' }, socketsOf({ fromTwin: sockets.fromTwin })) ||
+    !s.connect({ node: id, port: 'out' }, to, socketsOf({ toTwin: sockets.toTwin }))
+  ) {
     s.removeNode(id);
     return null;
   }
@@ -316,8 +325,8 @@ export function turnIntoNode(
   const s = useSheetStore.getState();
   s.disconnect(live.to);
   if (
-    !s.connect(live.from, { node: id, port: 'in' }) ||
-    !s.connect({ node: id, port: 'out' }, live.to)
+    !s.connect(live.from, { node: id, port: 'in' }, socketsOf({ fromTwin: live.fromTwin })) ||
+    !s.connect({ node: id, port: 'out' }, live.to, socketsOf({ toTwin: live.toTwin }))
   ) {
     // Put the wire back as it was, its converter with it
     s.removeNode(id);

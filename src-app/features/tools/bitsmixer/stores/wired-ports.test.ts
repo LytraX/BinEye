@@ -6,7 +6,7 @@ import { useSheetStore } from './sheet-store';
 import { useEngineStore } from './engine-store';
 import { useSourceStore } from './source-store';
 import { useBmSettings } from './bm-settings';
-import { converterOf, wiredPortsKey, wiredPortsOf } from './ports';
+import { converterOf, wiredPortsKey, wiredPortsOf, wiredTwinsKey } from './ports';
 
 beforeEach(() => {
   useBmSettings.getState().setSheetSetting('insertConverters', true);
@@ -78,5 +78,24 @@ describe('the wired ports (task 138)', () => {
     wire(a, 'out', xor, 'in');
     expect(wiredPortsKey(useSheetStore.getState().edges, xor)).toBe('in,key');
     expect(wiredPortsOf('').size).toBe(0);
+  });
+});
+
+describe('each socket its own wires', () => {
+  it('counts a wire on a twin socket for the twin, not for the side socket', () => {
+    const s = useSheetStore.getState();
+    const f = s.addNode({ kind: 'file' }, { x: 0, y: 0 });
+    const op = s.addNode({ kind: 'op', op: 'encode.base64.decode' }, { x: 0, y: 0 });
+    const hex = s.addNode({ kind: 'monitor.hex' }, { x: 0, y: 0 });
+    s.connect({ node: f, port: 'out' }, { node: op, port: 'in' }, { fromTwin: true, toTwin: true });
+    const edges = () => useSheetStore.getState().edges;
+    expect(wiredPortsKey(edges(), f)).toBe('');
+    expect(wiredPortsKey(edges(), op)).toBe('');
+    expect(wiredTwinsKey(edges(), f)).toBe('out');
+    expect(wiredTwinsKey(edges(), op)).toBe('in');
+    // the same output feeding a side wire too: both its sockets have one
+    useSheetStore.getState().connect({ node: f, port: 'out' }, { node: hex, port: 'in' });
+    expect(wiredPortsKey(edges(), f)).toBe('out');
+    expect(wiredTwinsKey(edges(), f)).toBe('out');
   });
 });

@@ -7,7 +7,7 @@
  */
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { OpaqueNodeDoc } from '@shared/format/bitsmixer/schema';
-import type { Edge } from '@features/node-canvas/graph/edges';
+import type { SocketEdge } from '@features/node-canvas/graph/edges';
 import type { JunctionDirections } from '@features/node-canvas/nodes/junction';
 import type { SizeForm } from './repeat';
 import type { CheckRow } from './check';
@@ -318,10 +318,10 @@ export interface WireConverter {
 }
 
 /**
- * A sheet's wire: the canvas's edge, and its converter's parameters when they aren't the defaults
- *
+ * A sheet's wire: the canvas's edge, the twin sockets it uses (`fromTwin`, `toTwin`; absent, the
+ * side sockets), and its converter's parameters when they aren't the defaults
  */
-export type BmEdge = Edge & { converter?: WireConverter };
+export type BmEdge = SocketEdge & { converter?: WireConverter };
 
 export interface BmSheet {
   nodes: BmUiNode[];

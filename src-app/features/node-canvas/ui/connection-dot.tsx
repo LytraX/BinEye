@@ -2,7 +2,13 @@ import React from 'react';
 import { useTranslation } from '@i18n';
 import { themeColor } from '@shared/theme/theme';
 import cc from 'classcat';
-import type { PortDescription, PortGlyph, PortSubtype, PortType } from '../geometry/ports';
+import {
+  twinPortId,
+  type PortDescription,
+  type PortGlyph,
+  type PortSubtype,
+  type PortType,
+} from '../geometry/ports';
 import styles from './connection-dot.module.scss';
 
 /**
@@ -193,6 +199,15 @@ export interface ConnectionDotProps {
   hover?: (portId: string) => string | undefined;
   /** The tooltip shown instead while the port is invalid */
   invalidDescription?: PortDescription;
+  /**
+   * The port's twin socket (on the node's top or bottom edge): a press starts from `twinPortId`
+   * of the port; its tooltip and everything else are the port's
+   */
+  twin?: boolean;
+  /** The pointer is on the port's other socket: drawn lit, as the link between them */
+  isLinked?: boolean;
+  /** The pointer reached (`true`) or left the dot: the node links its two sockets */
+  onLinkChange?: (portId: string, on: boolean) => void;
   onMouseDown: (
     e: React.MouseEvent,
     nodeId: string,
@@ -227,6 +242,9 @@ function ConnectionDotComponent({
   description,
   hover,
   invalidDescription,
+  twin = false,
+  isLinked = false,
+  onLinkChange,
   onMouseDown,
 }: ConnectionDotProps) {
   const { t } = useTranslation();
@@ -239,12 +257,16 @@ function ConnectionDotComponent({
   const tooltip = invalidTip ? t(invalidTip.key, invalidTip.values ?? {}) : described;
   // The words when the pointer arrives, before the browser shows the title
   const onMouseEnter =
-    hover && !invalidTip
+    (hover && !invalidTip) || onLinkChange
       ? (e: React.MouseEvent<HTMLDivElement>) => {
+          onLinkChange?.(id, true);
+          if (!hover || invalidTip) return;
           const words = hover(id);
           if (words) e.currentTarget.title = words;
         }
       : undefined;
+  const onMouseLeave = onLinkChange ? () => onLinkChange(id, false) : undefined;
+  const lit = isHovered || isLinked;
 
   // Place the label beside dots on the left/right edges, otherwise above/below
   const getLabelStyle = (): React.CSSProperties => {
@@ -280,8 +302,11 @@ function ConnectionDotComponent({
       className={styles.root}
       data-node-id={nodeId}
       data-point-id={id}
+      data-socket={twin ? 'twin' : undefined}
+      data-linked={isLinked ? '' : undefined}
       title={tooltip}
       onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
       style={{
         left: `${left}px`,
         top: `${top}px`,
@@ -295,20 +320,20 @@ function ConnectionDotComponent({
         glyph={glyph}
         stacked={stacked}
         // A dragged wire over a free port lights it at full strength: it's the drop's target
-        wired={wired || isHovered || isActive || isInvalid}
+        wired={wired || lit || isActive || isInvalid}
         ground={ground}
         radius={radius}
         color={portColor(type, subType, {
           invalid: isInvalid,
           active: isActive,
-          hovered: isHovered,
+          hovered: lit,
         })}
         placement="placed"
         cursor={spacePressed ? 'grab' : 'crosshair'}
         onMouseDown={e => {
           e.stopPropagation();
           e.preventDefault();
-          onMouseDown(e, nodeId, id, type, label);
+          onMouseDown(e, nodeId, twin ? twinPortId(id) : id, type, label);
         }}
       />
       {label && (

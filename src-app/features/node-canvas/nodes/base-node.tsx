@@ -1,5 +1,6 @@
-import React, { ReactNode, useMemo, useRef, useLayoutEffect } from 'react';
-import { ConnectionPointDefinition, PortType } from '../geometry/ports';
+import React, { ReactNode, useMemo, useRef, useLayoutEffect, useState, useCallback } from 'react';
+import cc from 'classcat';
+import { ConnectionPointDefinition, PortType, twinPortId } from '../geometry/ports';
 import { portKey } from '../graph/edges';
 import { useNodeCanvasEngine, useNodeLayout } from '../engine/engine-context';
 import { ConnectionDot } from '../ui/connection-dot';
@@ -39,7 +40,16 @@ export interface BaseNodeProps {
    * reaches the port, so it says what the sheet has then
    */
   portHover?: (def: ConnectionPointDefinition) => string | undefined;
+  /**
+   * Twin sockets (a tool turns them on): every port gets a second dot, an input's on the node's
+   * top edge, an output's on its bottom edge. `wired` is the ids of the ports whose twin has a
+   * wire: those twins always show; the others show faintly while the node is hovered, and fully
+   * on the node a dragged wire is near. Absent, no twins (Words)
+   */
+  twinSockets?: { wired: ReadonlySet<string> };
 }
+
+const NO_TWINS: ReadonlySet<string> = new Set();
 
 export function BaseNode({
   nodeId,
@@ -55,6 +65,7 @@ export function BaseNode({
   wiredPorts,
   portGround,
   portHover,
+  twinSockets,
 }: BaseNodeProps) {
   const engine = useNodeCanvasEngine();
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -71,11 +82,39 @@ export function BaseNode({
     [portHover, connectionDefinitions]
   );
 
+  const twins = twinSockets !== undefined;
   useLayoutEffect(() => {
     const body = bodyRef.current;
     if (!body) return;
-    return engine.attachNodeBody(nodeId, body, connectionDefinitions, anchorRefs);
-  }, [engine, nodeId, connectionDefinitions, anchorRefs]);
+    return engine.attachNodeBody(nodeId, body, connectionDefinitions, anchorRefs, { twins });
+  }, [engine, nodeId, connectionDefinitions, anchorRefs, twins]);
+
+  // The socket the pointer is on: the port's other socket and its row are lit with it
+  const [linked, setLinked] = useState<{ id: string; twin: boolean } | null>(null);
+  const onSideLink = useCallback(
+    (id: string, on: boolean) =>
+      setLinked(current =>
+        on ? { id, twin: false } : current?.id === id && !current.twin ? null : current
+      ),
+    []
+  );
+  const onTwinLink = useCallback(
+    (id: string, on: boolean) =>
+      setLinked(current =>
+        on ? { id, twin: true } : current?.id === id && current.twin ? null : current
+      ),
+    []
+  );
+  const linkedAnchor = linked
+    ? connectionDefinitions.find(d => d.id === linked.id)?.anchorId
+    : undefined;
+  useLayoutEffect(() => {
+    const row = linkedAnchor ? anchorRefs?.get(linkedAnchor)?.current : null;
+    if (!row) return;
+    row.setAttribute('data-node-canvas-port-linked', '');
+    return () => row.removeAttribute('data-node-canvas-port-linked');
+  }, [linkedAnchor, anchorRefs]);
+  const wiredTwins = twinSockets?.wired ?? NO_TWINS;
 
   return (
     <div ref={bodyRef} className={styles.root}>
@@ -114,8 +153,56 @@ export function BaseNode({
                 description={def.description}
                 hover={hoverOf}
                 invalidDescription={def.invalidDescription}
+                {...(twins
+                  ? { isLinked: linked?.id === def.id && linked.twin, onLinkChange: onSideLink }
+                  : {})}
                 onMouseDown={onConnectionMouseDown}
               />
+            );
+          })}
+
+        {/* Twin sockets: shown by their wire, the node's hover or a dragged wire near it */}
+        {layout &&
+          twins &&
+          connectionDefinitions.map(def => {
+            const port = layout.ports.get(twinPortId(def.id));
+            if (!port) return null;
+            const pointKey = portKey({ node: nodeId, port: def.id });
+            const wired = wiredTwins.has(def.id);
+            return (
+              <div
+                key={`twin:${def.id}`}
+                className={cc([styles.twin, (wired || linked?.id === def.id) && styles.twinShown])}
+                data-twin-side={def.type}
+                data-twin-wired={wired ? '' : undefined}
+                data-export="skip"
+              >
+                <ConnectionDot
+                  id={def.id}
+                  twin
+                  type={def.type}
+                  subType={def.subType}
+                  glyph={def.glyph}
+                  wired={wired}
+                  ground={portGround}
+                  stacked={def.stacked}
+                  left={port.x - layout.bodyX}
+                  top={port.y - layout.bodyY}
+                  relX={port.relX}
+                  dotRadius={dotRadius}
+                  isHovered={hoveredPointId === pointKey}
+                  isActive={activePortKey === pointKey}
+                  isInvalid={invalidPorts.has(pointKey)}
+                  isLinked={linked?.id === def.id && !linked.twin}
+                  onLinkChange={onTwinLink}
+                  spacePressed={spacePressed}
+                  nodeId={nodeId}
+                  description={def.description}
+                  hover={hoverOf}
+                  invalidDescription={def.invalidDescription}
+                  onMouseDown={onConnectionMouseDown}
+                />
+              </div>
             );
           })}
       </div>

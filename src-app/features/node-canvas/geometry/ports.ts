@@ -85,6 +85,30 @@ export interface ConnectionPoint extends ConnectionPointDefinition {
   absoluteY: number;
 }
 
+/**
+ * A port's twin socket (a tool that turns twins on): a second dot for the same port, on the
+ * node's top edge for an input and its bottom edge for an output. The engine measures it as a port
+ * of its own under this id; a wire that uses it says so (`EdgeSockets`), its port stays the port.
+ */
+const TWIN_SUFFIX = '#twin';
+
+/** The engine's id of a port's twin socket */
+export function twinPortId(portId: string): string {
+  return portId + TWIN_SUFFIX;
+}
+
+/** The port an engine port id belongs to, and whether it is the port's twin socket */
+export function socketOfPortId(id: string): { port: string; twin: boolean } {
+  return id.endsWith(TWIN_SUFFIX)
+    ? { port: id.slice(0, -TWIN_SUFFIX.length), twin: true }
+    : { port: id, twin: false };
+}
+
+/** A twin faces outwards: up for an input, down for an output */
+export function twinAngle(type: PortType): number {
+  return type === 'receiver' ? 270 : 90;
+}
+
 export function getDistance(p1: Point, p2: Point): number {
   const dx = p1.x - p2.x;
   const dy = p1.y - p2.y;
@@ -96,18 +120,30 @@ interface CurveEnd {
   y: number;
   relativeX?: number;
   angle?: number;
+  /**
+   * A twin socket's end: its handle's length follows the vertical distance between the ends, as
+   * a side port's follows the horizontal one
+   */
+  twin?: boolean;
 }
 interface CurveOptions {
   maxControlDistance?: number;
   controlProportion?: number;
 }
 
-/** The cubic's handles follow the port normals and scale with horizontal distance. */
+/**
+ * The cubic's handles follow the port normals. Each handle's length is a share of the distance
+ * along its end's axis, capped: the horizontal distance for a side port or a free end, the vertical
+ * one for a twin socket.
+ */
 function curveControls(from: CurveEnd, to: CurveEnd, options?: CurveOptions): [Point, Point] {
   const distance = Math.abs(to.x - from.x);
   const proportion = options?.controlProportion ?? 0.5;
   const maxCtrl = options?.maxControlDistance ?? 100;
   const controlDistance = Math.min(distance * proportion, maxCtrl);
+  const verticalDistance = () => Math.min(Math.abs(to.y - from.y) * proportion, maxCtrl);
+  const fromDistance = from.twin ? verticalDistance() : controlDistance;
+  const toDistance = to.twin ? verticalDistance() : controlDistance;
 
   const fromAngle =
     from.angle ?? (from.relativeX !== undefined ? defaultPortAngle(from.relativeX) : undefined);
@@ -115,15 +151,15 @@ function curveControls(from: CurveEnd, to: CurveEnd, options?: CurveOptions): [P
     to.angle ?? (to.relativeX !== undefined ? defaultPortAngle(to.relativeX) : undefined);
 
   const n1 = angleNormal(fromAngle ?? 0);
-  const c1 = { x: from.x + n1.x * controlDistance, y: from.y + n1.y * controlDistance };
+  const c1 = { x: from.x + n1.x * fromDistance, y: from.y + n1.y * fromDistance };
 
   if (toAngle !== undefined) {
     const n2 = angleNormal(toAngle);
-    return [c1, { x: to.x + n2.x * controlDistance, y: to.y + n2.y * controlDistance }];
+    return [c1, { x: to.x + n2.x * toDistance, y: to.y + n2.y * toDistance }];
   }
   if (fromAngle !== undefined) {
     // A free end mirrors the start's normal.
-    return [c1, { x: to.x - n1.x * controlDistance, y: to.y - n1.y * controlDistance }];
+    return [c1, { x: to.x - n1.x * fromDistance, y: to.y - n1.y * fromDistance }];
   }
   // Two free ends face along the horizontal span.
   const cx2 = distance === 0 || to.x >= from.x ? to.x - controlDistance : to.x + controlDistance;

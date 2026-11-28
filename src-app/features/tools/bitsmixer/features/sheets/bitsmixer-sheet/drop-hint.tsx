@@ -8,6 +8,7 @@ import cc from 'classcat';
 import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
+import { twinPortId } from '@features/node-canvas/geometry/ports';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { dropRefusal, portByKey, type DropRefusal } from '@/bitsmixer/stores/ports';
 import { opText, opTitle } from '@/bitsmixer/engine/ops';
@@ -77,6 +78,7 @@ export function DropHint() {
   });
   const connectionState = useSheetStore(s => s.connectionState);
   const hoveredPortKey = useSheetStore(s => s.hoveredPortKey);
+  const hoveredTwin = useSheetStore(s => s.hoveredTwin);
   const nodes = useSheetStore(s => s.nodes);
   const edges = useSheetStore(s => s.edges);
   if (!connectionState || hoveredPortKey === null) return null;
@@ -88,7 +90,11 @@ export function DropHint() {
   const origin = { node: connectionState.nodeId, port: connectionState.pointId };
   const to = reverse ? origin : hovered;
   const refusal = dropRefusal(sheet, reverse ? hovered : origin, to);
-  const port = engine.getPortWorld(hovered.node, hovered.port);
+  // By the socket the wire hovers: the port's side socket or its twin
+  const port = engine.getPortWorld(
+    hovered.node,
+    hoveredTwin ? twinPortId(hovered.port) : hovered.port
+  );
   if (!refusal || !port) return null;
 
   const { x, y, zoom } = engine.getViewport();

@@ -7,3 +7,35 @@
   width: 100%;
   height: 100%;
 }
+
+// A twin socket: hidden until its wire, the node's hover or a dragged wire near the node shows it
+.twin {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+// The node hovered: its twins faintly, so a wire can be started from one; the twin under the
+// pointer fully
+:global([data-node-canvas-node]:hover) .twin:not(.twinShown) {
+  opacity: 0.5;
+  pointer-events: auto;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+// A twin with a wire, a linked twin, and the twins a dragged wire near the node could land on
+.twin.twinShown,
+:global([data-node-canvas-twins-near='receiver']) .twin[data-twin-side='receiver'],
+:global([data-node-canvas-twins-near='transmitter']) .twin[data-twin-side='transmitter'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+// The row of the port whose socket the pointer is on
+:global([data-node-canvas-port-linked]) {
+  background-color: var(--node-canvas-port-linked, rgb(59 130 246 / 14%));
+  border-radius: 3px;
+}

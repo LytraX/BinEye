@@ -60,8 +60,12 @@ import {
   type JunctionDirections,
 } from '@features/node-canvas/nodes/junction';
 import { dissolveNodeEdges } from '@features/node-canvas/graph/junction';
-import { portKey as canvasPortKey } from '@features/node-canvas/graph/edges';
-import type { RerouteNode } from './types';
+import {
+  portKey as canvasPortKey,
+  socketsOf,
+  type EdgeSockets,
+} from '@features/node-canvas/graph/edges';
+import type { BmEdge, RerouteNode } from './types';
 
 export interface Viewport {
   x: number;
@@ -115,6 +119,8 @@ export interface SheetState extends BmSheet {
   selected: string[];
   connectionState: ConnectionState | null;
   hoveredPortKey: string | null;
+  /** The dragged wire hovers the twin socket of `hoveredPortKey`'s port */
+  hoveredTwin: boolean;
   spacePressed: boolean;
   /** The sheet hides the speed notes (Slower here, Single-threaded: 4.4) */
   hideSpeedNotes: boolean;
@@ -205,12 +211,15 @@ export interface SheetState extends BmSheet {
    * sheets (a tab; sheets-store.ts)
    */
   load(sheet: ShownSheet): void;
-  /** Connects when the sheet allows it (types, loops); true when it did */
-  connect(from: PortRef, to: PortRef): boolean;
+  /**
+   * Connects when the sheet allows it (types, loops), on the sockets given (the side sockets by
+   * default); true when it did. The same wire on other sockets moves to them
+   */
+  connect(from: PortRef, to: PortRef, sockets?: EdgeSockets): boolean;
   disconnect(to: PortRef): void;
   setViewport(viewport: Viewport): void;
   setConnectionState(state: ConnectionState | null): void;
-  setHoveredPortKey(key: string | null): void;
+  setHoveredPortKey(key: string | null, twin?: boolean): void;
   setSpacePressed(pressed: boolean): void;
   setHideSpeedNotes(hide: boolean): void;
   /** Empties the sheet (tests) */
@@ -225,6 +234,7 @@ const EMPTY = {
   selected: [] as string[],
   connectionState: null,
   hoveredPortKey: null,
+  hoveredTwin: false,
   spacePressed: false,
   hideSpeedNotes: false,
   nextId: 1,
@@ -351,7 +361,9 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
     set(s => {
       // A Reroute is only a bend: deleting it dissolves it, its wires carry on
       const edges =
-        gone?.kind === 'reroute' ? dissolveNodeEdges(s.edges, id) : removeNodeEdges(s.edges, id);
+        gone?.kind === 'reroute'
+          ? keepDissolvedSockets(s.edges, dissolveNodeEdges(s.edges, id), id)
+          : removeNodeEdges(s.edges, id);
       return {
         nodes: tidyChecks(
           s.nodes.filter(n => n.id !== id),
@@ -642,8 +654,16 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
       ],
       edges: [
         ...s.edges.filter(e => e !== edge),
-        { from: edge.from, to: { node: id, port: 'in' } },
-        { from: { node: id, port: 'out' }, to: edge.to },
+        {
+          from: edge.from,
+          to: { node: id, port: 'in' },
+          ...socketsOf({ fromTwin: edge.fromTwin }),
+        },
+        {
+          from: { node: id, port: 'out' },
+          to: edge.to,
+          ...socketsOf({ toTwin: edge.toTwin }),
+        },
       ],
       zStack: [...s.zStack, id],
       nextId: s.nextId + 1,
@@ -741,10 +761,10 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
     });
   },
 
-  connect(from, to) {
+  connect(from, to, sockets) {
     if (!canConnect(get(), from, to)) return false;
     set(s => {
-      const edges = connectEdge(s.edges, from, to);
+      const edges = connectEdge(s.edges, from, to, sockets);
       return { edges, nodes: tidyChecks(s.nodes, edges) };
     });
     return true;
@@ -763,8 +783,11 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   setConnectionState(connectionState) {
     set({ connectionState });
   },
-  setHoveredPortKey(hoveredPortKey) {
-    if (get().hoveredPortKey !== hoveredPortKey) set({ hoveredPortKey });
+  setHoveredPortKey(hoveredPortKey, twin = false) {
+    const hoveredTwin = hoveredPortKey !== null && twin;
+    if (get().hoveredPortKey !== hoveredPortKey || get().hoveredTwin !== hoveredTwin) {
+      set({ hoveredPortKey, hoveredTwin });
+    }
   },
   setSpacePressed(spacePressed) {
     if (get().spacePressed !== spacePressed) set({ spacePressed });
@@ -787,6 +810,26 @@ useSheetStore.subscribe((state, prev) => {
   const edges = tidyConverters(state.edges, e => neededConverter(state, e));
   if (edges !== state.edges) useSheetStore.setState({ edges });
 });
+
+/**
+ * A reroute dissolved (`dissolveNodeEdges`): each wire that carries on keeps the sockets its
+ * ends had, the source's from the wire into the dot, the receiver's from the wire out of it
+ */
+function keepDissolvedSockets(
+  before: readonly BmEdge[],
+  after: BmEdge[],
+  rerouteId: string
+): BmEdge[] {
+  const incoming = before.find(e => e.to.node === rerouteId);
+  return after.map(e => {
+    if (before.includes(e)) return e;
+    const outgoing = before.find(
+      o => o.from.node === rerouteId && o.to.node === e.to.node && o.to.port === e.to.port
+    );
+    const sockets = socketsOf({ fromTwin: incoming?.fromTwin, toTwin: outgoing?.toTwin });
+    return sockets.fromTwin || sockets.toTwin ? { ...e, ...sockets } : e;
+  });
+}
 
 /**
  * The Check monitors' letters after a change: wired or used by a row, in the order they

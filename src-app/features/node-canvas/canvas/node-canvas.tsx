@@ -11,8 +11,8 @@
 import React, { useRef, useEffect, useMemo, useState, useCallback, useLayoutEffect } from 'react';
 import { CanvasRenderScaleContext } from '@ui/canvas/canvas-scale';
 import { useNodeCanvasEngine } from '../engine/engine-context';
-import { Edge, portKey, PortRef, sourceOf } from '../graph/edges';
-import { getDistance, PortType } from '../geometry/ports';
+import { Edge, EdgeSockets, edgeTo, portKey, PortRef, SocketEdge } from '../graph/edges';
+import { getDistance, PortType, socketOfPortId, twinPortId } from '../geometry/ports';
 import { ConnectionEdge, EdgeLabel } from '../ui/connection-edge';
 import type { CanvasNode } from '../nodes/types';
 import type { ConnectionState } from './connection-state';
@@ -30,6 +30,10 @@ const DROP_MOVE_RADIUS = 10;
 // The pointer's release lands on a node when it is over its element: the header's hit area is
 // its bar and the ports' reach around it, so a dot by the edge counts as the node too
 const NODE_RELEASE_REACH = 14;
+// A dragged connection shows the twin sockets of the node it is this near (world px)
+const TWINS_NEAR_REACH = 48;
+// The attribute on that node's root: the side whose twins the drag could land on
+const TWINS_NEAR_ATTRIBUTE = 'data-node-canvas-twins-near';
 // Wheel zoom: ~10% per mouse wheel notch (deltaY ≈ 100), proportional for trackpads
 const WHEEL_ZOOM_SPEED = Math.log(1.1) / 100;
 const WHEEL_ZOOM_MAX_STEP = 1.25;
@@ -56,12 +60,19 @@ export interface ConnectionDrop {
   to: PortRef | null;
   /** The receiver it was picked up from, when it was dragged off one; `null` for a new one */
   pickedUp: PortRef | null;
+  /** The sockets the wire uses: the one it was drawn from and the one it was released on */
+  sockets: EdgeSockets;
+  /** The sockets the picked-up wire had (to put it back as it was) */
+  pickedUpSockets?: EdgeSockets;
 }
 
 /** A new wire released over empty canvas. The tool can offer a node at the release point. */
 export interface DropOnEmpty {
-  /** The port the drag started from, and which side of it the drag was drawn */
-  port: PortRef & { type: PortType };
+  /**
+   * The port the drag started from, which side of it the drag was drawn, and whether from its
+   * twin socket
+   */
+  port: PortRef & { type: PortType; twin?: boolean };
   /** The release point, in world and in client (screen) coordinates */
   world: { x: number; y: number };
   client: { x: number; y: number };
@@ -70,8 +81,8 @@ export interface DropOnEmpty {
 export interface NodeCanvasProps<N extends CanvasNode> {
   /** The shown sheet's nodes, in drawing order */
   nodes: readonly N[];
-  /** The shown sheet's edges */
-  edges: readonly Edge[];
+  /** The shown sheet's edges (with the twin sockets they use, when the tool has twins) */
+  edges: readonly SocketEdge[];
   /**
    * A node's component; `handlers` are stable, so a memoized node only re-renders when its own
    * props change
@@ -105,8 +116,11 @@ export interface NodeCanvasProps<N extends CanvasNode> {
   onSpacePressedChange: (pressed: boolean) => void;
   /** A connection drag started (`state`) or ended (`null`) */
   onConnectionStateChange: (state: ConnectionState | null) => void;
-  /** The receiver a dragged connection hovers changed (its `portKey`, or `null`) */
-  onHoveredPortChange: (portKey: string | null) => void;
+  /**
+   * The receiver a dragged connection hovers changed (its `portKey`, or `null`); `twin` when the
+   * pointer is on its twin socket
+   */
+  onHoveredPortChange: (portKey: string | null, twin?: boolean) => void;
   /** A node drag started (bring it to the front) */
   onNodeDragStart: (nodeId: string) => void;
   /** A dragged node was dropped at a new top-left corner */
@@ -178,6 +192,19 @@ function preventSelectionStart(e: React.MouseEvent) {
   if (document.activeElement instanceof HTMLElement) {
     document.activeElement.blur();
   }
+}
+
+/** A port a dragged connection hovers, and whether on its twin socket */
+type HoveredSocket = PortRef & { twin: boolean };
+
+/** The engine's id of a port's socket: the port's own, or its twin's */
+function engineId(port: string, twin: boolean): string {
+  return twin ? twinPortId(port) : port;
+}
+
+/** The sockets of a wire, from whether each end uses its twin */
+function dropSockets(fromTwin: boolean, toTwin: boolean): EdgeSockets {
+  return { ...(fromTwin ? { fromTwin: true } : {}), ...(toTwin ? { toTwin: true } : {}) };
 }
 
 function isInsideNode(target: EventTarget | null) {
@@ -359,63 +386,93 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
       e.stopPropagation();
       e.preventDefault();
 
-      // A connected receiver picks up its source. An empty receiver seeks a transmitter.
-      const existing =
-        type === 'receiver'
-          ? sourceOf(propsRef.current.edges, { node: nodeId, port: pointId })
-          : null;
-      const source = existing ?? { node: nodeId, port: pointId };
+      // The port pressed, and whether on its twin socket
+      const pressed = socketOfPortId(pointId);
+      const pressedRef = { node: nodeId, port: pressed.port };
+      // A connected receiver picks up its source, from either socket. An empty receiver seeks a
+      // transmitter.
+      const existingEdge: SocketEdge | undefined =
+        type === 'receiver' ? edgeTo(propsRef.current.edges, pressedRef) : undefined;
+      const existing = existingEdge?.from;
+      const source = existing ?? pressedRef;
+      const sourceTwin = existingEdge ? !!existingEdge.fromTwin : pressed.twin;
+      const originalTwin = !!existingEdge?.toTwin;
 
       const state: ConnectionState = {
         nodeId: source.node,
         pointId: source.port,
         type: existing ? 'transmitter' : type,
-        ...(existing ? { originalReceiverNodeId: nodeId, originalReceiverPointId: pointId } : {}),
+        ...(sourceTwin ? { twin: true as const } : {}),
+        ...(existing
+          ? {
+              originalReceiverNodeId: nodeId,
+              originalReceiverPointId: pressed.port,
+              ...(originalTwin ? { originalReceiverTwin: true as const } : {}),
+            }
+          : {}),
       };
 
       propsRef.current.onConnectionStateChange(state);
 
-      const from = { nodeId: state.nodeId, portId: state.pointId };
+      const from = { nodeId: state.nodeId, portId: engineId(state.pointId, sourceTwin) };
+      // The socket the picked-up wire was on: a release there keeps it as it is
+      const originalSocket = existing ? engineId(pressed.port, originalTwin) : null;
       const startClient = { x: e.clientX, y: e.clientY };
       let pointer = engine.screenToWorld(e.clientX, e.clientY);
       let lastClient = startClient;
       const targetType = state.type === 'receiver' ? 'transmitter' : 'receiver';
-      let hovered: PortRef | null = null;
+      let hovered: HoveredSocket | null = null;
+      let hoveredKey: string | null = null;
+      let near: string | null = null;
 
       const updatePreview = () => {
         previewPathRef.current?.setAttribute('d', engine.getPathToPoint(from, pointer) ?? '');
       };
       updatePreview();
 
+      // The twins of the node the drag is near show, on the side the drag could land on
+      const showTwinsNear = (next: string | null) => {
+        if (next === near) return;
+        if (near) engine.setNodeAttribute(near, TWINS_NEAR_ATTRIBUTE, null);
+        near = next;
+        if (near) engine.setNodeAttribute(near, TWINS_NEAR_ATTRIBUTE, targetType);
+      };
+
       startPointerSession(
         ev => {
           pointer = engine.screenToWorld(ev.clientX, ev.clientY);
           lastClient = { x: ev.clientX, y: ev.clientY };
           updatePreview();
+          showTwinsNear(engine.nodeNear(pointer, TWINS_NEAR_REACH, state.nodeId));
 
-          let found: PortRef | null = null;
+          let found: HoveredSocket | null = null;
+          let foundKey: string | null = null;
           for (const port of engine.getWorldPorts()) {
             if (port.type !== targetType || port.nodeId === state.nodeId) continue;
-            if (
-              port.nodeId === state.originalReceiverNodeId &&
-              port.portId === state.originalReceiverPointId
-            ) {
-              continue;
-            }
+            if (port.nodeId === nodeId && port.portId === originalSocket) continue;
             if (getDistance(pointer, port) <= DOT_HOVER_RADIUS) {
-              found = { node: port.nodeId, port: port.portId };
+              found = { node: port.nodeId, ...socketOfPortId(port.portId) };
+              foundKey = portKey({ node: port.nodeId, port: port.portId });
               break;
             }
           }
 
-          const foundKey = found && portKey(found);
-          if (foundKey !== (hovered && portKey(hovered))) {
+          if (foundKey !== hoveredKey) {
             hovered = found;
-            propsRef.current.onHoveredPortChange(foundKey);
+            hoveredKey = foundKey;
+            if (found) {
+              propsRef.current.onHoveredPortChange(
+                portKey({ node: found.node, port: found.port }),
+                found.twin
+              );
+            } else {
+              propsRef.current.onHoveredPortChange(null);
+            }
           }
         },
         () => {
           previewPathRef.current?.setAttribute('d', '');
+          showTwinsNear(null);
 
           const { originalReceiverNodeId, originalReceiverPointId } = state;
           const pickedUp =
@@ -423,16 +480,18 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
               ? { node: originalReceiverNodeId, port: originalReceiverPointId }
               : null;
 
-          // Released back on the receiver it was dragged from: keep the connection as is
-          const original = pickedUp && engine.getPortWorld(pickedUp.node, pickedUp.port);
+          const movedClear =
+            Math.hypot(lastClient.x - startClient.x, lastClient.y - startClient.y) >
+            DROP_MOVE_RADIUS;
+          // Released back on the socket it was dragged from, or never moved clear of the press
+          // (a click on either socket of a wired input): keep the connection as is
+          const original = originalSocket && engine.getPortWorld(nodeId, originalSocket);
           const releasedOnOriginal =
-            !!original && getDistance(pointer, original) <= DOT_HOVER_RADIUS;
+            (!!original && getDistance(pointer, original) <= DOT_HOVER_RADIUS) ||
+            (!!pickedUp && !movedClear);
           if (!releasedOnOriginal) {
             // A new wire can open the picker. A picked-up wire disconnects on an empty drop.
             const { onDropOnEmpty } = propsRef.current;
-            const movedClear =
-              Math.hypot(lastClient.x - startClient.x, lastClient.y - startClient.y) >
-              DROP_MOVE_RADIUS;
             const overNode = (e: Event | null) => {
               const target = e?.target ?? null;
               if (isInsideNode(target)) return true;
@@ -459,16 +518,28 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
               movedClear,
               overNode: overNode(lastMouseUpRef.current),
             });
+            const at = hovered;
             if (wantsDropToAdd && onDropOnEmpty) {
               onDropOnEmpty({
-                port: { node: nodeId, port: pointId, type },
+                port: { ...pressedRef, type, ...(pressed.twin ? { twin: true } : {}) },
                 world: pointer,
                 client: lastClient,
               });
             } else if (state.type === 'transmitter') {
-              propsRef.current.onConnectionDrop({ from: source, to: hovered, pickedUp });
-            } else if (hovered) {
-              propsRef.current.onConnectionDrop({ from: hovered, to: source, pickedUp: null });
+              propsRef.current.onConnectionDrop({
+                from: source,
+                to: at && { node: at.node, port: at.port },
+                pickedUp,
+                sockets: dropSockets(sourceTwin, !!at?.twin),
+                ...(pickedUp ? { pickedUpSockets: dropSockets(sourceTwin, originalTwin) } : {}),
+              });
+            } else if (at) {
+              propsRef.current.onConnectionDrop({
+                from: { node: at.node, port: at.port },
+                to: source,
+                pickedUp: null,
+                sockets: dropSockets(at.twin, sourceTwin),
+              });
             }
           }
 
@@ -571,9 +642,9 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
                 key={edgeKey}
                 edgeKey={edgeKey}
                 fromNodeId={from.node}
-                fromPointId={from.port}
+                fromPointId={engineId(from.port, !!edge.fromTwin)}
                 toNodeId={to.node}
-                toPointId={to.port}
+                toPointId={engineId(to.port, !!edge.toTwin)}
                 color={edgeColor(edge)}
                 {...(onEdgeMake
                   ? {

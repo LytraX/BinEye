@@ -162,14 +162,28 @@ export function typesTaken(inp: Pick<BmPort, 'type' | 'accepts'>): string[] {
 /**
  * The ports of a node that have a wire: an input or a parameter with a wire in, an
  * output with at least one wire out; a wire with a converter on it is a wire at both
- * ends. A Check letter kept for its rows has none. The ids sorted and joined by `,`, so a selector
- * can return it as a stable string (`wiredPortsOf` reads it back)
+ * ends. A Check letter kept for its rows has none. Each socket says its own wires: a port whose
+ * wires all use its twin socket (`wiredTwinsKey`) has none on its side socket. The ids sorted and
+ * joined by `,`, so a selector can return it as a stable string (`wiredPortsOf` reads it back)
  */
-export function wiredPortsKey(edges: readonly Edge[], nodeId: string): string {
+export function wiredPortsKey(edges: readonly BmEdge[], nodeId: string): string {
   const ids = new Set<string>();
   for (const e of edges) {
-    if (e.to.node === nodeId) ids.add(e.to.port);
-    if (e.from.node === nodeId) ids.add(e.from.port);
+    if (e.to.node === nodeId && !e.toTwin) ids.add(e.to.port);
+    if (e.from.node === nodeId && !e.fromTwin) ids.add(e.from.port);
+  }
+  return [...ids].sort().join(',');
+}
+
+/**
+ * The ports of a node whose twin socket has a wire, as a stable string (`wiredPortsOf` reads it
+ * back)
+ */
+export function wiredTwinsKey(edges: readonly BmEdge[], nodeId: string): string {
+  const ids = new Set<string>();
+  for (const e of edges) {
+    if (e.toTwin && e.to.node === nodeId) ids.add(e.to.port);
+    if (e.fromTwin && e.from.node === nodeId) ids.add(e.from.port);
   }
   return [...ids].sort().join(',');
 }

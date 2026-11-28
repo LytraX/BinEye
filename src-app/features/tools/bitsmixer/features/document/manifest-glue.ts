@@ -21,6 +21,7 @@ import type {
   SheetDoc,
   SourceDoc,
   SourceNodeDoc,
+  TwinSocketsDoc,
 } from '@shared/format/bitsmixer/schema';
 import { isKnownNodeDoc } from '@shared/format/bitsmixer/schema';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
@@ -547,6 +548,46 @@ function edgesToDoc(sheet: Pick<DocSheet, 'nodes' | 'edges'>): {
   return { edges, ...(converted.length ? { convertedEdges: converted } : {}) };
 }
 
+/** The key of a wire by its two ports, as `twinSockets` names it */
+function wireKey(e: { from: { node: string; port: string }; to: { node: string; port: string } }) {
+  return JSON.stringify([e.from.node, e.from.port, e.to.node, e.to.port]);
+}
+
+/**
+ * The sheet's wires with the twin sockets `twinSockets` names for them. An entry for a wire the
+ * sheet doesn't have (gone, or wired again from another source by a BinEye that kept the field
+ * without knowing it) is dropped
+ */
+function withTwinSockets(edges: BmEdge[], entries: SheetDoc['twinSockets']): BmEdge[] {
+  if (!entries?.length) return edges;
+  const byWire = new Map(entries.map(e => [wireKey(e), e]));
+  return edges.map(e => {
+    const entry = byWire.get(wireKey(e));
+    if (!entry || (!entry.fromTwin && !entry.toTwin)) return e;
+    return {
+      ...e,
+      ...(entry.fromTwin ? { fromTwin: true as const } : {}),
+      ...(entry.toTwin ? { toTwin: true as const } : {}),
+    };
+  });
+}
+
+/** The `twinSockets` of a sheet's wires: an entry for each wire with a twin end, none for others */
+function twinSocketsToDoc(edges: readonly BmEdge[]): TwinSocketsDoc[] {
+  return edges.flatMap(e =>
+    e.fromTwin || e.toTwin
+      ? [
+          {
+            from: { node: e.from.node, port: e.from.port },
+            to: { node: e.to.node, port: e.to.port },
+            ...(e.fromTwin ? { fromTwin: true } : {}),
+            ...(e.toTwin ? { toTwin: true } : {}),
+          },
+        ]
+      : []
+  );
+}
+
 /** A manifest sheet as the app's */
 export function sheetFromDoc(doc: SheetDoc): DocSheet {
   return {
@@ -558,13 +599,16 @@ export function sheetFromDoc(doc: SheetDoc): DocSheet {
         ? { id: n.id, x: n.x, y: n.y, kind: 'file' as const, source: null }
         : nodeFromDoc(n)
     ),
-    edges: [
-      ...doc.edges.map(e => ({
-        from: { node: e.from.node, port: e.from.port },
-        to: { node: e.to.node, port: e.to.port },
-      })),
-      ...(doc.convertedEdges ?? []).map(edgeFromConverted),
-    ],
+    edges: withTwinSockets(
+      [
+        ...doc.edges.map(e => ({
+          from: { node: e.from.node, port: e.from.port },
+          to: { node: e.to.node, port: e.to.port },
+        })),
+        ...(doc.convertedEdges ?? []).map(edgeFromConverted),
+      ],
+      doc.twinSockets
+    ),
     viewport: { x: doc.pan.x, y: doc.pan.y, zoom: doc.zoom },
     hideSpeedNotes: doc.hideSpeedNotes ?? false,
   };
@@ -590,9 +634,12 @@ export function fromManifest(m: ManifestDoc): ReadDocument {
 
 /** The app's sheet as the manifest's, on top of the sheet read (its unknown fields stay) */
 export function sheetToDoc(sheet: DocSheet, base: SheetDoc | undefined): SheetDoc {
-  // The wires are the sheet's: the converted ones read are written again from it
-  const { convertedEdges: _read, ...kept } = base ?? ({} as Partial<SheetDoc>);
+  // The wires are the sheet's: the converted ones and the twin sockets read are written again
+  // from it
+  const { convertedEdges: _read, twinSockets: _twins, ...kept } = base ?? ({} as Partial<SheetDoc>);
   void _read;
+  void _twins;
+  const twinSockets = twinSocketsToDoc(sheet.edges);
   return {
     ...kept,
     id: sheet.id,
@@ -601,6 +648,7 @@ export function sheetToDoc(sheet: DocSheet, base: SheetDoc | undefined): SheetDo
     pan: { ...(base?.pan ?? {}), x: sheet.viewport.x, y: sheet.viewport.y },
     nodes: sheet.nodes.map(nodeToDoc),
     ...edgesToDoc(sheet),
+    ...(twinSockets.length ? { twinSockets } : {}),
     ...(sheet.hideSpeedNotes || base?.hideSpeedNotes !== undefined
       ? { hideSpeedNotes: sheet.hideSpeedNotes }
       : {}),

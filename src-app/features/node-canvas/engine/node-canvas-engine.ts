@@ -5,6 +5,8 @@ import {
   ConnectionPointDefinition,
   PortType,
   defaultPortAngle,
+  twinAngle,
+  twinPortId,
 } from '../geometry/ports';
 
 /**
@@ -30,9 +32,11 @@ export interface PortLayout {
   y: number;
   /** Effective relative X (0-1), used to pick the curve direction */
   relX: number;
-  /** The measured port?s outward angle */
+  /** The measured port's outward angle */
   angle: number;
   type: PortType;
+  /** A twin socket (on the node's top or bottom edge), measured under `twinPortId` of its port */
+  twin?: true;
 }
 
 export interface NodeLayout {
@@ -57,6 +61,13 @@ export interface WorldPort {
   relX: number;
   angle: number;
   type: PortType;
+  twin?: true;
+}
+
+/** What a node's body asks of the engine besides its ports */
+export interface NodeBodyOptions {
+  /** Measure a twin socket for every port (`twinPortId`): the tool turned twins on */
+  twins?: boolean;
 }
 
 type AnchorRefs = Map<string, RefObject<HTMLElement | null>>;
@@ -69,6 +80,7 @@ interface NodeEntry {
   y: number;
   defs: ConnectionPointDefinition[];
   anchors: AnchorRefs | undefined;
+  twins: boolean;
   layout: NodeLayout | null;
   observer: ResizeObserver | null;
   listeners: Set<() => void>;
@@ -277,12 +289,14 @@ export class NodeCanvasEngine {
     id: string,
     body: HTMLElement,
     defs: ConnectionPointDefinition[],
-    anchors?: AnchorRefs
+    anchors?: AnchorRefs,
+    options?: NodeBodyOptions
   ): () => void {
     const entry = this.ensureNode(id);
     entry.body = body;
     entry.defs = defs;
     entry.anchors = anchors;
+    entry.twins = options?.twins ?? false;
     this.observeNode(entry);
     this.measureNode(id);
 
@@ -291,6 +305,7 @@ export class NodeCanvasEngine {
       entry.body = null;
       entry.defs = [];
       entry.anchors = undefined;
+      entry.twins = false;
       this.observeNode(entry);
       this.maybeDropNode(entry);
     };
@@ -356,6 +371,7 @@ export class NodeCanvasEngine {
       relX: port.relX,
       angle: port.angle,
       type: port.type,
+      ...(port.twin ? { twin: true as const } : {}),
     };
   }
 
@@ -372,10 +388,40 @@ export class NodeCanvasEngine {
           relX: port.relX,
           angle: port.angle,
           type: port.type,
+          ...(port.twin ? { twin: true as const } : {}),
         });
       });
     });
     return result;
+  }
+
+  /**
+   * The node nearest `point` whose rectangle, grown by `reach` on every side, holds it (`except`
+   * left out); `null` when none does. World coordinates
+   */
+  nodeNear(point: { x: number; y: number }, reach: number, except?: string): string | null {
+    let best: string | null = null;
+    let bestDistance = Infinity;
+    this.nodes.forEach(entry => {
+      if (!entry.root || !entry.layout || entry.id === except) return;
+      const dx = Math.max(entry.x - point.x, 0, point.x - (entry.x + entry.layout.width));
+      const dy = Math.max(entry.y - point.y, 0, point.y - (entry.y + entry.layout.height));
+      if (dx > reach || dy > reach) return;
+      const distance = Math.hypot(dx, dy);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = entry.id;
+      }
+    });
+    return best;
+  }
+
+  /** Set (a string) or remove (`null`) an attribute on a node's root element */
+  setNodeAttribute(id: string, name: string, value: string | null) {
+    const root = this.nodes.get(id)?.root;
+    if (!root) return;
+    if (value === null) root.removeAttribute(name);
+    else root.setAttribute(name, value);
   }
 
   getContentBounds(): { minX: number; minY: number; maxX: number; maxY: number } | null {
@@ -471,6 +517,11 @@ export class NodeCanvasEngine {
       }
     }
 
+    if (body && entry.twins) {
+      // The bottom edge where it is drawn: a fractional height, not `offsetHeight`'s whole pixels
+      measureTwins(ports, entry.defs, body.left, body.width, rootRect.height / scale);
+    }
+
     const next: NodeLayout = {
       width,
       height,
@@ -533,6 +584,7 @@ export class NodeCanvasEngine {
         y: 0,
         defs: [],
         anchors: undefined,
+        twins: false,
         layout: null,
         observer: null,
         listeners: new Set(),
@@ -619,7 +671,7 @@ export class NodeCanvasEngine {
     const start = this.getPortWorld(from.nodeId, from.portId);
     if (!start) return null;
     return getCurvedPath(
-      { x: start.x, y: start.y, relativeX: start.relX, angle: start.angle },
+      { x: start.x, y: start.y, relativeX: start.relX, angle: start.angle, twin: start.twin },
       point
     );
   }
@@ -658,8 +710,8 @@ export class NodeCanvasEngine {
       return;
     }
 
-    const a = { x: from.x, y: from.y, relativeX: from.relX, angle: from.angle };
-    const b = { x: to.x, y: to.y, relativeX: to.relX, angle: to.angle };
+    const a = { x: from.x, y: from.y, relativeX: from.relX, angle: from.angle, twin: from.twin };
+    const b = { x: to.x, y: to.y, relativeX: to.relX, angle: to.angle, twin: to.twin };
     const d = getCurvedPath(a, b);
     edge.path.setAttribute('d', d);
     edge.hit?.setAttribute('d', d);
@@ -678,6 +730,39 @@ export class NodeCanvasEngine {
     this.edgeLabels.clear();
     this.viewportListeners.clear();
     this.layoutListeners.clear();
+  }
+}
+
+/**
+ * The twin sockets of a node's ports, added to `ports`: the inputs' on the node's top edge, the
+ * outputs' on its bottom edge, each side in the order its rows stand (top to bottom), spread
+ * evenly across the body's width (one twin: at its middle)
+ */
+function measureTwins(
+  ports: Map<string, PortLayout>,
+  defs: readonly ConnectionPointDefinition[],
+  bodyLeft: number,
+  bodyWidth: number,
+  height: number
+) {
+  for (const type of ['receiver', 'transmitter'] as const) {
+    const side = defs
+      .map((def, index) => ({ def, index, port: ports.get(def.id) }))
+      .filter(
+        (item): item is { def: ConnectionPointDefinition; index: number; port: PortLayout } =>
+          item.def.type === type && item.port !== undefined
+      )
+      .sort((a, b) => a.port.y - b.port.y || a.index - b.index);
+    side.forEach(({ def }, i) => {
+      ports.set(twinPortId(def.id), {
+        x: bodyLeft + (bodyWidth * (i + 1)) / (side.length + 1),
+        y: type === 'receiver' ? 0 : height,
+        relX: (i + 1) / (side.length + 1),
+        angle: twinAngle(type),
+        type,
+        twin: true,
+      });
+    });
   }
 }
 
@@ -706,7 +791,8 @@ function layoutsEqual(a: NodeLayout, b: NodeLayout): boolean {
       Math.abs(port.y - other.y) > EPSILON ||
       port.relX !== other.relX ||
       port.angle !== other.angle ||
-      port.type !== other.type
+      port.type !== other.type ||
+      port.twin !== other.twin
     ) {
       return false;
     }

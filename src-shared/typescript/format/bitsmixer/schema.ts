@@ -435,6 +435,21 @@ export const ConvertedEdgeSchema = looseObject({
 });
 export type ConvertedEdgeDoc = zInfer<typeof ConvertedEdgeSchema>;
 
+/**
+ * The twin sockets a wire uses (UI.md "Twin sockets"): one entry for each wire with an end on its
+ * port's twin, naming the wire by its two ports (as `edges` and `convertedEdges` hold it). Kept
+ * apart from the wires, because a BinEye from before writes a wire back with only its ports, while
+ * it keeps an unknown field of the sheet and writes it back: there the wires are drawn on the side
+ * sockets, and nothing is lost on save
+ */
+export const TwinSocketsSchema = looseObject({
+  from: looseObject({ node: string(), port: string() }),
+  to: looseObject({ node: string(), port: string() }),
+  fromTwin: optional(boolean()),
+  toTwin: optional(boolean()),
+});
+export type TwinSocketsDoc = zInfer<typeof TwinSocketsSchema>;
+
 export const SheetSchema = looseObject({
   id: Id,
   displayName: string(),
@@ -443,6 +458,7 @@ export const SheetSchema = looseObject({
   nodes: array(looseObject({})),
   edges: array(EdgeSchema),
   convertedEdges: optional(array(ConvertedEdgeSchema)),
+  twinSockets: optional(array(TwinSocketsSchema)),
   hideSpeedNotes: optional(boolean()),
 });
 /** Unknown fields, kept and written back */
@@ -457,6 +473,8 @@ export type SheetDoc = {
   edges: EdgeDoc[];
   /** Wires with a converter */
   convertedEdges?: ConvertedEdgeDoc[];
+  /** The wires that use a twin socket, and which of their ends do */
+  twinSockets?: TwinSocketsDoc[];
   hideSpeedNotes?: boolean;
 } & Loose;
 

@@ -17,7 +17,7 @@ import {
 } from '@features/node-canvas/canvas/node-canvas';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
-import { Edge, edgesByReceiver, portKey } from '@features/node-canvas/graph/edges';
+import { Edge, edgesByReceiver, portKey, samePort } from '@features/node-canvas/graph/edges';
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
 import { JUNCTION_IN, JUNCTION_OUT } from '@features/node-canvas/nodes/junction';
@@ -80,8 +80,8 @@ function handleConnectionStateChange(state: ConnectionState | null) {
   useSheetStore.getState().setConnectionState(state);
 }
 
-function handleHoveredPortChange(key: string | null) {
-  useSheetStore.getState().setHoveredPortKey(key);
+function handleHoveredPortChange(key: string | null, twin?: boolean) {
+  useSheetStore.getState().setHoveredPortKey(key, twin);
 }
 
 function handleNodeDragStart(nodeId: string) {
@@ -97,31 +97,39 @@ function handleNodeMove(nodeId: string, x: number, y: number) {
  * bytes or text wire dropped on a Tree view gets a parser put between them: Parse
  * JSON, or Parse YAML or Parse TOML when the data clearly is one (insert-parse.ts). When
  * neither the file's name nor an Input's own bytes say, the engine's first bytes for the wire do,
- * and the parser comes a moment later.
+ * and the parser comes a moment later. The wire uses the sockets it was drawn from and dropped on;
+ * a picked-up wire dropped on its input's other socket moves there, the same wire.
  */
-function dropConnection(engine: NodeCanvasEngine, { from, to, pickedUp }: ConnectionDrop) {
+function dropConnection(
+  engine: NodeCanvasEngine,
+  { from, to, pickedUp, sockets, pickedUpSockets }: ConnectionDrop
+) {
   const store = useSheetStore.getState();
   if (to) {
+    if (pickedUp && samePort(pickedUp, to)) {
+      store.connect(from, to, sockets);
+      return;
+    }
     if (pickedUp) store.disconnect(pickedUp);
-    if (store.connect(from, to)) return;
+    if (store.connect(from, to, sockets)) return;
     const refusal = dropRefusal(useSheetStore.getState(), from, to);
     // Text on a number port: Text to number between them
-    if (refusal?.kind === 'toNumber' && insertTextToNumber(engine, from, to)) return;
+    if (refusal?.kind === 'toNumber' && insertTextToNumber(engine, from, to, sockets)) return;
     if (refusal?.kind === 'parseJson') {
       const now = parserNow(useSheetStore.getState(), from);
       if (now) {
-        if (insertParseJson(engine, from, to.node, now)) return;
+        if (insertParseJson(engine, from, to.node, now, sockets)) return;
       } else {
         const tree = to.node;
         void parserFromEngine(from).then(op => {
-          if (!insertParseJson(engine, from, tree, op) && pickedUp) {
-            useSheetStore.getState().connect(from, pickedUp);
+          if (!insertParseJson(engine, from, tree, op, sockets) && pickedUp) {
+            useSheetStore.getState().connect(from, pickedUp, pickedUpSockets);
           }
         });
         return;
       }
     }
-    if (pickedUp) store.connect(from, pickedUp);
+    if (pickedUp) store.connect(from, pickedUp, pickedUpSockets);
   } else if (pickedUp) {
     store.disconnect(pickedUp);
   }
@@ -169,7 +177,8 @@ function keepStoreInStepWithEngine(engine: NodeCanvasEngine, id: string) {
  * landing port on the exact release point, and the wire rewires through it. Two cases, because
  * the popover is for new wires only: a new wire from the dragged output lands on
  * the node's accepting input; a drag pulled from an empty input is fed by the new node's output.
- * If the connection fails, remove the candidate node.
+ * The dragged port's end keeps the socket it was drawn from (its twin or its side); the new node's
+ * end is its landing port's side socket. If the connection fails, remove the candidate node.
  */
 function applyDropAdd(
   engine: NodeCanvasEngine,
@@ -182,12 +191,13 @@ function applyDropAdd(
   keepStoreInStepWithEngine(engine, id);
   const s = useSheetStore.getState();
   const landing = { node: id, port: cand.landing };
+  const twin = drop.port.twin === true;
   if (drag.direction === 'output') {
     const from = { node: drop.port.node, port: drop.port.port };
-    if (!s.connect(from, landing)) s.removeNode(id);
+    if (!s.connect(from, landing, twin ? { fromTwin: true } : {})) s.removeNode(id);
   } else {
     const to = { node: drop.port.node, port: drop.port.port };
-    if (!s.connect(landing, to)) s.removeNode(id);
+    if (!s.connect(landing, to, twin ? { toTwin: true } : {})) s.removeNode(id);
   }
 }
 

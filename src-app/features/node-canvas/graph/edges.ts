@@ -8,11 +8,44 @@
  *   receiver;
  * - removing a node or some of its ports removes their edges, on both ends.
  *
+ * A tool with twin sockets (`geometry/ports.ts` `twinPortId`) says on an edge which socket each end
+ * uses (`EdgeSockets`); absent, the side socket. The socket is only where the line is drawn: the
+ * edge's ports, and every rule above, are the same whichever socket it uses.
+ *
  * Spec: docs/en/architecture/node-canvas/README.md#the-graph (Words: sheets/calculator/GRAPH.md).
  */
 import type { Edge, PortRef } from '@shared/format/words';
 
 export type { Edge, PortRef };
+
+/** Which socket each end of an edge uses: `true` for the port's twin, absent for its side socket */
+export interface EdgeSockets {
+  fromTwin?: true;
+  toTwin?: true;
+}
+
+/** An edge that may say which sockets it uses */
+export type SocketEdge = Edge & EdgeSockets;
+
+/** The sockets of an edge, with only the twins kept (`{}` for two side sockets) */
+export function socketsOf(edge: EdgeSockets | undefined): EdgeSockets {
+  return {
+    ...(edge?.fromTwin ? { fromTwin: true as const } : {}),
+    ...(edge?.toTwin ? { toTwin: true as const } : {}),
+  };
+}
+
+function sameSockets(a: EdgeSockets, b: EdgeSockets): boolean {
+  return !a.fromTwin === !b.fromTwin && !a.toTwin === !b.toTwin;
+}
+
+/** `edge` with its sockets replaced by `sockets` (its other fields kept) */
+export function withSockets<E extends Edge>(edge: E, sockets: EdgeSockets): E {
+  const { fromTwin: _from, toTwin: _to, ...rest } = edge as E & EdgeSockets;
+  void _from;
+  void _to;
+  return { ...rest, ...socketsOf(sockets) } as E;
+}
 
 /**
  * The string key of a port, for maps, sets, hover, invalid ports and React keys. Keys are never
@@ -26,15 +59,28 @@ export function samePort(a: PortRef, b: PortRef): boolean {
   return a.node === b.node && a.port === b.port;
 }
 
-/** Connect `from` to `to`, replacing the receiver's existing edge */
-export function connect(edges: readonly Edge[], from: PortRef, to: PortRef): Edge[] {
+/**
+ * Connect `from` to `to`, replacing the receiver's existing edge. The same wire again with other
+ * sockets moves it to them, its other fields kept (a converter's parameters)
+ */
+export function connect(
+  edges: readonly Edge[],
+  from: PortRef,
+  to: PortRef,
+  sockets: EdgeSockets = {}
+): Edge[] {
   const existing = edges.find(edge => samePort(edge.to, to));
   if (existing && samePort(existing.from, from)) {
-    return edges as Edge[];
+    if (sameSockets(existing as EdgeSockets, sockets)) return edges as Edge[];
+    return edges.map(edge => (edge === existing ? withSockets(edge, sockets) : edge));
   }
   return [
     ...edges.filter(edge => edge !== existing),
-    { from: { node: from.node, port: from.port }, to: { node: to.node, port: to.port } },
+    {
+      from: { node: from.node, port: from.port },
+      to: { node: to.node, port: to.port },
+      ...socketsOf(sockets),
+    },
   ];
 }
 
