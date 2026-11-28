@@ -24,6 +24,7 @@ import type {
   TwinSocketsDoc,
 } from '@shared/format/bitsmixer/schema';
 import { isKnownNodeDoc } from '@shared/format/bitsmixer/schema';
+import { chainsOf, type ChainRead } from '@shared/format/bitsmixer/chains';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { DocSheet } from '@/bitsmixer/stores/sheets-store';
 import type { BmEdge, BmUiNode, ParamForm } from '@/bitsmixer/stores/types';
@@ -123,8 +124,23 @@ const REPLACED_OPS: Readonly<Record<string, { op: string; params: Record<string,
 };
 
 /** A manifest node as the sheet's */
-export function nodeFromDoc(n: NodeDoc): BmUiNode {
+export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
   const raw = n as Record<string, unknown>;
+  if (n.type === 'chain') {
+    const result = chains?.instance(n);
+    const entry = result?.entry;
+    return {
+      id: n.id,
+      x: n.x,
+      y: n.y,
+      kind: 'opaque',
+      raw: n,
+      ...(result?.reason ? { chainNotice: result.reason } : {}),
+      ...(entry && 'changedOutside' in entry && entry.changedOutside
+        ? { chainNotice: entry.changedOutside }
+        : {}),
+    };
+  }
   if (!isKnownNodeDoc(n)) {
     return { id: n.id, x: n.x, y: n.y, kind: 'opaque', raw: n };
   }
@@ -233,7 +249,7 @@ export function nodeFromDoc(n: NodeDoc): BmUiNode {
         ...(extra ? { extra } : {}),
       };
     }
-    default: {
+    case 'monitor': {
       const m = n;
       if (m.monitorType === 'check') {
         // The Check monitor: its rows as saved, their letters kept as inputs
@@ -317,6 +333,7 @@ export function nodeFromDoc(n: NodeDoc): BmUiNode {
       };
     }
   }
+  return { id: n.id, x: n.x, y: n.y, kind: 'opaque', raw: n };
 }
 
 /** The sheet's node as the manifest's */
@@ -487,20 +504,26 @@ export interface ReadDocument {
   /** The sheet to show: the manifest's `activeSheet` when it names one, else the first */
   activeSheet: string;
   sources: SourceDoc[];
+  chains: ChainRead;
 }
 
 /**
  * A wire with a converter as the app's: its parameters that aren't the defaults. One
  * this build can't run (another op, a newer version) is kept as read (`raw`), and written back
  */
-function edgeFromConverted(e: ConvertedEdgeDoc): BmEdge {
+function edgeFromConverted(e: ConvertedEdgeDoc, opaqueChainEnd: boolean): BmEdge {
   const edge = {
     from: { node: e.from.node, port: e.from.port },
     to: { node: e.to.node, port: e.to.port },
   };
   const c = e.converter;
   const spec = specOf(c.op);
-  if ((c.op !== DECODE_TEXT && c.op !== ENCODE_TEXT) || !spec || c.opVersion > spec.version) {
+  if (
+    opaqueChainEnd ||
+    (c.op !== DECODE_TEXT && c.op !== ENCODE_TEXT) ||
+    !spec ||
+    c.opVersion > spec.version
+  ) {
     return { ...edge, converter: { op: c.op, params: {}, raw: c as Record<string, unknown> } };
   }
   let out: BmEdge = edge;
@@ -589,7 +612,32 @@ function twinSocketsToDoc(edges: readonly BmEdge[]): TwinSocketsDoc[] {
 }
 
 /** A manifest sheet as the app's */
-export function sheetFromDoc(doc: SheetDoc): DocSheet {
+export function sheetFromDoc(doc: SheetDoc, chains?: ChainRead): DocSheet {
+  const chainNodes = new Set(doc.nodes.filter(node => node.type === 'chain').map(node => node.id));
+  const rerouteNodes = new Set(
+    doc.nodes.filter(node => node.type === 'reroute').map(node => node.id)
+  );
+  const rerouteStarts = new Map<string, string>();
+  if (chainNodes.size && doc.convertedEdges?.length) {
+    for (const edge of [...doc.edges, ...doc.convertedEdges]) {
+      if (
+        edge.to.port === 'in' &&
+        rerouteNodes.has(edge.to.node) &&
+        !rerouteStarts.has(edge.to.node)
+      )
+        rerouteStarts.set(edge.to.node, edge.from.node);
+    }
+  }
+  const startsAtChain = (node: string): boolean => {
+    const seen = new Set<string>();
+    while (!seen.has(node)) {
+      const start = rerouteStarts.get(node);
+      if (start === undefined) break;
+      seen.add(node);
+      node = start;
+    }
+    return chainNodes.has(node);
+  };
   return {
     id: doc.id,
     displayName: doc.displayName,
@@ -597,7 +645,7 @@ export function sheetFromDoc(doc: SheetDoc): DocSheet {
     nodes: doc.nodes.map(n =>
       (n as Record<string, unknown>).type === 'source' && !(n as Record<string, unknown>).source
         ? { id: n.id, x: n.x, y: n.y, kind: 'file' as const, source: null }
-        : nodeFromDoc(n)
+        : nodeFromDoc(n, chains)
     ),
     edges: withTwinSockets(
       [
@@ -605,7 +653,9 @@ export function sheetFromDoc(doc: SheetDoc): DocSheet {
           from: { node: e.from.node, port: e.from.port },
           to: { node: e.to.node, port: e.to.port },
         })),
-        ...(doc.convertedEdges ?? []).map(edgeFromConverted),
+        ...(doc.convertedEdges ?? []).map(edge =>
+          edgeFromConverted(edge, chainNodes.has(edge.to.node) || startsAtChain(edge.from.node))
+        ),
       ],
       doc.twinSockets
     ),
@@ -616,7 +666,8 @@ export function sheetFromDoc(doc: SheetDoc): DocSheet {
 
 /** Every sheet, the one to show, and every source */
 export function fromManifest(m: ManifestDoc): ReadDocument {
-  const sheets = m.sheets.map(sheetFromDoc);
+  const chains = chainsOf(m.chains);
+  const sheets = m.sheets.map(sheet => sheetFromDoc(sheet, chains));
   if (sheets.length === 0) {
     sheets.push({
       id: 'sheet-1',
@@ -629,7 +680,7 @@ export function fromManifest(m: ManifestDoc): ReadDocument {
   }
   const named = typeof m.activeSheet === 'string' ? m.activeSheet : null;
   const activeSheet = sheets.some(s => s.id === named) ? (named as string) : sheets[0].id;
-  return { sheets, activeSheet, sources: m.sources };
+  return { sheets, activeSheet, sources: m.sources, chains };
 }
 
 /** The app's sheet as the manifest's, on top of the sheet read (its unknown fields stay) */

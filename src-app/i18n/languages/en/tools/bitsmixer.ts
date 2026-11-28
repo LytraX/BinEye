@@ -1294,6 +1294,28 @@ export default {
     lastInUseOther: 'The last document is open in another BinEye window or another program',
     otherKept: 'Unsaved changes of another file of this document are kept',
     // The save's guard: a node names a value the document doesn't hold
+    chain: {
+      schema:
+        "{{name}}'s definition can't be read ({{detail}}). It's kept as it is, and computes nothing.",
+      newerVersion:
+        "{{name}} was made by a newer BinEye. It's kept as it is, and computes nothing here.",
+      file: "{{name}} contains a File node ({{node}}). It's kept as it is, and computes nothing.",
+      inline:
+        "{{name}} contains a constant ({{source}}) that isn't inline. It's kept as it is, and computes nothing.",
+      constant:
+        "{{name}} has a constant ({{label}}) of {{bytes}} bytes, past 64 KiB. It's kept as it is, and computes nothing.",
+      constants:
+        "{{name}} holds {{bytes}} bytes of constants, past 1 MiB. It's kept as it is, and computes nothing.",
+      effect: "{{name}} uses an effect ({{op}}). It's kept as it is, and computes nothing.",
+      missingSource:
+        "{{name}}'s node {{node}} names a constant ({{source}}) its definition doesn't have.",
+      missing:
+        "{{name}} uses {{nested}} at a version this document doesn't have. It computes nothing.",
+      nested: "{{name}} uses {{nested}}, whose definition can't be read. It computes nothing.",
+      cycle: '{{name}} contains itself or a nested chain contains itself (through {{nested}}).',
+      depth: '{{name}} is nested deeper than 16.',
+      outside: 'Its definition was changed outside BinEye.',
+    },
     lost: {
       node: { input: 'Input', file: 'File', 'input.list': 'List' },
       save: '{{node}} on sheet “{{sheet}}” has lost its value: not saved, so the last file stays as it was',

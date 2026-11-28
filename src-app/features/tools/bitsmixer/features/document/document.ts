@@ -36,10 +36,11 @@ import {
   BITSMIXER_EXTENSION,
   BITSMIXER_MIMETYPE,
   INLINE_MAX_BYTES,
+  chainsOf,
   createManifest,
   isEmbedded,
   isKnownSourceDoc,
-  parseManifest,
+  parseManifest as readManifest,
   serializeManifest,
   type EmbeddedSourceDoc,
   type ManifestDoc,
@@ -52,6 +53,7 @@ import { hostStorage } from '@utils/store/host-storage';
 import { BM_SESSION_KEY, readBmSession, type BmSessionRecord } from './session-record';
 import { isVSCode } from '@utils/system';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import { specOf } from '@/bitsmixer/engine/ops';
 import { isEngineOffline } from '@/bitsmixer/engine/engine-client';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
@@ -76,7 +78,7 @@ import {
 } from '@/bitsmixer/features/input-editor/patched-bytes';
 import { isRealSheetChange, isRealTabsChange, sheetSnapshot } from './view-changes';
 import { fromManifest, toManifest } from './manifest-glue';
-import { LostValueError, lostValues, sourcesNamed } from './lost-values';
+import { LostValueError, lostChainValues, lostValues, sourcesNamed } from './lost-values';
 import { UNTITLED, useDocStore } from '@/bitsmixer/stores/doc-store';
 import {
   inUseKey,
@@ -100,6 +102,10 @@ import {
   resolveAll,
   setTrusted,
 } from './links';
+
+function parseManifest(input: unknown) {
+  return readManifest(input, { isEffectOp: op => specOf(op)?.purity === 'effect' });
+}
 
 /** Changes are written to the working copy this long after the last one */
 const PERSIST_DELAY_MS = 300;
@@ -823,7 +829,10 @@ export class Documents {
   private guard(target: 'save' | 'work'): DocSheet[] {
     const sheets = allSheets();
     const held = new Set(Object.keys(useSourceStore.getState().sources));
-    const lost = lostValues(sheets, held, this.absentAtOpen);
+    const lost = [
+      ...lostValues(sheets, held, this.absentAtOpen),
+      ...lostChainValues(chainsOf(this.manifest.chains)),
+    ];
     if (lost.length) throw new LostValueError(lost, target);
     return sheets;
   }

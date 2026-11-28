@@ -7,6 +7,7 @@
  */
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { OpaqueNodeDoc } from '@shared/format/bitsmixer/schema';
+import type { ChainNotice } from '@shared/format/bitsmixer/chains';
 import type { SocketEdge } from '@features/node-canvas/graph/edges';
 import type { JunctionDirections } from '@features/node-canvas/nodes/junction';
 import type { SizeForm } from './repeat';
@@ -275,6 +276,7 @@ export interface OpaqueNode {
   y: number;
   kind: 'opaque';
   raw: OpaqueNodeDoc;
+  chainNotice?: ChainNotice;
 }
 
 /** The sheet stores the junction position and its outward socket angles. */

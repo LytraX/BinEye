@@ -14,7 +14,7 @@
  * - Unknown fields are kept everywhere (unlike Words, which drops them): every object is read
  *   loose, and written back with its fields.
  * - A node or source of a known kind with invalid fields fails the document (`invalidValue`,
- *   naming it), as in Words.
+ *   naming it), as in Words. Unreadable chains and chain instances stay opaque.
  *
  * - Integers (an op's version, a size, a patch's offsets, a Check's index and count) are read by
  *   the documents' common reader (`SafeIntSchema`, format/common/: a safe JSON integer, or a
@@ -39,8 +39,10 @@ import {
   refine,
   string,
   union,
+  unknown as zUnknown,
 } from 'zod/mini';
 import { SafeIntSchema } from '../common/int-schema';
+import { CATEGORIES, LIST_ITEM_TYPES, OP_ID } from '../../tools/bitsmixer/op-spec';
 
 export const MANIFEST_VERSION = 1;
 /** The container's `mimetype` entry: the first bytes of the file name the type */
@@ -77,6 +79,123 @@ export const OpNodeSchema = looseObject({
   forms: optional(record(string(), Form)),
   advanced: optional(boolean()),
 });
+
+const USER_CHAIN_ID = /^ch-[0-9a-f]{32}$/;
+export const CHAIN_DEF_VERSION = 1;
+export const CHAIN_HISTORY_LIMIT = 64;
+export const ChainIdSchema = string().check(
+  refine(id => USER_CHAIN_ID.test(id) || OP_ID.test(id), 'expected a chain id')
+);
+export const ChainHashSchema = string().check(
+  refine(hash => /^sha256:[0-9a-f]{64}$/.test(hash), 'expected sha256: followed by 64 hex digits')
+);
+
+/** The id gives the built-in origin; library membership tells the two user origins apart. */
+export function isBuiltInChainId(id: string): boolean {
+  return OP_ID.test(id);
+}
+
+export const ChainNodeSchema = looseObject({
+  id: Id,
+  type: literal('chain'),
+  x: number(),
+  y: number(),
+  chain: ChainIdSchema,
+  hash: ChainHashSchema,
+  params: record(string(), ParamSchema),
+  forms: optional(record(string(), Form)),
+  bypass: optional(boolean()),
+  repeat: optional(nullable(looseObject({}))),
+  limits: optional(looseObject({})),
+});
+
+const InputPort = string().check(
+  refine(port => /^i[1-9]\d*$/.test(port), 'expected an input port id')
+);
+const OutputPort = string().check(
+  refine(port => /^o[1-9]\d*$/.test(port), 'expected an output port id')
+);
+const ValueType = zEnum([
+  ...LIST_ITEM_TYPES,
+  'record',
+  ...LIST_ITEM_TYPES.map(type => `list<${type}>` as const),
+]);
+const PortNode = {
+  id: Id,
+  x: number(),
+  y: number(),
+  name: string(),
+  order: int().check(refine(order => order >= 0, 'expected a nonnegative order')),
+  valueType: ValueType,
+};
+const PortConstant = looseObject({
+  form: zEnum(['hex', 'text', 'number', 'bool', 'list', 'bin', 'oct']),
+  value: zUnknown(),
+});
+
+function constantFits(
+  type: zInfer<typeof ValueType>,
+  { form, value }: zInfer<typeof PortConstant>
+) {
+  switch (type) {
+    case 'bytes':
+      return (
+        typeof value === 'string' && (form === 'text' || (form === 'hex' && isPairedHex(value)))
+      );
+    case 'text':
+      return form === 'text' && typeof value === 'string';
+    case 'number':
+      return (
+        (form === 'number' ||
+          form === 'text' ||
+          form === 'hex' ||
+          form === 'bin' ||
+          form === 'oct') &&
+        (typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value)))
+      );
+    case 'bool':
+      return form === 'bool' && typeof value === 'boolean';
+    case 'record':
+      return false;
+    default:
+      return (form === 'list' || form === 'text') && typeof value === 'string';
+  }
+}
+
+export function isPairedHex(value: string): boolean {
+  return value.length % 2 === 0 && /^[0-9a-f]*$/i.test(value);
+}
+
+export const ChainInputNodeSchema = looseObject({
+  ...PortNode,
+  type: literal('chainInput'),
+  port: InputPort,
+  default: optional(nullable(PortConstant)),
+  test: optional(nullable(PortConstant)),
+}).check(
+  refine(n => !n.default || constantFits(n.valueType, n.default), {
+    path: ['default'],
+    message: 'the default must match the port type',
+  }),
+  refine(n => !n.test || constantFits(n.valueType, n.test), {
+    path: ['test'],
+    message: 'the test value must match the port type',
+  })
+);
+export const ChainOutputNodeSchema = looseObject({
+  ...PortNode,
+  type: literal('chainOutput'),
+  port: OutputPort,
+}).check(
+  refine(
+    node => node.default === undefined && node.test === undefined,
+    'an output has no default or test value'
+  )
+);
+
+export type ChainNodeDoc = zInfer<typeof ChainNodeSchema>;
+export type ChainInputNodeDoc = zInfer<typeof ChainInputNodeSchema>;
+export type ChainOutputNodeDoc = zInfer<typeof ChainOutputNodeSchema>;
 
 /** A File node: its bytes come from a `file` source (none yet: a File node with no file chosen) */
 export const SourceNodeSchema = looseObject({
@@ -363,6 +482,7 @@ export type OpaqueNodeDoc = zInfer<typeof OpaqueNodeSchema> & { opaque?: never }
 export type RerouteNodeDoc = zInfer<typeof RerouteNodeSchema>;
 export type KnownNodeDoc =
   | OpNodeDoc
+  | ChainNodeDoc
   | SourceNodeDoc
   | InputNodeDoc
   | NumberInputNodeDoc
@@ -380,6 +500,8 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
   switch (node.type) {
     case 'op':
       return OpNodeSchema;
+    case 'chain':
+      return ChainNodeSchema;
     case 'source':
       return SourceNodeSchema;
     case 'input':
@@ -460,6 +582,13 @@ export const SheetSchema = looseObject({
   convertedEdges: optional(array(ConvertedEdgeSchema)),
   twinSockets: optional(array(TwinSocketsSchema)),
   hideSpeedNotes: optional(boolean()),
+});
+
+export const ChainSheetSchema = looseObject({
+  nodes: array(looseObject({})),
+  edges: array(EdgeSchema),
+  convertedEdges: optional(array(ConvertedEdgeSchema)),
+  twinSockets: optional(array(TwinSocketsSchema)),
 });
 /** Unknown fields, kept and written back */
 type Loose = Record<string, unknown>;
@@ -651,6 +780,63 @@ export function isEmbedded(src: SourceDoc): src is EmbeddedSourceDoc {
   return isKnownSourceDoc(src) && src.mode === 'embedded';
 }
 
+export const ChainSchema = looseObject({
+  id: ChainIdSchema,
+  defVersion: literal(CHAIN_DEF_VERSION),
+  hash: ChainHashSchema,
+  history: array(ChainHashSchema),
+  card: looseObject({
+    name: string().check(
+      refine(
+        name => name.length > 0 && [...name].length <= 64,
+        'expected a name of 1 to 64 characters'
+      )
+    ),
+    description: optional(string()),
+    detail: optional(string()),
+    aliases: optional(array(string())),
+    category: optional(nullable(zEnum(CATEGORIES))),
+    colour: optional(nullable(zEnum(['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8']))),
+  }),
+  inputs: array(looseObject({ port: InputPort, node: Id })),
+  outputs: array(looseObject({ port: OutputPort, node: Id })),
+  params: array(
+    looseObject({
+      id: string().check(refine(id => /^p[1-9]\d*$/.test(id), 'expected a promoted parameter id')),
+      name: string(),
+      order: optional(int()),
+      targets: array(looseObject({ node: Id, param: string() })).check(
+        refine(targets => targets.length > 0, 'expected a parameter target')
+      ),
+    })
+  ),
+  pair: nullable(looseObject({ from: InputPort, to: OutputPort })),
+  sheet: ChainSheetSchema,
+  sources: array(looseObject({})),
+  view: looseObject({ zoom: number(), pan: Xy }),
+});
+
+export type ChainDoc = Pick<
+  zInfer<typeof ChainSchema>,
+  | 'id'
+  | 'defVersion'
+  | 'hash'
+  | 'history'
+  | 'card'
+  | 'inputs'
+  | 'outputs'
+  | 'params'
+  | 'pair'
+  | 'view'
+> &
+  Loose & {
+    sheet: Pick<zInfer<typeof ChainSheetSchema>, 'edges' | 'convertedEdges' | 'twinSockets'> &
+      Loose & {
+        nodes: (NodeDoc | ChainNodeDoc | ChainInputNodeDoc | ChainOutputNodeDoc)[];
+      };
+    sources: InlineDataDoc[];
+  };
+
 // ---- the document ----------------------------------------------------------------------------
 
 export const MaskingSchema = looseObject({
@@ -665,6 +851,7 @@ export const ManifestSchema = looseObject({
   id: Id,
   sheets: array(SheetSchema),
   sources: array(looseObject({})),
+  chains: optional(array(zUnknown())),
   masking: optional(MaskingSchema),
 });
 
@@ -680,5 +867,7 @@ export type ManifestDoc = {
    */
   activeSheet?: unknown;
   sources: SourceDoc[];
+  /** An unreadable definition stays in its original JSON shape. */
+  chains?: unknown[];
   masking?: { algorithm: string; embedded?: boolean } & Loose;
 } & Loose;

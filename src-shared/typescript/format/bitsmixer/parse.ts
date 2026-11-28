@@ -20,6 +20,13 @@ import {
   nodeSchemaOf,
   sourceSchemaOf,
 } from './schema';
+import {
+  chainNodeReason,
+  chainsOf,
+  issueText,
+  resolveManifestChains,
+  type ChainReadOptions,
+} from './chains';
 
 export const MANIFEST_MAX_DEPTH = 64;
 
@@ -62,11 +69,6 @@ export function jsonDepth(text: string): number {
   return most;
 }
 
-function issueText(issues: readonly { path: PropertyKey[]; message: string }[]): string {
-  const first = issues[0];
-  return first ? `${first.path.map(String).join('.') || '(root)'}: ${first.message}` : '';
-}
-
 /**
  * Edges to missing nodes dropped; a receiver port keeps its first edge (as Words reads them). The
  * wires with a converter come after the plain ones, in the same rule: a receiver an older
@@ -90,7 +92,7 @@ function normalizeEdges<E extends EdgeDoc>(
 }
 
 /** Reads a manifest: its text, or the JSON value already parsed */
-export function parseManifest(input: unknown): ParseManifestResult {
+export function parseManifest(input: unknown, options: ChainReadOptions = {}): ParseManifestResult {
   const fail = (error: ManifestReadError): ParseManifestResult => ({ success: false, error });
   let json: unknown = input;
   if (typeof input === 'string') {
@@ -133,7 +135,7 @@ export function parseManifest(input: unknown): ParseManifestResult {
     const nodeIds = new Set<string>();
     for (const n of sheet.data.nodes) {
       const node = n as Record<string, unknown>;
-      const schema = nodeSchemaOf(node);
+      const schema = node.type === 'chain' ? null : nodeSchemaOf(node);
       const r = (schema ?? OpaqueNodeSchema).safeParse(node);
       const where = `sheet ${sheet.data.id}, node ${String(node.id)}`;
       if (!r.success)
@@ -149,7 +151,7 @@ export function parseManifest(input: unknown): ParseManifestResult {
         });
       }
       nodeIds.add(doc.id);
-      if (!schema) opaqueNodes++;
+      if (!schema && node.type !== 'chain') opaqueNodes++;
       nodes.push(doc);
     }
     const taken = new Set<string>();
@@ -183,9 +185,13 @@ export function parseManifest(input: unknown): ParseManifestResult {
     if (!schema) opaqueSources++;
     sources.push(doc);
   }
+  const manifest = resolveManifestChains({ ...head.data, sheets, sources } as ManifestDoc, options);
+  const chains = chainsOf(manifest.chains);
+  for (const sheet of manifest.sheets)
+    for (const node of sheet.nodes) if (chainNodeReason(chains, node)) opaqueNodes++;
   return {
     success: true,
-    manifest: { ...head.data, sheets, sources } as ManifestDoc,
+    manifest,
     opaque: { nodes: opaqueNodes, sources: opaqueSources },
   };
 }

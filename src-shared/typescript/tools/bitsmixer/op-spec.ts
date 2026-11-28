@@ -92,7 +92,7 @@ export const PORT_TYPES_FOR_PARAM: Record<(typeof PARAM_TYPES)[number], readonly
 };
 
 const ID = /^[a-z][a-zA-Z0-9]*$/;
-const OP_ID = /^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
+export const OP_ID = /^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 
 const intLen = z.number().int().min(0);
 

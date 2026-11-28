@@ -11,6 +11,7 @@
  */
 import i18n from 'i18next';
 import type { BmUiNode } from '@/bitsmixer/stores/types';
+import { chainSourcesNamed, type ChainRead } from '@shared/format/bitsmixer/chains';
 
 /** A node that reads a source, and the source it names */
 export interface LostValue {
@@ -49,6 +50,18 @@ export function lostValues(
     }
   }
   return lost;
+}
+
+/** Each readable definition owns its sources, even when an id also appears on a sheet. */
+export function lostChainValues(chains: ChainRead): LostValue[] {
+  return chains.entries.flatMap(entry => {
+    if (!('definition' in entry)) return [];
+    const chain = entry.definition;
+    const held = new Set(chain.sources.map(source => source.id));
+    return chainSourcesNamed(chain.sheet.nodes)
+      .filter(node => !held.has(node.source))
+      .map(node => ({ sheet: chain.card.name, ...node }));
+  });
 }
 
 /** Where the manifest was going: the user's file (a save) or the working copy */

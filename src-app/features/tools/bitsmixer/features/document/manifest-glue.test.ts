@@ -1,6 +1,12 @@
-import { createManifest, parseManifest, serializeManifest } from '@shared/format/bitsmixer';
-import type { ManifestDoc } from '@shared/format/bitsmixer';
+import {
+  createManifest,
+  hashChain,
+  parseManifest,
+  serializeManifest,
+} from '@shared/format/bitsmixer';
+import type { ChainDoc, ManifestDoc } from '@shared/format/bitsmixer';
 import { fromManifest, toManifest } from './manifest-glue';
+import { lostChainValues } from './lost-values';
 
 const AES = 'cipher.aes.decrypt';
 
@@ -64,6 +70,117 @@ function parsed(text: string): ManifestDoc {
   if (!r.success) throw new Error(JSON.stringify(r.error));
   return r.manifest;
 }
+
+describe('chain manifests', () => {
+  const position = { x: 0, y: 0 };
+  const chainId = 'ch-1234567890abcdef1234567890abcdef';
+  const placeholderHash = `sha256:${'a'.repeat(64)}`;
+
+  function chainManifest(): ManifestDoc {
+    const definition: ChainDoc = {
+      id: chainId,
+      defVersion: 1,
+      hash: placeholderHash,
+      history: [],
+      card: { name: 'Local constant' },
+      inputs: [],
+      outputs: [],
+      params: [],
+      pair: null,
+      sheet: {
+        nodes: [{ type: 'input', id: 'constant', source: 'src-1', ...position }],
+        edges: [],
+      },
+      sources: [
+        { kind: 'data', kindVersion: 1, mode: 'inline', id: 'src-1', form: 'text', value: 'local' },
+      ],
+      view: { pan: position, zoom: 2 },
+    };
+    definition.hash = hashChain(definition);
+    const future = {
+      id: 'encode.pem.future',
+      hash: placeholderHash,
+      defVersion: 2,
+      data: { keep: true },
+    };
+    const manifest = createManifest('doc-test-chains');
+    manifest.chains = [definition, future];
+    manifest.sheets[0].nodes = [
+      {
+        ...position,
+        id: 'chain',
+        type: 'chain',
+        chain: definition.id,
+        hash: definition.hash,
+        params: {},
+        forms: {},
+      },
+      {
+        ...position,
+        id: 'future',
+        type: 'chain',
+        chain: future.id,
+        hash: future.hash,
+        params: {},
+        limits: {},
+      },
+      { ...position, id: 'route', type: 'reroute' },
+    ];
+    manifest.sheets[0].edges = [
+      { from: { node: 'chain', port: 'o1' }, to: { node: 'route', port: 'in' } },
+    ];
+    const converted = {
+      from: { node: 'route', port: 'out' },
+      to: { node: 'future', port: 'i1' },
+      converter: { op: 'text.encoding.decode', opVersion: 1, params: { encoding: 'utf-16le' } },
+    };
+    manifest.sheets[0].convertedEdges = [converted];
+    manifest.sheets[0].twinSockets = [{ from: converted.from, to: converted.to, toTwin: true }];
+    return manifest;
+  }
+
+  it('keeps definitions, instances, converters and twin sockets through open and save', () => {
+    const manifest = parsed(JSON.stringify(chainManifest()));
+    const read = fromManifest(manifest);
+    expect(read.sheets[0].nodes[0]).toMatchObject({ kind: 'opaque', raw: { type: 'chain' } });
+    expect(read.sheets[0].nodes[1]).toMatchObject({
+      kind: 'opaque',
+      chainNotice: { key: 'tools.bitsmixer.document.chain.newerVersion' },
+    });
+    const saved = serializeManifest(
+      toManifest(manifest, read.sheets, read.activeSheet, read.sources)
+    );
+    expect(JSON.parse(saved)).toEqual(manifest);
+  });
+
+  it('keeps the outside-edit notice available to the page', () => {
+    const manifest = chainManifest();
+    (manifest.chains?.[0] as ChainDoc).sources[0].value = 'changed';
+    const opened = parsed(JSON.stringify(manifest));
+    const read = fromManifest(opened);
+    expect(read.sheets[0].nodes[0]).toMatchObject({
+      kind: 'opaque',
+      chainNotice: { key: 'tools.bitsmixer.document.chain.outside' },
+    });
+    expect(read.sheets[0].nodes[0]).toHaveProperty(
+      'raw.hash',
+      (opened.chains?.[0] as ChainDoc).hash
+    );
+  });
+
+  it('checks definition sources against the definition that owns them', () => {
+    const manifest = chainManifest();
+    const opened = parsed(JSON.stringify(manifest));
+    const read = fromManifest(opened);
+    expect(lostChainValues(read.chains)).toEqual([]);
+    const chain = read.chains.entries[0];
+    if (!('definition' in chain)) throw new Error('Expected a readable definition');
+    chain.definition.sources = [];
+    expect(lostChainValues(read.chains)).toEqual([
+      { sheet: 'Local constant', node: 'constant', kind: 'input', source: 'src-1' },
+    ]);
+  });
+});
 
 describe('the sheets and their manifest', () => {
   it('reads every kind into the sheet', () => {
