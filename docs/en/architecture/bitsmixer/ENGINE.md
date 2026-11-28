@@ -5459,8 +5459,7 @@ add up to the whole exactly.
 ## Format detection
 
 The shared C++ catalog under `bineye/detect/` gives each format an ID, title, family, strength,
-signature rules and specification references. Ops declare the formats they read through the
-`reads` field in their `op.json`. A rule can compare masked
+signature rules and specification references. A rule can compare masked
 bytes at an offset from either end, look for bytes within a bounded window, or follow one
 little-endian offset plus a constant. Every condition in a rule must hold.
 
@@ -5491,6 +5490,16 @@ Parse media and the archive Detect option use compatibility profiles so the read
 existing format words and errors. ZIP's archive profile recognizes an end record that reaches
 the end of the input and leaves the directory checks to the reader. The badge also checks that
 the end record leads to a directory.
+
+### Declare a reader
+
+An op's `reads` entries in `op.json` are catalog IDs. Use a string for a reader that needs only
+its ordinary defaults, or an object such as `{ "id": "zlib", "params": { "format": "zlib" } }`
+for a reader that needs a different parameter value. The schema lists the catalog IDs and the
+spec checks validate IDs, uniqueness, and presets against the resolved op parameters. The sheet
+makes one action per reader, taking the first match it supports in detection order. It checks the
+match itself first and then the chain from the nearest parent. The action adds a reader with those
+presets and connects its bytes input to the source output.
 
 ### Add a format
 
