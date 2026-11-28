@@ -277,17 +277,6 @@ private:
 
 } // namespace
 
-bool zipEndRecord(const Rope& a, uint64_t& at) {
-    uint64_t size = a.size();
-    auto tailLen = static_cast<size_t>(std::min<uint64_t>(size, kMaxComment + kEndSize));
-    std::vector<uint8_t> tail(tailLen);
-    a.read(size - tailLen, tailLen, tail.data());
-    size_t i = endIn(tail);
-    if (i == SIZE_MAX) return false;
-    at = size - tailLen + i;
-    return true;
-}
-
 std::unique_ptr<Reader> openZip(const Rope& a, uint64_t maxEntries) {
     return std::make_unique<ZipReader>(a, maxEntries);
 }

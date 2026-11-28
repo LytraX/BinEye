@@ -4,6 +4,7 @@
 
 #include "compress/archive_internal.h"
 #include "compress/codec.h"
+#include "detect/catalog.h"
 #include "text/encodings.h"
 #include "text/unicode.h"
 
@@ -154,31 +155,49 @@ bool validUtf8(const uint8_t* p, size_t n) {
     return true;
 }
 
+namespace {
+
+detect::Result archiveMarks(const Rope& bytes) {
+    using namespace detect::detail;
+    return detect(ropeSource(bytes, true), Profile::Archive);
+}
+
+const detect::Match* mark(const detect::Result& result, std::string_view id) {
+    for (const auto& m : result.matches)
+        if (m.id == id) return &m;
+    return nullptr;
+}
+
+const char* tarKind(const detect::Match* match) {
+    return match ? (match->length == 8 ? "GNU" : "ustar") : nullptr;
+}
+
+} // namespace
+
 Failure notFormat(const Rope& a, Format f) {
     uint8_t head[8] = {};
     size_t n = a.read(0, sizeof head, head);
     Failure x;
     x.why = Why::NotFormat;
     x.values = {{"head", headHex(head, n)}};
-    // What it is instead, when its signature proves it (Detect's own)
+    auto marks = archiveMarks(a);
     if (f == Format::Zip) {
-        if (const char* kind = tarSignature(a)) {
+        if (const char* kind = tarKind(mark(marks, "tar"))) {
             x.why = Why::NotFormatTar;
             x.values = {{"kind", kind}};
             return x;
         }
     } else if (f == Format::Tar) {
-        uint64_t at = 0;
-        if (zipEndRecord(a, at)) {
+        if (const auto* zip = mark(marks, "zip")) {
             x.why = Why::NotFormatZip;
-            x.values = {{"offset", num(at)}};
+            x.values = {{"offset", num(zip->offset)}};
             return x;
         }
     }
     std::string other = identify(head, n);
     if (const char* rar = rarSignatureAt0(a))
         other = std::strcmp(rar, "RAR5") == 0 ? "RAR5" : "RAR (1.5 to 4.x)";
-    if (other.empty() && f != Format::Tar && tarSignature(a)) other = "tar";
+    if (other.empty() && f != Format::Tar && tarKind(mark(marks, "tar"))) other = "tar";
     if ((f == Format::Zip && other == "ZIP") || (f == Format::SevenZip && other == "7z"))
         other.clear();
     if (!other.empty()) x.values.emplace_back("other", other);
@@ -208,11 +227,16 @@ Detected detect(const Rope& archive) {
     // first header) or a ZIP (an end record at the end) are both: an error asking to choose, as
     // for a ZIP and a tar
     Detected d;
-    const char* kind = detail::tarSignature(archive);
-    uint64_t end = 0;
-    bool zip = detail::zipEndRecord(archive, end);
-    const char* sig =
-        detail::sevenZipSignatureAt0(archive) ? "7z" : detail::rarSignatureAt0(archive);
+    auto marks = detail::archiveMarks(archive);
+    const char* kind = detail::tarKind(detail::mark(marks, "tar"));
+    const auto* zip = detail::mark(marks, "zip");
+    const char* sig = nullptr;
+    if (detail::mark(marks, "7z"))
+        sig = "7z";
+    else if (detail::mark(marks, "rar4"))
+        sig = "RAR4";
+    else if (detail::mark(marks, "rar5"))
+        sig = "RAR5";
     if (sig) {
         if (kind || zip)
             detail::fail(Why::DetectTwo, {{"one", std::strcmp(sig, "RAR4") == 0 ? "RAR" : sig},
@@ -221,8 +245,9 @@ Detected detect(const Rope& archive) {
         d.kind = sig;
         return d;
     }
-    if (detail::rar14SignatureAt0(archive)) detail::fail(Why::RarOld, {});
-    if (kind && zip) detail::fail(Why::DetectBoth, {{"offset", detail::num(end)}, {"kind", kind}});
+    if (detail::mark(marks, "rar14")) detail::fail(Why::RarOld, {});
+    if (kind && zip)
+        detail::fail(Why::DetectBoth, {{"offset", detail::num(zip->offset)}, {"kind", kind}});
     if (kind) {
         d.format = Format::Tar;
         d.kind = kind;
@@ -232,8 +257,7 @@ Detected detect(const Rope& archive) {
     uint8_t head[8] = {};
     size_t n = archive.read(0, sizeof head, head);
     // A ZIP's local header with no end record: the ZIP reader's own words (cut short)
-    if (n >= 4 && head[0] == 'P' && head[1] == 'K' && head[2] == 3 && head[3] == 4)
-        detail::fail(Why::NoEnd, {});
+    if (detail::mark(marks, "zip-local")) detail::fail(Why::NoEnd, {});
     std::vector<std::pair<std::string, std::string>> v = {{"head", headHex(head, n)}};
     std::string other = identify(head, n);
     if (!other.empty()) v.emplace_back("other", other);

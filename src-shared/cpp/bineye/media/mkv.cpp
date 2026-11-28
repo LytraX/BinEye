@@ -1406,8 +1406,7 @@ void Mkv::run() {
 
 } // namespace
 
-std::string ebmlDocType(const Rope& r) {
-    Bytes in(r);
+std::string ebmlDocType(Bytes& in) {
     uint64_t limit = std::min<uint64_t>(in.size(), 4096);
     El h;
     if (!readEl(in, 0, limit, h) || h.id != kEbml || h.cut || h.unknown) return "";

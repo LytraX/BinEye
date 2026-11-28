@@ -16,6 +16,7 @@ set(BINEYE_SHARED_SOURCES
   core/chunk_sink.cpp core/crc32.cpp core/errors.cpp core/floats.cpp core/hash.cpp core/number.cpp
   core/number_text.cpp core/numeric.cpp core/platform_posix.cpp core/platform_web.cpp
   core/platform_win.cpp core/rope.cpp core/store.cpp core/wide.cpp
+  detect/catalog.cpp detect/detect.cpp
   media/aiff.cpp media/asf.cpp media/avi.cpp media/blocks.cpp media/bmp.cpp media/flac.cpp
   media/flv.cpp media/gif.cpp media/heif.cpp media/id3.cpp media/isobmff.cpp media/jpeg.cpp
   media/media.cpp media/mkv.cpp media/mp3.cpp media/mp4.cpp media/ogg.cpp media/png.cpp

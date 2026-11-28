@@ -740,145 +740,25 @@ void iso6709(Ctx& c, const std::string& s, uint64_t offset, const std::string& s
 
 // ---- Detect ------------------------------------------------------------------------------------
 
-namespace {
-
-bool brandIn(const std::vector<std::string>& brands, std::initializer_list<const char*> set) {
-    for (auto& b : brands)
-        for (const char* s : set)
-            if (b == s) return true;
-    return false;
-}
-
-} // namespace
-
 Detected detect(const Rope& in) {
-    Detected d;
-    uint8_t h[32] = {};
-    uint64_t n = std::min<uint64_t>(in.size(), sizeof h);
-    if (n) in.read(0, static_cast<size_t>(n), h);
-    auto is = [&](size_t at, const char* s, size_t len) {
-        return n >= at + len && std::memcmp(h + at, s, len) == 0;
+    using namespace bineye::detect::detail;
+    auto result = detect(ropeSource(in, true), Profile::Media);
+    if (result.matches.empty()) return {};
+    const std::string& id = result.matches.front().id;
+    static constexpr std::pair<std::string_view, Format> words[] = {
+        {"jpeg", Format::Jpeg},     {"png", Format::Png},   {"gif", Format::Gif},
+        {"webp", Format::Webp},     {"tiff", Format::Tiff}, {"bmp", Format::Bmp},
+        {"avif", Format::Heif},     {"heic", Format::Heif}, {"heif", Format::Heif},
+        {"m4a", Format::M4a},       {"mov", Format::Mp4},   {"mp4", Format::Mp4},
+        {"3gp", Format::Mp4},       {"3g2", Format::Mp4},   {"mkv", Format::Matroska},
+        {"webm", Format::Matroska}, {"avi", Format::Avi},   {"flv", Format::Flv},
+        {"asf", Format::Asf},       {"wmv", Format::Asf},   {"wma", Format::Asf},
+        {"flac", Format::Flac},     {"mp3", Format::Mp3},   {"ogg", Format::Ogg},
+        {"wav", Format::Wav},       {"aiff", Format::Aiff},
     };
-    auto set = [&](Format f, const char* w) {
-        d.found = true;
-        d.format = f;
-        d.word = w;
-        return d;
-    };
-    if (n >= 3 && h[0] == 0xFF && h[1] == 0xD8 && h[2] == 0xFF) return set(Format::Jpeg, "jpeg");
-    if (is(0, "\x89PNG\r\n\x1A\n", 8) && is(12, "IHDR", 4)) return set(Format::Png, "png");
-    if (is(0, "GIF87a", 6) || is(0, "GIF89a", 6)) return set(Format::Gif, "gif");
-    if (is(0, "RIFF", 4) && is(8, "WEBP", 4)) return set(Format::Webp, "webp");
-    if (is(0, "II*\0", 4) || is(0, "MM\0*", 4) || is(0, "II+\0", 4) || is(0, "MM\0+", 4))
-        return set(Format::Tiff, "tiff");
-    if (is(0, "BM", 2) && n >= 18) {
-        uint32_t dib = le32(h + 14);
-        if (dib == 12 || dib == 40 || dib == 52 || dib == 56 || dib == 64 || dib == 108 ||
-            dib == 124)
-            return set(Format::Bmp, "bmp");
-    }
-    if (is(4, "ftyp", 4) && n >= 16) {
-        uint64_t size = be32(h);
-        uint64_t head = 8;
-        if (size == 1) {
-            uint8_t l[8];
-            if (in.size() < 16) return d;
-            in.read(8, 8, l);
-            size = be64(l);
-            head = 16;
-        } else if (size == 0) {
-            size = in.size();
-        }
-        size = std::min<uint64_t>({size, in.size(), 4096});
-        if (size < head + 8) return d;
-        std::vector<uint8_t> box(static_cast<size_t>(size));
-        in.read(0, box.size(), box.data());
-        std::vector<std::string> brands;
-        brands.emplace_back(reinterpret_cast<const char*>(box.data() + head), 4);
-        for (uint64_t at = head + 8; at + 4 <= size; at += 4)
-            brands.emplace_back(reinterpret_cast<const char*>(box.data() + at), 4);
-        if (brandIn(brands, {"avif", "avis", "avio"})) return set(Format::Heif, "avif");
-        if (brandIn(brands, {"heic", "heix", "heim", "heis", "hevc", "hevx", "hevm", "hevs"}))
-            return set(Format::Heif, "heic");
-        if (brandIn(brands, {"mif1", "mif2", "msf1"})) return set(Format::Heif, "heif");
-        // M4A by its brands
-        if (brandIn(brands, {"M4A ", "M4B ", "M4P "})) return set(Format::M4a, "m4a");
-        // The major brand, else the first compatible one, that names a movie: QuickTime,
-        // 3GPP2, 3GPP, or MP4's (an MP4 with audio tracks only is an M4A, moov read)
-        for (auto& b : brands) {
-            if (b == "qt  ") return set(Format::Mp4, "mov");
-            if (b.compare(0, 3, "3g2") == 0) return set(Format::Mp4, "3g2");
-            if (b.compare(0, 3, "3gp") == 0 || b.compare(0, 3, "3gr") == 0 ||
-                b.compare(0, 3, "3gs") == 0 || b.compare(0, 3, "3ge") == 0 ||
-                b.compare(0, 3, "3gh") == 0 || b.compare(0, 3, "3gm") == 0 ||
-                b.compare(0, 3, "3gt") == 0)
-                return set(Format::Mp4, "3gp");
-            static const char* const mp4[] = {"mp41", "mp42", "isom", "iso2", "iso3", "iso4",
-                                              "iso5", "iso6", "iso7", "iso8", "iso9", "avc1",
-                                              "dash", "msdh", "msix", "M4V ", "M4VH", "M4VP",
-                                              "mp71", "f4v ", "cmfc", "cmf2", "MSNV", "XAVC"};
-            for (const char* m : mp4)
-                if (b == m) {
-                    Bytes bytes(in);
-                    return mp4TrackKinds(bytes) == 1 ? set(Format::M4a, "m4a")
-                                                     : set(Format::Mp4, "mp4");
-                }
-        }
-        return d;
-    }
-    // QuickTime without ftyp: a first box of moov, mdat, wide, free or skip, and a moov
-    // among the top-level boxes
-    if (n >= 8 && (is(4, "moov", 4) || is(4, "mdat", 4) || is(4, "wide", 4) || is(4, "free", 4) ||
-                   is(4, "skip", 4))) {
-        Bytes bytes(in);
-        if (hasMoov(bytes)) return set(Format::Mp4, "mov");
-    }
-    // Matroska and WebM: the EBML header, its DocType
-    if (n >= 4 && h[0] == 0x1A && h[1] == 0x45 && h[2] == 0xDF && h[3] == 0xA3) {
-        std::string type = ebmlDocType(in);
-        if (type == "matroska") return set(Format::Matroska, "mkv");
-        if (type == "webm") return set(Format::Matroska, "webm");
-        return d;
-    }
-    if (is(0, "RIFF", 4) && is(8, "AVI ", 4)) return set(Format::Avi, "avi");
-    if (is(0, "FLV", 3) && n >= 4 && h[3] == 1) return set(Format::Flv, "flv");
-    // ASF's Header Object GUID; WMV or WMA by its stream types
-    static const uint8_t kAsf[16] = {0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11,
-                                     0xA6, 0xD9, 0x00, 0xAA, 0x00, 0x62, 0xCE, 0x6C};
-    if (n >= 16 && std::memcmp(h, kAsf, 16) == 0) {
-        Bytes bytes(in);
-        d.found = true;
-        d.format = Format::Asf;
-        d.word = asfWord(bytes);
-        return d;
-    }
-    // Audio
-    if (is(0, "ID3", 3) && n >= 10 && h[3] >= 2 && h[3] <= 4 && h[4] != 0xFF &&
-        !((h[6] | h[7] | h[8] | h[9]) & 0x80)) {
-        // What follows the tag: FLAC's signature makes it a FLAC with an ID3 tag before it
-        uint64_t size =
-            10 + ((uint64_t{h[6]} << 21) | (uint64_t{h[7]} << 14) | (uint64_t{h[8]} << 7) | h[9]);
-        if (h[3] == 4 && (h[5] & 0x10)) size += 10;
-        uint8_t f[4];
-        if (size + 4 <= in.size()) {
-            in.read(size, 4, f);
-            if (std::memcmp(f, "fLaC", 4) == 0) return set(Format::Flac, "flac");
-        }
-        return set(Format::Mp3, "mp3");
-    }
-    if (is(0, "fLaC", 4)) return set(Format::Flac, "flac");
-    if (is(0, "OggS", 4) && n >= 5 && h[4] == 0) return set(Format::Ogg, "ogg");
-    if ((is(0, "RIFF", 4) || is(0, "RF64", 4) || is(0, "BW64", 4)) && is(8, "WAVE", 4))
-        return set(Format::Wav, "wav");
-    if (is(0, "FORM", 4) && (is(8, "AIFF", 4) || is(8, "AIFC", 4)))
-        return set(Format::Aiff, "aiff");
-    MpegHeader a, b;
-    if (n >= 4 && mpegHeader(h, a) && a.frameSize && a.frameSize + 4 <= in.size()) {
-        uint8_t f[4];
-        in.read(a.frameSize, 4, f);
-        if (mpegHeader(f, b) && sameStream(a, b)) return set(Format::Mp3, "mp3");
-    }
-    return d;
+    for (const auto& [word, format] : words)
+        if (word == id) return {true, format, id};
+    return {};
 }
 
 const char* formatTitle(Format f) {

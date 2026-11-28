@@ -359,12 +359,8 @@ private:
 
 } // namespace
 
-const char* tarSignature(const Rope& a) {
-    uint8_t b[kBlock];
-    if (!readExact(a, 0, kBlock, b) || !sumHolds(b)) return nullptr;
-    if (std::memcmp(b + 257, "ustar\0", 6) == 0) return "ustar";
-    if (std::memcmp(b + 257, "ustar  \0", 8) == 0) return "GNU";
-    return nullptr;
+bool tarChecksum(const uint8_t* block) {
+    return sumHolds(block);
 }
 
 std::unique_ptr<Reader> openTar(const Rope& a, uint64_t maxEntries) {

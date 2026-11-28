@@ -35,8 +35,7 @@ Failure notFormat(const Rope& a, Format f);
 // Detect's signatures: a tar's first header, its checksum holding and its magic
 // ustar's ("ustar", "00") or GNU's ("ustar  "): "ustar" or "GNU", else nullptr. A ZIP's end
 // record, found as the ZIP reader finds it: its offset
-const char* tarSignature(const Rope& a);
-bool zipEndRecord(const Rope& a, uint64_t& at);
+bool tarChecksum(const uint8_t* block);
 
 std::unique_ptr<Reader> openZip(const Rope& a, uint64_t maxEntries);
 std::unique_ptr<Reader> openTar(const Rope& a, uint64_t maxEntries);

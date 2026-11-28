@@ -1,4 +1,5 @@
 #pragma once
+#include "detect/catalog.h"
 // Parse media's shared parts: the byte reader, the parse's context (its limits, its
 // warnings, the record's sections) and the small helpers every format uses. media.h says the
 // rules; ENGINE.md, "Parse media", the record.
@@ -53,14 +54,19 @@ inline constexpr uint64_t kMaxOggPage = 65307;
 
 class Bytes {
 public:
-    explicit Bytes(const Rope& r) : rope_(r), size_(r.size()) {}
+    explicit Bytes(const Rope& r) : rope_(&r), size_(r.size()) {}
+    explicit Bytes(detect::detail::Reader& reader) : reader_(&reader), size_(reader.size()) {}
     uint64_t size() const { return size_; }
     // [offset, offset + n) is inside the input
     bool has(uint64_t offset, uint64_t n) const { return offset <= size_ && n <= size_ - offset; }
     // Copies [offset, offset + n) into dst; false, copying nothing, when it isn't all there
     bool read(uint64_t offset, size_t n, void* dst) {
         if (!has(offset, n)) return false;
-        if (n) rope_.read(offset, n, static_cast<uint8_t*>(dst));
+        if (reader_) {
+            if (!reader_->read(offset, n, dst)) return false;
+        } else if (n && rope_->read(offset, n, static_cast<uint8_t*>(dst)) != n) {
+            return false;
+        }
         touched_ += n;
         return true;
     }
@@ -70,11 +76,12 @@ public:
         if (!read(offset, n, s.data())) s.clear();
         return s;
     }
-    const Rope& rope() const { return rope_; }
+    const Rope& rope() const { return *rope_; }
     uint64_t touched() const { return touched_; }
 
 private:
-    const Rope& rope_;
+    const Rope* rope_ = nullptr;
+    detect::detail::Reader* reader_ = nullptr;
     uint64_t size_;
     uint64_t touched_ = 0;
 };
@@ -492,7 +499,7 @@ int mp4TrackKinds(Bytes& in);
 bool hasMoov(Bytes& in);
 // For Detect: an EBML header's DocType ("matroska", "webm"), "" when it has none or
 // isn't one (its elements read within the first 4 KiB)
-std::string ebmlDocType(const Rope& in);
+std::string ebmlDocType(Bytes& in);
 
 // An ID3v2 tag (2.2, 2.3, 2.4) whose header is at `at`, inside [at, limit): its frames to
 // tags[source] (the common names, every frame with its range), its pictures, its chapters (CHAP),
