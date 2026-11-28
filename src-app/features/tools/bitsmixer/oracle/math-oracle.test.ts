@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 /**
- * The Math ops' oracle (task 133; bitsmixer-lists.md 5.2: "the calculator is the oracle"): every
+ * The Math ops' oracle (bitsmixer-lists.md 5.2: "the calculator is the oracle"): every
  * expected value in `src-shared/ops/math/<op>/vectors/words.json` is computed here by Words' own
  * calculation code (operations.ts, float-operations.ts and the float core under them), run as it
  * is: imported, never changed. The engine (C++, core/numeric.h) must equal it.

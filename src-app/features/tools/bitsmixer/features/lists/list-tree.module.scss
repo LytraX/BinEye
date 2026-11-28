@@ -1,4 +1,4 @@
-// The Tree view on a list (task 131): the Tree view's monospace and tones, a row an item
+// The Tree view on a list: the Tree view's monospace and tones, a row an item
 .root {
   position: relative;
   display: flex;
@@ -45,7 +45,7 @@
   background-color: rgba(96, 165, 250, 0.16);
 }
 
-// A pinned row (task 131 fix 1): the record tree's quiet mark at its left edge
+// A pinned row: the record tree's quiet mark at its left edge
 .pinned::before {
   content: '';
   position: absolute;

@@ -2,8 +2,8 @@
  * A `number` parameter's value (bitsmixer-nodes.md 4.2, `number`: an `int` or `number` parameter in
  * the compact number input). Pure, for the control and its tests.
  *
- * - The control holds a BigInt, so a value is exact whatever its size. Words' way (task 150;
- *   DOCUMENT_V2.md, "Integers", by its own int-value.ts): the sheet and the engine get a JSON
+ * - The control holds a BigInt, so a value is exact whatever its size. Words' way
+ *   (DOCUMENT_V2.md, "Integers", by its own int-value.ts): the sheet and the engine get a JSON
  *   number up to ±(2^53 − 1), the largest integer a JSON number holds exactly, and past it
  *   `intToHex`'s `"0x…"` of the 64-bit value (a negative one as its two's complement), read back
  *   with `readInt` (a JSON number, decimal, 0x, 0b, 0o) and, for a parameter that takes
@@ -31,7 +31,7 @@ const INT64_MIN = -(2n ** 63n);
 const INT64_MAX = 2n ** 63n - 1n;
 
 /**
- * The parameter's range, from its spec, exact (task 150): an `int`'s bounds as the spec writes
+ * The parameter's range, from its spec, exact: an `int`'s bounds as the spec writes
  * them (a number, or past 2^53 an integer string), int64's where absent; a `number`'s inside what a
  * JSON number holds exactly
  */
@@ -62,7 +62,7 @@ export function isSigned(range: NumberRange): boolean {
 }
 
 /**
- * The stored value as a BigInt, by Words' `readInt` (task 150): a safe JSON number, or a string of
+ * The stored value as a BigInt, by Words' `readInt`: a safe JSON number, or a string of
  * decimal digits, 0x, 0b or 0o (a value past 2^53; a hand-made sheet's); null if not an integer.
  * For a parameter that takes negatives (`range`), a 64-bit pattern reads signed, as `toStored`
  * writes a negative one (`0x8000000000000000` is −2^63)
@@ -74,7 +74,7 @@ export function storedToBigInt(value: unknown, range?: NumberRange): bigint | nu
 }
 
 /**
- * What to store for a value in range (task 150, Words' way): a JSON number up to ±(2^53 − 1),
+ * What to store for a value in range (Words' way): a JSON number up to ±(2^53 − 1),
  * exact; past it `intToHex`'s `"0x…"` of its 64 bits (a negative as its two's complement, read
  * back signed by `storedToBigInt`). A value outside the range throws rather than being stored
  */

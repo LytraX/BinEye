@@ -1,5 +1,5 @@
 /**
- * List archive and Extract file on Detect (task 141 fix 1; UI.md, "Detect's note"): the strip says
+ * List archive and Extract file on Detect (UI.md, "Detect's note"): the strip says
  * which format Detect found ("found: tar (ustar)"), from the hidden Archive format the page adds on
  * the same input (engine/graph-glue.ts, archiveDetectId: the ops' own rule, the same bytes). Its
  * hover says how it was found. Nothing shows while it runs or when Detect fails: the node's own
@@ -18,7 +18,7 @@ const PRIORITY = 4;
 export const ARCHIVE_FOUND = ['zip', 'tar-ustar', 'tar-gnu', '7z', 'rar4', 'rar5'] as const;
 export type ArchiveFound = (typeof ARCHIVE_FOUND)[number];
 
-/** The hidden op's text: zip, tar-ustar, tar-gnu, 7z, rar4 or rar5 (task 147), read again when its
+/** The hidden op's text: zip, tar-ustar, tar-gnu, 7z, rar4 or rar5, read again when its
  * value changes */
 export function useArchiveFound(nodeId: string): ArchiveFound | null {
   const id = archiveDetectId(nodeId);

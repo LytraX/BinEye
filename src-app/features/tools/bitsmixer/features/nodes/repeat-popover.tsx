@@ -1,14 +1,14 @@
 /**
- * The Repeat popover (task 123): opened by the node menu's *Repeat…*, by the node's header. Its
+ * The Repeat popover: opened by the node menu's *Repeat…*, by the node's header. Its
  * rows are a draft of the mode (stores/repeat.ts): *Until* (it fails, nothing changes, N times),
  * *Max* (the pass limit), *Stop at readable text* (on a bytes or text pair). Nothing changes until
  * *Repeat* (a node not repeating yet) or *Apply* (one repeating: only when the draft differs) puts
  * the draft on the nodes it opened for (one node, or the selection's that can repeat); Escape or a
- * press elsewhere discards it (task 123 fix 1: choosing *Repeat…* used to start a run at once).
+ * press elsewhere discards it (choosing *Repeat…* never starts a run by itself).
  * *Until it fails* isn't offered on an op that never fails (`failsOnInput`), with the reason; such
  * an op starts at N times, 2. *Remove repeat* is there while the node repeats.
  * The app's menu surface, with the parameter rows' controls (the segmented control, the number
- * field with its spin buttons for *Max*, task 123 fix 2, the checkbox). It opens right of the
+ * field with its spin buttons for *Max*, the checkbox). It opens right of the
  * node, so the node's rows stay in sight, and closes on Escape or a press anywhere else (in the
  * capture phase: the canvas and the headers stop their events, so the menu's own click-away never
  * hears them).

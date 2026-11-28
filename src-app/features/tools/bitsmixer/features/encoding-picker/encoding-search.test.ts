@@ -29,7 +29,7 @@ describe("the encoding picker's list", () => {
     expect(ids('windows 1251')).toEqual(['windows-1251']);
     expect(ids('koi8')).toEqual(['koi8-r', 'koi8-u']);
     expect(ids('nothing like it')).toEqual([]);
-    // WHATWG's labels (task 135)
+    // WHATWG's labels
     expect(ids('sjis')).toEqual(['shift_jis']);
     expect(ids('windows-949')).toEqual(['euc-kr']);
     expect(ids('gb2312')).toEqual(['gbk']);

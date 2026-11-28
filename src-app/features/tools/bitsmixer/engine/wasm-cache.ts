@@ -1,5 +1,5 @@
 /**
- * The web's copy of the engine's `.wasm` (task 148 fix 1; HOST.md, "Web and PWA"). The offline
+ * The web's copy of the engine's `.wasm` (HOST.md, "Web and PWA"). The offline
  * worker doesn't precache it, so a visit that never opens BitsMixer never downloads it. BitsMixer's
  * first start downloads it once and keeps it here; later starts, offline ones too, read it from
  * here. Its name is hashed, so a copy is never stale: only the current build's is kept.
@@ -7,7 +7,7 @@
  * The page keeps it, not a runtime rule in the worker: a first visit's page isn't the worker's
  * (no clientsClaim), so a rule would never see BitsMixer's first fetch.
  *
- * Since task 148 fix 3 every web start keeps it too, in the background once the start is over
+ * Every web start keeps it too, in the background once the start is over
  * (wasm-background.ts), so every tool works offline once BinEye has been opened online.
  */
 import { ENGINE_CACHE } from '@shared/tools/bitsmixer/web/engine-cache';

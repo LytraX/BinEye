@@ -1,5 +1,5 @@
 /**
- * Each engine node's value key (task 125 fix 2; UI.md, "Status and results"): a hash of the node
+ * Each engine node's value key (UI.md, "Status and results"): a hash of the node
  * as the engine has it and of everything upstream of it (the wires into it, their chips, and the
  * keys of the nodes they come from), as the engine's own run key is made (ENGINE.md,
  * "Generations, cancel, states and progress"). A node's value can change only when its key does:

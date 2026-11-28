@@ -1,5 +1,5 @@
 /**
- * Show in folder (task 114 fix 1; UI.md, "Sources"): the system's file manager opens on a file
+ * Show in folder (UI.md, "Sources"): the system's file manager opens on a file
  * with it selected. The host decides, by its own rule, whether it shows the path: only a file the
  * user picked or loaded this session, or an approved link (HOST.md "Files"; VSCODE.md "Links"):
  * - the desktop: its `__bmReveal` binding;
@@ -37,7 +37,7 @@ export async function revealPath(path: string): Promise<RevealFailure | null> {
     const code = (error as { code?: string }).code;
     const message = error instanceof Error ? error.message : String(error);
     // The desktop's not-approved arrives as `refused`; VS Code's keeps its own code. A refusal is
-    // the popover's question (task 126), not a failure
+    // the popover's question, not a failure
     const refused = code === 'not-approved' || code === 'refused';
     if (!refused) console.warn('Show in folder:', error);
     return { kind: refused ? 'refused' : 'failed', message };

@@ -29,7 +29,7 @@ export interface PickedFile {
 }
 
 /**
- * Where a copied-in file came from (the manifest's `origin`; task 114 fix 1): its name, its path
+ * Where a copied-in file came from (the manifest's `origin`): its name, its path
  * when the host gave one (the desktop's dialog, VS Code's), its size and when it was loaded. The
  * web has no path: a browser never gives the page one.
  */
@@ -94,8 +94,8 @@ export async function openFileInto(nodeId: string, picked: PickedFile): Promise<
 }
 
 /**
- * A copied-in source with its file's origin, and the file's fingerprint when it was taken (task
- * 126: *Update from the file* tells an unchanged file by it)
+ * A copied-in source with its file's origin, and the file's fingerprint when it was taken
+ * (*Update from the file* tells an unchanged file by it)
  */
 function withOrigin<T extends { ref: object; size?: number | null }>(
   s: T,

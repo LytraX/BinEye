@@ -1,11 +1,11 @@
 /**
- * A query made from the tree (task 121 part 3; UI.md, "Queries from the tree"): a Query node wired
+ * A query made from the tree (UI.md, "Queries from the tree"): a Query node wired
  * from the record a Tree monitor shows, its expression set, its field focused with the text
  * selected. When the sheet's frontmost node besides the Tree view (the one last clicked or dragged
  * before it: BitsMixer has no selection of its own) is a Query already wired from that record, it
  * gets the expression instead.
  *
- * *Query…* in the Tree view's bar (task 127) always makes a new one (`fresh`), on the default
+ * *Query…* in the Tree view's bar always makes a new one (`fresh`), on the default
  * expression: the root of the record, its field focused.
  */
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';

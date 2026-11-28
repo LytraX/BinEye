@@ -1,5 +1,5 @@
 /**
- * What a failing Check row found (task 134; design section 5), read from its hidden ops through
+ * What a failing Check row found (design section 5), read from its hidden ops through
  * ordinary windows, never whole: the item that decided a list's row (the first false for *all*, the
  * first true for *none*, the trues counted for *exactly n*), the values on both sides, where two
  * values differ (Equal's Same for, then each side's bytes there), a value's start or end. Read

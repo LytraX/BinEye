@@ -89,7 +89,7 @@ export function rowForOffset(
 
 /**
  * The windows' view (in their 16-byte rows) for a view that shows `span` bytes from `first`, in
- * rows of any width (task 156 fix 1: the Hex view at 8; the Input's editor does the same): the
+ * rows of any width (the Hex view at 8; the Input's editor does the same): the
  * windows hold bytes, so only the byte range matters
  */
 export function bytesView(first: number, span: number): HexView {
@@ -186,7 +186,7 @@ export interface StaleLayer {
 }
 
 /**
- * The hex monitor's windows over a value that changes (task 116 fix 2): the fresh windows (each
+ * The hex monitor's windows over a value that changes: the fresh windows (each
  * asked for the value the engine has now) and, for a while after the value changed, the windows
  * drawn before it, so the view draws them instead of nothing until the fresh ones arrive.
  *

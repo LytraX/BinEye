@@ -8,12 +8,12 @@
  * containers alone: an open container takes 1 + its children's rows, and only the open ones among
  * them add more. The root is row 0 and starts open.
  *
- * **Hidden children** (task 125: an XML element's white-space-only text): an open node may list
+ * **Hidden children** (an XML element's white-space-only text): an open node may list
  * the positions it shows (`shown`); the others take no row. Positions stay the children's own (a
  * path names a child by its place among all of them), so a row's path is the same whether white
  * space shows or not.
  *
- * **Comment rows** (task 127): an open node may list its notes, the file's comments that fall
+ * **Comment rows**: an open node may list its notes, the file's comments that fall
  * between its children (`notes`, from the record's comment table), each a row before the child at
  * its shown position (`at`; the shown count: after the last). A note's row is quiet: no item, no
  * path of its own (its `comment` is the table's index). Children keep their positions.
@@ -28,7 +28,7 @@ export interface OpenNode {
   open: Map<number, OpenNode>;
   /** The positions shown, in order, when some are hidden; absent: every child shows */
   shown?: readonly number[];
-  /** Comment rows (task 127), in order: each before the child at shown position `at` */
+  /** Comment rows, in order: each before the child at shown position `at` */
   notes?: readonly Note[];
   /** This node's rows: itself and, open, its children and theirs (worked out by `rowsOf`) */
   rows: number;
@@ -96,7 +96,7 @@ export interface TreeRow {
   open: boolean;
   /** The parent's item (-1 for the root) */
   parent: number;
-  /** A comment row (task 127): the comment table's index; its item is -1 */
+  /** A comment row: the comment table's index; its item is -1 */
   comment?: number;
 }
 
@@ -269,7 +269,7 @@ export function setShown(
 }
 
 /**
- * Sets an open node's comment rows (task 127; null: none). Returns a new root, or the same when
+ * Sets an open node's comment rows (null: none). Returns a new root, or the same when
  * nothing changed
  */
 export function setNotes(

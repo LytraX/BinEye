@@ -1,5 +1,5 @@
 /**
- * The ports of every node kind, free and wired (task 138; UI.md "Ports"): shape and fill are the
+ * The ports of every node kind, free and wired (UI.md "Ports"): shape and fill are the
  * type, the strength is wired or not. Each node is its real component in its real frame
  * (`BmNodeFrame`, which reads the wires from the edges); only the canvas's `BaseNode`, which needs
  * the canvas engine's measured layout, is replaced by one that draws each port's `PortShape` with
@@ -155,7 +155,7 @@ function ports() {
       glyph: shape.dataset.portGlyph,
       list: shape.dataset.portStacked !== undefined,
       wired: shape.dataset.portWired !== undefined,
-      // Never see-through: a free port is a mixed colour, never opacity (the user's review)
+      // Never see-through: a free port is a mixed colour, never opacity
       opacity: shape.style.opacity,
       color: shape.dataset.portColor,
       hover: box.dataset.testHover ?? '',
@@ -163,7 +163,7 @@ function ports() {
   };
 }
 
-describe('every node kind’s ports (task 138)', () => {
+describe('every node kind’s ports', () => {
   it('free: its type’s shape, faded and opaque', () => {
     const file = add({ kind: 'file' });
     const input = add({ kind: 'input' });
@@ -180,7 +180,7 @@ describe('every node kind’s ports (task 138)', () => {
       [`${file}.out`, 'square', false],
       [`${input}.out`, 'square', false],
       [`${num}.out`, 'circle', false],
-      // The List input's output: a list of texts, outlined (it had no outline before task 138)
+      // The List input's output: a list of texts, outlined as every list is
       [`${list}.out`, 'hollowSquare', true],
       [`${xor}.in`, 'square', false],
       // A parameter's port: its type's shape (Key bytes, Offset a number), never a hollow dot
@@ -281,7 +281,7 @@ describe('every node kind’s ports (task 138)', () => {
       expect(port(k).wired).toBe(false);
     }
     expect(port(`${check}.b`).glyph).toBe('circle');
-    // The user's case: a Text view's input, the same shape free or wired, its strength differs
+    // A Text view's input: the same shape free or wired, its strength differs
     expect(port(`${text0}.in`)).toMatchObject({ glyph: 'hollowSquare', wired: false });
     expect(port(`${text0}.in`).color).not.toBe(port(`${text}.in`).color);
     expect(port(`${text}.in`).hover).toBe('Text in. Wired from Change case.\nThe value to show');

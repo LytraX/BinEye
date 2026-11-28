@@ -1,5 +1,5 @@
 /**
- * What the Check monitors found (task 134), for the status icon's *checks failed* state and its
+ * What the Check monitors found, for the status icon's *checks failed* state and its
  * popover: each monitor publishes its failing rows (their ids and the words its rows show), and
  * the row a click in the popover asks to select. Never saved: results are recomputed.
  */
@@ -9,7 +9,7 @@ export interface FailingRow {
   id: string;
   /** The row's words: its name, or its generated words */
   label: string;
-  /** A named row's generated words, shown on hover where the name stands for the row (fix 1) */
+  /** A named row's generated words, shown on hover where the name stands for the row */
   expression?: string;
   /** Not checked (grey), rather than failed (red) */
   notChecked: boolean;

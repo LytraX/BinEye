@@ -1,5 +1,5 @@
 /**
- * The Check's input rows (task 139 fix 1): an input wired from an op's second output (ML-KEM
+ * The Check's input rows: an input wired from an op's second output (ML-KEM
  * encapsulate's shared secret) shows its value as one from a first output does, read by that
  * port's own window (`useWiredSource`); the strip's result is the node's first output's. An error
  * on the source shows "no value".
@@ -122,7 +122,7 @@ function renderCheck(check: string) {
 const valueOf = (c: HTMLElement, letter: string) =>
   c.querySelector(`[data-bm-check-input-value="${letter}"]`)?.textContent ?? null;
 
-describe('the Check’s inputs (task 139 fix 1)', () => {
+describe('the Check’s inputs', () => {
   it('an input from a second output shows its value, read by its own window', async () => {
     const { enc, dec, check } = sheet();
     // The strip's result is each node's first output: encapsulate's ciphertext

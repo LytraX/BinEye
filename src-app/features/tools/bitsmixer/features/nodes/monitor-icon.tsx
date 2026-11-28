@@ -1,5 +1,5 @@
 /**
- * Each monitor's own small icon (task 120 fix 2), so they can be told apart at a glance: Hex
+ * Each monitor's own small icon, so they can be told apart at a glance: Hex
  * view a grid of cells, Text view lines of text, Tree view a branching tree. One set (Lucide's
  * outline icons, the app's icon style, react-icons/lu), in the picker in place of the monitor's
  * colour bar and in the monitor's title bar in place of the eye.
@@ -18,9 +18,9 @@ const ICONS: Record<MonitorKind, IconType> = {
   'monitor.hex': LuGrid3X3,
   'monitor.text': LuAlignLeft,
   'monitor.tree': LuListTree,
-  // The Check monitor (task 134): a list of checks
+  // The Check monitor: a list of checks
   'monitor.check': LuListChecks,
-  // The Entropy view (task 140): bars
+  // The Entropy view: bars
   'monitor.entropy': LuChartColumn,
 };
 

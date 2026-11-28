@@ -148,7 +148,7 @@ export function unserve(src: string): void {
 
 /**
  * A file the extension opened (its token, its size) copied into an OPFS file: 4 MiB pieces, a
- * few in flight, each written in order, so neither side holds the whole file (task 109's copy)
+ * few in flight, each written in order, so neither side holds the whole file
  */
 export async function copyIn(
   token: string,

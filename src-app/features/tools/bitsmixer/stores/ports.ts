@@ -403,8 +403,8 @@ export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean 
 }
 
 /**
- * Why a wire from `from` can't go into `to`, for the port's hint while the wire is dragged over it
- *, or null when it can:
+ * Why a wire from `from` can't go into `to`, for the port's hint while the wire is dragged over
+ * it, or null when it can:
  * - `parseJson`: bytes or text dropped on a Tree view, which takes parsed data: the drop adds
  *   Parse JSON between them (not a refusal: the sheet does it);
  * - `tree`: anything else a Tree view doesn't take;

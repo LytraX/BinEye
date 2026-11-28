@@ -1,5 +1,5 @@
 /**
- * The Entropy view's graph (task 140; UI.md, "The Entropy view"), drawn on a canvas in the theme's
+ * The Entropy view's graph (UI.md, "The Entropy view"), drawn on a canvas in the theme's
  * colours (`tools.bitsmixer.entropy`), not by a chart library:
  * - **Entropy:** one bar per block, 0 to 8 bits per byte, the blocks across the plot in order (the
  *   value's own count when its size is known, so a value still being read fills from the left).

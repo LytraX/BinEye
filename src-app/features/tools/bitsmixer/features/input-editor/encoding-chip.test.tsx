@@ -3,9 +3,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
 import { EncodingChip } from './encoding-chip';
 
-// The encoding menu (task 114 fix 1): it opened by hand with nothing listening for a press
-// outside, so it stayed open over the sheet. Since task 118 it is the encoding control: a search
-// field over the encodings' list
+// The encoding chip opens the encoding control (a search field over the encodings' list), which
+// closes on a press outside, so it never stays open over the sheet
 describe('EncodingChip', () => {
   const chip = () => document.querySelector('[data-bm-input-encoding]') as HTMLElement;
   const menuOpen = () => chip().getAttribute('aria-expanded') === 'true';
@@ -38,7 +37,7 @@ describe('EncodingChip', () => {
     pointerDown(item);
     expect(menuOpen()).toBe(true);
     fireEvent.click(item);
-    // Named once its codec is here (a CJK encoding's chunk loads first: task 135)
+    // Named once its codec is here (a CJK encoding's chunk loads first)
     await waitFor(() => expect(onPick).toHaveBeenCalledWith('utf-16le'));
     expect(menuOpen()).toBe(false);
   });
@@ -85,7 +84,7 @@ describe('EncodingChip', () => {
     await waitFor(() => expect(onPick).toHaveBeenCalledWith('ibm869'));
   });
 
-  it('picks a CJK encoding once its chunk is loaded (task 135)', async () => {
+  it('picks a CJK encoding once its chunk is loaded', async () => {
     const onPick = jest.fn();
     render(<EncodingChip encoding="utf-8" onPick={onPick} />);
     fireEvent.click(chip());

@@ -1,6 +1,6 @@
 /**
- * The File node's name opens its source's popover (task 139 fix 1), as the Input's "from <name>"
- * mark does (task 114 fix 1): the same `SourceStatus`, its name and size the label. The "· linked"
+ * The File node's name opens its source's popover, as the Input's "from <name>"
+ * mark does: the same `SourceStatus`, its name and size the label. The "· linked"
  * word after them still opens it too.
  */
 import React from 'react';
@@ -88,7 +88,7 @@ function fileNode() {
 
 const popover = () => document.querySelector('[data-bm-source-popover]');
 
-describe('the File node’s location (task 139 fix 1)', () => {
+describe('the File node’s location', () => {
   it('its name and size open the source’s popover', () => {
     const { id, container } = fileNode();
     const name = container.querySelector<HTMLElement>(`[data-bm-file-name="${id}"]`);

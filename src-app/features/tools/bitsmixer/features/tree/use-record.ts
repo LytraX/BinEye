@@ -7,11 +7,11 @@
  * - **Asked as the view needs them:** `want()` names the items and the byte ranges of the rows on
  *   screen; what isn't here is asked at once, the visible first. At most 1024 pages and 2048
  *   blocks are kept.
- * - **The comments** (task 127): the comment table after the items, read whole once a view asks
+ * - **The comments**: the comment table after the items, read whole once a view asks
  *   for it (`wantComments`, the row menu's toggle), up to MAX_COMMENTS (1 MiB of table).
  * - **The stale layer:** a new value of the same source (an edit upstream, a new generation) keeps
  *   the old value's reads on screen until the new one's trailer and the rows' items are here, an
- *   error, or 1 s: the tree never blanks while its value changes (as the hex monitor, 116 fix 2).
+ *   error, or 1 s: the tree never blanks while its value changes (as the hex monitor).
  */
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
@@ -56,7 +56,7 @@ class Reads {
   error: BmErrorInfo | null = null;
   /** The value isn't a record (another value wired in) */
   notRecord = false;
-  /** The comment table, in file order, once asked and read (task 127) */
+  /** The comment table, in file order, once asked and read */
   comments: RecordComment[] | null = null;
 
   /** The item as written (an alias stays one) */
@@ -65,7 +65,7 @@ class Reads {
     return page?.[i % PAGE_ITEMS];
   }
 
-  /** The item, a YAML alias followed to its anchor's item (task 124), once that's here */
+  /** The item, a YAML alias followed to its anchor's item, once that's here */
   item(i: number): RecordItem | undefined {
     const raw = this.rawItem(i);
     if (raw?.kind !== 'alias') return raw;
@@ -126,14 +126,14 @@ export interface RecordView {
   version: number;
   /** Changes with each new value: what was open is looked up again */
   epoch: number;
-  /** The comment table (task 127), in file order, once `wantComments` read it; null before */
+  /** The comment table, in file order, once `wantComments` read it; null before */
   comments: RecordComment[] | null;
   /** Reads the comment table (the first MAX_COMMENTS), once */
   wantComments(): void;
 }
 
 export function useRecord(end: RecordEnd | null): RecordView {
-  // A new value is a new key of its node (task 125 fix 2): an edit elsewhere keeps the reads
+  // A new value is a new key of its node: an edit elsewhere keeps the reads
   const valueKey = useValueKey(end?.node);
   const fresh = useRef(new Reads());
   const shown = useRef<Reads | null>(null);

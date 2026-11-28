@@ -49,7 +49,7 @@ function collect(n: OpenNode, at: number[], out: number[][]): void {
 }
 
 /**
- * An open node's comment rows (task 127): the comments inside its range (the root's: the whole
+ * An open node's comment rows: the comments inside its range (the root's: the whole
  * source), each before the first child that ends after it. One inside a child's range goes before
  * that child (between a name and its value, a block scalar's header), unless it's inside a
  * container's own bytes: then it's that container's, shown when it's open. Null while a child's
@@ -90,9 +90,9 @@ export function notesOf(
 }
 
 /**
- * `hideSpace` (task 125): an XML element's white-space-only texts take no row. Worked out per open
- * node once its children's items are here (up to SPACE_SCAN_MAX children). `showComments` (task
- * 127): the record's comments as rows, in each open node that has up to SPACE_SCAN_MAX children
+ * `hideSpace`: an XML element's white-space-only texts take no row. Worked out per open
+ * node once its children's items are here (up to SPACE_SCAN_MAX children). `showComments`: the
+ * record's comments as rows, in each open node that has up to SPACE_SCAN_MAX children
  */
 export function useOpenTree(record: RecordView, hideSpace = false, showComments = false): OpenTree {
   const [root, setRoot] = useState<OpenNode | null>(null);
@@ -185,7 +185,7 @@ export function useOpenTree(record: RecordView, hideSpace = false, showComments 
     if (next !== root) setRoot(next);
   }, [root, record, record.version, hideSpace, xml]);
 
-  // The comments as rows (task 127), or none
+  // The comments as rows, or none
   const commented = showComments && !xml && (record.trailer?.comments ?? 0) > 0;
   useEffect(() => {
     if (!root) return;

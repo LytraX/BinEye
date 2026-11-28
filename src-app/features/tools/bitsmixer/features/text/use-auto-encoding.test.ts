@@ -2,7 +2,7 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { TEXT_AUTO } from '@/bitsmixer/stores/types';
 import { autoEncodingId, autoFrom } from './use-auto-encoding';
 
-describe("a Text view's Auto (task 144)", () => {
+describe("a Text view's Auto", () => {
   it("takes the detector's encoding", () => {
     expect(autoFrom(true, 'windows-1253')).toEqual({ state: 'detected', id: 'windows-1253' });
     expect(autoFrom(true, 'shift_jis')).toEqual({ state: 'detected', id: 'shift_jis' });

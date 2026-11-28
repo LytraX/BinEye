@@ -1,5 +1,5 @@
 /**
- * An Input node's value as the manifest keeps it (DOCUMENT.md, "Sources"; task 114), and back.
+ * An Input node's value as the manifest keeps it (DOCUMENT.md, "Sources"), and back.
  * Pure.
  *
  * - The editor's **mode** (Hex or Text) and its text's **encoding** belong to the source.
@@ -9,7 +9,7 @@
  *   read the text as UTF-8 and get other bytes; with 2 it shows the source as needing a newer
  *   BinEye instead). Bytes in Text mode that aren't valid text stay hex, with `view: "text"`.
  * - **Embedded** (an entry), `form` is the editor's mode and `encoding` its encoding: the bytes
- *   are in the entry, with the edits made since as a `patch` over it (`kindVersion` 2, task 115).
+ *   are in the entry, with the edits made since as a `patch` over it (`kindVersion` 2).
  */
 import {
   DEFAULT_ENCODING,
@@ -88,7 +88,7 @@ export function exactText(bytes: Uint8Array, encoding: EncodingId): string | nul
 
 /**
  * The file an Input's bytes were loaded from (*Load file…*): its name, and its `origin` (where it
- * was, its size, when; task 114 fix 1). Edits keep both: the value still came from that file.
+ * was, its size, when). Edits keep both: the value still came from that file.
  */
 export interface LoadedFrom {
   name?: string | null;
@@ -176,7 +176,7 @@ export function withLook(ref: SourceDoc, look: InputLook): SourceDoc {
   } as SourceDoc;
 }
 
-// ---- a patch over an entry (task 115; DOCUMENT.md, "The patch") -----------------------------
+// ---- a patch over an entry (DOCUMENT.md, "The patch") ---------------------------------------
 
 /** An embedded value's patch (none: empty) */
 export function patchOfRef(ref: SourceDoc | undefined): PatchPiece[] {

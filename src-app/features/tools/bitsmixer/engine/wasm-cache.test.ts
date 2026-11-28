@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  *
- * The web's kept copy of the engine's .wasm (task 148 fix 1; HOST.md, "Web and PWA"): the rule for
+ * The web's kept copy of the engine's .wasm (HOST.md, "Web and PWA"): the rule for
  * the offline words (offline and nothing kept; online; kept), and the copy kept with other builds'
  * dropped. CacheStorage is a small fake (Node has none); Node's own Response.
  */

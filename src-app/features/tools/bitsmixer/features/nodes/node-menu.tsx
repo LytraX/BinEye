@@ -1,13 +1,13 @@
 /**
- * An op node's menu (task 122): its header's More button, or a right-click on its header. The
+ * An op node's menu: its header's More button, or a right-click on its header. The
  * app's `ContextMenu`, as the Tree view's copy menu opens it. Its items:
  * - *Bypass* or *Turn on* (bitsmixer-nodes.md 2.10), greyed with the reason when the op can't be
  *   bypassed; on a node of a selection of several, it toggles the selection;
- * - *Repeat…* (task 123): its popover by the node (repeat-popover.tsx), a draft that changes
- *   nothing until its *Repeat* or *Apply* (fix 1); greyed with the reason when the op can't repeat.
+ * - *Repeat…*: its popover by the node (repeat-popover.tsx), a draft that changes
+ *   nothing until its *Repeat* or *Apply*; greyed with the reason when the op can't repeat.
  *   On a selection, the draft goes to the nodes that can repeat, and a quiet notice counts the
  *   others. No shortcut: the popover's choices need it open anyway.
- * - *Reset expression* on a Query node (task 127): back to its default, the root of the record
+ * - *Reset expression* on a Query node: back to its default, the root of the record
  *   wired in; greyed while it's there.
  */
 import { useTranslation } from 'react-i18next';
@@ -89,7 +89,7 @@ export function NodeMenu({
     };
   }
 
-  // Repeat (task 123): the selection's that can, or this node, with the reason when it can't
+  // Repeat: the selection's that can, or this node, with the reason when it can't
   let repeat: { label: string; disabled: boolean; detail?: string; ids: string[]; skipped: number };
   if (many) {
     const nodes = useSheetStore.getState().nodes.filter(n => selected.includes(n.id));
@@ -127,12 +127,12 @@ export function NodeMenu({
         disabled={repeat.disabled}
         {...(repeat.detail !== undefined ? { detail: repeat.detail } : {})}
         onAction={() => {
-          // The popover only: nothing changes until its Repeat or Apply (task 123 fix 1)
+          // The popover only: nothing changes until its Repeat or Apply
           onClose();
           onRepeat?.(repeat.ids, repeat.skipped);
         }}
       />
-      {/* No fragment: the menu gives each of its children its context (task 127) */}
+      {/* No fragment: the menu gives each of its children its context */}
       {node.op === QUERY_OP && !many && <ContextMenu.Divider />}
       {node.op === QUERY_OP && !many && (
         <ContextMenu.Item

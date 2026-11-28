@@ -13,7 +13,7 @@ import {
   scalarLayout,
 } from './scalar-value';
 
-// Task 133 fix 1: a number or a bool in a Hex or Text view is shown large, as large as fits the
+// A number or a bool in a Hex or Text view is shown large, as large as fits the
 // view, within [14, 48] px; a long value at the floor wraps by characters, and past the view's
 // lines it is cut with an ellipsis and its full text on hover. Nothing overflows.
 const float = (x: number) => {

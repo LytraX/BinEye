@@ -1,5 +1,5 @@
 /**
- * The Hex view fits its width (task 156 fix 1; UI.md, "The hex monitor"): 16 bytes a row when the
+ * The Hex view fits its width (UI.md, "The hex monitor"): 16 bytes a row when the
  * 16-byte layout fits, else 8, the Input's editor's rule (`fitHexLayout`); its least and default
  * sizes from that layout; at 8, its rows, offsets and windows; its place kept when a drag crosses
  * the boundary.

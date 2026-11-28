@@ -3,7 +3,7 @@
  * the icon shows. Pure: the view gives it the engine's status, the node's result, its op's spec
  * and the host, and draws what it returns.
  *
- * The states this task reaches are marked; the others are here so their features slot in (a
+ * The states the page reaches are marked; the others are here so their features slot in (a
  * glyph, a priority, a line), and nothing gives them yet.
  */
 import { converterReceiver } from '@/bitsmixer/stores/converters';
@@ -20,26 +20,26 @@ export type StatusKind =
   /** Reached: a memory, output, input-size or time limit stopped it */
   | 'limitError'
   /**
-   * Reached (task 134): a Check monitor ran fine, and some of its checks didn't pass (failed, or
+   * Reached: a Check monitor ran fine, and some of its checks didn't pass (failed, or
    * not checked). Red, apart from an error; its line lists the rows, a click selects one
    */
   | 'checksFailed'
   /**
-   * Reached (task 118 fix 1): a parameter's field holds a text its check refuses, so the output
+   * Reached: a parameter's field holds a text its check refuses, so the output
    * still comes from the parameter's last good value (a custom alphabet being fixed)
    */
   | 'draft'
-  /** Later (sources, task 104's states) */
+  /** Not reached yet: a source's own error (its file's), for the sources' states */
   | 'sourceError'
   /** Reached: its output stops at a limit, as a prefix */
   | 'cut'
   /**
-   * Reached (task 144): the op stopped at its own most (Strings' Most matches) and gives what it
+   * Reached: the op stopped at its own most (Strings' Most matches) and gives what it
    * found first, its internal Truncated output says; a note, in the cut's tone
    */
   | 'truncated'
   /**
-   * Reached (task 146): a DES op's key is weak, semi-weak, or a 3DES key whose parts cancel to
+   * Reached: a DES op's key is weak, semi-weak, or a 3DES key whose parts cancel to
    * single DES, its internal Weak key output says; accepted as the standard does, so a note
    */
   | 'weakKey'
@@ -51,10 +51,10 @@ export type StatusKind =
   | 'slower'
   /** Reached: the web's engine runs on one thread */
   | 'singleThreaded'
-  /** Reached (task 122): bypass (2.10), its input passed through; *Turn on* in its line */
+  /** Reached: bypass (2.10), its input passed through; *Turn on* in its line */
   | 'bypassed'
   /**
-   * Reached (task 123): a repeating node's passes, with why they stopped; a pass clicked is the
+   * Reached: a repeating node's passes, with why they stopped; a pass clicked is the
    * one the node gives. No glyph: the header's ×3 badge opens the popover
    */
   | 'repeat'
@@ -108,17 +108,17 @@ export interface StatusFacts {
   /** The parameters whose field holds a refused text, and the value the output still uses */
   drafts?: readonly ParamDraft[];
   /**
-   * The sheet bypasses the node, and it can be (task 122): the sheet's flag, which the engine
+   * The sheet bypasses the node, and it can be: the sheet's flag, which the engine
    * follows; the engine's own `bypassed` status says the same
    */
   bypassed?: boolean;
-  /** The sheet repeats the node, and it can (task 123) */
+  /** The sheet repeats the node, and it can */
   repeats?: boolean;
-  /** A Check monitor's rows that didn't pass (task 134) */
+  /** A Check monitor's rows that didn't pass */
   failingChecks?: readonly { id: string; label: string; notChecked: boolean }[];
-  /** The op's Truncated output is true (task 144): how many it gave */
+  /** The op's Truncated output is true: how many it gave */
   truncated?: { count: number } | null;
-  /** The op's Weak key output (task 146): 1 weak, 2 semi-weak, 3 3DES parts that cancel; 0 none */
+  /** The op's Weak key output: 1 weak, 2 semi-weak, 3 3DES parts that cancel; 0 none */
   weakKey?: number | null;
 }
 
@@ -146,13 +146,13 @@ export interface StatusState {
   spilled?: number;
   /** For draft: the parameter, its problem and the value the output still uses */
   draft?: ParamDraft;
-  /** For repeat, and for running and the pass limit on a repeating node: its passes (task 123) */
+  /** For repeat, and for running and the pass limit on a repeating node: its passes */
   repeat?: BmRepeatFacts;
-  /** For running on a node run per item (task 131): `done` and `total` are items */
+  /** For running on a node run per item: `done` and `total` are items */
   items?: boolean;
-  /** For truncated: how many the op gave (task 144) */
+  /** For truncated: how many the op gave */
   count?: number;
-  /** For weakKey: why the key is weak (task 146: 1 weak, 2 semi-weak, 3 3DES parts that cancel) */
+  /** For weakKey: why the key is weak (1 weak, 2 semi-weak, 3 3DES parts that cancel) */
   weak?: number;
   /** For checksFailed: the rows that didn't pass */
   checks?: readonly { id: string; label: string; expression?: string; notChecked: boolean }[];
@@ -162,14 +162,14 @@ export interface StatusState {
 export function statusStates(f: StatusFacts): StatusState[] {
   const states: StatusState[] = [];
   const s = f.status;
-  // Bypassed (task 122): it doesn't run, so nothing about running holds (speed, desktop only)
+  // Bypassed: it doesn't run, so nothing about running holds (speed, desktop only)
   if (f.bypassed || s?.state === 'bypassed') {
     states.push({ kind: 'bypassed' });
     if (f.missingInput) states.push({ kind: 'noInput', port: f.missingInput });
     return states;
   }
   const running = s?.state === 'running';
-  // A repeat's facts (task 123): while it runs, the status's (the pass under way); once it ended,
+  // A repeat's facts: while it runs, the status's (the pass under way); once it ended,
   // the value's, which came with its strip (a fast run sends no status at all)
   const repeat = f.repeats
     ? running
@@ -177,7 +177,7 @@ export function statusStates(f: StatusFacts): StatusState[] {
       : (f.result?.repeat ?? s?.repeat)
     : undefined;
   if (running) {
-    // Run per item (task 131): its progress is items ("3,412 of 10,000 items")
+    // Run per item: its progress is items ("3,412 of 10,000 items")
     const lift = s.lift;
     states.push({
       kind: 'running',
@@ -190,7 +190,7 @@ export function statusStates(f: StatusFacts): StatusState[] {
 
   // The node's own error: the engine's status, or the strip's request (the same error); an
   // error that came from upstream is that node's to show; a converter's on a wire into this node
-  // (task 136) is this node's too: the chip belongs to its wire
+  // is this node's too: the chip belongs to its wire
   const error = s?.state === 'error' ? s.error : f.result?.error;
   if (
     error &&
@@ -202,9 +202,9 @@ export function statusStates(f: StatusFacts): StatusState[] {
     if (kind === 'noInput') states.push({ kind: 'noInput', error });
     else if (kind === 'limit') states.push({ kind: 'limitError', error });
     else if (kind === 'input') states.push({ kind: 'inputError', error });
-    // Bypassed by a document without a pair (task 122): it doesn't run either, so no run's notes
+    // Bypassed by a document without a pair: it doesn't run either, so no run's notes
     if (error.key === 'engine.errors.bypassNoPair') return states;
-    // Repeated by a document without a pair (task 123): the same
+    // Repeated by a document without a pair: the same
     if (error.key === 'engine.errors.repeatNoPair') return states;
     if (error.key === 'engine.errors.repeatNeverFails') return states;
   }
@@ -240,7 +240,7 @@ export function statusStates(f: StatusFacts): StatusState[] {
 }
 
 /**
- * The state's line offers *Turn on* (task 122): a bypassed node, or one a document bypasses that
+ * The state's line offers *Turn on*: a bypassed node, or one a document bypasses that
  * can't be (the engine's bypassNoPair)
  */
 export function offersTurnOn(state: StatusState): boolean {
@@ -251,7 +251,7 @@ export function offersTurnOn(state: StatusState): boolean {
 }
 
 /**
- * The state's line offers *Turn off* (task 123): a node a document repeats that can't (the
+ * The state's line offers *Turn off*: a node a document repeats that can't (the
  * engine's repeatNoPair)
  */
 export function offersRepeatOff(state: StatusState): boolean {

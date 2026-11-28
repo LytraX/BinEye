@@ -95,7 +95,7 @@ describe("an Input node's value in the manifest", () => {
       kindVersion: 2,
       mode: 'inline',
       form: 'text',
-      // The CJK encodings come in batch 2c (task 118)
+      // The CJK encodings come in batch 2c
       encoding: 'shift_jis',
       value: GREEK,
     } as InlineDataDoc;

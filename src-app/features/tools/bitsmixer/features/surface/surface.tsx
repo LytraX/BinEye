@@ -1,6 +1,6 @@
 /**
  * BitsMixer's surface (docs/en/architecture/bitsmixer/UI.md): the document's toolbar, the sheet
- * tabs (task 119), and under them the picker and the sheet shown.
+ * tabs, and under them the picker and the sheet shown.
  */
 import { DocBar } from '@/bitsmixer/features/document/doc-bar';
 import { Picker } from '@/bitsmixer/features/picker/picker';

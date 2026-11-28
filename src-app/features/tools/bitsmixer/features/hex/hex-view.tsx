@@ -1,6 +1,6 @@
 /**
  * The hex view (UI.md, "The hex monitor"): offsets, 16 bytes in two groups of 8 (or 8 bytes, when
- * 16 don't fit its width: `fitHexLayout`, the monitor's choice, task 156 fix 1), and their text,
+ * 16 don't fit its width: `fitHexLayout`, the monitor's choice), and their text,
  * drawn on one canvas in the bits sheet's manner (a canvas at the displayed resolution through
  * `prepareCanvas` and `useCanvasScale`, the theme's colours, no DOM per byte). Only the visible
  * rows are drawn, from the windows the monitor holds; a byte whose window hasn't come yet is a dim
@@ -58,7 +58,7 @@ interface HexViewProps {
   onFirstRow: (row: number) => void;
   /** The offset under the pointer (null when it leaves) */
   onHover?: (offset: number | null) => void;
-  /** Bytes marked for a Tree monitor's selected row (task 120): [start, end) */
+  /** Bytes marked for a Tree monitor's selected row: [start, end) */
   highlight?: { start: number; end: number } | null;
   /** A byte clicked (a Tree monitor selects the row that holds it) */
   onPick?: (offset: number) => void;

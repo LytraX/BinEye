@@ -8,7 +8,7 @@
  *   every state, one line each, with its actions.
  * - Running shows after 300 ms: the ring with the progress, × on hover to cancel, and the run's
  *   line (with the time left after 1 s) as its hover text.
- * - A repeating node (task 123) has a quiet badge before the icon, "×3" (its passes, the one under
+ * - A repeating node has a quiet badge before the icon, "×3" (its passes, the one under
  *   way while it runs), which opens the same popover: the passes, why they stopped, a pass to
  *   give, *Last*; at the pass limit, *Run with 10×*.
  */
@@ -79,7 +79,7 @@ function useRunClock(since: number | undefined): number {
 }
 
 /**
- * An op with an internal `truncated` output (task 144: Strings, past Most matches): whether it's
+ * An op with an internal `truncated` output (Strings, past Most matches): whether it's
  * true for the value shown, and the op's Count then, read again when the value changes
  */
 function useTruncated(
@@ -114,7 +114,7 @@ function useTruncated(
 }
 
 /**
- * An op with an internal `weakKey` number output (task 146: DES encrypt and decrypt): why its key
+ * An op with an internal `weakKey` number output (DES encrypt and decrypt): why its key
  * is weak (1 weak, 2 semi-weak, 3 a 3DES key whose parts cancel), 0 for none, read again when the
  * value changes. A note: the standard accepts these keys, and so does the op
  */
@@ -157,11 +157,11 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   const bypassed = useSheetStore(s => passingPair(s.nodes.find(n => n.id === nodeId)) !== null);
   const repeats = useSheetStore(s => repeating(s.nodes.find(n => n.id === nodeId)));
   const drafts = useParamDraftsOf(nodeId, spec);
-  // A Check monitor's checks that didn't pass (task 134)
+  // A Check monitor's checks that didn't pass
   const failingChecks = useCheckResults(s => s.failing[nodeId]);
-  // An op that stopped at its own most (task 144: Strings)
+  // An op that stopped at its own most (Strings)
   const truncated = useTruncated(nodeId, spec, result);
-  // A DES key that's weak (task 146)
+  // A DES key that's weak
   const weakKey = useWeakKey(nodeId, spec, result);
   const now = useRunClock(since);
   // A fused run's nodes take turns at "running": the node stays in its run between its turns
@@ -297,7 +297,7 @@ export function stateLine(
     case 'running': {
       const done = state.done ?? 0;
       const total = state.total ?? 0;
-      // A repeat: the pass under way, with that pass's progress (task 123)
+      // A repeat: the pass under way, with that pass's progress
       if (state.repeat) {
         const pass = state.repeat.passes || 1;
         return total > 0
@@ -310,7 +310,7 @@ export function stateLine(
           : t('tools.bitsmixer.repeat.running', { node: title, pass });
       }
       if (!(total > 0)) return t('tools.bitsmixer.status.runningUnknown', { node: title });
-      // Run per item (task 131): "3,412 of 10,000 items"
+      // Run per item: "3,412 of 10,000 items"
       if (state.items) {
         return `${title}: ${t('tools.bitsmixer.list.progress' as TranslationKey, {
           done: done.toLocaleString('en-US'),
@@ -329,7 +329,7 @@ export function stateLine(
         return t('tools.bitsmixer.repeat.limit', { max: Number(state.cut.value).toLocaleString() });
       }
       if (state.cut?.limit === 'passSize') {
-        // The size limit (task 123 fix 1): the pass that would pass it, and the last kept
+        // The size limit: the pass that would pass it, and the last kept
         const r = state.repeat;
         return t('tools.bitsmixer.repeat.sizeLimit', {
           size: formatSize(Number(state.cut.value)),
@@ -386,7 +386,7 @@ export function stateLine(
   }
 }
 
-/** Why a repeat stopped, in words (task 123) */
+/** Why a repeat stopped, in words */
 function stopLine(
   t: (key: TranslationKey, v?: Record<string, unknown>) => string,
   facts: BmRepeatFacts,
@@ -455,7 +455,7 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
   });
   const status = useEngineStore(s => s.status[nodeId]);
   const result = useEngineStore(s => s.results[nodeId]);
-  // Run per item (task 131): the ports that get a list, for the each badge
+  // Run per item: the ports that get a list, for the each badge
   const lifted = useSheetStore(s => liftedPorts(s, nodeId).join(','));
   // While it runs the status's facts (the pass under way), else the value's (statusStates' rule)
   const facts = mode
@@ -470,7 +470,7 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
   // Keep the header's drag from starting on the icon
   const stop = (e: React.MouseEvent) => e.stopPropagation();
 
-  // A repeating node's badge, before the icon (task 123): "×3"; it opens the popover
+  // A repeating node's badge, before the icon: "×3"; it opens the popover
   const count = badgeCount(facts);
   const badge = mode ? (
     <span
@@ -496,7 +496,7 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
     </span>
   ) : null;
 
-  // The each badge (task 131; bitsmixer-lists.md 2.4): "each · 12", the rule on hover
+  // The each badge (bitsmixer-lists.md 2.4): "each · 12", the rule on hover
   const lift =
     status?.state === 'running' ? (status.lift ?? result?.lift) : (result?.lift ?? status?.lift);
   const eachBadge = lifted ? (
@@ -628,7 +628,7 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
                   {state.kind === 'repeat' && state.repeat && mode && (
                     <RepeatPasses nodeId={nodeId} facts={state.repeat} mode={mode} />
                   )}
-                  {/* A Check monitor's rows that didn't pass (task 134): a click selects one */}
+                  {/* A Check monitor's rows that didn't pass: a click selects one */}
                   {state.kind === 'checksFailed' && (
                     <span className={styles.checkRows} data-bm-status-checks={nodeId}>
                       {(state.checks ?? []).map(r => (
@@ -637,7 +637,7 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
                           type="button"
                           className={cc([styles.checkRow, r.notChecked && styles.checkRowGrey])}
                           data-bm-status-check={r.id}
-                          // A name stands for its row here: its words on hover (task 134 fix 1)
+                          // A name stands for its row here: its words on hover
                           title={
                             r.expression
                               ? `${r.expression}\n${t('tools.bitsmixer.status.checksFailedHint')}`

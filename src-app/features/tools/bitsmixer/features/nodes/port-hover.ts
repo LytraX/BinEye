@@ -1,5 +1,5 @@
 /**
- * A port's hover in words (task 138; UI.md "Ports"): what it takes or gives, and whether it's wired
+ * A port's hover in words (UI.md "Ports"): what it takes or gives, and whether it's wired
  * and from or to what. The shape says the type and the strength says wired; this says both in
  * words, on a node's port and on the picker's glyphs, in the same words:
  * - an input: "Bytes or text in. Not wired." / "Text in. Wired from Decode text.";
@@ -151,7 +151,7 @@ function followedTypes(o: { type: string }, src: SpecPort): string[] | null {
   return o.type === 'list' ? from.map(listOf) : from;
 }
 
-/** What a free input takes, in a hover: a Tree view a record or a list (task 131) */
+/** What a free input takes, in a hover: a Tree view a record or a list */
 function takenOnNode(node: BmUiNode, port: BmPort): string[] {
   if (node.kind === 'monitor.tree' && port.id === MONITOR_IN) return ['record', 'list'];
   return takenTypes(port);
@@ -179,7 +179,7 @@ export function nodePortHover(
     const edge = sheet.edges.find(e => e.to.node === nodeId && e.to.port === portId);
     if (!edge) {
       words.types = takenOnNode(node, port);
-      // A Check letter kept for its rows after its wire was removed (task 134)
+      // A Check letter kept for its rows after its wire was removed
       const kept = node.kind === 'monitor.check' && node.inputs.includes(port.id);
       return `${portTypeSentence(words)} ${kept ? tr('kept') : portStateSentence(words, null)}`;
     }
@@ -211,7 +211,7 @@ export function nodePortHover(
   return `${portTypeSentence(words)} ${portStateSentence(words, out.length ? { to } : null)}`;
 }
 
-// ---- the picker's signatures (task 138, bitsmixer-ports.md 5) -----------------------------------
+// ---- the picker's signatures (bitsmixer-ports.md 5) ---------------------------------------------
 
 /** One glyph of a picker entry's signature: its type as shown, whether a list, its hover */
 export interface SignaturePort {

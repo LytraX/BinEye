@@ -44,7 +44,7 @@ export class GraphSync {
   }
 
   /**
-   * Another graph altogether (another sheet shown, task 119): sent as a `load`, not as edits from
+   * Another graph altogether (another sheet shown): sent as a `load`, not as edits from
    * the graph the engine has. Edits of the old one still waiting aren't sent
    */
   reload(graph: BmGraph): void {

@@ -4,7 +4,7 @@
  * 4 KiB it's written in the manifest itself (hex or text, readable there); above, in an entry of
  * the container, masked.
  *
- * Its body is an editor in place (task 114, `features/input-editor/`): a small hex editor, or a
+ * Its body is an editor in place (`features/input-editor/`): a small hex editor, or a
  * text area in an encoding, switched on the field's bottom edge. A loaded file is edited there too.
  * The node resizes from its corner: its width, and the field's greatest height.
  */
@@ -78,7 +78,7 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
   const loaded = (src?.ref as { mode?: string } | undefined)?.mode === 'embedded' || name !== null;
   const width = node.width ?? INPUT_DEFAULT_SIZE.width;
   const maxHeight = node.height ?? INPUT_DEFAULT_SIZE.height;
-  // The corner handle (task 156): the width and the field's greatest height; the field is laid
+  // The corner handle: the width and the field's greatest height; the field is laid
   // out at the drag's size, the sheet hears of it on release
   const corner = useCornerResize(node.id, { width, height: maxHeight }, INPUT_MIN_SIZE);
   const shownWidth = corner.width;
@@ -153,7 +153,7 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
           <InputField
             // Afresh (caret, selection, insert, its line) for another source or another sheet: a
             // document's node ids are reused, and React would keep the old node's field. A source
-            // taken by typing into a missing one keeps the field (task 141 fix 2)
+            // taken by typing into a missing one keeps the field
             key={`${adoptedSources.get(node.source) ?? node.source}:${loads}`}
             nodeId={node.id}
             sourceId={node.source}
@@ -172,7 +172,7 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
             </Button>
             {loaded && name && (
               // A quiet mark that opens the source's popover: where the file was, Copy path,
-              // Show in folder (task 114 fix 1)
+              // Show in folder
               <span
                 className={`${styles.fileName} ${styles.fileFrom}`}
                 title={name}

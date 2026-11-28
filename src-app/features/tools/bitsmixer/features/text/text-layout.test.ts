@@ -20,7 +20,7 @@ function blocksOf(enc: string, bytes: Uint8Array, cols = 80): BlockLayout[] {
 }
 
 describe("the text monitor's layout", () => {
-  it('reads a CJK value block by block as a whole (task 135): characters across every edge', async () => {
+  it('reads a CJK value block by block as a whole: characters across every edge', async () => {
     for (const id of ['shift_jis', 'gb18030', 'iso-2022-jp', 'euc-jp']) {
       const e = await loadEncoding(id);
       if (!e) throw new Error(id);

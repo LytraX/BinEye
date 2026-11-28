@@ -1,5 +1,5 @@
 /**
- * Repeat on the page (task 123; bitsmixer-nodes.md 2.7): which nodes can repeat, a node's mode as
+ * Repeat on the page (bitsmixer-nodes.md 2.7): which nodes can repeat, a node's mode as
  * the manifest and the engine read it, and applying it to several nodes at once. The pair is the
  * engine's rule (`repeatPair`, op-spec.ts, the same as op_spec.h): bypass's pair, on a pure op.
  * Pure.
@@ -36,12 +36,12 @@ export const REPEAT_DEFAULT_SIZE = 64 * 2 ** 20;
 /** The binary units a size limit is typed and shown in (features/nodes/repeat-size.ts) */
 export const SIZE_UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'] as const;
 export type SizeUnit = (typeof SIZE_UNITS)[number];
-/** How the size limit is shown (task 123 fix 3): digits, hex, or a unit */
+/** How the size limit is shown: digits, hex, or a unit */
 export type SizeForm = 'dec' | 'hex' | SizeUnit;
 const SIZE_FORMS: readonly string[] = ['dec', 'hex', ...SIZE_UNITS];
 
 /**
- * The mode *Repeat…* starts from (task 123 fix 1): until it fails on an op some inputs fail (a
+ * The mode *Repeat…* starts from: until it fails on an op some inputs fail (a
  * decoder), else N times with N = 2 (an encoder never fails, so it would run to its limit)
  */
 export function defaultRepeat(spec: OpSpec | undefined): RepeatMode {
@@ -98,7 +98,7 @@ export function readRepeat(raw: unknown): RepeatMode | undefined {
     text: r.text === true,
     pass: r.pass === 'last' ? 'last' : (count(r.pass) ?? 'last'),
     ...(maxSize !== undefined ? { maxSize } : {}),
-    // How the size limit is shown, only with one (task 123 fix 3)
+    // How the size limit is shown, only with one
     ...(maxSize !== undefined && typeof r.sizeForm === 'string' && SIZE_FORMS.includes(r.sizeForm)
       ? { sizeForm: r.sizeForm as SizeForm }
       : {}),

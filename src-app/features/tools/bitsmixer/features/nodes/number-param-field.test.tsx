@@ -1,7 +1,7 @@
 /**
- * A number parameter's field with prefixes (task 150): typed in its decimal base, `0x…` is read,
+ * A number parameter's field with prefixes: typed in its decimal base, `0x…` is read,
  * stored and its base chip turns to 16 (kept in the node's forms); xxHash's seed, a text number
- * (task 150: an int to 2^64 − 1), takes 0xFFFFFFFFFFFFFFFF exactly through BigInt and refuses one more;
+ * (an int to 2^64 − 1), takes 0xFFFFFFFFFFFFFFFF exactly through BigInt and refuses one more;
  * 0b and 0o keep their bases through a save and a load.
  */
 import '@i18n';

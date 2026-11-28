@@ -27,7 +27,7 @@ const param = (op: string, id: string) => {
 
 describe('a number parameter', () => {
   it('takes its range from the spec', () => {
-    // Past 2^53 the spec writes a bound as a string (task 150): exact
+    // Past 2^53 the spec writes a bound as a string: exact
     expect(rangeOf(param('generate.random.bytes', 'seed'))).toEqual({
       min: 0n,
       max: 2n ** 64n - 1n,
@@ -48,7 +48,7 @@ describe('a number parameter', () => {
 
   it('is signed only when its range has negatives', () => {
     expect(isSigned(rangeOf(param('generate.fill.counter', 'step')))).toBe(true);
-    // Slice's Offset counts from the end when negative (task 141 fix 1)
+    // Slice's Offset counts from the end when negative
     expect(isSigned(rangeOf(param('bytes.range.slice', 'start')))).toBe(true);
     expect(isSigned(rangeOf(param('generate.fill.zeros', 'size')))).toBe(false);
     expect(isSigned(rangeOf(param('cipher.rc4.crypt', 'drop')))).toBe(false);
@@ -63,7 +63,7 @@ describe('a number parameter', () => {
     expect(() => toStored(1073741825n, size)).toThrow(RangeError);
   });
 
-  it('stores a seed to 2^64 − 1 exactly: a JSON number to 2^53 − 1, then 0x and hex (task 150)', () => {
+  it('stores a seed to 2^64 − 1 exactly: a JSON number to 2^53 − 1, then 0x and hex', () => {
     for (const op of ['generate.random.bytes', 'hash.xxhash.digest']) {
       const seed = rangeOf(param(op, 'seed'));
       expect(seed).toEqual({ min: 0n, max: 2n ** 64n - 1n });
@@ -115,7 +115,7 @@ describe('a number parameter', () => {
     expect(storedToBigInt('abc')).toBeNull();
   });
 
-  it('keeps 2^64 − 1, 2^64’s refusal and −2^63 through a save and a reload (task 150)', () => {
+  it('keeps 2^64 − 1, 2^64’s refusal and −2^63 through a save and a reload', () => {
     const s = useSheetStore.getState();
     s.reset();
     const xxh = s.addNode({ kind: 'op', op: 'hash.xxhash.digest' }, { x: 0, y: 0 });

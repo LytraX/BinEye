@@ -10,7 +10,7 @@ const item = (kind: RecordItem['kind'], format: number = FORMAT.json, style = 0)
   count: 0,
 });
 
-describe("a Tree monitor's row's queries (task 121)", () => {
+describe("a Tree monitor's row's queries", () => {
   it('this value, all like this per index (innermost first) and all', () => {
     const steps = [{ name: 'users' }, { index: 3 }, { name: 'tags' }, { index: 0 }];
     expect(rowQueries(steps, "'x'").map(q => [q.kind, q.expression])).toEqual([
@@ -69,7 +69,7 @@ describe("a Tree monitor's row's queries (task 121)", () => {
     expect(literalOf(item('true'), enc('true'))).toBe('true');
   });
 
-  it("writes YAML's and TOML's values as JSONPath's literals (task 124)", () => {
+  it("writes YAML's and TOML's values as JSONPath's literals", () => {
     expect(literalOf(item('string', FORMAT.yaml), enc('plain text'))).toBe("'plain text'");
     expect(literalOf(item('string', FORMAT.yaml, STYLE.single), enc("'it''s'"))).toBe("'it\\'s'");
     expect(literalOf(item('number', FORMAT.yaml), enc('0x1F'))).toBe('31');

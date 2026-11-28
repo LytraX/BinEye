@@ -3,7 +3,7 @@
  * from one 64 KB window. It is what tells the user a step worked; the hex monitor is for looking
  * closer. It also says, quietly, why there's no value: no input, waiting for another node (its
  * strip dimmed, 4.5), cancelled (with Run), an error here or upstream. A repeating node's strip
- * says which pass it shows when it isn't the last ("pass 2 of 3", task 123).
+ * says which pass it shows when it isn't the last ("pass 2 of 3").
  */
 import { converterReceiver } from '@/bitsmixer/stores/converters';
 import React, { forwardRef, memo } from 'react';
@@ -34,27 +34,27 @@ import styles from './bm-node.module.scss';
 interface ResultStripProps {
   nodeId: string;
   opId?: string;
-  /** The output it shows: the first when absent (a list's, Query's Values, task 131: any) */
+  /** The output it shows: the first when absent (a list's, Query's Values: any) */
   port?: string;
   /** The node has nothing to give yet (a file node without its file) */
   idleText?: string;
   /**
    * What the strip shows of a value in place of its size and first bytes (a Query's matches:
-   * their count, task 121); its states (no input, an error, waiting) stay the strip's
+   * their count); its states (no input, an error, waiting) stay the strip's
    */
   summary?: React.ReactNode;
-  /** The output's type, for a node that isn't an op (task 133: the Number and List inputs) */
+  /** The output's type, for a node that isn't an op (the Number and List inputs) */
   type?: string;
   /**
-   * A note after the size, or a record's count (task 135: Decode text's detected encoding; task 141
-   * fix 1: List archive's and Extract file's format found on Detect)
+   * A note after the size, or a record's count (Decode text's detected encoding; List archive's
+   * and Extract file's format found on Detect)
    */
   note?: React.ReactNode;
 }
 
 /**
  * The strip's line. A record's (with its facts) is its source's first line: the bytes before its
- * items, read as UTF-16 when its input was (task 130)
+ * items, read as UTF-16 when its input was
  */
 function textLine(head: Uint8Array, size: number | null, facts: RecordFacts | null): string {
   const line = facts
@@ -69,7 +69,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
 ) {
   const { t } = useTranslation();
   const result = useEngineStore(s => s.results[nodeId]);
-  // A list (task 131): its count and first item, from its trailer. The output's type is the
+  // A list: its count and first item, from its trailer. The output's type is the
   // sheet's (a list where the node runs per item)
   const firstPort = opId ? specOf(opId)?.outputs[0]?.id : undefined;
   const shownPort = port ?? firstPort;
@@ -81,7 +81,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   const status = useEngineStore(s => s.status[nodeId]);
   const cancelled = useEngineStore(s => s.cancelled[nodeId] === true);
   const noInput = useSheetStore(s => missingInput(s, nodeId) !== null);
-  // An input node's own source (task 141 fix 2): without a value its body says why, and the strip
+  // An input node's own source: without a value its body says why, and the strip
   // says where to look (or that the value isn't in the document), never "no input"
   const ownSource = useSheetStore(s => {
     const n = s.nodes.find(x => x.id === nodeId);
@@ -97,7 +97,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   const error = status?.state === 'error' ? status.error : result?.error;
   const errorNodeTitle = useSheetStore(s => {
     if (!error?.node || error.node === nodeId) return '';
-    // A wire's converter (task 136): its op, on the wire
+    // A wire's converter: its op, on the wire
     if (converterReceiver(error.node)) {
       const op = converterOpAt(s, error.node);
       return t('tools.bitsmixer.sheet.converter.upstream', { op: op ? opTitle(op) : '' });
@@ -107,22 +107,22 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
 
   // A `text` value shows its first line, not hex (bitsmixer-nodes.md 4.1); so does a `record`,
   // whose bytes start with the text it was parsed from (ENGINE.md, "Records")
-  // The sheet's type (task 131): an output that follows its input (Item at, Join) is text when
+  // The sheet's type: an output that follows its input (Item at, Join) is text when
   // that's text
-  // Another output's own type (task 132: Find all's Count, Find bytes' Matches), not the first's
+  // Another output's own type (Find all's Count, Find bytes' Matches), not the first's
   const outType = type ?? (opId ? listType : undefined);
   const isText = outType === 'text' || outType === 'record';
-  // A record's size is its format and items, the sizes on hover (task 124 fix 1)
+  // A record's size is its format and items, the sizes on hover
   const valueReady = !!result && !result.error && result.state !== 'error';
   const isRecordOut = outType === 'record' && !listOut;
-  // Its facts (format, items), for the size's hover, and on the record's own port (task 135 fix 1)
+  // Its facts (format, items), for the size's hover, and on the record's own port
   const facts = useRecordFacts(
     nodeId,
     isRecordOut && summary === undefined,
     false,
     otherPort ? port : undefined
   );
-  // A record's preview is its JSON, with its size (task 135 fix 1): never its own bytes, which
+  // A record's preview is its JSON, with its size: never its own bytes, which
   // are its input and then its index
   const json = useRecordJson(isRecordOut && valueReady ? nodeId : null, shownPort ?? null);
   const list = useListFacts(
@@ -130,7 +130,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
     otherPort ? port : undefined,
     listOut && (otherPort ? !noInput : valueReady)
   );
-  // Another output that isn't a list (task 132): its own first bytes and size, by its own window;
+  // Another output that isn't a list: its own first bytes and size, by its own window;
   // the strip's result is the node's first output's
   const portHead = usePortHead(
     otherPort && !listOut && valueReady ? nodeId : null,
@@ -168,7 +168,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   } else if (error && errorKind(error.key) === 'noInput') {
     content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.noInput')}</span>;
   } else if (error && error.node && converterReceiver(error.node)?.node === nodeId) {
-    // A converter's on a wire into this node (task 136): its error is this node's to show
+    // A converter's on a wire into this node: its error is this node's to show
     const text = errorText(error, converterOpAt(useSheetStore.getState(), error.node) ?? opId);
     content = (
       <span className={styles.stripError} title={text} data-bm-strip-converter-error>
@@ -237,7 +237,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   } else if (listOut && (result || otherPort)) {
     content = <ListStripContent list={list} lift={result?.lift} opId={opId} />;
   } else if (shown && isScalar(outType) && shown.head.length > 0) {
-    // A number or a bool (task 131 fix 1): its value, never its internal bytes
+    // A number or a bool: its value, never its internal bytes
     content = (
       <>
         <ScalarSummary type={outType} bytes={shown.head} className={styles.stripText} />
@@ -305,7 +305,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
 
 export const ResultStrip = memo(ResultStripComponent);
 
-/** "pass 2 of 3" after a repeating node's value, when it isn't the last pass (task 123) */
+/** "pass 2 of 3" after a repeating node's value, when it isn't the last pass */
 function PassNoteText({ facts }: { facts: Parameters<typeof passNote>[0] }) {
   const { t } = useTranslation();
   const note = passNote(facts);

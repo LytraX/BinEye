@@ -1,5 +1,5 @@
 /**
- * The Number input's value (task 133, UI.md "The Number input"): the number the node keeps as text
+ * The Number input's value (UI.md "The Number input"): the number the node keeps as text
  * (an integer in decimal by its reading, or a float as JavaScript writes it shortest, which reads
  * back to the same float) and the number value the engine gets (ENGINE.md, "The number value").
  * Pure, so it's tested.

@@ -156,7 +156,7 @@ export function DocBar() {
         {
           key: 'save',
           label: t('ui.save'),
-          // A view change offers Save without the star (task 120 fix 1)
+          // A view change offers Save without the star
           disabled: (!dirty && !viewChanged) || busy !== null || reopen || hostOff,
           data: { 'data-bm-doc': 'save' },
           onClick: run(() => documents.save()),

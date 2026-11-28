@@ -25,7 +25,7 @@ function refuseWords(): void {
 /**
  * Opens what a request names (the app's Open, or this tool's). `asked`: this tool's Open asked
  * about the open document's changes first; a file handed over wasn't, and the desktop keeps the
- * open document's working copy (task 143: its file's next open shows the changes)
+ * open document's working copy (its file's next open shows the changes)
  */
 export async function openRequest(r: OpenRequest, asked = false): Promise<void> {
   if ('path' in r) {

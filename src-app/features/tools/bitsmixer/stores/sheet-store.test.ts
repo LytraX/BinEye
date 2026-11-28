@@ -105,7 +105,7 @@ describe('the sheet store', () => {
       );
       return e ? (converterOf(sheet, e)?.op ?? null) : undefined;
     };
-    // Task 136: the UTF-8 chip is an Encode text chip
+    // The UTF-8 chip is an Encode text chip
     expect(chip(dec, b)).toBe('text.encoding.encode');
     expect(chip(dec, a, 'key')).toBe('text.encoding.encode');
     expect(chip(f, dec)).toBeNull();
@@ -135,7 +135,7 @@ describe('the sheet store', () => {
     expect(why(dec, b)).toEqual({ kind: 'loop' });
   });
 
-  it("one bool into Filter's Keep says it needs one per item (task 133)", () => {
+  it("one bool into Filter's Keep says it needs one per item", () => {
     const test = add({ kind: 'op', op: 'text.test.contains' });
     const filter = add({ kind: 'op', op: 'list.choose.filter' });
     const why = dropRefusal(
@@ -146,7 +146,7 @@ describe('the sheet store', () => {
     expect(why).toEqual({ kind: 'perItem', bools: true });
   });
 
-  it('the Number and List inputs give a number and a list of their item type (task 133)', () => {
+  it('the Number and List inputs give a number and a list of their item type', () => {
     const num = add({ kind: 'input.number' });
     const list = add({ kind: 'input.list' });
     const arith = add({ kind: 'op', op: 'math.arithmetic.two' });
@@ -203,7 +203,7 @@ describe('the sheet store', () => {
     useSheetStore.getState().connect({ node: tree, port: pin }, { node: x, port: 'key' });
     useSheetStore.getState().connect({ node: f, port: 'out' }, { node: b, port: 'in' });
     const sheet = useSheetStore.getState();
-    // With the output's port in the engine, and whether it's the node's first (task 131 fix 1)
+    // With the output's port in the engine, and whether it's the node's first
     expect(wiredSource(sheet, { node: x, port: 'key' })).toEqual({
       resultId: `${tree}~pin~${pin}`,
       port: 'out',

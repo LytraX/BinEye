@@ -1,5 +1,5 @@
 /**
- * Numbers and bools shown as values (task 131 fix 1): each kind and width, negatives, a binary64
+ * Numbers and bools shown as values: each kind and width, negatives, a binary64
  * with a long expansion, NaN, the infinities and -0, a kind this BinEye doesn't know, bytes that
  * aren't a value
  */

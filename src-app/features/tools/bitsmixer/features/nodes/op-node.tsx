@@ -53,11 +53,11 @@ export const OP_NODE_MIN_WIDTH = 300;
 
 /**
  * A value type's glyph in its port's dot (4.1): `bytes` a filled square, `text` a hollow one (a ring
- * in the port's colour, the node's ground inside: task 118 fix 1), `record` the ring with a filled
- * square inside (a box of fields: task 120), `bool` a diamond
+ * in the port's colour, the node's ground inside), `record` the ring with a filled square inside
+ * (a box of fields), `bool` a diamond
  */
 export function glyphOf(type: string): PortGlyph | undefined {
-  // A list (task 131): its item type's glyph, stacked (portGlyph)
+  // A list: its item type's glyph, stacked (portGlyph)
   const item = itemOf(type);
   if (item) return glyphOf(item);
   if (type === 'bytes') return 'square';
@@ -68,7 +68,7 @@ export function glyphOf(type: string): PortGlyph | undefined {
 }
 
 /**
- * A port's glyph and whether it's stacked (task 131): a list wire's or a list port's (Join's,
+ * A port's glyph and whether it's stacked: a list wire's or a list port's (Join's,
  * Count's: its item type's glyph, a circle when it takes any), else its type's
  */
 export function portGlyph(type: string, wholeList = false, items?: readonly string[]) {
@@ -78,7 +78,7 @@ export function portGlyph(type: string, wholeList = false, items?: readonly stri
   return { glyph: glyphOf(type), stacked: itemOf(type) !== null };
 }
 
-/** A type's words on a row: "text", or a list's "list of texts" (task 131) */
+/** A type's words on a row: "text", or a list's "list of texts" */
 export function typeWords(t: (k: string, v?: Record<string, unknown>) => string, type: string) {
   const item = itemOf(type);
   if (!item) return t(`tools.bitsmixer.types.${type}`);
@@ -96,14 +96,14 @@ function wiredParams(edges: ReturnType<typeof useSheetStore.getState>['edges'], 
 
 /**
  * What's wired into an input, on its row after the port's type (from the wire's source: a pin's is
- * its hidden op's, `useWiredSource`, task 120 fix 2): a record's format and items, a number's or a
- * bool's value (task 131 fix 1), else the value's size. A list says its count in place of the
+ * its hidden op's, `useWiredSource`): a record's format and items, a number's or a
+ * bool's value, else the value's size. A list says its count in place of the
  * type's words ("list · 12 numbers", `InputType`). Each reads the wired output itself: another
  * output than the source's first (Query's Values, its Count) by its own window.
  */
 function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
   const { source, result, value } = useWiredSource(nodeId, port);
-  // A record: its format and items, the sizes on hover (task 124 fix 1)
+  // A record: its format and items, the sizes on hover
   const isRecord = source?.type === 'record';
   const isQuery = useSheetStore(s => {
     const n = source ? s.nodes.find(x => x.id === source.resultId) : undefined;
@@ -113,7 +113,7 @@ function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
     isRecord ? source.resultId : null,
     isRecord,
     isQuery,
-    // Its own output (task 135 fix 1: Detect encoding's Candidates is its second)
+    // Its own output (Detect encoding's Candidates is its second)
     source && !source.first ? source.port : undefined
   );
   if (!source || !result || result.error) return null;
@@ -144,7 +144,7 @@ function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
 
 /**
  * An input row's type: the port's words ("text", "list of numbers"), or, with a list wired in, its
- * summary ("list · 12 numbers", task 131 fix 1: the count, never bytes) as the list's strip says
+ * summary ("list · 12 numbers": the count, never bytes) as the list's strip says
  */
 function InputType({ nodeId, port, type }: { nodeId: string; port: string; type: string }) {
   const { t } = useTranslation();
@@ -172,7 +172,7 @@ function InputType({ nodeId, port, type }: { nodeId: string; port: string; type:
 }
 
 /**
- * The Query node's expression (task 121): its own field (features/query/query-field.tsx); wired,
+ * The Query node's expression: its own field (features/query/query-field.tsx); wired,
  * the wire's text, not editable
  */
 function QueryExpression({
@@ -187,11 +187,11 @@ function QueryExpression({
   labelRef: React.Ref<HTMLSpanElement>;
 }) {
   const { value: wiredValue } = useWiredSource(nodeId, 'expression');
-  // Bypassed (task 122): Query doesn't run, so its field asks no count
+  // Bypassed: Query doesn't run, so its field asks no count
   const active = useSheetStore(
     s => missingInput(s, nodeId) === null && !isBypassed(s.nodes, nodeId)
   );
-  // The wired output's own text (task 131 fix 1: another output than the source's first too)
+  // The wired output's own text (another output than the source's first too)
   const wiredText = wired ? (wiredValue ? utf8.decode(wiredValue.head) : '') : null;
   return (
     <QueryField
@@ -212,7 +212,7 @@ function isBypassed(nodes: ReturnType<typeof useSheetStore.getState>['nodes'], i
 }
 
 /**
- * A bypassed node's pass-through line (task 122): a quiet curve in the wire's colour from its main
+ * A bypassed node's pass-through line: a quiet curve in the wire's colour from its main
  * input's row at the left edge to its output's row at the right edge, under the rows, so the value
  * is seen going around. Measured from the rows' boxes, again when the node's size changes
  */
@@ -271,7 +271,7 @@ function PassLine({
 }
 
 /**
- * Query's outputs (task 121): the matches' strip says how many (the record's own bytes start with
+ * Query's outputs: the matches' strip says how many (the record's own bytes start with
  * the whole source, which would say nothing), and the count's row its number, each with its port
  */
 function QueryStrips({
@@ -285,7 +285,7 @@ function QueryStrips({
 }) {
   const { t } = useTranslation();
   if (bypassed) {
-    // Bypassed (task 122): the record goes on whole, as any record's strip shows it; the count
+    // Bypassed: the record goes on whole, as any record's strip shows it; the count
     // gives no value
     return (
       <>
@@ -340,7 +340,7 @@ function QueryStripsOn({
         </span>
         <span className={styles.inputLabel}>{opText(QUERY_OP, 'ports.count.label')}</span>
       </div>
-      {/* Values (task 131): the matches as a list of the item type */}
+      {/* Values: the matches as a list of the item type */}
       <ResultStrip
         ref={anchorRefs.get('values') as React.Ref<HTMLDivElement>}
         nodeId={nodeId}
@@ -358,7 +358,7 @@ function QueryStripsOn({
 }
 
 /**
- * A record of matches beside a Count (task 132: Find all's and Find bytes' Matches): its strip says
+ * A record of matches beside a Count (Find all's and Find bytes' Matches): its strip says
  * how many, from the Count output's own value, as Query's does (the record's bytes start with the
  * whole input, which would say nothing)
  */
@@ -370,7 +370,7 @@ const MatchesStrip = React.forwardRef<
     port: string;
     first: boolean;
     idleText?: string;
-    /** A note after the count (task 141 fix 1: List archive's format found on Detect) */
+    /** A note after the count (List archive's format found on Detect) */
     note?: React.ReactNode;
   }
 >(function MatchesStrip({ nodeId, opId, port, first, idleText, note }, ref) {
@@ -403,19 +403,19 @@ function OpBody({
   props: BmNodeProps<OpNodeModel>;
 }) {
   const { t } = useTranslation();
-  // A parser's error at a byte: marked in the hex and text monitors on its input (task 124)
+  // A parser's error at a byte: marked in the hex and text monitors on its input
   useParseErrorHighlight(node.id, node.op);
-  // An item's error in a run per item: its bytes marked in the views of its list's source (task 131)
+  // An item's error in a run per item: its bytes marked in the views of its list's source
   useItemErrorHighlight(node.id);
   const wiredKey = useSheetStore(s => wiredParams(s.edges, node.id));
-  // The types its wires carry and its outputs give in this sheet (task 131): a list's glyph is
+  // The types its wires carry and its outputs give in this sheet: a list's glyph is
   // stacked; a list where it runs per item
   const typesKey = useSheetStore(s => {
     const flow = flowOf(s, node.id);
     const ins = s.edges
       .filter(e => e.to.node === node.id)
       .map(e => {
-        // A wire's converter that runs (task 136): the port gets what it gives
+        // A wire's converter that runs: the port gets what it gives
         const carried = outputTypeOf(s, e.from);
         const conv = converterOf(s, e);
         return `${e.to.port}=${conv && !passesThrough(conv) ? convertedType(carried, conv.op) : carried}`;
@@ -435,7 +435,7 @@ function OpBody({
     [wiredKey]
   );
 
-  // The outputs drawn (task 139): one with visibleWhen while its parameter has the value (AES
+  // The outputs drawn: one with visibleWhen while its parameter has the value (AES
   // encrypt's Tag, for GCM), and always while it's wired; an internal one never
   const wiredOutsKey = useSheetStore(s =>
     [...new Set(s.edges.filter(e => e.from.node === node.id).map(e => e.from.port))]
@@ -450,8 +450,8 @@ function OpBody({
     );
   }, [spec, node.params, wiredOuts]);
 
-  // The rows shown (task 133 fix 1): a wired parameter's row always, whatever hides it; and the
-  // settings that would hide one, or a wired output (task 140), locked with their labels
+  // The rows shown: a wired parameter's row always, whatever hides it; and the
+  // settings that would hide one, or a wired output, locked with their labels
   const shownKey = rowsShown(spec, node.params, wired).join('|');
   const shownIds = useMemo(() => new Set(shownKey.split('|')), [shownKey]);
   const locks = useMemo(() => hidingLocks(spec, wired, wiredOuts), [spec, wired, wiredOuts]);
@@ -482,7 +482,7 @@ function OpBody({
         anchorId: p.id,
         anchorVerticalAlign: 'center' as const,
       })),
-      // A hidden row's port is hidden too (task 133 fix 1); a wired one's row is never hidden
+      // A hidden row's port is hidden too; a wired one's row is never hidden
       ...spec.params
         .filter(p => p.port && shownIds.has(p.id))
         .map(p => ({
@@ -499,8 +499,8 @@ function OpBody({
           anchorId: p.id,
           anchorVerticalAlign: 'center' as const,
         })),
-      // An internal output (task 134: Equal's Same for) is the page's own nodes' to read: no port;
-      // one hidden by its parameter neither (task 139)
+      // An internal output (Equal's Same for) is the page's own nodes' to read: no port;
+      // one hidden by its parameter neither
       ...outputsShown.map(p => ({
         id: p.id,
         type: 'transmitter' as const,
@@ -517,7 +517,7 @@ function OpBody({
   }, [spec, types, shownIds, outputsShown]);
 
   const isQuery = spec.id === QUERY_OP;
-  // List archive and Extract file on Detect (task 141 fix 1): the format found, on the first strip
+  // List archive and Extract file on Detect: the format found, on the first strip
   const archiveNote =
     ARCHIVE_NOTE_OPS.has(spec.id) && (node.params.format ?? 'detect') === 'detect' ? (
       <ArchiveNote nodeId={node.id} />
@@ -549,7 +549,7 @@ function OpBody({
       />
     );
 
-  // Bypassed (task 122): the pair the value goes through, drawn across; the other outputs give
+  // Bypassed: the pair the value goes through, drawn across; the other outputs give
   // no value
   const pair = passingPair(node);
   const bypassed = node.bypass === true;
@@ -611,7 +611,7 @@ function OpBody({
         <QueryStrips nodeId={node.id} anchorRefs={anchorRefs} bypassed={pair !== null} />
       ) : (
         outputsShown.map(p =>
-          // A parser's comments (task 127): their count on the port's row
+          // A parser's comments: their count on the port's row
           p.id === COMMENTS_PORT && p.type === 'record' ? (
             <CommentsStrip
               key={p.id}
@@ -622,7 +622,7 @@ function OpBody({
             />
           ) : p.type === 'record' &&
             // The first record output is the matches the Count counts: List archive's Archive
-            // output (task 147), a second record, is one object of its own
+            // output, a second record, is one object of its own
             p.id === spec.outputs.find(o => o.type === 'record')?.id &&
             spec.outputs.some(o => o.id === 'count' && o.type === 'number') ? (
             <MatchesStrip
@@ -632,7 +632,7 @@ function OpBody({
               opId={spec.id}
               port={p.id}
               first={p.id === spec.outputs[0].id}
-              // List archive on Detect (task 141 fix 1): the format found, on its first strip
+              // List archive on Detect: the format found, on its first strip
               {...(p.id === spec.outputs[0].id && archiveNote ? { note: archiveNote } : {})}
               {...(pair && p.id !== pair.to
                 ? { idleText: t('tools.bitsmixer.bypass.noValue') }
@@ -644,17 +644,17 @@ function OpBody({
               ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}
               nodeId={node.id}
               opId={spec.id}
-              // Each output its own value (task 132): another output than the first is read by
+              // Each output its own value: another output than the first is read by
               // its own window (Find all's Values and Count, Find bytes' Matches)
               {...(p.id !== spec.outputs[0].id ? { port: p.id } : {})}
               {...(pair && p.id !== pair.to
                 ? { idleText: t('tools.bitsmixer.bypass.noValue') }
                 : {})}
-              // Decode text on Detect (task 135): the encoding it picked
+              // Decode text on Detect: the encoding it picked
               {...(spec.id === 'text.encoding.decode' && node.params.encoding === 'detect'
                 ? { note: <DetectedNote nodeId={node.id} /> }
                 : {})}
-              // List archive and Extract file on Detect (task 141 fix 1): the format found
+              // List archive and Extract file on Detect: the format found
               {...(p.id === spec.outputs[0].id && archiveNote ? { note: archiveNote } : {})}
             />
           )

@@ -46,7 +46,7 @@ describe("a text value's first line", () => {
   it('shows controls as their pictures', () => {
     expect(firstLine(utf8('a\tb\u0000c\u007f'), 6).text).toBe('a b␀c␡');
   });
-  it('reads UTF-16 when the record says so (task 130): no BOM, no cut unit or pair', () => {
+  it('reads UTF-16 when the record says so: no BOM, no cut unit or pair', () => {
     const utf16 = (s: string, be: boolean) => {
       const out = new Uint8Array(2 + s.length * 2);
       const v = new DataView(out.buffer);

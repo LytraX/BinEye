@@ -1,5 +1,5 @@
 /**
- * The picker's signatures (task 138; bitsmixer-ports.md 5): the canvas's port component, inputs
+ * The picker's signatures (bitsmixer-ports.md 5): the canvas's port component, inputs
  * pink and outputs blue, always at full strength, a list's outline, each glyph's hover in the
  * port's words. And the canvas's legend, drawn with the same component.
  */
@@ -59,7 +59,7 @@ function glyphsOf(container: HTMLElement, entry: string) {
   });
 }
 
-describe('the picker’s glyphs (task 138)', () => {
+describe('the picker’s glyphs', () => {
   it('are the port component: the List input gives a list, outlined', () => {
     const { container } = render(<Picker />);
     expect(glyphsOf(container, 'input.list')).toEqual([
@@ -115,7 +115,7 @@ describe('the picker’s glyphs (task 138)', () => {
   });
 });
 
-describe('the canvas’s legend (task 138)', () => {
+describe('the canvas’s legend', () => {
   it('opens from its button, draws every shape with the port component, closes on Escape', () => {
     const { container } = render(<PortLegend />);
     const button = container.querySelector('[data-bm-port-legend-button]') as HTMLElement;

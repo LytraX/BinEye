@@ -1,5 +1,5 @@
 /**
- * The Hex and Text views on a list (task 131; bitsmixer-lists.md 4, decided: one item at a time):
+ * The Hex and Text views on a list (bitsmixer-lists.md 4, decided: one item at a time):
  * the item shown, its range in the list value (the view reads that range as its whole value, the
  * item's bytes exactly, nothing joined), and the stepper in the view's bar, "‹ 7 / 12 ›", as
  * Repeat's passes are stepped through.

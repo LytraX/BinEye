@@ -9,7 +9,7 @@ export interface PickerEntry {
   title: string;
   aliases: readonly string[];
   description: string;
-  /** Listed only while searching: an op's operation, found by its names (task 133) */
+  /** Listed only while searching: an op's operation, found by its names */
   searchOnly?: boolean;
 }
 
@@ -58,7 +58,7 @@ export function searchEntries<E extends PickerEntry>(entries: readonly E[], quer
     .concat(weak);
 }
 
-/** A group of the list as shown: its entries, and whether they're shown or folded (task 128) */
+/** A group of the list as shown: its entries, and whether they're shown or folded */
 export interface PickerGroup<E, G extends string> {
   group: G;
   entries: E[];
@@ -66,7 +66,7 @@ export interface PickerGroup<E, G extends string> {
 }
 
 /**
- * The list's groups (task 128): without a search, every group in its own order, folded when its
+ * The list's groups: without a search, every group in its own order, folded when its
  * key is in `folded`; while searching, the groups with a match in the order of their best match,
  * each keeping the search's order inside it, and all open (folding is ignored, and kept for when
  * the search is cleared). A group without an entry isn't shown
@@ -91,7 +91,7 @@ export function pickerGroups<E extends PickerEntry & { group: G }, G extends str
 }
 
 /**
- * The pinned entries (task 141 fix 1), in the order they were pinned: the keys that are entries
+ * The pinned entries, in the order they were pinned: the keys that are entries
  * (one gone since, an op no longer in this build, is passed over)
  */
 export function pinnedEntries<E extends PickerEntry>(

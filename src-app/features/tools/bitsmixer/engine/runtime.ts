@@ -2,7 +2,7 @@
  * BitsMixer's runtime (UI.md, "The runtime"): one per app, started when the tool first mounts.
  *
  * - The sheet's graph goes to the engine through the glue (GraphSync) after every change; another
- *   sheet shown (a tab, an Open) is a `load` of its graph (task 119).
+ *   sheet shown (a tab, an Open) is a `load` of its graph.
  * - The client's status events fill the engine store (`mergeStatus`).
  * - Each node's result strip is one 64 KB window at offset 0 (bitsmixer-nodes.md 4.1), asked
  *   again after every sync (an unchanged node is a cache hit), and when a node whose size was
@@ -54,13 +54,13 @@ export const STRIP_WINDOW = 64 * 1024;
 /** How many bytes the strip shows as hex */
 export const STRIP_BYTES = 16;
 /** How many bytes a result keeps: a `text` value's strip shows its first line from them, and a
- * number value is whole in them, up to 1024 bits (4 bytes of head and 128: task 131 fix 1) */
+ * number value is whole in them, up to 1024 bits (4 bytes of head and 128) */
 export const HEAD_BYTES = 132;
 /** A strip's priority: below what a monitor shows on screen */
 const STRIP_PRIORITY = 1;
 
 /**
- * The nodes after `id` (every kind), by the sheet's wires; a wire's converter (task 136) comes
+ * The nodes after `id` (every kind), by the sheet's wires; a wire's converter comes
  * before the node it feeds. A converter's id starts from the node it feeds
  */
 export function downstreamOf(sheet: BmSheet, id: string): string[] {
@@ -114,7 +114,7 @@ class Runtime {
         useEngineStore
           .getState()
           .setProblem({ kind: 'unavailable', message: error.message, offline });
-        // During the start, the start's loader says it, with Retry (task 148)
+        // During the start, the start's loader says it, with Retry
         reportStartFailure(error.message, offline);
       },
     });
@@ -136,7 +136,7 @@ class Runtime {
     useSheetStore.subscribe(state => {
       if (state.loads !== loads) {
         // Another sheet (a tab, an Open): the engine loads its graph, and what it said about the
-        // nodes of the one before goes, as node ids repeat between sheets (task 119)
+        // nodes of the one before goes, as node ids repeat between sheets
         loads = state.loads;
         last = { nodes: state.nodes, edges: state.edges };
         lastGraph = projectGraph(last);
@@ -146,21 +146,21 @@ class Runtime {
       }
       if (state.nodes === last.nodes && state.edges === last.edges) return;
       last = { nodes: state.nodes, edges: state.edges };
-      // A pin's hidden op keeps its result while its pin is there (task 120)
+      // A pin's hidden op keeps its result while its pin is there
       const kept = new Set(state.nodes.map(n => n.id));
       for (const n of state.nodes) {
         if (n.kind === 'monitor.tree') for (const p of n.pins) kept.add(pinNodeId(n.id, p.id));
-        // A Text view's item of a list (task 131), and its Auto's Detect encoding (task 144)
+        // A Text view's item of a list, and its Auto's Detect encoding
         if (n.kind === 'monitor.text') {
           kept.add(textItemId(n.id));
           kept.add(textDetectId(n.id));
         }
-        // The Entropy view's ops (task 140)
+        // The Entropy view's ops
         if (n.kind === 'monitor.entropy') {
           kept.add(entropyId(n.id));
           kept.add(frequencyId(n.id));
         }
-        // A Check monitor's summary and its rows' ops (task 134)
+        // A Check monitor's summary and its rows' ops
         if (n.kind === 'monitor.check') {
           kept.add(summaryId(n.id));
           for (const r of n.rows)
@@ -175,7 +175,7 @@ class Runtime {
     let probes = usePinDrafts.getState().probes;
     let queries = usePinDrafts.getState().queries;
     let completes = usePinDrafts.getState().completes;
-    // A Text view's item of a list (task 131), the encodings its Auto found (task 144)
+    // A Text view's item of a list, the encodings its Auto found
     let steps = usePinDrafts.getState().steps;
     let detected = usePinDrafts.getState().detected;
     usePinDrafts.subscribe(state => {
@@ -264,13 +264,13 @@ class Runtime {
       );
     } else if (e.type === 'engine-gone') {
       // Its runs went with it: a node it said was running isn't, and the next engine's quick run
-      // may say nothing at all (task 135 fix 1: a node stuck busy after a cancel past its deadline)
+      // may say nothing at all (a node stuck busy after a cancel past its deadline)
       store.engineGone();
       this.watchStats(false);
       this.goneStreak++;
       if (this.goneStreak >= 2) {
         store.setProblem({ kind: 'failing', reason: e.reason });
-        // Never started at all: the start's loader says so, with Retry (task 148)
+        // Never started at all: the start's loader says so, with Retry
         reportStartFailure(`the engine stopped: ${e.reason}`);
       }
     }
@@ -294,7 +294,7 @@ class Runtime {
   /** Every engine node's strip, after a sync */
   /**
    * An input node's value as the engine has it (the last edit it accepted), or null: an Input's
-   * editor reads the engine's windows of it through its patch (task 115)
+   * editor reads the engine's windows of it through its patch
    */
   engineInput(id: string): BmInputValue | null {
     const n = this.sync?.engineGraph?.nodes[id];
@@ -326,11 +326,11 @@ class Runtime {
     if (!client || useEngineStore.getState().cancelled[id]) return;
     if (!this.sync?.engineGraph?.nodes[id]) return;
     // A hidden node (a text monitor's line index) has no strip: its monitor asks what it needs.
-    // A pin's has one (task 120): its row shows it, and downstream waits on it. So does a Text
-    // view's item of a list (task 131): the view learns the item's size from it
-    // A Check monitor's rows (task 134): the ops whose values its words read, and its summary
-    // A record's JSON (task 135 fix 1): a Text view shows it, and learns its size from its strip
-    // A wire's converter (task 136): its chip shows its state and error, its port the value
+    // A pin's has one: its row shows it, and downstream waits on it. So does a Text
+    // view's item of a list: the view learns the item's size from it
+    // A Check monitor's rows: the ops whose values its words read, and its summary
+    // A record's JSON: a Text view shows it, and learns its size from its strip
+    // A wire's converter: its chip shows its state and error, its port the value
     if (
       isHiddenNode(id) &&
       !isPinNode(id) &&
@@ -342,7 +342,7 @@ class Runtime {
       return;
     // An input without a value: the strip says so, and nothing is asked (the engine would give
     // an empty value)
-    // A converter's (task 136): its wire's start's
+    // A converter's: its wire's start's
     const conv = converterReceiver(id);
     const sheetNow = currentSheet();
     const convFrom = conv
@@ -373,7 +373,6 @@ class Runtime {
           setTimeout(() => this.refreshStrip(id), 0);
         }
         // A complete value: the node's run is over, whatever status came last or never came
-        // (task 135 fix 1)
         if (w.size !== null && (w.state === 'done' || w.state === 'cut')) {
           store.endRuns([id], w.state);
         }
@@ -385,7 +384,7 @@ class Runtime {
           cut: w.cut,
           ...(w.repeat ? { repeat: w.repeat } : {}),
           ...(w.lift ? { lift: w.lift } : {}),
-          // The same key and content as the strip shown: setResult keeps that one (task 125 fix 2)
+          // The same key and content as the strip shown: setResult keeps that one
           ...(key !== undefined ? { key } : {}),
         });
         this.pinAnswered(id);
@@ -453,7 +452,7 @@ class Runtime {
   }
 
   /**
-   * A pin's value came, or its problem (task 120): what its monitor feeds asks again, so a node
+   * A pin's value came, or its problem: what its monitor feeds asks again, so a node
    * downstream waits while there's no value and recovers by itself when it comes back
    */
   private pinAnswered(id: string): void {
@@ -467,7 +466,7 @@ class Runtime {
     const ids = [id, ...downstreamOf(currentSheet(), id)];
     useEngineStore.getState().setCancelled(ids, true);
     // Cancel ends the run on the page at once: nothing spins, even when the engine's answer never
-    // comes (its worker terminated, task 135 fix 1)
+    // comes (its worker terminated)
     useEngineStore.getState().endRuns(ids, 'cancelled');
     for (const n of ids) this.strips.get(n)?.cancel();
   }

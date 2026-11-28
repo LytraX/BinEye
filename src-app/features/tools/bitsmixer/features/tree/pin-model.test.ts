@@ -40,7 +40,7 @@ describe('the pins', () => {
     expect(pinStatus(err('parse.path.number.errors.integerTooWide'), true, n).state).toBe(
       'wrongKind'
     );
-    // Task 159: a made object or array as raw bytes, an object or array as text: the ⚠ says why
+    // A made object or array as raw bytes, an object or array as text: the ⚠ says why
     expect(pinStatus(err('parse.path.bytes.errors.notInInput'), true, n).state).toBe('wrongKind');
     expect(pinStatus(err('parse.path.text.errors.treeAsText'), true, n).state).toBe('wrongKind');
     expect(pinStatus(err('parse.path.text.errors.notRecord'), true, n).state).toBe('noData');
@@ -62,7 +62,7 @@ describe('the pins', () => {
     new DataView(f.buffer).setFloat64(4, 12.75, true);
     expect(numberText(f)).toBe('12.75');
     expect(numberWidth(f)).toBe('binary64');
-    // The kind as the strips name it (task 131 fix 1: 120's chip said `i16`)
+    // The kind as the strips name it (`int16`, not `i16`)
     expect(numberWidth(new Uint8Array([0, 1, 16, 0, 0, 0]))).toBe('int16');
     expect(numberWidth(new Uint8Array([0, 0, 8, 0, 12]))).toBe('uint8');
   });

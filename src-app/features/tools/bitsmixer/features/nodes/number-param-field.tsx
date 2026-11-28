@@ -5,11 +5,11 @@
  * takes negatives. A value outside the spec's range is drawn red, with the range on hover, and
  * isn't sent: the node keeps its last good value (number-param.ts).
  *
- * A parameter marked `"unit": "bytes"` (task 144) reads sizes too (`1 GiB`, `-2 KiB`: the shared
+ * A parameter marked `"unit": "bytes"` reads sizes too (`1 GiB`, `-2 KiB`: the shared
  * control's `sizeUnits`), and its pill shows the value's largest exact IEC unit; a typed text that
  * isn't a size is said in words in the hover, before the range.
  *
- * Every number parameter reads `0x1F`, `0b1010` and `0o17` (task 150, the shared control's
+ * Every number parameter reads `0x1F`, `0b1010` and `0o17` (the shared control's
  * prefixes): the base chip turns to the prefix's base (kept in the node's forms: `hex`, `bin`,
  * `oct`), and a prefix that isn't read is said in words in the hover, before the range.
  */
@@ -27,7 +27,7 @@ import styles from './bm-node.module.scss';
 
 /**
  * The field's width: a 16-digit value (Random's largest seed, or 0x1fffffffffffff) fits at its
- * smallest font, and so do xxHash's 20-digit seeds (task 149: 18446744073709551615 at 100 %)
+ * smallest font, and so do xxHash's 20-digit seeds (18446744073709551615 at 100 %)
  */
 const FIELD_WIDTH = 168;
 
@@ -57,7 +57,7 @@ export function NumberParamField({ nodeId, param, value, form, locked }: NumberP
   // A committed value out of range: shown, red, never stored
   const [pending, setPending] = useState<bigint | null>(null);
   useEffect(() => setPending(null), [value]);
-  // A typed text that isn't read (a size, task 144; a prefix, task 150): why, for the hover
+  // A typed text that isn't read (a size; a prefix): why, for the hover
   const bytes = param.unit === 'bytes';
   const [textProblem, setTextProblem] = useState<TextProblem | null>(null);
 

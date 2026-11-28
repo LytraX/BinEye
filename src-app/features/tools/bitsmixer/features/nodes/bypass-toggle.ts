@@ -1,5 +1,5 @@
 /**
- * Toggling bypass (task 122): the node menu's item, the shortcut on the selection, the status
+ * Toggling bypass: the node menu's item, the shortcut on the selection, the status
  * popover's *Turn on*. Several nodes toggle together: on when any of them that can be isn't
  * bypassed, else off (stores/bypass.ts). The ones that can't be bypassed are skipped, and a quiet
  * notice on the sheet says how many (bypass-notice.tsx).
@@ -22,7 +22,7 @@ export function isBypassKey(e: KeyboardEvent): boolean {
 
 /**
  * The quiet notice after a toggle that skipped nodes: how many, and what they can't do (bypass,
- * or repeat: task 123), until it fades
+ * or repeat), until it fades
  */
 interface BypassNoticeState {
   skipped: number;

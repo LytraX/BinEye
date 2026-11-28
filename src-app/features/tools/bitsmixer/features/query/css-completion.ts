@@ -1,5 +1,5 @@
 /**
- * Completion in the Query field on an HTML tree written as CSS (task 129; UI.md, "The Query
+ * Completion in the Query field on an HTML tree written as CSS (UI.md, "The Query
  * node"), its pure part, as `xpath-completion.ts` is XPath's:
  *
  * - **After `.`:** the classes the document's elements have (`//@class`'s values, split at white
@@ -21,7 +21,7 @@ export interface CssCompletionContext {
   start: number;
 }
 
-/** Query on HTML (task 129): an expression that starts with `/`, `(` or a call is XPath */
+/** Query on HTML: an expression that starts with `/`, `(` or a call is XPath */
 export function htmlIsXPath(text: string): boolean {
   const t = text.trimStart();
   if (t === '') return true;

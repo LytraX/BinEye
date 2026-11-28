@@ -1,7 +1,7 @@
 /**
  * The web's storage for documents (bitsmixer-sources.md 5.4, 6; DOCUMENT.md "Saving on the web"):
  * - the working copies in the origin's private file system, `bitsmixer/docs/<slot>.bitsmixer.
- *   bineye`, one slot per (document id, file) (task 143 fix 1, "slots" below), written by the
+ *   bineye`, one slot per (document id, file) ("slots" below), written by the
  *   engine worker through a sync access handle;
  * - the file handles (Chromium) in IndexedDB: the document's own file per slot (`<slot>\n$doc`),
  *   and each linked file keyed by (document id, source id). Never in the document's file.
@@ -49,7 +49,7 @@ export async function removeEntry(name: string): Promise<void> {
 }
 
 /**
- * The files a large Input node's edits were written to (`edit-<doc>-<source>-<n>.bin`, task 114),
+ * The files a large Input node's edits were written to (`edit-<doc>-<source>-<n>.bin`),
  * removed: at a start, before the engine opens any of them. One still open in another tab's
  * engine is locked, and stays
  */
@@ -245,7 +245,7 @@ export async function deleteHandle(docId: string, sourceId: string): Promise<voi
   }
 }
 
-// ---- slots: a working copy per (document id, file) (task 143 fix 1) -------------------------------
+// ---- slots: a working copy per (document id, file) ------------------------------------------------
 //
 // Every byte copy of a file has the same document id. A slot is one file's: its working copy
 // (`<slot>.bitsmixer.bineye`), its file's handle (`<slot>\n$doc`) and whether its working copy has

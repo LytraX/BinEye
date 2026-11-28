@@ -1,8 +1,8 @@
 /**
- * The document's sheets (task 119; UI.md, "Sheets"): the tabs in the manifest's order, the active
+ * The document's sheets (UI.md, "Sheets"): the tabs in the manifest's order, the active
  * one, and every other sheet as it was left.
  *
- * - **The active sheet lives in `sheet-store.ts`,** as before: the canvas, the nodes and the glue
+ * - **The active sheet lives in `sheet-store.ts`:** the canvas, the nodes and the glue
  *   read and change it there, and nothing about them knows there are other sheets.
  * - **A sheet not shown is held here** (`held`): its nodes and edges, its viewport, its order of
  *   nodes, its next node id, and its parameters' drafts. Switching tabs puts the active sheet's
@@ -226,7 +226,7 @@ function heldRead(source: string): boolean {
 }
 
 setOtherSheetsReader(heldRead);
-// A new source id never takes one a node of any sheet names (task 141 fix 2)
+// A new source id never takes one a node of any sheet names
 setSourceIdNamed(id => readsSource(useSheetStore.getState().nodes, id) || heldRead(id));
 
 /** Every sheet of the document in the tabs' order, the active one as it is now */

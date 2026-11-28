@@ -1,5 +1,5 @@
 /**
- * Detect's note on List archive and Extract file (task 141 fix 1; 7z and RAR, task 147): every word
+ * Detect's note on List archive and Extract file (7z and RAR): every word
  * the hidden Archive format gives has its words on the strip and its hover, and the words are the
  * op's own (its output's tooltip lists them).
  */

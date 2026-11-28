@@ -1,5 +1,5 @@
 /**
- * The engine's .wasm kept after every web start (task 148 fix 3): the rule (kept already: nothing;
+ * The engine's .wasm kept after every web start: the rule (kept already: nothing;
  * not kept: one download, kept; a failure: silent), and its timing (only once the start is over).
  */
 import { markLoad, resetLoadMarks } from '@utils/load-marks';

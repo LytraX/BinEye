@@ -1,5 +1,5 @@
 /**
- * Completion in the Query field (task 121 part 4; UI.md, "The Query node"), its pure part: where
+ * Completion in the Query field (UI.md, "The Query node"), its pure part: where
  * the caret is in the expression (`contextAt`), the query that reads what can come there
  * (`completionQuery`), the options from the names read (`completionOptions`), and the text an
  * option puts in (`applyOption`).

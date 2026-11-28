@@ -36,7 +36,7 @@ function sheet(): BmSheet {
   };
 }
 
-describe('the Query node (task 121)', () => {
+describe('the Query node', () => {
   it("reads its count's number value", () => {
     // 0: 8 bits; 600,000: 32 bits, little-endian
     expect(countOf(new Uint8Array([0, 0, 8, 0, 0]))).toBe(0);
@@ -53,8 +53,8 @@ describe('the Query node (task 121)', () => {
     expect(matchKey(12, 3)).toBe('12:3');
   });
 
-  // 129 fix 1: the parsers came from a list written by hand that left Parse XML out since 125; they
-  // come from the op specs now (a record out of an input that isn't one)
+  // The parsers come from the op specs (a record out of an input that isn't one), so no parser
+  // is left out
   it.each([
     'parse.json.parse',
     'parse.yaml.parse',
@@ -78,21 +78,21 @@ describe('the Query node (task 121)', () => {
   });
 
   it('takes every parser the specs have, and no op that reads a record or makes none', () => {
-    // Find all and Find bytes too (task 132): their Matches record starts with their input
+    // Find all and Find bytes too: their Matches record starts with their input
     expect([...parserOpIds()].sort()).toEqual([
       'bytes.find.find',
-      // List archive (task 141): its Entries are a record of matches, as Strings' are
+      // List archive: its Entries are a record of matches, as Strings' are
       'compress.archive.list',
-      // Strings (task 140): its Matches are Find all's
+      // Strings: its Matches are Find all's
       'extract.strings.find',
       'parse.html.parse',
       'parse.json.parse',
-      // Parse media (task 145): its objects' ranges are the entries, boxes and pictures it read
+      // Parse media: its objects' ranges are the entries, boxes and pictures it read
       'parse.media.parse',
       'parse.toml.parse',
       'parse.xml.parse',
       'parse.yaml.parse',
-      // Detect encoding's Candidates (task 135): its objects' ranges are the bytes it read
+      // Detect encoding's Candidates: its objects' ranges are the bytes it read
       'text.encoding.detect',
       'text.regex.find',
     ]);
@@ -159,7 +159,7 @@ describe('the Query node (task 121)', () => {
   });
 });
 
-describe("Query's default expression follows the format (task 125 fix 1)", () => {
+describe("Query's default expression follows the format", () => {
   it('the default (empty) is the root of the record wired in: $ or /', () => {
     expect(queryShown('', FORMAT.json)).toBe('$');
     expect(queryShown('', FORMAT.yaml)).toBe('$');
@@ -196,7 +196,7 @@ describe("Query's default expression follows the format (task 125 fix 1)", () =>
   });
 });
 
-describe("Query's way back to the default (task 127)", () => {
+describe("Query's way back to the default", () => {
   it('an empty field, or white space only, is the default and never checked', () => {
     expect(isDefaultText('')).toBe(true);
     expect(isDefaultText('  	')).toBe(true);

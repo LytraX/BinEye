@@ -8,7 +8,7 @@ import { ParamRow } from '@/bitsmixer/features/nodes/param-row';
 import { hidingLocks, rowsShown } from './param-rows';
 import type { OpNode } from './types';
 
-// Task 133 fix 1: a row hidden by `visibleWhen` hides its port; a wired parameter's row is never
+// A row hidden by `visibleWhen` hides its port; a wired parameter's row is never
 // hidden, and the setting that would hide it is locked; a sheet saved with a wire on a hidden row
 // loads with the row shown and the setting locked at its saved value.
 const SLICE = 'list.shape.slice';
@@ -46,7 +46,7 @@ describe('the rows a node shows', () => {
     expect(hidingLocks(spec(SLICE), none).size).toBe(0);
   });
 
-  it('locks the setting that would hide a wired output (task 140: AES encrypt’s Tag)', () => {
+  it('locks the setting that would hide a wired output (AES encrypt’s Tag)', () => {
     const aes = spec('cipher.aes.encrypt');
     const tag = opText('cipher.aes.encrypt', 'ports.tag.label');
     expect(hidingLocks(aes, none, new Set(['tag']))).toEqual(new Map([['mode', tag]]));

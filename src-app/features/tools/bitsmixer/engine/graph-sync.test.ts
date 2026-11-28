@@ -49,7 +49,7 @@ describe('GraphSync', () => {
     expect(synced).toHaveBeenCalledTimes(2);
   });
 
-  it('another sheet is a load of its graph, never edits from the one before (task 119)', async () => {
+  it('another sheet is a load of its graph, never edits from the one before', async () => {
     const { client, sent } = fakeClient();
     const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });
     sync.update(graph({ n1: 'a', n2: 'b' }));

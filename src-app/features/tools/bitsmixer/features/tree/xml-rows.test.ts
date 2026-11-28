@@ -23,7 +23,7 @@ function tree() {
   return root;
 }
 
-describe("XML's white space between elements, hidden (task 125)", () => {
+describe("XML's white space between elements, hidden", () => {
   it('takes no row, and the paths stay the children’s own places', () => {
     let root = tree();
     expect(root.rows).toBe(1 + 5 + 3);

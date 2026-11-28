@@ -1,5 +1,5 @@
 /**
- * Bypass on the page (bitsmixer-nodes.md 2.10, task 122): which nodes can be bypassed, the port a
+ * Bypass on the page (bitsmixer-nodes.md 2.10): which nodes can be bypassed, the port a
  * bypassed node's value goes out on, and the toggle of several nodes at once. The pair is the
  * engine's rule (`bypassPair`, op-spec.ts, the same as op_spec.h). Pure.
  */
@@ -27,7 +27,7 @@ export function canBypass(node: BmUiNode | undefined): node is OpNode {
 
 /**
  * A bypassed node's pair: the input it passes on and the output it goes out on. Null when the node
- * isn't bypassed, or is bypassed without a pair (a document's, task 122: it gives no value then)
+ * isn't bypassed, or is bypassed without a pair (a document's: it gives no value then)
  */
 export function passingPair(node: BmUiNode | undefined): BypassPair | null {
   if (node?.kind !== 'op' || !node.bypass) return null;

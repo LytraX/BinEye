@@ -2,10 +2,10 @@
 // tones; the path in the hex view's monospace, edited in place in the same box
 .section {
   border-top: 1px solid var(--joy-palette-neutral-800);
-  // 7 px below: the last pin's port 22 px above the node's bottom edge (task 134 fix 1)
+  // 7 px below: the last pin's port 22 px above the node's bottom edge
   padding: 2px 0 7px;
   cursor: default;
-  // One set of columns for every pin (task 132): each row is a subgrid of these, so a longer
+  // One set of columns for every pin: each row is a subgrid of these, so a longer
   // name ("item 10" against "item 9") moves every row's path and value alike, never one row's.
   // The cells: the status, the name (as wide as the longest, up to 96 px, then cut), the path,
   // the value, copy, the actions (Use the first, Make a Query; usually empty), the type, remove
@@ -160,7 +160,7 @@
   white-space: pre;
 }
 
-// The path is editable (task 127): a small pencil at its end, on hover only
+// The path is editable: a small pencil at its end, on hover only
 .pathPencil {
   flex: none;
   width: 10px;
@@ -197,7 +197,7 @@
   color: var(--joy-palette-neutral-300);
 }
 
-// A copy note in place of the value's start for a moment (task 120 fix 1)
+// A copy note in place of the value's start for a moment
 .previewNote {
   color: var(--joy-palette-text-tertiary);
   font-family: inherit;

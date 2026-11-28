@@ -78,14 +78,14 @@ export function hexCharWidth(): number {
 }
 
 /**
- * The character width the node sizes are worked out with (task 156 fix 1): `HEX_FONT`'s at 100 %,
+ * The character width the node sizes are worked out with: `HEX_FONT`'s at 100 %,
  * Cascadia Mono 12 px, measured in Chrome Beta and WebView2 on Windows (Consolas, SF Mono and Menlo
  * are as wide or narrower)
  */
 export const HEX_CHAR_WIDTH = 7.23;
 
 /**
- * The rows' width rule (task 156 fix 1), the Input's editor's and the Hex view's: 16 bytes a row
+ * The rows' width rule, the Input's editor's and the Hex view's: 16 bytes a row
  * when the 16-byte layout (offset, bytes, text) fits `width` (the canvas's, CSS px), else 8
  */
 export function fitHexLayout(width: number, digits: number, cw = hexCharWidth()): HexLayout {

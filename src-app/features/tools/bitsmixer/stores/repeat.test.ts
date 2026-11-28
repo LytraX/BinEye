@@ -1,5 +1,5 @@
 /**
- * Repeat on the page (task 123): which nodes can repeat, a selection, the mode as a document and
+ * Repeat on the page: which nodes can repeat, a selection, the mode as a document and
  * the engine read it, what the engine's graph gets, the sheet's changes, the strip's note and the
  * status icon's states.
  */
@@ -293,7 +293,7 @@ describe('the status icon', () => {
   });
 });
 
-// Task 123 fix 1: the size limit, kept in the mode; until it fails on an op that never fails
+// The size limit, kept in the mode; until it fails on an op that never fails
 describe('the size limit and an op that never fails', () => {
   const base = { nodeId: 'n1', host: 'desktop' as const, multiThreaded: true, spilledBytes: 0 };
 

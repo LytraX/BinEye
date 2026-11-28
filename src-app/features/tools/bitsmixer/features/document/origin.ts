@@ -1,5 +1,5 @@
 /**
- * An embedded source's file (task 126; bitsmixer-sources.md 2.1, 7): the `origin` a source copied
+ * An embedded source's file (bitsmixer-sources.md 2.1, 7): the `origin` a source copied
  * into the sheet keeps (the file a File node embedded, the link it was embedded from, the file an
  * Input loaded), read again for *Update from the file* and *Link to this file*.
  *

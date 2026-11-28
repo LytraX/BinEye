@@ -1,5 +1,5 @@
 /**
- * The Check monitor's rows (task 134; docs/local/plans/bitsmixer-check-monitor.md, UI.md "The Check
+ * The Check monitor's rows (docs/local/plans/bitsmixer-check-monitor.md, UI.md "The Check
  * monitor"): what a row is, what each type of value offers, why a row can't be checked, and the
  * hidden ops a row becomes in the engine's graph. Pure, so it's tested whole.
  *
@@ -97,7 +97,7 @@ export interface CheckReader {
 export interface CheckRow {
   /** `r1`, `r2`, ... never reused in the node */
   id: string;
-  /** A label on its own line above the row's chips (task 134 fix 1: never in their place) */
+  /** A label on its own line above the row's chips (never in their place) */
   name?: string;
   /** Kept, greyed, not counted */
   disabled?: boolean;
@@ -110,7 +110,7 @@ export interface CheckRow {
   n?: number;
   /**
    * Text's =, ≠, <, ≤, >, ≥, contains, starts with, ends with and matches regex: Unicode's simple
-   * case folding. Bytes' =, ≠, contains, starts with, ends with: A–Z and a–z only (task 141 fix 1)
+   * case folding. Bytes' =, ≠, contains, starts with, ends with: A–Z and a–z only
    */
   ignoreCase?: boolean;
   /** matches regex */
@@ -219,7 +219,7 @@ export function subjectType(type: string, op: CheckOperand, test: CheckTest): st
 
 /** Whether a test compares with something (typed, or another input) */
 /**
- * Which Ignore case a row's test has (task 141 fix 1): `unicode` (text: simple case folding),
+ * Which Ignore case a row's test has: `unicode` (text: simple case folding),
  * `ascii` (bytes: A–Z and a–z only), or null. Matches regex has its own flags beside its pattern
  */
 export function caseFold(test: CheckTest, subject: string | undefined): 'unicode' | 'ascii' | null {
@@ -262,7 +262,7 @@ export function nextLetter(inputs: readonly string[]): string | null {
 }
 
 /**
- * The inputs a Check monitor keeps (task 134, design section 5): every letter that's wired or that
+ * The inputs a Check monitor keeps (design section 5): every letter that's wired or that
  * a row uses, in the order they came. A wire removed keeps its letter while a row uses it
  */
 export function tidyInputs(node: CheckMonitorNode, edges: BmSheet['edges']): string[] {

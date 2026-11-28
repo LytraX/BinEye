@@ -184,8 +184,8 @@ export interface TextMonitorNode {
 export const TEXT_AUTO = 'auto';
 
 /**
- * What a pin's port gives: fixed when it's made, changed by its chip. A list type (task
- * 131) on an array: its items, each of the item type (the engine's `parse.path.list`)
+ * What a pin's port gives: fixed when it's made, changed by its chip. A list type on an array:
+ * its items, each of the item type (the engine's `parse.path.list`)
  */
 export type PinType =
   | 'text'
@@ -352,7 +352,7 @@ export const ENTROPY_BLOCK_DEFAULT = 4096;
 export const ENTROPY_BLOCK_MIN = 16;
 export const ENTROPY_BLOCK_MAX = 16777216;
 export const CHECK_MONITOR_DEFAULT_SIZE = { width: 560, height: 380 };
-// 200: the outputs are a strip since  (68 px); one input, the bar and a row still show
+// 200: the outputs are a strip (68 px); one input, the bar and a row still show
 export const CHECK_MONITOR_MIN_SIZE = { width: 400, height: 200 };
 /**
  * The Input node: its width, and its field's greatest height. 600 px holds a row of

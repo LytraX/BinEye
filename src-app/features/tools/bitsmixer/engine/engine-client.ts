@@ -44,7 +44,7 @@ export function webMultiThreaded(): boolean {
   return false;
 }
 
-/** The .wasm's bytes, read as they come: the start's loader counts them (task 148) */
+/** The .wasm's bytes, read as they come: the start's loader counts them */
 async function readWasm(res: Response): Promise<ArrayBuffer> {
   const reader = res.body?.getReader();
   if (!reader) return res.arrayBuffer();
@@ -129,7 +129,7 @@ function fetchWasm(url: string): Promise<ArrayBuffer> {
 }
 
 /**
- * The copy kept at an earlier start (task 148 fix 1) or by a start's background download (fix 3):
+ * The copy kept at an earlier start or by a start's background download:
  * no download, offline too. A background download in flight in this page is waited for first,
  * then read from the cache, so the page never downloads the .wasm twice
  */
@@ -163,7 +163,7 @@ async function downloadWasm(url: string, keep: boolean): Promise<ArrayBuffer> {
   if (!res.ok) throw new BmError('unavailable', `the engine's .wasm: HTTP ${res.status}`);
   const bytes = await readWasm(res);
   // The web's server (vite preview, the site's .htaccess) answers a missing file with the app's
-  // page: the worker would fail to compile it, and start again, and again (task 148)
+  // page: the worker would fail to compile it, and start again, and again
   if (!isWasm(bytes)) {
     throw new BmError(
       'unavailable',
@@ -179,7 +179,7 @@ let wasmEarly: Promise<ArrayBuffer> | null = null;
 
 /**
  * The web: the engine's .wasm fetched as BitsMixer's chunk is evaluated, while React renders the
- * tool and the document starts (task 148); the worker's start takes these bytes. Not the desktop
+ * tool and the document starts; the worker's start takes these bytes. Not the desktop
  * (its engine is a process) nor VS Code (its worker's start fetches it)
  */
 export function prefetchEngine(): void {

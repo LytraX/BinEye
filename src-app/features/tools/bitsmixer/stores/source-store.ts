@@ -62,7 +62,7 @@ export interface SourceStoreState {
 let named: (id: string) => boolean = () => false;
 
 /**
- * A new source id never takes one a node names (task 141 fix 2): a node whose source the document
+ * A new source id never takes one a node names: a node whose source the document
  * doesn't hold keeps its id, and a file loaded elsewhere must not become its value
  */
 export function setSourceIdNamed(fn: (id: string) => boolean): void {
@@ -105,7 +105,7 @@ export const useSourceStore = create<SourceStoreState>()((set, get) => ({
 }));
 
 /**
- * A node's new, empty inline source (task 141 fix 2): what an Input or a List input gets when its
+ * A node's new, empty inline source: what an Input or a List input gets when its
  * source isn't in the document and the user types into it. Nothing is guessed or recovered: the
  * old id stays unread. Its id
  */

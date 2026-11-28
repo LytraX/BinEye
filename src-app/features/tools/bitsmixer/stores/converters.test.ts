@@ -1,5 +1,5 @@
 /**
- * The converter on a wire (task 136, converters.ts): accepted with a Decode text chip, refused with
+ * The converter on a wire (converters.ts): accepted with a Decode text chip, refused with
  * the setting off, gone when the types match and back with its defaults, its hidden op in the
  * engine's graph, Turn into a node, saved and read back, and an older document.
  */
@@ -245,7 +245,7 @@ describe('the converter in the document', () => {
     const { sheets, activeSheet, sources } = fromManifest(m);
     const sheet = { ...sheets[0], edges: [...sheets[0].edges, W('n1', 'n2')] };
     const out = toManifest(m, [sheet], activeSheet, sources).sheets[0];
-    // Text into bytes at UTF-8: as before
+    // Text into bytes at UTF-8: the text's own bytes
     expect(out.edges).toEqual([W('n1', 'n3'), W('n3', 'n4')]);
     expect(out.convertedEdges).toEqual([
       {
@@ -316,7 +316,7 @@ describe('the converter in the document', () => {
   });
 
   it('an older document (no convertedEdges) opens as it did; a receiver keeps its first wire', () => {
-    // A BinEye before task 136 wired the port again: its plain wire wins
+    // An older BinEye's document wired the port again: its plain wire wins
     const m = sheetWith(
       [W('n3', 'n2')],
       [{ ...W('n1', 'n2'), converter: { op: DECODE_TEXT, opVersion: 2, params: {} } }]

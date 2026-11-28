@@ -80,7 +80,7 @@ export function isLinked(ref: SourceDoc): ref is LinkedFileDoc {
   return isKnownSourceDoc(ref) && ref.kind === 'file' && ref.mode === 'linked';
 }
 
-/** An Input's value with edits over its entry, not yet written into one (task 115) */
+/** An Input's value with edits over its entry, not yet written into one */
 function hasPatch(id: string): boolean {
   const v = useSourceStore.getState().sources[id]?.value as { patch?: unknown[] } | null;
   return !!v?.patch?.length;
@@ -738,7 +738,7 @@ export async function embed(id: string): Promise<void> {
  * (the desktop's save dialog; the web's picker, or a download). Its path on the desktop.
  */
 export async function saveDataAs(id: string): Promise<string | null> {
-  // An Input's edits over its entry are written into a new one first (task 115)
+  // An Input's edits over its entry are written into a new one first
   if (hasPatch(id)) await (await docs()).foldPatches();
   const s = useSourceStore.getState().sources[id];
   if (!s || !isKnownSourceDoc(s.ref) || s.ref.mode !== 'embedded') return null;
@@ -876,7 +876,7 @@ export async function linkInstead(id: string): Promise<void> {
 
 /**
  * Remove the link: the node keeps its place, without a file. The link is the document's source, so
- * every sheet's File nodes that read it lose it (task 119)
+ * every sheet's File nodes that read it lose it
  */
 export function removeLink(id: string): void {
   unsetSourceEverywhere(id);

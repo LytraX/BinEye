@@ -6,7 +6,7 @@ import type { OpNode } from '@/bitsmixer/stores/types';
 import { RepeatPopover } from './repeat-popover';
 import { doubleStep, formatSize, groupedBytes, parseSize } from './repeat-size';
 
-// Task 123 fix 3: the Repeat popover's size limit, typed as digits, hex or a size with a unit, and
+// The Repeat popover's size limit, typed as digits, hex or a size with a unit, and
 // shown back in that form; its steps double and halve; empty is the engine's default
 const MiB = 2 ** 20;
 

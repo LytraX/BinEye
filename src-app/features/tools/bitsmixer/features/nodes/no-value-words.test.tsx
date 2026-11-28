@@ -1,5 +1,5 @@
 /**
- * The File node and the List input without a value say why (task 141 fix 2), and their strips point
+ * The File node and the List input without a value say why, and their strips point
  * there instead of "no input": a source that isn't in the document, or one in a state without a
  * value. Typing into a List whose source isn't in the document gives it a new one.
  */
@@ -79,7 +79,7 @@ function naming(kind: 'file' | 'input.list', source: string): string {
 
 const strip = (c: HTMLElement) => c.querySelector('[data-bm-strip-no-value]');
 
-describe('the File node without a value (task 141 fix 2)', () => {
+describe('the File node without a value', () => {
   it('its source isn’t in the document: said on the node and on the strip', () => {
     const id = naming('file', 'src-9');
     const { container } = render(<FileNode {...props(id)} />);
@@ -112,7 +112,7 @@ describe('the File node without a value (task 141 fix 2)', () => {
   });
 });
 
-describe('the List input without a value (task 141 fix 2)', () => {
+describe('the List input without a value', () => {
   it('says so, and typing gives it a new source', () => {
     const id = naming('input.list', 'src-4');
     const { container } = render(

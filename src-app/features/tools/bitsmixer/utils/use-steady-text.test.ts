@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { STEADY_MS, useSteadyText } from './use-steady-text';
 
-// Task 133: the Text view's line counter kept what it showed while a new value's lines were
-// counted, and said "Counting lines…" only after half a second
+// The Text view's line counter keeps what it showed while a new value's lines are
+// counted, and says "Counting lines…" only after half a second
 
 interface Props {
   text: string;

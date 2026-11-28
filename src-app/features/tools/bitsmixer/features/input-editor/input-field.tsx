@@ -1,5 +1,5 @@
 /**
- * The Input node's field (UI.md, "The Input node's editor"; task 114), after Words' number input
+ * The Input node's field (UI.md, "The Input node's editor"), after Words' number input
  * (`CompactNumberInput`):
  * - **View:** the bytes sit in the node with no box around them.
  * - **Hover:** the number input's edit frame and tint. **Editing:** its dark ground and amber
@@ -55,7 +55,7 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
   const ref = useSourceStore(s => s.sources[sourceId]?.ref);
   const look = lookOf(ref);
   const value = useInputBytes(nodeId, sourceId, look);
-  // Why there's no value, in the source's own words (task 141 fix 2)
+  // Why there's no value, in the source's own words
   const reason = useSourceReason(value.state === 'none' ? sourceId : null);
   const [editing, setEditing] = useState(false);
   const [insert, setInsert] = useState(false);
@@ -114,7 +114,7 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
   // Insert mode, while typing in hex: the caret is a bar, and this line says so quietly
   const insertLine =
     editing && insert && mode === 'hex' ? t('tools.bitsmixer.nodes.input.insertOn') : null;
-  // Not in the document (task 141 fix 2): said until the first edit gives it a value
+  // Not in the document: said until the first edit gives it a value
   const absentLine = value.state === 'absent' ? t('tools.bitsmixer.nodes.input.absent') : null;
   const line = value.failure ?? absentLine ?? problem?.text ?? hint ?? insertLine;
 
@@ -122,7 +122,7 @@ function InputFieldComponent({ nodeId, sourceId, width, maxHeight }: InputFieldP
   if (value.state === 'loading' || (value.state === 'ready' && !value.bytes)) {
     body = <div className={styles.quiet}>{t('tools.bitsmixer.nodes.input.loading')}</div>;
   } else if (value.state === 'none') {
-    // The source's reason, on the node (task 141 fix 2): never "no value" alone
+    // The source's reason, on the node: never "no value" alone
     body = (
       <div className={styles.quiet} data-bm-input-reason>
         {reason ?? t('tools.bitsmixer.nodes.input.noValueState', { state: 'none' })}

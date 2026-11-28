@@ -1,5 +1,5 @@
 /**
- * Typed values lost (task 141 fix 2): the reproduction, the save's guard and a document opened with
+ * Typed values lost: the reproduction, the save's guard and a document opened with
  * a node whose source is missing. The desktop host and the engine's client are played here: the
  * working copy's container records every manifest written to it.
  *
@@ -118,7 +118,7 @@ beforeEach(() => {
   twoSheets();
 });
 
-describe('typed values lost (task 141 fix 2): the reproduction', () => {
+describe('typed values lost: the reproduction', () => {
   it('a document whose sources were emptied under its sheets writes nothing, and says why', async () => {
     const older = aDocument();
     // It writes its two typed values as it should
@@ -136,7 +136,7 @@ describe('typed values lost (task 141 fix 2): the reproduction', () => {
     older.changed();
     await new Promise(r => setTimeout(r, 400));
     await older.flush();
-    // Before the fix: a second manifest, both sheets' Inputs naming src-1 and src-2, no sources
+    // Not a second manifest with both sheets' Inputs naming src-1 and src-2 and no sources
     expect(written).toHaveLength(1);
     expect(useDocStore.getState().message?.text).toBe(
       'Input on sheet “Sheet 1” and 1 more have lost their values: changes aren’t kept until they have one, and the last file stays as it was'
@@ -162,7 +162,7 @@ describe('typed values lost (task 141 fix 2): the reproduction', () => {
   });
 });
 
-describe('the save’s guard (task 141 fix 2)', () => {
+describe('the save’s guard', () => {
   it('Save is refused in words, naming the node and its sheet, and nothing is written', async () => {
     const d = aDocument();
     useSourceStore.getState().remove('src-2');
@@ -203,7 +203,7 @@ describe('the save’s guard (task 141 fix 2)', () => {
   });
 });
 
-describe('a document opened with a node whose source is missing (task 141 fix 2)', () => {
+describe('a document opened with a node whose source is missing', () => {
   it('opens, saves as it was read, and a new id never takes the missing one', async () => {
     const d = aDocument();
     // The user's file: sheet 2's Input names src-2, which the manifest doesn't hold
@@ -254,7 +254,7 @@ describe('a document opened with a node whose source is missing (task 141 fix 2)
       { sheet: 'sheet-2', source: 'src-2', held: false },
     ]);
     // A new source (a file loaded, an Input added) never takes src-2: it would become that Input's
-    // value (the user's sheet-1 Input showed big.zip that way)
+    // value (sheet-1's Input would show the loaded file)
     expect(useSourceStore.getState().newId()).toBe('src-3');
   });
 });

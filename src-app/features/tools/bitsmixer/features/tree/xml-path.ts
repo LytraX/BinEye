@@ -1,5 +1,5 @@
 /**
- * An XML row's XPath (task 125; UI.md, "XML in the Tree view"): the location path the tree writes
+ * An XML row's XPath (UI.md, "XML in the Tree view"): the location path the tree writes
  * for a row, one node a step from the root, as the pins, Copy path and the footer use it:
  * `/catalog/book[2]/title`, `/catalog/book[2]/@id`, `/p/text()[2]`.
  *
@@ -105,7 +105,7 @@ export function xmlPathOf(
   path: readonly number[] | null
 ): XmlPath | { need: Needs } | null {
   if (!root || !path || !record.trailer) return null;
-  // HTML (task 129): an HTML element by its name (the default namespace is HTML's), SVG's and
+  // HTML: an HTML element by its name (the default namespace is HTML's), SVG's and
   // MathML's with their prefixes (bound on an HTML tree); no xmlns declares anything
   const html = record.trailer.format === FORMAT.html;
   const needs: Needs = { items: [], ranges: [] };

@@ -1,5 +1,5 @@
 /**
- * Looking around doesn't mark a BitsMixer document unsaved (task 120 fix 1): a pan, a zoom and a tab
+ * Looking around doesn't mark a BitsMixer document unsaved: a pan, a zoom and a tab
  * switch are view changes; a node moved after them is a real one; and what a save writes (the
  * manifest from the stores, document.ts `current`) has the latest view.
  */

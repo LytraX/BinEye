@@ -1,5 +1,5 @@
 /**
- * A Query's match's range in its record (task 134: a Check row's path, highlighting the match that
+ * A Query's match's range in its record (a Check row's path, highlighting the match that
  * decided it): the matches are the children of the query's synthetic root, in the query's order,
  * each the matched item itself, so its offset and length are the source's (ENGINE.md, "Query").
  * Read through three windows: the trailer, the root, the match's item.

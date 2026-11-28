@@ -1,5 +1,5 @@
 /**
- * The corner resize (task 156; UI.md, "The corner resize"): one handler for the six resizable
+ * The corner resize (UI.md, "The corner resize"): one handler for the six resizable
  * nodes. The content follows the drag, a size per animation frame; the sheet is written once, on
  * release; the Hex view's reads wait for the size to settle.
  */
@@ -61,7 +61,7 @@ const flushFrame = () =>
 
 beforeAll(() => {
   registerOpTexts();
-  // jsdom draws nothing: the views' canvases get no context, as before a layout
+  // jsdom draws nothing: the views' canvases get no context
   HTMLCanvasElement.prototype.getContext = (() => null) as never;
   window.matchMedia = ((q: string) => ({
     matches: false,

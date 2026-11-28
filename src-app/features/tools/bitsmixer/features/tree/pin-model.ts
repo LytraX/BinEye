@@ -40,7 +40,7 @@ export interface PinStatus {
 }
 
 /**
- * A pin on a list's row (task 131 fix 1): its path is the item's index in brackets, `[8]`; a
+ * A pin on a list's row: its path is the item's index in brackets, `[8]`; a
  * negative one counts from the end (`[-1]`, the last), as Item at's index does. Its hidden op is
  * Item at (`list.shape.item-at`), and its port gives the list's item type
  */
@@ -72,14 +72,14 @@ export function pinStatus(
   // An error of another node (the parse failed upstream) is no data
   if (e.node && e.node !== pinNode) return { state: 'noData', error: e };
   const name = e.key.slice(e.key.lastIndexOf('.') + 1);
-  // A list pin's index past the list's end (Item at's error, task 131 fix 1): not in this data
+  // A list pin's index past the list's end (Item at's error): not in this data
   if (name === 'notFound' || name === 'outOfRange') return { state: 'notFound', error: e };
   if (name === 'severalMatches') return { state: 'several', error: e };
   if (name === 'notRecord' || e.key.startsWith('engine.')) return { state: 'noData', error: e };
   if (name.startsWith('path')) return { state: 'syntax', error: e };
-  // XPath's (task 125): its own words; a type it can't give is a wrong kind
+  // XPath's: its own words; a type it can't give is a wrong kind
   if (name.startsWith('xpath') && name !== 'xpathWrongKind') return { state: 'syntax', error: e };
-  // CSS's (task 129): a Query's selector on HTML
+  // CSS's: a Query's selector on HTML
   if (name.startsWith('css')) return { state: 'syntax', error: e };
   return { state: 'wrongKind', error: e };
 }
@@ -104,15 +104,15 @@ export function typeOfKind(kind: ItemKind): PinType {
 }
 
 /**
- * A number value's text (ENGINE.md, "The number value"), as every place shows one (task 131 fix 1,
- * `utils/value-text.ts`): an integer's digits, a binary64 as Words writes it; null for a kind this
+ * A number value's text (ENGINE.md, "The number value"), as every place shows one
+ * (`utils/value-text.ts`): an integer's digits, a binary64 as Words writes it; null for a kind this
  * BinEye doesn't know (2, the reserved decimal) or bytes that aren't one
  */
 export function numberText(b: Uint8Array): string | null {
   return numberValueShown(b);
 }
 
-/** A number value's kind, for its chip: `uint8`, `int32`, `binary64` (task 120 said `u8`, `i32`) */
+/** A number value's kind, for its chip: `uint8`, `int32`, `binary64` */
 export function numberWidth(b: Uint8Array): string | null {
   const n = numberShown(b);
   return n && 'kind' in n ? n.kind : null;
@@ -142,7 +142,7 @@ export function pinPreview(type: PinType, result: StripResult | undefined): stri
       return t + ((result.size ?? 0) > 48 ? '…' : '');
     }
     default:
-      // A list (task 131): its row reads the list's trailer (pins-section's PinListPreview)
+      // A list: its row reads the list's trailer (pins-section's PinListPreview)
       return '';
   }
 }

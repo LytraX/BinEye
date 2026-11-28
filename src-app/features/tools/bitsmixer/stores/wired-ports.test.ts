@@ -1,5 +1,5 @@
 /**
- * Which ports have a wire (task 138, `wiredPortsKey`): the one rule every node's ports are drawn
+ * Which ports have a wire (`wiredPortsKey`): the one rule every node's ports are drawn
  * by, full strength when wired and faded when free (UI.md "Ports").
  */
 import { useSheetStore } from './sheet-store';
@@ -23,7 +23,7 @@ const wire = (from: string, fromPort: string, to: string, toPort: string) =>
   ).toBe(true);
 const wiredOf = (node: string) => wiredPortsOf(wiredPortsKey(useSheetStore.getState().edges, node));
 
-describe('the wired ports (task 138)', () => {
+describe('the wired ports', () => {
   it('an edge in, an edge out, a parameter’s edge; nothing else', () => {
     const a = add({ kind: 'input' });
     const key = add({ kind: 'input' });

@@ -3,7 +3,7 @@ import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useQueryCount } from '@/bitsmixer/features/query/use-query-count';
 import { useRecord } from './use-record';
 
-// Task 125 fix 2: the Tree view's reader and a Query's count read their node's value again when
+// The Tree view's reader and a Query's count read their node's value again when
 // its value key changes, not after every sync: a node added or deleted elsewhere leaves them as
 // they were (no new requests, no stale layer, no "running" count)
 

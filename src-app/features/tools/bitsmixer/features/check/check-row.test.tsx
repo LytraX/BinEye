@@ -1,5 +1,5 @@
 /**
- * The Check monitor's row and ports (task 134 fix 1): a named row keeps its chips, the selected row
+ * The Check monitor's row and ports: a named row keeps its chips, the selected row
  * is one block (its name, chips and failure line), and a letter's port is filled only when wired.
  */
 import '@i18n';
@@ -117,14 +117,14 @@ describe('the selected row', () => {
 });
 
 describe("a letter's port", () => {
-  it('is a circle for all, the shape of any type (task 138): wired or not is the frame’s', () => {
+  it('is a circle for all, the shape of any type: wired or not is the frame’s', () => {
     const ports = letterPorts(['a', 'b', 'c']);
     expect(ports.map(p => p.glyph)).toEqual(['circle', 'circle', 'circle']);
     expect(ports.some(p => 'hollow' in p)).toBe(false);
   });
 });
 
-describe('dragging a row (task 135)', () => {
+describe('dragging a row', () => {
   // Three rows of 24 px, 1 px apart
   const boxes = [0, 25, 50].map(top => ({ top, height: 24 }));
 

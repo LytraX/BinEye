@@ -1,5 +1,5 @@
 /**
- * The empty sheet says, quietly, where to start (the user's first use, 2026-11-19): the picker on
+ * The empty sheet says, quietly, where to start: the picker on
  * the left, and, where the sheet takes a dropped file, dropping one. It goes with the first node.
  */
 import { useTranslation } from 'react-i18next';

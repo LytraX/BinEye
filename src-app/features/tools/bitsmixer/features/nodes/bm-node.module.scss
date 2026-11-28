@@ -25,13 +25,13 @@
   align-items: flex-start;
   padding-block: 4px;
 
-  // A margin, not a padding: the label's box is its line, the port's anchor (task 133 fix 1)
+  // A margin, not a padding: the label's box is its line, the port's anchor
   .paramLabel {
     margin-top: 3px;
   }
 }
 
-// An output's row above the strip (Query's count, task 121): its port at the right edge, so its
+// An output's row above the strip (Query's count): its port at the right edge, so its
 // label and value sit right
 .outputRow {
   display: flex;
@@ -44,7 +44,7 @@
   border-top: 1px solid var(--joy-palette-neutral-800);
 
   // The node's last row (a parser's Comments): a strip's height, so its port stands 22 px above the
-  // bottom edge as the result strip's does (task 116 fix 2, made general in task 134 fix 1)
+  // bottom edge as the result strip's does
   &:last-child {
     min-height: 42px;
     padding-block: 10px;
@@ -84,14 +84,14 @@
   color: var(--joy-palette-text-tertiary);
 }
 
-// A wired number's or bool's value on an input row (task 131 fix 1), its kind quiet after it
+// A wired number's or bool's value on an input row, its kind quiet after it
 .inputScalar {
   color: var(--joy-palette-text-secondary);
   font-family: monospace;
   margin-right: 4px;
 }
 
-// A parameter wired from a pin with no value: the pin's state, quiet (task 120 fix 2)
+// A parameter wired from a pin with no value: the pin's state, quiet
 .wiredState {
   position: relative;
   color: var(--joy-palette-text-tertiary);
@@ -107,7 +107,7 @@
   flex: 1;
 }
 
-// A setting that would hide a wired parameter's row (task 133 fix 1): disabled, its hover on the
+// A setting that would hide a wired parameter's row: disabled, its hover on the
 // whole control (a disabled control gets no pointer events of its own)
 .controlLocked {
   position: relative;
@@ -171,7 +171,7 @@
   align-items: center;
   gap: 8px;
   // The output port sits on the strip's middle: 10px above and below its text keep the port clear
-  // of the node's corner and its resize handle (task 116 fix 2)
+  // of the node's corner and its resize handle
   min-height: 42px;
   padding: 10px 16px;
   box-sizing: border-box;
@@ -227,7 +227,7 @@
   white-space: nowrap;
 }
 
-// A number's kind beside its value (task 131 fix 1): `uint8`, `binary64`, quiet
+// A number's kind beside its value: `uint8`, `binary64`, quiet
 .scalarKind {
   flex: none;
   color: var(--joy-palette-text-tertiary);
@@ -236,7 +236,7 @@
   white-space: nowrap;
 }
 
-// A wired count of bytes' largest exact IEC unit (task 144), after its kind, a rule between
+// A wired count of bytes' largest exact IEC unit, after its kind, a rule between
 .wiredSize {
   padding-left: 6px;
   margin-left: 6px;
@@ -249,7 +249,7 @@
   color: var(--joy-palette-text-secondary);
 }
 
-// A number or a bool in a Hex or Text view (task 133 fix 1), like Words' numbers: the value large
+// A number or a bool in a Hex or Text view, like Words' numbers: the value large
 // in monospace (its size set by scalarLayout), wrapped by characters at the floor and cut with an
 // ellipsis past the view's lines; its kind small and quiet under it
 .scalarView {
@@ -289,7 +289,7 @@
   white-space: nowrap;
 }
 
-// Parse HTML's parse errors (task 129): a quiet note, its list on hover
+// Parse HTML's parse errors: a quiet note, its list on hover
 .stripNote {
   flex: none;
   color: var(--joy-palette-warning-300);
@@ -359,7 +359,7 @@
   white-space: nowrap;
 }
 
-// A repeating node's value that isn't its last pass (task 123): "pass 2 of 3", at the end
+// A repeating node's value that isn't its last pass: "pass 2 of 3", at the end
 .stripPass {
   flex: none;
   margin-inline-start: auto;
@@ -394,7 +394,7 @@
 }
 
 // The input node: its field, then its file row (the rows inside take the body's padding)
-// The Input node: the body and the strip, the corner handle over them (task 114: resizable)
+// The Input node: the body and the strip, the corner handle over them (resizable)
 .inputWrap {
   position: relative;
 }
@@ -407,7 +407,7 @@
     padding: 2px 0;
     gap: 4px;
 
-    // Load file… and Clear keep their width and one line (task 139 fix 1): a long name's "from"
+    // Load file… and Clear keep their width and one line: a long name's "from"
     // mark is what's cut, at the node's least width too
     .fileButton {
       flex: none;
@@ -424,14 +424,14 @@
   }
 }
 
-// The Number input (task 133): the calculator's field, under the kind's switch
+// The Number input: the calculator's field, under the kind's switch
 .numberInputField {
   display: flex;
   justify-content: flex-end;
   padding: 4px 0 6px;
 }
 
-// The List input (task 133): a field of lines; under it the same lines again, invisible but for
+// The List input: a field of lines; under it the same lines again, invisible but for
 // the refused line's mark, so the mark sits under its line
 .listField {
   position: relative;
@@ -504,14 +504,14 @@
   font-size: 0.8125rem;
 }
 
-// The Input's "from <name>" mark (task 114 fix 1): quiet beside Load file…; it opens the source's
+// The Input's "from <name>" mark: quiet beside Load file…; it opens the source's
 // popover (where the file was, Copy path, Show in folder), underlined on hover
 .fileFrom {
   color: var(--joy-palette-text-tertiary);
   font-size: 0.75rem;
 }
 
-// The File node's name, size and mode (task 139 fix 1): only the name is cut, so the size and the
+// The File node's name, size and mode: only the name is cut, so the size and the
 // "linked" or "in the sheet" word always show whole, down to the node's least width
 .fileLine {
   display: flex;
@@ -576,7 +576,7 @@
   }
 }
 
-// A chip of the bar that gives way at a small width (task 156 fix 1: the Entropy view's fact at its
+// A chip of the bar that gives way at a small width (the Entropy view's fact at its
 // least): an ellipsis, its words on hover
 .monitorSizeShrinks {
   flex: 0 1 auto;
@@ -599,7 +599,7 @@
   min-width: 0;
 }
 
-// The Entropy view's bar (task 140): its mode, and its Block size as a quiet chip that opens the
+// The Entropy view's bar: its mode, and its Block size as a quiet chip that opens the
 // edit popper (no field in a view's bar)
 .entropyMode {
   display: inline-flex;
@@ -639,7 +639,7 @@
   gap: 4px;
   margin-inline-start: auto;
 
-  // A record in the view (task 125): its bytes aren't drawn, so neither are their tools
+  // A record in the view: its bytes aren't drawn, so neither are their tools
   &[hidden] {
     display: none;
   }
@@ -674,7 +674,7 @@
   }
 }
 
-// A list in a Hex or Text view (task 131): "‹ 7 / 12 ›", the item shown
+// A list in a Hex or Text view: "‹ 7 / 12 ›", the item shown
 .listStepper {
   display: inline-flex;
   align-items: center;
@@ -726,7 +726,7 @@
   text-align: center;
 }
 
-// A record wired into a Hex or Text view (task 124 fix 1): one quiet line in the view's own
+// A record wired into a Hex or Text view: one quiet line in the view's own
 // style, and the two ways to see it: a Tree view, Format JSON
 .monitorRecord {
   flex-direction: column;
@@ -758,7 +758,7 @@
   }
 }
 
-// An action in a monitor's bar (the Tree view's Query…, task 127): a record action, smaller, at
+// An action in a monitor's bar (the Tree view's Query…): a record action, smaller, at
 // the bar's end
 .monitorBarAction {
   position: relative;
@@ -814,12 +814,12 @@
   }
 }
 
-// The header's right-click target (bm-node-frame.tsx, task 122): no box of its own
+// The header's right-click target (bm-node-frame.tsx): no box of its own
 .headerHit {
   display: contents;
 }
 
-// A bypassed node (task 122): its rows dimmed, still readable and editable (a parameter changed
+// A bypassed node: its rows dimmed, still readable and editable (a parameter changed
 // now is kept for when it's turned on), a row coming up when it's pointed at; the pass-through
 // line under them stays as drawn
 .bypassed {
@@ -837,7 +837,7 @@
   }
 }
 
-// The pass-through line (task 122): from the main input's row at the left edge to the output's
+// The pass-through line: from the main input's row at the left edge to the output's
 // strip at the right edge, in the wire's colour, under the rows
 .passLine {
   position: absolute;

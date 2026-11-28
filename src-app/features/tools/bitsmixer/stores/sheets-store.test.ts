@@ -160,7 +160,7 @@ describe('the document’s sheets', () => {
     useSheetStore.getState().setSource(n, shared.source);
     useSheetStore.getState().removeNode(n);
     expect(useSourceStore.getState().sources[shared.source]).toBeDefined();
-    // Read by no sheet now: it goes, as before
+    // Read by no sheet now: it goes
     useSheetsStore.getState().select('sheet-1');
     useSheetStore.getState().removeNode(shared.node);
     expect(useSourceStore.getState().sources[shared.source]).toBeUndefined();

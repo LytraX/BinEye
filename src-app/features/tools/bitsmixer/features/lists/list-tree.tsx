@@ -1,5 +1,5 @@
 /**
- * The Tree view on a list (task 131; bitsmixer-lists.md 4): the list as an array of its items, an
+ * The Tree view on a list (bitsmixer-lists.md 4): the list as an array of its items, an
  * item a row (its index, its value as its type reads), read a screen at a time: the rows' index
  * entries in one window, then each row's first bytes. A row picked is selected; when the list's
  * items are ranges of a source (Split's input, a record's source) the hex and text views on that
@@ -123,7 +123,7 @@ export function ListTree({
   monitor: string;
   /** The rows a pin points at, by their index (a negative one from the end) */
   pinned?: ReadonlySet<number>;
-  /** Pins a row (task 131 fix 1): its item on a port of its own */
+  /** Pins a row: its item on a port of its own */
   onPin?: (index: number) => void;
   /** The list's engine node and port (its first output when absent) */
   node: string;

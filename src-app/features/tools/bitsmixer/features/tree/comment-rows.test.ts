@@ -9,7 +9,7 @@ function tree() {
   return root;
 }
 
-describe('comment rows (task 127)', () => {
+describe('comment rows', () => {
   it('a note is a row before the child at its place, its own path, and the rows count it', () => {
     let root = tree();
     // A comment before everything, one before member 1, one after the last member

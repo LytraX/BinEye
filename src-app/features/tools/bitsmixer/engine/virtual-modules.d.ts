@@ -18,7 +18,7 @@ declare module 'virtual:bitsmixer-engine' {
    */
   export const engineAssets: { workerUrl: string; glueUrl: string; wasmUrl: string } | null;
   /**
-   * Whether the page keeps the .wasm for offline use (task 148 fix 1; wasm-cache.ts): the web's
+   * Whether the page keeps the .wasm for offline use (wasm-cache.ts): the web's
    * production build only (a hashed name, and the offline worker serves the app)
    */
   export const engineWasmKept: boolean;

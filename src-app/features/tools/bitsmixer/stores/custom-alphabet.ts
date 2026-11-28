@@ -1,5 +1,5 @@
 /**
- * Picking Custom starts from the alphabet you had (task 118 fix 1): when an op's choice turns to
+ * Picking Custom starts from the alphabet you had: when an op's choice turns to
  * the value that shows a custom alphabet (a text parameter with an `alphabet` rule, visible when
  * the choice equals that value), and the custom alphabet was never set (missing, empty, or still
  * the spec's default), it takes the letters of the alphabet that was chosen. The node stays valid,

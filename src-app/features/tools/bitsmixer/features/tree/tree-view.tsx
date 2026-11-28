@@ -9,7 +9,7 @@
  * - **Keys** (the view has the focus once clicked): Up and Down move the selection, Left folds (or
  *   goes to the parent), Right unfolds (or goes to the first child), Home and End, Page Up and Page
  *   Down. The selection stays on screen. Ctrl+C (Cmd+C) copies the selected row's value; a
- *   right-click opens its copy menu (task 120 fix 1).
+ *   right-click opens its copy menu.
  */
 import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -63,7 +63,7 @@ function valueStart(item: RecordItem): number {
 }
 
 /**
- * A YAML value's tag and anchor (task 124), read back from the bytes before it: the record flags
+ * A YAML value's tag and anchor, read back from the bytes before it: the record flags
  * them; the words are the ones written just before the value (`!tag &name value`, either order).
  * Null where they can't be read so (a comment between): the row shows a chip without its text
  */
@@ -117,7 +117,7 @@ export function previewOf(item: RecordItem, bytes: Uint8Array | undefined): stri
   }
 }
 
-/** An XML row's words (task 125): what it shows of its node, read from its first bytes */
+/** An XML row's words: what it shows of its node, read from its first bytes */
 export function xmlPreviewOf(item: RecordItem, bytes: Uint8Array | undefined): string | null {
   if (!bytes) return null;
   const whole = item.length <= VALUE_READ;
@@ -168,7 +168,7 @@ export function xmlLeafText(item: RecordItem, bytes: Uint8Array | undefined): st
 }
 
 /**
- * An HTML element's text beside its tag (task 129): its only child's, when that's a text where the
+ * An HTML element's text beside its tag: its only child's, when that's a text where the
  * element's bytes are (a text the parser moved elsewhere, foster-parented out of a table, isn't
  * the element's); null until that child is read
  */
@@ -205,7 +205,7 @@ export function rangesOf(item: RecordItem): { offset: number; length: number }[]
 
 /** A member's name from its bytes (cut at KEY_READ), read by its format and style */
 export function keyOf(item: RecordItem, record: RecordView): string | null {
-  // HTML's implied element (task 129): its name has no bytes
+  // HTML's implied element: its name has no bytes
   if (item.format === FORMAT.html && item.kind === 'element' && item.style & HTML_STYLE.implied) {
     return htmlKeyText('element', item.style, '');
   }
@@ -221,7 +221,7 @@ export interface TreeViewProps {
   width: number;
   height: number;
   /**
-   * The height whose rows are read (task 156): the settled one while the corner is dragged, so
+   * The height whose rows are read: the settled one while the corner is dragged, so
    * the rows a drag uncovers are asked for once it settles; `height` when absent
    */
   readHeight?: number;
@@ -231,7 +231,7 @@ export interface TreeViewProps {
   selected: readonly number[] | null;
   /** Whether a row (its path of positions) is pinned: the tree marks it */
   pinned?: (path: readonly number[]) => boolean;
-  /** Whether a row's item is a match of the Query whose field has the focus (task 121) */
+  /** Whether a row's item is a match of the Query whose field has the focus */
   matched?: (item: RecordItem) => boolean;
   onTop: (top: number) => void;
   onSelect: (path: number[]) => void;
@@ -291,7 +291,7 @@ function TreeViewComponent({
     const ranges: { offset: number; length: number }[] = [];
     for (const r of wanted) {
       if (r.comment !== undefined) {
-        // A comment row's bytes (task 127), as far as it shows
+        // A comment row's bytes, as far as it shows
         const c = record.comments?.[r.comment];
         if (c) ranges.push({ offset: c.offset, length: Math.min(c.length, COMMENT_READ) });
         continue;
@@ -318,7 +318,7 @@ function TreeViewComponent({
   const selectRow = (r: number) => {
     let at = Math.max(0, Math.min(total - 1, r));
     let row = rowAt(root, at);
-    // A comment row is never selected (task 127): the next row the way the selection goes
+    // A comment row is never selected: the next row the way the selection goes
     const step = selectedRow !== null && r < selectedRow ? -1 : 1;
     while (row && row.comment !== undefined) {
       const next = at + step;
@@ -528,7 +528,7 @@ function TreeViewComponent({
 const COMMENT_READ = 240;
 
 /**
- * A comment row (task 127): the comment as written, quiet, at its place in the file. Not an item:
+ * A comment row: the comment as written, quiet, at its place in the file. Not an item:
  * no path, no pin, no selection; its range on hover
  */
 function CommentRow({ row, index, record }: { row: TreeRow; index: number; record: RecordView }) {
@@ -695,7 +695,7 @@ function RowContent({
   );
 }
 
-/** An XML row (task 125; UI.md, "XML in the Tree view") */
+/** An XML row (UI.md, "XML in the Tree view") */
 function XmlRowContent({
   row,
   item,
@@ -808,7 +808,7 @@ function XmlRowContent({
 }
 
 /**
- * An HTML row's marks (task 129): an implied element, a moved node, a copy the parser made, an
+ * An HTML row's marks: an implied element, a moved node, a copy the parser made, an
  * element in SVG or MathML; quiet chips with their hover
  */
 function HtmlMarks({ item, foreign }: { item: RecordItem; foreign: number }) {

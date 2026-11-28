@@ -1,5 +1,5 @@
 // The picker: a narrow sidebar beside the sheet, in the app's surface tones. Its width is the
-// stored one (style; 232 px by default, task 128), and its right edge holds the splitter. In a
+// stored one (style; 232 px by default), and its right edge holds the splitter. In a
 // surface narrower than it (a narrow VS Code editor), it leaves the sheet 64 px, so its close
 // button stays in view; the stored width is kept for when there's room again
 .root {
@@ -63,7 +63,7 @@
   }
 }
 
-// Closed (task 128): a slim rail in the panel's tones with only its two buttons, the first level
+// Closed: a slim rail in the panel's tones with only its two buttons, the first level
 // with the close button it replaces
 .rail {
   display: flex;
@@ -89,7 +89,7 @@
   pointer-events: none;
 }
 
-// Its right padding leaves room for the clear button only while there's a query (task 128: the
+// Its right padding leaves room for the clear button only while there's a query (the
 // placeholder fits at the panel's narrowest), and a long text ends in an ellipsis
 .searchInput {
   width: 100%;
@@ -196,7 +196,7 @@
   text-transform: uppercase;
 }
 
-// Without a search the title is its group's toggle (task 128): the same words at the same place,
+// Without a search the title is its group's toggle: the same words at the same place,
 // with a chevron at the right and, folded, the group's count before it
 .groupTitleToggle {
   padding: 0;
@@ -304,7 +304,7 @@
   box-shadow: inset 0 0 0 1px #94a3b8;
 }
 
-// A monitor's own icon in place of its bar (task 120 fix 2): the monitors' outline colour, quiet.
+// A monitor's own icon in place of its bar: the monitors' outline colour, quiet.
 // It takes a 4 px bar's room (reaching into the entry's padding), so the titles stay aligned with
 // the ops' and keep 5 px from it
 .monitorIcon {
@@ -339,7 +339,7 @@
   color: var(--joy-palette-text-tertiary);
 }
 
-// The input and output glyphs (task 138): the canvas's port component (`PortShape`), its shapes
+// The input and output glyphs: the canvas's port component (`PortShape`), its shapes
 // and outlines on the panel's ground, inputs pink and outputs blue
 .ports {
   --node-background-color: var(--joy-palette-background-surface);
@@ -391,7 +391,7 @@
   pointer-events: none;
 }
 
-// An entry's pin (task 141 fix 1): the Tree view's pin (LuPin, its size and colours), on the row's
+// An entry's pin: the Tree view's pin (LuPin, its size and colours), on the row's
 // hover or its focus; always shown on a pinned row, as its mark, in the Tree pin's amber
 .pin {
   flex: none;

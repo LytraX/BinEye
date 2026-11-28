@@ -109,7 +109,7 @@ export function errorKey(key: string): TranslationKey {
 }
 
 /**
- * Why an op can't be bypassed (task 122), from its ports: "bytes in, record out"; null when it can
+ * Why an op can't be bypassed, from its ports: "bytes in, record out"; null when it can
  */
 export function bypassReason(spec: OpSpec): string | null {
   const p = bypassPair(spec);
@@ -124,7 +124,7 @@ export function bypassReason(spec: OpSpec): string | null {
 }
 
 /**
- * Why an op can't repeat (task 123): bypass's reason (it repeats on bypass's pair), or an op that
+ * Why an op can't repeat: bypass's reason (it repeats on bypass's pair), or an op that
  * isn't pure; null when it can
  */
 export function repeatReason(spec: OpSpec): string | null {
@@ -141,15 +141,15 @@ export function repeatReason(spec: OpSpec): string | null {
 export function errorText(error: BmErrorInfo, opId?: string): string {
   const values: Record<string, string> = { ...error.values };
   const spec = opId ? specOf(opId) : undefined;
-  // A document bypasses an op that can't be (task 122): why, from the op's types, not its node id
+  // A document bypasses an op that can't be: why, from the op's types, not its node id
   if (error.key === 'engine.errors.bypassNoPair' && spec) {
     return i18n.t('tools.bitsmixer.bypass.broken', { reason: bypassReason(spec) ?? '' });
   }
-  // The same for repeat (task 123)
+  // The same for repeat
   if (error.key === 'engine.errors.repeatNoPair' && spec) {
     return i18n.t('tools.bitsmixer.repeat.broken', { reason: repeatReason(spec) ?? '' });
   }
-  // Until it fails, on an op that never fails (task 123 fix 1): a document's
+  // Until it fails, on an op that never fails: a document's
   if (error.key === 'engine.errors.repeatNeverFails' && spec) {
     return i18n.t('tools.bitsmixer.repeat.neverFailsBroken', { op: opTitle(spec.id) });
   }
@@ -160,7 +160,7 @@ export function errorText(error: BmErrorInfo, opId?: string): string {
       values.name = opText(spec.id, `ports.${name}.label`);
     }
   }
-  // Lists (task 131): an op named by its id reads as its title; two lists' ports as their labels
+  // Lists: an op named by its id reads as its title; two lists' ports as their labels
   if (typeof values.op === 'string' && specOf(values.op)) values.op = opTitle(values.op);
   if (spec) {
     for (const k of ['a', 'b'] as const) {
@@ -174,7 +174,7 @@ export function errorText(error: BmErrorInfo, opId?: string): string {
   }
   const key = errorKey(error.key);
   const text = i18n.exists(key) ? i18n.t(key, values) : error.key;
-  // An item's error in a run per item, or a match's in Values (task 131): "Item 7 of 12: ..."
+  // An item's error in a run per item, or a match's in Values: "Item 7 of 12: ..."
   if (values.item !== undefined && values.items !== undefined) {
     return i18n.t('tools.bitsmixer.list.itemError', {
       item: Number(values.item).toLocaleString('en-US'),
@@ -208,7 +208,7 @@ export function isParserSpec(spec: OpSpec): boolean {
 }
 
 /**
- * The parsers' op ids, from the specs (129 fix 1): highlighting between a Tree view and its
+ * The parsers' op ids, from the specs: highlighting between a Tree view and its
  * parser's input (`stores/highlight.ts`) can't leave a new parser out, as it left Parse XML out
  */
 export function parserOpIds(): ReadonlySet<string> {
@@ -220,7 +220,7 @@ export function parserOpIds(): ReadonlySet<string> {
 }
 
 /**
- * The parsers named in Tree view's hover, so the list grows as parsers come (task 121)
+ * The parsers named in Tree view's hover, so the list grows as parsers come
  */
 export function parserTitles(): string[] {
   return allOps()

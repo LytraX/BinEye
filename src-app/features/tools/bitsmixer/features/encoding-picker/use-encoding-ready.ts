@@ -1,5 +1,5 @@
 /**
- * Whether an encoding's codec is here, loading it when it isn't (task 135): the CJK encodings are
+ * Whether an encoding's codec is here, loading it when it isn't: the CJK encodings are
  * a chunk of their own (encodings.ts, `loadEncoding`), loaded the first time one is shown. A view
  * draws nothing in an encoding until this is true.
  */

@@ -5,8 +5,8 @@
  * parser as it's typed), its value's start, its type's chip, and its port at the right edge.
  * A pin that finds nothing can be dragged onto a row of the tree: it points there, with its id,
  * port and wires. A copy button beside the value (on hover) copies it; a right-click opens the
- * copy menu (task 120 fix 1: features/tree/copy.ts). A pin that finds several values offers "use the
- * first" and "Make it a Query" (task 121): a Query node with the pin's path; the pin stays.
+ * copy menu (features/tree/copy.ts). A pin that finds several values offers "use the
+ * first" and "Make it a Query": a Query node with the pin's path; the pin stays.
  */
 import React, { memo, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -61,7 +61,7 @@ import styles from './pins.module.scss';
 
 export const PIN_ROW_HEIGHT = 28;
 
-/** A list pin's row (task 131): "list · 12 texts", from the list's trailer */
+/** A list pin's row: "list · 12 texts", from the list's trailer */
 function PinListPreview({ tree, pin }: { tree: string; pin: TreePin }) {
   const { t } = useTranslation();
   const id = pinNodeId(tree, pin.id);
@@ -82,7 +82,7 @@ const TYPES: readonly PinType[] = [
   'bool',
   'record',
   'bytes',
-  // An array's items as a list (task 131)
+  // An array's items as a list
   'list<text>',
   'list<number>',
   'list<bool>',
@@ -130,7 +130,7 @@ function StatusGlyph({ status }: { status: PinStatus }) {
 
 /**
  * The path, edited in place; red with its bad character marked while the engine refuses it. A
- * small pencil on hover says it's editable (task 127); a click anywhere on the path edits it
+ * small pencil on hover says it's editable; a click anywhere on the path edits it
  */
 function PathField({ tree, pin, xml }: { tree: string; pin: TreePin; xml?: boolean }) {
   const { t } = useTranslation();
@@ -219,7 +219,7 @@ function PathField({ tree, pin, xml }: { tree: string; pin: TreePin; xml?: boole
 }
 
 /**
- * A list pin's path (task 131 fix 1): the item's index in brackets, `[8]`, edited in place as a
+ * A list pin's path: the item's index in brackets, `[8]`, edited in place as a
  * record pin's path is (the pencil on hover, a click to edit). Checked here, not by the engine: an
  * index or nothing. A good one goes in at once; a bad one stays red until it's fixed or Escape
  * drops it
@@ -291,7 +291,7 @@ function IndexField({ tree, pin }: { tree: string; pin: TreePin }) {
 /**
  * The pin's type: a chip opening a menu above the canvas (a Popper at the page's root, as the
  * encoding control's panel), placed by the chip and flipped up when there's no room below, so a
- * node's edge never cuts it (task 120 fix 1). The current type is marked; Up and Down move, Enter
+ * node's edge never cuts it. The current type is marked; Up and Down move, Enter
  * picks, Escape closes (the focus back on the chip); a press outside closes it.
  */
 function TypeChip({ tree, pin, item }: { tree: string; pin: TreePin; item?: string }) {
@@ -352,7 +352,7 @@ function TypeChip({ tree, pin, item }: { tree: string; pin: TreePin; item?: stri
     }
   };
 
-  // An item of a list (task 131 fix 1): its type is the list's, nothing to choose
+  // An item of a list: its type is the list's, nothing to choose
   if (item) {
     return (
       <span className={styles.typeWrap} onMouseDown={e => e.stopPropagation()}>
@@ -448,11 +448,11 @@ interface PinRowProps {
   pin: TreePin;
   hasInput: boolean;
   anchorRef: React.RefObject<HTMLElement | null>;
-  /** The record isn't JSON (task 124): Copy as JSON copies the item as written */
+  /** The record isn't JSON: Copy as JSON copies the item as written */
   asWritten?: boolean;
-  /** An XML tree (task 125): the path is an XPath */
+  /** An XML tree: the path is an XPath */
   xml?: boolean;
-  /** A Tree view on a list (task 131 fix 1): the pin is an item, of this type; its path an index */
+  /** A Tree view on a list: the pin is an item, of this type; its path an index */
   item?: string;
 }
 
@@ -507,7 +507,7 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef, asWritten, xml, item 
               : [...got].map(b => b.toString(16).padStart(2, '0')).join('');
     } else if (what === 'key') text = lastName(pin.path);
     else if (what === 'value' && pin.type === 'text') {
-      // A text pin's own value: the string read by its format (YAML's and TOML's too, task 124)
+      // A text pin's own value: the string read by its format (YAML's and TOML's too)
       const got = await pinOutputText(node);
       if (got === 'tooLarge') {
         show(t('tools.bitsmixer.nodes.tree.copy.tooLarge', { max: formatSize(COPY_MAX) }), false);
@@ -687,14 +687,14 @@ export function PinsSection({
   anchors: Map<string, React.RefObject<HTMLElement | null>>;
   /** The record isn't JSON: its pins' Copy as JSON copies the item as written */
   asWritten?: boolean;
-  /** An XML tree (task 125): its pins' paths are XPath */
+  /** An XML tree: its pins' paths are XPath */
   xml?: boolean;
-  /** A Tree view on a list (task 131 fix 1): its pins are items of this type */
+  /** A Tree view on a list: its pins are items of this type */
   item?: string;
 }) {
   const { t } = useTranslation();
   if (pins.length === 0) {
-    // The hint only where a row can be pinned: a tree or a list shown (task 131 fix 1)
+    // The hint only where a row can be pinned: a tree or a list shown
     return hasInput ? (
       <div className={styles.empty} data-bm-pins-hint>
         {t('tools.bitsmixer.nodes.tree.pins.none')}

@@ -1,5 +1,5 @@
 /**
- * The Entropy view's numbers (task 140; UI.md, "The Entropy view"), read from its hidden ops
+ * The Entropy view's numbers (UI.md, "The Entropy view"), read from its hidden ops
  * (engine/graph-glue.ts: `<id>~entropy`, `<id>~freq`), never computed here:
  * - **Per block**, as it streams: windows of Entropy's `blocks` output, 8,192 blocks (96 KiB) a
  *   request, in order from the first, so a 2 GiB file draws as the op goes; then the whole value's

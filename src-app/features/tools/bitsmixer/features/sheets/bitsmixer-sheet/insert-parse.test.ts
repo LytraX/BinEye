@@ -11,7 +11,7 @@ import {
 
 const enc = (s: string) => new TextEncoder().encode(s);
 
-describe('the parser a wire dropped on a Tree view gets (task 124)', () => {
+describe('the parser a wire dropped on a Tree view gets', () => {
   it('goes by the file name first', () => {
     expect(parserForName('docker-compose.yml')).toBe(PARSE_YAML);
     expect(parserForName('ci.YAML')).toBe(PARSE_YAML);
@@ -42,7 +42,7 @@ describe('the parser a wire dropped on a Tree view gets (task 124)', () => {
   });
 });
 
-describe('Parse HTML for a dropped wire (task 129)', () => {
+describe('Parse HTML for a dropped wire', () => {
   it('goes by .html and .htm; .xhtml stays XML', () => {
     for (const n of ['index.html', 'PAGE.HTM', 'site/a.html'])
       expect(parserForName(n)).toBe(PARSE_HTML);
@@ -62,7 +62,7 @@ describe('Parse HTML for a dropped wire (task 129)', () => {
   });
 });
 
-describe('Parse XML for a dropped wire (task 125)', () => {
+describe('Parse XML for a dropped wire', () => {
   it('goes by the names XML files have', () => {
     for (const n of ['pom.xml', 'logo.SVG', 'schema.xsd', 'style.xslt', 'lib.pom', 'App.csproj'])
       expect(parserForName(n)).toBe(PARSE_XML);
@@ -73,7 +73,7 @@ describe('Parse XML for a dropped wire (task 125)', () => {
     expect(parserForText(enc('<?xml version="1.0"?><a/>'))).toBe(PARSE_XML);
     expect(parserForText(enc('\n  <project xmlns="urn:x">'))).toBe(PARSE_XML);
     expect(parserForText(enc('<!-- c --><a/>'))).toBe(PARSE_XML);
-    // An HTML page's doctype is Parse HTML's (task 129); another doctype stays XML's
+    // An HTML page's doctype is Parse HTML's; another doctype stays XML's
     expect(parserForText(enc('<!DOCTYPE html><html/>'))).toBe(PARSE_HTML);
     expect(parserForText(enc('<!DOCTYPE svg><svg/>'))).toBe(PARSE_XML);
     expect(parserForText(Uint8Array.from([0xff, 0xfe, 0x3c, 0, 0x61, 0]))).toBe(PARSE_XML);
@@ -82,7 +82,7 @@ describe('Parse XML for a dropped wire (task 125)', () => {
   });
 });
 
-describe("Parse JSON's dialect a dropped wire gets, by the file's name (task 127)", () => {
+describe("Parse JSON's dialect a dropped wire gets, by the file's name", () => {
   it('JSON5 for .json5; JSONC for .jsonc, tsconfig, jsconfig, settings and .vscode files', () => {
     expect(dialectForName('config.json5')).toBe('json5');
     expect(dialectForName('a.JSONC')).toBe('jsonc');

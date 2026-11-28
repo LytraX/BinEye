@@ -1,6 +1,6 @@
 /**
- * The quiet notice after toggling bypass on a selection with nodes that can't be bypassed (task
- * 122): "2 nodes skipped: they can't be bypassed" (or repeat: "they can't repeat", task 123),
+ * The quiet notice after toggling bypass on a selection with nodes that can't be bypassed:
+ * "2 nodes skipped: they can't be bypassed" (or repeat: "they can't repeat"),
  * along the canvas's bottom, gone after a few
  * seconds. The sheet's notice look (bitsmixer-sheet.module.scss), centred so it never covers the
  * engine's or a source's notice at the left.

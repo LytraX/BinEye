@@ -23,7 +23,7 @@ const objects = (names: Record<string, number>): CompletionData => ({
   itemNames: [],
 });
 
-describe("the Query field's completion (task 121 part 4)", () => {
+describe("the Query field's completion", () => {
   it("reads where the caret is: after a dot, after [', after [", () => {
     expect(at('$.users[0].')).toMatchObject({ kind: 'member', prefix: '$.users[0]', partial: '' });
     expect(at('$.users[0].na')).toMatchObject({
@@ -127,7 +127,7 @@ describe('accepting an option (129 fix 1)', () => {
   });
 
   it('opens again only where a new name starts, never on the name just put in', () => {
-    // `//a` with `a` accepted: the user's case, the list stayed on `a`
+    // `//a` with `a` accepted: the list mustn't stay open on `a`
     expect(reopensAfterAccept(xpathContextAt('//a', 3))).toBe(false);
     expect(reopensAfterAccept(xpathContextAt('//article', 9))).toBe(false);
     expect(reopensAfterAccept(xpathContextAt('//nav/child::', 13))).toBe(true);

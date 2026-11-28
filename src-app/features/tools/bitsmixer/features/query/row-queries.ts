@@ -1,5 +1,5 @@
 /**
- * The queries a Tree monitor's row offers (task 121 part 3; UI.md, "Queries from the tree"), for
+ * The queries a Tree monitor's row offers (UI.md, "Queries from the tree"), for
  * people who don't write JSONPath. Each is a raw expression the Query node's field then shows and
  * the user can edit:
  *
@@ -28,7 +28,7 @@ export type RowQueryKind =
   | 'where'
   | 'whereBelow'
   | 'named'
-  // HTML's CSS selectors (task 129)
+  // HTML's CSS selectors
   | 'cssValue'
   | 'cssLike'
   | 'cssWhere'

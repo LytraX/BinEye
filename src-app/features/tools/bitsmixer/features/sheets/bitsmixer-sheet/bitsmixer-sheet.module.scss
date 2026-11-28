@@ -43,7 +43,7 @@
   bottom: auto;
 }
 
-// Nodes skipped by a bypass toggle (bypass-notice.tsx, task 122): centred along the bottom, clear
+// Nodes skipped by a bypass toggle (bypass-notice.tsx): centred along the bottom, clear
 // of the notices at the left, fading in
 .bypassNotice {
   left: 50%;
@@ -83,7 +83,7 @@
   }
 }
 
-// The session's file didn't reopen (task 112 fix 1): the sheet covered, one card in its middle
+// The session's file didn't reopen: the sheet covered, one card in its middle
 .reopen {
   position: absolute;
   inset: 0;
@@ -268,7 +268,7 @@
   border-color: rgba(52, 211, 153, 0.6);
 }
 
-// A wire's converter (task 136, wire-chip.tsx): the chip, as quiet as the UTF-8 chip was, a button
+// A wire's converter (wire-chip.tsx): the chip, as quiet as the UTF-8 chip was, a button
 .wireChip {
   appearance: none;
   padding: 0 5px;

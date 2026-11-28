@@ -1,5 +1,5 @@
 /**
- * Completion in the Query field (task 121 part 4; UI.md, "The Query node"): the field's crafted
+ * Completion in the Query field (UI.md, "The Query node"): the field's crafted
  * menu above the canvas (as the encoding menu and the pin's type menu), anchored under the input.
  *
  * - **What it offers** is completion-model.ts's: after `.` or `['` the member names at that point,
@@ -51,7 +51,7 @@ import {
 
 /** How many of the prefix's matches the names come from, and how many members of each */
 const MATCHES_READ = 32;
-/** XML's names are the matches' own: more of them are read (task 125) */
+/** XML's names are the matches' own: more of them are read */
 const XML_MATCHES_READ = 256;
 const MEMBERS_READ = 512;
 /** A name's bytes read at most */
@@ -74,7 +74,7 @@ export interface CompletionState {
 
 /**
  * The names at the prefix's first matches, read as their windows come; null until they're here.
- * `values`: the matches' values instead of their names (HTML's classes and ids, task 129; a class
+ * `values`: the matches' values instead of their names (HTML's classes and ids; a class
  * attribute's value split at white space)
  */
 function useCompletionData(
@@ -108,7 +108,7 @@ function useCompletionData(
       return;
     }
     const first = matches[0] as RecordItem;
-    // XML (task 125): the matches' own names (elements, attributes); HTML's too, or their values
+    // XML: the matches' own names (elements, attributes); HTML's too, or their values
     if (first.format === FORMAT.xml || first.format === FORMAT.html) {
       const xnames = new Map<string, number>();
       const missing: { offset: number; length: number }[] = [];
@@ -212,7 +212,7 @@ function useCompletionData(
 }
 
 /**
- * What a key does to the completion (129 fix 1): with the list shown, Up and Down move, Enter and
+ * What a key does to the completion: with the list shown, Up and Down move, Enter and
  * Tab accept the highlighted option, Escape closes the list (the text as it is); with no list
  * shown, nothing (null): the field's own keys (Enter confirms and leaves, Escape puts the value
  * back)
@@ -238,7 +238,7 @@ export function completionKeyAction(
 }
 
 /**
- * Whether the list opens again after an option is accepted (129 fix 1): only on a new context
+ * Whether the list opens again after an option is accepted: only on a new context
  * that starts at the caret with nothing typed in it (`$.users[?@.` then a member, `child::` then
  * a name), never on the name just put in
  */
@@ -258,11 +258,11 @@ export function useCompletion({
   text: string;
   input: React.RefObject<HTMLInputElement | null>;
   enabled: boolean;
-  /** The record is XML (task 125): XPath's completion; HTML with an XPath too (task 129) */
+  /** The record is XML: XPath's completion; HTML with an XPath too */
   xml?: boolean;
   /**
-   * The record is HTML and the text a CSS selector (task 129): CSS's completion. A function decides
-   * per text (129 fix 1), so a key that changes the language completes in the new one
+   * The record is HTML and the text a CSS selector: CSS's completion. A function decides
+   * per text, so a key that changes the language completes in the new one
    */
   css?: boolean | ((text: string) => boolean);
 }): CompletionState {
@@ -358,8 +358,8 @@ export function useCompletion({
       r = applyOption(text, caret, ctx, o);
     }
     apply(r.text, r.caret);
-    // Accepted: the list closes (129 fix 1: it opened again on the name just put in, so the next
-    // Enter or click took that name again and the field looked as if nothing happened). It opens
+    // Accepted: the list closes (open on the name just put in, the next Enter or click would
+    // take that name again and the field would look as if nothing happened). It opens
     // again only when the option ends where a new name starts (`[?@.` then a member)
     setOpen(contextFor(r.text, r.caret, true));
   };

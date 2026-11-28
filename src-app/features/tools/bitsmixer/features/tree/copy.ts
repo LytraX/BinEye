@@ -1,5 +1,5 @@
 /**
- * Copying from the Tree monitor (task 120 fix 1; UI.md, "Copying"): a row's or a pin's value, its
+ * Copying from the Tree monitor (UI.md, "Copying"): a row's or a pin's value, its
  * JSON, its key, its path. Every copy reads the item's bytes from the engine when it's asked,
  * never more than it copies, and at most COPY_MAX (the text monitor's limit).
  *
@@ -38,13 +38,13 @@ export function valueText(json: Uint8Array): string {
 }
 
 /**
- * What Copy value gives for a row's item (task 124: by its format): a string's text, read by its
+ * What Copy value gives for a row's item (by its format): a string's text, read by its
  * format and style; anything else as written (a YAML or TOML container: its own text)
  */
 export function itemValueText(item: RecordItem, bytes: Uint8Array): string {
   if (item.format === FORMAT.json) return valueText(bytes);
-  // XML (task 125): a node's text (an attribute's value, a text's characters, a comment's), an
-  // element as written; HTML's the same (task 129)
+  // XML: a node's text (an attribute's value, a text's characters, a comment's), an
+  // element as written; HTML's the same
   if (isMarkup(item.format)) {
     return ['attribute', 'text', 'cdata', 'comment', 'pi', 'string', 'number'].includes(item.kind)
       ? textOf(item, bytes, true)

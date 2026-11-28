@@ -1,5 +1,5 @@
 /**
- * A list output's strip (task 131; UI.md, "Lists"): "list · 12 texts", then its first item as its
+ * A list output's strip (UI.md, "Lists"): "list · 12 texts", then its first item as its
  * type reads (a text's first line, a number, true or false, a bytes item's first bytes as hex), and
  * the items Skip left out ("3 skipped", their positions on hover). Read from the list's trailer and
  * its first item (`useListFacts`), never the whole list.

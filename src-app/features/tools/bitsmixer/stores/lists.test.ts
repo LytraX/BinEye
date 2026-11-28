@@ -1,5 +1,5 @@
 /**
- * Lists on the sheet (task 131): the types the wires carry (a list where a node runs per item),
+ * Lists on the sheet: the types the wires carry (a list where a node runs per item),
  * the wires a list may make, the refusals with the design's words, Query's Values' type from its
  * item type, a list pin's hidden op, and Text to number put between text and a number port.
  */

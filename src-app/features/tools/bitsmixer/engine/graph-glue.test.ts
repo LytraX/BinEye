@@ -48,7 +48,7 @@ function sheet(): BmSheet {
   };
 }
 
-describe("a Text view's Auto (task 144)", () => {
+describe("a Text view's Auto", () => {
   const withMonitor = (encoding: string, from: string): BmSheet => {
     const s = sheet();
     s.nodes.push({ id: 't', x: 0, y: 0, kind: 'monitor.text', width: 1, height: 1, encoding });
@@ -94,7 +94,7 @@ describe("a Text view's Auto (task 144)", () => {
   });
 });
 
-describe("a text monitor's line index (task 118)", () => {
+describe("a text monitor's line index", () => {
   const withMonitor = (encoding: string, from: string, port = 'out'): BmSheet => {
     const s = sheet();
     s.nodes.push({ id: 't', x: 0, y: 0, kind: 'monitor.text', width: 1, height: 1, encoding });
@@ -130,7 +130,7 @@ describe("a text monitor's line index (task 118)", () => {
     expect(g.nodes['t~lines']).toMatchObject({ op: 'text.lines.index', params: { unit: 'byte' } });
   });
 
-  it("indexes a record's JSON (task 135 fix 1): the view shows the record as JSON text", () => {
+  it("indexes a record's JSON: the view shows the record as JSON text", () => {
     const s = withMonitor('utf-8', 'p');
     s.nodes.push({ id: 'p', x: 0, y: 0, kind: 'op', op: 'parse.yaml.parse', params: {} });
     s.edges.push({ from: { node: 'f', port: 'out' }, to: { node: 'p', port: 'in' } });
@@ -174,7 +174,7 @@ describe('projectGraph', () => {
     expect(g.nodes.b).toEqual({
       type: 'op',
       op: B64,
-      opVersion: 2, // task 118: Base64's alphabets
+      opVersion: 2, // Base64's alphabets
       params: { alphabet: 'standard' },
     });
     expect(g.wires).toEqual([
@@ -198,7 +198,7 @@ describe('projectGraph', () => {
   });
 });
 
-describe('List archive and Extract file on Detect (task 141 fix 1)', () => {
+describe('List archive and Extract file on Detect', () => {
   const archive = (op: string, format?: string): BmSheet => ({
     nodes: [
       { id: 'f', x: 0, y: 0, kind: 'file', source: 's1' },
@@ -274,7 +274,7 @@ describe('diffGraphs', () => {
           params: { unit: 1 },
         },
       },
-      // Upstream first (task 134): a's input before what reads a
+      // Upstream first: a's input before what reads a
       { connect: { from: 'f.out', to: 'a.in' } },
       { connect: { from: 'a.out', to: 'r.in' } },
     ]);
@@ -322,7 +322,7 @@ describe('diffGraphs', () => {
   });
 });
 
-describe('a Tree monitor’s pins (task 120)', () => {
+describe('a Tree monitor’s pins', () => {
   const PARSE = 'parse.json.parse';
   function trees(): BmSheet {
     return {

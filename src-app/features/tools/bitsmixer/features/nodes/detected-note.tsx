@@ -1,5 +1,5 @@
 /**
- * Decode text on Detect (task 135; UI.md, "Decode text's Detect"): the strip says which encoding
+ * Decode text on Detect (UI.md, "Decode text's Detect"): the strip says which encoding
  * was detected ("detected: Shift_JIS"), from the hidden Detect encoding the page adds on the same
  * input (engine/graph-glue.ts, detectId: the same bytes, the same pick as the op's). Hovering it
  * lists the candidates (their score and why, the hidden op's Candidates as JSON); a click on one

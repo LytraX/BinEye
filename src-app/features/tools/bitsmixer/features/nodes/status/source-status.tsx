@@ -5,7 +5,7 @@
  * "linked") opens the same popover while the source is ready, so the switch between embedded and
  * linked is one click away without a glyph on every node.
  *
- * Where the file lives (task 114 fix 1): a link's path, or the file an embedded source or an Input
+ * Where the file lives: a link's path, or the file an embedded source or an Input
  * node's value was loaded from, selectable, with its size and when it was loaded; Copy path, and
  * Show in folder where the host has a file manager to open (the desktop, VS Code). The web gives
  * the page no path: the popover says so and shows the name. The Input node opens this popover from
@@ -313,7 +313,7 @@ function LocationBlock({ location }: { location: SourceLocation }) {
 }
 
 /**
- * Why a source has no value, in words (task 141 fix 2): the popover's first line, shown in the
+ * Why a source has no value, in words: the popover's first line, shown in the
  * node's own body so the reason never hides behind a glyph. Null for a source that isn't in the
  * document (the node says that itself) and for one with nothing to say
  */
@@ -324,7 +324,7 @@ export function useSourceReason(sourceId: string | null): string | null {
     st => Object.values(st.sources).filter(x => x.state === 'awaiting-approval').length
   );
   if (!s) return null;
-  // A text's encoding still loading (task 135), a link still being found: no reason yet
+  // A text's encoding still loading, a link still being found: no reason yet
   if (s.state === 'resolving') return t('tools.bitsmixer.nodes.input.loading');
   const view = sourceView(s, {
     host: isVSCode ? 'vscode' : engineHost(),
@@ -344,7 +344,7 @@ interface SourceStatusProps {
   variant: 'header' | 'mode';
   /** The mode label's text */
   children?: React.ReactNode;
-  /** A label in a line of text (the File node's name and size, task 139 fix 1): no padding of its
+  /** A label in a line of text (the File node's name and size): no padding of its
    * own, so the text stays where it was; a flex box whose parts may shrink (the name's cut) */
   flush?: boolean;
 }

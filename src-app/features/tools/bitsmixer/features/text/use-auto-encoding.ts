@@ -1,5 +1,5 @@
 /**
- * A Text view's Auto (task 144; UI.md, "The Text view's Auto"): the encoding the engine's Detect
+ * A Text view's Auto (UI.md, "The Text view's Auto"): the encoding the engine's Detect
  * encoding names for the bytes shown, read from the hidden op the page adds on them
  * (engine/graph-glue.ts, `textDetectId`: the same code as the Detect encoding op and Decode text's
  * Detect, on the first 64 KiB only). Its Encoding and its internal Found are read, again whenever

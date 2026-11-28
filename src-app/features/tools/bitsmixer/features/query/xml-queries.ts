@@ -1,6 +1,6 @@
 /**
- * The queries an XML row offers (task 125; UI.md, "Queries from the tree"): the JSON ones' (task
- * 121) in XPath, for people who don't write it. Each is a raw expression the Query field shows:
+ * The queries an XML row offers (UI.md, "Queries from the tree"): the JSON ones' in XPath, for
+ * people who don't write it. Each is a raw expression the Query field shows:
  *
  * - **This value:** the row's own path, `/catalog/book[2]/title`.
  * - **All like this:** its path with every place dropped, `/catalog/book/title`.

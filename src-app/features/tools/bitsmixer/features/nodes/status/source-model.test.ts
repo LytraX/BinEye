@@ -97,7 +97,7 @@ describe('a source in the File node', () => {
     ).toBe('entryMissing');
   });
 
-  describe('an embedded source’s file (task 126)', () => {
+  describe('an embedded source’s file', () => {
     const origin = {
       name: 'pom.xml',
       path: { absolute: 'D:\\Projects\\Acc\\pom.xml', platform: 'windows' },
@@ -223,7 +223,7 @@ describe('a source in the File node', () => {
   });
 });
 
-// Where a loaded file lives (task 114 fix 1): the popover's path, size, time, and its two actions
+// Where a loaded file lives: the popover's path, size, time, and its two actions
 describe('where the file lives', () => {
   const origin = {
     name: 'key.bin',
@@ -255,7 +255,7 @@ describe('where the file lives', () => {
   it("an Input's loaded file, inline or in an entry: the path it was loaded from, its size and time", () => {
     const inline = input({ mode: 'inline', form: 'hex', value: '00', name: 'key.bin', origin });
     const v = sourceView(inline, facts);
-    // Task 126: the file read again
+    // The file read again
     expect(v).toMatchObject({ glyph: null, lines: [], actions: ['update'] });
     expect(v?.location).toMatchObject({
       name: 'key.bin',

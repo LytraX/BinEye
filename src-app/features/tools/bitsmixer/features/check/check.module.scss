@@ -1,4 +1,4 @@
-// The Check monitor (task 134; UI.md, "The Check monitor"): the monitors' dark body, the Inputs
+// The Check monitor (UI.md, "The Check monitor"): the monitors' dark body, the Inputs
 // rows on top (their ports on the left), the bar with the count, the rows (one grid), the outputs
 // (their ports on the right). The pickers are the Tree view's pin type chip, in the rows' tones.
 .body {
@@ -113,7 +113,7 @@
   position: relative;
 }
 
-// A row's block (task 134 fix 1): its name's line, its chips, its failure line; hovered and selected
+// A row's block: its name's line, its chips, its failure line; hovered and selected
 // as one. The tone is drawn by ::before, a little wider than the grid's columns (a subgrid's padding
 // would come out of the 16 px icon's track), behind the block's content (isolation)
 .item {
@@ -145,7 +145,7 @@
   }
 }
 
-// The grip (task 135): at the block's left edge, in the rows' left padding, shown on hover
+// The grip: at the block's left edge, in the rows' left padding, shown on hover
 .grip {
   position: absolute;
   left: -13px;
@@ -219,7 +219,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  // 16 px at 100 % (task 134 fix 1), centred on the chips; the status popover's list has its own
+  // 16 px at 100 %, centred on the chips; the status popover's list has its own
   font-size: 1rem;
 }
 
@@ -247,7 +247,7 @@
   }
 }
 
-// A named row (task 134 fix 1): the name is a label on its own small line above the chips, quiet as a
+// A named row: the name is a label on its own small line above the chips, quiet as a
 // pin's name; the chips stay under it, shown and editable
 .name {
   grid-column: 2 / -2;
@@ -519,7 +519,7 @@
 }
 
 // ---- outputs ----
-// A strip, as the result strip (task 116 fix 2, made general in task 134 fix 1): 10 px above
+// A strip, as the result strip: 10 px above
 // *passed* and below *failures*, so the last port stands 22 px above the node's bottom edge, clear
 // of the corner handle
 .outputs {
@@ -549,7 +549,7 @@
   color: var(--joy-palette-neutral-100);
 }
 
-// A row's Ignore case (task 141 fix 1): the checkbox, with its hover over it
+// A row's Ignore case: the checkbox, with its hover over it
 .caseToggle {
   position: relative;
   display: inline-flex;

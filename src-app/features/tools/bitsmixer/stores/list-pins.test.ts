@@ -1,5 +1,5 @@
 /**
- * Task 131 fix 1: pins on a list's rows (the item at the pin's index, typed as the list's items,
+ * Pins on a list's rows (the item at the pin's index, typed as the list's items,
  * through a hidden Item at; an index past the end is "not in this data"; the path edited), the
  * list's summary (its count, never bytes) for each item type and an empty list, and the line a
  * Hex or Text view shows for a number or a bool.

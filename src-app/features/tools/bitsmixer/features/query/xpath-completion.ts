@@ -1,5 +1,5 @@
 /**
- * Completion in the Query field on an XML tree (task 125; UI.md, "The Query node"), its pure part,
+ * Completion in the Query field on an XML tree (UI.md, "The Query node"), its pure part,
  * as `completion-model.ts` is JSONPath's:
  *
  * - **After `/` or `//`:** the element names there, from the data at that path (`/catalog/book/`

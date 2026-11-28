@@ -1,6 +1,6 @@
 /**
- * The canvas's legend of the ports (task 138; UI.md "Ports"): a small `?` button at the end of the
- * view bar opens it. Each type's shape, a list's outline on any shape (task 138 fix 1: bytes, text,
+ * The canvas's legend of the ports (UI.md "Ports"): a small `?` button at the end of the
+ * view bar opens it. Each type's shape, a list's outline on any shape (bytes, text,
  * true or false and a number, each with its hover), a free port faded against a wired one at
  * full strength, an input's and an output's colour, and a wire's converter chip. Every shape is
  * drawn by the canvas's own port component (`PortShape`) and the chip with the wire chip's look,
@@ -44,7 +44,7 @@ const groundStyle = {
   '--node-background-color': NODE,
 } as React.CSSProperties;
 
-/** The list row's samples: each type's shape with the list's outline (task 138 fix 1) */
+/** The list row's samples: each type's shape with the list's outline */
 const LISTS: readonly { item: string; glyph: PortGlyph }[] = [
   { item: 'bytes', glyph: 'square' },
   { item: 'text', glyph: 'hollowSquare' },

@@ -1,5 +1,5 @@
 /**
- * The engine's `.wasm` kept after every web start (task 148 fix 3; HOST.md, "Web and PWA"): a
+ * The engine's `.wasm` kept after every web start (HOST.md, "Web and PWA"): a
  * start of any tool (Words, BitsMixer, the index), in a tab or the installed app, downloads it in
  * the background once the start is over, when this build's copy isn't kept yet, so every tool works
  * offline once BinEye has been opened online.

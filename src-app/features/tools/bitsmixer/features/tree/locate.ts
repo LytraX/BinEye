@@ -22,7 +22,7 @@ async function itemAt(record: RecordView, index: number): Promise<RecordItem | n
 
 // Items as written: a YAML alias is its own bytes (`*name`), and the walk stops at it. A name
 // before the value (a member's, an XML attribute's) starts the item; an XML element's name is
-// inside it (task 125)
+// inside it
 const startOf = (it: RecordItem) =>
   it.keyLength > 0 && it.keyOffset < it.offset ? it.keyOffset : it.offset;
 
@@ -33,7 +33,7 @@ export async function deepestPath(record: RecordView, offset: number): Promise<n
   let item: RecordItem | null = await itemAt(record, t.root);
   if (!item) return null;
   const path: number[] = [];
-  // A query's list of matches (task 121) has no bytes of its own, and its matches are in the
+  // A query's list of matches has no bytes of its own, and its matches are in the
   // query's order, not the source's: the first of them (up to 256) that holds the offset
   if ((item.flags & FLAG.synthetic) !== 0) {
     let found: RecordItem | null = null;

@@ -1,9 +1,9 @@
 /**
- * The parameters whose field holds a text the check refuses (task 118 fix 1): the field shows it
+ * The parameters whose field holds a text the check refuses: the field shows it
  * red and doesn't send it, so the node's output still comes from the parameter's last good value.
  * The node's status says so (status-model.ts, `draft`). Not part of the document.
  *
- * The active sheet's drafts (task 119): each draft's problem, and its text, so a field drawn again
+ * The active sheet's drafts: each draft's problem, and its text, so a field drawn again
  * (the sheet shown again after another one) starts from it. A sheet left keeps its drafts
  * (`snapshot`) and gets them back when it's shown again (`restore`; sheets-store.ts).
  */

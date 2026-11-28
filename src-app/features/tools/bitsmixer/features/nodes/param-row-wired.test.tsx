@@ -1,6 +1,6 @@
 /**
- * A wired parameter's row shows the wire's value, disabled (UI.md, wired parameters; task 140 fix
- * 1): Extract file's Entry wired from a text shows that text, not its own empty field; a list of
+ * A wired parameter's row shows the wire's value, disabled (UI.md, wired parameters): Extract
+ * file's Entry wired from a text shows that text, not its own empty field; a list of
  * texts shows the list's summary; a number wired into a text-control parameter (Range's From) or a
  * stepper (Caesar's Shift) shows the number. Unwired, the row's own value.
  */
@@ -65,7 +65,7 @@ function renderRow(node: string, opId: string, paramId: string, wiredFrom: strin
 
 const field = (c: HTMLElement) => c.querySelector('[data-bm-text-field]');
 
-describe('a wired parameter shows the wired value (task 140 fix 1)', () => {
+describe('a wired parameter shows the wired value', () => {
   it('Extract file’s Entry, wired from a text, shows that text, disabled', async () => {
     const name = add({ kind: 'op', op: 'text.case.change' });
     const extract = add({ kind: 'op', op: 'compress.archive.extract' });

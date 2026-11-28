@@ -1,5 +1,5 @@
 /**
- * A working copy belongs to one file, not only to a document id (task 143). Every byte copy of a
+ * A working copy belongs to one file, not only to a document id. Every byte copy of a
  * file has the same id (it is in the manifest), and the desktop's working copies were keyed by the
  * id alone: opening a copy B deleted the unsaved changes of its original A.
  *
@@ -53,7 +53,7 @@ const disk = {
 const ops: Record<string, unknown>[] = [];
 let adopted = false;
 /**
- * Files another BinEye instance has open for writing (task 143 fix 1), and the words its refusal
+ * Files another BinEye instance has open for writing, and the words its refusal
  * has: Windows' sharing violation, or the POSIX host's flock
  */
 const busy = new Map<string, string>();
@@ -293,7 +293,7 @@ beforeEach(() => {
   useDocStore.getState().set({ message: null, reopen: null, path: null, dirty: false });
 });
 
-describe("a copy of a file never touches the original's working copy (task 143)", () => {
+describe("a copy of a file never touches the original's working copy", () => {
   it('copy B opened beside A, unsaved: A keeps its working copy, and shows it again', async () => {
     aWithUnsavedWork();
     session(A, true);
@@ -342,7 +342,7 @@ describe("a copy of a file never touches the original's working copy (task 143)"
   });
 });
 
-describe('the restore picks the working copy of the session’s file (task 143)', () => {
+describe('the restore picks the working copy of the session’s file', () => {
   it('a session naming B never opens A’s working copy', async () => {
     aWithUnsavedWork();
     session(B, false);
@@ -375,7 +375,7 @@ describe('the restore picks the working copy of the session’s file (task 143)'
   });
 });
 
-describe('a working copy with an old name (before task 143) is its note’s file’s', () => {
+describe('a working copy with an old name (an older build’s) is its note’s file’s', () => {
   it('adopted by A (its note’s file), never by B', async () => {
     disk.files.set(A, withInput('A saved'));
     disk.files.set(B, withInput('A saved'));
@@ -402,7 +402,7 @@ describe('a working copy with an old name (before task 143) is its note’s file
   });
 });
 
-describe('Save As: the working copy follows the new file (task 143)', () => {
+describe('Save As: the working copy follows the new file', () => {
   it('the old file’s working copy goes, by its own name; the new file has the note', async () => {
     aWithUnsavedWork();
     session(A, true);
@@ -424,7 +424,7 @@ describe('Save As: the working copy follows the new file (task 143)', () => {
 
 export type { ManifestDoc };
 
-describe('a second instance whose session another one has open (task 143 fix 1)', () => {
+describe('a second instance whose session another one has open', () => {
   it.each([
     ['Windows', 'CreateFile failed (32)'],
     ['POSIX', 'open: Resource busy (another BinEye has it open)'],
@@ -446,7 +446,7 @@ describe('a second instance whose session another one has open (task 143 fix 1)'
     expect(ops.some(o => o.op === 'workRemove' || (o.op === 'work' && o.create))).toBe(false);
   });
 
-  // Task 148: only the document file held (no working copy): on Windows any program may hold it
+  // Only the document file held (no working copy): on Windows any program may hold it
   it.each([
     [
       'Windows',
@@ -476,7 +476,7 @@ describe('a second instance whose session another one has open (task 143 fix 1)'
     }
   );
 
-  // Task 148: the working copy is refused first (BinEye's own file, in its app data): BinEye's words
+  // The working copy is refused first (BinEye's own file, in its app data): BinEye's words
   it('Windows: the working copy and the file held: the working copy’s words', async () => {
     aWithUnsavedWork();
     session(A, true);
@@ -489,7 +489,7 @@ describe('a second instance whose session another one has open (task 143 fix 1)'
   });
 });
 
-describe('an Open refused because the file is held (task 148)', () => {
+describe('an Open refused because the file is held', () => {
   it.each([
     [
       'Windows',

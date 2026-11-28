@@ -48,7 +48,7 @@ export async function kindOfPath(path: string): Promise<FileKind> {
     const r = await docFile(globalThis, { op: 'head', path });
     return detectFileKind(fromHex(String(r.hex)));
   } catch {
-    // A host without BitsMixer: everything is Words', as before
+    // A host without BitsMixer: everything is Words'
     return 'unknown';
   }
 }

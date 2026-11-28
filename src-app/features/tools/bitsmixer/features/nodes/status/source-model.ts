@@ -27,7 +27,7 @@ export type SourceAction =
   | 'removeLink'
   | 'retry'
   | 'pickAgain'
-  // An embedded source's file (task 126): read it again, pick it again (the web, no handle kept),
+  // An embedded source's file: read it again, pick it again (the web, no handle kept),
   // link to it
   | 'update'
   | 'pickUpdate'
@@ -51,7 +51,7 @@ export interface SourceView {
 }
 
 /**
- * Where a source's file lives (task 114 fix 1): a link's path, or the file an embedded source or
+ * Where a source's file lives: a link's path, or the file an embedded source or
  * an Input's value was loaded from (its `origin`). The popover shows the path (selectable), the
  * size and when it was loaded, with Copy path and Show in folder.
  */
@@ -146,7 +146,7 @@ export function sourceLocation(s: SourceRuntime, host: SourceFacts['host']): Sou
 }
 
 /**
- * What an embedded (or typed) source's file allows (task 126; bitsmixer-sources.md 2.1): *Update
+ * What an embedded (or typed) source's file allows (bitsmixer-sources.md 2.1): *Update
  * from the file* where the host can read its origin again (the desktop and VS Code by its path;
  * the web by the handle it kept, else *Pick again…*), and for a File node's data *Link to this
  * file* (the desktop and VS Code). Nothing without an origin: bytes typed or pasted into an Input

@@ -2,7 +2,7 @@
  * One parameter's row of an op node (bitsmixer-nodes.md 4.1, 4.2): its label left, with the
  * parameter's description as its hover text, and its control right, the one its spec names. A
  * parameter that can be wired has its type's port at the row's left edge (the op node anchors it
- * to the row), faded until wired (task 138); wired, the control shows the wired value, disabled.
+ * to the row), faded until wired; wired, the control shows the wired value, disabled.
  */
 import cc from 'classcat';
 import React, { forwardRef, memo, useCallback } from 'react';
@@ -48,12 +48,12 @@ interface ParamRowProps {
   /** The node wired into the parameter's port, when it is */
   wiredFrom: string | null;
   /**
-   * The labels of the wired parameters this one's other values would hide (task 133 fix 1): its
+   * The labels of the wired parameters this one's other values would hide: its
    * control is disabled, and its hover says to remove the wire first
    */
   lockedBy?: string | null;
   /**
-   * Where a change goes, when not to the node's parameters: a wire's converter (task 136, its
+   * Where a change goes, when not to the node's parameters: a wire's converter (its
    * chip's popover; `nodeId` is then its engine id)
    */
   onSet?: (value: BmParam) => void;
@@ -68,7 +68,7 @@ function valueTexts(opId: string, param: OpParam, value: string): { full: string
 
 /**
  * A bytes parameter wired from another node: the wired value's first bytes and size, read from the
- * wire's source result (`useWiredSource`: a pin's is its hidden op's, task 120 fix 2). Text goes
+ * wire's source result (`useWiredSource`: a pin's is its hidden op's). Text goes
  * in as its UTF-8 bytes, so a text source shows those bytes and their size, as any other. A pin
  * with no value shows its state instead of a stale or empty value.
  */
@@ -96,7 +96,7 @@ function WiredBytes({
       );
     }
   }
-  // The wired output's own bytes (task 131 fix 1: another output than the source's first too)
+  // The wired output's own bytes (another output than the source's first too)
   return (
     <BytesField
       hex={value ? bytesToHex(value.head.subarray(0, STRIP_BYTES)) : ''}
@@ -111,11 +111,11 @@ function WiredBytes({
 }
 
 /**
- * A number parameter wired from another node (Item at's index, task 131 fix 1): the wired value,
+ * A number parameter wired from another node (Item at's index): the wired value,
  * read as a number ("8", its kind quiet), or a list's summary when a list of numbers is wired (the
  * node runs per item), never the parameter's own stored number, which the wire replaces. A pin
  * with no value shows its state, as a wired bytes parameter does. A count of bytes (`"unit":
- * "bytes"`, task 144) has the value's largest exact IEC unit beside it ("1 GiB"), never editable.
+ * "bytes"`) has the value's largest exact IEC unit beside it ("1 GiB"), never editable.
  */
 function WiredNumber({
   nodeId,
@@ -164,7 +164,7 @@ function WiredNumber({
   );
 }
 
-/** A wired count of bytes in its largest exact IEC unit (task 144), quiet, beside the number */
+/** A wired count of bytes in its largest exact IEC unit, quiet, beside the number */
 function WiredSize({ head }: { head: Uint8Array }) {
   const n = readNumber(head);
   const hint = n?.kind === 'integer' ? sizeHint(n.value) : null;
@@ -186,7 +186,7 @@ export function wiredText(value: { head: Uint8Array; size: number | null }): str
 }
 
 /**
- * A text parameter wired from another node (task 140 fix 1: Extract file's Entry from a pinned
+ * A text parameter wired from another node (Extract file's Entry from a pinned
  * name, Query's expression): the wired text in the parameter's own field, disabled, never the
  * parameter's stored text, which the wire replaces. A list of texts shows the list's summary (the
  * node runs per item), and a pin with no value its state, as a wired number does.
@@ -252,7 +252,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
     [loads, nodeId, param.id]
   );
   const wired = wiredFrom !== null;
-  // A setting that would hide a wired parameter's row can't be chosen (task 133 fix 1)
+  // A setting that would hide a wired parameter's row can't be chosen
   const off = wired || lockedBy !== null;
   const enumValue = typeof value === 'string' ? value : '';
 
@@ -308,7 +308,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
     case 'stepper': {
       const min = Number(param.min ?? 0);
       const max = Number(param.max ?? 64);
-      // Wired, the wire's number (task 140 fix 1), not the stepper's own
+      // Wired, the wire's number, not the stepper's own
       control = wired ? (
         <WiredNumber nodeId={nodeId} port={param.id} />
       ) : (
@@ -326,7 +326,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
     }
     case 'bytes': {
       const hex = typeof value === 'object' && value && 'hex' in value ? value.hex : '';
-      // Its own words while empty (task 139: the PQ ops' seeds and randomness)
+      // Its own words while empty (the PQ ops' seeds and randomness)
       const emptyKey = `tools.bitsmixer.ops.${opId}.params.${param.id}.empty`;
       const empty = i18n.exists(emptyKey) ? opText(opId, `params.${param.id}.empty`) : undefined;
       control = wired ? (
@@ -346,7 +346,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
     }
     case 'text': {
       const rule = param.alphabet;
-      // Wired, the wire's value (task 140 fix 1): a number port's as a number (Range's From, Step
+      // Wired, the wire's value: a number port's as a number (Range's From, Step
       // and To), a text port's as text (Extract file's Entry, Query's expression)
       control = wired ? (
         param.port?.type === 'number' ? (
@@ -405,7 +405,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
           label={label}
           disabled={off}
           onPick={setParam}
-          // Its own choices besides the encodings (task 135: Auto, Detect)
+          // Its own choices besides the encodings (Auto, Detect)
           extras={(param.values ?? []).map(v => ({
             id: v,
             label: valueTexts(opId, param, v).full,
@@ -444,7 +444,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
           : styles.row
       }
     >
-      {/* The port's anchor (task 133 fix 1): the label's line, whatever the control beside it */}
+      {/* The port's anchor: the label's line, whatever the control beside it */}
       <span ref={ref} className={styles.paramLabel} data-bm-param-label>
         {label}
         <HoverHint hint={hint} placement="left" />

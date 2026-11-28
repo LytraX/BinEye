@@ -1,5 +1,5 @@
 /**
- * A record's JSON (task 135 fix 1; UI.md, "A record's preview and a Text view on a record"): the
+ * A record's JSON (UI.md, "A record's preview and a Text view on a record"): the
  * start and the size of the hidden Format JSON the page puts on each record output
  * (engine/graph-glue.ts, `recordJsonId`). The strip's preview shows it, never the record's own
  * bytes, which are its input and then its index (Detect encoding's Candidates showed its input

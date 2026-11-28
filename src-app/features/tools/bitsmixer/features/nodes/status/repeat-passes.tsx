@@ -1,5 +1,5 @@
 /**
- * A repeating node's passes in its status popover (task 123): one row per pass, its number, size
+ * A repeating node's passes in its status popover: one row per pass, its number, size
  * and first bytes. A click on a pass makes it the one the node gives (`pass`: stepping back
  * without rewiring, a real change of the document); the chosen pass is marked, and *Last* goes
  * back to following the end. Passes after the last that counts (the one that failed the text rule

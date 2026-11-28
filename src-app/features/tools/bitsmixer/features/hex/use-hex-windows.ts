@@ -8,7 +8,7 @@
  * asks for the size itself (the engine makes the value to its end, with its progress on the
  * nodes), and the view jumps there when it's known.
  *
- * A new value of the same source (an edit upstream) doesn't blank the view (task 116 fix 2): what
+ * A new value of the same source (an edit upstream) doesn't blank the view: what
  * was drawn stays as a stale layer (`shownWindow`, `shownExtent`, `shownSize`) until the new
  * value's visible windows are all here, an error, 1 s, or another source. Reads never see it:
  * `window()` gives only windows asked for the value the engine has now (hex-windows.ts,
@@ -51,13 +51,13 @@ export interface HexWindows {
   version: number;
   /**
    * Changes when the windows are forgotten (a new value synced): those after it are of the value
-   * the engine has now (an Input's editor maps its edits onto them by it, task 115)
+   * the engine has now (an Input's editor maps its edits onto them by it)
    */
   epoch: number;
 }
 
 /**
- * A range of the source's value shown as the whole value (task 131): a list's item, the Hex and
+ * A range of the source's value shown as the whole value: a list's item, the Hex and
  * Text views' stepper. Its windows are the range's, offset 0 its first byte; `key` names it, so
  * another item is another value
  */
@@ -74,7 +74,7 @@ export function useHexWindows(
   view: HexView,
   slice?: WindowSlice | null,
   /**
-   * The source's output port, when it isn't its first (task 134: a Check monitor's failures,
+   * The source's output port, when it isn't its first (a Check monitor's failures,
    * Query's Count): before, a view read the node's first output whatever port was wired
    */
   port?: string
@@ -105,7 +105,7 @@ export function useHexWindows(
   // A new value (another source, or an edit the engine has synced): forget what was read, but
   // keep what was drawn of the same source as a stale layer until the new windows replace it. A
   // strip asked again for the same value (its size) changes nothing here. A new value is a new
-  // key of the source node (task 125 fix 2): an edit elsewhere keeps the windows
+  // key of the source node: an edit elsewhere keeps the windows
   const valueKey = useValueKey(sourceNode);
   useEffect(() => {
     const same = sourceNode !== null && lastSource.current === sourceNode;
@@ -190,7 +190,7 @@ export function useHexWindows(
       for (const i of wanted) {
         if (lru.current.has(i) || pending.current.has(i)) continue;
         const visible = plan.visible.includes(i);
-        // An item (task 131): the window of its range
+        // An item: the window of its range
         if (slice && i * WINDOW_BYTES >= slice.length) continue;
         const r = slice
           ? client.request(

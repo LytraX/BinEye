@@ -1,5 +1,5 @@
 /**
- * A chip that opens a menu above the canvas (task 134: the Check monitor's pickers): the Tree view's
+ * A chip that opens a menu above the canvas (the Check monitor's pickers): the Tree view's
  * pin type chip's mechanics and look (pins.module.scss), made generic. A Popper at the page's root,
  * placed by the chip and flipped when there's no room, so a node's edge never cuts it; the current
  * choice is marked; Up and Down, Home and End, Enter, Escape (the focus back on the chip); a press

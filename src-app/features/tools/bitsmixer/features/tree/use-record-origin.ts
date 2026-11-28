@@ -1,5 +1,5 @@
 /**
- * A Tree view's facts about a built record (task 156; `record-origin.ts`): the op that built it,
+ * A Tree view's facts about a built record (`record-origin.ts`): the op that built it,
  * its input's size and format, and the record's JSON size (the number its port shows). Nothing is
  * asked for a parser's record.
  */

@@ -7,7 +7,7 @@ import {
   numberInputHex,
 } from './number-input';
 
-// Task 133: the Number input's value, as the engine reads it (ENGINE.md, "The number value")
+// The Number input's value, as the engine reads it (ENGINE.md, "The number value")
 
 describe("the Number input's value", () => {
   it('an integer at its width and reading; a signed value may be positive', () => {

@@ -1,5 +1,5 @@
 /**
- * BitsMixer's route (task 148): shown at once when its chunk came early, else when it comes,
+ * BitsMixer's route: shown at once when its chunk came early, else when it comes,
  * without Suspense (React 19 holds a boundary's content until its fallback has shown 300 ms).
  */
 import { act, render, screen } from '@testing-library/react';

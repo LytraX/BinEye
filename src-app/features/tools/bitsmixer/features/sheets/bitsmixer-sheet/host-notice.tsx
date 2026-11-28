@@ -1,5 +1,5 @@
 /**
- * The desktop host's bindings aren't this page's (task 114; HOST.md, "The page and the host"): a
+ * The desktop host's bindings aren't this page's (HOST.md, "The page and the host"): a
  * debug build of BinEye loading a newer or older dev server's page. One quiet line at the sheet's
  * top left says which is older and what to rebuild, once: dismissed, it stays away for the session.
  * Open and Save are off meanwhile (the toolbar); the sheet itself works.

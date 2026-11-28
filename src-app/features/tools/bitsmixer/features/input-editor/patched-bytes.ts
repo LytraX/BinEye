@@ -6,7 +6,7 @@
  * the base. So a 16 MiB value edited in one place holds the base in the engine's windows and a few
  * bytes here.
  *
- * A large value's edits go to the engine as a **patch** over its entry (task 115): `toPatch()`
+ * A large value's edits go to the engine as a **patch** over its entry: `toPatch()`
  * gives it, and a piece table starts from one. The patch's rules are DOCUMENT.md's "The patch",
  * the engine's too (`engine/patch.h`): `patchProblem` follows the same text with the same words, and
  * both run the engine's `tests/patch-vectors.json`.

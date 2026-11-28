@@ -1,10 +1,10 @@
 /**
- * Which parameter rows a node shows (task 133 fix 1; UI.md, "A port follows its row"): a row hidden
+ * Which parameter rows a node shows (UI.md, "A port follows its row"): a row hidden
  * by `visibleWhen` hides its port too, but a wired parameter's row is never hidden. While a
  * parameter's port has a wire, the setting that would hide its row is locked: its control is
- * disabled, and its hover names the wired rows. So is a setting that would hide a wired output
- * (task 140). A sheet saved with a wire on a hidden row (133's
- * builds) shows the row, and the setting its saved value, locked; nothing is removed.
+ * disabled, and its hover names the wired rows. So is a setting that would hide a wired output.
+ * A sheet saved with a wire on a hidden row (an older build's) shows the row, and the setting its
+ * saved value, locked; nothing is removed.
  */
 import { paramShown } from '@shared/tools/bitsmixer/op-spec';
 import { opText, type OpSpec } from '@/bitsmixer/engine/ops';
@@ -26,7 +26,7 @@ export function rowsShown(
 }
 
 /**
- * The settings that would hide a wired parameter's row, or a wired output (task 140: AES encrypt's
+ * The settings that would hide a wired parameter's row, or a wired output (AES encrypt's
  * Tag, drawn in GCM only): by the setting's id, the wired rows' and outputs' labels (", "-joined)
  */
 export function hidingLocks(

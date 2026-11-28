@@ -86,7 +86,7 @@ describe('the status icon', () => {
     expect(states.map(s => s.kind)).toEqual(['cut', 'singleThreaded']);
   });
 
-  it("an op stopped at its own most (task 144: Strings' Most matches): a note, not an error", () => {
+  it("an op stopped at its own most (Strings' Most matches): a note, not an error", () => {
     const states = statusStates(
       facts({ spec: b64, status: { state: 'done' }, truncated: { count: 1048576 } })
     );
@@ -99,7 +99,7 @@ describe('the status icon', () => {
     expect(running.map(s => s.kind)).not.toContain('truncated');
   });
 
-  it("a weak DES key (task 146: the op's Weak key output): a note, never an error", () => {
+  it("a weak DES key (the op's Weak key output): a note, never an error", () => {
     for (const weak of [1, 2, 3]) {
       const states = statusStates(facts({ spec: b64, status: { state: 'done' }, weakKey: weak }));
       expect(states).toEqual([{ kind: 'weakKey', weak }]);
@@ -141,7 +141,7 @@ describe('secondsLeft', () => {
     expect(secondsLeft(99, 100, 10000)).toBe(1);
   });
 
-  // Task 118 fix 1: a custom alphabet the field holds and doesn't send
+  // A custom alphabet the field holds and doesn't send
   it('says when a parameter’s field holds a refused text, and what the output still uses', () => {
     const draft = {
       param: 'custom',

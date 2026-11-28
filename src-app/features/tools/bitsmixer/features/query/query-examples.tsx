@@ -1,5 +1,5 @@
 /**
- * The Query field's examples (task 121; UI.md, "The Query node"): a quiet "?" button opens a small
+ * The Query field's examples (UI.md, "The Query node"): a quiet "?" button opens a small
  * popover above the canvas (a Popper at the page's root, as the pin's type menu), one example a
  * line with a short description; a click puts it in the field. No link to a website: the app makes
  * no internet calls.
@@ -23,7 +23,7 @@ export const QUERY_EXAMPLES: readonly { expression: string; key: string }[] = [
   { expression: "$.items[?@.tags[0] == 'x']", key: 'filterFirst' },
 ];
 
-/** The examples follow the record's format (task 124): a compose file's shape, a pyproject's */
+/** The examples follow the record's format: a compose file's shape, a pyproject's */
 export const YAML_EXAMPLES: readonly { expression: string; key: string }[] = [
   { expression: '$.services.web.image', key: 'yamlMember' },
   { expression: '$.services.*.image', key: 'yamlEach' },
@@ -40,7 +40,7 @@ export const TOML_EXAMPLES: readonly { expression: string; key: string }[] = [
   { expression: '$.tool.targets[?@.size > 1000].name', key: 'tomlFilter' },
 ];
 
-/** XML's are XPath 1.0 (task 125): a catalog's shape */
+/** XML's are XPath 1.0: a catalog's shape */
 export const XML_EXAMPLES: readonly { expression: string; key: string }[] = [
   { expression: '/catalog/book/title', key: 'xmlPath' },
   { expression: '//book[price>30]/title', key: 'xmlFilter' },
@@ -51,7 +51,7 @@ export const XML_EXAMPLES: readonly { expression: string; key: string }[] = [
   { expression: "//*[local-name()='path']", key: 'xmlLocalName' },
 ];
 
-/** HTML's are CSS selectors, and one XPath (task 129): a shop page's shape */
+/** HTML's are CSS selectors, and one XPath: a shop page's shape */
 export const HTML_EXAMPLES: readonly { expression: string; key: string }[] = [
   { expression: 'a[href^="https:"]', key: 'htmlLinks' },
   { expression: 'table > tbody > tr:nth-child(2n)', key: 'htmlRows' },

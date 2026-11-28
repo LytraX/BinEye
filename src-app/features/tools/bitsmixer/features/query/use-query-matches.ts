@@ -1,5 +1,5 @@
 /**
- * A Query node's matches, while its field has the focus (task 121; UI.md, "The Query node"): its
+ * A Query node's matches, while its field has the focus (UI.md, "The Query node"): its
  * output record read through windows (the trailer, the root, the first MATCHES_MARKED match items:
  * 128 KiB at most), into the highlight store, so every Tree monitor on the same offsets marks them
  * and opens its folds to the first, and the hex and text monitors outline the first. Nothing is

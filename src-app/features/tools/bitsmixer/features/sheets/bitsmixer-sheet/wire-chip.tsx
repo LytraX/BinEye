@@ -1,13 +1,13 @@
 /**
- * The converter's chip on a wire (task 136; bitsmixer-nodes.md 1.2; stores/converters.ts): small, at
+ * The converter's chip on a wire (bitsmixer-nodes.md 1.2; stores/converters.ts): small, at
  * the wire's middle, its encoding's short name ("UTF-8", "1252", "UTF-16LE +BOM"). It shows the
  * converter's state: red with its error (Decode text's first byte that isn't in the encoding), the
  * node it feeds saying it stopped there. A click opens its popover: the op's own parameter rows
  * (Decode text's or Encode text's), its error, and *Turn into a node*. It belongs to the wire: it
  * can't be deleted, moved or bypassed alone.
  *
- * Before task 136 a text wire into a bytes port showed a quiet `UTF-8` chip (task 120 fix 1); it is
- * this chip now, as Encode text at UTF-8, which passes the text's own bytes on.
+ * A text wire into a bytes port has this chip too, as Encode text at UTF-8, which passes the
+ * text's own bytes on.
  */
 import cc from 'classcat';
 import React, { useEffect, useRef, useState } from 'react';
@@ -40,7 +40,7 @@ export function chipLabel(c: Pick<ActiveConverter, 'op' | 'params'>): string {
   return c.op !== DECODE_TEXT && c.params.bom === true ? `${name} +BOM` : name;
 }
 
-/** The chip's look: on a wire, and in the canvas's legend (task 138) */
+/** The chip's look: on a wire, and in the canvas's legend */
 export function wireChipClass(state: { error?: boolean; open?: boolean } = {}): string {
   return cc([
     styles.wireChip,

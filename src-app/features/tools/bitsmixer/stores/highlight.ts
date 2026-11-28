@@ -1,12 +1,12 @@
 /**
- * Highlighting between a Tree monitor and the hex and text monitors (task 120, part 5;
+ * Highlighting between a Tree monitor and the hex and text monitors (part 5;
  * bitsmixer-nodes.md 5.4; UI.md, "Highlighting"):
  * - **range:** the Tree monitor's selected row's bytes. Every hex and text monitor showing one of
  *   `values` (the engine nodes whose bytes the offsets are in: the record, and the bytes it was
  *   parsed from, which a record starts with) scrolls to it and marks it;
  * - **pick:** a byte clicked in a hex monitor showing one of `values`: the Tree monitor selects the
  *   deepest row that holds it.
- * - **matches** (task 121): while a Query node's field has the focus, its matches. Every Tree
+ * - **matches**: while a Query node's field has the focus, its matches. Every Tree
  *   monitor showing a record whose offsets are the query's (`recordSources`) marks their rows and
  *   opens its folds to the first; the hex and text monitors show the first through `range`.
  * View state, never saved.
@@ -19,8 +19,8 @@ import { MONITOR_IN } from './types';
 /** The ops whose output record shares its input record's offsets (a query's matches) */
 const SHARING_OPS = new Set(['parse.record.query']);
 /**
- * The parsers: a record starts with the bytes they read. From the op specs (129 fix 1): the list
- * written here by hand had JSON's, YAML's, TOML's and HTML's, and left Parse XML out since 125
+ * The parsers: a record starts with the bytes they read. From the op specs, so no parser is left
+ * out
  */
 let parsers: ReadonlySet<string> | null = null;
 function isParser(op: string): boolean {
@@ -29,7 +29,7 @@ function isParser(op: string): boolean {
 }
 
 /**
- * The engine nodes whose values a record's offsets are in (task 120 part 5, task 121): the
+ * The engine nodes whose values a record's offsets are in: the
  * record's own node; through a Query, the record it read (the same source, shared); through Parse
  * JSON, the bytes it parsed (a record starts with them). A pin's sub-record has offsets of its own:
  * the walk stops there. Wires from a Tree monitor's pin aren't followed.
@@ -80,7 +80,7 @@ export interface HighlightRange {
   values: readonly string[];
   offset: number;
   length: number;
-  /** The Tree monitor it comes from (or a parser whose error is at that byte, task 124) */
+  /** The Tree monitor it comes from (or a parser whose error is at that byte) */
   tree: string;
 }
 

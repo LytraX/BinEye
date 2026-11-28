@@ -1,5 +1,5 @@
 /**
- * An HTML row's CSS selector and queries (task 129; UI.md, "HTML in the Tree view"): CSS selectors
+ * An HTML row's CSS selector and queries (UI.md, "HTML in the Tree view"): CSS selectors
  * are HTML's query language, and XPath runs on HTML too (Query takes an expression that starts
  * with `/`, `(` or a function call as XPath). A row's queries are both: CSS for elements, XPath
  * for what CSS can't select (an attribute, a text).

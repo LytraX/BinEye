@@ -1,5 +1,5 @@
 /**
- * A `record` wired into a Hex or Text view (task 124 fix 1; UI.md, "A record in a Hex or Text
+ * A `record` wired into a Hex or Text view (UI.md, "A record in a Hex or Text
  * view"). A record isn't text: its bytes are the text it was parsed from, then its index, and a
  * Query's or a record pin's record carries the whole source, so its bytes would mislead. The view
  * draws none: one quiet line says what the record is ("Parsed YAML: 214 items from 3.2 KiB of
@@ -42,7 +42,7 @@ export function recordChipText(facts: RecordFacts): { text: string; hint: string
       : t('tools.bitsmixer.record.chip', {
           count: facts.items,
           n: facts.items.toLocaleString('en-US'),
-          // A built record isn't a JSON text parsed (task 156): it's a record
+          // A built record isn't a JSON text parsed: it's a record
           format: facts.built
             ? t('tools.bitsmixer.nodes.tree.built.record')
             : formatName(facts.format, facts.dialect),
@@ -191,7 +191,7 @@ export function RecordInView({ facts, height, loading, onTree, onFormat }: Recor
           onTree,
           'tree'
         )}
-        {/* XML and HTML have no single JSON form (tasks 125, 129): Format JSON refuses them */}
+        {/* XML and HTML have no single JSON form: Format JSON refuses them */}
         {facts.format !== FORMAT.xml &&
           facts.format !== FORMAT.html &&
           action(

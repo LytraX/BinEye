@@ -1,12 +1,12 @@
 /**
- * A pin's path being typed (task 120; UI.md, "The path field"): one per Tree monitor at a time.
+ * A pin's path being typed (UI.md, "The path field"): one per Tree monitor at a time.
  * The engine's own parser checks it (the hidden op `<tree>~check`, engine/graph-glue.ts) while the
  * pin keeps its last good path; the check's answer is the field's.
  *
- * A copy from a pin (task 120 fix 1, features/tree/copy.ts): a probe, one per Tree monitor while
+ * A copy from a pin (features/tree/copy.ts): a probe, one per Tree monitor while
  * it's asked, the hidden op `<tree>~copy` (`parse.path.bytes`) that finds the pin's item.
  *
- * A row menu's queries (task 121): while it's open, a hidden Query op per entry,
+ * A row menu's queries: while it's open, a hidden Query op per entry,
  * `<tree>~query~<k>`, for the count it shows.
  */
 import { create } from 'zustand';
@@ -27,7 +27,7 @@ export function copyNodeId(tree: string): string {
 }
 
 /**
- * The engine's id of a query a Tree monitor's row menu offers (task 121): a hidden Query op each,
+ * The engine's id of a query a Tree monitor's row menu offers: a hidden Query op each,
  * while the menu is open, for the count each entry shows
  */
 export function queryProbeId(tree: string, k: number): string {
@@ -35,7 +35,7 @@ export function queryProbeId(tree: string, k: number): string {
 }
 
 /**
- * The engine's id of a Query field's completion (task 121 part 4): a hidden Query op of the
+ * The engine's id of a Query field's completion: a hidden Query op of the
  * prefix being completed, wired from the same record, whose first matches give the names
  */
 export function completeNodeId(query: string): string {
@@ -52,8 +52,8 @@ export interface PinDraft {
   pin: string;
   text: string;
   /**
-   * The path's language: an XML tree's are XPath (task 125), an HTML tree's Query a CSS selector
-   * or an XPath (task 129); JSONPath when absent
+   * The path's language: an XML tree's are XPath, an HTML tree's Query a CSS selector
+   * or an XPath; JSONPath when absent
    */
   language?: 'jsonpath' | 'xpath' | 'css';
 }
@@ -63,20 +63,20 @@ interface PinDraftsState {
   setDraft(tree: string, draft: PinDraft | null): void;
   probes: Record<string, CopyProbe>;
   setProbe(tree: string, probe: CopyProbe | null): void;
-  /** The queries a Tree monitor's row menu shows, per monitor, while it's open (task 121) */
+  /** The queries a Tree monitor's row menu shows, per monitor, while it's open */
   queries: Record<string, readonly string[]>;
   setQueries(tree: string, expressions: readonly string[] | null): void;
   /** A Query field's completion: the prefix's query, per Query node, while it completes */
   completes: Record<string, string>;
   setComplete(node: string, expression: string | null): void;
   /**
-   * The item a Text view shows of a list, by the monitor's id (task 131): its hidden Item at
+   * The item a Text view shows of a list, by the monitor's id: its hidden Item at
    * (`textItemId`) gives it, so the view and its line index read one item. Not saved
    */
   steps: Record<string, number>;
   setStep(monitor: string, index: number): void;
   /**
-   * The encoding a Text view's Auto reads its bytes in, by the monitor's id (task 144): the one
+   * The encoding a Text view's Auto reads its bytes in, by the monitor's id: the one
    * Detect encoding named, or UTF-8 when it named none. The line index counts in its units (a
    * UTF-16 text's newlines are two bytes). Not saved: the next run detects again
    */
@@ -84,7 +84,7 @@ interface PinDraftsState {
   setDetected(monitor: string, encoding: string | null): void;
 }
 
-/** A Text view's item of a list (task 131): a hidden Item at on the list wired into it */
+/** A Text view's item of a list: a hidden Item at on the list wired into it */
 export function textItemId(monitor: string): string {
   return `${monitor}~item`;
 }

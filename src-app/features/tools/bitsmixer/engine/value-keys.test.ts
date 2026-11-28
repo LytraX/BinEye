@@ -4,13 +4,13 @@ import type { BmSheet, BmUiNode } from '@/bitsmixer/stores/types';
 import { projectGraph as project } from './graph-glue';
 import { valueKeys } from './value-keys';
 
-// Task 125 fix 2: adding or deleting a node changed what every other node showed for a moment.
+// Adding or deleting a node mustn't change what every other node shows, even for a moment.
 // A node's value key changes only when its value can: an edit elsewhere keeps every other key, and
 // the store keeps an unchanged key's entry and a strip's unchanged result as they were
 
 const VALUES: Record<string, BmInputValue> = { s1: { file: 'f1' }, s2: { file: 'f2' } };
 const projectGraph = (s: BmSheet) => project(s, id => (id ? (VALUES[id] ?? null) : null));
-// The sheet's own nodes: a record's hidden JSON (task 135 fix 1) follows its record, tested below
+// The sheet's own nodes: a record's hidden JSON follows its record, tested below
 const keysOf = (s: BmSheet) =>
   Object.fromEntries(
     Object.entries(valueKeys(projectGraph(s))).filter(([id]) => !id.includes('~json~'))
@@ -116,7 +116,7 @@ describe('value keys', () => {
     expect(without(rewired, 'q2')).toEqual(without(before, 'q2'));
   });
 
-  it("gives a record's hidden JSON a key that follows its record's (task 135 fix 1)", () => {
+  it("gives a record's hidden JSON a key that follows its record's", () => {
     const all = (sh: BmSheet) => valueKeys(projectGraph(sh));
     const before = all(userSheet());
     expect(

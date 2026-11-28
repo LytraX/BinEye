@@ -1,5 +1,5 @@
 /**
- * `tool-bitsmixer-settings` (formats/OTHER_PERSISTED_DATA.md; task 114 fix 1): Drag Lock on by
+ * `tool-bitsmixer-settings` (formats/OTHER_PERSISTED_DATA.md): Drag Lock on by
  * default, read once when the module loads, written 100 ms after a change; an unreadable value is
  * kept under an unreadable key and the defaults are used.
  */
@@ -69,7 +69,7 @@ describe('BitsMixer settings', () => {
     });
   });
 
-  it('reads Insert converters on wires (task 136): on by default, off when stored off', async () => {
+  it('reads Insert converters on wires: on by default, off when stored off', async () => {
     localStorage.setItem(KEY, JSON.stringify({ sheet: { dragLock: false } }));
     expect((await load()).useBmSettings.getState().sheet.insertConverters).toBe(true);
     localStorage.setItem(KEY, JSON.stringify({ sheet: { insertConverters: false } }));
@@ -78,7 +78,7 @@ describe('BitsMixer settings', () => {
   });
 });
 
-describe('the picker in the BitsMixer settings (task 128)', () => {
+describe('the picker in the BitsMixer settings', () => {
   const defaults = { width: 232, open: true, folded: [], pinned: [] };
 
   it('has the picker open at 232 px with nothing folded when nothing is stored', async () => {
@@ -103,7 +103,7 @@ describe('the picker in the BitsMixer settings (task 128)', () => {
     expect(useBmSettings.getState().sheet.dragLock).toBe(false);
   });
 
-  it('merges over the defaults: a value stored before task 128, or a missing field', async () => {
+  it('merges over the defaults: an older stored value, or a missing field', async () => {
     localStorage.setItem(KEY, JSON.stringify({ sheet: { dragLock: false } }));
     expect((await load()).useBmSettings.getState().picker).toEqual(defaults);
     localStorage.setItem(KEY, JSON.stringify({ picker: { open: false } }));
@@ -151,7 +151,7 @@ describe('the picker in the BitsMixer settings (task 128)', () => {
   });
 });
 
-describe('the picker’s pins in the BitsMixer settings (task 141 fix 1)', () => {
+describe('the picker’s pins in the BitsMixer settings', () => {
   it('none by default; read in their order, each once, strings only; written after a change', async () => {
     expect((await load()).useBmSettings.getState().picker.pinned).toEqual([]);
     localStorage.setItem(

@@ -1,8 +1,8 @@
 /**
- * The copy menu of a Tree monitor's row and of a pin (task 120 fix 1): the app's `ContextMenu`
+ * The copy menu of a Tree monitor's row and of a pin: the app's `ContextMenu`
  * (as the node statuses use it), opened where the right-click was. Copy value, Copy as JSON, Copy
- * key (when the item is an object's member), Copy path. A row's menu also has a Query group (task
- * 121): queries made from the row, each with its expression and count.
+ * key (when the item is an object's member), Copy path. A row's menu also has a Query group:
+ * queries made from the row, each with its expression and count.
  */
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +11,7 @@ import { MenuHeader } from '@ui/menu/menu-header';
 import type { CopyWhat } from './copy';
 import styles from './tree-view.module.scss';
 
-/** An entry of the menu's Query group (task 121): its words, its expression and count, its action */
+/** An entry of the menu's Query group: its words, its expression and count, its action */
 export interface QueryEntry {
   label: string;
   detail: ReactNode;
@@ -71,20 +71,20 @@ export function CopyMenu({
 }: {
   at: CopyMenuAt | null;
   hasKey: boolean;
-  /** A YAML or TOML tree's (task 124): the item's own text is copied as written, not as JSON */
+  /** A YAML or TOML tree's: the item's own text is copied as written, not as JSON */
   asWritten?: boolean;
   onPick: (what: CopyWhat) => void;
   onClose: () => void;
-  /** A Tree monitor's row: the Query group (task 121), under its title (where it goes) */
+  /** A Tree monitor's row: the Query group, under its title (where it goes) */
   queries?: readonly QueryEntry[];
   queryTitle?: string;
-  /** An XML tree (task 125): Copy XPath, and the white space toggle */
+  /** An XML tree: Copy XPath, and the white space toggle */
   xml?: boolean;
-  /** An HTML tree (task 129): Copy as CSS selector too */
+  /** An HTML tree: Copy as CSS selector too */
   html?: boolean;
   showSpace?: boolean;
   onShowSpace?: () => void;
-  /** The file's comments (task 127): how many, and the toggle that shows them as rows */
+  /** The file's comments: how many, and the toggle that shows them as rows */
   comments?: number;
   showComments?: boolean;
   onShowComments?: () => void;

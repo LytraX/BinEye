@@ -64,7 +64,7 @@ describe('reopenReason', () => {
   });
 });
 
-describe('the words of a refused open (task 148)', () => {
+describe('the words of a refused open', () => {
   const windows = () => host('open-failed', 'CreateFile failed (32)');
   const posix = () => host('open-failed', 'open: Resource busy (another BinEye has it open)');
   const K = 'tools.bitsmixer.document.';

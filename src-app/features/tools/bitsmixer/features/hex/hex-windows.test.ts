@@ -110,7 +110,7 @@ describe('WindowLru', () => {
   });
 });
 
-describe('ShownWindows: no blank frame while a value changes (task 116 fix 2)', () => {
+describe('ShownWindows: no blank frame while a value changes', () => {
   const bytes = (b: number) => new Uint8Array([b, b, b]);
   const known = { size: 3 * WINDOW_BYTES, extent: 3 * WINDOW_BYTES };
 

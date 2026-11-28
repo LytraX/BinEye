@@ -6,7 +6,7 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { OpNode } from '@/bitsmixer/stores/types';
 import { draftChange, RepeatPopover } from './repeat-popover';
 
-// Task 123 fix 1: the Repeat popover is a draft. Opening it, and choosing in it, change nothing:
+// The Repeat popover is a draft. Opening it, and choosing in it, change nothing:
 // the node and the sheet's nodes stay as they were (so nothing runs and the document isn't
 // marked) until Repeat or Apply; Escape discards the draft. Until it fails isn't offered on an op
 // that never fails, and the defaults are per op.
@@ -94,7 +94,7 @@ describe('the Repeat popover', () => {
     expect(nodeOf(id).repeat?.until).toBe('fails');
   });
 
-  // Task 123 fix 2: Max is a number field; Escape while typing in it puts its value back and leaves
+  // Max is a number field; Escape while typing in it puts its value back and leaves
   // the popover open, the next Escape closes it
   it('Max: a step changes the draft; Escape in the typed field keeps the popover', () => {
     const id = useSheetStore.getState().addNode({ kind: 'op', op: B64E }, { x: 0, y: 0 });

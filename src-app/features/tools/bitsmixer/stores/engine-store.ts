@@ -26,12 +26,12 @@ export interface StripResult {
   cut?: { limit: string; value: string };
   /** The node gave no value: its error (or the error upstream that stopped it) */
   error?: BmErrorInfo;
-  /** A repeating node's passes (task 123), as the value came */
+  /** A repeating node's passes, as the value came */
   repeat?: BmRepeatFacts;
-  /** A node run per item (task 131): its items, as the value came */
+  /** A node run per item: its items, as the value came */
   lift?: BmLiftFacts;
   /** The node's value key when it was asked (`keys`): a reply of the same key and content is
-   * the value already shown, and keeps this object (task 125 fix 2) */
+   * the value already shown, and keeps this object */
   key?: string;
 }
 
@@ -62,7 +62,7 @@ export interface EngineState {
    */
   synced: number;
   /**
-   * Each engine node's value key as of the last sync (`value-keys.ts`, task 125 fix 2): a node's
+   * Each engine node's value key as of the last sync (`value-keys.ts`): a node's
    * value can change only when its key does, so what reads a node's value asks again on its key,
    * not on `synced` (an edit elsewhere changes nothing a node shows)
    */
@@ -75,14 +75,14 @@ export interface EngineState {
   setResult(id: string, result: StripResult | null): void;
   setCancelled(ids: string[], cancelled: boolean): void;
   /**
-   * These nodes' runs are over, whatever the engine said last (task 135 fix 1): their run start
+   * These nodes' runs are over, whatever the engine said last: their run start
    * goes, and a status still running or waiting becomes `state` (or goes, when the state isn't
    * known). The page never waits for a later status to end a run that can't be live: a node is busy
    * only while a run of it is.
    */
   endRuns(ids: Iterable<string>, state?: BmNodeState): void;
   /** The engine that ran the nodes went (killed, a cancel past its deadline, a crash): every run
-   * it had is over; the next engine says what runs (task 135 fix 1) */
+   * it had is over; the next engine says what runs */
   engineGone(): void;
   setProblem(problem: EngineProblem | null): void;
   setSpilled(bytes: number): void;

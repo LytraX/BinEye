@@ -60,7 +60,7 @@ function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
   const src = useSourceStore(s => (node.source ? s.sources[node.source] : undefined));
   const name = src && 'name' in src.ref && typeof src.ref.name === 'string' ? src.ref.name : null;
   const mode = src && 'mode' in src.ref ? src.ref.mode : null;
-  // Its source isn't in the document (task 141 fix 2), or has no value: why, on the node
+  // Its source isn't in the document, or has no value: why, on the node
   const absent = !!node.source && !src;
   const reason = useSourceReason(src && !src.value ? node.source : null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -129,7 +129,7 @@ function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
         <div className={styles.fileRow}>
           {src && name ? (
             <span className={styles.fileLine} title={name} data-bm-file-name={node.id}>
-              {/* The name and size open the source's popover (task 139 fix 1), as the Input's
+              {/* The name and size open the source's popover, as the Input's
                   "from <name>" does: where the file is, Copy path, Show in folder. Only the name
                   is cut; the size and the mode word always show whole */}
               <SourceStatus sourceId={node.source} variant="mode" flush>

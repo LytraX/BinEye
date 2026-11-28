@@ -1,5 +1,5 @@
 /**
- * Bypass on the page (task 122): which nodes can be bypassed, the toggle of several, what the
+ * Bypass on the page: which nodes can be bypassed, the toggle of several, what the
  * engine's graph gets, the manifest's field, the sheet's selection and the status icon's state.
  */
 import { createManifest, parseManifest } from '@shared/format/bitsmixer';
@@ -45,7 +45,7 @@ describe('which nodes can be bypassed', () => {
   it('infers XOR, takes Query’s declared pair, refuses Parse JSON, and leaves other kinds out', () => {
     expect(bypassOf(op('a', XOR))).toEqual({ from: 'in', to: 'out', declared: false });
     expect(bypassOf(op('a', QUERY))).toEqual({ from: 'in', to: 'out', declared: true });
-    // Its two outputs, the tree and the comments (task 127): no pair
+    // Its two outputs, the tree and the comments: no pair
     expect(bypassOf(op('a', PARSE))).toEqual({ kind: 'ports' });
     expect(bypassOf(monitor('m'))).toBeNull();
     expect(canBypass(op('a', XOR))).toBe(true);

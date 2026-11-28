@@ -1,9 +1,9 @@
 /**
- * BitsMixer's route (task 148): its chunk of its own, as before (Words never loads it, nor its
- * engine: task 111), loaded early when the start goes there (main.tsx), and shown as soon as it's
- * there. Not React.lazy: a lazy component suspends once even when its module is loaded, and React
- * 19 holds a Suspense boundary's content until its fallback has been shown 300 ms, which put 300
- * ms into every BitsMixer start whose chunk came early (docs/en/architecture/LOADING.md).
+ * BitsMixer's route: its chunk of its own (Words never loads it, nor its engine), loaded early when
+ * the start goes there (main.tsx), and shown as soon as it's there. Not React.lazy: a lazy
+ * component suspends once even when its module is loaded, and React 19 holds a Suspense boundary's
+ * content until its fallback has been shown 300 ms, which put 300 ms into every BitsMixer start
+ * whose chunk came early (docs/en/architecture/LOADING.md).
  */
 import { useEffect, useState, type ComponentType } from 'react';
 

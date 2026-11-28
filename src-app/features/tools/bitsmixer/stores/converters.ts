@@ -1,13 +1,13 @@
 /**
- * The converter on a wire (task 136; bitsmixer-nodes.md 1.2, the user's decision of 2026-11-17): a
+ * The converter on a wire (bitsmixer-nodes.md 1.2, the user's decision of 2026-11-17): a
  * wire whose two ends' types differ, where a conversion needs a choice, carries a converter, drawn
  * as a small chip on the wire (`wire-chip.tsx`). Two pairs have one:
  * - **`bytes` into a port that takes only `text`:** *Decode text*, UTF-8 and *Invalid bytes: Error*
- *   by default (the user, 2026-11-24): binary data is the chip's error, naming the first byte that
+ *   by default: binary data is the chip's error, naming the first byte that
  *   isn't UTF-8, never U+FFFD flowing on. Never *Detect* by default: nothing is guessed;
  * - **`text` into a `bytes` port:** *Encode text*, UTF-8 by default. At UTF-8 without a BOM it's a
- *   pass-through: a text is UTF-8 inside, so its own bytes go on, with no op run and no copy (as the
- *   `UTF-8` chip of task 120 fix 1 did). Another encoding, or a BOM, runs Encode text.
+ *   pass-through: a text is UTF-8 inside, so its own bytes go on, with no op run and no copy.
+ *   Another encoding, or a BOM, runs Encode text.
  *
  * It belongs to the wire: its parameters are on the edge (`BmEdge.converter`, left out while they
  * are the defaults), it can't be deleted, moved or bypassed alone, and removing the wire removes it.
@@ -16,7 +16,7 @@
  * (`converterId`), cached and versioned, with its own status. *Turn into a node* makes it an
  * ordinary node (`insert-parse.ts`, `turnIntoNode`).
  *
- * A list of bytes into a text port is decoded per item, as the op runs on a list (task 131).
+ * A list of bytes into a text port is decoded per item, as the op runs on a list.
  */
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { PortRef } from '@features/node-canvas/graph/edges';
@@ -91,7 +91,7 @@ export function converterId(to: PortRef): string {
   return `${to.node}~conv~${to.port}`;
 }
 
-/** A wire's converter in the engine's graph (task 136) */
+/** A wire's converter in the engine's graph */
 export function isConverterNode(id: string): boolean {
   return id.includes('~conv~');
 }

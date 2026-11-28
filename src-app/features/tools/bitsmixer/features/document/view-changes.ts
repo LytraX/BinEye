@@ -1,5 +1,5 @@
 /**
- * Which store changes are the document's (task 120 fix 1): a real change marks it unsaved and goes
+ * Which store changes are the document's: a real change marks it unsaved and goes
  * to the working copy; looking around doesn't. View changes (a pan, a zoom, another tab shown) are
  * kept in the stores, so the next write takes them, but they don't mark the document by
  * themselves.

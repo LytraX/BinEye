@@ -1,5 +1,5 @@
 /**
- * BitsMixer's sheet tabs (task 119; UI.md, "Sheets"): Words' strip (`ui/sheet-tabs`) over the
+ * BitsMixer's sheet tabs (UI.md, "Sheets"): Words' strip (`ui/sheet-tabs`) over the
  * document's sheets, in BitsMixer's colour. A click shows a sheet, a double-click renames it, the
  * `+` adds one ("Sheet 2", ...), the `×` closes one, asking first when it has nodes. The strip
  * always keeps one sheet: the last has no `×`.

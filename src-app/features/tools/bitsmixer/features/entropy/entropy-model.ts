@@ -1,5 +1,5 @@
 /**
- * The Entropy view's model (task 140; UI.md, "The Entropy view"): what it reads from the engine's
+ * The Entropy view's model (UI.md, "The Entropy view"): what it reads from the engine's
  * Entropy and Byte frequency ops, and what it draws. Pure, so it's tested.
  *
  * - **Per block** is a list of numbers, each a 12-byte float number value (core/number.h: 01 01 40

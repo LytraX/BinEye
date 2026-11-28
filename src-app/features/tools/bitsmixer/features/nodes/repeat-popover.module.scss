@@ -1,4 +1,4 @@
-// The Repeat popover (task 123): the menu surface's text, the parameter rows' controls in a grid
+// The Repeat popover: the menu surface's text, the parameter rows' controls in a grid
 // of label and control
 .popover {
   display: flex;
@@ -44,7 +44,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-// The size limit (task 123 fix 3): room for "Default (64 MiB)" and "1.5 GiB"
+// The size limit: room for "Default (64 MiB)" and "1.5 GiB"
 .size {
   min-width: 120px;
   text-align: end;
@@ -69,7 +69,7 @@
   }
 }
 
-// Remove at the left, Repeat or Apply at the right (task 123 fix 1)
+// Remove at the left, Repeat or Apply at the right
 .buttons {
   display: flex;
   align-items: center;

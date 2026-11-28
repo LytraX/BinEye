@@ -1,5 +1,5 @@
 /**
- * A number or a bool as the page shows it (task 131 fix 1; UI.md, "Numbers and bools"): its value,
+ * A number or a bool as the page shows it (UI.md, "Numbers and bools"): its value,
  * never the bytes of its internal form (ENGINE.md, "The number value": 4 bytes of head, then the
  * value). An integer is its digits, with its kind beside it, `uint8` or `int32` (the width and
  * whether the value is stored signed); a float is binary64, written as Words writes one (the

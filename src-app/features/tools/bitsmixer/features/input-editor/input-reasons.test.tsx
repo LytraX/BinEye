@@ -1,5 +1,5 @@
 /**
- * An Input without a value says why on the node (task 141 fix 2): every source state's own words in
+ * An Input without a value says why on the node: every source state's own words in
  * the field, never "no value" alone; a node whose source isn't in the document says so and is typed
  * into at once, the first edit giving it a new, empty inline source (nothing guessed).
  */
@@ -79,7 +79,7 @@ function reasonOf(s: Omit<SourceRuntime, 'ref'> & { ref?: object }): string | nu
   return text;
 }
 
-describe('an Input without a value says why (task 141 fix 2)', () => {
+describe('an Input without a value says why', () => {
   const none = { value: null, size: null };
   it.each([
     [
@@ -134,7 +134,7 @@ describe('an Input without a value says why (task 141 fix 2)', () => {
   });
 });
 
-describe('an Input whose source isn’t in the document (task 141 fix 2)', () => {
+describe('an Input whose source isn’t in the document', () => {
   it('says so, and the first edit gives it a new, empty inline source', () => {
     // The user's sheet: the node names src-1, which the document doesn't hold; src-2 is another's
     useSourceStore.getState().put('src-2', {

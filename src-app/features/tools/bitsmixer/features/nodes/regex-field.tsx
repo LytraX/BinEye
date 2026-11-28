@@ -1,5 +1,5 @@
 /**
- * A regex op's pattern (task 132; UI.md, "The regex ops"): the `regex` control. One line of
+ * A regex op's pattern (UI.md, "The regex ops"): the `regex` control. One line of
  * monospace in the edge's frame, as the Query node's field (query-field.tsx), typed live.
  *
  * - **Typed live:** a text becomes the parameter a moment after the last key (COMMIT_MS), Enter
@@ -72,7 +72,7 @@ function usePatternError(nodeId: string, opId: string, param: string) {
 }
 
 /**
- * A pattern that isn't an op node's parameter (task 134: a Check row's *matches regex*): where it's
+ * A pattern that isn't an op node's parameter (a Check row's *matches regex*): where it's
  * stored, how a text and a template's flags are put there, and the hidden op whose error it shows
  */
 export interface RegexBinding {
@@ -106,7 +106,7 @@ export function RegexField({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const escaping = useRef(false);
   const error = usePatternError(bind?.errorNode ?? nodeId, opId, param);
-  // The node runs on bytes (task 135): each byte a character, the text-only templates left out
+  // The node runs on bytes: each byte a character, the text-only templates left out
   const bytesIn = useSheetStore(s => {
     if (bind) return false;
     const e = s.edges.find(x => x.to.node === nodeId && x.to.port === 'in');
@@ -262,7 +262,7 @@ function RegexTemplates({
   const [active, setActive] = useState(0);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
-  // On bytes, not the text-only ones (task 135)
+  // On bytes, not the text-only ones
   const all = templatesFor(bytes);
 
   useEffect(() => {

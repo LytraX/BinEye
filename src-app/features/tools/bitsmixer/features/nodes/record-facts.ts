@@ -1,6 +1,6 @@
 /**
  * What a `record` value says of itself, for the places that would otherwise show its bytes or its
- * size (task 124 fix 1; UI.md, "A record in a Hex or Text view"): its format, how many items it
+ * size (UI.md, "A record in a Hex or Text view"): its format, how many items it
  * holds (a Query's result: its matches), the size of the text it was parsed from (the source,
  * up to the items) and its size in all. A record isn't text: its bytes are its source, then its
  * index, and a Query's or a record pin's record carries the whole source, so neither its bytes
@@ -40,27 +40,27 @@ export interface RecordFacts {
   /** The record's size in all: its source, its items and its trailer */
   total: number;
   /**
-   * XML (task 125): the encoding the declaration names, when the bytes were read as UTF-8 all the
+   * XML: the encoding the declaration names, when the bytes were read as UTF-8 all the
    * same (Parse XML's note); null otherwise
    */
   declared: string | null;
-  /** JSON's dialect (DIALECT, task 127): the name says JSONC or JSON5 */
+  /** JSON's dialect (DIALECT): the name says JSONC or JSON5 */
   dialect?: number;
-  /** HTML (task 129): the parse errors the parser found and repaired */
+  /** HTML: the parse errors the parser found and repaired */
   htmlErrors?: number;
   /**
-   * XML or HTML of a UTF-16 input (the trailer's flags, task 125): its source is UTF-16, so the
-   * strip's line is read as UTF-16 (task 130)
+   * XML or HTML of a UTF-16 input (the trailer's flags): its source is UTF-16, so the
+   * strip's line is read as UTF-16
    */
   utf16?: 'le' | 'be';
   /**
-   * An op built it about its input (task 156; the trailer's TRAILER_SCATTERED: Parse media, List
+   * An op built it about its input (the trailer's TRAILER_SCATTERED: Parse media, List
    * archive, Strings, …): its source is the whole input and the values the op wrote, not a text
    */
   built?: boolean;
 }
 
-/** The format's name, as the views show it (JSON's by its dialect, task 127) */
+/** The format's name, as the views show it (JSON's by its dialect) */
 export function formatName(format: number, dialect = 0): string {
   if (format === FORMAT.yaml) return 'YAML';
   if (format === FORMAT.toml) return 'TOML';
@@ -107,7 +107,7 @@ export function recordFactsOf(tail: Uint8Array, total: number, query: boolean): 
 /**
  * The facts of the record a node gives, read once its size is known and again with each new
  * value; null while they aren't known, or when the value isn't a record. `port`: another output
- * than the node's first (task 135 fix 1: Detect encoding's Candidates, Find bytes' Matches), whose
+ * than the node's first (Detect encoding's Candidates, Find bytes' Matches), whose
  * size is its own, learnt by its own window; before, the first output was read whatever port was
  * wired, so a Text view on Candidates read Encoding's 5 bytes and said "Reading…" for ever
  */

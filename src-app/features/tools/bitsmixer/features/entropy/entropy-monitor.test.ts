@@ -16,7 +16,7 @@ import {
   readEntropies,
 } from './entropy-model';
 
-// Task 140: the Entropy view, its numbers from the engine's ops, read as they stream
+// The Entropy view, its numbers from the engine's ops, read as they stream
 
 /** A Per block list's bytes as Entropy writes them: 12-byte float numbers, then the trailer */
 function perBlock(values: number[]): Uint8Array {

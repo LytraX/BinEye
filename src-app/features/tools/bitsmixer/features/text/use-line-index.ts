@@ -22,7 +22,7 @@ const SHORT_RETRY_MS = 200;
  * Whether an answer of `got` block counts, to a request for `asked` from block `have`, ends the
  * counts. Fewer than asked ends them when the value's size isn't known (a stream ends there); when
  * it is (`wanted` blocks in all), an answer that stops before them says the index had no value to
- * count (task 124 fix 1: it was never wired, and its empty answer read as "1 line"), not that the
+ * count (an unwired one's empty answer would read as "1 line"), not that the
  * value ends
  */
 export function answerEnds(
@@ -104,8 +104,8 @@ export function useLineIndex(
           pending.current = null;
           const view = new DataView(w.bytes.buffer, w.bytes.byteOffset, w.bytes.byteLength);
           const got = Math.floor(w.bytes.byteLength / 4);
-          // More to count: the next request follows at once, and the bar keeps saying so (task
-          // 133: it went blank between two chunks of a large value)
+          // More to count: the next request follows at once, and the bar keeps saying so (it
+          // never goes blank between two chunks of a large value)
           const more = got >= blocks && have + got < wanted;
           if (!more) setCounting(false);
           if (answerEnds(have, blocks, got, exact, wanted) === 'short') {
@@ -133,7 +133,7 @@ export function useLineIndex(
           pending.current = null;
           setCounting(false);
           // The engine restarted, or the value changed under the request, or the engine hasn't the
-          // index yet (a Text view's Auto adds it once it has its answer, task 144): ask again
+          // index yet (a Text view's Auto adds it once it has its answer): ask again
           if (
             e instanceof BmError &&
             (e.code === 'engine-gone' ||

@@ -68,7 +68,7 @@ describe('the picker search', () => {
   });
 });
 
-describe('the picker groups and their folding (task 128)', () => {
+describe('the picker groups and their folding', () => {
   type Entry = PickerEntry & { group: string };
   const grouped: Entry[] = [
     { key: 'file', title: 'File', aliases: [], description: 'Opens a file', group: 'inputs' },
@@ -135,7 +135,7 @@ describe('the picker groups and their folding (task 128)', () => {
   });
 });
 
-describe('operations found by their names (task 133)', () => {
+describe('operations found by their names', () => {
   const math: PickerEntry[] = [
     { key: 'math.arithmetic.two', title: 'Arithmetic', aliases: ['plus'], description: '' },
     {
@@ -155,7 +155,7 @@ describe('operations found by their names (task 133)', () => {
   });
 });
 
-describe('the pins (task 141 fix 1)', () => {
+describe('the pins', () => {
   it('pinned entries come in the order they were pinned; a key that is no entry is passed over', () => {
     expect(
       pinnedEntries(entries, ['monitor.hex', 'gone.op', 'encode.base64.decode']).map(e => e.key)

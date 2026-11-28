@@ -1,5 +1,5 @@
 /**
- * A bar's text that doesn't flash (task 133, UI.md "The counter's delay"): while a new value's
+ * A bar's text that doesn't flash (UI.md "The counter's delay"): while a new value's
  * text is still pending, the bar keeps what it showed before, and shows the pending state ("Counting
  * lines…") only once it has lasted `delay` ms. A short value's count comes in a few milliseconds,
  * so stepping a list of short items never shows it; a large value's does, after half a second.

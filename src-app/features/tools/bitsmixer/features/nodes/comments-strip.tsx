@@ -1,8 +1,8 @@
 /**
- * A parser's Comments output (task 127; UI.md, "The Comments output"): its port's row says how
+ * A parser's Comments output (UI.md, "The Comments output"): its port's row says how
  * many comments the file has ("12 comments"), from the record's trailer (its root is an array of
  * them, so the count is its items less one). Asked again when the node's value key changes, as a
- * Query's count is (task 125 fix 2).
+ * Query's count is.
  */
 import React, { forwardRef, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';

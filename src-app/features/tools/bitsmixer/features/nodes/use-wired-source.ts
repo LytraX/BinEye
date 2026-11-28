@@ -1,8 +1,8 @@
 /**
- * What's wired into a node's input or parameter port, and its result (task 120 fix 2): through
+ * What's wired into a node's input or parameter port, and its result: through
  * `wiredSource`, so a wire from a Tree monitor's pin reads the pin's hidden op, not the monitor.
  *
- * `value` is the wired output's own first bytes and size (task 131 fix 1). The strip's result
+ * `value` is the wired output's own first bytes and size. The strip's result
  * (`results[resultId]`) is the node's first output, so a wire from another output (Query's Values,
  * its Count) is read by its own window, asked again when the node's value key changes. Before,
  * such a wire showed the first output's size (Query's record: "13.1 KiB" for 12 numbers).

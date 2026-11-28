@@ -1,5 +1,5 @@
 /**
- * The Check monitor's words (task 134; design section 5): what a row says, and what a failing row
+ * The Check monitor's words (design section 5): what a row says, and what a failing row
  * found, in our words ("4.95 is not > 5", "starts with 89 50 4E 46, not 89 50 4E 47", "differ at
  * byte 0x1F4: 3A, not 3B"). Pure: the node gives it the values it read from the row's hidden ops.
  */
@@ -117,7 +117,7 @@ export interface RowFacts {
   edge?: Uint8Array;
   /**
    * For starts with and ends with on a value: the compared range in the left's bytes (its start or
-   * its end, as long as the right side), which a click highlights (task 135)
+   * its end, as long as the right side), which a click highlights
    */
   edgeRange?: { offset: number; length: number };
   /** For is of type: the decisive match's kind */

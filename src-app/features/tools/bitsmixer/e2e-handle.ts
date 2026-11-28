@@ -1,8 +1,8 @@
 /**
- * The handle the browser and desktop checks drive BitsMixer through (task 111's scripts): the
- * stores, the runtime, the client and the document (task 112), VS Code's pick and the private
- * file system's folders (task 113), the sheets and the drafts (task 119), on `window.__bitsmixer`. Only in a dev build, or when
- * `localStorage['bineye.e2e']` is `1` (a test profile sets it), never for users otherwise.
+ * The handle the browser and desktop checks drive BitsMixer through (their scripts'): the
+ * stores, the runtime, the client and the document, VS Code's pick and the private
+ * file system's folders, the sheets and the drafts, on `window.__bitsmixer`. Only in a dev build,
+ * or when `localStorage['bineye.e2e']` is `1` (a test profile sets it), never for users otherwise.
  */
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
@@ -52,9 +52,9 @@ export function installE2eHandle(): void {
     pickVscodeFile,
     webStorage,
     useHighlight,
-    // The Check monitor's results (task 134)
+    // The Check monitor's results
     useCheckResults,
-    // The canvas's settings (task 136: Insert converters on wires)
+    // The canvas's settings (Insert converters on wires)
     useBmSettings,
   };
 }

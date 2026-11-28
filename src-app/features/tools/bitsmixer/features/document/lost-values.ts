@@ -1,9 +1,9 @@
 /**
- * The save's guard (task 141 fix 2; DOCUMENT.md, "A node whose source is missing"): a manifest
+ * The save's guard (DOCUMENT.md, "A node whose source is missing"): a manifest
  * whose node names a source it doesn't hold is never written, to the user's file or to the working
  * copy. A typed value is never dropped while a node reads it, so such a manifest can only come from
- * a fault; writing it would put the loss into the file (task 141 fix 2: the user's lost every typed
- * value that way). The save fails in words instead, and the last file stays as it was.
+ * a fault; writing it would put the loss into the file (every typed value could be lost that
+ * way). The save fails in words instead, and the last file stays as it was.
  *
  * A node that already named a missing source when the document was opened (a file saved before
  * this guard, or damaged) is written as it was read: that loses nothing more, and refusing it would

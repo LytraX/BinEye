@@ -1,5 +1,5 @@
 /**
- * An embedded source's file read again (task 126): Update from the file, Link to this file, and
+ * An embedded source's file read again: Update from the file, Link to this file, and
  * the approval a pick records. The desktop host is played by the rules it shares with VS Code
  * (`@shared/tools/bitsmixer/links/rules`, Links.cpp ported): its approvals and its `resolve`, which
  * touches nothing it hasn't approved.
@@ -189,7 +189,7 @@ describe('sameAsOrigin: the fingerprint of 2.2', () => {
     expect(sameAsOrigin(big, big)).toBe(true);
     expect(sameAsOrigin(big, { ...big, mtime: 't2' })).toBe(false);
   });
-  it('an origin without a quick hash (before task 126) is never taken as unchanged', () => {
+  it('an origin without a quick hash (an older file’s) is never taken as unchanged', () => {
     expect(sameAsOrigin({ size: 10, quick: null, mtime: null }, V1)).toBe(false);
   });
 });

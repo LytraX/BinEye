@@ -1,4 +1,4 @@
-// The canvas's legend of the ports (task 138): one small panel on the menu's surface
+// The canvas's legend of the ports: one small panel on the menu's surface
 .panel {
   // The ground hollow shapes and list outlines are drawn on, as a node's
   --node-background-color: var(--menu-bg-primary);
@@ -54,7 +54,7 @@
   border-radius: 4px;
 }
 
-// The list row's four samples (task 138 fix 1): one strip of node ground, a little room between
+// The list row's four samples: one strip of node ground, a little room between
 // the outlines (a diamond's reaches its tile's edges)
 .strip {
   display: inline-flex;

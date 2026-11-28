@@ -47,7 +47,7 @@ export function asciiOf(byte: number): string {
  * (UTF-8). A character cut at the end of `head` is left out when the value goes on; controls show
  * as their Unicode pictures (a tab as a space). `more`: the value goes on past the line.
  *
- * `utf16` (task 130): the bytes are UTF-16 (an XML or HTML record of a UTF-16 input, whose source
+ * `utf16`: the bytes are UTF-16 (an XML or HTML record of a UTF-16 input, whose source
  * is read as UTF-16, as the Tree view reads it); a BOM isn't shown, and a unit or a surrogate pair
  * cut at the end is left out.
  */

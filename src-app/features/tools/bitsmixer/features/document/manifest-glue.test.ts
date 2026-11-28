@@ -90,8 +90,8 @@ describe('the sheets and their manifest', () => {
     expect(JSON.parse(serializeManifest(again))).toEqual(JSON.parse(serializeManifest(m)));
   });
 
-  it('reads AES-CBC decrypt, which went, as AES decrypt in CBC mode, and writes that (task 139)', () => {
-    // A sheet saved before task 139: the old op, its version 2, its parameters and wires
+  it('reads AES-CBC decrypt, which went, as AES decrypt in CBC mode, and writes that', () => {
+    // A sheet saved with the old op: its version 2, its parameters and wires
     const m = manifest();
     const old = JSON.parse(serializeManifest(m));
     old.sheets[0].nodes[1] = {
@@ -148,7 +148,7 @@ describe('the sheets and their manifest', () => {
     expect(parseManifest(serializeManifest(out)).success).toBe(true);
   });
 
-  it('reads and writes the Number and List inputs, and an older build keeps them opaque (task 133)', () => {
+  it('reads and writes the Number and List inputs, and an older build keeps them opaque', () => {
     const m = parsed(
       JSON.stringify({
         ...createManifest('doc-2'),
@@ -226,7 +226,7 @@ describe('the sheets and their manifest', () => {
     ).toBe(false);
   });
 
-  it('reads and writes a text monitor with its encoding (task 118)', () => {
+  it('reads and writes a text monitor with its encoding', () => {
     const m = manifest();
     m.sheets[0].nodes.push(
       {
@@ -266,7 +266,7 @@ describe('the sheets and their manifest', () => {
     expect(parseManifest(serializeManifest(out)).success).toBe(true);
   });
 
-  it("keeps a Text view's Auto and a saved encoding as they were (task 144)", () => {
+  it("keeps a Text view's Auto and a saved encoding as they were", () => {
     const m = manifest();
     const view = (id: string, encoding?: string) =>
       ({
@@ -281,7 +281,7 @@ describe('the sheets and their manifest', () => {
       }) as never;
     m.sheets[0].nodes.push(view('n7', 'auto'), view('n8', 'shift_jis'), view('n9'));
     const { sheets, activeSheet, sources } = fromManifest(m);
-    // Auto is read as itself; an encoding saved stays; none saved is UTF-8, as before Auto
+    // Auto is read as itself; an encoding saved stays; none saved is UTF-8 (an older file's)
     expect(sheets[0].nodes[6]).toMatchObject({ kind: 'monitor.text', encoding: 'auto' });
     expect(sheets[0].nodes[7]).toMatchObject({ kind: 'monitor.text', encoding: 'shift_jis' });
     expect(sheets[0].nodes[8]).toMatchObject({ kind: 'monitor.text', encoding: 'utf-8' });
@@ -292,7 +292,7 @@ describe('the sheets and their manifest', () => {
     expect(parseManifest(serializeManifest(out)).success).toBe(true);
   });
 
-  it('reads and writes a Tree monitor with its pins, and keeps a newer one opaque (task 120)', () => {
+  it('reads and writes a Tree monitor with its pins, and keeps a newer one opaque', () => {
     const m = manifest();
     const pins = [
       { id: 'p1', name: 'name', path: '$.users[?@.id==42].name', type: 'text' },
@@ -365,7 +365,7 @@ describe('the sheets and their manifest', () => {
     });
   });
 
-  it('writes a Tree monitor with a list pin as kindVersion 2, and reads it back (task 131)', () => {
+  it('writes a Tree monitor with a list pin as kindVersion 2, and reads it back', () => {
     const m = manifest();
     const pins = [
       { id: 'p1', name: 'ids', path: '$.ids', type: 'list<number>' },
@@ -387,7 +387,7 @@ describe('the sheets and their manifest', () => {
     expect(sheets[0].nodes.find(n => n.id === 'n9')).toMatchObject({ kind: 'monitor.tree', pins });
     const out = toManifest(m, sheets, activeSheet, sources);
     expect(out.sheets[0].nodes.find(n => n.id === 'n9')).toMatchObject({ kindVersion: 2, pins });
-    // Its list pin taken away: written as 1 again, so task 120's BinEye reads it
+    // Its list pin taken away: written as 1 again, so a BinEye that knows only version 1 reads it
     const tree = sheets[0].nodes.find(n => n.id === 'n9');
     if (tree?.kind !== 'monitor.tree') throw new Error('tree');
     tree.pins = tree.pins.filter(p => p.type === 'text');
@@ -395,7 +395,7 @@ describe('the sheets and their manifest', () => {
     expect(back.sheets[0].nodes.find(n => n.id === 'n9')).toMatchObject({ kindVersion: 1 });
   });
 
-  it('saves a pin on a list’s row as a record pin is: its index path, kindVersion 1 (task 131 fix 1)', () => {
+  it('saves a pin on a list’s row as a record pin is: its index path, kindVersion 1', () => {
     const m = manifest();
     const pins = [{ id: 'p1', name: 'item 8', path: '[8]', type: 'number' }];
     m.sheets[0].nodes.push({
@@ -416,7 +416,7 @@ describe('the sheets and their manifest', () => {
     expect(parseManifest(serializeManifest(out)).success).toBe(true);
   });
 
-  it('refuses a Tree monitor pin that isn’t one (task 120)', () => {
+  it('refuses a Tree monitor pin that isn’t one', () => {
     const m = manifest();
     m.sheets[0].nodes.push({
       id: 'n9',
@@ -432,7 +432,7 @@ describe('the sheets and their manifest', () => {
     expect(parseManifest(serializeManifest(m)).success).toBe(false);
   });
 
-  it('reads and writes three sheets: their names, their order, the active one (task 119)', () => {
+  it('reads and writes three sheets: their names, their order, the active one', () => {
     const m = manifest();
     m.sheets.push({
       id: 'sheet-7',
@@ -488,7 +488,7 @@ describe('the sheets and their manifest', () => {
     expect(toManifest(had, read.sheets, 'sheet-1', read.sources).activeSheet).toBe('sheet-1');
   });
 
-  it('an unknown field in a sheet survives a save, after its sheet changed (task 119)', () => {
+  it('an unknown field in a sheet survives a save, after its sheet changed', () => {
     const m = manifest();
     (m.sheets[1] as Record<string, unknown>).later = { kept: [1, 2] };
     const read = fromManifest(m);
@@ -505,8 +505,9 @@ describe('the sheets and their manifest', () => {
     });
   });
 
-  it('a file of task 117 (one sheet, no activeSheet) opens with its one sheet', () => {
-    // The manifest of 117's aes-117.bitsmixer.bineye as it was written (the values shortened)
+  it('an older file (one sheet, no activeSheet) opens with its one sheet', () => {
+    // The manifest of aes-117.bitsmixer.bineye, a file of an older build, as it was written (the
+    // values shortened)
     const text = JSON.stringify({
       tool: 'bitsmixer',
       version: 1,
@@ -563,7 +564,7 @@ describe('the sheets and their manifest', () => {
     expect(read.sheets[0]).toMatchObject({ id: 'sheet-1', displayName: 'Sheet 1' });
     expect(read.sheets[0].nodes.map(n => n.kind)).toEqual(['input', 'input', 'op', 'monitor.hex']);
     // Written again as it was: no activeSheet, nothing else changed but its AES-CBC decrypt,
-    // which went (task 139): AES decrypt in CBC mode, the same parameters
+    // which went: AES decrypt in CBC mode, the same parameters
     const out = toManifest(m, read.sheets, read.activeSheet, read.sources);
     const want = JSON.parse(text);
     const aes = want.sheets[0].nodes[2];

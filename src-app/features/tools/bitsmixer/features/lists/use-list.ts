@@ -1,8 +1,8 @@
 /**
- * A list value in the page (task 131; UI.md, "Lists"): read through ordinary windows, never whole.
+ * A list value in the page (UI.md, "Lists"): read through ordinary windows, never whole.
  * Its facts come from its last 64 bytes (the trailer, `list-value.ts`), and an item from its index
  * entry (16 bytes, or none for a stride) and a window of its range. What reads a list asks again
- * when the node's value key changes (task 125 fix 2).
+ * when the node's value key changes.
  */
 import { useEffect, useState } from 'react';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
@@ -20,7 +20,7 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 
 /** How many bytes of an item a preview reads (the strip's line, a Tree row): a number item whole,
- * up to 1024 bits (task 131 fix 1) */
+ * up to 1024 bits */
 export const ITEM_PREVIEW = 132;
 
 export interface ListItem {

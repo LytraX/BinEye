@@ -1,5 +1,5 @@
 /**
- * The Query field's default with a focused field and a late format (129 fix 1). *Query…* in the
+ * The Query field's default with a focused field and a late format. *Query…* in the
  * Tree view's bar focuses a new node's field before the record's trailer has come: the field
  * showed JSON's `$` and, focused, kept it once the format said XML or HTML. The engine-facing
  * hooks are stand-ins here: the record's trailer (set by each test), the engine's check (`$` is
@@ -249,7 +249,7 @@ describe('the completion’s keys and clicks (129 fix 1)', () => {
         jest.advanceTimersByTime(COMMIT_MS * 3);
       });
       expect(paramOf(q)).toBe('li:first-child');
-      // Enter with the list closed: confirm and leave, as before
+      // Enter with the list closed: confirm and leave
       fireEvent.keyDown(input, { key: 'Enter' });
       expect(document.activeElement).not.toBe(input);
       view.unmount();

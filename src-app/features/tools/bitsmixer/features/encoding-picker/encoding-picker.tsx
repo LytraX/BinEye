@@ -6,7 +6,7 @@
  * encoding parameter (`variant="field"`, in its row), so both offer the same table.
  *
  * The panel closes on a pick, on Escape (the focus back on the trigger) and on a press anywhere
- * outside it and its trigger (task 114 fix 1: the sheet keeps the focus where it was when it's
+ * outside it and its trigger (the sheet keeps the focus where it was when it's
  * pressed, so a close on blur alone would leave it open over the sheet). The search field has the
  * focus while it's open: typing filters, the arrows move through the rows, Enter picks.
  */
@@ -38,8 +38,8 @@ export interface EncodingPickerProps {
   triggerAttrs?: Record<string, string | boolean>;
   panelAttrs?: Record<string, string | boolean>;
   /**
-   * A parameter's own choices besides the encodings (task 135: Fix mojibake's Auto, Decode text's
-   * Detect; task 144: the Text view's Auto), first, as chips. `shown` and `title` are the trigger's
+   * A parameter's own choices besides the encodings (Fix mojibake's Auto, Decode text's
+   * Detect, the Text view's Auto), first, as chips. `shown` and `title` are the trigger's
    * text and hover while it's the value ("Auto: windows-1253"), its label when not given
    */
   extras?: readonly { id: string; label: string; shown?: string; title?: string }[];
@@ -81,7 +81,7 @@ function EncodingPickerComponent({
     if (refocus) triggerRef.current?.focus();
   }, []);
 
-  // A CJK encoding's codec is a chunk of its own (task 135): it's here before the choice is
+  // A CJK encoding's codec is a chunk of its own: it's here before the choice is
   // reported, so whatever takes it can decode at once
   const pick = (id: EncodingId) => {
     close(true);

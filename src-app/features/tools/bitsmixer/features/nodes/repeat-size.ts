@@ -1,5 +1,5 @@
 /**
- * The Repeat popover's *Size limit* (task 123 fix 3): a size in bytes read from what's typed and
+ * The Repeat popover's *Size limit*: a size in bytes read from what's typed and
  * shown back in the form it was typed in. Pure.
  *
  * - **Read:** plain digits (`65536`, separators allowed), hex with `0x` (`0x4000000`), or a number

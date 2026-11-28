@@ -1,5 +1,5 @@
 /**
- * BitsMixer's settings (task 114 fix 1; formats/OTHER_PERSISTED_DATA.md): a small zustand store
+ * BitsMixer's settings (formats/OTHER_PERSISTED_DATA.md): a small zustand store
  * kept under `tool-bitsmixer-settings` in the settings storage (the storage file on the desktop,
  * localStorage elsewhere, VS Code included), as Words' settings are (words-settings.ts):
  * - read once, when this module loads; the stored `sheet` and `picker` are read setting by setting
@@ -21,7 +21,7 @@ import {
 export const BM_SETTINGS_KEY = 'tool-bitsmixer-settings';
 const WRITE_DELAY = 100;
 
-/** The picker's width (task 128): its limits and its default, in CSS pixels */
+/** The picker's width: its limits and its default, in CSS pixels */
 export const PICKER_WIDTH = { min: 200, max: 420, default: 232 } as const;
 
 export interface BmSettings {
@@ -29,12 +29,12 @@ export interface BmSettings {
     /** Dragging the sheet's empty ground pans it (off: only with Space held): on by default */
     dragLock: boolean;
     /**
-     * A wire from bytes into a port that takes text gets a Decode text chip (task 136; off: it's
+     * A wire from bytes into a port that takes text gets a Decode text chip (off: it's
      * refused, with the hint to put Decode text there): on by default
      */
     insertConverters: boolean;
   };
-  /** The ops panel beside the sheet (task 128) */
+  /** The ops panel beside the sheet */
   picker: {
     /** Its width, `PICKER_WIDTH.min` to `.max` */
     width: number;
@@ -43,7 +43,7 @@ export interface BmSettings {
     /** The keys of the groups folded (`inputs`, `monitors`, a category): one not listed is open */
     folded: string[];
     /**
-     * The entries pinned (task 141 fix 1), by their keys (an op's id, a node's kind such as
+     * The entries pinned, by their keys (an op's id, a node's kind such as
      * `file` or `monitor.tree`), in the order they were pinned: none by default
      */
     pinned: string[];

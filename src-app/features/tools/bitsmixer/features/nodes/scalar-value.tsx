@@ -1,8 +1,8 @@
 /**
- * A number or a bool shown as a value (task 131 fix 1; UI.md, "Numbers and bools"), never as the
+ * A number or a bool shown as a value (UI.md, "Numbers and bools"), never as the
  * bytes of its internal form: `ScalarSummary` in a strip, an input row or a wired parameter ("12"
  * with `uint8` quiet beside it, "true"); `ScalarInView` in a Hex or Text view, in place of the
- * bytes: the value large, its kind small under it (task 133 fix 1).
+ * bytes: the value large, its kind small under it.
  */
 import cc from 'classcat';
 import { useState } from 'react';
@@ -126,7 +126,7 @@ export function scalarCopyText(
 }
 
 /**
- * A number or a bool in a Hex or Text view (task 133 fix 1), like Words' numbers: the value large
+ * A number or a bool in a Hex or Text view, like Words' numbers: the value large
  * in monospace, centred, as large as the view fits; under it, small and quiet, its kind. The value
  * is selectable text.
  */
@@ -202,7 +202,7 @@ export function ScalarInView({
 }
 
 /**
- * A view's Copy for a number or a bool (task 133 fix 1): the value as shown, without its kind.
+ * A view's Copy for a number or a bool: the value as shown, without its kind.
  * The view's tools for bytes are hidden for a value; this one stays.
  */
 export function ScalarCopy({

@@ -61,7 +61,7 @@
   background-color: #fbbf24;
 }
 
-// A match of the Query whose field has the focus (task 121): a quiet teal ground and an edge mark
+// A match of the Query whose field has the focus: a quiet teal ground and an edge mark
 // on the right, so it reads beside a pin's mark and the selection
 .matched {
   background-color: rgba(45, 212, 191, 0.09);
@@ -169,7 +169,7 @@
   font-size: 10px;
 }
 
-// The record's format in the bar (task 124): JSON, YAML, TOML
+// The record's format in the bar: JSON, YAML, TOML
 .format {
   flex: none;
   padding: 0 5px;
@@ -181,12 +181,12 @@
   letter-spacing: 0.04em;
 }
 
-// A TOML date-time (task 124): its text, no quotes, in its own colour
+// A TOML date-time: its text, no quotes, in its own colour
 .date {
   color: #5eead4;
 }
 
-// XML (task 125): an element's start tag, a quiet row (a comment, a PI, the doctype), CDATA's chip
+// XML: an element's start tag, a quiet row (a comment, a PI, the doctype), CDATA's chip
 .tag {
   color: #93c5fd;
 }
@@ -229,7 +229,7 @@
   line-height: 14px;
 }
 
-// HTML's marks (task 129): implied, moved, copy, SVG, MathML; after the row's words, quieter
+// HTML's marks: implied, moved, copy, SVG, MathML; after the row's words, quieter
 .mark {
   margin-left: 6px;
   border-style: dashed;
@@ -314,7 +314,7 @@
 }
 
 .path {
-  // The path and its bytes share a narrow footer (task 156 fix 1): each ends with an ellipsis
+  // The path and its bytes share a narrow footer: each ends with an ellipsis
   flex: 1 1 auto;
   min-width: 3em;
   overflow: hidden;
@@ -339,7 +339,7 @@
   white-space: nowrap;
 }
 
-// A Query entry of a row's menu (task 121): its expression, monospace, and its count
+// A Query entry of a row's menu: its expression, monospace, and its count
 .queryDetail {
   display: inline-flex;
   align-items: baseline;
@@ -368,7 +368,7 @@
   padding: 6px 12px 0 20px;
 }
 
-// A comment row (task 127): the comment as written, quiet, at its place in the file
+// A comment row: the comment as written, quiet, at its place in the file
 .commentRow {
   cursor: default;
 }

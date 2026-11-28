@@ -6,7 +6,7 @@
  *   the block it starts in (`carryBytes`): the block reads the few bytes it needs of the next one,
  *   and the next block starts after them. So a UTF-8 sequence or a UTF-16 surrogate pair split by
  *   the windows decodes whole, once.
- * - **The CJK encodings** (task 135) can't tell where a character starts from a few bytes (a trail
+ * - **The CJK encodings** can't tell where a character starts from a few bytes (a trail
  *   byte is also a lead; ISO-2022-JP has a state): a block decodes after its context, the previous
  *   block's bytes from where a decoder starts afresh (after its last byte below 0x30; ISO-2022-JP:
  *   its last escape sequence), and keeps what starts in it. A character's bytes come from the

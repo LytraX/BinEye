@@ -3,7 +3,7 @@ import { specOf } from '@/bitsmixer/engine/ops';
 import { withParam } from './custom-alphabet';
 import { useSheetStore } from './sheet-store';
 
-// Picking Custom starts from the alphabet you had (task 118 fix 1)
+// Picking Custom starts from the alphabet you had
 describe('picking Custom', () => {
   const B58 = NAMED_ALPHABETS[58];
   const spec = specOf('encode.base58.encode');

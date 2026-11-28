@@ -1,5 +1,5 @@
 /**
- * The session's file didn't reopen at start (task 112 fix 1; the desktop): the sheet says why, in
+ * The session's file didn't reopen at start (the desktop): the sheet says why, in
  * words, and waits for the user. Retry (after the cause is undone), Locate… (the file where it went),
  * Open the unsaved edits (from the working copy, when there are any), or New sheet, which drops the
  * old record (asking first when unsaved edits would go). Until then the sheet is covered: nothing

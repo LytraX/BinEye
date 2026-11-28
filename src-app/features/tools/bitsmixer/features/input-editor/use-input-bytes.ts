@@ -8,7 +8,7 @@
  * - **In windows**, past 1 MiB (a loaded file, up to 16 MiB): the editor draws the engine's 64 KB
  *   windows of the node's value, as the hex view does, and its edits are a piece table over the
  *   value's entry (PatchedBytes). 300 ms after the last edit they go to the engine as a **patch**
- *   over the entry (`{ entry, patch }`, task 115): a few bytes sent, on every host the same. The
+ *   over the entry (`{ entry, patch }`): a few bytes sent, on every host the same. The
  *   source keeps the patch in the manifest, and the document folds it into a new entry past 4 KiB
  *   of edits and at every Save.
  *
@@ -65,7 +65,7 @@ export type InputBytesState =
   /** The source has no data (missing, an error): the field says why, in the source's words */
   | 'none'
   /**
-   * The node names a source the document doesn't hold (task 141 fix 2): an empty value to type
+   * The node names a source the document doesn't hold: an empty value to type
    * into; the first edit gives the node a new, empty inline source
    */
   | 'absent';
@@ -119,8 +119,8 @@ interface Held {
 }
 
 /**
- * The sources a node took for one the document didn't hold, by the new id: the old id (task 141
- * fix 2). The Input node keys its field by the old one, so the first keystroke doesn't make a new
+ * The sources a node took for one the document didn't hold, by the new id: the old id. The Input
+ * node keys its field by the old one, so the first keystroke doesn't make a new
  * field (the caret stays)
  */
 export const adoptedSources = new Map<string, string>();
@@ -145,7 +145,7 @@ function sameBytes(own: SourceDoc | null, next: SourceDoc, size: number | null, 
   if (o.kind !== 'data' || n.kind !== 'data') return false;
   // Typed bytes past 4 KiB moved into an entry; an entry given its hash once written
   if (o.mode === 'inline' && n.mode === 'embedded') return size === held;
-  // The same entry: its hash once written, the patch this editor committed (task 115)
+  // The same entry: its hash once written, the patch this editor committed
   if (o.mode === 'embedded' && n.mode === 'embedded') return o.entry === n.entry;
   return false;
 }
@@ -174,7 +174,7 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
   lookRef.current = look;
 
   const ready = src?.state === 'ready' && src.value !== null;
-  // Not in the document at all (task 141 fix 2): typed into from nothing
+  // Not in the document at all: typed into from nothing
   const absent = !src;
   const size = src?.size ?? 0;
   const ref = src?.ref;
@@ -326,7 +326,7 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
     const store = useSourceStore.getState();
     const cur = store.sources[hh.sourceId];
     if (!cur) {
-      // The node's source isn't in the document (task 141 fix 2): the first edit gives it a new,
+      // The node's source isn't in the document: the first edit gives it a new,
       // empty inline source, then the bytes typed. Nothing of the old one is guessed
       if (hh.own !== null) return;
       const id = emptyInlineSource(lookRef.current.mode);
@@ -436,7 +436,7 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
       const store = useSourceStore.getState();
       const cur = store.sources[sourceId];
       if (!cur) {
-        // Not in the document (task 141 fix 2): Hex or Text is an edit too, the new source's look
+        // Not in the document: Hex or Text is an edit too, the new source's look
         const hh = held.current;
         if (!hh || hh.own !== null) return;
         const id = emptyInlineSource(next.mode);

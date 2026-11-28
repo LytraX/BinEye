@@ -1,5 +1,5 @@
 /**
- * A record's facts in place of its bytes (task 124 fix 1): read from its last bytes (the trailer,
+ * A record's facts in place of its bytes: read from its last bytes (the trailer,
  * the root before it), and the texts the views, the strip and an op's input row show
  */
 import { readFileSync } from 'node:fs';
@@ -118,7 +118,7 @@ describe("a record's facts, from its last bytes", () => {
     });
   });
 
-  it('XML or HTML of a UTF-16 input: the trailer says which, for the strip (task 130)', () => {
+  it('XML or HTML of a UTF-16 input: the trailer says which, for the strip', () => {
     for (const [flag, utf16] of [
       [4, 'le'],
       [8, 'be'],
@@ -190,7 +190,7 @@ describe('the line index\'s answers (part 2: "1 line")', () => {
   });
 
   it('a short answer for a value of known size: the index had nothing to count, not the end', () => {
-    // The user's case: an index the engine refused answered 0 counts for a 1-block value
+    // An index the engine refused answers 0 counts for a 1-block value
     expect(answerEnds(0, 1, 0, true, 1)).toBe('short');
     expect(answerEnds(1024, 1024, 10, true, 2000)).toBe('short');
     // The value's last blocks: short of the chunk, but every block counted
@@ -199,7 +199,7 @@ describe('the line index\'s answers (part 2: "1 line")', () => {
   });
 });
 
-describe("Parse XML's note: a declared encoding read as UTF-8 (task 125)", () => {
+describe("Parse XML's note: a declared encoding read as UTF-8", () => {
   // Parse XML's own vectors (xml-oracle.py writes the trailer from the text)
   const made = JSON.parse(
     readFileSync(

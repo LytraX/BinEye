@@ -17,9 +17,9 @@ export interface DocState {
   /** Changes the user's file doesn't have (they're in the working copy, never lost) */
   dirty: boolean;
   /**
-   * View changes the user's file doesn't have (a pan, a zoom, another sheet shown; task 120 fix
-   * 1): no star, no question before a discard, but Save is offered and writes them. Cleared with
-   * `dirty` whenever that's set false (a save, an open, a new document).
+   * View changes the user's file doesn't have (a pan, a zoom, another sheet shown): no star, no
+   * question before a discard, but Save is offered and writes them. Cleared with `dirty` whenever
+   * that's set false (a save, an open, a new document).
    */
   viewChanged: boolean;
   /** Something is being written now */
@@ -31,14 +31,14 @@ export interface DocState {
   /** A failure to show (an Open refused, a save that failed) */
   message: { text: string; kind: 'error' | 'info' } | null;
   /**
-   * The desktop: the session's file couldn't be reopened at start (task 112 fix 1). The session's
+   * The desktop: the session's file couldn't be reopened at start. The session's
    * record and its working copy stay until the user decides
    * (features/sheets/bitsmixer-sheet/reopen-notice.tsx); meanwhile the sheet is empty and nothing
    * is written.
    */
   reopen: ReopenFailure | null;
   /**
-   * The desktop: the host's bindings against the page's (task 114; HOST.md, "The page and the
+   * The desktop: the host's bindings against the page's (HOST.md, "The page and the
    * host"). Other than 'same', nothing about documents runs (New, Open, Save, the working copy),
    * and the sheet says why once (features/sheets/bitsmixer-sheet/host-notice.tsx)
    */

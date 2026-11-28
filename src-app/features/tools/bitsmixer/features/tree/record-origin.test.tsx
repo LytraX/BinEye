@@ -1,7 +1,7 @@
 /**
- * Where a record comes from (task 156; UI.md, "A built record"): a Tree view on a record an op
+ * Where a record comes from (UI.md, "A built record"): a Tree view on a record an op
  * built about its input (Parse media's) says the record's own size, what it was built from and
- * which values the op wrote; on a parser's record (Parse JSON's) it's as before.
+ * which values the op wrote; on a parser's record (Parse JSON's) it says none of that.
  */
 import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react';
@@ -300,12 +300,12 @@ describe('how a built record is known', () => {
     expect(mediaFormatName('jpeg')).toBe('JPEG');
     expect(mediaFormatName('webp')).toBe('WebP');
     expect(mediaFormatName('heic')).toBe('HEIC');
-    // Task 157: audio, by the Format values' labels, and mp4
+    // Audio, by the Format values' labels, and mp4
     expect(mediaFormatName('mp3')).toBe('MP3');
     expect(mediaFormatName('ogg')).toBe('Ogg');
     expect(mediaFormatName('m4a')).toBe('M4A');
     expect(mediaFormatName('mp4')).toBe('MP4');
-    // Task 158: video, by the Format values' labels, and 3GP's words
+    // Video, by the Format values' labels, and 3GP's words
     expect(mediaFormatName('mov')).toBe('MOV');
     expect(mediaFormatName('mkv')).toBe('Matroska');
     expect(mediaFormatName('webm')).toBe('WebM');
@@ -313,7 +313,7 @@ describe('how a built record is known', () => {
     expect(mediaFormatName('flv')).toBe('FLV');
     expect(mediaFormatName('3gp')).toBe('3GP');
     expect(mediaFormatName('3g2')).toBe('3G2');
-    // Task 161: ASF, WMV and WMA, by the Format values' labels
+    // ASF, WMV and WMA, by the Format values' labels
     expect(mediaFormatName('asf')).toBe('ASF');
     expect(mediaFormatName('wmv')).toBe('WMV');
     expect(mediaFormatName('wma')).toBe('WMA');

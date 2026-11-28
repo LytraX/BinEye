@@ -17,7 +17,7 @@ import { markLoad } from '@utils/load-marks';
 import { installE2eHandle } from './e2e-handle';
 
 markLoad('bm-chunk');
-// The engine's .wasm comes while React renders the tool (task 148)
+// The engine's .wasm comes while React renders the tool
 prefetchEngine();
 registerOpTexts();
 markLoad('bm-ops');

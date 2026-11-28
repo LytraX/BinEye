@@ -1,5 +1,5 @@
 /**
- * A Query node's count (task 121; UI.md, "The Query node"): its `count` port (a number value),
+ * A Query node's count (UI.md, "The Query node"): its `count` port (a number value),
  * asked after every sync, so it follows the expression as it's typed. A newer sync cancels the
  * older request; the engine cancels the older run itself, as the expression's change takes its
  * key out of the graph (ENGINE.md, "Generations, cancel, states and progress").
@@ -29,7 +29,7 @@ export function countOf(bytes: Uint8Array): number | null {
 
 /**
  * The count of a Query node; `active` false while it has no input (nothing is asked). Asked again
- * when the node's value key changes (task 125 fix 2): an edit elsewhere keeps the count shown
+ * when the node's value key changes: an edit elsewhere keeps the count shown
  */
 export function useQueryCount(nodeId: string, active: boolean): QueryCount {
   const valueKey = useValueKey(nodeId);
@@ -85,7 +85,7 @@ export function useQueryCount(nodeId: string, active: boolean): QueryCount {
 }
 
 /**
- * The counts of several Query ops (a row menu's hidden queries, task 121 part 3), asked after
+ * The counts of several Query ops (a row menu's hidden queries), asked after
  * every sync while `active`
  */
 export function useQueryCounts(ids: readonly string[], active: boolean): QueryCount[] {

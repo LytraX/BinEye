@@ -452,7 +452,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     });
   }
   // Not counted yet: the bar keeps what it showed (the last item's lines, stepping a list) and
-  // says "Counting linesΞΒ²Ξ²β€Β¬Ξ’Β¦" only after half a second (it flashed on every step)
+  // says "Counting lines…" only after half a second (never flashing on every step)
   const linesPending = active && !scalar && !(index.total !== null && size !== null);
   const linesShown = useSteadyText(linesText, linesPending, source);
   const offsetsShown = active && !scalar && index.before(anchor.block) === null && extent > 0;

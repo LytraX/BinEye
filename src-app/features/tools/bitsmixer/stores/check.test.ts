@@ -1,5 +1,5 @@
 /**
- * The Check monitor (task 134): what each type offers, each row's hidden ops, the quantifiers, why a
+ * The Check monitor: what each type offers, each row's hidden ops, the quantifiers, why a
  * row isn't checked, the summary, a wire removed and a source deleted, saving, the row limit.
  */
 import type { BmGraph, BmInputValue, BmNode } from '@shared/tools/bitsmixer/client/types';
@@ -225,7 +225,7 @@ describe("each row's hidden ops (design 4)", () => {
     expect(typedBytesHex('8', 'hex')).toBeNull();
   });
 
-  it('ignore case (task 141 fix 1): text = and < fold through Compare text', () => {
+  it('ignore case: text = and < fold through Compare text', () => {
     const params = (g: BmGraph, n: string) => (g.nodes[n] as { params: object }).params;
     const eq = projectGraph(
       sheet([

@@ -1,5 +1,5 @@
 /**
- * Where a record comes from (task 156; UI.md, "A built record"). A parser's record (Parse JSON,
+ * Where a record comes from (UI.md, "A built record"). A parser's record (Parse JSON,
  * XML, YAML, TOML, HTML) indexes the text it parsed: its source is that text, its size the
  * record's. **A built record** is one an op writes about its input (Parse media, List archive,
  * Strings, Find bytes, Find all, Detect encoding's Candidates): its source is the whole input

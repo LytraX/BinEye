@@ -1,5 +1,5 @@
 /**
- * The List input (task 133; UI.md, "The List input"; bitsmixer-lists.md 3, 5.4): items typed or
+ * The List input (UI.md, "The List input"; bitsmixer-lists.md 3, 5.4): items typed or
  * pasted, one a line, as texts, numbers (read by the one number reader, with its parameters),
  * bools (true or false) or bytes (hex). The lines are a `data` source's text, as an Input's bytes
  * are, so a large paste goes into the document as an embedded entry. The engine reads them (the
@@ -63,7 +63,7 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
   const outRef = useRef<HTMLDivElement>(null);
   const width = node.width ?? INPUT_DEFAULT_SIZE.width;
   const src = useSourceStore(s => s.sources[node.source]);
-  // Its source isn't in the document (task 141 fix 2): said, and typing gives it a new one
+  // Its source isn't in the document: said, and typing gives it a new one
   const absent = !src;
   const reason = useSourceReason(src && !src.value ? node.source : null);
   const stored = src?.value && 'hex' in src.value ? textOfHex(src.value.hex) : '';
@@ -94,7 +94,7 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
         x: 1,
         y: 0.8,
         dataType: type,
-        // A list: its item's shape with the list's outline (task 138: it had no outline)
+        // A list: its item's shape with the list's outline
         ...portGlyph(type),
         description: { key: 'tools.bitsmixer.nodes.listInput.output' as TranslationKey },
         positionMode: 'anchor',

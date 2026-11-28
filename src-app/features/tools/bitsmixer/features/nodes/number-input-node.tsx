@@ -1,5 +1,5 @@
 /**
- * The Number input (task 133; UI.md, "The Number input"; bitsmixer-lists.md 5.4): one number typed
+ * The Number input (UI.md, "The Number input"; bitsmixer-lists.md 5.4): one number typed
  * the calculator's way, in the calculator's own field (Words' CompactNumberInput): an integer with
  * its width chip, its sign chip and its base chip (decimal or hex; 0x, 0b and 0o typed are read
  * too), or a float (a 64-bit one). Its value is made from the node's text, width and reading

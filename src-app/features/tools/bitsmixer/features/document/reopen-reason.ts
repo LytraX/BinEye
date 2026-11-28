@@ -1,5 +1,5 @@
 /**
- * Why the session's file didn't reopen at start, in a word (task 112 fix 1; the desktop). The
+ * Why the session's file didn't reopen at start, in a word (the desktop). The
  * host's open says it with the OS's error: Windows' code in parentheses ("CreateFile failed (2)"),
  * POSIX's strerror text ("open: No such file or directory").
  */
@@ -14,7 +14,7 @@ export class OtherDocument extends Error {
 }
 
 /**
- * Another BinEye window or tab has the file open for writing (task 143 fix 1): Windows' sharing
+ * Another BinEye window or tab has the file open for writing: Windows' sharing
  * violation ("CreateFile failed (32)", a lock violation 33), the POSIX host's flock ("Resource
  * busy"), or the web worker's sync access handle that another tab's engine holds
  * (NoModificationAllowedError). A document's working copy is the app's own file, so that's BinEye
@@ -30,7 +30,7 @@ const DOCUMENT_FILE = Symbol('the user’s document file');
 
 /**
  * Marks an error of an open of the user's own document file (the host's `open` and `base`), not of
- * a working copy (task 148): the words for a refusal tell the two apart. The same error, returned
+ * a working copy: the words for a refusal tell the two apart. The same error, returned
  */
 export function markDocumentFile<E>(error: E): E {
   if (typeof error === 'object' && error !== null) {
@@ -53,11 +53,11 @@ export function refusedFile(error: unknown): InUseFile {
 }
 
 /**
- * The words for a document open in another BinEye (task 143 fix 1), or in another program (task
- * 148). Only Windows' sharing violation of the user's own document file can be another program's:
- * an antivirus scan, a backup tool or an editor may hold it there. POSIX's refusal comes only from
- * BinEye's own flock, and the working copies live in BinEye's app data, so those stay BinEye's.
- * `failed` the words of an open (`failed.inUse…`), `last` the start's (`lastInUse…`)
+ * The words for a document open in another BinEye, or in another program. Only Windows' sharing
+ * violation of the user's own document file can be another program's: an antivirus scan, a backup
+ * tool or an editor may hold it there. POSIX's refusal comes only from BinEye's own flock, and the
+ * working copies live in BinEye's app data, so those stay BinEye's. `failed` the words of an open
+ * (`failed.inUse…`), `last` the start's (`lastInUse…`)
  */
 export function inUseKey(
   error: unknown,

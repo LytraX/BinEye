@@ -1,5 +1,5 @@
 /**
- * The web's working copies by (document id, file) (task 143 fix 1; web-storage.ts, "slots"). Every
+ * The web's working copies by (document id, file) (web-storage.ts, "slots"). Every
  * byte copy of a file has the same id; the web's working copies were `<doc id>.bitsmixer.bineye`,
  * so with A's tab closed, an Open of its copy B wrote over A's unsaved changes.
  *
@@ -276,7 +276,7 @@ describe('the web: a copy of a file never touches the original’s working copy'
     await t1.openFile(A.pick(), A.handle, true);
     await edit(t1, 'A unsaved web');
     expect(await work(DOC_ID)).toBe('A unsaved web');
-    // Tab 2, opened while tab 1 is (143's steps): its start can't have A, so a new sheet
+    // Tab 2, opened while tab 1 is: its start can't have A, so a new sheet
     const t2 = await started(2);
     closeTab(1);
     tab = 2;
@@ -331,7 +331,7 @@ describe('the web: a copy of a file never touches the original’s working copy'
   it('an old name (the id’s working copy and handle) is its handle’s file’s', async () => {
     const A = userFile('A.bitsmixer.bineye', 'A saved');
     const B = userFile('B.bitsmixer.bineye', 'A saved');
-    // Before task 143 fix 1: `<doc id>.bitsmixer.bineye`, the handle under the id, no changes flag
+    // The old slot: `<doc id>.bitsmixer.bineye`, the handle under the id, no changes flag
     const old = await (
       await docsDir()
     ).getFileHandle(`${DOC_ID}.bitsmixer.bineye`, {

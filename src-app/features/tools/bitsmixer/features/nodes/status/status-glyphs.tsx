@@ -53,7 +53,7 @@ export function StatusGlyph({
     case 'limitError':
     case 'draft':
       return <Warning color={colors.warning} />;
-    // A cut; an op stopped at its own most (task 144), a cut too
+    // A cut; an op stopped at its own most, a cut too
     case 'cut':
     case 'truncated':
       // Scissors
@@ -65,7 +65,7 @@ export function StatusGlyph({
         </Svg>
       );
     case 'weakKey':
-      // A key (task 146: a weak DES key, accepted), its bow in the warning colour
+      // A key (a weak DES key, accepted), its bow in the warning colour
       return (
         <Svg>
           <circle cx={3.6} cy={6} r={2.2} stroke={colors.warning} strokeWidth={1.4} />
@@ -107,7 +107,7 @@ export function StatusGlyph({
         </Svg>
       );
     case 'checksFailed':
-      // A Check monitor's checks didn't pass (task 134): a red ring with a cross, not the
+      // A Check monitor's checks didn't pass: a red ring with a cross, not the
       // warning's triangle, since the node itself ran fine
       return (
         <Svg>
