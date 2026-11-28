@@ -3,12 +3,13 @@
 The engine is the C++ library that holds BitsMixer's data and runs its operations ("ops"), alone or
 as a graph. The same code is built natively (Windows, macOS, Linux) and to WebAssembly. This page
 covers what exists today: the layout, the op interface, how to add an op, the graph and its
-evaluator, the cache, bypass and limits, repeat, the trimmed OpenSSL, and the checks.
+evaluator, the cache, bypass and limits, repeat, chains (inlined), the trimmed OpenSSL, and the
+checks.
 
 The desktop host, which runs the engine as a process of its own, is HOST.md; the web worker,
 which the web app and VS Code run it in, is WEB.md. Not built yet: sources beyond values in memory
 and local files, the iteration nodes (Map, Try range, and Repeat over a group: Repeat is a node's
-mode for now, below), chains and recorders.
+mode for now, below), chains per item and repeating (below), and recorders.
 
 ## Layout and namespaces
 
@@ -5546,8 +5547,15 @@ presets and connects its bytes input to the source output.
 - **A loaded graph's wires** are connected upstream first (task 134, `readGraph`): a node's inputs
   before the wires out of it, whatever order they come in.
 - **Edits** (`Edit`): set or reset a parameter, connect or disconnect a wire, add or remove a node,
-  toggle bypass, set a node's limits, set an input's value, set or clear its repeat (`setRepeat`).
-  Each makes a new generation.
+  toggle bypass, set a node's limits, set an input's value, set or clear its repeat (`setRepeat`);
+  add, replace or drop a chain's definition, and give an instance another (`setChain`,
+  `dropChain`, `setNodeChain`, "Chains" below). Each makes a new generation.
+- **Chains** (below): the graph holds definitions by name and `chain` nodes that use them, checked
+  at their interface as an op at its ports; the evaluator runs the graph expanded.
+- **The wires are indexed** by their target port and by their source and target nodes, built when
+  first asked for and kept as wires are connected, and a new wire forgets only the types of its
+  target and what's after it: a graph of 10,000 nodes in long runs of ops is read in about 100 ms
+  (31 s before, with every wire looked up by a scan and every type worked out again).
 - **Repeat** (task 123, below): a repeating chip is refused (`repeatChip`), and so is `setRepeat` on
   an op that can't repeat (`repeatNoPair`); a graph that comes repeating such an op loads, and the
   node fails when asked, as bypass's.
@@ -5876,6 +5884,158 @@ parameters, the mode and an input, runs the node on the sliced executor, gives a
 it again, and checks the facts hold together. The node has the engine's 1 s time limit, as an op's
 target (task 153): up to 12 passes of an op slow by design at its defaults (PBKDF2's 600,000
 iterations), twice, went past libFuzzer's `-timeout`.
+
+## Chains
+
+`chain.h`, `chain.cpp`; the decisions are `docs/local/specs/bitsmixer-chains.md`, section 3. A
+**chain** is an op made from a sheet: a definition with *Chain input* and *Chain output* nodes. The
+engine runs every origin's chain the same way (built in, library, this document): it gets the
+definition the document embeds, through the graph form. Built so far: the **inlined** case, an
+instance on single values that doesn't repeat. Per item (a list into a single-value Chain input),
+Repeat and Bypass on an instance come with the next build (spec 3.2, 3.3: a group job), and are
+refused with words until then.
+
+### In the graph form
+
+```jsonc
+{ "chains": { "sha256:…": {
+    "id": "ch-3f…",
+    "nodes": { "i1": { "type": "chainInput", "port": "i1", "valueType": "text",
+                       "default": { "text": "" } },
+               "n2": { "type": "op", "op": "encode.base64.decode", "params": { … } } },
+    "wires": [ { "from": "i1.out", "to": "n2.in" } ],
+    "outputs": [ { "port": "o1", "from": "n2.out", "valueType": "bytes" } ],
+    "params": [ { "id": "p1", "targets": [ "n2.alphabet" ] } ],
+    "pair": { "from": "i1", "to": "o1" } } },
+  "nodes": { "n5": { "type": "chain", "chain": "sha256:…", "params": { "p1": "url" },
+                     "bypass": false, "repeat": null, "limits": {} } },
+  "wires": [ { "from": "src.out", "to": "n5.i1" }, { "from": "n5.o1", "to": "hex.in" } ] }
+```
+
+- **`chains`**: definitions by name. The name is the page's hash, an opaque name here: the engine
+  never computes or checks it (spec 2.1). `id` is the chain's own id (`ch-…`, or a built-in
+  chain's), optional; without it the name stands for it. Cycles are by id (below).
+- **A definition's nodes** are a sheet's (ops, inputs, chips on its wires, other chains' instances)
+  and `chainInput` nodes: one per input port, with `port`, its type (`bytes`, `text`, `number`,
+  `bool`, `record`, `list<T>`) and an optional `default`, an input's value typed by the port (a
+  record has none: it's only wired). `outputs` name each output port's inner source and type.
+  `params` are the promoted parameters, each with its targets (`node.param`). `pair` is Bypass's and
+  Repeat's, given or inferred (one input and one output of the same type).
+- **An instance**: `type: chain`, its definition's name, its promoted values in `params` (by the
+  promoted id), and the frame's `bypass`, `repeat` and `limits`. Its wires name its ports
+  (`n5.i1`, `n5.o1`), and a wire into a wirable promoted parameter names its id (`n5.p1`).
+- **Node ids have no `/`**: an inner node's id is a path (below). The form refuses one with words,
+  as a definition without `nodes`, a type it doesn't know, a target that isn't `node.param`.
+- **Edits**: `{ "setChain": { hash, chain } }` adds a definition or replaces one;
+  `{ "dropChain": "<hash>" }`; `{ "setNodeChain": { node, chain, wires } }`, an instance's new
+  version with the wires it keeps (its other wires go, and its promoted values the new version
+  doesn't have).
+
+### Checks
+
+- **At the interface**, as an op's ports are: an instance's port types are its definition's. A
+  Chain input takes its type, and what a port of that type takes as it is (text into bytes); a list
+  exactly. A wire that doesn't fit is refused (`graphTypeMismatch`), as an unknown port
+  (`graphUnknownPort`). A wired promoted parameter takes what its targets' ports take.
+- **A definition** (`Graph::checkChain`, on load and at `setChain`): its nodes and wires as a graph
+  of their own, each Chain input giving its declared type, a nested instance checked at its
+  interface; its outputs' sources and types; its promoted parameters' targets (an inner op's
+  parameter, of one type for all, not wired inside: `graphPortTaken`); its pair. Replacing a
+  definition checks again the definitions that use it and the instances' wires.
+- **Refused where the user makes them** (an edit): Repeat on an instance (`chainRepeat`), Bypass
+  (`chainBypass`), a list into a single-value Chain input (`chainPerItem`, "Per item comes with the
+  next build").
+- **An instance that can't be expanded gives no value**, with its reason, and the rest of the graph
+  runs (it stays in the expanded graph as a node that fails what reads it). Checked on load and on
+  every edit, for the instance on the sheet, over its whole tree:
+
+  | Error | When | Values |
+  | --- | --- | --- |
+  | `chainUnknown` | its definition, or one in its tree, isn't in the graph | `chain`, and `in` for one inside |
+  | `chainCycle` | a definition contains itself by id, on any path, at any version | `chain`, `through` |
+  | `chainTooDeep` | nested past 16, counted from the sheet | `chain`, `depth` |
+  | `chainTooLarge` | the expanded graph would pass 10,000 engine nodes; the sheet's own nodes count first, then the instances in their ids' order | `chain`, `nodes`, `limit` |
+  | `chainRepeat`, `chainBypass` | loaded repeating or bypassed, on the sheet or inside | `node` |
+
+  The words take the chain's name from the page (the values hold the hash): "Strip PEM and decode
+  would expand to 12400 nodes on this sheet, past the limit of 10000".
+
+### Inlining and path ids
+
+Before the evaluator runs a graph, `expand` replaces each instance by its definition's nodes, down
+the nesting. **An inner node's id is its path through the instances**: `n5/n2`, and `n5/n3/n1`
+inside a nested one. A graph without instances is run as it is.
+
+- **A Chain input dissolves** into the wire its port gets outside, or into its `default` (an input
+  node at the Chain input's path, `n5/i1`), or into nothing: its readers then have no input, as an
+  unwired port (`inputMissing`).
+- **A Chain output is its inner source**: what reads `n5.o1` outside reads `n5/n2.out`, and a
+  request on `n5` (its first output, or `port`) is one on that node.
+- **A promoted parameter** writes the instance's value into each target; unset, the inner node's
+  own value stands. A wire into it is a wire into each target's port.
+- **The instance's limits** cap each inner node's, nested instances' too: the smallest wins, and a
+  cap above an inner node's own limit leaves it, so its key.
+- Every mechanism works unchanged across the boundary: fused runs (a streaming op outside and the
+  first ones inside run as one), prefixes, seeking, early cutoff, progress, the cache.
+
+The evaluator keeps both forms: `Evaluator::graph()` is the graph as it was given (the sheet's
+nodes, instances among them), `runGraph()` the expanded one, `instance(path)` an instance's
+outputs and inner nodes. A request, a status and the counters take a path id, so a monitor inside
+an opened definition reads that instance's value (spec 3.5).
+
+### The cache keys
+
+**An inner node's key is its own recipe**, as any node's (its op, version, normalised parameters
+with the promoted values put in, its inputs' keys): no key for the chain as a whole, and the page's
+hash isn't in it. So two instances on the same inputs share every inner value; an edit inside one
+branch of a definition keeps the other branch's values; identical work inside two chains, or a
+chain and a plain sheet, is done once; early cutoff works inside (100 Reverses run 2, then the
+input's own content key).
+
+**An edit of a definition** (`setChain` for a name in use, `setNodeChain`) expands its instances
+again: one generation, and the inner nodes whose recipes didn't change keep their values (an
+unchanged branch is a hit). Every edit expands the whole graph again; it's cheap next to keying it
+(below).
+
+### Status and cancel
+
+- **An instance's status** follows its inner nodes: its reason when it gives no value; else an
+  output's error (`errorNode` is the inner path, `n5/n2`); else the inner node that runs or waits,
+  with that node's progress; else its outputs' states together (done, cut, partial, stale, idle).
+  `NodeStatus::inner` and `innerOp` name the inner node and its op, in the status JSON as `inner`
+  and `innerOp`, for "Strip PEM and decode › Base64 decode: Not valid Base64 at byte 3".
+- **The status command** lists the sheet's nodes, instances among them; an inner node's status is
+  asked for by its path (`"nodes": ["n5/n2"]`).
+- **Cancel**: a request's cancel on an instance cancels its inner nodes' work that nothing else
+  needs, as on a sheet. `{ "cmd": "cancelNode", "node": "n5" }` cancels every pending request on
+  the instance or inside it, by path.
+
+### Sizes and times
+
+`tests/chain_tests.cpp` measures, natively and in WebAssembly:
+
+| Case | Native (Xeon w7-3465X, MSVC) | WebAssembly (Node 24) |
+| --- | --- | --- |
+| 50 instances of 199 Reverses (10,000 nodes): read and checked | 2.3 ms | 2.1 ms |
+| expanded | 15 ms | 14 ms |
+| loaded (expanded and keyed) | 70 ms | 73 ms |
+| an edit (every instance expanded again) | 78 ms | 72 ms |
+| the same 10,000 nodes without chains: read, loaded, an edit | 106, 78, 106 ms | 127, 69, 81 ms |
+| an edit inside a definition used 50 times | 1.5 ms, 100 runs of 200 | 1.45 ms, the same |
+
+Expanding is a fifth of a load: the rest is keying 10,000 nodes, as a sheet without chains costs.
+A definition is read and checked once, however many instances use it.
+
+### The scenarios
+
+`graphs/chain-*.json` (the values from `graph-oracle.mjs`'s `chains`; the two largest written by
+`scripts/bitsmixer/gen-chain-scenarios.mjs`): one instance inlined and fused across the boundary
+(`chain-inline`), two and three levels (`chain-nested`), a promoted parameter set, unset and wired
+(`chain-params`), a default (`chain-default`), an edit inside keeping the other branch
+(`chain-edit-inside`), three instances sharing values (`chain-shared`), the refusals
+(`chain-refusals`, `chain-too-deep`, `chain-too-large`), an inner error and the instance's limits
+(`chain-errors`), and a cancel (`chain-cancel`). The session's test covers the status JSON,
+`cancelNode`, one generation per definition edit and the form's refusals.
 
 ## OpenSSL, trimmed
 
