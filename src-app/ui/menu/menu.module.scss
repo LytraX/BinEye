@@ -126,6 +126,16 @@
     justify-content: center;
   }
 
+  // The tick column of a checkable group (task 160 fix 1): every item of the group holds it, so
+  // the labels line up ticked or not; the check itself is an SVG (`MenuItem`'s `checked`)
+  > .menuItemTick {
+    flex: none;
+    width: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
   &:hover {
     background: var(--menu-bg-hover);
     color: var(--menu-text-hover);
@@ -163,6 +173,15 @@
   gap: 10px;
 }
 
+// An item of a checkable group (task 160 fix 1): the tick column takes the item's left padding,
+// so its label stands near where a plain item's stands; every item of the group holds the column,
+// ticked or not, so the labels line up down the list
+.withTick {
+  justify-content: flex-start;
+  padding-left: 4px;
+  gap: 8px;
+}
+
 .menuItemShortcut {
   color: var(--menu-text-secondary);
   margin-left: 24px;
@@ -189,10 +208,12 @@
   white-space: nowrap;
 }
 
+// The submenu's arrow: an SVG chevron (task 160 fix 1 — the text glyph `▶` could be drawn as a
+// colour emoji by the platform), sized to the 13 px text and coloured by the menu's own tokens,
+// hover included (the item's `:hover` rule below changes its `color`, which the stroke follows)
 .submenuArrow {
   color: var(--menu-text-secondary);
   margin-left: 12px;
-  font-size: 11px;
   flex-shrink: 0;
 }
 

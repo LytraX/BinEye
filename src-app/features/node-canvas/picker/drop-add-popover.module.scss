@@ -73,23 +73,32 @@
   }
 }
 
-.icon {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-}
-
 .title {
+  flex: 0 1 auto;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-// The port the wire lands in, at the right of the row
+// The port the wire lands in, a quiet word after the title (task 160 fix 1: it used to be pushed
+// to the right edge; the glyph column lives there now)
 .detail {
-  margin-left: auto;
   flex: none;
   color: var(--menu-text-secondary);
   font-size: 12px;
   white-space: nowrap;
+}
+
+// The entry's mark (its port signature, or the Reroute's two dots and their wire) at the row's
+// right edge — a column of its own (task 160 fix 1), wide enough for the widest multi-port
+// signature, so every row's glyphs start at the same x and the marks line up down the list
+.glyphs {
+  margin-left: auto;
+  flex: none;
+  width: 96px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  overflow: hidden;
 }

@@ -67,6 +67,19 @@ export function hasShortcutsInChildren(children: ReactNode): boolean {
   return hasShortcuts;
 }
 
+/** Whether any item of this group can be ticked (`checked` given, true or false): the whole
+ * group then reserves the tick column, so its labels line up (task 160 fix 1) */
+export function hasTickedInChildren(children: ReactNode): boolean {
+  let hasTicked = false;
+  Children.forEach(children, child => {
+    const element = child as ReactElement<MenuItemProps> | null;
+    if (element?.type === MenuItem && element.props.checked !== undefined) {
+      hasTicked = true;
+    }
+  });
+  return hasTicked;
+}
+
 // Flatten MenuGroup children - unwrap MenuGroup components and return their children
 export function flattenMenuChildren(children: ReactNode): ReactNode[] {
   const result: ReactNode[] = [];

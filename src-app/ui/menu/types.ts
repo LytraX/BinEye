@@ -28,6 +28,14 @@ export interface MenuItemProps {
    * its count); absent, the item is as it always was
    */
   detail?: ReactNode;
+  /**
+   * Ticked with an SVG check (task 160 fix 1: a junction's side that is). The group that holds
+   * ticked items reserves the column for every one of them, so its labels line up — set by the
+   * menu, not by the caller, through `reserveTick`
+   */
+  checked?: boolean;
+  /** Set by the menu when any item of the group can be ticked (`checked !== undefined`) */
+  reserveTick?: boolean;
   onAction?: () => void;
   shortcut?: string[];
   /**

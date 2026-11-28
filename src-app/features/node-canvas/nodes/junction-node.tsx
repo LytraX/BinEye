@@ -1,10 +1,12 @@
 /**
- * The junction node as the shared canvas draws it (task 160): a dot about the size of a port, its
- * two sockets on it, nothing else — no bar, no title, no controls. A right-click, or a plain
- * click on the dot's own surface, opens its menu: turn the dot a quarter, say which side its
- * input and its output sit on, and delete it (which dissolves it — the wires that passed through
- * carry on). A tool draws it through `JunctionDot` and supplies the menu's actions; every tool's
- * junctions look the same because this is the only thing that draws them.
+ * The junction node as the shared canvas draws it (task 160): a dot with its two sockets on the
+ * ring, nothing else — no bar, no title, no controls. A press on its body moves it like any
+ * node's press; a plain click selects it, as it selects any node; only a **right-click** opens
+ * its menu (task 160 fix 1: a plain click opened it before, and that press-then-menu fight made
+ * both the move and the menu's actions impossible). The menu turns the dot a quarter, says which
+ * side its input and its output sit on, and deletes it (which dissolves it — the wires that
+ * passed through carry on). A tool draws it through `JunctionDot` and supplies the menu's
+ * actions; every tool's junctions look the same because this is the only thing that draws them.
  */
 import React, { useState } from 'react';
 import { type TranslationKey, useTranslation } from '@i18n';
@@ -47,6 +49,10 @@ export interface JunctionDotProps {
   turnKeys?: string[] | null;
   /** *Delete*, in the tool's words (e.g. *Delete reroute*) */
   deleteLabel?: string;
+  /** Selected: the canvas's quiet outline around the dot (task 160 fix 1), in the tool's colour */
+  selected?: boolean;
+  /** That outline's colour (`selected` only); the canvas's own line when the tool names none */
+  selectedColor?: string;
 }
 
 export function JunctionDot({
@@ -66,6 +72,8 @@ export function JunctionDot({
   onDelete,
   turnKeys,
   deleteLabel,
+  selected,
+  selectedColor,
 }: JunctionDotProps) {
   const { t } = useTranslation();
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
@@ -82,14 +90,33 @@ export function JunctionDot({
       node={node}
       zIndex={zIndex}
       onClick={onClick}
-      onBodyClick={show}
-      style={{ width: `${JUNCTION_SIZE}px`, height: `${JUNCTION_SIZE}px` }}
+      style={
+        {
+          width: `${JUNCTION_SIZE}px`,
+          height: `${JUNCTION_SIZE}px`,
+          ...(selected
+            ? {
+                outline: `1.5px solid ${selectedColor ?? 'var(--node-accent-color, #64748b)'}`,
+                outlineOffset: '3px',
+                borderRadius: '50%',
+              }
+            : {}),
+        } as React.CSSProperties
+      }
     >
       <div
         className={styles.dot}
         style={ground ? ({ '--junction-ground': ground } as React.CSSProperties) : undefined}
         data-junction={node.id}
         onContextMenu={show}
+        onMouseDown={e => {
+          // The body moves the dot, as any node's press moves it (task 160 fix 1). A socket's
+          // press drags a wire instead, and Space leaves the press for the pan; the canvas's
+          // own handler repeats both guards, and stops the press here once it takes it
+          if (e.button !== 0 || spacePressed) return;
+          if ((e.target as Element).closest('[data-point-id]')) return;
+          onDragStart(e, node.id);
+        }}
       >
         <BaseNode
           nodeId={node.id}

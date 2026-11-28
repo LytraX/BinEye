@@ -20,8 +20,14 @@ export interface JunctionSides {
 
 export const DEFAULT_JUNCTION_SIDES: JunctionSides = { in: 'left', out: 'right' };
 
-/** The junction's body: a dot the size of a port, centred on its position */
-export const JUNCTION_SIZE = 16;
+/**
+ * The junction's body, 26 px (task 160 fix 1: a port is 12 px, and the old dot barely larger than
+ * its sockets could neither be grabbed nor read as a node). At 26 px a port's socket sits on the
+ * ring with half of it over the body, and what's left bare between two opposite sockets is a
+ * 14 px band — a press a hand can aim at, and the same span of ring above and below. Beside a
+ * node's header (28 px tall) it reads as a small node, not as one more socket.
+ */
+export const JUNCTION_SIZE = 26;
 
 /**
  * A quarter turn (clockwise) of both sides: left → top → right → bottom, as the sides are listed.
@@ -32,9 +38,10 @@ export function turnJunctionSides(sides: JunctionSides): JunctionSides {
 }
 
 /**
- * The junction's two port definitions. Both sit at the dot's own centre; the engine places them
- * from its measured body, and their sides carry the wires' handles (geometry/ports.ts). Same-side
- * sockets share the edge at its quarter and three-quarter point, so both dots stay clickable.
+ * The junction's two port definitions. Each socket sits on the ring at the midpoint of its side
+ * (both on the same edge share it at its quarter and three-quarter point, so both stay clickable);
+ * the engine places them from the measured body, and their sides carry the wires' handles
+ * (geometry/ports.ts).
  */
 export function junctionPortDefs(
   sides: JunctionSides,

@@ -17,7 +17,7 @@ import {
 } from '@features/node-canvas/canvas/node-canvas';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
-import { Edge, edgeTo, edgesByReceiver, portKey } from '@features/node-canvas/graph/edges';
+import { Edge, edgesByReceiver, portKey } from '@features/node-canvas/graph/edges';
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
 import { JUNCTION_IN, JUNCTION_OUT } from '@features/node-canvas/nodes/junction';
@@ -51,7 +51,7 @@ import {
 import { hoverType, kindSignature } from '@/bitsmixer/features/nodes/port-hover';
 import { RerouteNodeView } from '@/bitsmixer/features/nodes/reroute-node';
 import { useEntries, Glyph } from '@/bitsmixer/features/picker/picker';
-import { dropCandidates, firstOutput, type DropCandidate, type DropDrag } from './drop-add';
+import { dropCandidates, type DropCandidate, type DropDrag } from './drop-add';
 import { insertParseJson, insertTextToNumber, parserFromEngine, parserNow } from './insert-parse';
 import { DropHint } from './drop-hint';
 import { estimatedSize } from './placement';
@@ -166,10 +166,11 @@ function keepStoreInStepWithEngine(engine: NodeCanvasEngine, id: string) {
 
 /**
  * The drop-to-add popover's choice (task 160): the node goes where the wire was let go, its
- * landing port on the exact release point, and the wire rewires through it. Three cases: a new
- * wire from the dragged output lands on the node's accepting input; a picked-up wire's source
- * rewires through the new node into the port it fed; a drag pulled from an empty input is fed by
- * the new node's output. When the wires can't be made, the node goes too and the old wire stays.
+ * landing port on the exact release point, and the wire rewires through it. Two cases, because
+ * the popover is for new wires only (task 160 fix 1): a new wire from the dragged output lands on
+ * the node's accepting input; a drag pulled from an empty input is fed by the new node's output.
+ * (A picked-up wire released on empty canvas never reaches this — it disconnects, as before the
+ * popover.) When the wires can't be made, the node goes too and the old wire stays.
  */
 function applyDropAdd(
   engine: NodeCanvasEngine,
@@ -182,21 +183,6 @@ function applyDropAdd(
   keepStoreInStepWithEngine(engine, id);
   const s = useSheetStore.getState();
   const landing = { node: id, port: cand.landing };
-  if (drop.pickedUp) {
-    const wire = edgeTo(s.edges, drop.pickedUp);
-    const out = firstOutput(cand.node);
-    if (wire) s.disconnect(drop.pickedUp);
-    if (
-      !wire ||
-      !out ||
-      !s.connect(wire.from, landing) ||
-      !s.connect({ node: id, port: out }, drop.pickedUp)
-    ) {
-      s.removeNode(id);
-      if (wire) s.connect(wire.from, drop.pickedUp); // the wire, as it was
-    }
-    return;
-  }
   if (drag.direction === 'output') {
     const from = { node: drop.port.node, port: drop.port.port };
     if (!s.connect(from, landing)) s.removeNode(id);
@@ -372,17 +358,7 @@ export function BitsMixerSheet() {
     (drop: DropOnEmpty) => {
       const st = useSheetStore.getState();
       const sheet = { nodes: st.nodes, edges: st.edges };
-      if (drop.pickedUp) {
-        // The picked-up wire keeps flowing while the popover is open: its source carries the type
-        const wire = edgeTo(st.edges, drop.pickedUp);
-        if (!wire) return;
-        const carried = outputTypeOf(sheet, wire.from);
-        setDropAdd({
-          drop,
-          drag: { direction: 'output', carried },
-          carrying: t('tools.bitsmixer.sheet.dropAdd.carrying', { type: hoverType(carried) }),
-        });
-      } else if (drop.port.type === 'transmitter') {
+      if (drop.port.type === 'transmitter') {
         const carried = outputTypeOf(sheet, { node: drop.port.node, port: drop.port.port });
         setDropAdd({
           drop,
@@ -390,7 +366,9 @@ export function BitsMixerSheet() {
           carrying: t('tools.bitsmixer.sheet.dropAdd.carrying', { type: hoverType(carried) }),
         });
       } else {
-        // Pulled off an input with nothing on it: the popover lists what its port would take
+        // Pulled off an input with nothing on it: the popover lists what its port would take.
+        // (A picked-up wire never reaches here — the canvas lets it disconnect instead, task 160
+        // fix 1 — so every receiver drag left is an empty input's.)
         const node = st.nodes.find(n => n.id === drop.port.node);
         const port = node && portOf(node, drop.port.port);
         if (!port) return;

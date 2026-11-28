@@ -17,9 +17,10 @@ import styles from './drop-add-popover.module.scss';
 export interface DropEntry extends PickerEntry {
   key: string;
   title: string;
-  /** Its mark: the tool draws the entry's signature or shape here */
+  /** Its mark: the tool draws the entry's signature or shape here, at the row's right edge,
+   * in a glyph column of its own that lines up down the list (task 160 fix 1) */
   icon?: React.ReactNode;
-  /** A quiet word under the title: the port the wire lands in, or why it can't be chosen */
+  /** A quiet word after the title: the port the wire lands in, or why it can't be chosen */
   detail?: string;
   /** Offered above the rest (the junction), whatever the search says */
   pinned?: boolean;
@@ -151,9 +152,11 @@ export function DropAddPopover({ carrying, entries, at, onPick, onCancel }: Drop
             onMouseDown={e => e.preventDefault()}
             onClick={() => pick(entry)}
           >
-            {entry.icon !== undefined && <span className={styles.icon}>{entry.icon}</span>}
             <span className={styles.title}>{entry.title}</span>
             {entry.detail !== undefined && <span className={styles.detail}>{entry.detail}</span>}
+            {/* The entry's mark at the row's right edge, in a column of its own (task 160 fix 1):
+                the glyphs line up down the list, Reroute's mark with them */}
+            {entry.icon !== undefined && <span className={styles.glyphs}>{entry.icon}</span>}
           </div>
         ))}
       </div>

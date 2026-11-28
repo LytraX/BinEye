@@ -1,8 +1,10 @@
 /**
  * A junction node's menu (task 160), for tools wrapping `JunctionNode`: *Turn a quarter* and the
  * two side submenus, wired to a store's actions. Items with a submenu say the side they hold (a
- * quiet word at the left); the submenu ticks the one it is. `deleteItem` is the tool's own wording
- * for removing the dot (which dissolves it: its wires carry on through).
+ * quiet word at the left); the submenu ticks the one it is — with the shared item's SVG check, so
+ * the four side items hold one tick column and their labels line up (task 160 fix 1).
+ * `deleteItem` is the tool's own wording for removing the dot (which dissolves it: its wires
+ * carry on through).
  */
 import React from 'react';
 import { useTranslation } from '@i18n';
@@ -39,7 +41,7 @@ export function junctionMenuItems(
     <ContextMenu.Item
       key={`${port}-${side}`}
       label={t(`ui.junction.${side}`)}
-      symbol={sides[port] === side ? '✓' : undefined}
+      checked={sides[port] === side}
       onAction={() => {
         close();
         actions.setSide(nodeId, port, side);

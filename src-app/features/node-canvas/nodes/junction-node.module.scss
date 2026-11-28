@@ -1,6 +1,8 @@
-// The junction's dot (task 160): a circle about the size of a port — a slightly stronger ring, so
-// it reads as a node and not as one more socket. Its sockets are the canvas's own port dots,
-// centred on it by `BaseNode`; nothing else belongs here.
+// The junction's dot (task 160, sized in fix 1): a 26 px disc with a slightly stronger ring, so
+// it reads as a node and not as one more socket. Its two sockets are the canvas's own port dots
+// (12 px), stacked at the node's top edge as every node's ports are — wires leave and enter along
+// the sockets' side normals wherever the dots sit — so the disc itself is clean ground: the press
+// that moves the dot is a press on it. Nothing else belongs here.
 .dot {
   position: absolute;
   inset: 0;

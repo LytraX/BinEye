@@ -1,6 +1,7 @@
 import { Children, cloneElement, ReactElement, useEffect, useState } from 'react';
+import { LuCheck, LuChevronRight } from 'react-icons/lu';
 import { shortcutManager } from '@services/shortcut-manager';
-import { formatShortcut, hasShortcutsInChildren } from './utils';
+import { formatShortcut, hasShortcutsInChildren, hasTickedInChildren } from './utils';
 import { MenuItemProps, MenuSurfaceProps, MenuDividerProps } from './types';
 import { MenuDivider } from './menu-divider';
 import { MenuSurface } from './menu-surface';
@@ -10,6 +11,8 @@ export function MenuItem({
   label,
   symbol,
   detail,
+  checked,
+  reserveTick,
   onAction,
   shortcut,
   keys,
@@ -23,6 +26,8 @@ export function MenuItem({
   const hasChildren = Children.count(children) > 0;
   const currentPath = [...parentPath, label];
   const [localHovered, setLocalHovered] = useState<boolean>(false);
+  // The tick column (task 160 fix 1): this item's own tick, or any item of its group's tick
+  const tickCol = checked !== undefined || reserveTick === true;
 
   useEffect(() => {
     if (shortcut && onAction) {
@@ -87,6 +92,7 @@ export function MenuItem({
                 context,
                 isRoot: false,
                 parentPath: currentPath,
+                ...(hasTickedInChildren(children) ? { reserveTick: true } : {}),
               });
             })}
           </div>
@@ -121,17 +127,25 @@ export function MenuItem({
     <div
       className={`${styles.menuItem} ${symbol !== undefined ? styles.withSymbol : ''} ${
         detail !== undefined ? styles.withDetail : ''
-      } ${disabled ? styles.disabled : ''}`}
+      } ${tickCol ? styles.withTick : ''} ${disabled ? styles.disabled : ''}`}
       onClick={handleClick}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
       {symbol !== undefined && <span className={styles.menuItemSymbol}>{symbol}</span>}
+      {/* The tick column (task 160 fix 1): the tick is an SVG check — no text glyph a platform
+          can draw as an emoji — and every item of a tickable group holds the column, so the
+          labels line up ticked or not */}
+      {tickCol && (
+        <span className={styles.menuItemTick}>
+          {checked === true ? <LuCheck size={13} /> : null}
+        </span>
+      )}
       <span>{label}</span>
       {detail !== undefined && <span className={styles.menuItemDetail}>{detail}</span>}
       <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
         {shortcutText && <span className={styles.menuItemShortcut}>{shortcutText}</span>}
-        {hasChildren && <span className={styles.submenuArrow}>▶</span>}
+        {hasChildren && <LuChevronRight className={styles.submenuArrow} size={13} />}
       </div>
 
       {hasChildren && localHovered && (
@@ -157,6 +171,7 @@ export function MenuItem({
               context,
               isRoot: false,
               parentPath: currentPath,
+              ...(hasTickedInChildren(children) ? { reserveTick: true } : {}),
             });
           })}
         </div>

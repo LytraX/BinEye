@@ -18,6 +18,7 @@ import type { CanvasNode } from '../nodes/types';
 import type { ConnectionState } from './connection-state';
 import styles from './node-canvas.module.scss';
 import { scrollerFor, wheelAction, type WheelGesture } from './wheel-rule';
+import { dropToAddRelease } from './drop-to-add';
 
 /** A connection dot's radius, in CSS px */
 export const DOT_RADIUS = 6;
@@ -58,15 +59,16 @@ export interface ConnectionDrop {
 }
 
 /**
- * A connection drag released on empty canvas (task 160): the tool may add a node there. `port` is
- * the port the drag was drawn from — an output, or an input picked up with nothing on it (its
- * wire then follows the pointer backwards) — and `world` / `client` is where it was released.
+ * A connection drag released on empty canvas (task 160): the tool may add a node there. The popover
+ * is for *new* wires only (task 160 fix 1): a drag drawn from an output, or pulled from an input
+ * that has nothing on it. A wire *picked up* from a connected input is never handed here — it
+ * disconnects on the ordinary connection drop, as it did before the popover existed
+ * (`drop-to-add.ts`). `port` is the port the drag was drawn from and `world` / `client` is where
+ * it was released.
  */
 export interface DropOnEmpty {
   /** The port the drag started from, and which side of it the drag was drawn */
   port: PortRef & { type: PortType };
-  /** The receiver whose wire was picked up and is being dragged, if there is one */
-  pickedUp: PortRef | null;
   /** The release point, in world and in client (screen) coordinates */
   world: { x: number; y: number };
   client: { x: number; y: number };
@@ -122,9 +124,12 @@ export interface NodeCanvasProps<N extends CanvasNode> {
    */
   onConnectionDrop: (drop: ConnectionDrop) => void;
   /**
-   * A connection drag was released on empty canvas, clear of every port and node (task 160's
-   * drop-to-add). The tool opens its popover there, and owns the release itself: `onConnectionDrop`
-   * is *not* called for it. Absent: releasing on empty canvas does only what it always did.
+   * A *new* connection drag — drawn from an output, or pulled from an input that has nothing on
+   * it — was released on empty canvas, clear of every port and node (task 160's drop-to-add).
+   * A picked-up wire released on empty canvas never comes here: it disconnects through
+   * `onConnectionDrop` instead (task 160 fix 1, `drop-to-add.ts`). The tool opens its popover
+   * there, and owns the release itself: `onConnectionDrop` is *not* called for it. Absent:
+   * releasing on empty canvas does only what it always did.
    */
   onDropOnEmpty?: (drop: DropOnEmpty) => void;
   /**
@@ -432,8 +437,10 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
           const releasedOnOriginal =
             !!original && getDistance(pointer, original) <= DOT_HOVER_RADIUS;
           if (!releasedOnOriginal) {
-            // Released on empty canvas after a real drag (task 160): the tool's drop-to-add owns
-            // the release, so the wire keeps whatever it had until the popover decides
+            // Released on empty canvas after a real drag (task 160): a *new* wire's release goes to
+            // the tool's drop-to-add, and the wire keeps whatever it had until the popover decides.
+            // A picked-up wire never goes there (task 160 fix 1): it falls through to the ordinary
+            // drop below — `to: null` with `pickedUp` — and disconnects as before (drop-to-add.ts)
             const { onDropOnEmpty } = propsRef.current;
             const movedClear =
               Math.hypot(lastClient.x - startClient.x, lastClient.y - startClient.y) >
@@ -457,10 +464,16 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
                 lastClient.y <= grown.bottom
               );
             };
-            if (onDropOnEmpty && !hovered && movedClear && !overNode(lastMouseUpRef.current)) {
+            const wantsDropToAdd = dropToAddRelease({
+              enabled: !!onDropOnEmpty,
+              pickedUp: !!pickedUp,
+              hovered: !!hovered,
+              movedClear,
+              overNode: overNode(lastMouseUpRef.current),
+            });
+            if (wantsDropToAdd && onDropOnEmpty) {
               onDropOnEmpty({
                 port: { node: nodeId, port: pointId, type },
-                pickedUp,
                 world: pointer,
                 client: lastClient,
               });
