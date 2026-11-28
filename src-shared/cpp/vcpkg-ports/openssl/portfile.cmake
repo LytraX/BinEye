@@ -74,8 +74,8 @@ if(OPENSSL_NO_AUTOLOAD_CONFIG)
 endif()
 
 # BinEye: trimmed to the algorithms of BitsMixer's ops (bitsmixer-nodes.md section 6: the hashes,
-# AES, ChaCha20-Poly1305, HMAC, PBKDF2, scrypt, HKDF; task 139: ML-KEM, ML-DSA, without SLH-DSA;
-# task 146: DES and 3DES, RIPEMD-160, in the default provider; no legacy provider), on every
+# AES, ChaCha20-Poly1305, HMAC, PBKDF2, scrypt, HKDF; ML-KEM, ML-DSA, without SLH-DSA;
+# DES and 3DES, RIPEMD-160, in the default provider; no legacy provider), on every
 # triplet, so native and WebAssembly offer the same ones.
 # src-shared/cpp/vcpkg-ports/README.md says why and how to update it.
 list(REMOVE_ITEM CONFIGURE_OPTIONS enable-capieng enable-ec_nistp_64_gcc_128)
