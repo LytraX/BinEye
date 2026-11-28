@@ -558,14 +558,16 @@ node's top edge and an output's on its bottom edge, so a wire can leave or enter
 the node keeps its layout. BitsMixer turns them on ([UI.md](../bitsmixer/UI.md#twin-sockets-task-165));
 Words doesn't, and draws exactly as before.
 
-- **Turning them on.** `BaseNode`'s `twinSockets: { wired }` (the ids of the ports whose twin has a
-  wire). Absent, no twins: the engine measures none and the node renders as before. A junction
-  never has twins.
+- **Turning them on.** Pass `twinSockets: { wired, titleRef? }` to `BaseNode`. `wired` holds the
+  ids of ports whose twin has a wire. `titleRef` points to the header title's text box. A node
+  without `twinSockets`, such as a junction, has only its side sockets.
 - **Layout.** The engine measures a twin as a port of its own under `twinPortId(port)`
-  (`geometry/ports.ts`; `socketOfPortId` reads one back): for each side, the ports in the order
-  their side dots stand (top to bottom), at `body.left + body.width × (i + 1) / (n + 1)`, on the
-  node root's top edge (inputs) or its bottom edge (outputs, at the root's drawn, fractional
-  height), facing 270° or 90°, marked `twin`.
+  (`geometry/ports.ts`; `socketOfPortId` reads one back). Both edges follow the side dots'
+  top-to-bottom order. The top edge spreads inputs over the space to the left and right of the
+  title, in that order, with a 4 px gap between the title and the nearest socket box. A lone
+  input goes left. Outputs are evenly spaced across the bottom edge at the root's drawn,
+  fractional height. Nodes without a measured title or without enough space use the same even
+  spacing across the top. The twins face 270° (input) or 90° (output) and are marked `twin`.
 - **The edge.** An edge says which socket each end uses with `fromTwin` / `toTwin`
   (`graph/edges.ts` `EdgeSockets`; absent, the side socket). The ports, the receiver's one edge and
   every graph rule are the port's, whichever socket. `connect(edges, from, to, sockets)` puts a wire
@@ -573,8 +575,9 @@ Words doesn't, and draws exactly as before.
 - **Showing them.** A twin is hidden unless its wire is there (`wired`), its node is hovered
   (faintly), or a dragged wire is near its node: the canvas sets `data-node-canvas-twins-near` to
   the side the drag could land on (`engine.nodeNear`, 48 px), on the node's root.
-- **The hover link.** Pointing at a twin lights its side socket and its row (the port's anchor
-  gets `data-node-canvas-port-linked`); pointing at a side socket lights its twin.
+- **The hover link.** Pointing at either socket lights the other socket and its row. Mark a row
+  with `data-node-canvas-port-row`. The canvas sets `data-node-canvas-port-linked` on the nearest
+  marked row containing the anchor in the node body. It falls back to the anchor itself.
 - **Dragging.** The hit test finds twins like any port. The tool hears the port (`portKey`) with
   `twin` (`onHoveredPortChange(key, twin)`), so its rules and refused marks are the same on both
   sockets. `ConnectionDrop` carries the `sockets` the wire was drawn from and dropped on, and the

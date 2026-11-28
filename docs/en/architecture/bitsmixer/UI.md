@@ -585,11 +585,11 @@ vertical stack (File above NOT) wires straight down while the same sheet keeps i
 chains, and no node changes its layout. A sheet-wide orientation was rejected: it would lock a
 document to one direction.
 
-- **Where they sit.** Each edge's twins stand in the order of their rows (top to bottom), spread
-  evenly across the node's body width, one twin at its middle. A twin is centred on the edge, faces
-  outwards (up for an input, down for an output), and is drawn like its port: the same shape,
-  glyph, list outline and size. No line joins a port and its twin, and no band is added: the node's
-  height and layout are unchanged.
+- **Where they sit.** Each edge's twins follow the order of their rows from top to bottom.
+  Input twins spread across the top edge on either side of the title, with the earlier rows on
+  the left. A lone input twin sits left of the title. Output twins spread evenly across the
+  bottom, with a lone output twin centered. A twin faces outwards and has the same shape,
+  glyph, list outline and size as its side socket. The node's height and layout stay the same.
 - **When they show.**
   - a twin with a wire: always, at full strength;
   - the hovered node's twins: faintly, so a wire can be started from one (the twin under the
@@ -598,8 +598,8 @@ document to one direction.
     the wire can land on, with the same hover, active and refused marks as the side sockets;
   - otherwise hidden: an unwired, unhovered node looks as before.
   The reroute has no twins (it steers its own sockets), nor does an older BinEye's opaque node.
-- **Which port a twin belongs to.** Pointing at a twin lights its side socket and its row; pointing
-  at a side socket lights its twin (shown) and its row. The twin's tooltip is its port's.
+- **Which port a twin belongs to.** Pointing at either socket lights the other socket and the
+  whole row, including the editor for a parameter such as Query. The twin's tooltip is its port's.
 - **A socket's strength** follows its own wires: a port wired only through its twin draws its side
   socket faded, and the other way round.
 - **One input, one wire.** An input still takes one wire, on its side socket or on its twin. A wire
