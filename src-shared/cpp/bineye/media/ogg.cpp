@@ -1,4 +1,4 @@
-// Parse media's Ogg reader (task 157): RFC 3533 (the Ogg encapsulation, 2003-05) for the pages,
+// Parse media's Ogg reader: RFC 3533 (the Ogg encapsulation, 2003-05) for the pages,
 // the Vorbis I specification for Vorbis's identification and comment headers, RFC 7845 (Ogg Opus,
 // 2016-04) for OpusHead and OpusTags, and FLAC's Ogg mapping (RFC 9639, 10.1).
 //

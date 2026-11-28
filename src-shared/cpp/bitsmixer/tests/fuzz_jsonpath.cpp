@@ -1,11 +1,11 @@
-// JSONPath (record/jsonpath.h) under libFuzzer + AddressSanitizer (task 120): the fuzzer's bytes up
+// JSONPath (record/jsonpath.h) under libFuzzer + AddressSanitizer: the fuzzer's bytes up
 // to the first zero byte are a query, the rest a JSON document. The query is parsed; the document
 // read into a record by Parse JSON's tokenizer; the query run on it with small limits, with every
 // match's normalized path; the first match that's a container written as a sub-record (a pin's)
 // and read back. The rules: no crash, no leak, no hang, and no exception but the typed ones
 // (PathError, ParseError, LimitError, FormatError).
 //
-// Task 121: the query runs again in steps of a budget the document's length picks (1 to 64), and
+// The query runs again in steps of a budget the document's length picks (1 to 64), and
 // must find the same nodes; then as the Query node runs it (record/query.h), and its record goes
 // through Format (record/format.h), minified and pretty, with every query of the query's result
 // read back: a valid record, its root an array of the matches.

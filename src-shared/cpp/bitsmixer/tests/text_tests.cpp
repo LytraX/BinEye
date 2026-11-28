@@ -2,7 +2,7 @@
 // - src-shared/encodings/vectors.json, the page's vectors too (encodings/vectors.test.ts): every
 //   case decoded whole and in 1-byte, 7-byte and 3-byte pieces, its text (one U+FFFD per error
 //   unit) and its error units; every encode case's bytes and the code points it can't hold;
-// - the generated cases (task 135): an input made from the case's "gen" (every byte pair, every
+// - the generated cases: an input made from the case's "gen" (every byte pair, every
 //   code point, ...), its text, units, bytes and the code points it can't hold checked by SHA-256
 //   against what the oracle (scripts/bitsmixer/encoding-oracle.py) gave; every code point an
 //   encoding holds decoded back to itself;

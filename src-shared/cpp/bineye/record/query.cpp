@@ -25,7 +25,7 @@ bool QueryRun::step(uint64_t steps, ChunkSink& out) {
         uint64_t used = eval_.steps() - before;
         steps = used >= steps ? 0 : steps - used;
         // The input's source and items, shared: every match's children are there already. Not
-        // its comment table (task 127): a query never sees comments
+        // its comment table: a query never sees comments
         const Rope& in = r_.rope();
         out.appendShared(in.slice(0, r_.itemsEnd()));
         if (steps == 0) return false;
@@ -56,9 +56,9 @@ bool QueryRun::step(uint64_t steps, ChunkSink& out) {
     encodeItem(root, buf);
     out.write(buf, kItemSize);
     Trailer nt = t;
-    nt.comments = 0;   // the table isn't shared (task 127)
-    nt.htmlErrors = 0; // nor HTML's parse errors (task 129)
-    // Nor YAML's documents (task 130): the matches are a list, never the documents of Parse
+    nt.comments = 0;   // the table isn't shared
+    nt.htmlErrors = 0; // nor HTML's parse errors
+    // Nor YAML's documents: the matches are a list, never the documents of Parse
     // YAML's Document: All, whose root is a synthetic list too, its count the trailer's documents
     // (Format YAML writes those apart, `---` between them)
     nt.documents = 0;
@@ -71,7 +71,7 @@ bool QueryRun::step(uint64_t steps, ChunkSink& out) {
     return true;
 }
 
-// ---- XPath (task 125) -------------------------------------------------------------------------
+// ---- XPath ------------------------------------------------------------------------------------
 
 XPathQueryRun::XPathQueryRun(const Reader& r, std::shared_ptr<const xpath::Expr> e,
                              const xpath::EvalLimits& limits, uint64_t maxMatches)
@@ -134,7 +134,7 @@ void XPathQueryRun::writeValue(ChunkSink& out) {
     encodeItem(it, buf);
     out.write(buf, kItemSize);
     Trailer nt;
-    nt.format = t.format; // XML or HTML (task 129)
+    nt.format = t.format; // XML or HTML
     nt.itemCount = 1;
     nt.root = 0;
     nt.itemsOffset = t.itemsOffset + enc.size();
@@ -194,8 +194,8 @@ bool XPathQueryRun::step(uint64_t steps, ChunkSink& out) {
     encodeItem(root, buf);
     out.write(buf, kItemSize);
     Trailer nt = t;
-    nt.comments = 0;   // the table isn't shared (task 127)
-    nt.htmlErrors = 0; // nor HTML's parse errors (task 129)
+    nt.comments = 0;   // the table isn't shared
+    nt.htmlErrors = 0; // nor HTML's parse errors
     nt.itemCount = t.itemCount + matches_ + 1;
     nt.root = t.itemCount + matches_;
     nt.maxDepth = std::min<uint32_t>(t.maxDepth + 1, kMaxWalkDepth);
@@ -205,7 +205,7 @@ bool XPathQueryRun::step(uint64_t steps, ChunkSink& out) {
     return true;
 }
 
-// ---- CSS selectors (task 129) ----------------------------------------------------------------
+// ---- CSS selectors ----------------------------------------------------------------------------
 
 CssQueryRun::CssQueryRun(const Reader& r, std::shared_ptr<const css::SelectorList> s,
                          const css::EvalLimits& limits)

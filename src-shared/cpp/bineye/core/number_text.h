@@ -1,5 +1,5 @@
 #pragma once
-// A number written as text (task 133; ENGINE.md, "Number to text"): the one place a number's
+// A number written as text (ENGINE.md, "Number to text"): the one place a number's
 // decimals and their rounding live (bitsmixer-lists.md 5.1b), so a decimal kind later writes
 // through the same code.
 //

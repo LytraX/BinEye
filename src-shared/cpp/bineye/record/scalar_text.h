@@ -1,5 +1,5 @@
 #pragma once
-// The text of a YAML or TOML scalar, read from its bytes in the record (task 124; ENGINE.md,
+// The text of a YAML or TOML scalar, read from its bytes in the record (ENGINE.md,
 // "Records"): the parsers keep each scalar as the range it was written in, never a copy, and its
 // style (record.h, `style`) says how it's read. The record's reader (Reader::text, key,
 // numberText) and the parsers' checks share these; the page has its own (record.ts), held to the
@@ -50,7 +50,7 @@ std::string jsonNumber(std::string_view raw);
 
 namespace json5 {
 
-// A JSON5 string's text (task 127; JSON5 1.0 5): `quoted` is the string with its quotes, single
+// A JSON5 string's text (JSON5 1.0 5): `quoted` is the string with its quotes, single
 // or double. Escapes: \' \" \\ \b \f \n \r \t \v, \0, \xHH, \uHHHH (a pair is one character; a
 // lone surrogate U+FFFD, or with `keepSurrogates` its own three bytes, as unescape's), a line
 // continuation (a backslash before LF, CR, CR LF, U+2028 or U+2029) nothing, and a backslash
@@ -64,7 +64,7 @@ std::string jsonNumber(std::string_view raw);
 
 } // namespace json5
 
-// A comment's text (task 127): its range less its markers, as the comment table gives them
+// A comment's text: its range less its markers, as the comment table gives them
 // (`head` bytes at its start, `tail` at its end)
 std::string commentText(std::string_view raw, uint8_t head, uint8_t tail);
 

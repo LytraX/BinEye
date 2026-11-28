@@ -1,9 +1,9 @@
 #pragma once
-// Parse media (task 145; ENGINE.md, "Parse media"): a file's structure and metadata into a record,
-// read through the input's random access, from the formats' public specifications. Images (task
-// 145: JPEG, PNG, GIF, WebP, TIFF and the raws built on it, BMP, HEIC and AVIF) and audio (task
-// 157: MP3, FLAC, Ogg, WAV and RF64, AIFF and AIFF-C, M4A) and video (task 158: MP4, MOV and 3GP,
-// Matroska and WebM, AVI with OpenDML, FLV; task 161: ASF, WMV and WMA) in the same record.
+// Parse media (ENGINE.md, "Parse media"): a file's structure and metadata into a record,
+// read through the input's random access, from the formats' public specifications. Images (JPEG,
+// PNG, GIF, WebP, TIFF and the raws built on it, BMP, HEIC and AVIF) and audio (MP3, FLAC, Ogg,
+// WAV and RF64, AIFF and AIFF-C, M4A) and video (MP4, MOV and 3GP, Matroska and WebM, AVI with
+// OpenDML, FLV, ASF, WMV and WMA) in the same record.
 //
 // - **Only the structure is read**, at offsets: never a pixel or a sample, never a payload it
 //   doesn't need (an IDAT, a strip, a scan, an image item's data, an mdat, a WAV's data, an MP3's
@@ -46,12 +46,11 @@ enum class Format : uint8_t {
     Wav,
     Aiff,
     M4a,
-    // Task 158
+    // Video
     Mp4, // MP4, MOV, 3GP and 3G2: one reader, Detect's word says which
     Matroska,
     Avi,
     Flv,
-    // Task 161
     Asf // ASF, WMV and WMA: one reader, the streams say which
 };
 
@@ -95,7 +94,7 @@ struct Options {
     uint64_t maxEntries = 1000000;
     // Called every few hundred entries: the op's cancel check (it throws)
     std::function<void()> checkCancel;
-    // Task 159: the *Text encoding* chosen for text the specifications define as ISO-8859-1 or
+    // The *Text encoding* chosen for text the specifications define as ISO-8859-1 or
     // ASCII and real files store in a local code page (ID3v1, ID3v2's encoding 0, RIFF INFO,
     // bext, AIFF's text chunks, QuickTime's text with a Mac language code); nullptr: as the
     // specifications say

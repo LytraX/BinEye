@@ -1,5 +1,5 @@
 #pragma once
-// A list's items in Sort's and Unique's order (task 133; ENGINE.md, "Filter, Sort, Unique,
+// A list's items in Sort's and Unique's order (ENGINE.md, "Filter, Sort, Unique,
 // Range"): one order for both, Compare's "=" (core/numeric.h).
 //
 // - Texts by code points: their UTF-8 bytes compared as bytes give the same order. No locale, no

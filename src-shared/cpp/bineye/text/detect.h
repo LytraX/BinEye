@@ -1,5 +1,5 @@
 #pragma once
-// Detect encoding (task 135; ENGINE.md, "Detect encoding"): which of the table's encodings a
+// Detect encoding (ENGINE.md, "Detect encoding"): which of the table's encodings a
 // text's bytes are in, from at most their first 64 KiB, with every candidate's reason in words.
 // Own code, explainable, no trained model:
 // 1. a BOM decides (UTF-8, UTF-16 LE/BE, UTF-32 LE/BE);

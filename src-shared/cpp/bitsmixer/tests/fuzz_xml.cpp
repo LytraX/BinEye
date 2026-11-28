@@ -1,5 +1,5 @@
-// Parse XML and XPath (record/xml_index.h, record/xpath.h) under libFuzzer + AddressSanitizer
-// (task 125). One source, built twice:
+// Parse XML and XPath (record/xml_index.h, record/xpath.h) under libFuzzer + AddressSanitizer.
+// One source, built twice:
 //
 // - **xml** (BM_FUZZ_XPATH unset): the bytes are a document. It's parsed in steps of a size its
 //   first byte picks; every item is read and its text decoded; the whole tree is walked by XPath

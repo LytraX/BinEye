@@ -1,4 +1,4 @@
-// Parse media's HEIF reader (task 145): HEIC and AVIF, on the ISOBMFF box reader. ftyp's brands;
+// Parse media's HEIF reader: HEIC and AVIF, on the ISOBMFF box reader. ftyp's brands;
 // meta's hdlr, pitm, iinf and its infe (versions 2 and 3), iloc (versions 0 to 2, its extents),
 // iref (thmb, cdsc, auxl, dimg...), iprp's ipco and ipma; the properties ispe, pixi, colr (nclx or
 // an ICC profile), irot and imir; the Exif item (its 4-byte offset to the TIFF header, then the

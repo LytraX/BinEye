@@ -1,4 +1,4 @@
-// Repeat (task 123): a libFuzzer target for a repeating node in the evaluator. The fuzzer's bytes
+// Repeat: a libFuzzer target for a repeating node in the evaluator. The fuzzer's bytes
 // pick an op that can repeat (one input, a repeat pair), its parameters, the mode (until, max, the
 // text rule, the pass given) and the input. The evaluator runs it on the sliced executor, then the
 // pass given changes (a setRepeat edit: the chain's memo or the walk again) and it runs again.
@@ -58,7 +58,7 @@ RawParam pickParam(const ParamSpec& s, Reader& r) {
         return RawParam::ofBool(b & 1);
     case ParamType::Int:
     case ParamType::Number: {
-        // From the exact bounds of an int (task 150; a uint64 range from its bottom), a span
+        // From the exact bounds of an int (a uint64 range from its bottom), a span
         // that can't overflow
         int64_t lo = s.type == ParamType::Int ? (s.hasMin ? s.imin : 0)
                                               : (s.hasMin ? static_cast<int64_t>(s.min) : 0);
@@ -165,7 +165,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
             x.opVersion = spec.version;
             x.params = params;
             x.repeat = m;
-            // The engine's own time limit, as the op's target (task 153): an op slow by design
+            // The engine's own time limit, as the op's target: an op slow by design
             // at its defaults (PBKDF2's 600,000 iterations, up to 12 passes, twice) ends as
             // "time", not as libFuzzer's -timeout
             x.limits.timeMs = LimitOverride::of(1000);
@@ -185,7 +185,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         try {
             ev.edit(e);
         } catch (const OpError&) {
-            return 0; // `until: fails` on an op that never fails (task 123 fix 1)
+            return 0; // `until: fails` on an op that never fails
         }
         runOnce(ev, exec);
     }

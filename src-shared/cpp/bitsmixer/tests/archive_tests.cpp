@@ -1,10 +1,10 @@
-// 7z and RAR on cut ropes (task 147): Extract file gives libarchive the archive through callbacks
+// 7z and RAR on cut ropes: Extract file gives libarchive the archive through callbacks
 // over the rope, and its result must not depend on the rope's pieces. The fuzz target found one
 // that did (7z's PPMd, one cut: libarchive re-reads a symbol across its read blocks), fixed by
 // giving it fixed blocks (compress/libarchive_data.cpp). Here every file entry of a few archives,
 // solid and not, is extracted whole, then from the archive cut into pieces at many places (one-byte
 // pieces among them), and each outcome must be the whole one's: its bytes, or its error and values.
-// Task 147 fix 1: 7zAES's entries too (the engine's own folder decoder), with their password.
+// 7zAES's entries too (the engine's own folder decoder), with their password.
 #include "check.h"
 #include "engine/list.h"
 #include "engine/op_spec.h"
@@ -117,7 +117,7 @@ void runArchiveCutTests(Tally& t, const std::string& opsDir) {
     struct Case {
         const char* file;
         const char* format;
-        const char* password = nullptr; // 7zAES's (task 147 fix 1)
+        const char* password = nullptr; // 7zAES's
     };
     const char* pw = "tool pass";
     int archives = 0, runs = 0;

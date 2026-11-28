@@ -72,10 +72,10 @@ struct Limits {
 
 class OpContext {
 public:
-    // `store` and `outputTypes` (task 131): an op that writes a list keeps its index in a sink of
+    // `store` and `outputTypes`: an op that writes a list keeps its index in a sink of
     // its own (listSink), and learns its outputs' types from the graph (Split's list of texts or of
     // bytes follows its input); without them, a list op can't run and the types are the spec's
-    // `inputTypes` (task 135): each input's type in this run, for an op that reads text and bytes
+    // `inputTypes`: each input's type in this run, for an op that reads text and bytes
     // differently (the regex ops); without them, the ports' own types
     OpContext(const OpSpec& spec, const ParamSet& params, std::vector<Value>& inputs,
               std::vector<ChunkSink>& outputs, Progress& progress, const CancelToken& cancel,
@@ -104,7 +104,7 @@ public:
     void checkCancel() const { cancel.check(); }
     // The store, for a list's index (list::Builder); throws when the run has none
     Store& store() const;
-    // One output's own error (task 131): that output fails with it, the others keep their values
+    // One output's own error: that output fails with it, the others keep their values
     // (Query's Values when an item doesn't fit its type: its matches and count stay)
     struct OutputFailure {
         bool failed = false;
@@ -120,9 +120,9 @@ public:
                    ? &outputFailures_[index]
                    : nullptr;
     }
-    // An output's type in this run: a list's item type follows the graph (task 131)
+    // An output's type in this run: a list's item type follows the graph
     VType outputType(size_t index) const;
-    // An input's type in this run (task 135): text or bytes into a port that takes both
+    // An input's type in this run: text or bytes into a port that takes both
     ValueType inputType(size_t index) const;
 
 private:
@@ -192,7 +192,7 @@ public:
         begin(ctx);
     }
 
-    // A push bounded by its output (task 140, ENGINE.md "Slices"): an op whose output can be far
+    // A push bounded by its output (ENGINE.md "Slices"): an op whose output can be far
     // larger than its input (a decompressor: a few KB can make gigabytes) stops once it has
     // written about `room` bytes, and returns how much of the piece it took. What it didn't take
     // comes back in a later slice; output it still owes for input it has taken is owes(), and

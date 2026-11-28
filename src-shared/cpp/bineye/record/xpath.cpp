@@ -1033,7 +1033,7 @@ struct Evaluation::State {
     std::unordered_map<std::string, std::string> prefixes; // the document's (first declaration)
     std::string defaultNs;
     bool sawRootElement = false;
-    // An HTML record (task 129): namespaces are the parser's (an element's style), the default
+    // An HTML record: namespaces are the parser's (an element's style), the default
     // element namespace is HTML's, and an HTML element's name test matches lowercased (the HTML
     // Standard's "Interactions with XPath and XSLT"); html, svg, math and xlink are bound
     bool isHtml = false;
@@ -1279,7 +1279,7 @@ struct Evaluation::State {
         auto f = nsCache.find(el);
         if (f != nsCache.end()) return f->second;
         std::map<std::string, NsEntry> m;
-        // HTML's (task 129): no declarations; an element's own namespace is its default
+        // HTML's: no declarations; an element's own namespace is its default
         if (isHtml && el < count && item(el).kind == Kind::Element) {
             m.emplace("", NsEntry{"", uris[nsId[el]], kNoItem});
         }
@@ -2257,7 +2257,7 @@ record::Item Evaluation::matchItem(const Node& n, bool& declared) const {
     Item it = s.item(n.item);
     if (s.kind(n) == NK::Text) {
         uint32_t e = s.textEnd(n.item);
-        // HTML (task 129): a text node of several items (characters the parser joined from places
+        // HTML: a text node of several items (characters the parser joined from places
         // apart: foster parenting, a NUL it dropped, a CDATA section) is written as its first item
         if (s.isHtml && e > n.item + 1) {
             for (uint32_t i = n.item + 1; i < e; ++i) {

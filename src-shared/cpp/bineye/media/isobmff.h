@@ -1,10 +1,10 @@
 #pragma once
-// Parse media's ISO base media file format box reader (task 145; ISO/IEC 14496-12, section 4.2):
-// its own module, for HEIC and AVIF now and for M4A, MP4 and MOV later (the audio and video
-// tasks). A box's header: a 32-bit size, its type; a size of 1 is a 64-bit size after the type, a
-// size of 0 runs to the end of what holds it; a `uuid` box has its 16-byte extended type after.
-// A full box has a version and 24 bits of flags first. Every size is checked against what holds
-// the box before anything in it is read, and the nesting against kMaxBoxDepth.
+// Parse media's ISO base media file format box reader (ISO/IEC 14496-12, section 4.2):
+// its own module, for HEIC and AVIF, and for M4A, MP4, MOV and 3GP (mp4.h). A box's header: a
+// 32-bit size, its type; a size of 1 is a 64-bit size after the type, a size of 0 runs to the end
+// of what holds it; a `uuid` box has its 16-byte extended type after. A full box has a version and
+// 24 bits of flags first. Every size is checked against what holds the box before anything in it is
+// read, and the nesting against kMaxBoxDepth.
 #include "media/internal.h"
 
 #include <cstdint>

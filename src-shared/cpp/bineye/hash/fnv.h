@@ -1,4 +1,4 @@
-// FNV-1 and FNV-1a (task 149), written here from Fowler, Noll and Vo's description (Noll's FNV page
+// FNV-1 and FNV-1a, written here from Fowler, Noll and Vo's description (Noll's FNV page
 // and the IETF's draft-eastlake-fnv): 32 and 64 bits. One byte at a time, so streaming is the state
 // alone. The digest is the hash's bytes big-endian, as the authors write their test values.
 #pragma once

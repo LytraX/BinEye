@@ -7,7 +7,7 @@
 // With none of --core, --vectors, --graphs, --container and --concurrency it runs the first four
 // (the concurrency tests are for the sanitizer builds, and take a scale: 1 by default). --html
 // runs Parse HTML's suites alone, --convert the conversions' rules and round trips alone, --lift
-// the lists' rule and its edges alone (task 131; in the graphs' run otherwise).
+// the lists' rule and its edges alone (in the graphs' run otherwise).
 // - graphs: the graph scenarios of src-shared/ops/graphs (graph_tests.cpp), and the trimmed
 //   OpenSSL's algorithms;
 // - concurrency: the store and the evaluator from several threads (concurrency_tests.cpp).
@@ -121,7 +121,7 @@ Outcome runWith(const CaseRun& cr, Store& store, const FeedPlan& feed,
         RunResult r = runOp(store, cr.spec, cr.vc.params, inputs, opt);
         for (size_t i = 0; i < r.outputs.size(); ++i) {
             auto f = r.failures.find(i);
-            // An output's own error (task 131) stands for its hash
+            // An output's own error stands for its hash
             o.sha.push_back(f == r.failures.end() ? sha256Hex(r.outputs[i])
                                                   : "error " + f->second.first);
         }
@@ -141,7 +141,7 @@ Outcome runWith(const CaseRun& cr, Store& store, const FeedPlan& feed,
     return o;
 }
 
-// A list output against an expected one, item by item (task 131): the layout is the op's
+// A list output against an expected one, item by item: the layout is the op's
 bool sameList(const Rope& got, const VectorValue& want, std::string& detail) {
     try {
         list::Reader r(got);
@@ -167,9 +167,9 @@ bool sameList(const Rope& got, const VectorValue& want, std::string& detail) {
     }
 }
 
-// A record output against an expected JSON value (task 141): written as minified JSON by the
+// A record output against an expected JSON value: written as minified JSON by the
 // engine's own writer, then compared as JSON values: numbers by value, members by name
-// `want` within `got` (a jsonSubset, task 145): an object's listed members, an array's items one
+// `want` within `got` (a jsonSubset): an object's listed members, an array's items one
 // for one, a scalar equal
 bool holds(const nlohmann::json& got, const nlohmann::json& want) {
     if (want.is_object()) {
@@ -187,7 +187,7 @@ bool holds(const nlohmann::json& got, const nlohmann::json& want) {
     return got == want;
 }
 
-// BM_RECORD_DUMP (task 145): every record a case's op gives, written there as minified JSON, as
+// BM_RECORD_DUMP: every record a case's op gives, written there as minified JSON, as
 // <FNV-1a 64 of the case's label, hex>.json, with the label in labels.txt (media-oracle.py
 // compares the records of files made by the systems' own encoders with their own readers)
 void dumpRecord(const std::string& label, const std::vector<uint8_t>& text) {
@@ -245,7 +245,7 @@ StoreConfig storeConfig(uint64_t budget, size_t chunk, const std::string& spillR
     return c;
 }
 
-// An op's stores, kept from case to case (task 133): making a store makes its spill folder, which
+// An op's stores, kept from case to case: making a store makes its spill folder, which
 // cost most of a small case's time (the Math ops' tens of thousands of cases). A case with its own
 // budget gets fresh stores, so its peak is its own
 struct StoreCache {
@@ -257,7 +257,7 @@ struct StoreCache {
     }
 };
 
-// A case's output into BM_COMPRESS_OUT (task 140), as <FNV-1a 64 of its label, hex>.bin
+// A case's output into BM_COMPRESS_OUT, as <FNV-1a 64 of its label, hex>.bin
 void keepOutput(const std::string& label, const Rope& out) {
 #ifdef _MSC_VER
 #pragma warning(push)
@@ -287,7 +287,7 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
 
 #ifdef __EMSCRIPTEN__
     // No spill in WebAssembly yet: a case's small budget can't be met there (said in the report).
-    // A budget of 256 MiB or more needs no spill (task 136: scrypt's refusal names its budget), so
+    // A budget of 256 MiB or more needs no spill (scrypt's refusal names its budget), so
     // it's the case's own, as natively
     uint64_t budget = vc.budget >= (256ull << 20) ? vc.budget : 512ull << 20;
 #else
@@ -308,7 +308,7 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
         bool ok = !first.crashed;
         std::string detail = first.describe();
         if (ok && !vc.errorKey.empty()) {
-            // "<op id>.errors.*": any of the op's own errors (JSONTestSuite's n_ files, task 120)
+            // "<op id>.errors.*": any of the op's own errors (JSONTestSuite's n_ files)
             bool any =
                 vc.errorKey.size() > 2 && vc.errorKey.compare(vc.errorKey.size() - 2, 2, ".*") == 0;
             ok = any ? first.errorKey.rfind(vc.errorKey.substr(0, vc.errorKey.size() - 1), 0) == 0
@@ -335,7 +335,7 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
         }
         record("vector", ok, ok ? "" : "got " + detail);
 
-        // back (task 140): a compressor's output through its decompressor gives the input again;
+        // back: a compressor's output through its decompressor gives the input again;
         // its bytes go to BM_COMPRESS_OUT for compress-oracle.py (Python's zlib, bz2, lzma)
         if (vc.back && first.errorKey.empty() && !first.crashed && !first.outputs.empty()) {
             bool backOk = false;
@@ -414,7 +414,7 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
                         inputs[port] = ropeFromBytes(store, value.bytes.data(), value.bytes.size());
                     }
                     std::optional<Rope> got = runFrom(store, spec, vc.params, inputs, off, len);
-                    // A window the op declines for this run (task 141): the value is run instead
+                    // A window the op declines for this run: the value is run instead
                     if (!got) {
                         declined = true;
                         continue;
@@ -678,7 +678,7 @@ int main(int argc, char** argv) {
         }
     }
     if (convertOnly) {
-        // The conversions' rules and round trips alone (task 130)
+        // The conversions' rules and round trips alone
         Tally ct;
         std::ofstream cout;
         if (!report.empty()) cout.open(report, std::ios::binary);
@@ -687,7 +687,7 @@ int main(int argc, char** argv) {
         return ct.failed ? 1 : 0;
     }
     if (liftOnly) {
-        // The lists' rule and its edges alone (task 131)
+        // The lists' rule and its edges alone
         Tally lt;
         std::ofstream lout;
         if (!report.empty()) lout.open(report, std::ios::binary);
@@ -729,22 +729,22 @@ int main(int argc, char** argv) {
         return 0;
     }
     if (!mojibakeFile.empty()) {
-        // One UTF-8 file through Fix mojibake (Auto, to UTF-8): the text and the words (fix 1)
+        // One UTF-8 file through Fix mojibake (Auto, to UTF-8): the text and the words
         printMojibake(mojibakeFile);
         return 0;
     }
     if (!detectFile.empty()) {
-        // One file's candidates, for working on the detector (task 135)
+        // One file's candidates, for working on the detector
         printDetect(detectFile);
         return 0;
     }
     if (!detectReport.empty()) {
-        // Detect encoding's accuracy over the corpus (task 135), for the report
+        // Detect encoding's accuracy over the corpus, for the report
         runDetectReport(opsDir, detectReport);
         return 0;
     }
     if (textOnly) {
-        // The text codecs alone (task 135), for working on the encodings
+        // The text codecs alone, for working on the encodings
         Tally tt;
         std::ofstream tout;
         if (!report.empty()) tout.open(report, std::ios::binary);
@@ -754,7 +754,7 @@ int main(int argc, char** argv) {
         return tt.failed ? 1 : 0;
     }
     if (htmlOnly) {
-        // Parse HTML's suites alone (task 129), for working on the parser
+        // Parse HTML's suites alone, for working on the parser
         Tally ht;
         std::ofstream hout;
         if (!report.empty()) hout.open(report, std::ios::binary);
@@ -801,10 +801,10 @@ int main(int argc, char** argv) {
             runFastHashTests(t, only, &out);
             std::printf("round trips\n");
             runRoundTrips(opsDir, only, spillRoot, out, t);
-            // 7z and RAR on cut ropes (task 147), with the archive ops' vectors
+            // 7z and RAR on cut ropes, with the archive ops' vectors
             if (only.empty() || only.rfind("compress.archive", 0) == 0)
                 runArchiveCutTests(t, opsDir);
-            // Parse media's reads on 1 GiB files (task 145), with its vectors
+            // Parse media's reads on 1 GiB files, with its vectors
             if (only.empty() || only == "parse.media.parse") runMediaTests(t, opsDir);
         }
         if (container) {

@@ -1,4 +1,4 @@
-// Task 149: MurmurHash3's proof that a vector file can't hold, SMHasher's verification test
+// MurmurHash3's proof that a vector file can't hold, SMHasher's verification test
 // (aappleby/smhasher, src/main.cpp's VerificationTest): the keys 0, 0 1, 0 1 2, ... 0..254 (i
 // bytes, i = 0 to 255) hashed with the seed 256 - i, those 256 hashes one after another hashed with
 // the seed 0, and its first four bytes, little-endian, compared with SMHasher's table (Murmur3A

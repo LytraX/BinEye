@@ -1,4 +1,4 @@
-// Parse media's JPEG reader (task 145): the markers to the first scan (ITU-T T.81 B.1, JFIF 1.02,
+// Parse media's JPEG reader: the markers to the first scan (ITU-T T.81 B.1, JFIF 1.02,
 // Exif's APP1 (CIPA DC-008), XMP part 3's APP1 and its extended parts, ICC.1's APP2 parts, Adobe's
 // APP14 (its Technical Note 5116) and APP13 (Photoshop's image resources, IPTC), COM). After SOS
 // nothing is read, except, when the file doesn't end with EOI, to find EOI and say how many bytes
@@ -354,7 +354,7 @@ void parseJpeg(Ctx& c) {
             }
             // Search: FF 00 is a stuffed byte, FF D0-D7 a restart, FF FF fill; another marker's
             // segment is skipped by its length (a progressive file's next tables and scans).
-            // Task 161 fix 1: through a window refilled only when the position leaves it, so each
+            // Through a window refilled only when the position leaves it, so each
             // byte of the scan is read once (the scan's bytes and one window at most), however
             // many FFs it holds; a segment longer than the window is jumped, never read
             uint64_t p = end;

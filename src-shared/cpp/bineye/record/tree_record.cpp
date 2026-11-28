@@ -1,4 +1,4 @@
-// A nested record built over an input (task 145): tree_record.h says what's here.
+// A nested record built over an input: tree_record.h says what's here.
 #include "record/tree_record.h"
 
 #include "core/errors.h"

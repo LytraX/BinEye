@@ -19,7 +19,7 @@
 //   8..13  length: the value's bytes (a string's quotes included), 48 bits
 //   14..15 style (Style): how the format wrote the value and its name; 0 in JSON
 //   16..19 count: an array's items, an object's members (0 for a scalar; a YAML block scalar's
-//          indentation, task 124)
+//          indentation)
 //   20..23 first: the index of the first child (0 when there are none); an alias's anchor
 //   24..27 keyDelta: an object member's name starts keyDelta bytes before its value (0: no name)
 //   28..31 keyLength: the name's bytes, its quotes included (0: an array's item, or the root)
@@ -31,14 +31,14 @@
 //                                                                     source's length)
 //   32..35 the deepest nesting  36..39 flags (kTrailerDup, kTrailerAliases, kTrailerUtf16*)
 //   40..43 the documents in the input (YAML; 0 in the others)
-//   44..63 XML (task 125): the encoding its declaration names when the bytes were read as UTF-8
+//   44..63 XML: the encoding its declaration names when the bytes were read as UTF-8
 //          all the same (byte 44 the name's length, 45..63 its first 19 bytes); 0 in the others
 //
-// The layout's version (task 124): 1 for JSON, whose records are as they were; 2 for YAML and
+// The layout's version: 1 for JSON, whose records are as they were; 2 for YAML and
 // TOML, whose items an older reader would misread (a string's text isn't JSON's, an alias isn't a
 // kind it knows), so it refuses them as not a record.
 //
-// XML (task 125) is format 4, with the same version 2: a reader from before it refuses a format it
+// XML is format 4, with the same version 2: a reader from before it refuses a format it
 // doesn't know before it reads an item, so it can't misread one. XML's data model isn't JSON's, so
 // it has kinds of its own (Element .. Document, below), and three of an item's fields mean other
 // things for them:
@@ -49,7 +49,7 @@
 //   - an attribute is a member as in JSON: its value with its quotes, its name keyDelta before it.
 // Reader::rawItem gives these as Item::attrs and Item::keyAhead.
 //
-// JSON's dialects and the comments (task 127):
+// JSON's dialects and the comments:
 //   - a JSON record's trailer bytes 40..43 are its dialect (0 JSON, 1 JSONC, 2 JSON5). JSONC's
 //     items are JSON's; JSON5's strings and names have a style (kSingle, kDouble; a name kPlain is
 //     an identifier) and its numbers their own text, so a JSON5 record is version 2, as YAML's;
@@ -64,7 +64,7 @@
 //     refuses it, so it can't misread either (its items fill the room to the trailer, and a table
 //     there would be read as items). Every other record keeps its version.
 //
-// HTML (task 129) is format 5, with XML's kinds (an element, an attribute, a text, a CDATA
+// HTML is format 5, with XML's kinds (an element, an attribute, a text, a CDATA
 // section of SVG or MathML, a comment, a processing instruction, the doctype, the document) and
 // layout version 2: an older reader refuses a format it doesn't know. What differs from XML:
 //   - names aren't their bytes: an element's and an attribute's name is its bytes lowercased, then
@@ -100,11 +100,11 @@ enum class Kind : uint8_t {
     String = 4,
     Array = 5,
     Object = 6,
-    // A YAML alias (`*name`, task 124): its bytes are the alias, `first` is its anchor's item,
+    // A YAML alias (`*name`): its bytes are the alias, `first` is its anchor's item,
     // which comes before it. The reader gives the anchor's item in its place (Reader::item), so a
     // walk never sees this kind; Reader::rawItem does
     Alias = 7,
-    // XML's nodes (task 125), in XML records only. An element is a container: its attributes,
+    // XML's nodes, in XML records only. An element is a container: its attributes,
     // then its content; the document is the root, with the prolog's comments and processing
     // instructions, the doctype, the root element and what follows it. Bytes: an element from its
     // `<` to its end tag's `>`; an attribute's value with its quotes; a text's characters as
@@ -130,13 +130,13 @@ enum Flag : uint8_t {
     kInteger = 8,        // a number with no fraction and no exponent
     kLoneSurrogate = 16, // the string has a \u escape of a lone surrogate (decoded as U+FFFD)
     kKeyLoneSurrogate = 32,
-    // A container with no bytes of its own (offset and length 0): a query's list of matches (task
-    // 121). Its children are items of the source, each with its own bytes; Format writes its
+    // A container with no bytes of its own (offset and length 0): a query's list of matches. Its
+    // children are items of the source, each with its own bytes; Format writes its
     // brackets and commas
     kSynthetic = 64,
 };
 
-// An item's style (bytes 14..15, task 124): how YAML or TOML wrote it, which says how its text is
+// An item's style (bytes 14..15): how YAML or TOML wrote it, which says how its text is
 // read from its bytes. 0 in JSON.
 namespace style {
 // Bits 0..2: the value's scalar style, bits 3..5 the name's (the same codes)
@@ -171,7 +171,7 @@ inline uint16_t key(uint16_t s) {
 inline uint16_t date(uint16_t s) {
     return static_cast<uint16_t>((s & kDateMask) >> kDateShift);
 }
-// XML's (task 125): the style bits mean these in an XML record
+// XML's: the style bits mean these in an XML record
 constexpr uint16_t kXmlSpace = 1; // a text of white space only (between elements, mostly)
 constexpr uint16_t kXmlDefaulted =
     2;                             // an attribute the DTD's ATTLIST supplied: its bytes are there
@@ -183,7 +183,7 @@ constexpr uint16_t kXmlNsDecl = 8; // xmlns or xmlns:p: a namespace declaration,
 constexpr uint16_t kXmlMixed = 16;
 // An attribute the DTD declares as ID (XPath's id() finds its element)
 constexpr uint16_t kXmlId = 32;
-// HTML's (task 129): the style bits mean these in an HTML record. A text's white space only is
+// HTML's: the style bits mean these in an HTML record. A text's white space only is
 // kXmlSpace (1), an `id` attribute kXmlId (32), a query's text over several items kXmlMixed (16)
 // An element's namespace (bits 6..7: html::kNsHtml, kNsSvg, kNsMath); an attribute's
 // (html::kNsNone, kNsXlink, kNsXml, kNsXmlns)
@@ -211,14 +211,14 @@ constexpr uint16_t kHtmlTailMask = 7 << kHtmlTailShift;
 inline uint8_t htmlNs(uint16_t s) {
     return static_cast<uint8_t>((s & kHtmlNsMask) >> kHtmlNsShift);
 }
-// A comment, in a Comments output (task 127): a string whose text is its range less its markers;
+// A comment, in a Comments output: a string whose text is its range less its markers;
 // bits 14..15 its kind (CommentKind, less one: 0 `//`, 1 `/* */`, 2 `#`)
 constexpr uint16_t kComment = 1 << 13;
 constexpr int kCommentShift = 14;
 constexpr uint16_t kCommentMask = 3 << kCommentShift;
 } // namespace style
 
-// A comment's kind (task 127): the comment table's byte 12
+// A comment's kind: the comment table's byte 12
 enum CommentKind : uint8_t {
     kCommentLine = 1,  // `// ...` (JSONC, JSON5)
     kCommentBlock = 2, // `/* ... */` (JSONC, JSON5)
@@ -233,7 +233,7 @@ inline uint8_t commentTail(uint8_t kind) {
     return kind == kCommentBlock ? 2 : kind == kCommentXml ? 3 : 0;
 }
 
-// A comment table's entry (task 127), 16 bytes:
+// A comment table's entry, 16 bytes:
 //   0..5   offset: the comment's first byte (its marker), 48 bits
 //   6..11  length: its bytes, its markers included (a line comment ends before its line break)
 //   12     kind (CommentKind)
@@ -256,35 +256,35 @@ Comment decodeComment(const uint8_t* p);
 constexpr size_t kItemSize = 32;
 constexpr size_t kTrailerSize = 64;
 constexpr uint16_t kLayoutVersion = 1;  // JSON's records
-constexpr uint16_t kLayoutVersion2 = 2; // YAML's and TOML's (task 124)
+constexpr uint16_t kLayoutVersion2 = 2; // YAML's and TOML's
 constexpr uint16_t kFormatJson = 1;
 constexpr uint16_t kFormatYaml = 2;
 constexpr uint16_t kFormatToml = 3;
-constexpr uint16_t kFormatXml = 4;  // task 125
-constexpr uint16_t kFormatHtml = 5; // task 129
+constexpr uint16_t kFormatXml = 4;
+constexpr uint16_t kFormatHtml = 5;
 // XML's kinds, read by XML's or HTML's rules
 inline bool markupFormat(uint16_t f) {
     return f == kFormatXml || f == kFormatHtml;
 }
-constexpr uint16_t kLayoutVersion3 = 3; // the comments (task 127)
+constexpr uint16_t kLayoutVersion3 = 3; // the comments
 constexpr uint32_t kTrailerDup = 1;     // some object has a name twice
 constexpr uint32_t kTrailerAliases = 2; // some item is an alias (YAML)
-// XML in UTF-16 (task 125): its ranges are of UTF-16 bytes, read as UTF-16
+// XML in UTF-16: its ranges are of UTF-16 bytes, read as UTF-16
 constexpr uint32_t kTrailerUtf16LE = 4;
 constexpr uint32_t kTrailerUtf16BE = 8;
 // Some string is a comment (style::kComment): a Comments output, or what's taken from one
 constexpr uint32_t kTrailerComments = 16;
-// HTML's document mode (task 129): quirks, limited quirks (neither: no quirks)
+// HTML's document mode: quirks, limited quirks (neither: no quirks)
 constexpr uint32_t kTrailerQuirks = 32;
 constexpr uint32_t kTrailerLimitedQuirks = 64;
-// Some container's children aren't inside its range (task 132: a Matches record's matches, whose
+// Some container's children aren't inside its range (a Matches record's matches, whose
 // members are in a block after the input): a record made from one of its items shares the whole
 // source, as one made from a synthetic root does
 constexpr uint32_t kTrailerScattered = 128;
-// HTML's parse errors kept in the table (task 129); the trailer counts all of them
+// HTML's parse errors kept in the table; the trailer counts all of them
 constexpr uint32_t kMaxHtmlErrors = 4096;
 constexpr size_t kHtmlErrorSize = 16;
-// A parse error (task 129), 16 bytes: 0..5 its byte, 6..7 its code (html::Err), 8..11 its line,
+// A parse error, 16 bytes: 0..5 its byte, 6..7 its code (html::Err), 8..11 its line,
 // 12..15 its column (in characters)
 struct HtmlError {
     uint64_t offset = 0;
@@ -295,7 +295,7 @@ void encodeHtmlError(const HtmlError& e, uint8_t* out);
 HtmlError decodeHtmlError(const uint8_t* p);
 // The implied elements' names, by their code (kHtmlImpliedMask)
 const char* htmlImpliedName(uint8_t code);
-// JSON's dialects (task 127): the trailer's bytes 40..43 in a JSON record
+// JSON's dialects: the trailer's bytes 40..43 in a JSON record
 constexpr uint8_t kDialectJson = 0;
 constexpr uint8_t kDialectJsonc = 1;
 constexpr uint8_t kDialectJson5 = 2;
@@ -303,7 +303,7 @@ constexpr uint64_t kMax48 = (uint64_t{1} << 48) - 1;
 // The deepest nesting anything walks (Parse JSON's Deepest nesting can't be set past it): the
 // walks are recursive, and a value that isn't a real record mustn't run them out of stack
 constexpr uint32_t kMaxWalkDepth = 4096;
-// The aliases one reader follows (task 124): a YAML file of aliases of aliases ("billion laughs")
+// The aliases one reader follows: a YAML file of aliases of aliases ("billion laughs")
 // is small, and its tree, walked whole, is huge. Every walk (Query, Format, the pins) reads through
 // one Reader, which stops with a LimitError (engine.errors.limitVisits) past 16 aliases for each
 // item the record holds, and never under kMinAliasVisits: aliases may make a tree a few times its
@@ -323,7 +323,7 @@ struct Item {
     uint64_t offset = 0, length = 0;
     uint32_t count = 0, first = 0;
     uint32_t keyDelta = 0, keyLength = 0;
-    // XML (task 125, set by Reader::rawItem): an element's attributes (its first `attrs`
+    // XML (set by Reader::rawItem): an element's attributes (its first `attrs`
     // children), and a name after the item's start (an element's, a PI's target, the doctype's)
     uint32_t attrs = 0;
     uint32_t keyAhead = 0;
@@ -356,11 +356,11 @@ struct Trailer {
     // own
     std::string declared;
     uint32_t declaredLength = 0;
-    // Task 127: JSON's dialect (kDialect*); the comment table's entries (0: none). The version is
+    // JSON's dialect (kDialect*); the comment table's entries (0: none). The version is
     // what decodeTrailer read (encodeTrailer works it out: versionOf)
     uint8_t dialect = kDialectJson;
     uint64_t comments = 0;
-    // HTML (task 129): the parse errors found (the table holds the first kMaxHtmlErrors)
+    // HTML: the parse errors found (the table holds the first kMaxHtmlErrors)
     uint32_t htmlErrors = 0;
     uint64_t htmlErrorsKept() const {
         return format == kFormatHtml ? std::min<uint64_t>(htmlErrors, kMaxHtmlErrors) : 0;
@@ -384,7 +384,7 @@ bool decodeTrailer(const uint8_t* p, Trailer& t);
 
 const char* kindName(Kind k);
 
-// HTML's names and texts from an item's bytes, as UTF-8 (task 129; html_text.h): what the
+// HTML's names and texts from an item's bytes, as UTF-8 (html_text.h): what the
 // Reader gives for an HTML record's items
 std::string htmlKey(const Item& it, const std::string& src);
 std::string htmlText(const Item& it, const std::string& src);
@@ -413,25 +413,25 @@ public:
     std::string text(const Item& it) const;
     // The item's raw bytes (a string's quotes included)
     std::string raw(const Item& it) const { return bytes(it.offset, it.length); }
-    // Source bytes as UTF-8: an XML record in UTF-16's decoded (task 125), any other as it is
+    // Source bytes as UTF-8: an XML record in UTF-16's decoded, any other as it is
     std::string source(const std::string& raw) const;
     std::string sourceBytes(uint64_t offset, uint64_t n) const { return source(bytes(offset, n)); }
-    // A number as JSON writes it (task 124): JSON's own text; YAML's and TOML's `0x1F`, `1_000`,
+    // A number as JSON writes it: JSON's own text; YAML's and TOML's `0x1F`, `1_000`,
     // `+.5` as `31`, `1000`, `0.5`. Empty for a number JSON can't hold (.inf, nan)
     std::string numberText(const Item& it) const;
     // The aliases followed so far, and the most it may follow (kMinAliasVisits, or 16 an item)
     uint64_t aliasVisits() const { return visits_; }
     uint64_t aliasLimit() const { return visitLimit_; }
     const Rope& rope() const { return rope_; }
-    // JSON's dialect (task 127); kDialectJson in the other formats
+    // JSON's dialect; kDialectJson in the other formats
     uint8_t dialect() const { return t_.dialect; }
-    // The comment table (task 127): its entries, in file order; an entry past it is empty
+    // The comment table: its entries, in file order; an entry past it is empty
     uint64_t commentCount() const { return t_.comments; }
     Comment comment(uint64_t index) const;
     // The source and the items, without the comment table and the trailer: what a record made
     // from this one (a query's, a pin's) shares
     uint64_t itemsEnd() const { return t_.commentsOffset(); }
-    // HTML's parse errors (task 129): the table's entries, in the order of their bytes
+    // HTML's parse errors: the table's entries, in the order of their bytes
     uint64_t htmlErrorCount() const { return t_.htmlErrorsKept(); }
     HtmlError htmlError(uint64_t index) const;
 

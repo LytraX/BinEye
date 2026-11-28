@@ -134,7 +134,7 @@ struct Events {
 // back with the right encoding. A stretch that comes back cleanly is taken; one that doesn't is
 // left as it was. Stretches are cut where a character's bytes and the decoder's units end at the
 // same byte: a group of characters whose bytes hold an error unit is kept as it was, character
-// for character; any other group is what the right encoding reads (fix 1).
+// for character; any other group is what the right encoding reads.
 bool fixRun(const uint32_t* src, size_t nsrc, const std::vector<uint8_t>& bytes,
             const std::vector<uint64_t>& ends, const Encoding& right, std::vector<uint32_t>& out,
             std::vector<uint8_t>& kept, size_t keptBase, const std::function<void()>& cancel,
@@ -329,7 +329,7 @@ bool Stepper::result(std::vector<uint32_t>& out, size_t* left) {
         leftChars += kept_[i] == 1;
         fixedChars += kept_[i] == 2;
     }
-    // A reading whose broken spots outweigh what it fixes isn't this text's (fix 1): the text
+    // A reading whose broken spots outweigh what it fixes isn't this text's: the text
     // stays as it was
     if (leftChars > fixedChars) return false;
     if (left) *left = places;
@@ -375,7 +375,7 @@ struct FirstError {
 
 } // namespace
 
-// The first spot in the characters [from, to) that doesn't read back cleanly, in words (task 159)
+// The first spot in the characters [from, to) that doesn't read back cleanly, in words
 static std::string whyRange(const std::vector<uint32_t>& cps, size_t from, size_t to,
                             const Encoding& wrong, const Encoding& right,
                             const std::function<void()>& cancel) {
@@ -431,7 +431,7 @@ bool Fixer::run(size_t budget, const std::function<void()>& cancel) {
     budget = std::max<size_t>(budget, 1);
     switch (phase_) {
     case Phase::Clean: {
-        // A chosen Wrong encoding (task 159): one step over the whole text, taken when it reads
+        // A chosen Wrong encoding: one step over the whole text, taken when it reads
         // back cleanly, whatever the badness says
         if (!stepper_) stepper_ = std::make_unique<Stepper>(orig_, *list_[0], *right_, true);
         if (!stepper_->run(budget, cancel)) return false;
@@ -518,7 +518,7 @@ bool Fixer::run(size_t budget, const std::function<void()>& cancel) {
         pos_ = to;
         if (pos_ < cur_.size()) return false;
         // A long text keeps its start's steps only when its whole comes out better (a chosen
-        // encoding's clean step is kept whatever: task 159)
+        // encoding's clean step is kept whatever)
         if (long_ && !cleanTaken_ && after_ >= before_) {
             steps_.clear();
             cur_.clear();
@@ -557,7 +557,7 @@ std::string shortName(const Encoding& e) {
 
 std::string describe(const Fixed& f, const Encoding& right) {
     auto places = [&](std::string s) {
-        // The places the last step left as they were (fix 1): never completed, never guessed
+        // The places the last step left as they were: never completed, never guessed
         if (f.left == 1)
             s += "; 1 place left as it was";
         else if (f.left > 1)
@@ -565,7 +565,7 @@ std::string describe(const Fixed& f, const Encoding& right) {
         return s;
     };
     if (f.chosen) {
-        // Task 159: the user named the pair, so the words name the step
+        // The user named the pair, so the words name the step
         if (f.steps.empty()) return f.why.empty() ? "nothing to fix" : "nothing fixed: " + f.why;
         return places("read as " + shortName(*f.steps[0]) + ", now " + shortName(right));
     }

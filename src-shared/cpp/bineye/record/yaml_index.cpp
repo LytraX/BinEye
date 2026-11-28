@@ -4,7 +4,7 @@
 
 #include "scalar_text.h"
 
-// ryml's checks on (task 124, found by the yaml fuzz target): with them off (its release default),
+// ryml's checks on (found by the yaml fuzz target): with them off (its release default),
 // some of its parse engine's bounds are only asserts, and a hostile input writes past them (three
 // anchors pending where it keeps two: `a: &x [)\x01a: &xa: &x ...`). The parse engine is a
 // template instantiated here, so its checks are this file's to turn on: each then reports through
@@ -178,7 +178,7 @@ struct YamlIndexer::Impl {
     bool writing = true;
     // A %TAG directive gave `!!` another prefix: !!int is not the core schema's int
     bool pendingSecondary = false, secondaryRedefined = false;
-    // The comments (task 127): ryml's parse engine skips them with no event, so they're found in
+    // The comments: ryml's parse engine skips them with no event, so they're found in
     // the gaps once it's done, outside every scalar's and name's range. The ranges kept are the
     // ones with a `#` in them, all a gap needs
     struct HashRange {
@@ -639,7 +639,7 @@ struct YamlIndexer::Impl {
             t.root = writeItem(docs[0]);
         }
         flush();
-        // The comment table, after the items (task 127)
+        // The comment table, after the items
         comments.writeTable(out);
         t.comments = comments.size();
         t.itemCount = written;

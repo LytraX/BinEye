@@ -1,4 +1,4 @@
-// The regex engine (task 132): a libFuzzer target for patterns and texts (text/regex.h). The
+// The regex engine: a libFuzzer target for patterns and texts (text/regex.h). The
 // fuzzer's bytes: a flags byte, a pattern's length, the pattern, then a text. RE2's limits hold as
 // the ops have them (its 8 MiB a pattern).
 //
@@ -11,7 +11,7 @@
 //   TemplateError, and expands within the text's bounds;
 // - the same pattern as an I-Regexp (JSONPath's match() and search()) translates or doesn't, and
 //   what it translates to compiles in RE2 or is past RE2's limits, never anything else.
-// - Bytes (task 135, the flags' 8): the same rules on the text as bytes; Ignore case's ASCII
+// - Bytes (the flags' 8): the same rules on the text as bytes; Ignore case's ASCII
 //   folding never makes a pattern RE2 took refused; and an ASCII pattern on an ASCII text finds
 //   the same matches on bytes as on text.
 #include "text/regex.h"

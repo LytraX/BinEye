@@ -1,4 +1,4 @@
-// Unicode for the text ops (task 132): unicode.h says what's here.
+// Unicode for the text ops: unicode.h says what's here.
 #include "text/unicode.h"
 
 #include <algorithm>

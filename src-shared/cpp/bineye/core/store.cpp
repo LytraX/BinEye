@@ -79,7 +79,7 @@ struct GraveyardGuard {
 
 // The memory is full though the store is under its budget: its free space is in pieces too small
 // for a chunk (the web worker, where short chunks' buffers go back to malloc: a fused run whose
-// producer flushes a short chunk every step, task 140). Each chunk evicted gives its buffer back
+// producer flushes a short chunk every step). Each chunk evicted gives its buffer back
 // (whole to the pool, or to malloc beside its neighbours): evict until one fits. Called without
 // the lock
 uint8_t* Store::allocEvicting(size_t n) {
@@ -450,7 +450,7 @@ void Store::unpin(Chunk* c) {
     if (--c->pins_ > 0 || !c->data_) return;
     if (c->fromInput()) {
         // An input's chunk is dropped at once: the OS's file cache keeps the file, and the budget
-        // holds only what's in use (task 102)
+        // holds only what's in use
         plat::chunkFree(c->data_, c->reserved_);
         c->data_ = nullptr;
         used_ -= c->reserved_;
@@ -494,9 +494,9 @@ bool Store::writeSpill(uint64_t offset, const uint8_t* p, size_t n) {
 }
 
 int64_t Store::allocExtent(size_t length) {
-    // A free extent of this length, else the shortest longer one, its rest freed again (task 140:
-    // a spill at its cap, all of it freed in whole chunks' extents, refused every short chunk, and
-    // nothing could be evicted any more)
+    // A free extent of this length, else the shortest longer one, its rest freed again (a spill
+    // at its cap, all of it freed in whole chunks' extents, would otherwise refuse every short
+    // chunk, with nothing left to evict)
     for (auto it = freeExtents_.lower_bound(length); it != freeExtents_.end(); ++it) {
         if (it->second.empty()) continue;
         int64_t off = it->second.back();

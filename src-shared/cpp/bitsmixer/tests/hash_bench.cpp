@@ -1,4 +1,4 @@
-// Task 136's speed numbers (never in CI): `--bench-hash <out.json> [--bench-mib <n>]` in the test
+// The hashes' speed numbers (never in CI): `--bench-hash <out.json> [--bench-mib <n>]` in the test
 // runner, natively and in WebAssembly. Each op runs whole by runOp, its input fed as its pieces
 // lie:
 // - the hashes and checksums on 1 GiB (n MiB): 64 MiB of random bytes as a rope, repeated (its
@@ -88,7 +88,7 @@ void runHashBench(const std::string& path, uint64_t mib) {
     results.push_back(timeOp(store, "hash.blake3.digest", "BLAKE3", {}, big));
     results.push_back(timeOp(store, "hash.hmac.digest", "HMAC-SHA-256",
                              {{"hash", s("sha256")}, {"key", RawParam::ofBytes({1, 2, 3})}}, big));
-    // Task 146
+    // The legacy hashes
     results.push_back(timeOp(store, "hash.md4.digest", "MD4", {}, big));
     results.push_back(timeOp(store, "hash.ripemd160.digest", "RIPEMD-160", {}, big));
     results.push_back(timeOp(store, "hash.whirlpool.digest", "Whirlpool", {}, big));
@@ -100,7 +100,7 @@ void runHashBench(const std::string& path, uint64_t mib) {
     results.push_back(
         timeOp(store, "hash.crc.checksum", "CRC-32C (ISCSI)", {{"preset", s("crc32Iscsi")}}, big));
     results.push_back(timeOp(store, "hash.adler32.checksum", "Adler-32", {}, big));
-    // Task 149: the fast hashes, beside CRC-32 and BLAKE3 above
+    // The fast hashes, beside CRC-32 and BLAKE3 above
     for (const char* v : {"xxh32", "xxh64", "xxh3v64", "xxh3v128"}) {
         std::string label = std::string("xxHash ") + v;
         results.push_back(timeOp(store, "hash.xxhash.digest", label.c_str(),

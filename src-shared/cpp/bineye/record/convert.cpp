@@ -1,4 +1,4 @@
-// The conversions' shared pieces (task 130; convert.h): YAML's and TOML's quoting rules, JSON's
+// The conversions' shared pieces (convert.h): YAML's and TOML's quoting rules, JSON's
 // number grammar, a value's path for a refusal.
 #include "convert_internal.h"
 #include "scalar_text.h"

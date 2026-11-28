@@ -1,4 +1,4 @@
-// Parse media's ID3 and APE tags (task 157): ID3v2.2, 2.3 and 2.4 (id3.org's "ID3 tag version 2"
+// Parse media's ID3 and APE tags: ID3v2.2, 2.3 and 2.4 (id3.org's "ID3 tag version 2"
 // of 1998-03-26, "ID3 tag version 2.3.0" of 1999-02-03, "ID3 tag version 2.4.0 - Main Structure"
 // and "- Native Frames" of 2000-11-01), ID3v1 and v1.1, and APEv2 (and v1) at a file's end.
 //
@@ -70,7 +70,7 @@ size_t termWidth(int enc) {
     return enc == 1 || enc == 2 ? 2 : 1;
 }
 
-// Task 159: where an encoding-0 string's bytes are (the frame's Src and its text `d`, which the
+// Where an encoding-0 string's bytes are (the frame's Src and its text `d`, which the
 // string views), for the chosen Text encoding's warnings
 struct Legacy {
     Ctx* c = nullptr;
@@ -81,7 +81,7 @@ struct Legacy {
 
 // One string in an encoding to UTF-8; `order` keeps a UTF-16 BOM's byte order for the strings
 // after it (2.4: all strings of a frame have one byte order). False with `why`. Encoding 0 is
-// ISO-8859-1, or the Text encoding chosen (task 159) when `lg` says where its bytes are
+// ISO-8859-1, or the Text encoding chosen when `lg` says where its bytes are
 bool decode(int enc, std::string_view s, std::string& out, int& order, std::string& why,
             const Legacy* lg = nullptr) {
     switch (enc) {
@@ -185,7 +185,7 @@ private:
 
     Ctx& c_;
     std::string source_;
-    Legacy lg_; // the frame being read (task 159)
+    Legacy lg_; // the frame being read
     int version_ = 3;
     uint64_t tagAt_ = 0;
     bool tagUnsync_ = false, tagUnsyncV4_ = false;
@@ -888,7 +888,7 @@ void readId3v1(Ctx& c, uint64_t at) {
     auto& f = c.tagMember(src, "fields", true);
     auto field = [&](const char* name, size_t off, size_t len, const char* common) {
         std::string raw = trimEnd(std::string(reinterpret_cast<const char*>(t + off), len), true);
-        // ISO-8859-1, or the Text encoding chosen (task 159)
+        // ISO-8859-1, or the Text encoding chosen
         std::string v =
             c.legacyOn() ? c.legacy(raw, at + off, std::string("ID3v1 ") + name) : latin1(raw);
         f.objectAt(at + off, len);

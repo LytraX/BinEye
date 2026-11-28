@@ -94,7 +94,7 @@ struct TomlIndexer::Impl {
     uint64_t written = 0;
     uint32_t deepest = 0;
     uint64_t rootIndex = 0;
-    // The comments, as they're read (task 127)
+    // The comments, as they're read
     CommentList comments;
 
     Impl(const Rope& r, ChunkSink& o, TomlOptions p)
@@ -253,7 +253,7 @@ struct TomlIndexer::Impl {
     }
     void comment() {
         // At `#`: to the end of the line; no control character but tab. Kept beside the data,
-        // its line break not in it (task 127)
+        // its line break not in it
         size_t start = pos;
         ++pos;
         while (!eof() && peek() != '\n') {
@@ -1108,7 +1108,7 @@ void TomlIndexer::finish() {
     t.root = x.rootIndex;
     t.itemsOffset = x.in.size();
     t.maxDepth = x.deepest;
-    // The comment table, after the items (task 127)
+    // The comment table, after the items
     x.comments.writeTable(x.out);
     t.comments = x.comments.size();
     uint8_t tr[kTrailerSize];

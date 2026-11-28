@@ -1,4 +1,4 @@
-// Lists and the run per item (task 131; bitsmixer-lists.md 2): the lifting rule on every op, from
+// Lists and the run per item (bitsmixer-lists.md 2): the lifting rule on every op, from
 // each op's own vectors, and the rule's edges.
 //
 // - The rule, generated: for every op whose main input takes a single value, three of its vector
@@ -562,7 +562,7 @@ void edges(Tally& t, const std::string& spillRoot, std::ofstream* report) {
     }
 }
 
-// A list whose stride's last item wraps past 2^64 (task 150; CI run 45805518698's fuzz finding,
+// A list whose stride's last item wraps past 2^64 (CI run 45805518698's fuzz finding,
 // crash-5a18df10f054b539a40bf51aab65b125385be4b9 on list.choose.unique): 256 items of stride 2^56,
 // the last 2^56 long, in a 1-byte payload. base + 255 x stride + lastLength is 2^64, which wrapped
 // to 0 and passed readInfo's "the items end inside the payload", so item 255 asked for 2^56 + 1
@@ -615,7 +615,7 @@ void wrappedStride(Tally& t, const std::string& spillRoot, std::ofstream* report
     std::printf("wrapped stride: %d ops with a list input refuse it\n", ops);
 }
 
-// PBKDF2 per item at its defaults, under a time limit (task 153; the `list` target's timeout,
+// PBKDF2 per item at its defaults, under a time limit (the `list` target's timeout,
 // timeout-28f96aabbc6d2ad6b9e5b7335a13bd8891a94433, 115 s under AddressSanitizer). The fuzzer's
 // 18 bytes made Split by lines (one item: no newline), Join, and PBKDF2 per item with Whirlpool
 // and its other parameters at their defaults, as fuzz_list.cpp never sets a wirable one: 600,000

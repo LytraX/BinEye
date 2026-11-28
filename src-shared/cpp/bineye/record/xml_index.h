@@ -1,5 +1,5 @@
 #pragma once
-// Parse XML's parser (task 125; ENGINE.md, "Parse XML"): XML 1.0 (fifth edition) with Namespaces
+// Parse XML's parser (ENGINE.md, "Parse XML"): XML 1.0 (fifth edition) with Namespaces
 // in XML 1.0 (third edition) into a record (record.h). Our own, from the specs: no library, so
 // every node's range is exact and the parse runs in steps.
 //
@@ -51,7 +51,7 @@ public:
     void finish();
 
     uint64_t position() const;
-    // The comment nodes (task 127), in document order, and the trailer's UTF-16 flags: for the
+    // The comment nodes, in document order, and the trailer's UTF-16 flags: for the
     // Comments output
     const CommentList& comments() const;
     uint32_t trailerFlags() const;

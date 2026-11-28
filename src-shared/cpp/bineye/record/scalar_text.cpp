@@ -566,7 +566,7 @@ std::string jsonNumber(std::string_view raw) {
 
 } // namespace toml
 
-// ---- JSON5 (task 127)
+// ---- JSON5
 // -----------------------------------------------------------------------------------------
 
 namespace json5 {

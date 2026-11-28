@@ -1,5 +1,5 @@
 #pragma once
-// An input value (moved out of BitsMixer's engine/op.h in task 137): a rope's bytes, its size,
+// An input value: a rope's bytes, its size,
 // random access, and pinned runs of its bytes. The ops read their inputs through it, and so do
 // the text and number code that reads a value in blocks (text/unicode.h, text/regex.h).
 #include "core/rope.h"

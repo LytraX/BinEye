@@ -99,7 +99,7 @@ ChunkHasher::ChunkHasher() : secret_(new unsigned char[kSecretSize]) {
     isa_ = "lib";
 #endif
 #ifdef BINEYE_X86_DISPATCH
-    // The packaged build is SSE2; AVX2 and AVX-512 builds are 13-25 % faster (task 102)
+    // The packaged build is SSE2; AVX2 and AVX-512 builds are 13-25 % faster
     if (hasAvx512()) {
         fn_ = xxh3_128_avx512;
         isa_ = "avx512";

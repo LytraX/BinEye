@@ -112,7 +112,7 @@ std::vector<uint8_t> generate(const std::string& pattern, uint64_t size, uint64_
         return out;
     }
     if (pattern == "xxhsanity") {
-        // xxHash's sanity buffer (task 149; its tests/sanity_test_vectors_generator.c,
+        // xxHash's sanity buffer (its tests/sanity_test_vectors_generator.c,
         // fillTestBuffer): byte i is the top byte of PRIME32 * PRIME64^i, modulo 2^64
         std::vector<uint8_t> out(static_cast<size_t>(size));
         uint64_t g = 2654435761u;
@@ -123,7 +123,7 @@ std::vector<uint8_t> generate(const std::string& pattern, uint64_t size, uint64_
         return out;
     }
     if (pattern == "words") {
-        // Text-like bytes (task 140: the compressors): words of a fixed list, picked by `random`'s
+        // Text-like bytes (the compressors): words of a fixed list, picked by `random`'s
         // bytes two at a time (the word, and a line break when the second is under 20)
         static const char* const words[] = {
             "the",   "of",      "and",     "to",     "in",     "is",       "was",        "that",
@@ -208,7 +208,7 @@ std::vector<uint8_t> listBytes(ValueType item, const std::vector<std::vector<uin
     return out;
 }
 
-// A uuencoded file's bytes (task 147; POSIX's uuencode: a "begin" line, lines of a length
+// A uuencoded file's bytes (POSIX's uuencode: a "begin" line, lines of a length
 // character and groups of four characters for three bytes, an "end" line). A group cut short, as
 // an editor that drops trailing spaces leaves it, reads its missing characters as spaces (0)
 static std::vector<uint8_t> uudecode(const std::vector<uint8_t>& in, const std::string& name) {
@@ -278,7 +278,7 @@ static VectorValue readValue(const json& v, const fs::path& dir) {
         return out;
     }
     if (v.contains("concat")) {
-        // Parts one after another (task 141): an archive's headers around generated data
+        // Parts one after another: an archive's headers around generated data
         for (const json& part : v["concat"]) {
             VectorValue p = readValue(part, dir);
             out.bytes.insert(out.bytes.end(), p.bytes.begin(), p.bytes.end());
@@ -296,13 +296,13 @@ static VectorValue readValue(const json& v, const fs::path& dir) {
         std::ifstream f(dir / v["file"].get<std::string>(), std::ios::binary);
         if (!f) throw std::runtime_error("cannot read " + v["file"].get<std::string>());
         out.bytes.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
-        // A uuencoded file (task 147: libarchive's test archives, kept as it ships them), decoded
+        // A uuencoded file (libarchive's test archives, kept as it ships them), decoded
         if (v.value("uudecode", false))
             out.bytes = uudecode(out.bytes, v["file"].get<std::string>());
     } else if (v.contains("generate")) {
         const json& g = v["generate"];
         if (g.at("pattern").get<std::string>() == "repeat") {
-            // A text repeated to the size (task 146: RIPEMD-160's and NESSIE's million "a"s)
+            // A text repeated to the size (RIPEMD-160's and NESSIE's million "a"s)
             std::string text = g.at("text").get<std::string>();
             out.bytes.resize(static_cast<size_t>(g.at("size").get<uint64_t>()));
             for (size_t i = 0; i < out.bytes.size(); ++i)
@@ -311,7 +311,7 @@ static VectorValue readValue(const json& v, const fs::path& dir) {
             out.bytes = generate(g.at("pattern").get<std::string>(), g.at("size").get<uint64_t>(),
                                  g.value("seed", uint64_t{0}), g.value("lineLength", uint64_t{0}));
         }
-        // Bytes set after it's made (task 134): [offset, byte] pairs, a difference or a pattern
+        // Bytes set after it's made: [offset, byte] pairs, a difference or a pattern
         // planted where a test needs it (Equal, Contains bytes)
         if (g.contains("set")) {
             for (const json& at : g["set"]) {
@@ -346,7 +346,7 @@ static std::string relativeTo(const fs::path& base, const fs::path& p) {
     return s.rfind(b, 0) == 0 ? s.substr(b.size()) : s;
 }
 
-// A file's `series` (task 149: xxHash's 37,449 sanity values) as cases: one generated input at
+// A file's `series` (xxHash's 37,449 sanity values) as cases: one generated input at
 // every length from `from`, an expected hex digest each, so a long table of digests of one buffer
 // is committed as the digests alone. Each case is named "<series name>, <n> bytes"; the oracles
 // (fast-hash-oracle.py, op-spec.test.ts) expand it the same way.

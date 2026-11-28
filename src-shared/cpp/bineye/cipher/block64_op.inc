@@ -1,5 +1,5 @@
-// The run of a 64-bit block cipher's encrypt or decrypt op (task 146: DES and 3DES, Blowfish),
-// shaped as AES's (task 139): included inside an op's namespace, after its `spec` alias, as
+// The run of a 64-bit block cipher's encrypt or decrypt op (DES and 3DES, Blowfish),
+// shaped as AES's: included inside an op's namespace, after its `spec` alias, as
 // compress/op_glue.inc is. The op #defines BM_CIPHER64_ENCRYPT or BM_CIPHER64_DECRYPT first,
 // derives from Encrypt64 or Decrypt64 and gives setup(): its cipher in the mode, set up from the
 // key and the IV (null for ECB). Its spec has Mode (ecb, cbc, cfb, ofb), Key, IV (8 bytes) and

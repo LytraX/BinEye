@@ -16,17 +16,17 @@ namespace bineye::bitsmixer::test {
 struct VectorValue {
     std::vector<uint8_t> bytes;
     std::string sha256; // hex; set instead of bytes for an expected large output
-    // A list (task 131), { "list": { "type": "text", "items": [ values ] } }: `bytes` holds it laid
+    // A list, { "list": { "type": "text", "items": [ values ] } }: `bytes` holds it laid
     // out (engine/list.h, its items back to back and indexed); an expected list is compared item by
     // item, since a list's layout is the op's (Split shares its input, a run per item doesn't)
     bool list = false;
     ValueType itemType = ValueType::Bytes;
     std::vector<std::vector<uint8_t>> items;
-    // A record (task 141), { "json": <a JSON value> }: an expected record output is written as
+    // A record, { "json": <a JSON value> }: an expected record output is written as
     // minified JSON (record/format.h) and compared with this value as JSON values, field by field
     bool record = false;
     std::string json; // the expected value, dumped
-    // { "jsonSubset": <a JSON value> } (task 145): the record holds at least this: an object's
+    // { "jsonSubset": <a JSON value> }: the record holds at least this: an object's
     // members listed are there and hold their values so (others may be there too), an array has
     // as many items, each holding its value so, a scalar is equal
     bool subset = false;
@@ -43,14 +43,14 @@ struct VectorCase {
     std::string name;
     RawParams params;
     std::map<std::string, VectorValue> inputs; // by port or wired parameter id
-    // The inputs' types, by port (task 131): "types": { "in": "text" }, and a list input's own; an
+    // The inputs' types, by port: "types": { "in": "text" }, and a list input's own; an
     // output whose type follows an input's (Split's list of texts) follows these
     std::map<std::string, VType> types;
     std::map<std::string, VectorValue> outputs; // by output id
     std::string errorKey;                       // expected error ("" when an output is expected)
     std::optional<std::map<std::string, std::string>> errorValues;
     uint64_t budget = 0; // a memory budget for this case (0: the runner's)
-    // A case proven by its way back (task 140: a compressor's bytes are never expected as they
+    // A case proven by its way back (a compressor's bytes are never expected as they
     // are): `back` runs on the first output and must give the main input again. The output's
     // bytes go to --outputs, for an oracle outside the engine (compress-oracle.py)
     std::optional<RoundTripStep> back;

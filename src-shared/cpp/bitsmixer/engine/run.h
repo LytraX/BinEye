@@ -1,6 +1,6 @@
 #pragma once
 // Runs one op on values: parameters checked, wired parameters read, port constraints and limits
-// enforced, the op driven by its shape. It's what the evaluator (task 107) calls per node, and what
+// enforced, the op driven by its shape. It's what the evaluator calls per node, and what
 // the test runner drives with every way of cutting the input.
 #include "op.h"
 
@@ -26,7 +26,7 @@ struct RunOptions {
     FeedPlan feed;
     const CancelToken* cancel = nullptr; // none: never cancelled
     Progress* progress = nullptr;
-    // The inputs' types, by port (task 131): an output whose type follows an input's (typeOf)
+    // The inputs' types, by port: an output whose type follows an input's (typeOf)
     // follows these; absent, the port's own type
     std::map<std::string, VType> inputTypes;
 };
@@ -38,7 +38,7 @@ VType declaredOutputType(const OpSpec& spec, size_t output,
 
 struct RunResult {
     std::vector<Rope> outputs; // by output index
-    // An output's own error (OpContext::failOutput, task 131): its key and values, by index
+    // An output's own error (OpContext::failOutput): its key and values, by index
     std::map<size_t, std::pair<std::string, std::vector<ErrorValue>>> failures;
 };
 
@@ -109,7 +109,7 @@ RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const
 
 // A seekable op's first output from `offset` on, computed without the prefix: a streaming op
 // starts at its seek point; a whole op reads its window (n bytes) straight from its input, or
-// declines it for this run (nullopt: the evaluator runs the value instead, task 141)
+// declines it for this run (nullopt: the evaluator runs the value instead)
 std::optional<Rope> runFrom(Store& store, const OpSpec& spec, const RawParams& params,
                             const RunInputs& inputs, uint64_t offset, uint64_t n);
 

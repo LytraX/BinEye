@@ -1,4 +1,4 @@
-// Parse media's tag names (task 145), included by tiff.cpp: TIFF 6.0's (with Supplement 1's
+// Parse media's tag names, included by tiff.cpp: TIFF 6.0's (with Supplement 1's
 // SubIFDs, Tech Note 2's JPEGTables, XMP part 3's XMLPacket, the TIFF tags the Exif standard
 // names), CIPA DC-008-2023's (Exif 3.0) Exif, GPS and Interoperability IFDs', DNG 1.7's version
 // and camera model, and Microsoft's XP tags (its "Photo Metadata Policies"). An unknown tag is kept

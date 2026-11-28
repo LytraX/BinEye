@@ -1,5 +1,5 @@
 #pragma once
-// 7z's shared names (task 147): the reader (sevenzip.cpp) and the ops' 7zAES (sevenzip_aes.h).
+// 7z's shared names: the reader (sevenzip.cpp) and the ops' 7zAES (sevenzip_aes.h).
 #include <cstdint>
 
 namespace bineye::compress::archive {

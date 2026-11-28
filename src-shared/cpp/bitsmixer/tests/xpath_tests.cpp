@@ -1,5 +1,5 @@
-// XPath 1.0 (record/xpath.h) against its made vectors (src-shared/xml/xpath-vectors.json, task
-// 125): every case's document read by Parse XML's parser, its expression run, and the result
+// XPath 1.0 (record/xpath.h) against its made vectors (src-shared/xml/xpath-vectors.json): every
+// case's document read by Parse XML's parser, its expression run, and the result
 // (a node-set's nodes as index paths with their kind and string-value; a string, a number or a
 // boolean as its string) compared with what scripts/bitsmixer/xpath-oracle.py worked out, an
 // evaluator of its own over Python's minidom. An error case must be refused with its name.

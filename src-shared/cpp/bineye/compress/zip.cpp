@@ -1,4 +1,4 @@
-// ZIP (task 141; APPNOTE 6.3.10): the central directory is the index, as unzip reads it. It's
+// ZIP (APPNOTE 6.3.10): the central directory is the index, as unzip reads it. It's
 // found from the end record, searched backwards over its comment (at most 65,535 + 22 bytes from
 // the end), and from ZIP64's locator and record when they're there. A local header is read only to
 // find where an entry's data starts. With no end record the archive fails: scanning for local
@@ -150,7 +150,7 @@ public:
         }
 
         // The name: UTF-8 when bit 11 says so, or from the Unicode path field; else IBM 437
-        // (task 147 fix 1: one that isn't is listed with its bytes, not fatal)
+        // (one that isn't is listed with its bytes, not fatal)
         if (e.flags & kFlagUtf8) {
             if (!validUtf8(name_.data(), n)) e.nameError = "notUtf8";
             e.name.assign(name_.begin(), name_.end());
@@ -218,7 +218,7 @@ private:
         }
         const uint8_t* p = &tail[at];
         uint64_t end = tailStart + at;
-        // The archive's comment (task 147), in IBM 437 as APPNOTE says (bit 11 is an entry's)
+        // The archive's comment, in IBM 437 as APPNOTE says (bit 11 is an entry's)
         info_.format = "ZIP";
         info_.hasComment = true;
         size_t commentLen = le16(p + 20);

@@ -22,7 +22,7 @@ enum class Purity : uint8_t { Pure, Seeded, Effect };
 const char* valueTypeName(ValueType t);
 const char* paramTypeName(ParamType t);
 
-// A value's type as it flows on a wire (task 131): a single value, or a `list<T>` of items of one
+// A value's type as it flows on a wire: a single value, or a `list<T>` of items of one
 // type T: bytes, text, number or bool (bitsmixer-lists.md 1). A list has no list or record items.
 struct VType {
     ValueType base = ValueType::Bytes; // the value's type, or a list's item type
@@ -53,7 +53,7 @@ struct Constraint {
 
 // Whether a port of type `port` takes a value of type `value` as it is. A bytes port takes text
 // as its UTF-8 bytes: text is UTF-8 inside (bitsmixer-nodes.md 1.1), so no conversion is made and
-// the UI marks the wire (task 120 fix 1). Not the other way: bytes into text needs Decode text.
+// the UI marks the wire. Not the other way: bytes into text needs Decode text.
 inline bool portTakes(ValueType port, ValueType value) {
     return value == port || (port == ValueType::Bytes && value == ValueType::Text);
 }
@@ -66,9 +66,9 @@ struct PortSpec {
     // Other types the input takes as they are ("accepts"), besides the rule for every port
     // (portTakes)
     std::vector<ValueType> accepts;
-    // A port of type list (task 131): the item types it takes (empty: any of a list's four)
+    // A port of type list: the item types it takes (empty: any of a list's four)
     std::vector<ValueType> items;
-    // An output's type from an input (task 131, "typeOf"): its index, -1 for none. For an output
+    // An output's type from an input ("typeOf"): its index, -1 for none. For an output
     // of type list, a list of that input's (item) type; else that input's item type, or the
     // input's own type when it's a single value (Join gives text for a list of texts)
     int typeOf = -1;
@@ -76,7 +76,7 @@ struct PortSpec {
     // "text", "number", "bool", "bytes"): the parameter's index, -1 for none
     int itemParam = -1;
     // An optional input whose source fails arrives absent, as an unwired one, instead of failing
-    // the op (task 134, "absentWhenFailed": the Check monitor's summary)
+    // the op ("absentWhenFailed": the Check monitor's summary)
     bool absentWhenFailed = false;
     bool takes(ValueType t) const {
         if (portTakes(type, t)) return true;
@@ -119,7 +119,7 @@ struct ParamSpec {
     ParamValue defaultValue;
     bool hasMin = false, hasMax = false;
     double min = 0, max = 0;
-    // An int's range, exact (task 150: a bound past 2^53 isn't one in a double). `uintRange`: the
+    // An int's range, exact (a bound past 2^53 isn't one in a double). `uintRange`: the
     // range passes 2^63 - 1 (xxHash's and Random's seeds to 2^64 - 1, Counter's start), so the
     // value is a uint64_t, held as its bits in ParamValue::i, from imin (never negative) to umax
     int64_t imin = INT64_MIN, imax = INT64_MAX;
@@ -130,7 +130,7 @@ struct ParamSpec {
     ValueType portType = ValueType::Bytes;
     Constraint portConstraint;
     // "visibleWhen": shown only while another parameter has one of these values (`equals`, or
-    // `in`'s list, task 132); -1: always shown. A hidden parameter doesn't count in the cache key
+    // `in`'s list); -1: always shown. A hidden parameter doesn't count in the cache key
     // (bitsmixer-nodes.md 3.3).
     int visibleParam = -1;
     std::vector<ParamValue> visibleIn;
@@ -163,20 +163,20 @@ struct OpSpec {
     int64_t outputBudgetAbsolute = -1; // -1: none
     bool native = true, wasm = true;
     Purity purity = Purity::Pure;
-    // Some inputs give an error (task 123 fix 1): repeat's `until: fails` is refused without it
+    // Some inputs give an error: repeat's `until: fails` is refused without it
     bool failsOnInput = false;
-    // Run per item (task 131, "skipItems"): an item whose run gives one of the op's own errors is
+    // Run per item ("skipItems"): an item whose run gives one of the op's own errors is
     // left out of the list, counted, while this parameter has this value (Text to number's Items
     // that don't fit: Skip); -1: an item's error stops the node
     int skipParam = -1;
     std::string skipEquals;
-    // "seekableWhen" (task 139): a seekable op seeks only while this enum parameter has one of
+    // "seekableWhen": a seekable op seeks only while this enum parameter has one of
     // these values (AES: ECB, CTR, and CBC's decrypt, not CBC's encrypt, CFB or OFB); -1: always.
     // The values as a mask of their indexes in the parameter's `values` (bit k: values[k]): plain
     // integers, so the generated table, which builds every op's spec, has no code more per op
     int seekParam = -1;
     uint64_t seekMask = 0;
-    // "holdOutput" (task 139): a streaming op's outputs are held back until its run ends, so no
+    // "holdOutput": a streaming op's outputs are held back until its run ends, so no
     // byte is seen (by a window, a reader, a fused stage) before the op has checked all of its
     // input: an AEAD's tag. Held while this enum parameter has one of these values (a mask, as
     // seekMask); holdParam -1 with `holds` set: always. A held run at a limit fails instead of
@@ -193,7 +193,7 @@ struct OpSpec {
     // Bypass's pair: the spec's passThrough, or, without one, the only input and the only output
     // when they have the same type. False: the op can't be bypassed.
     bool bypassPair(int& from, int& to) const;
-    // Repeat's pair (task 123): bypass's pair, on a pure op; the pair's output feeds the pair's
+    // Repeat's pair: bypass's pair, on a pure op; the pair's output feeds the pair's
     // input on the next pass. False: the op can't repeat.
     bool repeatPair(int& from, int& to) const {
         return purity == Purity::Pure && bypassPair(from, to);

@@ -1,4 +1,4 @@
-// Parse media (task 145): Detect, the context and the record's order. media.h says the rules.
+// Parse media: Detect, the context and the record's order. media.h says the rules.
 #include "media/internal.h"
 
 #include "compress/codec.h"
@@ -146,7 +146,7 @@ bool inflateZlib(const std::string& in, uint64_t max, std::string& out, std::str
     return true;
 }
 
-// ---- audio's helpers (task 157) ----------------------------------------------------------------
+// ---- audio's helpers ---------------------------------------------------------------------------
 
 uint64_t Piece::at(uint64_t p) const {
     if (runs.empty()) return 0;
@@ -472,7 +472,7 @@ const char* genreName(uint64_t g) {
     return g < sizeof names / sizeof names[0] ? names[g] : nullptr;
 }
 
-// ---- video's helpers (task 158) ----------------------------------------------------------------
+// ---- video's helpers ---------------------------------------------------------------------------
 
 std::string isoDate(int64_t seconds, uint32_t nanos) {
     // Howard Hinnant's civil_from_days: the proleptic Gregorian calendar
@@ -801,10 +801,10 @@ Detected detect(const Rope& in) {
         if (brandIn(brands, {"heic", "heix", "heim", "heis", "hevc", "hevx", "hevm", "hevs"}))
             return set(Format::Heif, "heic");
         if (brandIn(brands, {"mif1", "mif2", "msf1"})) return set(Format::Heif, "heif");
-        // Task 157: M4A by its brands
+        // M4A by its brands
         if (brandIn(brands, {"M4A ", "M4B ", "M4P "})) return set(Format::M4a, "m4a");
-        // Task 158: the major brand, else the first compatible one, that names a movie: QuickTime,
-        // 3GPP2, 3GPP, or MP4's (an MP4 with audio tracks only is an M4A, moov read: 157's rule)
+        // The major brand, else the first compatible one, that names a movie: QuickTime,
+        // 3GPP2, 3GPP, or MP4's (an MP4 with audio tracks only is an M4A, moov read)
         for (auto& b : brands) {
             if (b == "qt  ") return set(Format::Mp4, "mov");
             if (b.compare(0, 3, "3g2") == 0) return set(Format::Mp4, "3g2");
@@ -826,14 +826,14 @@ Detected detect(const Rope& in) {
         }
         return d;
     }
-    // Task 158: QuickTime without ftyp: a first box of moov, mdat, wide, free or skip, and a moov
+    // QuickTime without ftyp: a first box of moov, mdat, wide, free or skip, and a moov
     // among the top-level boxes
     if (n >= 8 && (is(4, "moov", 4) || is(4, "mdat", 4) || is(4, "wide", 4) || is(4, "free", 4) ||
                    is(4, "skip", 4))) {
         Bytes bytes(in);
         if (hasMoov(bytes)) return set(Format::Mp4, "mov");
     }
-    // Task 158: Matroska and WebM: the EBML header, its DocType
+    // Matroska and WebM: the EBML header, its DocType
     if (n >= 4 && h[0] == 0x1A && h[1] == 0x45 && h[2] == 0xDF && h[3] == 0xA3) {
         std::string type = ebmlDocType(in);
         if (type == "matroska") return set(Format::Matroska, "mkv");
@@ -842,7 +842,7 @@ Detected detect(const Rope& in) {
     }
     if (is(0, "RIFF", 4) && is(8, "AVI ", 4)) return set(Format::Avi, "avi");
     if (is(0, "FLV", 3) && n >= 4 && h[3] == 1) return set(Format::Flv, "flv");
-    // Task 161: ASF's Header Object GUID; WMV or WMA by its stream types
+    // ASF's Header Object GUID; WMV or WMA by its stream types
     static const uint8_t kAsf[16] = {0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11,
                                      0xA6, 0xD9, 0x00, 0xAA, 0x00, 0x62, 0xCE, 0x6C};
     if (n >= 16 && std::memcmp(h, kAsf, 16) == 0) {
@@ -852,7 +852,7 @@ Detected detect(const Rope& in) {
         d.word = asfWord(bytes);
         return d;
     }
-    // Task 157: audio
+    // Audio
     if (is(0, "ID3", 3) && n >= 10 && h[3] >= 2 && h[3] <= 4 && h[4] != 0xFF &&
         !((h[6] | h[7] | h[8] | h[9]) & 0x80)) {
         // What follows the tag: FLAC's signature makes it a FLAC with an ID3 tag before it
@@ -937,7 +937,7 @@ Ctx::Ctx(const Rope& r, record::TreeRecord& record, const Options& o)
 
 namespace {
 
-// A legacy decoder's sink (task 159): UTF-8 out, each error unit U+FFFD and its offset kept
+// A legacy decoder's sink: UTF-8 out, each error unit U+FFFD and its offset kept
 struct LegacySink {
     std::string* out;
     std::vector<std::pair<uint64_t, std::string>>* errors; // (its first byte's index, its hex)
@@ -1245,7 +1245,7 @@ void Ctx::write(ChunkSink& out) {
     root.string("format", word);
     if (!mime.empty()) root.string("mime", mime);
     if (!raw.empty()) root.string("raw", raw);
-    // Task 159: the Text encoding chosen, when it isn't the specifications'
+    // The Text encoding chosen, when it isn't the specifications'
     if (opt.textEncoding) root.string("textEncoding", opt.textEncoding->id);
     if (image.hasWidth) root.number("width", image.width);
     if (image.hasHeight) root.number("height", image.height);
@@ -1468,7 +1468,7 @@ Result parse(Format format, const Rope& in, Store& store, uint64_t budget, Chunk
     Ctx c(in, rec, o);
     Detected d = detect(in);
     c.word = d.found && d.format == format ? d.word : "";
-    // M4A and the movies are one family (task 158): either chosen reads the other, by its word
+    // M4A and the movies are one family: either chosen reads the other, by its word
     bool movie = [](Format f) { return f == Format::M4a || f == Format::Mp4; }(format);
     if (d.found && movie && (d.format == Format::M4a || d.format == Format::Mp4)) c.word = d.word;
     switch (format) {

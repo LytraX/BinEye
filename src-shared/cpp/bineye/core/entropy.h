@@ -1,5 +1,5 @@
 #pragma once
-// Shannon entropy of bytes (task 140; ENGINE.md, "Entropy and byte frequency"), the same bits on
+// Shannon entropy of bytes (ENGINE.md, "Entropy and byte frequency"), the same bits on
 // every platform. A platform's log2 may differ in its last bit (MSVC's, Apple's, musl's in
 // WebAssembly), so the logarithm here is IEEE's basic operations only, in a fixed order, with no
 // fused multiply-add: frexp (exact), then ln m = 2 atanh((m - 1) / (m + 1)) by its series. It's

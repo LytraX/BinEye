@@ -1,4 +1,4 @@
-// Parse media's moov reader, M4A and the movies (tasks 157 and 158): mp4.h says the rules.
+// Parse media's moov reader, M4A and the movies: mp4.h says the rules.
 // ISO/IEC 14496-12 (2022) for the boxes; 14496-1's descriptors (ES_Descriptor,
 // DecoderConfigDescriptor, DecoderSpecificInfo) as 14496-14 puts them in esds, and 14496-3's
 // AudioSpecificConfig, from their public summaries (the standards aren't free: SOURCES.md says
@@ -231,7 +231,7 @@ struct Track {
     FlacInfo flac;
     bool btrt = false;
     uint32_t btrtBuffer = 0, btrtMax = 0, btrtAvg = 0;
-    // ---- task 158: video ----
+    // ---- video --------------
     bool visual = false;
     uint64_t width = 0, height = 0, depth = 0;
     std::string compressor; // its compressor name, when it's text
@@ -1361,7 +1361,7 @@ void Moov::udtaText(const Box& u, const std::string& key) {
         else if (!language(lang & 0x7FFF).empty())
             items.string("language", language(lang & 0x7FFF));
         // A Mac language code's text is in that language's Mac encoding: the Text encoding chosen
-        // reads it (task 159); else UTF-8 when it's valid
+        // reads it; else UTF-8 when it's valid
         bool mac = lang < 0x400 && c_.legacyOn();
         if (mac) v = c_.legacy(v, p + 4, "user data text " + key);
         if (mac || record::validUtf8(v)) {

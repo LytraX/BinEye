@@ -1,14 +1,13 @@
-// The archive ops' shared run code (task 141; ENGINE.md, "Archives"): included inside an op's
+// The archive ops' shared run code (ENGINE.md, "Archives"): included inside an op's
 // namespace, after its `spec` alias, as op_glue.inc is. Both ops declare the reading errors in
 // their texts.en.json (empty, notFormat, notFormatIs, noEnd, multiDisk, cdOutside, cdShifted,
-// cdHeader, cdCount, zip64, extraField, localHeader, dataOutside, paxNotUtf8 (task 147 fix 1; it
-// was nameNotUtf8), tarChecksum, tarNumber, tarPax, tarLong, tarTruncated, tarLoneZero,
-// limitEntries; task 141 fix 1:
-// notFormatTar, notFormatZip, detectBoth, detectNone, detectNoneIs). Extract file #defines
+// cdHeader, cdCount, zip64, extraField, localHeader, dataOutside, paxNotUtf8, tarChecksum,
+// tarNumber, tarPax, tarLong, tarTruncated, tarLoneZero, limitEntries, notFormatTar,
+// notFormatZip, detectBoth, detectNone, detectNoneIs). Extract file #defines
 // BM_ARCHIVE_EXTRACT first and declares the data's errors too (damaged, truncated, trailing,
 // notMethod, badCheck, badCrc, sizeMore, sizeLess, lzmaHeader, window, dictionary, memory).
 //
-// The encryption (compress/zip_crypt.h, task 141 fix 1) is OpenSSL's AES, SHA-1 and our HMAC and
+// The encryption (compress/zip_crypt.h) is OpenSSL's AES, SHA-1 and our HMAC and
 // PBKDF2 on them; both ops link OpenSSL as every op does.
 //
 // Both ops name every decompressor's factory (a ZIP entry may use any), so they link the four
@@ -91,7 +90,7 @@ inline const char* formatWord(bineye::compress::archive::Format f) {
         throw bineye::InputError(spec::errors::aesField, v);
     case Why::EncryptedCd:
         throw bineye::InputError(spec::errors::encryptedDirectory, v);
-    // 7z and RAR (task 147)
+    // 7z and RAR
     case Why::DetectTwo:
         throw bineye::InputError(spec::errors::detectTwo, v);
     case Why::SzVersion:
@@ -167,7 +166,7 @@ inline bineye::compress::archive::Format chooseFormat(spec::Format f, const bine
     }
 }
 
-// 7zAES for an encrypted 7z header (task 147): the Secret the reader is given, with the
+// 7zAES for an encrypted 7z header: the Secret the reader is given, with the
 // password's bytes
 inline bineye::compress::archive::Secret sevenZipSecret(std::vector<uint8_t> password) {
     bineye::compress::archive::Secret s;
@@ -218,7 +217,7 @@ enum class DataWhy : uint8_t {
     EncryptedShort,
 };
 
-// (task 141 fix 1) WrongPassword: ZipCrypto's check byte, or anything wrong after it (its
+// WrongPassword: ZipCrypto's check byte, or anything wrong after it (its
 // password can pass the check 1 time in 256): name. WrongPasswordAes: AES's verifier: name.
 // BadMac: AES's authentication code: name. EncryptedShort: shorter than its encryption's header
 // and code: name. NoPassword, Strong: before any data (Extract file's own checks)
@@ -237,7 +236,7 @@ inline std::string hex8(uint32_t v) {
 }
 
 // A name's or a link target's stored bytes as Hex encode writes them (lower case, no separator):
-// List archive's nameHex and targetHex, for one that can't be read (task 147 fix 1)
+// List archive's nameHex and targetHex, for one that can't be read
 inline std::string storedHex(const std::string& s) {
     static const char digits[] = "0123456789abcdef";
     std::string h;
@@ -250,7 +249,7 @@ inline std::string storedHex(const std::string& s) {
 }
 
 // An entry in an error's words: its name, or its place from 0 as a Tree view shows it ("[3]") when
-// the name can't be read (task 147 fix 1)
+// the name can't be read
 inline std::string shownName(const bineye::compress::archive::Entry& e) {
     if (!e.nameError) return e.name;
     return "[" + std::to_string(e.ordinal) + "]";
@@ -280,7 +279,7 @@ private:
 // the entry's size as it comes (more than it is fails at once, so a bomb stops at the size the
 // archive gives) and its CRC-32 at the end. A failure names its offset in the archive.
 //
-// An encrypted entry (task 141 fix 1) is decrypted first, with `password`: ZipCrypto's 12-byte
+// An encrypted entry is decrypted first, with `password`: ZipCrypto's 12-byte
 // header and its check byte, or WinZip AES's salt and verifier, before any data. AES's
 // authentication code is checked in a pass over the encrypted data before the first byte is
 // decrypted, so a damaged entry never reaches the decompressor. AE-2 has no CRC-32 to check.

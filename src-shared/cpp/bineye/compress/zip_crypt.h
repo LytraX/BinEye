@@ -1,5 +1,5 @@
 #pragma once
-// ZIP's encryption (task 141 fix 1; ENGINE.md, "Archives", encrypted entries), decrypting only.
+// ZIP's encryption (ENGINE.md, "Archives", encrypted entries), decrypting only.
 // Header-only, for Extract file (and its fuzz target), which links OpenSSL.
 //
 // - Traditional PKWARE encryption ("ZipCrypto", APPNOTE 6.3.10 section 6.1): three 32-bit keys

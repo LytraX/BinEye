@@ -1,6 +1,7 @@
-// Task 141 fix 1's speed numbers (never in CI): `--bench-check <out.json> [--bench-mib <n>]` in the
-// test runner, natively and in WebAssembly. The Check's comparing ops on n MiB each way (1 GiB by
-// default), each a 64 MiB round shared n/64 times (no memory), so the values are real:
+// The Check's comparing ops' speed numbers (never in CI): `--bench-check <out.json> [--bench-mib
+// <n>]` in the test runner, natively and in WebAssembly. The Check's comparing ops on n MiB each
+// way (1 GiB by default), each a 64 MiB round shared n/64 times (no memory), so the values are
+// real:
 // - Equal, Compare text (=) and Contains bytes (anywhere, not there) with Ignore case off, on two
 //   copies of `words` (the same bytes, apart): the path of before;
 // - the same with Ignore case on: against the words upper-cased (every letter differs, the worst

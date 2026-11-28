@@ -1,4 +1,4 @@
-// The Check monitor's byte ops (task 134): a libFuzzer target. The fuzzer's bytes: a mode byte,
+// The Check monitor's byte ops: a libFuzzer target. The fuzzer's bytes: a mode byte,
 // three parameter bytes, then the rest. Every value is laid out as a rope cut at places the
 // parameter bytes pick, in a store of 4 KiB chunks, so the ops' windows (their spans) end anywhere.
 //

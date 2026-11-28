@@ -1,5 +1,5 @@
 #pragma once
-// Regular expressions for the regex ops and JSONPath (task 132; ENGINE.md, "Regex (RE2)"): RE2,
+// Regular expressions for the regex ops and JSONPath (ENGINE.md, "Regex (RE2)"): RE2,
 // whose matching is linear in the text's length whatever the pattern, so a pattern can't run
 // forever. The price: no backreferences and no lookaround, which RE2 refuses.
 //
@@ -10,7 +10,7 @@
 //   get their own names (RE2 calls them a bad escape or bad syntax).
 // - The limits: RE2's memory per pattern (its default 8 MiB: the program and its DFA's cache); a
 //   pattern whose program is past it is refused (patternTooLarge).
-// - Bytes (task 135): RE2's Latin-1 mode, each byte one character. The pattern's characters are
+// - Bytes: RE2's Latin-1 mode, each byte one character. The pattern's characters are
 //   bytes: U+0000 to U+00FF is that byte (\xNN, or the character), anything past it is refused
 //   (byteChar). . is any byte but \n (any with Dot matches newline); \d, \w, \s and \b are
 //   ASCII, as always. Ignore case is ASCII only, as Python's re on bytes: the pattern's ASCII
@@ -38,7 +38,7 @@ struct Flags {
     bool ignoreCase = false;
     bool multiLine = false;
     bool dotAll = false;
-    bool bytes = false; // the text is bytes: RE2's Latin-1 mode (task 135)
+    bool bytes = false; // the text is bytes: RE2's Latin-1 mode
 };
 
 struct RegexError {

@@ -40,54 +40,54 @@ void runPatchTests(Tally& t, const std::string& spillRoot, const std::string& op
 // The text codecs (text_tests.cpp): src-shared/encodings/vectors.json, found from the ops folder;
 // its cases go to the report too
 void runTextTests(Tally& t, const std::string& opsDir, std::ofstream* report);
-// Detect encoding (task 135): its checks, and the corpus's table (--detect-report)
+// Detect encoding: its checks, and the corpus's table (--detect-report)
 void runDetectTests(Tally& t, const std::string& opsDir);
 void runDetectReport(const std::string& opsDir, const std::string& path);
 void printDetect(const std::string& file);
 void printMojibake(const std::string& file);
-// Task 135's speed numbers (--bench-text <out.json>), never in CI
+// The text ops' speed numbers (--bench-text <out.json>), never in CI
 void runTextBench(const std::string& opsDir, const std::string& path);
-// Task 149: MurmurHash3's SMHasher verification values, through the op (fast_hash_tests.cpp)
+// MurmurHash3's SMHasher verification values, through the op (fast_hash_tests.cpp)
 void runFastHashTests(Tally& t, const std::string& only, std::ofstream* report);
-// Task 136: the hashes', checksums' and KDFs' speed (hash_bench.cpp)
+// The hashes', checksums' and KDFs' speed (hash_bench.cpp)
 void runHashBench(const std::string& path, uint64_t mib);
-// The ciphers' and the post-quantum ops' speed (task 139, tests/cipher_bench.cpp)
+// The ciphers' and the post-quantum ops' speed (tests/cipher_bench.cpp)
 void runCipherBench(const std::string& path, uint64_t mib);
-// The compression ops', Entropy's, Byte frequency's and Strings' speed (task 140,
-// tests/compress_bench.cpp)
+// The compression ops', Entropy's, Byte frequency's and Strings' speed
+// (tests/compress_bench.cpp)
 void runCompressBench(const std::string& path, uint64_t mib);
 void runArchiveBench(const std::string& path, uint64_t mib);
-// 7z and RAR extracted from ropes cut at many places: the whole archive's outcome (task 147)
+// 7z and RAR extracted from ropes cut at many places: the whole archive's outcome
 void runArchiveCutTests(Tally& t, const std::string& opsDir);
-// Parse media's reads on files of 1 GiB and a 20 MB JPEG (task 145, tests/media_tests.cpp), and
+// Parse media's reads on files of 1 GiB and a 20 MB JPEG (tests/media_tests.cpp), and
 // their speed (--bench-media)
 void runMediaTests(Tally& t, const std::string& opsDir);
 void runMediaBench(const std::string& path, const std::string& opsDir, uint64_t mib);
-// The Check's comparing ops with Ignore case off and on (task 141 fix 1, tests/check_bench.cpp)
+// The Check's comparing ops with Ignore case off and on (tests/check_bench.cpp)
 void runCheckBench(const std::string& path, uint64_t mib);
-// The regex engine (regex_tests.cpp, task 132): the templates, I-Regexp, replacement templates
+// The regex engine (regex_tests.cpp): the templates, I-Regexp, replacement templates
 void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report);
-// Doubles as text and back (floats_tests.cpp, task 137 fix 1): floats-vectors.json, and floats.h
+// Doubles as text and back (floats_tests.cpp): floats-vectors.json, and floats.h
 // against std::to_chars and std::from_chars where they build; their speed (--bench-floats)
 void runFloatsTests(Tally& t, const std::string& opsDir);
 void runFloatsBench(const std::string& path);
 // JSONPath against its compliance suite (jsonpath_tests.cpp): src-shared/jsonpath/cts/cts.json,
 // found from the ops folder; its cases go to the report too
 void runJsonPathTests(Tally& t, const std::string& opsDir, std::ofstream* report);
-// XPath 1.0 against its made vectors (task 125)
+// XPath 1.0 against its made vectors
 void runXPathTests(Tally& t, const std::string& opsDir, std::ofstream* report);
-// Parse HTML and CSS selectors (html_tests.cpp, task 129): html5lib-tests' tokenizer, the tree
+// Parse HTML and CSS selectors (html_tests.cpp): html5lib-tests' tokenizer, the tree
 // construction's .dat files, the ranges, the CSS vectors; their cases go to the report too
 void runHtmlTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 // Parse YAML and Parse TOML against their formats' test suites (suite_tests.cpp):
 // src-shared/yaml/test-suite and src-shared/toml/toml-test, found from the ops folder; their cases
 // go to the report too
 void runSuiteTests(Tally& t, const std::string& opsDir, std::ofstream* report);
-// The conversions (convert_tests.cpp, task 130): Format YAML's and Format TOML's quoting rules, and
+// The conversions (convert_tests.cpp): Format YAML's and Format TOML's quoting rules, and
 // the round trips over JSONTestSuite, the YAML suite, toml-test and json5-tests; their cases go to
 // the report too
 void runConvertTests(Tally& t, const std::string& opsDir, std::ofstream* report);
-// Lists and the run per item (lift_tests.cpp, task 131): the lifting rule generated from every
+// Lists and the run per item (lift_tests.cpp): the lifting rule generated from every
 // op's vectors, and its edges; their cases go to the report too
 void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillRoot,
                   std::ofstream* report);

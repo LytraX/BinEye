@@ -1,4 +1,4 @@
-// Parse media's BMP reader (task 145; Microsoft's BITMAPFILEHEADER, BITMAPCOREHEADER,
+// Parse media's BMP reader (Microsoft's BITMAPFILEHEADER, BITMAPCOREHEADER,
 // BITMAPINFOHEADER, BITMAPV4HEADER and BITMAPV5HEADER, with the 52- and 56-byte headers that add
 // the masks and the OS/2 2.x header's common part): every header version's fields as it states
 // them, the colour space of V4 and V5, an embedded or linked profile's range. No pixel read.

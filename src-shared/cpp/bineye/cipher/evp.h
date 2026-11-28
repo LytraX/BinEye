@@ -1,4 +1,4 @@
-// The ciphers' shared pieces (task 139, ENGINE.md "AES, ChaCha20 and the AEADs"): one OpenSSL
+// The ciphers' shared pieces (ENGINE.md "AES, ChaCha20 and the AEADs"): one OpenSSL
 // cipher context, fetched by name from the trimmed OpenSSL, and CTR's counter block. Header-only,
 // for the ops in src-shared/ops/cipher, which link OpenSSL.
 //

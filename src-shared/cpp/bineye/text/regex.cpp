@@ -1,4 +1,4 @@
-// Regular expressions (task 132): regex.h says what's here.
+// Regular expressions: regex.h says what's here.
 #include "text/regex.h"
 
 #include <re2/re2.h>
@@ -846,7 +846,7 @@ std::string foldAsciiLetters(std::string_view p) {
             while (j < p.size() && (firstItem || p[j] != ']')) {
                 firstItem = false;
                 // [:name:] (RE2 takes it only when a :] follows somewhere: without one, the [ is
-                // a character of the class, as below; task 137 fix 1, found by the fuzzer: the
+                // a character of the class, as below, found by the fuzzer: the
                 // fold stopped the class there, and RE2 refused what it made)
                 size_t close = std::string_view::npos;
                 if (p[j] == '[' && j + 1 < p.size() && p[j + 1] == ':') close = p.find(":]", j + 2);

@@ -1,5 +1,5 @@
 #pragma once
-// Parse media's shared parts (task 145): the byte reader, the parse's context (its limits, its
+// Parse media's shared parts: the byte reader, the parse's context (its limits, its
 // warnings, the record's sections) and the small helpers every format uses. media.h says the
 // rules; ENGINE.md, "Parse media", the record.
 #include "media/media.h"
@@ -44,7 +44,7 @@ inline constexpr size_t kMaxWarnings = 1000;
 inline constexpr size_t kMaxPictures = 4096;
 // A picture decoded (ID3's unsynchronisation, a compressed ID3v2.3 frame, base64 in a Vorbis
 // comment, an Ogg packet joined over pages), a frame decompressed, a metadata packet or block read
-// whole (a Vorbis comment header, a FLAC VORBIS_COMMENT): at most this many bytes (task 157)
+// whole (a Vorbis comment header, a FLAC VORBIS_COMMENT): at most this many bytes
 inline constexpr uint64_t kMaxDecoded = uint64_t{16} << 20;
 // An Ogg page's greatest size: 27 bytes, 255 lacing values, 255 segments of 255 (RFC 3533)
 inline constexpr uint64_t kMaxOggPage = 65307;
@@ -178,7 +178,7 @@ private:
     uint64_t base_ = 0, size_ = 0, off_ = 0; // off_: a sub's first byte in the piece
 };
 
-// A rational member {num, den, decimal}: decimal only where it's exact (145's rule)
+// A rational member {num, den, decimal}: decimal only where it's exact
 void rationalMember(record::TreeBuilder& b, std::string_view name, uint64_t num, uint64_t den);
 // A rate: a whole number when den divides num, else rationalMember's object
 void rateMember(record::TreeBuilder& b, std::string_view name, uint64_t num, uint64_t den);
@@ -192,7 +192,7 @@ bool isAscii(std::string_view s);
 // ASCII text kept as such, else null with its hex and reason ("notAscii"): a chunk whose encoding
 // isn't stated (RIFF INFO, AIFF's text chunks, bext)
 void asciiMember(record::TreeBuilder& b, std::string_view name, const std::string& text);
-// Task 159: asciiMember, or with a Text encoding chosen the text in it (Ctx::legacy); the text
+// AsciiMember, or with a Text encoding chosen the text in it (Ctx::legacy); the text
 // the common names take ("" when it isn't ASCII and none is chosen)
 std::string legacyMember(Ctx& c, record::TreeBuilder& b, std::string_view name,
                          const std::string& text, uint64_t offset, std::string_view field);
@@ -246,7 +246,7 @@ struct Gps {
     int altitudeRef = 0;
     std::string timestamp; // ISO 8601 UTC, "" when not stated
     std::string date, time;
-    // Where it's stated, for the video formats' (task 158: "quicktime:location.ISO6709",
+    // Where it's stated, for the video formats' ("quicktime:location.ISO6709",
     // "udta:©xyz", "3gpp:loci"); "" for Exif's, whose source is the exif object
     std::string source;
     std::string text; // ISO 6709's string as stated
@@ -306,12 +306,12 @@ public:
     // Counts `n` entries read (IFD entries, segments, chunks, blocks, boxes): past Most entries,
     // LimitReached; every few hundred, the cancel check
     void count(uint64_t n = 1);
-    // The entries left before Most entries (task 158: a walk that stops with a warning instead)
+    // The entries left before Most entries (a walk that stops with a warning instead)
     uint64_t entriesLeft() const {
         return opt.maxEntries > entries_ ? opt.maxEntries - entries_ : 0;
     }
     void warn(std::string code, uint64_t offset, std::string text);
-    // Task 159: text the specifications define as ISO-8859-1 or ASCII, in the chosen Text
+    // Text the specifications define as ISO-8859-1 or ASCII, in the chosen Text
     // encoding (opt.textEncoding; legacyOn() false: as the specifications say). `bytes` are the
     // input's from `offset`, or a Src's from `pos` (an unsynchronised ID3 tag: each byte's own
     // offset); a unit the encoding doesn't define is U+FFFD, with a warning naming `field` and the
@@ -360,7 +360,7 @@ public:
         std::string kind, source, mime;
     };
     std::vector<Pic> pictures;
-    // An audio file's attached picture (task 157): its type (-1: not stated), description and
+    // An audio file's attached picture: its type (-1: not stated), description and
     // size as stated, and `decoded` ("unsync", "zlib", "base64", "pages") with its bytes when the
     // file doesn't store it plainly. One for each of `pictures` once the first is asked for
     struct AudioPic {
@@ -377,14 +377,14 @@ public:
     // kMaxPictures
     AudioPic* audioPicture(uint64_t offset, uint64_t size, std::string source, std::string mime);
 
-    // ---- audio (task 157) ----
+    // ---- audio ---------------------------------------------------------------------------------
     // The duration in seconds, num / den, as the file states it or as computed exactly from it;
     // `from` names the source ("samples", "xing", "vbri", "frames", "granule", "mvhd", "mdhd")
     bool hasDuration = false;
     uint64_t durationNum = 0, durationDen = 1;
     std::string durationFrom;
     void duration(uint64_t num, uint64_t den, std::string from);
-    // Task 158: the duration an MP4's edit lists play (their segments summed), beside mvhd's
+    // The duration an MP4's edit lists play (their segments summed), beside mvhd's
     bool hasPlayed = false;
     uint64_t playedNum = 0, playedDen = 1;
     std::string playedFrom;
@@ -433,19 +433,19 @@ void parseFlac(Ctx& c);
 void parseOgg(Ctx& c);
 void parseWav(Ctx& c);
 void parseAiff(Ctx& c);
-void parseM4a(Ctx& c); // M4A and the movies (task 158: MP4, MOV, 3GP)
+void parseM4a(Ctx& c); // M4A and the movies (MP4, MOV, 3GP)
 void parseMatroska(Ctx& c);
 void parseAvi(Ctx& c);
 void parseFlv(Ctx& c);
-void parseAsf(Ctx& c); // ASF, WMV and WMA (task 161)
+void parseAsf(Ctx& c); // ASF, WMV and WMA
 
-// ---- video's shared helpers (task 158) ---------------------------------------------------------
+// ---- video's shared helpers --------------------------------------------------------------------
 
 // A WAVEFORMATEX format tag's name (WAV's and AVI's), or nullptr
 const char* waveFormatName(uint32_t tag);
 // A BITMAPINFOHEADER compression FourCC's codec name (AVI's and ASF's), or nullptr
 const char* videoCodecName(const std::string& fourcc);
-// For Detect (task 161): an ASF file's word by its Header Object's stream types ("wmv", "wma",
+// For Detect: an ASF file's word by its Header Object's stream types ("wmv", "wma",
 // "asf"), the objects' headers walked
 std::string asfWord(Bytes& in);
 
@@ -466,7 +466,7 @@ bool exactRatio(double d, uint64_t mul, uint64_t div, uint64_t& num, uint64_t& d
 // A signed rational member {num, den, decimal} (decimal only where it's exact)
 void signedRationalMember(record::TreeBuilder& b, std::string_view name, int64_t num, uint64_t den);
 
-// ---- audio's shared readers (task 157) ---------------------------------------------------------
+// ---- audio's shared readers --------------------------------------------------------------------
 
 // An MPEG audio frame header (MPEG-1 and MPEG-2 audio, and MPEG 2.5), its 4 bytes read
 struct MpegHeader {
@@ -488,9 +488,9 @@ inline bool sameStream(const MpegHeader& a, const MpegHeader& b) {
 // For Detect: an ISOBMFF file's tracks by their handlers, from moov (its top-level boxes walked,
 // mdat skipped by its size): 1 all audio ('soun'), 2 any other, 0 no moov or no track
 int mp4TrackKinds(Bytes& in);
-// For Detect (task 158): a QuickTime file without ftyp has a moov among its top-level boxes
+// For Detect: a QuickTime file without ftyp has a moov among its top-level boxes
 bool hasMoov(Bytes& in);
-// For Detect (task 158): an EBML header's DocType ("matroska", "webm"), "" when it has none or
+// For Detect: an EBML header's DocType ("matroska", "webm"), "" when it has none or
 // isn't one (its elements read within the first 4 KiB)
 std::string ebmlDocType(const Rope& in);
 

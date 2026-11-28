@@ -11,7 +11,7 @@
 // - The limits (bitsmixer-nodes.md 5.3): the nesting depth and the item count; past one, a
 //   ParseError named limitDepth or limitItems, with the limit.
 // - Duplicate names are all kept; every one but the last of each name is marked kDupShadowed.
-// - The dialects (task 127; ENGINE.md, "Parse JSON's dialects"), one state machine for all three:
+// - The dialects (ENGINE.md, "Parse JSON's dialects"), one state machine for all three:
 //   - JSON: RFC 8259, as it was. Where it fails on a `/`, a trailing comma, a single quote or a
 //     name without quotes, the error names the dialect that reads it (commentNotJson, ...);
 //   - JSONC: JSON with `//` and `/* */` comments and trailing commas;
@@ -37,7 +37,7 @@ namespace bineye::record {
 struct JsonOptions {
     uint32_t maxDepth = 512;
     uint64_t maxItems = 16u << 20;
-    uint8_t dialect = kDialectJson; // task 127
+    uint8_t dialect = kDialectJson; // JSON's dialect (record.h's kDialect*)
 };
 
 class JsonIndexer {
@@ -72,7 +72,7 @@ private:
         StrUtf8,  // in a multi-byte UTF-8 character
         Num,      // in a number (numSt_ says where)
         Lit,      // in true, false or null (JSON5: Infinity, NaN)
-        // Task 127
+        // JSONC's and JSON5's: comments, white space, names without quotes, escapes
         Slash,    // after a `/` where white space may be: a comment's start
         LineCom,  // in a `//` comment
         BlockCom, // in a `/* */` comment (star_: after a `*`)
@@ -84,7 +84,7 @@ private:
         StrZero,  // after \0 in a JSON5 string: no digit may follow
         StrCR,    // after a backslash and a CR in a JSON5 string: an LF may follow
     };
-    // JSON5's (task 127): DotOpt after a whole number's `.` (digits may follow or not), HexFirst
+    // JSON5's: DotOpt after a whole number's `.` (digits may follow or not), HexFirst
     // and Hex after `0x`
     enum class NumSt : uint8_t {
         Sign,
@@ -123,7 +123,7 @@ private:
     void beginValueT(uint8_t c);
     template <uint8_t D>
     bool extra(uint8_t c);
-    // What the dialects add, out of line (task 127)
+    // What the dialects add, out of line
     void consume(uint8_t c);
     void trailingComma(uint8_t c);
     void nameOther(uint8_t c);
@@ -150,7 +150,7 @@ private:
     void markDuplicates(size_t from, size_t to);
     void flushRun(size_t from, size_t to);
     void countItem();
-    // Task 127
+    // The dialects: their white space, names, comments
     bool extraSpace(uint8_t c);
     void startName(uint8_t c);
     void beginCp(uint8_t c);
@@ -216,7 +216,7 @@ private:
     uint64_t root_ = 0;
     bool haveRoot_ = false;
 
-    // The dialects (task 127)
+    // The dialects
     uint8_t dialect_ = kDialectJson;
     bool json5_ = false;
     uint8_t strQuote_ = '"'; // the string's quote (JSON5: ' too)

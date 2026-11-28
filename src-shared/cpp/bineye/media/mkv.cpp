@@ -1,4 +1,4 @@
-// Parse media's Matroska and WebM reader (task 158): RFC 8794 (EBML) and RFC 9559 (Matroska), the
+// Parse media's Matroska and WebM reader: RFC 8794 (EBML) and RFC 9559 (Matroska), the
 // Matroska tags and codec mappings documents; WebM is Matroska with its DocType.
 //
 // - **The elements:** an ID of 1 to 4 bytes (its marker kept), a size of 1 to 8 bytes (all ones:

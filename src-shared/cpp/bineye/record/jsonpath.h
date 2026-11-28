@@ -1,10 +1,10 @@
 #pragma once
 // JSONPath (RFC 9535) over a record (record.h): the engine's library, used by the Tree monitor's
-// pins and by the Query node (task 121). Own code, from the RFC's grammar and semantics:
+// pins and by the Query node. Own code, from the RFC's grammar and semantics:
 // the selectors (name, wildcard, index, slice, filter), the descendant segment, filter expressions
 // and the functions length, count, value, match and search.
 //
-// - match and search (task 132) take an I-Regexp (RFC 9485), checked and run by RE2
+// - match and search take an I-Regexp (RFC 9485), checked and run by RE2
 //   (regex::fromIRegexp): a pattern that isn't an I-Regexp, or a non-string argument, makes them
 //   false, as RFC 9535 2.4.6 says. pathFunctionLater, their refusal before, is no longer given.
 // - Duplicate names (RFC 8259 allows them, RFC 9535 leaves them open): a name selector finds the
@@ -46,7 +46,7 @@ struct EvalLimits {
     uint64_t maxNodes = 16u << 20; // a nodelist's size
     uint64_t maxSteps = 1ull << 32;
     // The query's results (its last nodelist): past it, PathError{"pathMaxResults"} (the Query
-    // node's match limit, task 121)
+    // node's match limit)
     uint64_t maxResults = UINT64_MAX;
     // Called now and then; throws to stop (a cancel)
     void (*check)(void*) = nullptr;
@@ -58,7 +58,7 @@ struct EvalLimits {
 std::vector<Match> evaluate(const Query& q, const record::Reader& r, bool paths,
                             const EvalLimits& limits = {});
 
-// The same, in steps (task 121: the Query node runs in the evaluator's slices, so a newer
+// The same, in steps (the Query node runs in the evaluator's slices, so a newer
 // expression cancels an older run between them on the web's one thread). step() goes on for
 // about `steps` of work (one step: a child looked at, a filter's test, a value compared) and
 // returns true once the query is done; a long selector (a wildcard or a filter over a million

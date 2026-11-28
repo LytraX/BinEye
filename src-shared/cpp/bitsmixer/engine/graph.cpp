@@ -101,7 +101,7 @@ std::optional<VType> Graph::outputType(const Node& n, const std::string& port) c
     if (!n.spec) return std::nullopt; // opaque: its ports are unknown here
     int i = n.spec->outputIndex(port);
     if (i < 0) graphError(engine_errors::graphUnknownPort, {{"node", n.id}, {"port", port}});
-    // Bypassed: the pair's output is the value its input gets, list or not (task 131)
+    // Bypassed: the pair's output is the value its input gets, list or not
     int from, to;
     if (n.bypass && n.spec->bypassPair(from, to) && to == i) {
         if (auto t = inputType(n.id, n.spec->inputs[static_cast<size_t>(from)].id)) return t;
@@ -337,7 +337,7 @@ void Graph::checkWire(const Wire& w) const {
     }
     std::optional<VType> fromType = outputType(*from, w.from.port);
     // The same type, one the port takes as it is (portTakes, "accepts"), a list a list port
-    // takes, or a list of what a single-value port takes (run per item, task 131); anything else
+    // takes, or a list of what a single-value port takes (run per item); anything else
     // needs a converter (1.2). The target's typing says which, with the error.
     if (fromType && to->spec) {
         const Typing& ty = typing(*to);

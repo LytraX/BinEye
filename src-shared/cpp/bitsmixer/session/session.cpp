@@ -13,7 +13,7 @@ using json = nlohmann::json;
 namespace {
 
 // The pool's default size: the hardware's threads less one for the host's own, at least 2 and at
-// most 8. Streaming chains of 1 MiB chunks don't use more (task 107's benchmarks), and on Linux
+// most 8. Streaming chains of 1 MiB chunks don't use more (the engine's benchmarks), and on Linux
 // every thread's stack counts against RLIMIT_DATA, which sits at the budget plus 64 MB (HOST.md).
 size_t defaultThreads() {
     size_t hw = std::thread::hardware_concurrency();
@@ -97,7 +97,7 @@ std::shared_ptr<const InputValue> Session::resolveInput(const json& v) {
         if (t == "text") {
             type = ValueType::Text;
         } else if (t == "number") {
-            // The Number input (task 133): its value as the page wrote it, checked below
+            // The Number input: its value as the page wrote it, checked below
             type = ValueType::Number;
         } else if (t != "bytes") {
             throw FormError("an input's valueType is bytes, text or number");
@@ -109,7 +109,7 @@ std::shared_ptr<const InputValue> Session::resolveInput(const json& v) {
         std::string identity;
         auto base = baseSource(v, identity);
         if (!v.contains("patch")) return InputValue::source(*store_, base, identity, type);
-        // A patch over it (task 115): keyed by the base's identity and the patch's hash, so the
+        // A patch over it: keyed by the base's identity and the patch's hash, so the
         // same base and patch hit the cache and another patch misses it
         Patch p = patchOf(v, base->size());
         if (p.empty()) return InputValue::source(*store_, base, identity, type);
@@ -147,7 +147,7 @@ std::shared_ptr<const ChunkSource> Session::baseSource(const json& v, std::strin
         f = it->second;
     }
     // Keyed by the host's stamp (size, mtime, the file id where the OS has one), never by hashing
-    // the content first (task 107, bitsmixer-nodes.md 3.3)
+    // the content first (bitsmixer-nodes.md 3.3)
     identity = "bm.file:" + f.stamp;
     return f.source;
 }

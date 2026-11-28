@@ -1,10 +1,10 @@
 #pragma once
-// Parse media's moov reader (task 157; ISO/IEC 14496-12, 2022, its movie and track boxes, and
-// 14496-14's esds): its own module on isobmff.h's box reader, for M4A now and for MP4, MOV and
-// fragments in the video task (158). It reads moov's mvhd, every trak (tkhd, mdia's mdhd with its
-// language, hdlr, minf/stbl/stsd's sample entries), and udta's or moov's meta/ilst (iTunes' items)
-// and chpl. A track whose handler isn't 'soun' is listed with its sample entry's FourCC only; the
-// video task reads the rest. mdat is never read.
+// Parse media's moov reader (ISO/IEC 14496-12, 2022, its movie and track boxes, and
+// 14496-14's esds): its own module on isobmff.h's box reader, for M4A, MP4, MOV and 3GP. It reads
+// moov's mvhd, every trak (tkhd, mdia's mdhd with its language, hdlr, minf/stbl/stsd's sample
+// entries), and udta's or moov's meta/ilst (iTunes' items) and chpl. A sound ('soun') or video
+// ('vide') track's sample entry is read; another handler's track is listed with its sample
+// entry's FourCC only. mdat is never read.
 #include "media/internal.h"
 #include "media/isobmff.h"
 

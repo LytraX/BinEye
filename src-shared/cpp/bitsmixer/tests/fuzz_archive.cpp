@@ -1,17 +1,17 @@
-// The archive ops (task 141): a libFuzzer target. The fuzzer's bytes: a mode byte, three
+// The archive ops: a libFuzzer target. The fuzzer's bytes: a mode byte, three
 // parameter bytes, then the rest, the archive.
-// - Modes 0 to 3 (ZIP, tar, and since task 147 7z and RAR): List archive with Most entries at
+// - Modes 0 to 3 (ZIP, tar, 7z and RAR): List archive with Most entries at
 //   4,096, whole and on a rope cut at places: the same outcome both ways (its listing, or its
 //   error and values). A 7z's and a RAR's data is libarchive's to decode: a cut rope gives its
 //   reads other sizes, and the outcome must not change.
 // - Modes 4 to 7: then Extract file of each listed name (up to 8, an occurrence from the
 //   parameter bytes) with Most output at 1 MiB: an error, or at most 1 MiB that is the size the
 //   listing gives; a stored entry's windows (runFrom) equal the same windows of its run.
-// - Task 141 fix 1: bit 4 of the mode byte reads with Detect; the second parameter byte gives
+// - Bit 4 of the mode byte reads with Detect; the second parameter byte gives
 //   Extract file a Password: "correct horse" (bit 0), or the archive's last 4 bytes (bit 1), so
 //   the decryption, its checks and their errors are fuzzed too. List archive gets it as well (a
-//   7z's encrypted header, 7zAES, task 147); "tool pass" (bit 2) is the made 7z's.
-// - Task 147 fix 1: an entry whose name can't be read (null, with nameHex) is extracted by its
+//   7z's encrypted header, 7zAES); "tool pass" (bit 2) is the made 7z's.
+// - An entry whose name can't be read (null, with nameHex) is extracted by its
 //   Index; and the made 7z's password reaches 7zAES's entries (the engine's own folder decoder).
 // The rules: no crash, no leak, no hang, and the limits hold.
 #include "engine/op_spec.h"

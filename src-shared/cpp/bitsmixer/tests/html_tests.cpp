@@ -1,4 +1,4 @@
-// Parse HTML and CSS selectors (task 129): the suites and the made vectors.
+// Parse HTML and CSS selectors: the suites and the made vectors.
 //
 // - **html5lib-tests' tokenizer** (src-shared/html/html5lib-tests/tokenizer, MIT): each test's
 //   input through the tokenizer from each of its initial states, the tokens (adjacent characters

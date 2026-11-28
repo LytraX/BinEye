@@ -1,4 +1,4 @@
-// The post-quantum ops' shared pieces (task 139, ENGINE.md "ML-KEM and ML-DSA"): FIPS 203's and
+// The post-quantum ops' shared pieces (ENGINE.md "ML-KEM and ML-DSA"): FIPS 203's and
 // FIPS 204's parameter sets with their encodings' sizes, OpenSSL 3's keys made from those raw
 // encodings and read back as them, and FIPS 204's message representative μ. Header-only, for the
 // ops in src-shared/ops/pq, which link OpenSSL.

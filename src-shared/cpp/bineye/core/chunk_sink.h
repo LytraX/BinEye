@@ -21,7 +21,7 @@ public:
     // Copies n bytes in
     void write(const uint8_t* p, size_t n);
     void put(uint8_t byte) { write(&byte, 1); }
-    // Appends bytes that are in the store already (another value's chunks, task 120's records):
+    // Appends bytes that are in the store already (another value's chunks, a record's):
     // their pieces, not a copy. They take no memory of their own, so they don't count against the
     // budget; the chunk being written is sealed first.
     void appendShared(const Rope& r);

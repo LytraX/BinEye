@@ -2,11 +2,11 @@
 // as data in src-shared/jsonpath/cts/ (its SOURCE.md): every case's selector parsed, refused when
 // the suite says it's invalid, else run on the case's document (written by nlohmann's dump, read by
 // Parse JSON's tokenizer) and its values and normalized paths compared with the suite's. The cases
-// that call match() or search() (I-Regexp, RFC 9485: task 132) are counted apart too: they waited
-// for the regex engine until task 132. Each case is a report line, compared between native and
+// that call match() or search() (I-Regexp, RFC 9485) are counted apart too: they need the regex
+// engine. Each case is a report line, compared between native and
 // WebAssembly.
 //
-// Task 121: every case that passes is run again in steps of 1, 7 and 4096 (jsonpath::Evaluation),
+// Every case that passes is run again in steps of 1, 7 and 4096 (jsonpath::Evaluation),
 // which must give the same nodes in the same order; then as the Query node runs it (record/query.h,
 // in steps of 3), written back by Format, minified (record/format.h, in steps of 2). That text is
 // the case's `jsonpath-query` report line: scripts/bitsmixer/query-oracle.py compares it, in

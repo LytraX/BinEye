@@ -1,6 +1,6 @@
 #pragma once
-// An item's text for the record's readers (task 131, moved out of BitsMixer's record_values.h
-// in task 137): an XML or HTML node's string-value, and a kind's name for a message.
+// An item's text for the record's readers: an XML or HTML node's string-value, and a kind's name
+// for a message.
 #include "record/record.h"
 
 #include <string>

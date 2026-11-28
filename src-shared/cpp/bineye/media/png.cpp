@@ -1,4 +1,4 @@
-// Parse media's PNG reader (task 145): the chunks in order (PNG, W3C's third edition): IHDR, PLTE's
+// Parse media's PNG reader: the chunks in order (PNG, W3C's third edition): IHDR, PLTE's
 // count, tRNS, gAMA, cHRM, sRGB, cICP, iCCP, sBIT, pHYs, tIME, tEXt, zTXt, iTXt (XMP's too), eXIf,
 // acTL (APNG's frames); every chunk's CRC checked but the image data's (IDAT, fdAT: reading them
 // would read the file); IDAT's total size, never inflated. A chunk out of the order the
@@ -61,7 +61,7 @@ void parsePng(Ctx& c) {
     c.node("signature", 0, 8);
     uint64_t at = 8;
     bool ihdr = false, plte = false, idat = false, iend = false, afterIdat = false;
-    // "No IDAT chunk" only when the walk proves it (task 145 fix 1): not when the cut chunk is an
+    // "No IDAT chunk" only when the walk proves it: not when the cut chunk is an
     // IDAT (the image data is there, cut), nor when a chunk's length stops the walk (the rest,
     // unread, may hold one)
     bool idatUnproven = false;

@@ -1,4 +1,4 @@
-// Lists (task 131): a libFuzzer target for lists and the run per item in the evaluator. The
+// Lists: a libFuzzer target for lists and the run per item in the evaluator. The
 // fuzzer's bytes pick Split's parameters, a separator for Join, an op to run per item (one of the
 // ops with one bytes or text input) and its parameters, then an input. The graph:
 //
@@ -77,7 +77,7 @@ RawParam pickParam(const ParamSpec& s, Reader& r) {
         return RawParam::ofBool(b & 1);
     case ParamType::Int:
     case ParamType::Number: {
-        // From the exact bounds of an int (task 150; a uint64 range from its bottom), a span
+        // From the exact bounds of an int (a uint64 range from its bottom), a span
         // that can't overflow
         int64_t lo = s.type == ParamType::Int ? (s.hasMin ? s.imin : 0)
                                               : (s.hasMin ? static_cast<int64_t>(s.min) : 0);
@@ -210,7 +210,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
             x.id = "x";
             x.op = op.id;
             x.params = params;
-            // The engine's own time limit, as the op's target (task 153): an op slow by design
+            // The engine's own time limit, as the op's target: an op slow by design
             // at its defaults (PBKDF2's 600,000 iterations, which this target never sets: it
             // leaves wirable parameters alone) ends as "time", not as libFuzzer's -timeout
             x.limits.timeMs = LimitOverride::of(kTimeMs);

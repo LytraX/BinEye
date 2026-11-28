@@ -1,5 +1,5 @@
-// Parse media's ASF reader (task 161): WMV, WMA and other ASF files, written without Microsoft's
-// ASF specification, whose licence ended its grant in 2012 (159). SOURCES.md says which of these
+// Parse media's ASF reader: WMV, WMA and other ASF files, written without Microsoft's
+// ASF specification, whose licence ended its grant in 2012. SOURCES.md says which of these
 // taught each object: VLC's demuxer and muxer (modules/demux/asf, modules/mux/asf.c at
 // a75e766d82), read for the layout only, no code taken; the Windows Media Format SDK's public
 // attribute list (the WM/ names and their types); the Library of Congress's format descriptions

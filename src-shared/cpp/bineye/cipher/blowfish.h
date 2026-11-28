@@ -1,7 +1,7 @@
-// Blowfish (Schneier, 1993), written here (task 146): OpenSSL 3 keeps it in its legacy provider
+// Blowfish (Schneier, 1993), written here: OpenSSL 3 keeps it in its legacy provider
 // (ENGINE.md, "The legacy algorithms"). A 64-bit block, its halves big-endian as Eric Young's
 // published vectors and OpenSSL's BF_* read them, and a key of 1 to 72 bytes, as the ops take
-// (OpenSSL's range, task 146 fix 1): the key is fed cyclically into the P-array's 18 words, so past
+// (OpenSSL's range): the key is fed cyclically into the P-array's 18 words, so past
 // 72 bytes nothing more would be used. Checked against Eric Young's set and the system's openssl.
 #pragma once
 

@@ -1,4 +1,4 @@
-// The hashes' and the KDFs' shared pieces (task 136, ENGINE.md "Hashes, HMAC and the KDFs"): a
+// The hashes' and the KDFs' shared pieces (ENGINE.md "Hashes, HMAC and the KDFs"): a
 // digest of the trimmed OpenSSL by its name, and HMAC (RFC 2104) on it. Header-only, for the ops in
 // src-shared/ops/hash and src-shared/ops/kdf, which link OpenSSL.
 //
@@ -28,7 +28,7 @@ namespace bineye::hash {
 
 // The digests HMAC, PBKDF2 and HKDF take (their Hash parameter), in the order of its values in
 // their op.json: md5, sha1, sha224, sha256, sha384, sha512, sha512t224, sha512t256, sha3v224,
-// sha3v256, sha3v384, sha3v512, and HMAC's and PBKDF2's md4, ripemd160, whirlpool (task 146). The
+// sha3v256, sha3v384, sha3v512, and HMAC's and PBKDF2's md4, ripemd160, whirlpool. The
 // generated enum's value is its index here. MD4 and Whirlpool are written here (md4.h,
 // whirlpool.h): OpenSSL keeps them in its legacy provider, which this build leaves out
 constexpr int kDigests = 15;

@@ -59,7 +59,7 @@ void writeCommentsRecord(const Rope& source, const std::vector<Comment>& comment
         it.length = c.length;
         if (xml) {
             it.kind = Kind::Comment;
-            // HTML's markers vary: its style says how many characters each end takes (task 129)
+            // HTML's markers vary: its style says how many characters each end takes
             if (format == kFormatHtml) {
                 it.style = static_cast<uint16_t>((c.head & style::kHtmlHeadMask) |
                                                  ((c.tail & 7) << style::kHtmlTailShift));

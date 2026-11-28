@@ -418,7 +418,7 @@ Result detect(const uint8_t* p, size_t n, bool truncated) {
         return cp < 0x20 && cp != 0x09 && cp != 0x0A && cp != 0x0D && cp != 0x0C && cp != 0x1B;
     };
     // 4. Every encoding that reads it without an error, scored. A reading with control characters
-    //    in more than 1 % of its characters isn't text (task 144: a binary input; 2. says the same
+    //    in more than 1 % of its characters isn't text (a binary input; 2. says the same
     //    of ASCII), as one with an error isn't: the scores weigh only the characters past ASCII, so
     //    without this a binary's best would be a weak single-byte page
     std::vector<Reading> readings;

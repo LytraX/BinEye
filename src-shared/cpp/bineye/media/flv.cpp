@@ -1,4 +1,4 @@
-// Parse media's FLV reader (task 158): Adobe's "Video File Format Specification, Version 10.1"
+// Parse media's FLV reader: Adobe's "Video File Format Specification, Version 10.1"
 // (Annex E: the FLV header, the tags, AUDIODATA's and VIDEODATA's first bytes, SCRIPTDATA) and
 // Adobe's "Action Message Format -- AMF 0" (2007) for onMetaData's values.
 //

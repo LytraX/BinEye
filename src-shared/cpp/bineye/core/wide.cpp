@@ -1,4 +1,4 @@
-// Wide integers (task 133): wide.h says what's here.
+// Wide integers: wide.h says what's here.
 #include "core/wide.h"
 
 #include <algorithm>

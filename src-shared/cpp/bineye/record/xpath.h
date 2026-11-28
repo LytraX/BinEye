@@ -1,5 +1,5 @@
 #pragma once
-// XPath 1.0 over an XML record (task 125; ENGINE.md, "XPath"): the Query node's language on XML,
+// XPath 1.0 over an XML record (ENGINE.md, "XPath"): the Query node's language on XML,
 // and the pins' path. Own code, from the W3C Recommendation of 16 November 1999: every axis, node
 // tests, predicates, the four types (node-set, string, number, boolean) and their conversions,
 // the operators, and the core function library.

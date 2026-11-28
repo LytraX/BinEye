@@ -3,7 +3,7 @@
 // Slicing and concatenating copy piece references, never bytes.
 //
 // The rope is a flat vector of pieces with their cumulative ends (a binary search finds an offset):
-// slices of a 2 GB rope cost microseconds at 1 MiB chunks (task 102). A tree would only pay at a
+// slices of a 2 GB rope cost microseconds at 1 MiB chunks. A tree would only pay at a
 // million pieces or more.
 //
 // Its identity is structural (scheme A, 14.5.2): a key over each piece's chunk hash, offset and

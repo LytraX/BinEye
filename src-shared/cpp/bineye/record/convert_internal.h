@@ -1,5 +1,5 @@
 #pragma once
-// What the conversions share (task 130; convert.h): the output buffer, a value's path for a
+// What the conversions share (convert.h): the output buffer, a value's path for a
 // refusal, and the checks every writer makes on a member.
 #include "convert.h"
 

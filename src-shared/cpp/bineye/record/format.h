@@ -1,5 +1,5 @@
 #pragma once
-// A record back into JSON text (task 121; ENGINE.md, "Format JSON"): pretty or minified.
+// A record back into JSON text (ENGINE.md, "Format JSON"): pretty or minified.
 //
 // **Each value's own source text is kept byte for byte:** a string with its escapes as written, a
 // number as written (`1.0`, `1e2`), a member's name as written. Only the whitespace between tokens
@@ -15,7 +15,7 @@
 // array of its children. Every member is written, a name twice too, in the source's order.
 // A run in steps, a token at a time, so a 100 MB record never holds a slice for long.
 //
-// **A YAML or TOML tree** (task 124) is written as JSON writes its values: a string's text quoted
+// **A YAML or TOML tree** is written as JSON writes its values: a string's text quoted
 // with JSON's escapes, a number as JSON writes it (`0x1F` 31, `1_000` 1000), true, false, null; a
 // date-time as a string; an alias as its anchor's value. A number JSON can't hold (.inf, nan) and
 // a name that is a mapping or a sequence are refused, with their path.

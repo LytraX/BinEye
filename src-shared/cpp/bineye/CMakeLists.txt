@@ -1,9 +1,9 @@
 # BinEye's shared C++ (docs/en/architecture/bitsmixer/ENGINE.md, "Layout and namespaces"): the
 # chunk store, the rope and the sink, the typed errors, the hashes, the numbers and the platform
 # (core/), the text codecs, Detect encoding, Fix mojibake, Unicode and regex (text/), the record's
-# parsers, writers and queries (record/), the digests (hash/) and the ciphers' context (cipher/,
-# task 139), both header-only on OpenSSL, which their users link, and the compression formats
-# (compress/, task 140: zlib-ng, bzip2, liblzma, zstd; and the archives, ZIP and tar, task 141). Everything is in namespace bineye.
+# parsers, writers and queries (record/), the digests (hash/) and the ciphers' context (cipher/),
+# both header-only on OpenSSL, which their users link, and the compression formats (compress/:
+# zlib-ng, bzip2, liblzma, zstd; and the archives, ZIP and tar). Everything is in namespace bineye.
 #
 # The boundary: nothing here includes BitsMixer's engine. Its include folder is this one only, so
 # an #include of a bitsmixer/ header fails to compile.
@@ -60,18 +60,18 @@ endif()
 
 add_library(bineye_shared STATIC ${BINEYE_SHARED_SOURCES} ${BINEYE_ISA_OBJECTS})
 if(EMSCRIPTEN)
-  # XML and XPath (task 125) for size in WebAssembly: the web worker's download (ENGINE.md,
+  # XML and XPath for size in WebAssembly: the web worker's download (ENGINE.md,
   # "XPath")
   set_source_files_properties(record/xml_index.cpp record/xml_text.cpp record/xpath.cpp
     TARGET_DIRECTORY bineye_shared PROPERTIES COMPILE_OPTIONS "-Oz")
-  # HTML and CSS selectors (task 129), for the same reason
+  # HTML and CSS selectors, for the same reason
   set_source_files_properties(record/css_select.cpp record/html_index.cpp record/html_text.cpp
     record/html_tokenizer.cpp TARGET_DIRECTORY bineye_shared PROPERTIES COMPILE_OPTIONS "-Oz")
-  # The number reader and an element's string-value (task 131), for the same reason
+  # The number reader and an element's string-value, for the same reason
   set_source_files_properties(core/number.cpp record/item_text.cpp
     TARGET_DIRECTORY bineye_shared PROPERTIES COMPILE_OPTIONS "-Oz")
-  # Parse media's readers and its record (task 145): they read kilobytes of a file's structure, so
-  # their speed is the reads', not the code's (task 157's audio readers too, and 158's and 161's)
+  # Parse media's readers and its record: they read kilobytes of a file's structure, so
+  # their speed is the reads', not the code's (the audio and video readers too)
   set_source_files_properties(media/aiff.cpp media/asf.cpp media/avi.cpp media/blocks.cpp
     media/bmp.cpp media/flac.cpp media/flv.cpp media/gif.cpp media/heif.cpp media/id3.cpp
     media/isobmff.cpp media/jpeg.cpp media/media.cpp media/mkv.cpp media/mp3.cpp media/mp4.cpp
@@ -87,10 +87,10 @@ target_link_libraries(bineye_shared PUBLIC xxHash::xxhash BLAKE3::blake3)
 target_link_libraries(bineye_shared PRIVATE ryml::ryml)
 target_link_libraries(bineye_shared PRIVATE FastFloat::fast_float fmt::fmt)
 target_link_libraries(bineye_shared PUBLIC re2::re2)
-# The compression formats (compress/, task 140)
+# The compression formats (compress/)
 target_link_libraries(bineye_shared PRIVATE zlib-ng::zlib BZip2::BZip2 liblzma::liblzma
   $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static>)
-# 7z's and RAR's data through libarchive's readers (task 147)
+# 7z's and RAR's data through libarchive's readers
 target_link_libraries(bineye_shared PRIVATE bm_libarchive)
 if(Threads_FOUND)
   target_link_libraries(bineye_shared PUBLIC Threads::Threads)

@@ -1,4 +1,4 @@
-// Detect encoding's measurement (task 135; ENGINE.md, "Detect encoding"): the corpus
+// Detect encoding's measurement (ENGINE.md, "Detect encoding"): the corpus
 // (src-shared/encodings/corpus, a text per language, written for the task), each text encoded with
 // every encoding of the table that holds all of it, cut at 20, 100, 1,000 and 10,000 bytes (on a
 // character; 10,000 by repeating the text), detected. Counted two ways: the exact encoding, and the

@@ -1,5 +1,5 @@
 // Whirlpool (ISO/IEC 10118-3:2004, the final version of Barreto and Rijmen's design, 2003), written
-// here (task 146): OpenSSL 3 keeps it in its legacy provider (ENGINE.md, "The legacy algorithms").
+// here: OpenSSL 3 keeps it in its legacy provider (ENGINE.md, "The legacy algorithms").
 // Its eight tables are built once, at the first use, from the design's three 4-bit mini-boxes and
 // the circulant matrix cir(1, 1, 4, 1, 8, 5, 2, 9) over GF(2^8) mod x^8 + x^4 + x^3 + x^2 + 1, so
 // the web worker carries none of their 16 KB. Streaming: update in pieces of any size, final once.

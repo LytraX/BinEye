@@ -1,4 +1,4 @@
-// The modes of a 64-bit block cipher written here (task 146: Blowfish), as FIPS 81 and SP 800-38A
+// The modes of a 64-bit block cipher written here (Blowfish), as FIPS 81 and SP 800-38A
 // define them for an 8-byte block: ECB, CBC, CFB with s = 64 and OFB. The same interface as
 // evp.h's Cipher (update in pieces, as many bytes out as in), so an op runs DES on OpenSSL's modes
 // and Blowfish on these with one body (block64_op.h). ECB and CBC take whole blocks; CFB and OFB

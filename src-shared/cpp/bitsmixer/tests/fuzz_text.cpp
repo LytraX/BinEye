@@ -1,5 +1,5 @@
-// The text ops (task 132): a libFuzzer target for Trim, Pad text, Change case, Replace and (task
-// 133) Contains text on random UTF-8. The fuzzer's bytes: an op byte and its parameters' bytes,
+// The text ops: a libFuzzer target for Trim, Pad text, Change case, Replace and Contains text
+// on random UTF-8. The fuzzer's bytes: an op byte and its parameters' bytes,
 // then the text's: each pair of bytes a code point (from ASCII, Latin, Greek, the case specials,
 // white space, emoji, past U+FFFF), so the text is always valid UTF-8, and each op sees text across
 // its small chunks.
@@ -12,16 +12,16 @@
 // left
 //   to right (UTF-8 matches only at code point starts), or the first one;
 // - Change case to Upper twice is Upper once;
-// - Upper first and Lower first (task 133) on a text with no letter are Lower and Upper; with one,
+// - Upper first and Lower first on a text with no letter are Lower and Upper; with one,
 //   the text before the first letter comes out lowered (uppered) as Lower (Upper) gives it;
 // - Contains text without Ignore case is a byte search: find, starts with, ends with.
-// - The CJK codecs and windows-874 (task 135) on raw bytes: the decoder gives the same text and
+// - The CJK codecs and windows-874 on raw bytes: the decoder gives the same text and
 //   error units in random pieces as whole (ISO-2022-JP's state across them); every unit is 1 to 4
 //   bytes, in order, inside the input; Decode text's output is valid UTF-8 and, in replace, the
 //   codec's text; and encoding is stable after one round: encode(decode(encode(t))) = encode(t).
-// - Fix mojibake (task 135) on random text and on that text's UTF-8 read as a page of Auto's list:
+// - Fix mojibake on random text and on that text's UTF-8 read as a page of Auto's list:
 //   its output is valid UTF-8; "nothing to fix" gives the input back; a fix never leaves the text
-//   more garbled by its own measure (text/mojibake.h's badness). Fix 1: a step in parts, on the
+//   more garbled by its own measure (text/mojibake.h's badness). A step in parts, on the
 //   text with characters dropped: what it leaves as it was is the input's own, in order, and its
 //   places are the runs it left; and the same step in tiny pieces gives what it gives whole.
 #include "engine/list.h"
@@ -254,7 +254,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         if (bineye::text::mojibake::badness(unicode::codePoints(fixed)) >
             bineye::text::mojibake::badness(unicode::codePoints(text)))
             fail("Fix mojibake left the text more garbled");
-        // Fix 1: a step in parts, on the text with characters dropped (a copy that lost bytes'
+        // A step in parts, on the text with characters dropped (a copy that lost bytes'
         // characters): what it leaves is the input's own, in order, and its places are the runs
         // of such characters in what it writes
         std::vector<uint32_t> cps = unicode::codePoints(text);

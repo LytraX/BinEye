@@ -53,7 +53,7 @@ void addRaw(KeyHasher& h, const RawParam& r) {
     std::memcpy(&bits, &r.d, sizeof bits);
     h.add(bits).add(r.s);
     h.add(static_cast<uint64_t>(r.bytes.size())).add(r.bytes.data(), r.bytes.size());
-    // A value past INT64_MAX (task 150); only then, so every other key is as it was
+    // A value past INT64_MAX; only then, so every other key is as it was
     if (r.kind == RawParam::Kind::UInt) h.add(r.u);
 }
 

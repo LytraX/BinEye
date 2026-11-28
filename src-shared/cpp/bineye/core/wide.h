@@ -1,5 +1,5 @@
 #pragma once
-// Wide integers (task 133; ENGINE.md, "The wide integers"): own code, fixed-width words, no
+// Wide integers (ENGINE.md, "The wide integers"): own code, fixed-width words, no
 // dependency. A number value holds an integer of up to 1024 bits (ENGINE.md, "The number value");
 // the Math ops, Range, Sort and Number to text compute on them here.
 //

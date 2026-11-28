@@ -1,5 +1,5 @@
-# libarchive's readers of 7z, RAR (1.5 to 4.x) and RAR5, for Extract file's data (task 147;
-# ENGINE.md, "7z and RAR"; ./README.md says why it's built here rather than through vcpkg).
+# libarchive's readers of 7z, RAR (1.5 to 4.x) and RAR5, for Extract file's data (ENGINE.md,
+# "7z and RAR"; ./README.md says why it's built here rather than through vcpkg).
 #
 # upstream/ is libarchive 3.8.9's own files (BSD-2-Clause, upstream/COPYING), byte for byte: the
 # 17 sources these readers link and the headers they include, nothing else (no writer, no other
@@ -60,7 +60,7 @@ if(BM_ENGINE_FUZZ)
   endif()
 endif()
 target_compile_options(bm_libarchive PRIVATE ${BM_LIBARCHIVE_OPTIONS})
-# The engine's own compression libraries (task 140): liblzma for LZMA, LZMA2 and the BCJ, ARM,
+# The engine's own compression libraries: liblzma for LZMA, LZMA2 and the BCJ, ARM,
 # ARM64, PowerPC, IA-64, SPARC, RISC-V and Delta filters; bzip2; zlib-ng for Deflate
 target_link_libraries(bm_libarchive PRIVATE zlib-ng::zlib BZip2::BZip2 liblzma::liblzma)
 if(WIN32)

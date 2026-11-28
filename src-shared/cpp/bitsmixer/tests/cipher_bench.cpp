@@ -1,6 +1,6 @@
-// Task 139's speed numbers (never in CI): `--bench-cipher <out.json> [--bench-mib <n>]` in the test
-// runner, natively and in WebAssembly. Each op runs whole by runOp, its input fed as its pieces
-// lie:
+// The ciphers' speed numbers (never in CI): `--bench-cipher <out.json> [--bench-mib <n>]` in the
+// test runner, natively and in WebAssembly. Each op runs whole by runOp, its input fed as its
+// pieces lie:
 // - the ciphers on 1 GiB (n MiB) in rounds of 128 MiB (64 MiB of random bytes as a rope, twice,
 //   its pieces shared), each round's output dropped before the next: a cipher's output is its
 //   input's size, and the WebAssembly engine's memory is 512 MiB. MB/s over all the rounds;
@@ -133,7 +133,7 @@ void runCipherBench(const std::string& path, uint64_t mib) {
     cd["tag"] = b(16, 7);
     results.push_back(timeCipher(store, "cipher.chacha20.poly1305-decrypt",
                                  "ChaCha20-Poly1305 decrypt (tag checked)", cd, round, total));
-    // Task 146: DES, 3DES and Blowfish beside AES (ECB, CBC both ways, CFB, OFB)
+    // DES, 3DES and Blowfish beside AES (ECB, CBC both ways, CFB, OFB)
     struct Legacy {
         const char* fam;
         const char* name;

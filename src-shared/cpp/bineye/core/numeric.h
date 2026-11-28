@@ -1,5 +1,5 @@
 #pragma once
-// The Math ops' semantics (task 133; ENGINE.md, "The kind table", "The Math ops"): the calculator's
+// The Math ops' semantics (ENGINE.md, "The kind table", "The Math ops"): the calculator's
 // (docs/en/architecture/sheets/calculator/nodes/OPERATION.md and FLOAT_OPERATION.md, sections 3
 // and 4), on BitsMixer's number value, as own C++ code. Words' TypeScript is the oracle
 // (scripts/bitsmixer/math-oracle.test.ts), never copied.

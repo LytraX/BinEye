@@ -129,7 +129,7 @@ struct XmlIndexer::Impl {
     const Rope& in;
     ChunkSink& out;
     XmlOptions opt;
-    // The comment nodes, for the Comments output (task 127); no table: they're nodes already
+    // The comment nodes, for the Comments output; no table: they're nodes already
     CommentList comments;
 
     enum class Phase : uint8_t { Copy, Check, Parse, Done } phase = Phase::Copy;
@@ -574,7 +574,7 @@ struct XmlIndexer::Impl {
         if (dtdDepth) return; // a comment in the internal subset isn't a node
         Item c = make(Kind::Comment, from, pos);
         push(c);
-        // For the Comments output (task 127), in document order as they're read
+        // For the Comments output, in document order as they're read
         comments.add(c.offset, c.length, kCommentXml);
     }
 

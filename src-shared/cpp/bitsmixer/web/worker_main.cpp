@@ -384,7 +384,7 @@ EMSCRIPTEN_KEEPALIVE const char* bm_add_file(const char* id, int handle, double 
         bineye::plat::File f;
         f.handle = (intptr_t(1) << 30) | handle;
         f.size = static_cast<uint64_t>(size);
-        // Writable: an OPFS file the worker opened for a document's container (task 112)
+        // Writable: an OPFS file the worker opened for a document's container
         g_session->addFile(id, bineye::FileSource::adopt(f), stamp, writable != 0);
         return json{{"ok", true}, {"size", f.size}};
     });

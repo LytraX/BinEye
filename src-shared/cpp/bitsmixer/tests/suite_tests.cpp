@@ -1,4 +1,4 @@
-// Parse YAML and Parse TOML against their formats' own test suites (task 124), committed as data
+// Parse YAML and Parse TOML against their formats' own test suites, committed as data
 // (their SOURCE.md files); no code of the suites is used.
 //
 // - **YAML** (src-shared/yaml/test-suite): every case of the YAML test suite that has a JSON form
@@ -12,14 +12,14 @@
 //   with the suite's .json; an invalid case must be refused. Each case is a `toml-suite` report
 //   line, which scripts/bitsmixer/toml-oracle.py --report compares with the suite's JSON and with
 //   Python's tomllib.
-// - **XML** (src-shared/xml/xmlconf, task 125): the W3C XML Conformance Test Suite's cases that
+// - **XML** (src-shared/xml/xmlconf): the W3C XML Conformance Test Suite's cases that
 //   scripts/bitsmixer/xml-suite.py picked (cases.json: XML 1.0 fifth edition, valid and not
 //   well-formed, each skip with its reason). A valid case's record is written in the suite's
 //   canonical form (James Clark's: no declaration, doctype or comment, attributes sorted, every
 //   special character a reference) and compared with its out/ file; a not-well-formed case must be
 //   refused. Each case is an `xml-suite` report line, which xml-suite.py --report checks again
 //   from expat's events.
-// - **JSON5** (src-shared/json5/json5-tests, task 127): runJson5Suite, below.
+// - **JSON5** (src-shared/json5/json5-tests): runJson5Suite, below.
 #include "check.h"
 #include "vectors.h"
 #include "core/chunk_sink.h"
@@ -140,7 +140,7 @@ std::string formatted(Store& store, const Rope& rec, bool& refused) {
     }
 }
 
-// Parse JSON in a dialect (task 127), in steps of `step` bytes: the record and the Comments
+// Parse JSON in a dialect, in steps of `step` bytes: the record and the Comments
 // output, or the error (refused)
 struct JsonParsed {
     bool refused = false;
@@ -172,7 +172,7 @@ JsonParsed parseJson(Store& store, const std::string& text, uint8_t dialect, uin
 
 json tagged(const record::Reader& r, const record::Item& it, int depth);
 
-// A YAML (Document: All) or TOML text's record, its comments and its JSON (task 127)
+// A YAML (Document: All) or TOML text's record, its comments and its JSON
 struct Commented {
     bool refused = false;
     Rope rec;
@@ -217,7 +217,7 @@ Commented parseCommented(Store& store, const std::string& text, bool yaml) {
     return c;
 }
 
-// Comments kept in YAML and TOML (task 127), on their suites' files that have a `#`:
+// Comments kept in YAML and TOML, on their suites' files that have a `#`:
 // - none found inside a scalar: each comment found blanked (spaces), the file gives the same tree,
 //   and no comment;
 // - none lost (YAML, whose comments are found in the gaps after ryml's parse): every `#` at a
@@ -350,7 +350,7 @@ void runCommentChecks(Tally& t, const std::string& opsDir, Store& store) {
     }
 }
 
-// ---- The comments, in every format (task 127)
+// ---- The comments, in every format
 // -----------------------------------------------------
 
 // A text parsed in its format (and JSON's dialect): its record and its Comments output
@@ -647,7 +647,7 @@ u: *anchor
         static_cast<int>(cases.size()), ok);
 }
 
-// json5-tests (src-shared/json5/json5-tests, task 127): every file read as JSON5, in steps of 1, 7
+// json5-tests (src-shared/json5/json5-tests): every file read as JSON5, in steps of 1, 7
 // and 4096 bytes. A valid one (.json, .json5) must give the records and the JSON cases.json has
 // (json5-oracle.py's, a reader of its own); an invalid one (.js, .txt) must be refused. A .json
 // file is strict JSON too. Each file is a `json5-suite` report line, which json5-oracle.py
@@ -1117,7 +1117,7 @@ void runScalarVectors(Tally& t, const std::string& opsDir) {
         t.check(got == want, "scalar-text: TOML " + json(raw).dump() + " is " + json(got).dump());
         ++n;
     }
-    // JSON5's (task 127; json5-oracle.py's texts)
+    // JSON5's (json5-oracle.py's texts)
     for (const json& c : all["json5"]) {
         std::string raw = c["raw"], want = c["text"];
         std::string got = c.value("key", false)
@@ -1137,7 +1137,7 @@ void runScalarVectors(Tally& t, const std::string& opsDir) {
 }
 
 // XML's texts both readers decode (the page's in Jest): their text from their raw bytes, as expat
-// gives it (task 125, xml-oracle.py)
+// gives it (xml-oracle.py)
 void runXmlTextVectors(Tally& t, const std::string& opsDir) {
     const std::string file = opsDir + "/../typescript/tools/bitsmixer/record/xml-text-vectors.json";
     std::string text;

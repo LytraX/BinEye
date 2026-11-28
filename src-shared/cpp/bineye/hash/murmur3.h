@@ -1,4 +1,4 @@
-// MurmurHash3 (task 149), written here from Austin Appleby's reference (MurmurHash3.cpp in
+// MurmurHash3, written here from Austin Appleby's reference (MurmurHash3.cpp in
 // SMHasher, public domain): x86_32, x86_128 and x64_128. Streaming: the reference hashes a whole
 // buffer, its blocks, then the tail and the length; here update() takes pieces of any size, keeps
 // the part of a block a piece ends in (at most 15 bytes) for the next, and final() does the tail

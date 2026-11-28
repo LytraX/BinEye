@@ -1,4 +1,4 @@
-// A number written as text (task 133): number_text.h says what's here.
+// A number written as text: number_text.h says what's here.
 #include "core/number_text.h"
 #include "core/floats.h"
 

@@ -1,4 +1,4 @@
-// Doubles as text and back (task 137 fix 1; bineye/core/floats.h):
+// Doubles as text and back (bineye/core/floats.h):
 // - floats-vectors.json (scripts/bitsmixer/floats-oracle.py, Python's repr() and float()): every
 //   machine, the Mac too;
 // - where std::to_chars and std::from_chars build (Windows, Linux, WebAssembly; not Apple's below

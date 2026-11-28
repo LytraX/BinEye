@@ -63,7 +63,7 @@ struct Run {
     bool input = false; // an input's value: its key is already its identity
     bool cut = false;
     std::string cutLimit, cutValue;
-    // Held until the run ends ("holdOutput", task 139): what the op writes waits here, and
+    // Held until the run ends ("holdOutput"): what the op writes waits here, and
     // `produced` gets it all when the run finishes; a failed run drops it unseen
     bool held = false;
     Rope heldBack;
@@ -101,22 +101,22 @@ struct Stage {
     // The stage before's output, sealed and not pushed in yet: a slice pushes only up to its
     // budget, and the rest waits here, in order (ENGINE.md, "Slices")
     Rope inbox;
-    // Its main input not taken yet by an op that bounds its push by its output (task 140: a
+    // Its main input not taken yet by an op that bounds its push by its output (a
     // decompressor's pushSome stopped at its room): taken in later slices, before anything after it
     Rope rest;
     // Its first chunk, held between the slices as the head's input chunk is (`headPin`): a short
     // chunk (a whole small compressed input) evicted and read back from the spill every slice
-    // would carve the web worker's pooled buffers into fragments until no chunk fits (task 140)
+    // would carve the web worker's pooled buffers into fragments until no chunk fits
     ChunkPin restPin;
-    // A repeating node's pass (task 123): its runs and hits count for the node too, by its key
+    // A repeating node's pass: its runs and hits count for the node too, by its key
     std::optional<ValueKey> alsoCount;
-    // Its outputs' types in this graph (task 131): a list's item type follows the graph; for a
+    // Its outputs' types in this graph: a list's item type follows the graph; for a
     // node run per item, one item's run's
     std::vector<VType> outTypes;
-    std::vector<ValueType> inTypes; // each input's type in one run (task 135)
+    std::vector<ValueType> inTypes; // each input's type in one run
 };
 
-// A repeating node's passes (task 123): its job runs one pass after another, each a job of its
+// A repeating node's passes: its job runs one pass after another, each a job of its
 // own (or a cache hit) keyed by the op, its parameters and the pass before's output
 struct RepeatJob {
     RepeatMode mode;
@@ -129,10 +129,10 @@ struct RepeatJob {
     std::chrono::steady_clock::time_point started;
     RepeatStatus facts;      // so far
     uint64_t knownLimit = 0; // the size limit a run before used (the chain's memo), else 0
-    bool list = false;       // the pair is a list (task 131): its passes run per item
+    bool list = false;       // the pair is a list: its passes run per item
 };
 
-// A run per item's keys (task 131): each item's key from the last run of a recipe, and where its
+// A run per item's keys: each item's key from the last run of a recipe, and where its
 // result is in that run's outputs, so the next run with one item changed runs that item only
 struct LiftMemo {
     std::vector<ValueKey> outs;  // the outputs' value keys of that run
@@ -145,7 +145,7 @@ inline constexpr size_t kLiftMemos = 64; // the recipes remembered
 inline constexpr uint64_t kLiftItemCost =
     256; // an item's cost in a slice's budget, its bytes aside
 
-// A node run per item (task 131, bitsmixer-lists.md 2.1-2.3): its op once per item of its lists,
+// A node run per item (bitsmixer-lists.md 2.1-2.3): its op once per item of its lists,
 // the single values the same for every item, each output a list. Its job reads its lists whole,
 // then runs the items in slices, an item's op kept across slices when it's long.
 // An item's error that stops the node (it names the item)
@@ -218,7 +218,7 @@ struct Job {
     uint64_t offset = 0, length = 0;
     // A repeating node's job: its passes
     std::unique_ptr<RepeatJob> repeat;
-    // A node run per item (task 131): its items
+    // A node run per item: its items
     std::unique_ptr<LiftJob> lift;
 };
 using JobPtr = std::shared_ptr<Job>;
@@ -235,7 +235,7 @@ struct StageError {
 
 enum class StepResult : uint8_t { Ready, Waiting, Suspended, Finished };
 
-// Repeat's text rule (task 123): valid UTF-8 (no overlongs, surrogates or code points past
+// Repeat's text rule: valid UTF-8 (no overlongs, surrogates or code points past
 // U+10FFFF) with no control characters but tab, LF and CR (C0, DEL and C1 are refused)
 bool readableText(const Rope& v) {
     std::vector<uint8_t> buf(64 * 1024);
@@ -285,7 +285,7 @@ bool sameBytes(const Rope& a, const Rope& b) {
     return true;
 }
 
-// A list's items are each readable text (repeat's text rule on a list, task 131)
+// A list's items are each readable text (repeat's text rule on a list)
 bool readableItems(const Rope& v) {
     try {
         list::Reader r(v);
@@ -298,7 +298,7 @@ bool readableItems(const Rope& v) {
     }
 }
 
-// Two lists have the same items (repeat's `same` on a list, task 131): their layouts may differ (a
+// Two lists have the same items (repeat's `same` on a list): their layouts may differ (a
 // Split's list shares its input, a list made per item holds its items)
 bool sameItems(const Rope& a, const Rope& b) {
     try {
@@ -334,8 +334,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     std::unordered_map<ValueKey, RunPtr, ValueKeyHash> runs; // in progress, or failed
     std::unordered_map<ValueKey, bool, ValueKeyHash> cancelledKeys;
-    // Values whose seekable whole op declined a window (readWindow false, task 141: Extract
-    // file's compressed entry): their windows come from a run, not a seek
+    // Values whose seekable whole op declined a window (readWindow false: Extract file's
+    // compressed entry): their windows come from a run, not a seek
     std::unordered_map<ValueKey, bool, ValueKeyHash> declinedSeeks;
     // Values cut at a limit, by key: the limit's name and value (the cache holds the bytes)
     std::unordered_map<ValueKey, std::pair<std::string, std::string>, ValueKeyHash> cutInfo;
@@ -352,7 +352,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     std::unordered_map<ValueKey, EvaluatorCounters, ValueKeyHash> counts; // by op run key
     EvaluatorCounters total;
 
-    // Repeat (task 123): a repeating node's run's facts, by its run key (kept like cutInfo, so a
+    // Repeat: a repeating node's run's facts, by its run key (kept like cutInfo, so a
     // value from the cache has them); a base run key per node (the op's own, without repeat);
     // whether a value is readable text, by its key
     std::unordered_map<ValueKey, RepeatStatus, ValueKeyHash> repeatFacts;
@@ -361,13 +361,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     struct ChainMemo {
         RepeatStatus facts;
         bool cut = false;
-        uint64_t sizeLimit = 0; // the size limit it ran under (fix 1)
+        uint64_t sizeLimit = 0; // the size limit it ran under
     };
     std::unordered_map<ValueKey, ChainMemo, ValueKeyHash> chains;
     std::map<NodeId, ValueKey> baseKeys;
     std::unordered_map<ValueKey, bool, ValueKeyHash> textMemo;
 
-    // Lists (task 131): a node run per item's facts by its run key (kept like repeatFacts, so a
+    // Lists: a node run per item's facts by its run key (kept like repeatFacts, so a
     // value from the cache has them), and each item's key from the last run of a recipe (the
     // op's key without its lists' contents), so a list with one item changed runs that item only
     std::unordered_map<ValueKey, LiftStatus, ValueKeyHash> liftFacts;
@@ -419,7 +419,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (!n->bypass) {
                 int f, t;
                 if (n->repeat && !n->spec->repeatPair(f, t)) {
-                    // A graph loaded repeating an op that can't (task 123): no value, and why
+                    // A graph loaded repeating an op that can't: no value, and why
                     if (why) {
                         *why = {"engine.errors.repeatNoPair",
                                 {{"node", node}, {"op", n->spec->id}},
@@ -428,7 +428,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     return false;
                 }
                 if (n->repeat && !neverFailsOk(*n)) {
-                    // `until: fails` on an op that never fails (fix 1): it would run to its limit
+                    // `until: fails` on an op that never fails: it would run to its limit
                     if (why) {
                         *why = {"engine.errors.repeatNeverFails",
                                 {{"node", node}, {"op", n->spec->id}},
@@ -440,7 +440,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             }
             int from, to;
             if (!n->spec->bypassPair(from, to)) {
-                // A graph loaded bypassing an op that can't be (task 122): no value, and why
+                // A graph loaded bypassing an op that can't be: no value, and why
                 if (why) {
                     *why = {
                         "engine.errors.bypassNoPair", {{"node", node}, {"op", n->spec->id}}, node};
@@ -496,7 +496,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return k;
     }
 
-    // A node that repeats (task 123): an op with a repeat pair, repeat on, not bypassed (bypass
+    // A node that repeats: an op with a repeat pair, repeat on, not bypassed (bypass
     // wins)
     static bool repeating(const Node& n) {
         int from, to;
@@ -504,7 +504,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                n.spec->repeatPair(from, to) && neverFailsOk(n);
     }
 
-    // A node run per item (task 131): an op whose single-value ports get a list, not bypassed
+    // A node run per item: an op whose single-value ports get a list, not bypassed
     bool lifted(const Node& n) const {
         if (n.kind != Node::Kind::Op || !n.spec || n.bypass) return false;
         const Typing& t = graph.typing(n);
@@ -516,13 +516,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return std::find(t.liftedPorts.begin(), t.liftedPorts.end(), port) != t.liftedPorts.end();
     }
 
-    // `until: fails` needs an op some inputs fail (task 123 fix 1)
+    // `until: fails` needs an op some inputs fail
     static bool neverFailsOk(const Node& n) {
         return !n.repeat || n.repeat->until != RepeatMode::Until::Fails || !n.spec ||
                n.spec->failsOnInput;
     }
 
-    // A node's run key: its op's, or, for a repeating node, its passes' recipe (task 123): the
+    // A node's run key: its op's, or, for a repeating node, its passes' recipe: the
     // op's own key (pass 1's) with the mode, so a change of the mode or of `pass` is a new value
     std::optional<ValueKey> runKey(const NodeId& id) {
         auto memo = runKeys.find(id);
@@ -551,7 +551,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     }
 
     // The op's run key with its inputs from the graph; `main`, when given, is the key of the
-    // value in its repeat pair's input instead (a pass after the first, task 123)
+    // value in its repeat pair's input instead (a pass after the first)
     ValueKey opKey(const NodeId& id, const ValueKey* main) {
         const Node& n = *graph.node(id);
         int pairIn = -1, pairOut = -1;
@@ -621,8 +621,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             return n.value->rope.size();
         }
         if (repeating(n)) return std::nullopt; // its passes' sizes aren't known up front
-        if (lifted(n)) return std::nullopt;    // a list's size isn't known up front (task 131)
-        // outputSize is the first output's (task 139: an AEAD's tag isn't its ciphertext's size)
+        if (lifted(n)) return std::nullopt;    // a list's size isn't known up front
+        // outputSize is the first output's (an AEAD's tag isn't its ciphertext's size)
         if (p != 0) return std::nullopt;
         const OutputSize& os = n.spec->outputSize;
         if (!os.exact) return std::nullopt;
@@ -735,10 +735,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     bool fusable(const NodeId& up, size_t upPort) {
         const Node* n = graph.node(up);
         if (!n || n->kind != Node::Kind::Op || !n->spec || n->bypass) return false;
-        if (repeating(*n)) return false; // its value comes from its passes, whole (task 123)
-        if (lifted(*n)) return false;    // its value comes from its items, whole (task 131)
+        if (repeating(*n)) return false; // its value comes from its passes, whole
+        if (lifted(*n)) return false;    // its value comes from its items, whole
         if (n->spec->shape != Shape::Streaming || upPort != 0) return false;
-        // Its output is held until it ends (task 139): no stage may read it before
+        // Its output is held until it ends: no stage may read it before
         if (n->spec->holdsFor(n->params)) return false;
         // Several readers: the output is shared, so it ends its own run (the fusion policy)
         if (effectiveReaders(up, n->spec->outputs[0].id) != 1) return false;
@@ -786,7 +786,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return st;
     }
 
-    // A stage's outputs' types (task 131): the graph's, or one item's run's when it runs per item
+    // A stage's outputs' types: the graph's, or one item's run's when it runs per item
     std::vector<VType> stageTypes(const Node& n) const {
         std::vector<VType> out;
         const Typing& ty = graph.typing(n);
@@ -819,7 +819,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         auto check = [&](const std::string& port, const Constraint& c) -> std::optional<Failure> {
             const Wire* w = graph.wireInto(id, port);
             if (!w || !c.any()) return std::nullopt;
-            if (liftedPort(n, port)) return std::nullopt; // per item, as it runs (task 131)
+            if (liftedPort(n, port)) return std::nullopt; // per item, as it runs
             auto size =
                 staticSize(w->from.node, portIndex(*graph.node(w->from.node), w->from.port));
             if (!size) return std::nullopt;
@@ -843,12 +843,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     // A job that makes `id`'s outputs, with the streaming nodes before it fused in
     // A job for a node's run; returns the run of its output `port` (every output is registered:
-    // an op with two outputs, Query's matches and count, makes both in one run, task 121)
+    // an op with two outputs, Query's matches and count, makes both in one run)
     RunPtr newJob(const NodeId& id, size_t port) {
         const Node& n = *graph.node(id);
         auto vk = *valueKey(id, port);
         // Types that don't hold (a wire whose type changed upstream after it was made: an item
-        // type set, a wire taken away): the node's error, with no run (task 131)
+        // type set, a wire taken away): the node's error, with no run
         if (n.kind == Node::Kind::Op && n.spec && !n.bypass) {
             const Typing& ty = graph.typing(n);
             if (!ty.ok) {
@@ -917,7 +917,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return runs[vk];
     }
 
-    // ---- lists (task 131) ---------------------------------------------------------------------
+    // ---- lists ----------------------------------------------------------------------------------
 
     // A node run per item's job: one stage, every input (its lists too) read whole before it
     // starts. The items run in stepLift.
@@ -956,7 +956,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
     }
 
-    // ---- repeat (task 123) --------------------------------------------------------------------
+    // ---- repeat ---------------------------------------------------------------------------------
 
     // A repeating node's job: one stage, its outputs, made from its passes when it ends. Nothing
     // is planned until something asks for the value (stepRepeat).
@@ -1046,7 +1046,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         job->priority = coord.priority;
         job->kind = n.spec->shape == Shape::Streaming ? Job::Kind::Chain : Job::Kind::Whole;
         if (lifted(n)) {
-            // Repeat on a list (task 131): each pass runs on the whole list, item by item
+            // Repeat on a list: each pass runs on the whole list, item by item
             job->kind = Job::Kind::Lift;
             job->lift = std::make_unique<LiftJob>();
             prepareLift(*job->lift, n);
@@ -1119,7 +1119,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 for (auto& r : rr.cur) {
                     if (r->failed) return passFailed(j, r->failure);
                 }
-                // The size limit (fix 1): a pass after the first past it isn't kept, and one being
+                // The size limit: a pass after the first past it isn't kept, and one being
                 // made stops there, not at its end
                 if (rr.pass > 1 && rr.cur[to]->produced.size() > sizeLimit(rr)) {
                     if (auto pj = rr.cur[to]->job) cancelJob(pj);
@@ -1190,7 +1190,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return StepResult::Ready;
     }
 
-    // The size limit (task 123 fix 1): the mode's, or the larger of 64 MiB and 4 times pass 1's
+    // The size limit: the mode's, or the larger of 64 MiB and 4 times pass 1's
     // input
     static uint64_t sizeLimit(const RepeatJob& rr) {
         if (rr.mode.maxSize) return rr.mode.maxSize;
@@ -1322,7 +1322,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return it->second;
     }
 
-    // Under mu. A node run per item's facts for a run of its value (task 131)
+    // Under mu. A node run per item's facts for a run of its value
     std::optional<LiftStatus> liftFactsFor(const Run& r) {
         const Node* n = graph.node(r.node);
         if (!n || !lifted(*n)) return std::nullopt;
@@ -1434,7 +1434,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             // A paused prefix run (its wants met, nothing running) stays: its key is still in the
             // graph (setGraph cancels it otherwise), and the next window of it goes on from where
             // it stopped. Without this a host that drops each ticket once it has answered (the
-            // desktop's engine process, task 108) lost the prefix, and every later window of the
+            // desktop's engine process) lost the prefix, and every later window of the
             // value computed it again from its start.
             if (j->phase == Job::Phase::Suspended && j->kind != Job::Kind::Seek) continue;
             bool wanted = false;
@@ -1764,13 +1764,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (j.kind == Job::Kind::Whole && !j.stages.empty() && j.stages[0]->begun) return false;
         // So is a repeating node's run, once its first pass is planned
         if (j.kind == Job::Kind::Repeat && j.repeat->begun) return false;
-        // And a node run per item's, once its items are read (task 131)
+        // And a node run per item's, once its items are read
         if (j.kind == Job::Kind::Lift && j.lift->begun) return false;
         for (auto& st : j.stages) {
             for (size_t p = 0; p < st->outs.size(); ++p) {
                 const Run& r = *st->outs[p];
                 if (r.complete || r.failed) continue;
-                // A held output is seen only at its end (task 139): it runs to it, as a whole op
+                // A held output is seen only at its end: it runs to it, as a whole op
                 if (r.held) return false;
                 uint64_t written = st->begun ? st->sinks[p].written() : r.produced.size();
                 if (r.want == kAll || written < r.want) return false;
@@ -1789,7 +1789,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         auto look = [&](const RunPtr& r, const std::string& port) {
             if (n.failure || n.wait) return;
             if (r->failed) {
-                // An input that takes a failure as absence (task 134) is ready
+                // An input that takes a failure as absence is ready
                 if (!absentWhenFailed(st, port)) n.failure = r->failure;
             } else if (!r->complete) {
                 n.wait = r;
@@ -1805,7 +1805,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                                  : std::string();
     }
 
-    // An optional input whose source fails arrives absent (the spec's absentWhenFailed, task 134)
+    // An optional input whose source fails arrives absent (the spec's absentWhenFailed)
     static bool absentWhenFailed(const Stage& st, const std::string& port) {
         for (const PortSpec& p : st.spec->inputs) {
             if (p.id == port) return p.absentWhenFailed;
@@ -1816,7 +1816,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     StepResult step(Job& j, size_t maxChunks, size_t& used) {
         if (j.kind == Job::Kind::Seek) return stepSeek(j, used);
         if (j.kind == Job::Kind::Repeat) return stepRepeat(j, used);
-        // A node run per item reads its lists and every other input whole (task 131)
+        // A node run per item reads its lists and every other input whole
         bool whole = j.kind == Job::Kind::Whole || j.kind == Job::Kind::Lift;
         // Inputs: the other inputs (and, for a whole op, the main one) must be finished
         {
@@ -1985,7 +1985,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         total.runs++;
     }
 
-    // ---- a node run per item (task 131) -------------------------------------------------------
+    // ---- a node run per item --------------------------------------------------------------------
 
     // Under mu, as the job is made: what the run needs from the graph (it runs outside the lock)
     void prepareLift(LiftJob& lj, const Node& n) {
@@ -2370,7 +2370,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return StepResult::Finished;
     }
 
-    // A node run per item (task 131, bitsmixer-lists.md 2.1-2.3): its lists' items one after
+    // A node run per item (bitsmixer-lists.md 2.1-2.3): its lists' items one after
     // another, each the op's own run with the item in its port and the single values as they are,
     // about a slice's budget of items a slice, so a cancel or an edit lands between items. An item
     // found by its own key (unchanged since the recipe's run before) isn't run: its results are
@@ -2471,7 +2471,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         std::lock_guard<std::mutex> l(mu);
         for (size_t p = 0; p < st.outs.size(); ++p) {
-            // An output's own error (task 131): it fails, the others keep their values
+            // An output's own error: it fails, the others keep their values
             if (auto* f = st.ctx->outputFailure(p)) {
                 failRun(st.outs[p], {f->key, f->values, st.node});
                 continue;
@@ -2528,7 +2528,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return std::max(n, made);
     }
 
-    // Whether stage i has input it hasn't taken, or output it owes (task 140)
+    // Whether stage i has input it hasn't taken, or output it owes
     static bool owing(const Stage& st) {
         return !st.ended && st.begun &&
                (!st.rest.empty() || static_cast<const StreamingOp*>(st.op.get())->owes());
@@ -2560,7 +2560,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     }
 
     // Feeds a rope into stage i (its main input). An op that bounds its push by its output
-    // (pushSome, task 140) may stop once it has written `room` bytes: what it didn't take waits in
+    // (pushSome) may stop once it has written `room` bytes: what it didn't take waits in
     // the stage's `rest`, ahead of anything pushed later, for owe() in a later slice. Without a
     // room (the run's end, a cut's stages after it) everything is taken now. Returns the output
     // bytes written, which a slice counts against its budget.
@@ -2648,7 +2648,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         Stage& st = *j.stages[i];
         if (!st.ended) {
             auto* op = static_cast<StreamingOp*>(st.op.get());
-            // What it still owes first (task 140): a slice's end has none left; a cut's stages
+            // What it still owes first: a slice's end has none left; a cut's stages
             // after it may
             if (owing(st)) owe(j, i, UINT64_MAX);
             try {
@@ -2721,7 +2721,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     if (j.cancel.cancelled()) throw Cancelled();
                 }
                 if (spent >= budget) break;
-                // Owed work first (task 140): a stage's output bounded by the slice, the last
+                // Owed work first: a stage's output bounded by the slice, the last
                 // stage first, as queued input is
                 if (size_t k = lastOwing(j); k != SIZE_MAX) {
                     spent += std::max<uint64_t>(owe(j, k, budget - spent), 1);
@@ -2847,7 +2847,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             return StepResult::Finished;
         }
         Stage& st = *j.stages[se.index];
-        // A held output is never cut (task 139): its prefix wasn't checked
+        // A held output is never cut: its prefix wasn't checked
         bool cut = se.limit && (se.what == "outputBudget" || se.what == "time") &&
                    st.spec->shape == Shape::Streaming && st.begun && !st.spec->holdsFor(st.params);
         if (!cut) {
@@ -3011,7 +3011,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         const OpSpec& s = *n.spec;
         if (!s.seekableFor(n.params) || port != 0 || t->req_.length == kAll) return false;
         if (repeating(n)) return false; // a window of one pass isn't the value
-        if (lifted(n)) return false;    // nor is one item's (task 131)
+        if (lifted(n)) return false;    // nor is one item's
         // A streaming op seeks along its main input; a whole op with none (a generator) reads
         // its window from its parameters alone
         if (mainInput(s) < 0 && s.shape != Shape::Whole) return false;
@@ -3140,7 +3140,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         for (auto& [np, k] : outKeys) live[k] = true;
         for (auto it = declinedSeeks.begin(); it != declinedSeeks.end();)
             it = live.count(it->first) ? std::next(it) : declinedSeeks.erase(it);
-        // A repeating node's passes live while its value does (task 123): an edit elsewhere
+        // A repeating node's passes live while its value does: an edit elsewhere
         // doesn't stop them
         for (auto& j : jobs) {
             if (j->kind != Job::Kind::Repeat || j->phase == Job::Phase::Finished) continue;
@@ -3221,7 +3221,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (n->kind == Node::Kind::Op && n->bypass) {
             int from, to;
             if (!n->spec->bypassPair(from, to)) {
-                // Loaded bypassing an op that can't be (task 122): the node's error
+                // Loaded bypassing an op that can't be: the node's error
                 s.state = NodeState::Error;
                 s.errorKey = "engine.errors.bypassNoPair";
                 s.errorValues = {{"node", id}, {"op", n->spec->id}};
@@ -3234,7 +3234,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (n->kind == Node::Kind::Op && n->repeat) {
             int from, to;
             if (!n->spec->repeatPair(from, to)) {
-                // Loaded repeating an op that can't (task 123): the node's error
+                // Loaded repeating an op that can't: the node's error
                 s.state = NodeState::Error;
                 s.errorKey = "engine.errors.repeatNoPair";
                 s.errorValues = {{"node", id}, {"op", n->spec->id}};
@@ -3259,7 +3259,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         NodeStatus st = statusOf(id, *n);
         if (lifted(*n)) {
-            // Run per item (task 131): its items, and how far it is
+            // Run per item: its items, and how far it is
             st.lift.on = true;
             auto k = valueKey(id, 0);
             bool live = false;
@@ -3309,7 +3309,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 return s;
             }
             if (auto j = r.job; j && j->kind == Job::Kind::Repeat) {
-                // A repeating node's run: "pass 3", with that pass's progress (task 123)
+                // A repeating node's run: "pass 3", with that pass's progress
                 const RepeatJob& rr = *j->repeat;
                 s.repeat = rr.facts;
                 s.repeat.passes = rr.pass;

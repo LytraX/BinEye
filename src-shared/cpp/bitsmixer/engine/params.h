@@ -13,7 +13,7 @@ namespace bineye::bitsmixer {
 
 // A parameter as a host sends it
 struct RawParam {
-    // UInt (task 150): a whole number past INT64_MAX, to 2^64 - 1 (a JSON number nlohmann reads
+    // UInt: a whole number past INT64_MAX, to 2^64 - 1 (a JSON number nlohmann reads
     // as unsigned); an int parameter also takes a String of its digits (decimal, 0x, 0b, 0o), as
     // the page writes a value past 2^53
     enum class Kind : uint8_t { Bool, Int, Number, String, Bytes, UInt } kind = Kind::Bool;

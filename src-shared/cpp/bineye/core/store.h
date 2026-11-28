@@ -40,7 +40,7 @@
 
 namespace bineye {
 
-inline constexpr size_t kDefaultChunkSize = 1u << 20; // 1 MiB (task 102)
+inline constexpr size_t kDefaultChunkSize = 1u << 20; // 1 MiB
 
 class Store;
 
@@ -203,7 +203,7 @@ private:
 
     void reserve(size_t n, std::unique_lock<std::mutex>& l);
     bool evictOne(std::unique_lock<std::mutex>& l);
-    // A chunk's buffer when malloc has no piece for it: chunks evicted until one fits (task 140)
+    // A chunk's buffer when malloc has no piece for it: chunks evicted until one fits
     uint8_t* allocEvicting(size_t n);
     void flushGraveyard(std::unique_lock<std::mutex>& l);
     void lruRemove(Chunk* c);

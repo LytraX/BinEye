@@ -19,7 +19,7 @@ size_t firstChar(std::string_view path) {
 } // namespace
 
 std::shared_ptr<const jsonpath::Query> checkPath(std::string_view path) {
-    // An XPath on a JSON, YAML or TOML tree (task 125 fix 1): `/` is XPath's root, `$` JSONPath's
+    // An XPath on a JSON, YAML or TOML tree: `/` is XPath's root, `$` JSONPath's
     size_t f = firstChar(path);
     if (f < path.size() && path[f] == '/') {
         throw SelectError{"pathXPathRoot",
@@ -77,7 +77,7 @@ struct SubWriter {
         ++written;
     }
 
-    // YAML's aliases stay aliases (task 124): each anchor's copy written once, before them
+    // YAML's aliases stay aliases: each anchor's copy written once, before them
     std::map<uint64_t, uint32_t> anchors{};
     bool aliases = false;
 
@@ -128,7 +128,7 @@ void writeSubRecord(const Reader& r, uint64_t item, ChunkSink& out) {
 void writeSubRecord(const Reader& r, const Item& rootItem, ChunkSink& out) {
     Item root = rootItem;
     // A query's list of matches has no bytes of its own: its matches' are anywhere in the source,
-    // so the sub-record shares all of it (task 121). So do YAML's and TOML's (task 124): an
+    // so the sub-record shares all of it. So do YAML's and TOML's: an
     // alias's anchor, a TOML table's children, are anywhere in it
     bool synthetic = root.flags & kSynthetic;
     bool whole = synthetic || r.format() != kFormatJson || (r.trailer().flags & kTrailerScattered);
@@ -142,7 +142,7 @@ void writeSubRecord(const Reader& r, const Item& rootItem, ChunkSink& out) {
     // element's, a PI's target: they're the node's)
     if (!markupFormat(r.format()) || top.kind == Kind::Attribute) top.keyDelta = top.keyLength = 0;
     top.flags = static_cast<uint8_t>(top.flags & ~(kDupShadowed | kKeyEscapes | kKeyLoneSurrogate));
-    // A name's style bits (HTML's mean other things: a comment's markers, task 129)
+    // A name's style bits (HTML's mean other things: a comment's markers)
     if (r.format() != kFormatHtml)
         top.style = static_cast<uint16_t>(top.style & ~(style::kKeyMask | style::kComplexKey));
     w.write(top);
@@ -155,7 +155,7 @@ void writeSubRecord(const Reader& r, const Item& rootItem, ChunkSink& out) {
               (r.trailer().flags & (kTrailerUtf16LE | kTrailerUtf16BE | kTrailerQuirks |
                                     kTrailerLimitedQuirks | kTrailerScattered));
     t.format = r.trailer().format;
-    // JSON5's strings are read by their style, comments by theirs (task 127)
+    // JSON5's strings are read by their style, comments by theirs
     t.dialect = r.trailer().dialect;
     t.flags |= r.trailer().flags & kTrailerComments;
     uint8_t tr[kTrailerSize];
@@ -163,7 +163,7 @@ void writeSubRecord(const Reader& r, const Item& rootItem, ChunkSink& out) {
     out.write(tr, sizeof tr);
 }
 
-// ---- XPath (task 125) -------------------------------------------------------------------------
+// ---- XPath ------------------------------------------------------------------------------------
 
 SelectError selectError(const xpath::XPathError& e, std::string_view path) {
     SelectError s;
@@ -177,7 +177,7 @@ SelectError selectError(const xpath::XPathError& e, std::string_view path) {
 }
 
 std::shared_ptr<const xpath::Expr> checkXPath(std::string_view path) {
-    // A JSONPath on an XML tree (task 125 fix 1): no variable is ever bound, so a `$` first is
+    // A JSONPath on an XML tree: no variable is ever bound, so a `$` first is
     // JSONPath's root, which XPath writes `/`
     size_t f = firstChar(path);
     if (f < path.size() && path[f] == '$') {
@@ -231,7 +231,7 @@ void xmlWrongKind(const XmlPick& p, const char* want) {
     throw SelectError{"xpathWrongKind", {{"found", (vowel ? "an " : "a ") + k}, {"want", want}}};
 }
 
-// ---- CSS selectors (task 129) ---------------------------------------------------------------
+// ---- CSS selectors ----------------------------------------------------------------------------
 
 SelectError selectError(const css::CssError& e, std::string_view text) {
     SelectError s;

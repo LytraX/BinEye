@@ -1,4 +1,4 @@
-// 7z's index (task 147; 7zFormat.txt, the LZMA SDK's 26.06 copy; ENGINE.md, "7z and RAR"): the
+// 7z's index (7zFormat.txt, the LZMA SDK's 26.06 copy; ENGINE.md, "7z and RAR"): the
 // signature header, then the header it points to, read whole before the first entry, as 7-Zip reads
 // it. A packed header (kEncodedHeader, 7-Zip's default) is unpacked here with liblzma's raw decoder
 // (LZMA, LZMA2) or taken as it is (Copy); an encrypted one (7zAES) needs the password (with
@@ -776,7 +776,7 @@ private:
     }
 
     // A UTF-16LE name ending with a 0, as UTF-8; a lone surrogate fails
-    // A name: UTF-16LE to its zero. One with a lone surrogate isn't UTF-16 (task 147 fix 1): it's
+    // A name: UTF-16LE to its zero. One with a lone surrogate isn't UTF-16: it's
     // listed with its stored bytes (without the zero), `unread` set
     static std::string utf16Name(Cursor& c, size_t end, bool& unread) {
         size_t from = c.at();
@@ -803,7 +803,7 @@ private:
         return s;
     }
 
-    // A folder of 7zAES under a chain of one-in, one-out coders (task 147 fix 1): what the
+    // A folder of 7zAES under a chain of one-in, one-out coders: what the
     // engine's own decoder needs, or null for another shape (BCJ2's four streams, 7zAES not last)
     std::shared_ptr<const Entry::SevenZipChain> aesChain(const Folder& f,
                                                          const std::vector<uint64_t>& packStart,

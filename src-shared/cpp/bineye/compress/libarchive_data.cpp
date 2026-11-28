@@ -1,4 +1,4 @@
-// libarchive_data.h says what's here (task 147).
+// libarchive_data.h says what's here.
 #include "compress/libarchive_data.h"
 
 #include <archive.h>
@@ -14,7 +14,7 @@ namespace {
 // libarchive's reads: blocks of this much of the archive (the last one shorter), copied from the
 // rope. Not the rope's own pieces: libarchive's 7z PPMd reader re-reads a symbol that crosses a
 // block's end from the next block (ppmd_read's __archive_read_ahead), and with the pieces of a rope
-// cut at places (one byte at a cut) it decodes wrongly (task 147's fuzzing: the CRC-32 caught it).
+// cut at places (one byte at a cut) it decodes wrongly (a fuzzer finds it: the CRC-32 fails).
 // Fixed blocks make its reads the same whatever the rope's pieces, as its own file reader's are
 constexpr size_t kBlock = size_t{1} << 20;
 } // namespace

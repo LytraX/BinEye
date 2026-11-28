@@ -239,7 +239,7 @@ void params(Tally& t) {
     if (!t.check(aes != nullptr, "the table has cipher.aes.decrypt")) return;
     t.check(aes->param("key")->wirable && aes->param("key")->portConstraint.lenSet.size() == 3,
             "the key is a parameter and a port, with its constraint");
-    // Task 139: seekableWhen and holdOutput, by the mode
+    // SeekableWhen and holdOutput, by the mode
     auto mode = [](const char* m) { return RawParams{{"mode", RawParam::ofString(m)}}; };
     t.check(aes->seekableFor({}) && aes->seekableFor(mode("ecb")) &&
                 aes->seekableFor(mode("ctr")) && !aes->seekableFor(mode("ofb")) &&
@@ -276,9 +276,10 @@ void cancel(Tally& t, const std::string& root) {
         {"in", ropeFromBytes(s, reinterpret_cast<const uint8_t*>(text.data()), text.size())}};
     e = errorOf([&] { runOp(s, *b64, {}, in2, opt); });
     t.check(e == "cancelled", "a cancelled streaming run too (" + e + ")");
-    // A long Range under the time limit (task 137 fix 1; CI run 45344424562's input, From 1 to
-    // 7777777): it ends as limitTime, soon after the limit, never building the whole list. Before
-    // task 136 the fuzz target set no limit, and it ran on to the spill's cap past libFuzzer's 10 s
+    // A long Range under the time limit (CI run 45344424562's input, From 1 to
+    // 7777777): it ends as limitTime, soon after the limit, never building the whole list. The
+    // fuzz target sets a limit too: without one, it would run on to the spill's cap past
+    // libFuzzer's 10 s
     {
         const OpSpec* range = findOp("generate.list.range");
         CancelToken deadline;
@@ -336,7 +337,7 @@ void inputs(Tally& t, const std::string& root) {
 
 } // namespace
 
-// Task 133: the wide integers against 64-bit arithmetic; Number to text's Shortest read back by the
+// The wide integers against 64-bit arithmetic; Number to text's Shortest read back by the
 // one reader (the round trip, every output); a signed value that's positive read as positive
 void numbers(Tally& t) {
     uint64_t s = 0x9E3779B97F4A7C15ull;
@@ -393,7 +394,7 @@ void numbers(Tally& t) {
     unsigned kind = 0;
     numeric::read(sv.data(), sv.size(), n, kind);
     t.check(number::text(sv) == "5" && wide::toDecimal(n.i) == "5" && n.isSigned,
-            "a signed value that's positive reads positive (task 133)");
+            "a signed value that's positive reads positive");
 }
 
 void runCoreTests(Tally& t, const std::string& spillRoot) {

@@ -1,4 +1,4 @@
-// Parse media's WAV reader (task 157): Microsoft's RIFF specification (1991) and its WAVE form
+// Parse media's WAV reader: Microsoft's RIFF specification (1991) and its WAVE form
 // with WAVEFORMATEX and WAVEFORMATEXTENSIBLE (Microsoft's "Multiple Channel Audio Data and WAVE
 // Files", 2007), RFC 2361's format tags, EBU Tech 3285 (bext, version 2, 2011) and EBU Tech 3306
 // (RF64, 2009; BW64 is ITU-R BS.2088's name for it), read on riff.h's chunk reader.
@@ -8,8 +8,7 @@
 //   sample count, over the sample rate. RF64's sizes come from ds64.
 // - data is never read. LIST/INFO, bext, cue (with LIST/adtl's labels as the chapters' titles),
 //   smpl and an id3 chunk (the ID3 reader) are; INFO's, adtl's and bext's text is ASCII, or its
-//   hex with the reason, as their encoding isn't stated, or in the Text encoding chosen (task
-//   159).
+//   hex with the reason, as their encoding isn't stated, or in the Text encoding chosen.
 #include "media/internal.h"
 #include "media/riff.h"
 
@@ -37,7 +36,7 @@ const char* waveFormatName(uint32_t tag) {
         return "MPEG audio";
     case 0x0055:
         return "MP3";
-    // Task 158: the tags AVI files carry (Microsoft's registered format tags, mmreg.h's list)
+    // The tags AVI files carry (Microsoft's registered format tags, mmreg.h's list)
     case 0x00FF:
         return "AAC";
     case 0x0160:
@@ -153,7 +152,7 @@ void parseWav(Ctx& c) {
                 b.string("id", ch.name);
                 b.number("offset", at);
                 b.number("size", ch.span(to));
-                // ASCII, or the Text encoding chosen (task 159)
+                // ASCII, or the Text encoding chosen
                 std::string tv = legacyMember(c, b, "value", v, ch.data(), "INFO chunk " + ch.name);
                 b.end();
                 static const char* const common[][2] = {{"INAM", "title"},     {"IART", "artist"},
@@ -167,7 +166,7 @@ void parseWav(Ctx& c) {
                     in.str(ch.data(), static_cast<size_t>(std::min<uint64_t>(avail, kMaxText)));
                 uint32_t id = le32(reinterpret_cast<const uint8_t*>(v.data()));
                 std::string text = trimEnd(v.substr(4), false);
-                // ASCII, or the Text encoding chosen (task 159)
+                // ASCII, or the Text encoding chosen
                 if (c.legacyOn())
                     text = c.legacy(text, ch.data() + 4, "adtl chunk " + ch.name);
                 else if (!isAscii(text))
@@ -265,7 +264,7 @@ void parseWav(Ctx& c) {
                         b.string("name", name);
                         b.number("offset", ch.data() + off);
                         b.number("size", len);
-                        // ASCII, or the Text encoding chosen (task 159)
+                        // ASCII, or the Text encoding chosen
                         std::string tv = legacyMember(c, b, "value", t, ch.data() + off,
                                                       std::string("bext ") + name);
                         b.end();

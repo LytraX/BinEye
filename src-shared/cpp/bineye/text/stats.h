@@ -1,5 +1,5 @@
 #pragma once
-// What a text is made of (task 135; ENGINE.md, "Detect encoding" and "Fix mojibake"): each code
+// What a text is made of (ENGINE.md, "Detect encoding" and "Fix mojibake"): each code
 // point's class (its general category, folded), its script (by blocks), and whether a Han
 // character or a Hangul syllable is a common one. The tables are generated
 // (scripts/bitsmixer/gen-text-stats.py: text/text_stats.inc) from the UCD's UnicodeData.txt,

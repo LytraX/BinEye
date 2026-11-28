@@ -1,5 +1,5 @@
 #pragma once
-// HTML's text (task 129; ENGINE.md, "HTML in the record"): what Parse HTML's tokenizer and the
+// HTML's text (ENGINE.md, "HTML in the record"): what Parse HTML's tokenizer and the
 // record's reader share, from the WHATWG HTML Standard (13.2, 13.5):
 //
 // - **Character references:** the named table (13.5, all 2,231 names: html_entities.inc, made by

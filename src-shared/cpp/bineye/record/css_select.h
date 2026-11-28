@@ -1,5 +1,5 @@
 #pragma once
-// CSS selectors over an HTML record (task 129; ENGINE.md, "CSS selectors"): Query's language on
+// CSS selectors over an HTML record (ENGINE.md, "CSS selectors"): Query's language on
 // HTML, as JSONPath is JSON's and XPath XML's. Own code, from Selectors Level 4 (W3C) and the HTML
 // Standard's rules for matching (case, quirks mode).
 //
@@ -43,7 +43,7 @@ struct SelectorList;
 // Parses a selector list; throws CssError
 std::shared_ptr<const SelectorList> parse(std::string_view text);
 
-// Query's rule on an HTML record (task 129): an expression that starts with `/`, `(` or a function
+// Query's rule on an HTML record: an expression that starts with `/`, `(` or a function
 // call (`count(`) is XPath; anything else is CSS (no CSS selector starts that way)
 bool isXPath(std::string_view text);
 

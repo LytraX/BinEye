@@ -1,5 +1,5 @@
-// The hashes, HMAC and the checksums (task 136; task 146: MD4, RIPEMD-160, Whirlpool, and HMAC on
-// them; task 149: xxHash, MurmurHash3 and FNV, each variant, seeds from the parameter bytes): a
+// The hashes, HMAC and the checksums (MD4, RIPEMD-160, Whirlpool, and HMAC on
+// them; xxHash, MurmurHash3 and FNV, each variant, seeds from the parameter bytes): a
 // libFuzzer target. The fuzzer's bytes: a mode
 // byte, three parameter bytes, then the rest, the input. Each mode is one op with its parameters
 // (every hash and variant, HMAC on every hash with a key cut from the input, every CRC preset and
@@ -163,7 +163,7 @@ Case caseOf(uint8_t mode, uint8_t a, uint8_t b, std::vector<uint8_t>& in) {
     case 14:
         return {"hash.whirlpool.digest", {}};
     case 15: {
-        // Task 149: a seed in the variant's range, small or near its top
+        // A seed in the variant's range, small or near its top
         const char* v[] = {"xxh32", "xxh64", "xxh3v64", "xxh3v128"};
         uint64_t seed = (uint64_t{a} << 8 | b) * 0x9E3779B97F4A7C15ull;
         if (a % 4 == 0) seed &= 0xFFFFFFFFull;

@@ -1,5 +1,5 @@
 #pragma once
-// The compression formats (task 140; ENGINE.md, "Compression"): a streaming decoder and encoder
+// The compression formats (ENGINE.md, "Compression"): a streaming decoder and encoder
 // for each, on zlib-ng (gzip, zlib, raw deflate), bzip2, liblzma (xz, the old .lzma) and zstd.
 //
 // Decoding, the same rules for every format:

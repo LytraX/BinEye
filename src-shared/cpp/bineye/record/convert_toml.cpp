@@ -1,4 +1,4 @@
-// Format TOML (task 130; convert.h, ENGINE.md "Format TOML"): a data record whose root is a map,
+// Format TOML (convert.h, ENGINE.md "Format TOML"): a data record whose root is a map,
 // as TOML 1.0.
 //
 // - **A table** is written as its own values first (`key = value`, in the record's order), then

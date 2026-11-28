@@ -1,5 +1,5 @@
 #pragma once
-// The Math ops' shared reading and writing (task 133): a number input read for numeric.h, a
+// The Math ops' shared reading and writing: a number input read for numeric.h, a
 // result written, and the kind table's "not yet" (a decimal) refused as every reader refuses it.
 #include "core/errors.h"
 #include "core/numeric.h"

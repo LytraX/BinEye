@@ -38,7 +38,7 @@ set(BM_SANITIZE "" CACHE STRING "Build the engine and its tests with -fsanitize=
 set(BM_OPS_EXCLUDE "" CACHE STRING "Op ids left out of the table (the size report)")
 
 # Apple clang searches /usr/local/include before -isystem folders, so a Homebrew header there (an
-# Intel Homebrew's xxhash.h on the M4 Mac, task 106) would shadow vcpkg's: plain -I for imported
+# Intel Homebrew's xxhash.h on the M4 Mac) would shadow vcpkg's: plain -I for imported
 # targets keeps vcpkg's first
 if(APPLE)
   set(CMAKE_NO_SYSTEM_FROM_IMPORTED ON)
@@ -48,15 +48,15 @@ find_package(xxHash CONFIG REQUIRED)
 find_package(blake3 CONFIG REQUIRED)
 find_package(OpenSSL REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
-# rapidyaml: Parse YAML's parse engine (bineye/record/yaml_index.cpp, task 124)
+# rapidyaml: Parse YAML's parse engine (bineye/record/yaml_index.cpp)
 find_package(ryml CONFIG REQUIRED)
-# RE2 (with abseil): the regex ops and JSONPath's match() and search() (task 132)
+# RE2 (with abseil): the regex ops and JSONPath's match() and search()
 find_package(re2 CONFIG REQUIRED)
-# Doubles as text and back (bineye/core/floats.h, task 137 fix 1): fast_float's parser and {fmt}'s
+# Doubles as text and back (bineye/core/floats.h): fast_float's parser and {fmt}'s
 # Dragonbox, never the OS's libc++ (macOS 12 has neither of std::to_chars's and from_chars's)
 find_package(FastFloat CONFIG REQUIRED)
 find_package(fmt CONFIG REQUIRED)
-# The compression ops (task 140): zlib-ng in its own API (zng_*, not zlib-compatible), bzip2,
+# The compression ops: zlib-ng in its own API (zng_*, not zlib-compatible), bzip2,
 # liblzma and zstd
 find_package(zlib-ng CONFIG REQUIRED)
 find_package(BZip2 REQUIRED)
@@ -83,7 +83,7 @@ endif()
 if(BM_ENGINE_FUZZ)
   if(MSVC)
     # vcpkg's rapidyaml isn't built with AddressSanitizer, and MSVC's linker refuses objects whose
-    # std::string and std::vector carry ASan's annotations beside ones that don't (task 124): the
+    # std::string and std::vector carry ASan's annotations beside ones that don't: the
     # annotations (container overflow reports) go; the heap's checks stay
     list(APPEND BM_COMPILE_OPTIONS /fsanitize=address /fsanitize=fuzzer /Zi
       /D_DISABLE_STRING_ANNOTATION /D_DISABLE_VECTOR_ANNOTATION)
@@ -105,7 +105,7 @@ function(bineye_cpp_settings target)
   endif()
 endfunction()
 
-# libarchive's 7z and RAR readers (task 147): Extract file's data for those formats
+# libarchive's 7z and RAR readers: Extract file's data for those formats
 add_subdirectory(libarchive)
 add_subdirectory(bineye)
 add_subdirectory(bitsmixer)

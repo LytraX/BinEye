@@ -1,5 +1,5 @@
 #pragma once
-// Parse YAML's indexer (task 124; ENGINE.md, "Parse YAML"): YAML 1.2 text into a record
+// Parse YAML's indexer (ENGINE.md, "Parse YAML"): YAML 1.2 text into a record
 // (record.h), through rapidyaml's parse engine (ryml 0.16, vcpkg) with an event handler of our
 // own, its scalar filtering off, so every scalar it reports is a range of the input, never a
 // rewritten copy. The record's items are written as each container closes, as Parse JSON's are.
@@ -57,7 +57,7 @@ public:
     uint64_t position() const;
     uint64_t itemCount() const;
     uint32_t documents() const;
-    // The comments (task 127), found once the parse is done: for the Comments output
+    // The comments, found once the parse is done: for the Comments output
     const CommentList& comments() const;
 
     struct Impl;

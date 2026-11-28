@@ -1,4 +1,4 @@
-// DES encrypt's and decrypt's shared part (task 146), after block64_op.inc in the op's namespace:
+// DES encrypt's and decrypt's shared part, after block64_op.inc in the op's namespace:
 // the variant's key length checked in words, its 24-byte DES-EDE3 key, the cipher for the mode, and
 // the weakKey output. The spec has Variant (des, 3des-2key, 3des-3key) and the error keyLength.
 

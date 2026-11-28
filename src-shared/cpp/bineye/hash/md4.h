@@ -1,4 +1,4 @@
-// MD4 (RFC 1320), written here (task 146): OpenSSL 3 keeps it in its legacy provider, which costs
+// MD4 (RFC 1320), written here: OpenSSL 3 keeps it in its legacy provider, which costs
 // the web worker more than this file does (ENGINE.md, "The legacy algorithms"). Streaming: update
 // in pieces of any size, final once. Checked against RFC 1320 A.5 and the system's openssl.
 #pragma once

@@ -1,6 +1,6 @@
-// Task 140's speed numbers (never in CI): `--bench-compress <out.json> [--bench-mib <n>]` in the
-// test runner, natively and in WebAssembly. Two inputs of 64 MiB, made as the vectors make them:
-// text-like (`words`) and random. Each op runs whole by runOp, in rounds of the 64 MiB, each
+// The compression ops' speed numbers (never in CI): `--bench-compress <out.json> [--bench-mib <n>]`
+// in the test runner, natively and in WebAssembly. Two inputs of 64 MiB, made as the vectors make
+// them: text-like (`words`) and random. Each op runs whole by runOp, in rounds of the 64 MiB, each
 // round's output dropped, until n MiB (1 GiB by default) or 20 s, whichever comes first (the
 // slowest levels can't do 1 GiB in a run: xz -9 makes about 1 to 3 MB/s); MB/s over the rounds
 // done:

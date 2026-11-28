@@ -1,4 +1,4 @@
-// The number reader and the number bridges (task 133): a libFuzzer target. The fuzzer's bytes: a
+// The number reader and the number bridges: a libFuzzer target. The fuzzer's bytes: a
 // mode byte and two parameter bytes, then the rest.
 //
 // - Mode 0, the reader: the rest as a text, read with marks, a group and As from the parameter

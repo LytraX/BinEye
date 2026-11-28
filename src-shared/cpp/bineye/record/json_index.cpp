@@ -9,7 +9,7 @@ namespace bineye::record {
 
 namespace {
 
-// JSON5's identifier characters past ASCII (task 127): gen-json5-ident.py's ranges
+// JSON5's identifier characters past ASCII: gen-json5-ident.py's ranges
 struct IdentRange {
     uint32_t lo, hi;
 };
@@ -159,7 +159,7 @@ std::string JsonIndexer::nameAt(uint64_t offset, uint64_t length) const {
     uint64_t n = std::min(length, kNameRead);
     std::string raw(static_cast<size_t>(n), '\0');
     in_.read(offset, raw.size(), reinterpret_cast<uint8_t*>(raw.data()));
-    // Inside the quotes; a name cut short loses its closing quote. JSON5's (task 127): single
+    // Inside the quotes; a name cut short loses its closing quote. JSON5's: single
     // quotes too, or none (an identifier)
     std::string_view inner(raw);
     char q = inner.empty() ? 0 : inner.front();
@@ -191,7 +191,7 @@ std::string JsonIndexer::nameAt(uint64_t offset, uint64_t length) const {
 #define BINEYE_NOINLINE __attribute__((noinline))
 #endif
 
-// Past Most values: out of line, as the hot path's other errors are (task 127)
+// Past Most values: out of line, as the hot path's other errors are
 [[noreturn]] BINEYE_NOINLINE static void failItems(uint64_t limit) {
     ParseError e;
     e.name = "limitItems";
@@ -362,7 +362,7 @@ void JsonIndexer::closeContainer() {
 #define BINEYE_COLD __attribute__((noinline))
 #endif
 
-// ---- The errors, out of line (task 127): their words' strings and vectors never weigh on the hot
+// ---- The errors, out of line: their words' strings and vectors never weigh on the hot
 // loop's frame
 
 BINEYE_COLD void JsonIndexer::unexpectedByte(uint8_t c) {
@@ -422,7 +422,7 @@ void JsonIndexer::beginValueT(uint8_t c) {
         return;
     }
     case '\'':
-        // JSON5's single-quoted string; JSON's and JSONC's error names it (task 127)
+        // JSON5's single-quoted string; JSON's and JSONC's error names it
         if (!j5) failQuote();
         [[fallthrough]];
     case '"':
@@ -443,7 +443,7 @@ void JsonIndexer::beginValueT(uint8_t c) {
         st_ = St::Lit;
         return;
     default:
-        // JSON5's numbers (task 127) may start with `+` or `.`
+        // JSON5's numbers may start with `+` or `.`
         if (c == '-' || isDigit(c) || (j5 && (c == '+' || c == '.'))) {
             startItem(Kind::Number);
             numInteger_ = c != '.';
@@ -466,7 +466,7 @@ void JsonIndexer::beginValueT(uint8_t c) {
     }
 }
 
-// ---- The dialects (task 127) ----------------------------------------------------------------
+// ---- The dialects ---------------------------------------------------------------------------
 
 // What a dialect takes where white space may be: a comment (JSONC, JSON5) and JSON5's own white
 // space. True: c is taken; false: it's the token it is. Strict JSON's `/` names the dialects
@@ -625,7 +625,7 @@ void JsonIndexer::endString() {
         strFlags_ |= kLoneSurrogate;
         highPending_ = false;
     }
-    // JSON5's strings are styled by their quotes (task 127)
+    // JSON5's strings are styled by their quotes
     uint16_t quoted = !json5_ ? 0 : strQuote_ == '\'' ? style::kSingle : style::kDouble;
     if (inName_) {
         nameOffset_ = strStart_;
@@ -662,7 +662,7 @@ bool JsonIndexer::extra(uint8_t c) {
     }
 }
 
-// The state machine as it was (RFC 8259's), compiled for each dialect (task 127): what the
+// The state machine as it was (RFC 8259's), compiled for each dialect: what the
 // dialects add is in the cold functions below (extraSpace, nameOther, escapeOther, utf8Escaped,
 // consumeOther), out of line, so strict JSON's hot loop stays as small and as fast as it was
 template <uint8_t D>
@@ -926,7 +926,7 @@ void JsonIndexer::consumeT(uint8_t c) {
     }
 }
 
-// ---- What the dialects add to the state machine (task 127): out of line --------------------
+// ---- What the dialects add to the state machine: out of line --------------------------------
 
 // The state machine for the dialect (the cold paths' way back in)
 void JsonIndexer::consume(uint8_t c) {
@@ -1234,7 +1234,7 @@ bool JsonIndexer::stepT(uint64_t bytes) {
                 i = j;
                 if (i == n) break;
             } else if (D != kDialectJson && st_ == St::LineCom) {
-                // A comment's plain characters (task 127)
+                // A comment's plain characters
                 size_t j = i;
                 while (j < n && d[j] != '\n' && d[j] != '\r' && d[j] < 0x80) ++j;
                 pos_ += j - i;
@@ -1275,7 +1275,7 @@ void JsonIndexer::failEnd() {
 
 void JsonIndexer::finish() {
     if (st_ == St::Start) step(0);
-    // A line comment ends with the input (task 127)
+    // A line comment ends with the input
     if (st_ == St::LineCom) endComment(pos_, kCommentLine);
     switch (st_) {
     case St::Num:
@@ -1315,7 +1315,7 @@ void JsonIndexer::finish() {
         out_.write(buf_.data(), bufLen_);
         bufLen_ = 0;
     }
-    // The comment table, after the items (task 127)
+    // The comment table, after the items
     comments_.writeTable(out_);
     Trailer t;
     t.itemCount = written_;

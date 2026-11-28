@@ -1,5 +1,5 @@
 #pragma once
-// A patched input (task 115): a base (a file the host handed over, or a document's entry) with a
+// A patched input: a base (a file the host handed over, or a document's entry) with a
 // patch over it, read in place. The rules are DOCUMENT.md's "The patch"; the page's
 // `patched-bytes.ts` follows the same text, and both run tests/patch-vectors.json.
 //

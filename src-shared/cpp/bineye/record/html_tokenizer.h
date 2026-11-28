@@ -1,5 +1,5 @@
 #pragma once
-// Parse HTML's tokenizer (task 129): the WHATWG HTML Standard's tokenization (13.2.5), every state,
+// Parse HTML's tokenizer: the WHATWG HTML Standard's tokenization (13.2.5), every state,
 // over UTF-8 text, with each token's exact range in it. Own code from the spec, no library.
 //
 // - **Ranges, not copies:** a run of characters is a range of the text (its line ends and NULs as

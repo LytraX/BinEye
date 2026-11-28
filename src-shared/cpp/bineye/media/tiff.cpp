@@ -1,4 +1,4 @@
-// Parse media's TIFF reader (task 145): IFD chains in both byte orders, BigTIFF's 64-bit offsets,
+// Parse media's TIFF reader: IFD chains in both byte orders, BigTIFF's 64-bit offsets,
 // SubIFDs, the Exif, GPS and Interoperability IFDs, a cycle found and named. It reads an Exif
 // block (JPEG's APP1, PNG's eXIf, WebP's EXIF, HEIC's Exif item) and a TIFF file (and the raws
 // built on it). An image's strips and tiles are ranges, never read; MakerNote is a range, never

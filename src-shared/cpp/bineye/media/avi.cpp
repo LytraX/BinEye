@@ -1,10 +1,10 @@
-// Parse media's AVI reader (task 158): Microsoft's "AVI RIFF File Reference" (the main and stream
+// Parse media's AVI reader: Microsoft's "AVI RIFF File Reference" (the main and stream
 // headers, BITMAPINFOHEADER, WAVEFORMATEX), OpenDML's "AVI File Format Extensions" 1.02 (odml's
 // dmlh, the indx super-indexes, the AVIX RIFFs, vprp), on riff.h's chunk reader.
 //
 // - hdrl is read: avih, each strl (strh, strf, strn, vprp, indx), and odml's dmlh. LIST INFO's
 //   chunks go to tags["riff"] as in WAV. INFO's text and strn's name are in the Text encoding
-//   chosen, when one is (task 159).
+//   chosen, when one is.
 // - **movi and idx1 are skipped by their sizes, never read**, and so are the AVIX RIFFs after the
 //   first (each listed by its offset and size): a 1 GiB AVI is a few hundred bytes read.
 // - **The duration** is the total frames times avih's dwMicroSecPerFrame, exactly: dmlh's total
@@ -54,7 +54,7 @@ const char* videoCodecName(const std::string& f) {
         {"WMV1", "Windows Media Video 7"},
         {"WMV2", "Windows Media Video 8"},
         {"WMV3", "Windows Media Video 9"},
-        // Task 161: ASF's
+        // The codecs of ASF files
         {"WVC1", "VC-1"},
         {"WMVA", "VC-1 (WMVA)"},
         {"MP42", "Microsoft MPEG-4 v2"},
@@ -243,7 +243,7 @@ void parseAvi(Ctx& c) {
                         false);
                     s.name = true;
                     // Its encoding isn't stated: UTF-8 when it's valid, or the Text encoding
-                    // chosen (task 159)
+                    // chosen
                     s.nameText = c.legacyOn() ? c.legacy(v, ch.data(), "strn chunk") : v;
                 } else if (ch.is("vprp")) {
                     uint8_t b[36];
@@ -288,7 +288,7 @@ void parseAvi(Ctx& c) {
                 b.string("id", ch.name);
                 b.number("offset", at);
                 b.number("size", ch.span(to));
-                // ASCII, or the Text encoding chosen (task 159)
+                // ASCII, or the Text encoding chosen
                 std::string tv = legacyMember(c, b, "value", v, ch.data(), "INFO chunk " + ch.name);
                 b.end();
                 static const char* const common[][2] = {{"INAM", "title"},     {"IART", "artist"},

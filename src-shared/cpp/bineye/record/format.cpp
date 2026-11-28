@@ -53,7 +53,7 @@ std::string jsonQuoted(std::string_view s) {
 
 FormatRun::FormatRun(const Reader& r, FormatOptions options)
     // JSON's and JSONC's values are JSON as written; JSON5's, and comments, are written again
-    // from their text (task 127)
+    // from their text
     : r_(r),
       opt_(std::move(options)),
       json_(r.format() == kFormatJson && r.dialect() != kDialectJson5 &&

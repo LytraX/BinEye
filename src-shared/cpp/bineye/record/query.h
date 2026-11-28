@@ -1,5 +1,5 @@
 #pragma once
-// A JSONPath query's result as a record (task 121; ENGINE.md, "Query"): the Query node's output,
+// A JSONPath query's result as a record (ENGINE.md, "Query"): the Query node's output,
 // a tree whose root is an array of the matches, in the query's order.
 //
 // Nothing of the input is copied. The output is the input record's bytes, shared (its source and
@@ -44,7 +44,7 @@ public:
     bool step(uint64_t steps, ChunkSink& out);
     // Once done
     uint64_t matches() const { return matches_; }
-    // Once evaluated: match k's item, as the record has it (Values, task 131)
+    // Once evaluated: match k's item, as the record has it (Values)
     Item match(uint64_t k) const { return r_.item(eval_.item(static_cast<size_t>(k))); }
 
 private:
@@ -55,7 +55,7 @@ private:
     uint64_t matches_ = 0;
 };
 
-// XPath's result on an XML record (task 125): a node-set as the matches' record above (each
+// XPath's result on an XML record: a node-set as the matches' record above (each
 // node's item: a text over several items one text item over them all, a namespace node the
 // attribute that declared it, xml's own an empty string), in document order. A string, a number
 // or a bool is a record of one item: the source, then the value's text (in the source's
@@ -71,7 +71,7 @@ public:
     bool step(uint64_t steps, ChunkSink& out);
     // Once done: the node-set's size, or 1
     uint64_t matches() const { return matches_; }
-    // Once evaluated (Values, task 131): a node-set, or a string, a number or a bool; match k's
+    // Once evaluated (Values): a node-set, or a string, a number or a bool; match k's
     // item and its string-value; a value's text (its string())
     bool nodeSet() const { return eval_.type() == xpath::Type::NodeSet; }
     Item match(uint64_t k) const {
@@ -94,7 +94,7 @@ private:
     uint64_t matches_ = 0;
 };
 
-// CSS selectors' result on an HTML record (task 129): the matched elements' record, as XPath's
+// CSS selectors' result on an HTML record: the matched elements' record, as XPath's
 // node-set is written (each element's own item, in document order), and their count
 class CssQueryRun {
 public:
@@ -106,7 +106,7 @@ public:
 
     bool step(uint64_t steps, ChunkSink& out);
     uint64_t matches() const { return matches_; }
-    // Once evaluated: match k's element (Values, task 131)
+    // Once evaluated: match k's element (Values)
     Item match(uint64_t k) const { return r_.rawItem(eval_.matches()[static_cast<size_t>(k)]); }
 
 private:

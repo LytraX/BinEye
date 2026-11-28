@@ -92,7 +92,7 @@ std::optional<Info> readInfo(const Rope& v) {
     if (info.stride) {
         if (index != 0 || !info.count || info.lastLength > info.stride) return std::nullopt;
         // The last item's end, each step checked: a stride times the count can stay under 2^64
-        // while adding the last length wraps (task 150: 255 strides of 2^56 and a last length
+        // while adding the last length wraps (255 strides of 2^56 and a last length
         // of 2^56 made 0, so an item of 2^56 bytes passed)
         if ((info.count - 1) > (UINT64_MAX - info.base) / info.stride) return std::nullopt;
         uint64_t last = info.base + (info.count - 1) * info.stride;

@@ -1,5 +1,5 @@
 #pragma once
-// The text of an XML item, read from its bytes in the record (task 125; ENGINE.md, "Parse XML"):
+// The text of an XML item, read from its bytes in the record (ENGINE.md, "Parse XML"):
 // Parse XML keeps every node as the range it was written in, never a copy, and these read it as
 // XML 1.0 says a processor gives it to an application. The record's reader (Reader::text, key)
 // and XPath share them; the page has its own (xml-text.ts), held to the same vectors

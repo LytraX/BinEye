@@ -1,4 +1,4 @@
-// Format YAML (task 130; convert.h, ENGINE.md "Format YAML"): a data record as YAML 1.2, block
+// Format YAML (convert.h, ENGINE.md "Format YAML"): a data record as YAML 1.2, block
 // style.
 //
 // - **A mapping** is `name: value` a line, **a sequence** `- item` a line, each level indented by

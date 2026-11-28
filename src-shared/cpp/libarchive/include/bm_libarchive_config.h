@@ -1,5 +1,5 @@
 /*
- * libarchive's configuration for BitsMixer's engine (task 147; ENGINE.md, "7z and RAR"): the
+ * libarchive's configuration for BitsMixer's engine (ENGINE.md, "7z and RAR"): the
  * readers of 7z, RAR (1.5 to 4.x) and RAR5 only, built from the vendored sources in ../upstream by
  * ../CMakeLists.txt, which passes PLATFORM_CONFIG_H naming this file (libarchive's own way for a
  * hand-built configuration, archive_platform.h). One file for every platform the engine builds on:

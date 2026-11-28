@@ -1,5 +1,5 @@
 #pragma once
-// A record of matches (task 132; ENGINE.md, "Find all's Matches"): Find all's and Find bytes'
+// A record of matches (ENGINE.md, "Find all's Matches"): Find all's and Find bytes'
 // Matches output, in Query's shape, so the Tree view, pins, Query, Format JSON and highlighting
 // work on it as on a query's matches.
 //
@@ -35,8 +35,8 @@ public:
 
     // A match: the bytes [offset, offset + length) of the source
     void beginMatch(uint64_t offset, uint64_t length);
-    // Its members, in order: a string (JSON-quoted in the block), a whole number, true or false
-    // (task 141), null
+    // Its members, in order: a string (JSON-quoted in the block), a whole number, true or false,
+    // null
     void string(std::string_view name, std::string_view utf8);
     void number(std::string_view name, uint64_t n);
     void boolean(std::string_view name, bool b);

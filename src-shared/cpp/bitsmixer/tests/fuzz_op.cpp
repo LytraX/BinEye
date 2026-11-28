@@ -41,7 +41,7 @@ RawParam pickParam(const ParamSpec& s, Reader& r) {
     case ParamType::Bool:
         return RawParam::ofBool(b & 1);
     case ParamType::Int: {
-        // A uint64 range (task 150: a seed to 2^64 - 1): its bottom, its top, or one past it
+        // A uint64 range (a seed to 2^64 - 1): its bottom, its top, or one past it
         if (s.uintRange) {
             if (b == 255) return RawParam::ofString(std::to_string(s.umax) + "0");
             if (b < 128) return RawParam::ofUInt(static_cast<uint64_t>(s.imin) + b);
@@ -115,7 +115,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         if (r.byte() & 1) params[p.id] = pickParam(p, r); // else the default
     }
     RunOptions opt;
-    // The engine's own time limit (task 136): parameters a run is slow on by design (scrypt's r
+    // The engine's own time limit: parameters a run is slow on by design (scrypt's r
     // and p, PBKDF2's iterations and lengths) end it as limitTime, an expected refusal, well
     // inside libFuzzer's -timeout. Ops check it as they check a cancel
     CancelToken deadline;

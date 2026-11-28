@@ -1,4 +1,4 @@
-// A compression op's run (task 140; ENGINE.md, "Compression"): included inside an op's
+// A compression op's run (ENGINE.md, "Compression"): included inside an op's
 // namespace, after its `spec` alias, as text/regex_errors.inc is. The op derives from Decompress
 // or Compress and gives its format and options (setup). Every decompress op declares these error
 // ids in its texts.en.json: empty, notFormat, notFormatIs, truncated, damaged, badCheck,

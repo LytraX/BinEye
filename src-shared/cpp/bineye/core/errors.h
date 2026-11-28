@@ -34,9 +34,9 @@ inline constexpr ErrorId outOfMemory{"outOfMemory", true};
 inline constexpr ErrorId ioError{"ioError", true};
 inline constexpr ErrorId cancelled{"cancelled", true};
 inline constexpr ErrorId limitTime{"limitTime", true};
-// A walk of a record followed too many YAML aliases (record.h, kMaxAliasVisits; task 124)
+// A walk of a record followed too many YAML aliases (record.h, kMaxAliasVisits)
 inline constexpr ErrorId limitVisits{"limitVisits", true};
-// A list or a record past the count limit (task 131)
+// A list or a record past the count limit
 inline constexpr ErrorId limitItems{"limitItems", true};
 // A number value of a kind this build doesn't read (core/number.h: 2 is a decimal, reserved), or
 // one that isn't a number value

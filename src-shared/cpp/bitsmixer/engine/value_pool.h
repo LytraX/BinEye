@@ -1,8 +1,9 @@
 #pragma once
-// Whole values the engine keeps for later (the cache's values, task 107), and the store's way to
+// Whole values the engine keeps for later (the cache's values), and the store's way to
 // get rid of them under pressure.
 //
-// The spill has a disk cap (task 102 found 19.8 GB of spill after six edits without one). When the
+// The spill has a disk cap (without one, six edits of a large chain can leave about 20 GB of
+// spill). When the
 // store has no memory left and can't spill any more, it asks the pool to drop values: whole
 // values, least recently used first, never one that's held (a monitor shows it, a run uses it).
 // A dropped value's chunks free their memory and their spill space once nothing else uses them.

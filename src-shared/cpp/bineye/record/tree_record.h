@@ -1,5 +1,5 @@
 #pragma once
-// A nested record built over an input (task 145; ENGINE.md, "Parse media's record"): what Parse
+// A nested record built over an input (ENGINE.md, "Parse media's record"): what Parse
 // media writes, in Query's shape, so the Tree view, pins, Query, Format JSON and highlighting work
 // on it as on any JSON record. It generalises the record of matches (match_record.h) from one
 // level of objects to a tree:

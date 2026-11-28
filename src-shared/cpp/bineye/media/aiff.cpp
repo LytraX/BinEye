@@ -1,11 +1,11 @@
-// Parse media's AIFF and AIFF-C reader (task 157): Apple's "Audio Interchange File Format: AIFF,
+// Parse media's AIFF and AIFF-C reader: Apple's "Audio Interchange File Format: AIFF,
 // Version 1.3" (1989-01) and its AIFF-C draft (1991-08), IFF chunks on riff.h's reader with
 // big-endian sizes.
 //
 // - COMM gives the stream: its sample rate is an 80-bit IEEE 754 extended number, read exactly as
 //   a rational (its mantissa over a power of two); the duration is its sample frames over it.
 // - SSND's sound data is never read. NAME, AUTH, "(c) ", ANNO and COMT are text (ASCII, else its
-//   hex with the reason, or in the Text encoding chosen: task 159, MARK's names too); MARK and
+//   hex with the reason, or in the Text encoding chosen, MARK's names too); MARK and
 //   INST are listed; an ID3 chunk is read by the ID3 reader.
 #include "media/internal.h"
 #include "media/riff.h"
@@ -149,7 +149,7 @@ void parseAiff(Ctx& c) {
             b.string("id", ch.name);
             b.number("offset", at);
             b.number("size", ch.span(end));
-            // ASCII, or the Text encoding chosen (task 159)
+            // ASCII, or the Text encoding chosen
             std::string tv = legacyMember(c, b, "value", v, ch.data(), ch.name + " chunk");
             b.end();
             const char* common = ch.is("NAME")   ? "title"
@@ -237,7 +237,7 @@ void parseAiff(Ctx& c) {
     s.number("channels", channels);
     s.number("bitsPerSample", bits);
     s.end();
-    // frames / (rn / rd) = frames * rd / rn. A compressed AIFF-C has none (task 158): Apple's
+    // frames / (rn / rd) = frames * rd / rn. A compressed AIFF-C has none: Apple's
     // writers put packets where the specification says sample frames (an ima4 file's COMM counts
     // its 34-byte packets of 64 frames), so numSampleFrames can't be read as frames exactly. It's
     // kept as stated in comm.sampleFrames

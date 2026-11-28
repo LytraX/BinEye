@@ -122,7 +122,7 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
         t.check(st["nodes"]["rev"].value("state", "") == "bypassed",
                 "session " + mode + ": status names each node's state");
 
-        // Repeat (task 123): the edit's form, and the facts in the completion and the status.
+        // Repeat: the edit's form, and the facts in the completion and the status.
         // Reverse twice is the input: a hit by content, so pass 2 doesn't run.
         r = s.command(
             json::parse(R"({"cmd":"edit","edit":{"setBypass":{"node":"rev","bypass":false}}})"));

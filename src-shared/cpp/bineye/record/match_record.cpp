@@ -1,4 +1,4 @@
-// A record of matches (task 132): match_record.h says what's here.
+// A record of matches: match_record.h says what's here.
 #include "record/match_record.h"
 
 #include "core/errors.h"

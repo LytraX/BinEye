@@ -1,4 +1,4 @@
-// The Math ops' semantics (task 133): numeric.h says what's here.
+// The Math ops' semantics: numeric.h says what's here.
 #include "core/numeric.h"
 
 #include <cmath>

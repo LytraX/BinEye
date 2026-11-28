@@ -17,8 +17,7 @@
 //   The browser drops it when the worker or its page goes, crashed or not.
 // - Without a worker (the test runner under Node, Module.bmIO unset): Emscripten's POSIX layer,
 //   as on Linux, and the store has no spill there (store.cpp).
-// - Chunk memory comes from a pool: WebAssembly memory never shrinks, and malloc fragments it
-//   (task 103).
+// - Chunk memory comes from a pool: WebAssembly memory never shrinks, and malloc fragments it.
 //
 // Everything runs on the worker's one thread (no pthreads, bitsmixer.md 14.5.3).
 #ifdef __EMSCRIPTEN__
@@ -163,7 +162,7 @@ bool readWeb(int handle, uint64_t offset, uint8_t* dst, size_t n) {
         const size_t within = static_cast<size_t>(offset % kReadBlock);
         const size_t take = std::min(n, kReadBlock - within);
         const ReadBlock* block = readBlock(handle, offset - within);
-        // A failed read-ahead is speculative. Try the exact remaining range as before.
+        // A failed read-ahead is speculative: the exact remaining range is read instead.
         if (!block) return readWebDirect(handle, offset, dst, n);
         if (within + take > block->length) return false;
         std::memcpy(dst, block->bytes->data() + within, take);
@@ -333,7 +332,7 @@ uint32_t processId() {
 // One thread: no lock. Only buffers of the largest size asked for are pooled: that's the store's
 // chunk size, which nearly every chunk has. A short chunk's buffer (a value's last chunk, a
 // preview's flush, one read back from the spill at its own size) goes back to malloc, or buffers
-// of every size would pile up in the pool until the memory reached its maximum (task 109).
+// of every size would pile up in the pool until the memory reached its maximum.
 static size_t g_poolSize = 0;
 static std::vector<uint8_t*> g_pool;
 static uint64_t g_chunkBytes = 0; // handed out, not freed yet (the worker's heap numbers)
@@ -353,7 +352,7 @@ uint8_t* chunkAlloc(size_t n) {
     if (n != g_poolSize && !g_pool.empty()) {
         // A short buffer: one pooled buffer goes back to malloc first, which carves this one
         // from it. Otherwise the pool and the short chunks together pass what the store ever
-        // had: its budget (task 109: 113 MB pooled beside 401 MB of chunks, at the 512 MB maximum)
+        // had: its budget (113 MB pooled beside 401 MB of chunks, at the 512 MB maximum)
         free(g_pool.back());
         g_pool.pop_back();
     }

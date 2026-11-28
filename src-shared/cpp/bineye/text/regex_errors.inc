@@ -1,4 +1,4 @@
-// A regex's errors as an op's own (task 132): included inside an op's namespace, after its
+// A regex's errors as an op's own: included inside an op's namespace, after its
 // `spec` alias. Every op that compiles a pattern declares these error ids in its texts.en.json
 // (Find all, Matches regex, Replace by regex, Split's pattern; JSONPath's match() and search()
 // don't: an I-Regexp that isn't valid makes them false, RFC 9535 2.4.6).

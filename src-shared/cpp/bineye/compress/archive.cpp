@@ -1,4 +1,4 @@
-// The archives' shared part (task 141): archive.h says what's here. zip.cpp and tar.cpp read the
+// The archives' shared part: archive.h says what's here. zip.cpp and tar.cpp read the
 // formats.
 #include "compress/archive.h"
 
@@ -204,7 +204,7 @@ const char* rarSignature(const Rope& archive) {
 
 Detected detect(const Rope& archive) {
     if (archive.size() == 0) detail::fail(Why::Empty, {});
-    // 7z's and RAR's signatures at 0 (task 147). Bytes that are one of them and also a tar (its
+    // 7z's and RAR's signatures at 0. Bytes that are one of them and also a tar (its
     // first header) or a ZIP (an end record at the end) are both: an error asking to choose, as
     // for a ZIP and a tar
     Detected d;

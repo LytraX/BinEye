@@ -1,4 +1,4 @@
-// Parse media's RIFF and IFF chunk reader (task 157): riff.h says the rules.
+// Parse media's RIFF and IFF chunk reader: riff.h says the rules.
 #include "media/riff.h"
 
 namespace bineye::media::riff {

@@ -1,13 +1,13 @@
 // Parse YAML and Parse TOML (record/yaml_index.h, record/toml_index.h) under libFuzzer +
-// AddressSanitizer (task 124): built as `bm-fuzz-yaml` (BM_FUZZ_YAML) and `bm-fuzz-toml`, and as
-// `bm-fuzz-json5` (BM_FUZZ_JSON5, task 127: Parse JSON's tokenizer in its three dialects).
+// AddressSanitizer: built as `bm-fuzz-yaml` (BM_FUZZ_YAML) and `bm-fuzz-toml`, and as
+// `bm-fuzz-json5` (BM_FUZZ_JSON5: Parse JSON's tokenizer in its three dialects).
 // The fuzzer's first byte picks the options (YAML: Document All or First; JSON: the dialect), the
 // rest is the text.
 // It's parsed in steps of a size the text's length picks; the record must be valid; every item is
 // read raw and through the reader (an alias followed), with its name, its text and its number as
 // JSON writes it; Format JSON writes it, minified and pretty; JSONPath's `$..*` runs on it in
 // steps, then the Query node's record of it; the root, a container, is written as a sub-record (a
-// pin's) and read back. The comments (task 127): the table holds what the parser found, in file
+// pin's) and read back. The comments: the table holds what the parser found, in file
 // order, each inside the source and starting with its marker; the Comments output is a record of
 // as many strings, each with the same range. The rules: no crash, no leak, no hang, and no
 // exception but the typed ones (ParseError, FormatError, PathError, and OpError: the alias limit,

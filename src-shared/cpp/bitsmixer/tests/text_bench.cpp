@@ -1,4 +1,4 @@
-// Task 135's speed numbers (never in CI): `--bench-text <out.json>` in the test runner, natively
+// The text ops' speed numbers (never in CI): `--bench-text <out.json>` in the test runner, natively
 // and in WebAssembly, each op run whole by runOp on values made in memory:
 // - Decode text and Encode text on 100 MB of Japanese (the corpus's ja.txt repeated) in Shift_JIS
 //   and in gb18030;

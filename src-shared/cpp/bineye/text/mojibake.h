@@ -1,13 +1,13 @@
 #pragma once
-// Fix mojibake (task 135; ENGINE.md, "Fix mojibake"): text that was bytes in one encoding (UTF-8,
+// Fix mojibake (ENGINE.md, "Fix mojibake"): text that was bytes in one encoding (UTF-8,
 // mostly) read with another is read back: the text is encoded with the wrong encoding and decoded
 // with the right one. A step fixes every stretch that comes back cleanly and leaves a stretch that
-// doesn't exactly as it was, character for character (fix 1: a byte lost on the way, often the
+// doesn't exactly as it was, character for character (a byte lost on the way, often the
 // U+009D of a "”" copied from a web page, no longer stops the rest; it's never completed or
 // guessed). A stretch ends where a character's bytes and the right encoding's units end together;
 // a character the wrong encoding can't hold is a stretch of its own, left as it was. A step is
 // taken only when the whole text comes out less mojibake-like (badness, below); it repeats while
-// it improves (double mojibake), at most 4 times. A Wrong encoding chosen (not Auto: task 159) is
+// it improves (double mojibake), at most 4 times. A Wrong encoding chosen (not Auto) is
 // one step, taken when the whole text reads back cleanly whatever its badness, else by the rule
 // above; when neither, the words say what stopped it.
 //
@@ -45,8 +45,8 @@ struct Fixed {
     std::vector<uint32_t> cps;          // the text, fixed or as it was
     std::vector<const Encoding*> steps; // each step's wrong encoding
     uint64_t before = 0, after = 0;     // the badness before and after
-    size_t left = 0;                    // the places the last step left as they were (fix 1)
-    // Task 159: the Wrong encoding was chosen (its words: "read as ISO-8859-1, now Windows-1253"),
+    size_t left = 0;                    // the places the last step left as they were
+    // The Wrong encoding was chosen (its words: "read as ISO-8859-1, now Windows-1253"),
     // and, when nothing was fixed, why its clean reading failed ("" when there was nothing to read)
     bool chosen = false;
     std::string why;
@@ -55,10 +55,10 @@ struct Fixed {
 // "UTF-8 read as Windows-1252, twice", "UTF-8 read as Windows-1252, then as Shift_JIS", or
 // "nothing to fix"; an encoding by the name in its name's parentheses (Windows-1252), or its name.
 // Places left: "; 1 place left as it was", "; 2 places left as they were". A chosen Wrong
-// encoding (task 159): "read as ISO-8859-1, now Windows-1253", or "nothing fixed: " and why
+// encoding: "read as ISO-8859-1, now Windows-1253", or "nothing fixed: " and why
 std::string describe(const Fixed& f, const Encoding& right);
 
-// Task 159: why the text doesn't read back cleanly from `wrong` to `right`, its first broken spot
+// Why the text doesn't read back cleanly from `wrong` to `right`, its first broken spot
 // in words ("character 3, “Ω” (U+03A9), isn't in ISO-8859-1"); "" when it does, or when it's only
 // ASCII. `cancel` is called every 64 K characters (it may throw)
 std::string whyNotClean(const std::vector<uint32_t>& cps, const Encoding& wrong,
@@ -79,7 +79,7 @@ bool step(const std::vector<uint32_t>& cps, const Encoding& wrong, const Encodin
           const std::function<void()>& cancel = {}, std::vector<uint8_t>* outKept = nullptr,
           bool clean = false);
 
-// One step taken in pieces (fix 1: on the web one thread does everything, and a cancel gets in
+// One step taken in pieces (on the web one thread does everything, and a cancel gets in
 // only between an op's steps). A piece ends right after an ASCII character, where every encoding
 // this cuts writes that byte and reads it as a unit of its own, so the pieces give what one pass
 // gives; where that doesn't hold (ISO-2022-JP, UTF-16 or UTF-32 wrong, a CJK or UTF-16 right
@@ -93,7 +93,7 @@ public:
              std::vector<uint8_t>* outKept = nullptr);
     // Once done: step()'s answer, its text into `out`
     bool result(std::vector<uint32_t>& out, size_t* left);
-    // A `clean` step stopped (task 159): the characters [first, second) where (a character the
+    // A `clean` step stopped: the characters [first, second) where (a character the
     // wrong encoding can't hold, or the run whose bytes the right one doesn't read); empty if not
     std::pair<size_t, size_t> broken() const { return {brokenFrom_, brokenTo_}; }
 
@@ -114,9 +114,9 @@ private:
 // The steps for a text: at most 4, each the one that lowers the badness most (the first of the
 // list on a tie); when no step lowers it, two steps whose second does (a double mojibake whose
 // middle text looks worse: UTF-8 read as DOS 866 twice). A step that reads the whole text back
-// cleanly comes first: a step that leaves places as they were (fix 1) is taken only when no clean
+// cleanly comes first: a step that leaves places as they were is taken only when no clean
 // one (alone, or two together) lowers the badness, so a partial reading never stands in for the
-// clean one a text has. `maxSteps`: 4, or 1 for a chosen Wrong encoding (task 159)
+// clean one a text has. `maxSteps`: 4, or 1 for a chosen Wrong encoding
 template <class Cancel>
 std::vector<const Encoding*> search(std::vector<uint32_t> cur,
                                     const std::vector<const Encoding*>& list, const Encoding& right,
@@ -181,11 +181,11 @@ std::vector<const Encoding*> search(std::vector<uint32_t> cur,
 // line break (a cut inside a word could split what one character became)
 inline constexpr size_t kSample = 64 * 1024;
 
-// The whole fix, resumable (fix 1): the badness before, the search, each step taken in pieces,
+// The whole fix, resumable: the badness before, the search, each step taken in pieces,
 // the badness after, each in parts of about `budget` characters, so the op can run it a slice at
 // a time. A long text (past kSample) has its steps chosen on its start and taken on the whole,
 // which keeps them only when its badness falls; the whole is never searched (30 MB of random
-// Windows-1252 searched whole took 102 s, past any cancel). A chosen Wrong encoding (task 159)
+// Windows-1252 searched whole took 102 s, past any cancel). A chosen Wrong encoding
 // first takes one clean step over the whole text, in pieces, whatever the badness; when it isn't
 // clean, the rule above with one step at most, the clean step's reason kept for the words
 class Fixer {

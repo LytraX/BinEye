@@ -1,4 +1,4 @@
-// Parse media's ISOBMFF box reader (task 145): isobmff.h says the rules.
+// Parse media's ISOBMFF box reader: isobmff.h says the rules.
 #include "media/isobmff.h"
 
 namespace bineye::media::isobmff {
@@ -107,7 +107,7 @@ void structure(Ctx& c, uint64_t start, uint64_t end, int depth) {
                 uint32_t f = 0;
                 if (fullBox(c.in, b, v, f)) skip = v == 0 ? 6 : 8;
             }
-            // QuickTime's meta isn't a full box (task 158): its hdlr comes first
+            // QuickTime's meta isn't a full box: its hdlr comes first
             uint8_t h[8];
             if (b.is("meta") && b.dataSize() >= 8 && c.in.read(b.data(), 8, h) &&
                 std::memcmp(h + 4, "hdlr", 4) == 0 && be32(h) >= 8)

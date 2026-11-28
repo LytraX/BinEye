@@ -1,5 +1,5 @@
 #pragma once
-// 7zAES (task 147; 7zFormat.txt's Methods, 06F10701; ENGINE.md, "7z and RAR", Encryption): the
+// 7zAES (7zFormat.txt's Methods, 06F10701; ENGINE.md, "7z and RAR", Encryption): the
 // key is SHA-256 over 2^NumCyclesPower rounds of the salt, the password in UTF-16LE and the round's
 // number (8 bytes, little-endian); the data is AES-256 in CBC with the coder's IV, no padding.
 // NumCyclesPower 0x3F means no hashing: the key is the salt and the password, zero-padded to 32
@@ -20,7 +20,7 @@
 
 namespace bineye::compress::archive {
 
-// 7zAES's key and IV from the password and the coder's properties (task 147 fix 1: apart, so an
+// 7zAES's key and IV from the password and the coder's properties (apart, so an
 // entry's data is decrypted in steps). The key is cleansed by the caller
 inline SevenZipKey sevenZipKey(const std::vector<uint8_t>& password,
                                const std::vector<uint8_t>& props, uint8_t key[32], uint8_t iv[16]) {

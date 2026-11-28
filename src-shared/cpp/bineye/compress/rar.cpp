@@ -1,4 +1,4 @@
-// RAR's index (task 147; ENGINE.md, "7z and RAR"): RAR5 from RARLAB's technote (rarlab.com,
+// RAR's index (ENGINE.md, "7z and RAR"): RAR5 from RARLAB's technote (rarlab.com,
 // "RAR 5.0 archive format"), and RAR 1.5 to 4.x's blocks as libarchive 3.8.9's reader reads them
 // (archive_read_support_format_rar.c, BSD-2-Clause: RARLAB's own description of them, technote.txt,
 // shipped with RAR 4 and isn't online any more). unRAR's source isn't read.
@@ -222,7 +222,7 @@ private:
 
     void fileHeader(Fields& f, size_t extraAt, Entry& e, uint64_t dataAt, uint64_t data) {
         Common c = common(f);
-        // RAR5's names are UTF-8: one that isn't is listed with its bytes (task 147 fix 1)
+        // RAR5's names are UTF-8: one that isn't is listed with its bytes
         if (!utf8(c.name)) e.nameError = "notUtf8";
         if (c.fileFlags & 0x0008)
             f.bad("an entry of unknown size (archived from a pipe), not read here");
@@ -691,7 +691,7 @@ private:
 
     // A name: RAR 3's Unicode form when the flag says so (the plain name, a zero, the encoded
     // form; UTF-8 when there's no zero), else bytes in the creator's code page, read when ASCII.
-    // One that can't be read is listed with its stored bytes (task 147 fix 1): `error` says why
+    // One that can't be read is listed with its stored bytes: `error` says why
     std::string name(const uint8_t* p, size_t n, uint16_t flags, uint64_t at, const char*& error) {
         size_t zero = 0;
         while (zero < n && p[zero]) ++zero;

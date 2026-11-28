@@ -1,4 +1,4 @@
-// A list's items in Sort's and Unique's order (task 133): item_order.h says what's here.
+// A list's items in Sort's and Unique's order: item_order.h says what's here.
 #include "engine/item_order.h"
 
 #include "engine/errors.h"

@@ -1,5 +1,5 @@
 #pragma once
-// Parse TOML's parser (task 124; ENGINE.md, "Parse TOML"): TOML 1.0.0 text into a record
+// Parse TOML's parser (ENGINE.md, "Parse TOML"): TOML 1.0.0 text into a record
 // (record.h). Our own, from the spec: its grammar is small, and its ranges are exact.
 //
 // - **In steps:** the input is copied into one buffer a megabyte a step, then parsed a few
@@ -47,7 +47,7 @@ public:
     void finish();
 
     uint64_t position() const;
-    // The comments read (task 127), in file order: for the Comments output
+    // The comments read, in file order: for the Comments output
     const CommentList& comments() const;
 
     struct Impl;

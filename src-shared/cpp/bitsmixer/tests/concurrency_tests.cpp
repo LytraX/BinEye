@@ -1,4 +1,4 @@
-// Several threads at once on the store and the evaluator (task 106's follow-up), under a budget
+// Several threads at once on the store and the evaluator, under a budget
 // small enough that chunks spill, reload and get evicted while others pin them. Every byte read
 // back is checked. Built natively, and run under ThreadSanitizer and AddressSanitizer
 // (BM_SANITIZE, ENGINE.md).

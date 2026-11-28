@@ -1,6 +1,6 @@
 #pragma once
-// The evaluator: runs a graph (graph.h), pull-based and lazy (bitsmixer.md 14.2 to 14.4, task 102's
-// findings in 14.5.2). docs/en/architecture/bitsmixer/ENGINE.md describes it in full.
+// The evaluator: runs a graph (graph.h), pull-based and lazy (bitsmixer.md 14.2 to 14.4, and
+// 14.5.2's findings). docs/en/architecture/bitsmixer/ENGINE.md describes it in full.
 //
 // - A request names a node's output port and a byte window ("the first 64 KB", "1 MB at 1 GB"),
 //   with a priority. Only what that window needs runs: previews are prefixes, a seekable op with
@@ -49,7 +49,7 @@ enum class NodeState : uint8_t {
 };
 const char* nodeStateName(NodeState s);
 
-// A repeating node's run (task 123), for the page: the passes and why they stopped
+// A repeating node's run, for the page: the passes and why they stopped
 struct RepeatPass {
     uint64_t size = 0;
     std::vector<uint8_t> head; // its first bytes (up to kRepeatHead)
@@ -70,7 +70,7 @@ struct RepeatStatus {
     std::vector<RepeatPass> list; // passes 1 to `passes` that gave a value
 };
 
-// A node run per item (task 131, bitsmixer-lists.md 2.3): its list's items, how far it is, the
+// A node run per item (bitsmixer-lists.md 2.3): its list's items, how far it is, the
 // items found by their own key, and the ones Skip left out (Text to number's Items that don't fit)
 struct LiftSkip {
     uint64_t item = 0; // from 1

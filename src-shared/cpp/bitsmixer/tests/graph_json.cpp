@@ -94,7 +94,7 @@ std::shared_ptr<const InputValue> readInputValue(Store& store, const json& v) {
                      : vt == "number" ? ValueType::Number
                                       : ValueType::Bytes;
     if (v.contains("list")) {
-        // A list (task 131): { "list": { "type": "text", "items": [ { "text" | "hex" } ] } }
+        // A list: { "list": { "type": "text", "items": [ { "text" | "hex" } ] } }
         const json& l = v["list"];
         ValueType item = parseType(l.at("type").get<std::string>()).base;
         std::vector<std::vector<uint8_t>> items;

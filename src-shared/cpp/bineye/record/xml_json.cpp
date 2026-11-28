@@ -1,4 +1,4 @@
-// XML to JSON (task 130; convert.h, ENGINE.md "XML to JSON"): an XML or HTML record written as
+// XML to JSON (convert.h, ENGINE.md "XML to JSON"): an XML or HTML record written as
 // JSON by one of three published conventions, which the user picks. XML has no single JSON form,
 // so nothing converts it implicitly (Format JSON refuses it).
 //
@@ -273,7 +273,7 @@ struct XmlJsonRun::Impl {
             str(r.text(v));
             return;
         case Kind::Number: {
-            // An XPath number (task 125): NaN and the infinities aren't JSON's
+            // An XPath number: NaN and the infinities aren't JSON's
             std::string n = r.text(v);
             if (!isJsonNumber(n)) throw ConvertError{"nonFinite", "$", n};
             raw(n);

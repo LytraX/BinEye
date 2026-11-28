@@ -8,7 +8,7 @@
 //   undefined byte. UTF-32 (not in WHATWG): a 4-byte unit past U+10FFFF or a surrogate, and 1 to
 //   3 bytes left at the end, as Python's codecs read it. The sink gets each unit's bytes (for
 //   "escape") and its offset in the input.
-// - The CJK decoders (task 135) are WHATWG's handlers, byte by byte. An error unit is the bytes the
+// - The CJK decoders are WHATWG's handlers, byte by byte. An error unit is the bytes the
 //   handler took for the error: the bytes it gives back to the queue ("restore") are read again
 //   after it, as the standard's queue reads them. ISO-2022-JP's state crosses pieces; its escape
 //   sequences take bytes and write nothing.

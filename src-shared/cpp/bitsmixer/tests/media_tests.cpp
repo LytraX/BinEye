@@ -1,22 +1,22 @@
-// Parse media's reads (task 145): it reads the structure, never the payload. A TIFF with one strip
+// Parse media's reads: it reads the structure, never the payload. A TIFF with one strip
 // of 1 GiB and a PNG with one IDAT of 1 GiB (their data a 64 MiB round shared 16 times, so they
 // cost no memory) and a 20 MB camera JPEG (the vectors' camera JPEG, its scan data grown) are
 // parsed, and the bytes each run reads of its input (media::Result::touched) must be kilobytes,
-// not the file. Task 157's audio the same way: a 1 GiB WAV, a 1 GiB M4A with moov after mdat (the
+// not the file. The audio the same way: a 1 GiB WAV, a 1 GiB M4A with moov after mdat (the
 // vectors' own, its mdat grown), a 200 MB CBR MP3 with no Xing header (its frames walked: 4 bytes
 // read a frame), and a 200 MB Ogg Vorbis (the vectors' header pages, then pages of our own: its
-// granule found in the last 65,307 bytes). Task 158's video: a 1 GiB MP4 with moov after mdat (the
+// granule found in the last 65,307 bytes). The video: a 1 GiB MP4 with moov after mdat (the
 // vectors' MP4, its mdat grown), a 1 GiB Matroska with a SeekHead to its Tags after the Clusters
 // and one without (its 1,024 Clusters of 1 MiB skipped by their sizes), and a 1 GiB OpenDML AVI
 // (the vectors' hdrl, a RIFF AVI and an AVIX RIFF of 512 MiB of movi each). `--bench-media
-// <out.json>`: their times, best of 5 (never in CI). Task 159: an MP3 whose ID3v2.3 text of
-// encoding 0 and ID3v1 are Windows-1253 Greek, made here (media-oracle.py --generated makes the
+// <out.json>`: their times, best of 5 (never in CI). The Text encoding: an MP3 whose ID3v2.3 text
+// of encoding 0 and ID3v1 are Windows-1253 Greek, made here (media-oracle.py --generated makes the
 // full records when the tests run, never committed: made.json is near 1 MB), read with the Text
-// encoding and without. Task 161: a 1 GiB WMV (the vectors' WMV that
+// encoding and without. ASF: a 1 GiB WMV (the vectors' WMV that
 // Windows' MediaTranscoder wrote: its Header Object, a Data Object of 1 GiB, its Simple Index), and
 // a WMA made here (File Properties, a WMA 2 stream, a Content Description in Greek, an Extended
 // Content Description with WM/AlbumTitle, WM/TrackNumber and WM/Picture), its record checked.
-// Task 161 fix 1: a baseline JPEG whose 16 MiB scan has a stuffed FF 00 every 200 bytes and a
+// A baseline JPEG whose 16 MiB scan has a stuffed FF 00 every 200 bytes and a
 // restart marker every 4 KiB, its EOI, then a second JPEG of 1 MiB (as MPF stores one) and bytes
 // after it, so the file doesn't end with EOI and the scan is searched: each byte of it read once,
 // the whole file's bytes and one window at most.
@@ -246,7 +246,7 @@ std::vector<uint8_t> oggPage(uint32_t serial, uint32_t seq, uint64_t granule, ui
     return p;
 }
 
-// Task 158: EBML. A size of `len` bytes (RFC 8794's VINT), and an element of `data`
+// EBML. A size of `len` bytes (RFC 8794's VINT), and an element of `data`
 void vint(std::vector<uint8_t>& b, uint64_t v, int len) {
     v |= uint64_t{1} << (7 * len);
     for (int k = len - 1; k >= 0; --k) b.push_back(static_cast<uint8_t>(v >> (8 * k)));
@@ -368,7 +368,7 @@ bool aviBig(Store& store, const std::string& opsDir, const Rope& round, Rope& ou
     return true;
 }
 
-// Task 161: a GUID's 16 stored bytes from its text (the first three fields little-endian)
+// A GUID's 16 stored bytes from its text (the first three fields little-endian)
 std::vector<uint8_t> guid(const char* t) {
     std::vector<uint8_t> v;
     auto nib = [](char c) { return c <= '9' ? c - '0' : (c & ~0x20) - 'A' + 10; };
@@ -433,7 +433,7 @@ bool wmvBig(Store& store, const std::string& opsDir, const Rope& round, uint64_t
     return true;
 }
 
-// Task 161 fix 1: a JPEG whose scan is `scanRounds` rounds of 64 KiB (a stuffed FF 00 every 200
+// A JPEG whose scan is `scanRounds` rounds of 64 KiB (a stuffed FF 00 every 200
 // bytes, a restart marker every 4 KiB), its EOI, a second JPEG of 1 MiB, then `tail` zero bytes
 Rope jpegScan(Store& store, uint64_t scanRounds, size_t tail) {
     const std::vector<uint8_t> head = {
@@ -462,9 +462,9 @@ Rope jpegScan(Store& store, uint64_t scanRounds, size_t tail) {
 
 struct Files {
     Rope tiff, png, jpeg, wav, m4a, mp3, ogg;
-    Rope mp4, mkvSeek, mkvWalk, avi; // task 158
-    Rope wmv;                        // task 161
-    Rope jpegScan;                   // task 161 fix 1
+    Rope mp4, mkvSeek, mkvWalk, avi; // the video
+    Rope wmv;                        // ASF
+    Rope jpegScan;                   // a JPEG's scan searched for EOI
     uint64_t tiffSize = 0, pngSize = 0, jpegSize = 0, mp3Frames = 0;
     bool haveJpeg = false, haveM4a = false, haveOgg = false, haveMp4 = false, haveAvi = false,
          haveWmv = false;
@@ -501,7 +501,7 @@ Files make(Store& store, const std::string& opsDir, uint64_t mib) {
         f.jpegSize = head.size();
         f.haveJpeg = true;
     }
-    // Task 157. The WAV: its data the round
+    // The audio. The WAV: its data the round
     f.wav = big(store, wavHead(size), round, rounds, {});
     // The M4A: the vectors' ftyp, an mdat of the rounds, the vectors' moov
     std::vector<uint8_t> mh, mt;
@@ -557,7 +557,7 @@ Files make(Store& store, const std::string& opsDir, uint64_t mib) {
         f.ogg = big(store, pagesHead, pr, 3, last);
         f.haveOgg = true;
     }
-    // Task 158. The MP4: the vectors' ftyp, an mdat of the rounds, the vectors' moov
+    // The video. The MP4: the vectors' ftyp, an mdat of the rounds, the vectors' moov
     std::vector<uint8_t> vh, vt;
     if (boxParts(opsDir, "mp4-h-264-rotated-90", vh, vt)) {
         be32(vh, static_cast<uint32_t>(size + 8));
@@ -573,7 +573,7 @@ Files make(Store& store, const std::string& opsDir, uint64_t mib) {
     return f;
 }
 
-// Task 159: an ID3v2.3 tag with TIT2 of encoding 0, two MPEG-1 Layer III frames (128 kbit/s,
+// An ID3v2.3 tag with TIT2 of encoding 0, two MPEG-1 Layer III frames (128 kbit/s,
 // 44.1 kHz: 417 bytes each) and an ID3v1 tag, its text the bytes given
 std::vector<uint8_t> legacyMp3(const std::string& title, const std::string& v1title) {
     std::vector<uint8_t> frame = {'T', 'I', 'T', '2'};
@@ -631,13 +631,13 @@ void runTextEncodingTests(Tally& t, Store& store) {
             "media: Windows-1253 chosen reads ID3v1 as Greek");
     t.check(has(chosen, "textEncoding") && has(chosen, "windows-1253"),
             "media: the record says the Text encoding chosen");
-    // The default: ISO-8859-1, as the specifications say (the user's mojibake, "ÁÃÍÙÓÔÏÓ")
+    // The default: ISO-8859-1, as the specifications say (mojibake, "ÁÃÍÙÓÔÏÓ")
     t.check(has(spec, "\xC3\x81\xC3\x83\xC3\x8D\xC3\x99\xC3\x93\xC3\x94\xC3\x8F\xC3\x93"),
             "media: the default reads ID3v1 as ISO-8859-1");
     t.check(!has(spec, "textEncoding"), "media: the default record has no textEncoding");
 }
 
-// Task 161: a WMA made here, its record checked
+// A WMA made here, its record checked
 void runAsfTests(Tally& t, Store& store) {
     std::vector<uint8_t> fp = guid("4F2E2A1B-3C4D-4E5F-8091-A2B3C4D5E6F7");
     for (uint64_t v : {uint64_t{0}, uint64_t{0}, uint64_t{1}}) le64(fp, v);
@@ -766,7 +766,7 @@ void runMediaTests(Tally& t, const std::string& opsDir) {
     check("a PNG with one IDAT", f.png, f.pngSize);
     t.check(f.haveJpeg, "media: the vectors' camera JPEG is there");
     if (f.haveJpeg) check("a camera JPEG", f.jpeg, f.jpegSize);
-    // Task 157
+    // The audio
     check("a WAV with its data", f.wav, f.wav.size());
     t.check(f.haveM4a, "media: the vectors' M4A with moov after mdat is there");
     if (f.haveM4a) check("an M4A with moov after mdat", f.m4a, f.m4a.size());
@@ -781,18 +781,18 @@ void runMediaTests(Tally& t, const std::string& opsDir) {
                                                      std::to_string(p.r.touched) +
                                                      " bytes, more than 64 KiB and a page");
     }
-    // Task 158
+    // The video
     t.check(f.haveMp4, "media: the vectors' MP4 is there");
     if (f.haveMp4) check("an MP4 with moov after mdat", f.mp4, f.mp4.size());
     check("a Matroska with a SeekHead", f.mkvSeek, f.mkvSeek.size());
     check("a Matroska without a SeekHead (1,024 Clusters skipped)", f.mkvWalk, f.mkvWalk.size());
     t.check(f.haveAvi, "media: the vectors' OpenDML AVI is there");
     if (f.haveAvi) check("an OpenDML AVI", f.avi, f.avi.size());
-    // Task 161
+    // ASF
     t.check(f.haveWmv, "media: the vectors' WMV is there");
     if (f.haveWmv) check("a WMV with a Data Object of 1 GiB", f.wmv, f.wmv.size());
     {
-        // Task 161 fix 1: its scan searched for EOI, each byte read once
+        // Its scan searched for EOI, each byte read once
         Parsed p = parse(store, f.jpegScan);
         std::printf(
             "media: a JPEG with a 16 MiB scan and data after its EOI, %llu bytes: %llu "
@@ -839,7 +839,7 @@ void runMediaBench(const std::string& path, const std::string& opsDir, uint64_t 
     if (f.haveOgg)
         row("Parse media, an Ogg Vorbis of " + std::to_string(f.ogg.size() / 1000000) + " MB",
             f.ogg, f.ogg.size());
-    // Task 158
+    // The video
     if (f.haveMp4)
         row("Parse media, an MP4 of " + std::to_string(f.mp4.size() >> 20) + " MiB, moov last",
             f.mp4, f.mp4.size());

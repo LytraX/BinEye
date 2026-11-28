@@ -1,4 +1,4 @@
-// The conversions (task 130; record/convert.h): their quoting rules, and the round trips over the
+// The conversions (record/convert.h): their quoting rules, and the round trips over the
 // suites already in the repo, as data.
 //
 // **The round trip** (the brief's main proof): for every case X, *X → Format Y → Parse Y → Format

@@ -1,5 +1,5 @@
 #pragma once
-// The `list` value (task 131; bitsmixer-lists.md 1, bitsmixer-nodes.md 1.3): an ordered sequence
+// The `list` value (bitsmixer-lists.md 1, bitsmixer-nodes.md 1.3): an ordered sequence
 // of items of one type (bytes, text, number or bool), as an item index. Laid out as a record is,
 // so the page reads any part of it through ordinary windows:
 //

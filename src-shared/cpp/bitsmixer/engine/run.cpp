@@ -113,8 +113,8 @@ PreparedRun prepareRun(const OpSpec& spec, const RawParams& raw, const RunInputs
         std::vector<uint8_t> bytes(static_cast<size_t>(rope.size()));
         rope.read(0, bytes.size(), bytes.data());
         if (p->type == ParamType::Int && p->portType == ValueType::Number) {
-            // A number wired into an int (task 131: Item at's index; task 133: every size, count,
-            // offset, length, amount and shift): an integer in the parameter's range. A float is
+            // A number wired into an int (Item at's index; every size, count, offset, length,
+            // amount and shift): an integer in the parameter's range. A float is
             // refused, whatever its fraction, and so is a value out of the range: never rounded,
             // never clamped. Both errors name the parameter and the value
             number::ReadResult r = number::read(bytes);
@@ -146,7 +146,7 @@ PreparedRun prepareRun(const OpSpec& spec, const RawParams& raw, const RunInputs
             if (b.size() < 8 && neg) u |= ~uint64_t{0} << (8 * b.size());
             for (size_t k = 8; k < b.size(); ++k)
                 if (b[k] != (neg ? 0xFF : 0x00)) throw range();
-            // The range compared as integers (task 150): a uint64 parameter (a seed to 2^64 - 1)
+            // The range compared as integers: a uint64 parameter (a seed to 2^64 - 1)
             // takes a value past INT64_MAX, every other one an int64
             if (p->uintRange) {
                 if (neg || u < static_cast<uint64_t>(p->imin) || u > p->umax) throw range();
@@ -160,7 +160,7 @@ PreparedRun prepareRun(const OpSpec& spec, const RawParams& raw, const RunInputs
             continue;
         }
         if (p->type == ParamType::Text && p->portType == ValueType::Number) {
-            // A number wired into a number typed as text (task 133: Range's From, To and Step):
+            // A number wired into a number typed as text (Range's From, To and Step):
             // its text, the kind kept (a float with ".0" when its digits would read as an
             // integer), so the op reads it with the one number reader
             number::ReadResult r = number::read(bytes);

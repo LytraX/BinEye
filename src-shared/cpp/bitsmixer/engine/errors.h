@@ -17,7 +17,7 @@ inline constexpr ErrorId paramUnknown{"paramUnknown", true};
 inline constexpr ErrorId paramType{"paramType", true};
 inline constexpr ErrorId paramValue{"paramValue", true};
 inline constexpr ErrorId paramRange{"paramRange", true};
-// A number wired into an int parameter (task 133): a float, or out of the range, with its value
+// A number wired into an int parameter: a float, or out of the range, with its value
 inline constexpr ErrorId wiredFloat{"wiredFloat", true};
 inline constexpr ErrorId wiredRange{"wiredRange", true};
 inline constexpr ErrorId inputMissing{"inputMissing", true};
@@ -36,7 +36,7 @@ inline constexpr ErrorId repeatChip{"repeatChip", true};
 inline constexpr ErrorId repeatNeverFails{"repeatNeverFails", true};
 inline constexpr ErrorId opUnknown{"opUnknown", true};
 inline constexpr ErrorId limitUnknown{"limitUnknown", true};
-// Lists (task 131, engine/list.h): a value that isn't a list this build reads; two lists of one
+// Lists (engine/list.h): a value that isn't a list this build reads; two lists of one
 // run with different lengths; a run per item that would give a list or a record per item (refused
 // on a wire)
 inline constexpr ErrorId listInvalid{"listInvalid", true};

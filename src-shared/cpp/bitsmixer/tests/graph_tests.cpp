@@ -19,9 +19,9 @@
 // Of any step (counted since the step before):
 //   "status": { node: state }; "runs": { node: n }; "hits": { node: n }; "seeks": { node: n };
 //   "fused": { node: n } (runs fused in a chain with other nodes); "totalRuns": n;
-//   "repeat": { node: { passes, last, output, stop, past, list, error } } (task 123: a repeating
+//   "repeat": { node: { passes, last, output, stop, past, list, error } } (a repeating
 //   node's facts, Session::repeatToJson; each field given must be equal, `error` by its key)
-// Lists (task 131): a request's "list": { "type", "items": [ text | hex ], "skipped" } compares
+// Lists: a request's "list": { "type", "items": [ text | hex ], "skipped" } compares
 // the value item by item (its layout is the op's); "lift": { items, skipped, reused } the
 // request's facts of a node run per item (Session::liftToJson)
 #include "check.h"
@@ -266,7 +266,7 @@ private:
                          e["error"].get<std::string>());
         }
         if (e.contains("errorValues")) {
-            // The error's values (task 130: a refusal's path), as the page would show them
+            // The error's values (a refusal's path), as the page would show them
             json got = json::object();
             for (const ErrorValue& v : s.errorValues) got[v.name] = v.value;
             r["errorValues"] = got;
@@ -532,7 +532,7 @@ void runOpenSslChecks(std::ofstream* report, Tally& t) {
         have[n] = cipher(n);
         t.check(have[n], std::string("OpenSSL has ") + n);
     }
-    // Task 136: every digest the hashes, HMAC and the KDFs fetch
+    // Every digest the hashes, HMAC and the KDFs fetch
     for (const char* n : {"MD5", "SHA1", "SHA2-224", "SHA2-256", "SHA2-384", "SHA2-512",
                           "SHA2-512/224", "SHA2-512/256", "SHA3-224", "SHA3-256", "SHA3-384",
                           "SHA3-512", "SHAKE128", "SHAKE256", "BLAKE2B-512", "BLAKE2S-256"}) {
@@ -547,14 +547,14 @@ void runOpenSslChecks(std::ofstream* report, Tally& t) {
         have[n] = mac(n);
         t.check(have[n], std::string("OpenSSL has ") + n);
     }
-    // Task 146: 3DES (the DES ops' DES-EDE3 in each mode) and RIPEMD-160, in the default provider
+    // 3DES (the DES ops' DES-EDE3 in each mode) and RIPEMD-160, in the default provider
     for (const char* n : {"DES-EDE3-ECB", "DES-EDE3-CBC", "DES-EDE3-CFB", "DES-EDE3-OFB"}) {
         have[n] = cipher(n);
         t.check(have[n], std::string("OpenSSL has ") + n);
     }
     have["RIPEMD-160"] = md("RIPEMD-160");
     t.check(have["RIPEMD-160"], "OpenSSL has RIPEMD-160");
-    // Trimmed: gone on every platform. Task 146: no legacy provider, so no single DES, Blowfish,
+    // Trimmed: gone on every platform. No legacy provider, so no single DES, Blowfish,
     // MD4 or Whirlpool from OpenSSL (the ops' own code has the last three)
     for (const char* n : {"DES-CBC", "CAMELLIA-128-CBC", "ARIA-128-CBC", "SM4-CBC", "BF-CBC"}) {
         have[n] = cipher(n);
@@ -572,7 +572,7 @@ void runOpenSslChecks(std::ofstream* report, Tally& t) {
     }
     have["CMAC"] = mac("CMAC");
     t.check(!have["CMAC"], "OpenSSL is trimmed: no CMAC");
-    // Task 139: ML-KEM's and ML-DSA's sets (their key management, KEM and signature), and no
+    // ML-KEM's and ML-DSA's sets (their key management, KEM and signature), and no
     // SLH-DSA (dropped) or hybrid group (EC and X25519 are out)
     auto keyType = [](const char* n) {
         EVP_PKEY_CTX* c = EVP_PKEY_CTX_new_from_name(nullptr, n, nullptr);
@@ -772,7 +772,7 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
     }
 
-    // Repeat (task 123): an edit elsewhere leaves the passes going; an edit of the node's mode
+    // Repeat: an edit elsewhere leaves the passes going; an edit of the node's mode
     // makes the request stale and cancels its passes; the progress names the pass under way
     {
         Store store(unitStore(64u << 20, 1u << 20, spillRoot));
@@ -881,7 +881,7 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
     }
 
-    // A repeat of PBKDF2 at its defaults, under a time limit (task 153; the `repeat` target's
+    // A repeat of PBKDF2 at its defaults, under a time limit (the `repeat` target's
     // timeout, timeout-faa1a5f61e2e526ac170ae74251aacae73820872, past 120 s under
     // AddressSanitizer). The fuzzer's 20 bytes made PBKDF2 with Whirlpool, a 7-byte salt and its
     // default 600,000 iterations (about 1 s a pass natively), exactly 9 passes giving pass 1, then
@@ -995,7 +995,7 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
 
     // An input a fused run gave up: its run failed at a later node, and the input's run, shared by
     // a reader added meanwhile, was left unfinished. The reader plans it again instead of waiting
-    // on it for ever (task 107 fix 1)
+    // on it for ever
     {
         Store store(unitStore(64u << 20, 64u << 10, spillRoot));
         SlicedExecutor exec(4);
@@ -1036,7 +1036,7 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot) {
     }
 
 #ifndef __EMSCRIPTEN__
-    // Two orders between threads that lost a request (task 107 fix 1), forced with the hooks.
+    // Two orders between threads that lost a request, forced with the hooks.
     // 1. A request while a cancelled run is still in its slice: it gets a run of its own, not the
     //    cancelled one, which ends without a value.
     {

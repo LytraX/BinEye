@@ -1,4 +1,4 @@
-// Parse media's FLAC reader and Vorbis comments (task 157): RFC 9639 (FLAC, 2024-12) for the
+// Parse media's FLAC reader and Vorbis comments: RFC 9639 (FLAC, 2024-12) for the
 // metadata blocks, and the Vorbis I specification's comment header (section 5), which FLAC's
 // VORBIS_COMMENT, Ogg Vorbis and Opus's OpusTags (RFC 7845, 5.2) share.
 //

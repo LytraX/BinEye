@@ -1,4 +1,4 @@
-// Parse media's MP3 reader (task 157): an ID3v2 tag at the start, the MPEG audio frames, and the
+// Parse media's MP3 reader: an ID3v2 tag at the start, the MPEG audio frames, and the
 // tags at the end (an appended ID3v2.4 with its footer, APEv2, ID3v1), from these public
 // documents (ISO/IEC 11172-3 and 13818-3 aren't free; SOURCES.md names them): the frame header's
 // fields and tables, Xing's and Info's header, Fraunhofer's VBRI, and LAME's Info tag (rev 1).

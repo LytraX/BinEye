@@ -952,7 +952,7 @@ private:
     }
 
     // A member's name equals `name` (its raw bytes when it has no escape). A YAML name that is a
-    // mapping or a sequence is never named (task 124)
+    // mapping or a sequence is never named
     bool keyIs(const record::Item& c, const std::string& name) {
         if (r_.format() != record::kFormatJson) {
             if (c.complexKey()) return false;
@@ -1099,7 +1099,7 @@ private:
         case ExprKind::Query:
             return !nodes(e, cur, root).empty();
         case ExprKind::Func:
-            // A function of LogicalType (match, search: task 132) or NodesType
+            // A function of LogicalType (match, search) or NodesType
             if (e.fn == "match" || e.fn == "search") return regexTest(e, cur, root);
             return !nodes(e, cur, root).empty();
         case ExprKind::Compare:
@@ -1158,7 +1158,7 @@ private:
         }
     }
 
-    // match() and search() (RFC 9535 2.4.6, 2.4.7; task 132): the first argument a string, the
+    // match() and search() (RFC 9535 2.4.6, 2.4.7): the first argument a string, the
     // second an I-Regexp (RFC 9485) as a string; false when either isn't, or when the pattern isn't
     // an I-Regexp. match() takes the whole string, search() any substring. Each pattern is
     // translated and compiled once a run (regex::fromIRegexp, RE2)

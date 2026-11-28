@@ -1,5 +1,5 @@
 #pragma once
-// 7z's encrypted folders (task 147 fix 1; ENGINE.md, "7z and RAR", Encryption): a folder of 7zAES
+// 7z's encrypted folders (ENGINE.md, "7z and RAR", Encryption): a folder of 7zAES
 // under one chain of one-in, one-out coders, as 7-Zip writes it with a password (7zAES, then LZMA2
 // or LZMA, with a filter before it for executables), decoded here beside libarchive, which
 // decrypts none:

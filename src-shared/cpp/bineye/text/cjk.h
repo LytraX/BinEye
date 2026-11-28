@@ -1,5 +1,5 @@
 #pragma once
-// The WHATWG Encoding Standard's CJK indexes (task 135; ENGINE.md, "Text encodings"): jis0208,
+// The WHATWG Encoding Standard's CJK indexes (ENGINE.md, "Text encodings"): jis0208,
 // jis0212, gb18030 with its ranges, big5, euc-kr, and ISO-2022-JP's katakana. They're generated
 // (scripts/bitsmixer/gen-encodings.mjs: text/cjk_tables.inc) in a compact form, and each is
 // expanded on its first use, so a document that never reads a CJK encoding never pays for them. The

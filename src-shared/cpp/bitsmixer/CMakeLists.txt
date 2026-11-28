@@ -22,12 +22,12 @@
 #                     node, lists and the run per item;
 #                     bm-fuzz-yaml, -toml, -json5, -xml, -xpath, -html, -css: the record's parsers;
 #                     bm-fuzz-convert: Format YAML, Format TOML and XML to JSON;
-#                     bm-fuzz-regex, bm-fuzz-text: the regex engine and the text ops, task 132;
-#                     bm-fuzz-number: the number reader and the number bridges, task 133;
-#                     bm-fuzz-check: Equal, Contains bytes, Is valid UTF-8, task 134;
-#                     bm-fuzz-compress: the compression ops, task 140;
-#                     bm-fuzz-archive: List archive and Extract file, task 141;
-#                     bm-fuzz-media: Parse media, task 145)
+#                     bm-fuzz-regex, bm-fuzz-text: the regex engine and the text ops;
+#                     bm-fuzz-number: the number reader and the number bridges;
+#                     bm-fuzz-check: Equal, Contains bytes, Is valid UTF-8;
+#                     bm-fuzz-compress: the compression ops;
+#                     bm-fuzz-archive: List archive and Extract file;
+#                     bm-fuzz-media: Parse media)
 # With BM_SANITIZE=thread (or address), the engine and its runner are built under that sanitizer.
 #
 # Generated code (the op table, from every op.json) goes to the build folder, never into git. The
@@ -92,7 +92,7 @@ set(BM_CORE_SOURCES
 
 add_library(bm_engine_core STATIC ${BM_CORE_SOURCES})
 if(EMSCRIPTEN)
-  # A record's matches as a list, the typing rule and the list's layout (task 131), for size in
+  # A record's matches as a list, the typing rule and the list's layout, for size in
   # WebAssembly: the web worker's download (ENGINE.md, "XPath"); the run per item (evaluator.cpp)
   # stays fast
   set_source_files_properties(engine/record_values.cpp engine/graph.cpp engine/list.cpp
@@ -111,7 +111,7 @@ endif()
 # import check lists this library's objects' imports (scripts/bitsmixer/check-op-imports.mjs).
 add_library(bm_engine_ops STATIC ${BM_OP_SOURCES} "${BM_GEN_DIR}/bm_ops_gen.h")
 bineye_cpp_settings(bm_engine_ops)
-# The list ops (task 131) and the list pin, for size in WebAssembly: they shuffle an index, and
+# The list ops and the list pin, for size in WebAssembly: they shuffle an index, and
 # Split's scan is memchr's
 if(EMSCRIPTEN)
   file(GLOB BM_LIST_OP_SOURCES "${BM_OPS_DIR}/list/*/*.cpp" "${BM_OPS_DIR}/bridge/*/*.cpp"
@@ -206,15 +206,15 @@ if(BM_ENGINE_FUZZ)
   if(NOT MSVC)
     target_link_options(bm-fuzz-container PRIVATE -fsanitize=fuzzer)
   endif()
-  # JSONPath and the record (tests/fuzz_jsonpath.cpp, task 120): a query and a document
+  # JSONPath and the record (tests/fuzz_jsonpath.cpp): a query and a document
   add_executable(bm-fuzz-jsonpath tests/fuzz_jsonpath.cpp)
   bineye_cpp_settings(bm-fuzz-jsonpath)
   target_link_libraries(bm-fuzz-jsonpath PRIVATE bm_engine_core)
   if(NOT MSVC)
     target_link_options(bm-fuzz-jsonpath PRIVATE -fsanitize=fuzzer)
   endif()
-  # Parse YAML's and Parse TOML's parsers and the record they write (tests/fuzz_structured.cpp,
-  # task 124), and Parse JSON's dialects (json5, task 127): one source, built for each
+  # Parse YAML's and Parse TOML's parsers and the record they write (tests/fuzz_structured.cpp),
+  # and Parse JSON's dialects (json5): one source, built for each
   foreach(fmt yaml toml json5)
     add_executable(bm-fuzz-${fmt} tests/fuzz_structured.cpp)
     bineye_cpp_settings(bm-fuzz-${fmt})
@@ -229,7 +229,7 @@ if(BM_ENGINE_FUZZ)
       target_link_options(bm-fuzz-${fmt} PRIVATE -fsanitize=fuzzer)
     endif()
   endforeach()
-  # Parse XML and XPath (tests/fuzz_xml.cpp, task 125): a document; an expression and a document
+  # Parse XML and XPath (tests/fuzz_xml.cpp): a document; an expression and a document
   foreach(t xml xpath)
     add_executable(bm-fuzz-${t} tests/fuzz_xml.cpp)
     bineye_cpp_settings(bm-fuzz-${t})
@@ -241,7 +241,7 @@ if(BM_ENGINE_FUZZ)
       target_link_options(bm-fuzz-${t} PRIVATE -fsanitize=fuzzer)
     endif()
   endforeach()
-  # Parse HTML and CSS selectors (tests/fuzz_html.cpp, task 129): a page; a selector and a page
+  # Parse HTML and CSS selectors (tests/fuzz_html.cpp): a page; a selector and a page
   foreach(t html css)
     add_executable(bm-fuzz-${t} tests/fuzz_html.cpp)
     bineye_cpp_settings(bm-fuzz-${t})
@@ -253,7 +253,7 @@ if(BM_ENGINE_FUZZ)
       target_link_options(bm-fuzz-${t} PRIVATE -fsanitize=fuzzer)
     endif()
   endforeach()
-  # The conversions (tests/fuzz_convert.cpp, task 130): a record from any parser through Format
+  # The conversions (tests/fuzz_convert.cpp): a record from any parser through Format
   # YAML, Format TOML and XML to JSON, each text read back by its parser
   add_executable(bm-fuzz-convert tests/fuzz_convert.cpp)
   bineye_cpp_settings(bm-fuzz-convert)
@@ -261,7 +261,7 @@ if(BM_ENGINE_FUZZ)
   if(NOT MSVC)
     target_link_options(bm-fuzz-convert PRIVATE -fsanitize=fuzzer)
   endif()
-  # Lists and the run per item (tests/fuzz_list.cpp, task 131): Split, Join, an op per item, Text
+  # Lists and the run per item (tests/fuzz_list.cpp): Split, Join, an op per item, Text
   # to number with Skip, the lifting rule checked against separate runs
   add_executable(bm-fuzz-list tests/fuzz_list.cpp)
   bineye_cpp_settings(bm-fuzz-list)
@@ -269,72 +269,72 @@ if(BM_ENGINE_FUZZ)
   if(NOT MSVC)
     target_link_options(bm-fuzz-list PRIVATE -fsanitize=fuzzer)
   endif()
-  # The regex engine (tests/fuzz_regex.cpp, task 132): patterns and texts, templates, I-Regexp
+  # The regex engine (tests/fuzz_regex.cpp): patterns and texts, templates, I-Regexp
   add_executable(bm-fuzz-regex tests/fuzz_regex.cpp)
   bineye_cpp_settings(bm-fuzz-regex)
   target_link_libraries(bm-fuzz-regex PRIVATE bm_engine_core)
   if(NOT MSVC)
     target_link_options(bm-fuzz-regex PRIVATE -fsanitize=fuzzer)
   endif()
-  # The text ops (tests/fuzz_text.cpp, task 132): Trim, Pad text, Change case, Replace on UTF-8
+  # The text ops (tests/fuzz_text.cpp): Trim, Pad text, Change case, Replace on UTF-8
   add_executable(bm-fuzz-text tests/fuzz_text.cpp)
   bineye_cpp_settings(bm-fuzz-text)
   target_link_libraries(bm-fuzz-text PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-text PRIVATE -fsanitize=fuzzer)
   endif()
-  # The number reader, Number to text, Read and Write number (tests/fuzz_number.cpp, task 133)
+  # The number reader, Number to text, Read and Write number (tests/fuzz_number.cpp)
   add_executable(bm-fuzz-number tests/fuzz_number.cpp)
   bineye_cpp_settings(bm-fuzz-number)
   target_link_libraries(bm-fuzz-number PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-number PRIVATE -fsanitize=fuzzer)
   endif()
-  # The Check monitor's byte ops on cut ropes (tests/fuzz_check.cpp, task 134)
+  # The Check monitor's byte ops on cut ropes (tests/fuzz_check.cpp)
   add_executable(bm-fuzz-check tests/fuzz_check.cpp)
   bineye_cpp_settings(bm-fuzz-check)
   target_link_libraries(bm-fuzz-check PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-check PRIVATE -fsanitize=fuzzer)
   endif()
-  # The hashes, HMAC and the checksums, whole and in pieces (tests/fuzz_hash.cpp, task 136)
+  # The hashes, HMAC and the checksums, whole and in pieces (tests/fuzz_hash.cpp)
   add_executable(bm-fuzz-hash tests/fuzz_hash.cpp)
   bineye_cpp_settings(bm-fuzz-hash)
   target_link_libraries(bm-fuzz-hash PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-hash PRIVATE -fsanitize=fuzzer)
   endif()
-  # The ciphers and the post-quantum ops: round trips in pieces, hostile input (tests/fuzz_cipher.cpp,
-  # task 139)
+  # The ciphers and the post-quantum ops: round trips in pieces, hostile input
+  # (tests/fuzz_cipher.cpp)
   add_executable(bm-fuzz-cipher tests/fuzz_cipher.cpp)
   bineye_cpp_settings(bm-fuzz-cipher)
   target_link_libraries(bm-fuzz-cipher PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-cipher PRIVATE -fsanitize=fuzzer)
   endif()
-  # The compression ops: round trips in pieces, hostile input (tests/fuzz_compress.cpp, task 140)
+  # The compression ops: round trips in pieces, hostile input (tests/fuzz_compress.cpp)
   add_executable(bm-fuzz-compress tests/fuzz_compress.cpp)
   bineye_cpp_settings(bm-fuzz-compress)
   target_link_libraries(bm-fuzz-compress PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-compress PRIVATE -fsanitize=fuzzer)
   endif()
-  # The archive ops: hostile ZIPs and tars into List archive and Extract file (tests/fuzz_archive.cpp,
-  # task 141)
+  # The archive ops: hostile ZIPs and tars into List archive and Extract file
+  # (tests/fuzz_archive.cpp)
   add_executable(bm-fuzz-archive tests/fuzz_archive.cpp)
   bineye_cpp_settings(bm-fuzz-archive)
   target_link_libraries(bm-fuzz-archive PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-archive PRIVATE -fsanitize=fuzzer)
   endif()
-  # Parse media: hostile images behind each format's signature (tests/fuzz_media.cpp, task 145)
+  # Parse media: hostile images behind each format's signature (tests/fuzz_media.cpp)
   add_executable(bm-fuzz-media tests/fuzz_media.cpp)
   bineye_cpp_settings(bm-fuzz-media)
   target_link_libraries(bm-fuzz-media PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-media PRIVATE -fsanitize=fuzzer)
   endif()
-  # A repeating node in the evaluator (tests/fuzz_repeat.cpp, task 123): an op, its mode, an input
+  # A repeating node in the evaluator (tests/fuzz_repeat.cpp): an op, its mode, an input
   add_executable(bm-fuzz-repeat tests/fuzz_repeat.cpp)
   bineye_cpp_settings(bm-fuzz-repeat)
   target_link_libraries(bm-fuzz-repeat PRIVATE bm_engine)

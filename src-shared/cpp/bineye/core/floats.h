@@ -1,5 +1,5 @@
 #pragma once
-// Doubles as text and back (task 137 fix 1; ENGINE.md, "Floats"): the same text as C++'s
+// Doubles as text and back (ENGINE.md, "Floats"): the same text as C++'s
 // std::to_chars and std::from_chars, without them. Apple's libc++ has those two in the OS's own
 // libc++.dylib, and the headers refuse them below macOS 13.3 (to_chars) and 26.0 (from_chars), so
 // the app couldn't build at its deployment target (12.0). Every double the engine writes or reads

@@ -1,4 +1,4 @@
-// The ciphers and the post-quantum ops (task 139): a libFuzzer target. The fuzzer's bytes: a mode
+// The ciphers and the post-quantum ops: a libFuzzer target. The fuzzer's bytes: a mode
 // byte, three parameter bytes, then the rest, the input. The keys, IVs and nonces come from the
 // parameter bytes (a splitmix64 stream), so every case is deterministic.
 // - Modes 0 to 7: a round trip. AES encrypt in each mode (ECB, CBC, CTR, GCM, CFB, OFB; a key of
@@ -9,7 +9,7 @@
 //   bytes with a tag from them; ML-KEM decapsulate and ML-DSA verify of a key, a ciphertext and a
 //   signature cut from them (each of the set's own length, or not): an error or an output, never
 //   a crash; the AEADs' tags never match by chance.
-// - Modes 12 to 14 (task 146): DES and 3DES (each variant, ECB, CBC, CFB, OFB, PKCS #7 or none, a
+// - Modes 12 to 14: DES and 3DES (each variant, ECB, CBC, CFB, OFB, PKCS #7 or none, a
 //   weak key now and then) and Blowfish (a key of 1 to 72 bytes) there and back, whole and in
 //   pieces; DES and Blowfish decrypt of hostile bytes, whole and in pieces the same, refused only
 //   for not whole blocks or a bad padding.

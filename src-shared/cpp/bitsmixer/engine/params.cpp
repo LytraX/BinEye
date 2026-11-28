@@ -239,7 +239,7 @@ struct WholeNumber {
     bool pattern = false; // written 0x, 0b or 0o: a bit pattern, as Words writes integers
 };
 
-// An int parameter's text (task 150), the forms documents use for integers (Words' readInt,
+// An int parameter's text, the forms documents use for integers (Words' readInt,
 // src-shared/typescript/format/common/int-value.ts): decimal with an optional minus, or 0x, 0b
 // or 0o in either case. Read, NotInt (anything else) or TooBig (past 2^64 - 1)
 enum class TextInt { Read, NotInt, TooBig };
@@ -293,7 +293,7 @@ static ParamValue checkOne(const ParamSpec& p, const RawParam& r) {
         v.b = r.b;
         break;
     case ParamType::Int: {
-        // Exact at any size (task 150): an int64, a uint64 past it, a whole double, or the digits
+        // Exact at any size: an int64, a uint64 past it, a whole double, or the digits
         // of one as text; the range compared as integers, never as doubles
         WholeNumber w;
         if (r.kind == RawParam::Kind::Int) {
@@ -386,7 +386,7 @@ static ParamValue checkOne(const ParamSpec& p, const RawParam& r) {
         // One of the table's (text/encodings.h): an id this build doesn't have (a newer
         // document's) is refused in words, never read as another encoding
         if (r.kind != RawParam::Kind::String) throw typeError();
-        // Or one of its own choices besides the table's (task 135: Auto, Detect)
+        // Or one of its own choices besides the table's (Auto, Detect)
         if (!text::findEncoding(r.s) &&
             std::find(p.values.begin(), p.values.end(), r.s) == p.values.end()) {
             throw InputError(engine_errors::paramValue, {{"name", p.id}, {"value", r.s}});
@@ -425,7 +425,7 @@ ParamSet ParamSet::validate(const OpSpec& spec, const RawParams& raw) {
         auto it = raw.find(p.id);
         set.values_.push_back(it == raw.end() ? p.defaultValue : checkOne(p, it->second));
     }
-    // The lengths of the parameters shown: a hidden one isn't used (task 139: AES's GCM tag, empty
+    // The lengths of the parameters shown: a hidden one isn't used (AES's GCM tag, empty
     // by default, in CBC mode), as it doesn't count in the cache key
     for (size_t i = 0; i < spec.params.size(); ++i) {
         const ParamSpec& p = spec.params[i];

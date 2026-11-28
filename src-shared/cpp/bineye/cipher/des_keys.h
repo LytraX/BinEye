@@ -1,4 +1,4 @@
-// DES's and 3DES's keys (task 146): the 24-byte key OpenSSL's DES-EDE3 takes for each variant, and
+// DES's and 3DES's keys: the 24-byte key OpenSSL's DES-EDE3 takes for each variant, and
 // what's weak about a key. DES's weak and semi-weak keys (FIPS 74 section 3.6, SP 800-67 section
 // 3.3.2) are accepted, as the standard does; the ops note them in the status, never refuse them.
 #pragma once

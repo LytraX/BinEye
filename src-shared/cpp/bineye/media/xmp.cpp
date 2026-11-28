@@ -1,4 +1,4 @@
-// Parse media's XMP reader (task 145): the common names from an XMP packet (XMP part 1's RDF
+// Parse media's XMP reader: the common names from an XMP packet (XMP part 1's RDF
 // forms: a property as an attribute of rdf:Description or as its child element, its value a text
 // or an rdf:Alt, rdf:Seq or rdf:Bag of rdf:li). The packet itself goes to the record whole, for
 // Parse XML; nothing else of it is read here. Namespaces are matched by their URI, never by their

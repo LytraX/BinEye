@@ -1,23 +1,23 @@
 #pragma once
 // A host's session with the engine: the engine's side of the commands a page sends, the same for
-// every host (the desktop's engine process today, the web worker in task 109). The host keeps
+// every host (the desktop's engine process, the web worker). The host keeps
 // its own transport: the desktop frames these on a pipe with the bulk in shared memory
 // (docs/en/architecture/bitsmixer/HOST.md).
 //
 // - A session owns one store, one executor and one evaluator.
 // - Files are handed over open (a handle or descriptor, bitsmixer-sources.md 1.2): the engine
-//   never resolves a path. Each comes with the host's change stamp, which keys it (task 107).
+//   never resolves a path. Each comes with the host's change stamp, which keys it.
 // - Commands are JSON (load, edit, status); requests are asynchronous: request() returns at once,
 //   and the host collects the finished ones with takeCompletions() when its listener fires.
 // - A malformed command throws FormError, a refused one OpError: the command fails, never the
 //   session (HOST.md, "Hostile input").
-// - Documents (task 112, DOCUMENT.md): a file the host handed over writable can be opened or
+// - Documents (DOCUMENT.md): a file the host handed over writable can be opened or
 //   created as a container (docOpen, docCreate) under a document id; docSave appends a save,
 //   docCompact writes the live entries into another container. An embedded source is an input
 //   value { entry: { doc, name, mask? } }, read from the container in place and unmasked as it's
 //   read. Embedded bytes go from the engine's own files into the container; they never cross to
 //   the page.
-// - A patched input (task 115, DOCUMENT.md "The patch"): { file } or { entry } with a `patch`,
+// - A patched input (DOCUMENT.md "The patch"): { file } or { entry } with a `patch`,
 //   read in place through a PatchedSource; a document's `add` takes the same forms in `from`, so
 //   an edited value is written into a new entry by the engine, never by the page.
 //
@@ -104,10 +104,10 @@ public:
     static nlohmann::json errorJson(const std::string& key, const std::vector<ErrorValue>& values,
                                     const std::string& node = {});
     static nlohmann::json statusToJson(const NodeStatus& s);
-    // A repeating node's facts (task 123): { passes, list: [{ size, head }], last, output, stop,
+    // A repeating node's facts: { passes, list: [{ size, head }], last, output, stop,
     // past?, error? }
     static nlohmann::json repeatToJson(const RepeatStatus& r);
-    // A node run per item's facts (task 131): { items, done, reused?, skipped?, skippedList?:
+    // A node run per item's facts: { items, done, reused?, skipped?, skippedList?:
     // [{ item, error }] }
     static nlohmann::json liftToJson(const LiftStatus& l);
 

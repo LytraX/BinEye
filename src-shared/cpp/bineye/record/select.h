@@ -1,5 +1,5 @@
 #pragma once
-// What the Tree monitor's pins share (task 120; UI.md, "Pins"): a JSONPath that must find one item
+// What the Tree monitor's pins share (UI.md, "Pins"): a JSONPath that must find one item
 // of a record, and the record of an item's sub-tree. The pin ops (src-shared/ops/parse/path-*)
 // turn the item into their type.
 #include "css_select.h"
@@ -32,10 +32,10 @@ Item selectOne(const Reader& r, std::string_view path, bool first, uint64_t& ind
 
 // The record of an item's sub-tree: its bytes (shared, no copy), its items, a trailer
 void writeSubRecord(const Reader& r, uint64_t item, ChunkSink& out);
-// The same from an item read already (an XML match: a text over several items, task 125)
+// The same from an item read already (an XML match: a text over several items)
 void writeSubRecord(const Reader& r, const Item& root, ChunkSink& out);
 
-// ---- XPath, on an XML record (task 125) ---------------------------------------------------------
+// ---- XPath, on an XML record --------------------------------------------------------------------
 
 // The expression, checked; throws SelectError (its own errors, the position in characters)
 std::shared_ptr<const xpath::Expr> checkXPath(std::string_view path);
@@ -59,7 +59,7 @@ XmlPick selectXml(const Reader& r, std::string_view path, bool first,
 // A pin's wrong kind on XML: what it found ("an element", "a number") and what it gives
 [[noreturn]] void xmlWrongKind(const XmlPick& p, const char* want);
 
-// ---- CSS selectors, on an HTML record (task 129)
+// ---- CSS selectors, on an HTML record
 // -------------------------------------------------
 
 // The selector, checked; throws SelectError (its own errors, the position in characters). A `$`

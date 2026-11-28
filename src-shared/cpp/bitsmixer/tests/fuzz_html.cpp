@@ -1,5 +1,5 @@
 // Parse HTML and CSS selectors (record/html_index.h, record/css_select.h) under libFuzzer +
-// AddressSanitizer (task 129). One source, built twice:
+// AddressSanitizer. One source, built twice:
 //
 // - **html** (BM_FUZZ_CSS unset): the bytes are a page. It's parsed in steps of a size its first
 //   byte picks; every item is read and its name and text decoded, every parse error read; the

@@ -1,5 +1,5 @@
 #pragma once
-// An entry's data from a 7z or a RAR through libarchive's readers (task 147; ENGINE.md, "7z and
+// An entry's data from a 7z or a RAR through libarchive's readers (ENGINE.md, "7z and
 // RAR"). The index is the engine's own (sevenzip.cpp, rar.cpp), which says which entry it is (its
 // ordinal: libarchive's order is the archive's, as the index's is) and what to check; libarchive
 // only decodes. Its readers get the archive through callbacks over the rope: nothing is copied

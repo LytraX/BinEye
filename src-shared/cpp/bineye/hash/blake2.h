@@ -1,4 +1,4 @@
-// BLAKE2b and BLAKE2s on OpenSSL (task 136): the digest with its size set, or the MAC with a key, a
+// BLAKE2b and BLAKE2s on OpenSSL: the digest with its size set, or the MAC with a key, a
 // salt and a personalisation. Header-only, for the two ops.
 #pragma once
 

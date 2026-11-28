@@ -1,5 +1,5 @@
 #pragma once
-// A record's matches as a list (task 131; bitsmixer-lists.md 3): Query's Values output and a pin's
+// A record's matches as a list (bitsmixer-lists.md 3): Query's Values output and a pin's
 // list type (an array's items). Every item becomes the item type the user picked:
 //
 // - text: a string's text; a number or a bool as JSON writes it; an XML or HTML node's

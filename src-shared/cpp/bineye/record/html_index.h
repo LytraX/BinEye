@@ -1,5 +1,5 @@
 #pragma once
-// Parse HTML's parser (task 129; ENGINE.md, "Parse HTML"): the WHATWG HTML Standard's parsing
+// Parse HTML's parser (ENGINE.md, "Parse HTML"): the WHATWG HTML Standard's parsing
 // algorithm (13.2) into a record (record.h, format 5). Our own, from the spec: no library, so
 // every node's range is exact and the parse runs in steps.
 //
@@ -48,7 +48,7 @@ public:
     void finish();
 
     uint64_t position() const;
-    // The comments (task 127), in file order, and the trailer's UTF-16 flags: for the Comments
+    // The comments, in file order, and the trailer's UTF-16 flags: for the Comments
     // output
     const CommentList& comments() const;
     uint32_t trailerFlags() const;

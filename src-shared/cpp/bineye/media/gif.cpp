@@ -1,4 +1,4 @@
-// Parse media's GIF reader (task 145; GIF89a, CompuServe 1990): the logical screen, the global
+// Parse media's GIF reader (GIF89a, CompuServe 1990): the logical screen, the global
 // colour table's size, every frame's descriptor, the graphic control extensions, NETSCAPE2.0's loop
 // count, the comment extensions. A frame's LZW data is skipped by its sub-blocks' lengths, never
 // decoded: one byte read per sub-block.

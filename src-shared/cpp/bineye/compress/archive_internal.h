@@ -1,5 +1,5 @@
 #pragma once
-// The archive readers' shared helpers (task 141), for zip.cpp and tar.cpp only.
+// The archive readers' shared helpers, for zip.cpp and tar.cpp only.
 #include "compress/archive.h"
 
 #include <string>
@@ -32,7 +32,7 @@ bool validUtf8(const uint8_t* p, size_t n);
 Failure notFormat(const Rope& a, Format f);
 [[noreturn]] void fail(Why why, std::vector<std::pair<std::string, std::string>> values);
 
-// Detect's signatures (task 141 fix 1): a tar's first header, its checksum holding and its magic
+// Detect's signatures: a tar's first header, its checksum holding and its magic
 // ustar's ("ustar", "00") or GNU's ("ustar  "): "ustar" or "GNU", else nullptr. A ZIP's end
 // record, found as the ZIP reader finds it: its offset
 const char* tarSignature(const Rope& a);
@@ -41,7 +41,7 @@ bool zipEndRecord(const Rope& a, uint64_t& at);
 std::unique_ptr<Reader> openZip(const Rope& a, uint64_t maxEntries);
 std::unique_ptr<Reader> openTar(const Rope& a, uint64_t maxEntries);
 
-// 7z and RAR (task 147): their signatures at 0 (RAR's: "RAR4", "RAR5" or nullptr; RAR 1.4's older
+// 7z and RAR: their signatures at 0 (RAR's: "RAR4", "RAR5" or nullptr; RAR 1.4's older
 // "RE~^" apart), and their readers
 bool sevenZipSignatureAt0(const Rope& a);
 const char* rarSignatureAt0(const Rope& a);

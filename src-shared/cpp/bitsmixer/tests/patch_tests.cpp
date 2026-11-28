@@ -1,4 +1,4 @@
-// The patched input (task 115; engine/patch.h, DOCUMENT.md "The patch"):
+// The patched input (engine/patch.h, DOCUMENT.md "The patch"):
 // - tests/patch-vectors.json, the page's vectors too: each case as an input over a file and over a
 //   masked entry, and as a document's `add` from both patched forms (the entry's bytes, its CRC);
 // - reads of every window size across the pieces' edges, against the patch applied to a copy;

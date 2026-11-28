@@ -1,7 +1,7 @@
 #pragma once
-// Parse media's RIFF and IFF chunk reader (task 157; Microsoft's "Multimedia Programming Interface
+// Parse media's RIFF and IFF chunk reader (Microsoft's "Multimedia Programming Interface
 // and Data Specifications 1.0", 1991-08, for RIFF, and EA IFF 85 as AIFF uses it): its own
-// module, for WAV and RF64 now, WebP since this task, AVI in the video task. A chunk: its 4-byte
+// module, for WAV and RF64, WebP, AIFF and AVI. A chunk: its 4-byte
 // id, its 32-bit size (little-endian in RIFF, big-endian in IFF), its data, and a pad byte when
 // the size is odd. A LIST (IFF's FORM) has its 4-byte type first, then chunks. RF64 and BW64
 // (EBU Tech 3306) give a size of 0xFFFFFFFF and the real one in ds64: the caller passes it.

@@ -30,7 +30,7 @@ namespace bineye::bitsmixer::test {
 // line breaks). scripts/bitsmixer/graph-oracle.mjs makes the same bytes.
 class GeneratedSource : public ChunkSource {
 public:
-    // `before` and `after` (task 147): bytes as they are around the generated ones (an archive's
+    // `before` and `after`: bytes as they are around the generated ones (an archive's
     // headers around an entry of more than 4 GiB); size() is the whole
     GeneratedSource(std::string pattern, uint64_t size, uint64_t seed,
                     std::vector<uint8_t> before = {}, std::vector<uint8_t> after = {});

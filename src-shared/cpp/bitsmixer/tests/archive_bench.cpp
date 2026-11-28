@@ -1,19 +1,19 @@
-// Task 141's speed numbers (never in CI): `--bench-archive <out.json> [--bench-mib <n>]` in the
-// test runner, natively and in WebAssembly.
+// The archive ops' speed numbers (never in CI): `--bench-archive <out.json> [--bench-mib <n>]` in
+// the test runner, natively and in WebAssembly.
 // - List archive of a ZIP and of a tar of 20,000 entries (made here: short stored files in
 //   folders), its best of 5 runs;
 // - Extract file of a stored entry of n MiB (1 GiB by default): the archive's data is one 64 MiB
 //   round of `words`, shared n/64 times (no memory), so the entry is real; the output shares it
 //   too, and the time is its CRC-32's;
 // - Extract file of a deflated entry of 64 MiB (`words` at level 6), in rounds up to n MiB or
-//   20 s: its output would need the spill past the store, as 140's bench's rounds;
+//   20 s: its output would need the spill past the store, as compress_bench.cpp's rounds;
 // - a 64 KiB window at the middle of the stored entry (runFrom: read straight from the archive).
-// Task 147's: List archive of a 7z (Copy, its header unpacked), a RAR5 and a RAR4 of 20,000
+// 7z and RAR: List archive of a 7z (Copy, its header unpacked), a RAR5 and a RAR4 of 20,000
 // entries (made here); Extract file of a stored n MiB RAR5 entry and a 7z Copy one (the shared
 // rounds, as the ZIP's); and, when BM_BENCH_7Z names a folder of 7-Zip's archives (words.7z: one
 // LZMA2 entry of 64 MiB, words.txt; words-solid.7z: a.txt and b.txt, 64 MiB each, in one solid
 // block), Extract file of words.txt and of b.txt (its block's a.txt decoded first), in rounds up to
-// n MiB or 20 s; and (task 147 fix 1) words-aes.7z, words.txt under 7zAES (7z a -ms=off -pbench),
+// n MiB or 20 s; and words-aes.7z, words.txt under 7zAES (7z a -ms=off -pbench),
 // through the engine's own folder decoder. No tool here writes a compressed RAR: none is measured.
 #include "check.h"
 #include "engine/op_spec.h"
@@ -146,7 +146,7 @@ std::vector<uint8_t> manyTar(uint32_t n) {
     return b;
 }
 
-// ---- 7z and RAR (task 147), written as the oracle writes them (archive-7z-rar-oracle.py) -------
+// ---- 7z and RAR, written as the oracle writes them (archive-7z-rar-oracle.py) ------------------
 
 void n7(std::vector<uint8_t>& b, uint64_t v) {
     for (int k = 0; k < 8; ++k) {
@@ -384,7 +384,7 @@ void runArchiveBench(const std::string& path, uint64_t mib) {
     auto s = RawParam::ofString;
     json results = json::array();
 
-    // Listing 20,000 entries (7z, RAR5 and RAR4: task 147)
+    // Listing 20,000 entries (ZIP, tar, 7z, RAR5 and RAR4)
     for (const char* fmt : {"zip", "tar", "7z", "rar5", "rar4"}) {
         std::string f = fmt;
         std::vector<uint8_t> b = f == "zip"    ? manyZip(20000)
@@ -441,7 +441,7 @@ void runArchiveBench(const std::string& path, uint64_t mib) {
         results.push_back(line("Extract file, stored: a 64 KiB window at the middle", ms, 0, ""));
     }
 
-    // A stored RAR5 entry and a 7z Copy one of n MiB, the same rounds shared (task 147)
+    // A stored RAR5 entry and a 7z Copy one of n MiB, the same rounds shared
     for (const char* fmt : {"rar5", "7z"}) {
         bool rar = std::string(fmt) == "rar5";
         std::vector<uint8_t> head, tail;
@@ -476,7 +476,7 @@ void runArchiveBench(const std::string& path, uint64_t mib) {
             std::string("Extract file, ") + fmt + ": a 64 KiB window at the middle", ms, 0, ""));
     }
 
-    // 7-Zip's LZMA2, decoded by libarchive (task 147): an entry alone, and one after another in
+    // 7-Zip's LZMA2, decoded by libarchive: an entry alone, and one after another in
     // its solid block, in rounds
 #ifdef _MSC_VER
 #pragma warning(push)
@@ -492,7 +492,7 @@ void runArchiveBench(const std::string& path, uint64_t mib) {
             const char* entry;
             const char* label;
             uint64_t decoded;     // the block's bytes decoded for one round of the entry
-            const char* password; // 7zAES's (task 147 fix 1)
+            const char* password; // 7zAES's
         };
         for (const Case& k :
              {Case{"words.7z", "words.txt", "7z LZMA2, its own block", unit, nullptr},

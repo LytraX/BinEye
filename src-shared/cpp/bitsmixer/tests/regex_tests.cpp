@@ -1,4 +1,4 @@
-// The regex engine's own tests (text/regex.h; task 132):
+// The regex engine's own tests (text/regex.h):
 // - the templates (src-shared/regex/templates.json, the page's menu): every template compiled with
 //   its flags, its match texts' spans (marked « » by hand) found exactly, in order and no others,
 //   and nothing found in its noMatch texts. scripts/bitsmixer/regex-oracle.py checks the same
@@ -6,7 +6,7 @@
 // - I-Regexp (RFC 9485): its grammar's edges and its section 5's mapping, RFC 9485's examples (its
 //   Table 1) and RFC 9535's (2.4.6, 2.4.7), each as match() and search();
 // - the replacement templates' parsing, and the empty matches' rule.
-// - bytes (task 135): every template but a text-only one finds the same byte spans on its texts'
+// - bytes: every template but a text-only one finds the same byte spans on its texts'
 //   UTF-8 bytes as on the texts; Ignore case's ASCII folding (foldAsciiLetters) on its own.
 // Each template is a report line (op "regex-template"), compared between native and WebAssembly.
 #include "check.h"
@@ -135,7 +135,7 @@ void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
             }
             t.check(tp["match"].size() >= 10 && tp["noMatch"].size() >= 10,
                     "regex template " + id + ": 10 texts of each");
-            // On bytes (task 135): the same byte spans on the texts' UTF-8, but a text-only one
+            // On bytes: the same byte spans on the texts' UTF-8, but a text-only one
             if (!tp.value("textOnly", false)) {
                 regex::Flags bf = fl;
                 bf.bytes = true;
@@ -164,7 +164,7 @@ void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
                     failed);
     }
 
-    // ---- Ignore case on bytes: ASCII only (task 135) -------------------------------------------
+    // ---- Ignore case on bytes: ASCII only ------------------------------------------------------
     {
         struct Fold {
             const char* in;
@@ -212,7 +212,7 @@ void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report) {
                       "\xE0\xC0"
                       "Bb") == "[(0,1)(2,4)]",
                 "regex: Ignore case on bytes, a class's Latin-1 letter stays as it is");
-        // The fuzzer's input (task 137 fix 1, CI run 45369037026): in a class, a [: with no :]
+        // The fuzzer's input (CI run 45369037026): in a class, a [: with no :]
         // anywhere after it is a [ (RE2's own rule). The fold took it for [:name:] and stopped
         // the class, and RE2 refused the folded pattern. With Ignore case, Multi-line, on bytes,
         // its matches are RE2's own case-insensitive Latin-1 ones (the text has no byte past

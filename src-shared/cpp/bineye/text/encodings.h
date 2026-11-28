@@ -9,7 +9,7 @@
 
 namespace bineye::text {
 
-// The CJK kinds (task 135) are WHATWG's decoders and encoders on its indexes (text/cjk.h)
+// The CJK kinds are WHATWG's decoders and encoders on its indexes (text/cjk.h)
 enum class Kind : uint8_t {
     Utf8,
     Utf16le,

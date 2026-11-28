@@ -1,4 +1,4 @@
-// Parse media's WebP reader (task 145; RFC 9649): the RIFF chunks, VP8's, VP8L's and VP8X's headers
+// Parse media's WebP reader (RFC 9649): the RIFF chunks, VP8's, VP8L's and VP8X's headers
 // for the size, ANIM and ANMF for the frames, ICCP, EXIF and XMP. No bitstream decoded: a VP8
 // frame's first 10 bytes and a VP8L's first 5 are all that's read of them.
 #include "media/internal.h"
@@ -51,7 +51,7 @@ void parseWebp(Ctx& c) {
         return false;
     };
     while (at + 8 <= end) {
-        // RIFF's chunks, on riff.h's reader (task 157)
+        // RIFF's chunks, on riff.h's reader
         riff::Chunk chunk;
         riff::readChunk(in, at, end, false, chunk);
         c.count();

@@ -114,7 +114,7 @@ auto guarded(F f) -> decltype(f()) {
 
 RawParam readRawParam(const json& v) {
     if (v.is_boolean()) return RawParam::ofBool(v.get<bool>());
-    // Past INT64_MAX (task 150): nlohmann reads a JSON integer to 2^64 - 1 as unsigned
+    // Past INT64_MAX: nlohmann reads a JSON integer to 2^64 - 1 as unsigned
     if (v.is_number_unsigned()) return RawParam::ofUInt(v.get<uint64_t>());
     if (v.is_number_integer()) return RawParam::ofInt(v.get<int64_t>());
     if (v.is_number()) return RawParam::ofNumber(v.get<double>());
@@ -234,7 +234,7 @@ Graph readGraph(const json& g, const InputResolver& inputs) {
         if (!nodes.is_object()) throw FormError("nodes must be an object");
         for (auto& [id, n] : nodes.items()) graph.addNode(readNode(id, n, inputs));
         for (auto& c : chips) graph.addNode(std::move(c));
-        // Upstream first (task 134): a wire's types are checked against what its source gives
+        // Upstream first: a wire's types are checked against what its source gives
         // now, so a node's own inputs are connected before the wires out of it (a node run per item
         // gives a list only once its list is wired in, and what reads that list takes a list)
         std::map<std::string, std::vector<const Wire*>> into;

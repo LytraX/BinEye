@@ -1,5 +1,5 @@
 #pragma once
-// The number value and the one number reader (task 131; bitsmixer-lists.md 5.1a, 5.1b).
+// The number value and the one number reader (bitsmixer-lists.md 5.1a, 5.1b).
 //
 // The value (ENGINE.md, "The number value"): 4 bytes of head, then the value, little-endian.
 // Byte 0 is its kind: 0 an integer, 1 a binary64 float, and 2 is reserved for a decimal, which
@@ -32,7 +32,7 @@ inline constexpr uint8_t kKnownKinds = 2; // 0 and 1; 2 (decimal) is reserved
 struct Value {
     Kind kind = Kind::Integer;
     bool negative = false;     // an integer read signed (byte 1); below zero only when its top bit
-                               // is set too (task 133: a signed value may be positive)
+                               // is set too (a signed value may be positive)
     unsigned width = 8;        // an integer's width in bits (8, 16, ... 1024); 64 for a float
     std::vector<uint8_t> bits; // an integer's two's complement, little-endian, width / 8 bytes
     double f = 0;              // a float's value
@@ -58,11 +58,11 @@ std::vector<uint8_t> writeFloatBits(uint64_t bits);
 unsigned writeInteger(std::vector<uint8_t> magnitude, bool negative, std::vector<uint8_t>& out);
 
 // An integer value of a width (8, 16, ... 1024) from its two's complement, little-endian, width / 8
-// bytes; `isSigned` is its reading (byte 1): a signed value may be positive (task 133, Words'
+// bytes; `isSigned` is its reading (byte 1): a signed value may be positive (Words'
 // signedness: a signed 16-bit read of 0x0005 is a signed 5)
 std::vector<uint8_t> integerAt(const uint8_t* twos, unsigned width, bool isSigned);
 
-// binary32 <-> binary64 by their bits (task 133: Read number and Write number), the same on every
+// binary32 <-> binary64 by their bits (Read number and Write number), the same on every
 // platform: a NaN keeps its sign and its payload's top bits, by hand, never through the
 // platform's conversion (WebAssembly's NaN payloads aren't specified).
 // - to64: exact; a NaN's payload shifted up 29 bits, signaling or quiet as it was.

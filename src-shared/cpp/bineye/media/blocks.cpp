@@ -1,4 +1,4 @@
-// Parse media's shared blocks (task 145): Photoshop's image resources (Adobe's Photoshop File
+// Parse media's shared blocks: Photoshop's image resources (Adobe's Photoshop File
 // Formats Specification, "Image Resource Blocks"), IPTC IIM datasets in its 0x0404 resource (IIM
 // 4.2, its records 1 and 2 named) and an ICC profile's description (ICC.1:2022 for v4's mluc,
 // ICC.1:2001-04 for v2's desc). Each reads only its block's own bytes.

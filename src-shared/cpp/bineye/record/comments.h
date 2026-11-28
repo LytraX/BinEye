@@ -1,5 +1,5 @@
 #pragma once
-// A file's comments, kept by its parser beside the data (task 127; ENGINE.md, "Comments"): never
+// A file's comments, kept by its parser beside the data (ENGINE.md, "Comments"): never
 // as items of the tree (JSONPath, XPath, the pins, Query and Format never see them), but as
 //   - the comment table after the main record's items (record.h, Comment), for the Tree view's
 //     comment rows (JSONC, JSON5, YAML, TOML; XML has its comment nodes instead);
@@ -25,7 +25,7 @@ public:
 
     // A comment of `kind` at [offset, offset + length), its markers included
     void add(uint64_t offset, uint64_t length, uint8_t kind);
-    // HTML's (task 129): its markers' lengths given, in characters (`<!-->`, `<!x>`, `</3>`, an
+    // HTML's: its markers' lengths given, in characters (`<!-->`, `<!x>`, `</3>`, an
     // unclosed one)
     void add(uint64_t offset, uint64_t length, uint8_t kind, uint8_t head, uint8_t tail);
     // Put in file order (a parser that finds them out of order)

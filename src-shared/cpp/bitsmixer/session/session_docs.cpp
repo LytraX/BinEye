@@ -166,7 +166,7 @@ std::shared_ptr<const ChunkSource> Session::entrySource(const json& e, std::stri
     if (!found->plain()) throw doc::ContainerError("entryUnreadable", name);
     auto ref = docRef(docId, false);
     // Keyed by the entry's identity in this session, never by its document: a save that copies
-    // it into another container keeps the cache's values (task 112)
+    // it into another container keeps the cache's values
     identity = "bm.embed:" + entryToken(docId, name) + ":" +
                (mask ? maskKeyHex(*mask) : std::string("plain"));
     return std::make_shared<EntrySource>([ref] { return ref->get(); }, name, found->size, mask);
@@ -216,7 +216,7 @@ json Session::docCommand(const std::string& name, const json& cmd) {
             ne.mask = maskOf(a);
             const json& from = a["from"];
             if (from.contains("patch")) {
-                // A patched value (task 115): { doc, entry, mask?, patch } or { file, patch }. The
+                // A patched value: { doc, entry, mask?, patch } or { file, patch }. The
                 // base's unchanged stretches and the patch's bytes go into the new entry: read
                 // through the base's mask, written under the new entry's own
                 std::shared_ptr<const ChunkSource> base;

@@ -1,4 +1,4 @@
-// The compression ops (task 140): a libFuzzer target. The fuzzer's bytes: a mode byte, three
+// The compression ops: a libFuzzer target. The fuzzer's bytes: a mode byte, three
 // parameter bytes, then the rest, the input.
 // - Modes 0 to 7: a round trip. Deflate compress as gzip, zlib and raw, bzip2, XZ as xz and .lzma,
 //   Zstandard with and without its checksum, at a level from the parameter bytes: the compression

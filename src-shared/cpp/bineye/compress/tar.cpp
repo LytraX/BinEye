@@ -1,4 +1,4 @@
-// tar (task 141; POSIX.1-2017's ustar and pax, and GNU's long names): 512-byte headers, each one's
+// tar (POSIX.1-2017's ustar and pax, and GNU's long names): 512-byte headers, each one's
 // checksum checked (the unsigned sum POSIX gives, or the signed one old tars wrote, as Python's
 // tarfile and GNU tar take either). Sizes and times in octal, or GNU's base-256. pax's extended
 // headers ('x') set the next entry's path, size, mtime and linkpath, its global ones ('g') every
@@ -231,7 +231,7 @@ public:
                     size64 = s;
                 }
             }
-            // A name that isn't UTF-8 is listed with its bytes (task 147 fix 1), not fatal
+            // A name that isn't UTF-8 is listed with its bytes, not fatal
             if (!validUtf8(reinterpret_cast<const uint8_t*>(e.name.data()), e.name.size()))
                 e.nameError = "notUtf8";
 
@@ -334,7 +334,7 @@ private:
             if (!ok) fail(Why::TarPax, {{"offset", num(at + i)}});
             std::string key(reinterpret_cast<const char*>(&d[k + 1]), eq - k - 1);
             std::string value(reinterpret_cast<const char*>(&d[eq + 1]), i + len - 1 - eq - 1);
-            // A path's or a link's target is checked with its entry (task 147 fix 1: listed with
+            // A path's or a link's target is checked with its entry (listed with
             // its bytes); any other value that isn't UTF-8 fails, as pax says they all are
             if (key != "path" && key != "linkpath" &&
                 !validUtf8(reinterpret_cast<const uint8_t*>(value.data()), value.size()))
