@@ -1,12 +1,19 @@
 // What changed against a base ref, for the checks that test only what changed: the version bump
-// (check-version-bump.mjs) and the fuzz job (fuzz.mjs). Both compare the base with the working
-// tree (on CI, the checkout), untracked files included.
+// (check-version-bump.mjs), the size each op adds (wasm-size.mjs) and the fuzz job (fuzz.mjs).
+// They compare the base with the working tree (on CI, the checkout), untracked files included.
+//
+// They read code, not text: a C, C++, TS or JS file whose tokens are the base's, comments aside
+// (scripts/utils/comments.ts, sameCode), hasn't changed. A comment changes no op's output, size or
+// what a fuzzer finds, so it starts no per-op work. Every other file (vectors, op.json, CMake,
+// data) counts as changed when its text does.
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from './ops.mjs';
+import { sameCode, syntaxOf } from '../../utils/comments.ts';
 
-export function git(args) {
-  const r = spawnSync('git', args, { cwd: REPO, encoding: 'utf8', maxBuffer: 64 << 20 });
+export function git(args, repo = REPO) {
+  const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8', maxBuffer: 64 << 20 });
   return { ok: r.status === 0, out: r.stdout ?? '' };
 }
 
@@ -16,17 +23,49 @@ export function isCommit(ref) {
 }
 
 /** The files under `paths` (repo-relative, forward slashes) changed since `base`, untracked ones too */
-export function changedFiles(base, paths = []) {
-  const changed = git(['diff', '--name-only', base, '--', ...paths]).out.split('\n');
-  const untracked = git(['ls-files', '--others', '--exclude-standard', '--', ...paths]).out.split(
-    '\n'
-  );
+export function changedFiles(base, paths = [], repo = REPO) {
+  const changed = git(['diff', '--name-only', base, '--', ...paths], repo).out.split('\n');
+  const untracked = git(
+    ['ls-files', '--others', '--exclude-standard', '--', ...paths],
+    repo
+  ).out.split('\n');
   return [...new Set([...changed, ...untracked].filter(Boolean))];
 }
 
+/** Of `files` (changed since `base`), those whose code changed: see the header */
+function withCodeChanges(base, files, repo) {
+  return files.filter(f => {
+    const syntax = syntaxOf(f);
+    if (syntax !== 'c' && syntax !== 'ts') return true;
+    const was = git(['show', `${base}:${f}`], repo);
+    const file = path.join(repo, f);
+    const now = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+    return !sameCode(was.ok ? was.out : null, now, syntax, f);
+  });
+}
+
+/** The files under `paths` whose code changed since `base` (a file added or removed has) */
+export function changedCode(base, paths = [], repo = REPO) {
+  return withCodeChanges(base, changedFiles(base, paths, repo), repo);
+}
+
 /** An op's folder, repo-relative with forward slashes */
-export function opFolder(op) {
-  return path.relative(REPO, op.dir).split(path.sep).join('/');
+export function opFolder(op, repo = REPO) {
+  return path.relative(repo, op.dir).split(path.sep).join('/');
+}
+
+/**
+ * The ops whose built files (.cpp, .h, op.json, texts.en.json; the vectors aren't built in) changed
+ * in code since `base`
+ */
+export function changedOps(base, ops, repo = REPO) {
+  return ops
+    .filter(op =>
+      changedCode(base, [opFolder(op, repo)], repo).some(
+        f => !f.includes('/vectors/') && /(\.cpp|\.h|\/op\.json|\/texts\.en\.json)$/.test(f)
+      )
+    )
+    .map(op => op.spec.id);
 }
 
 /** The document container's reader (tests/fuzz_container.cpp), fuzzed beside the ops */
@@ -197,8 +236,35 @@ export const FUZZ_CORE = [
   '.github/workflows/bitsmixer-engine.yml',
 ];
 
-export function fuzzPlan(base, ops) {
-  const files = changedFiles(base);
+/** True if `file` is one of `list`'s files or under one of its folders (ending in "/") */
+function within(file, list) {
+  return list.some(c => (c.endsWith('/') ? file.startsWith(c) : file === c));
+}
+
+export function fuzzPlan(base, ops, repo = REPO) {
+  // Only the files some target depends on are read for their code
+  const watched = [
+    ...FUZZ_CORE,
+    ...FUZZ_CONTAINER,
+    ...FUZZ_REPEAT,
+    ...FUZZ_LIST,
+    ...FUZZ_TEXT,
+    ...FUZZ_NUMBER,
+    ...FUZZ_CHECK,
+    ...FUZZ_HASH,
+    ...FUZZ_CIPHER,
+    ...FUZZ_COMPRESS,
+    ...FUZZ_ARCHIVE,
+    ...FUZZ_MEDIA,
+    ...FUZZ_FORMAT,
+    ...FUZZ_RECORD,
+    ...ops.map(op => `${opFolder(op, repo)}/`),
+  ];
+  const files = withCodeChanges(
+    base,
+    changedFiles(base, [], repo).filter(f => within(f, watched)),
+    repo
+  );
   const core = files.filter(f =>
     FUZZ_CORE.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))
   );
@@ -328,7 +394,7 @@ export function fuzzPlan(base, ops) {
     reasons.push(...rec);
   }
   for (const op of ops) {
-    const dir = `${opFolder(op)}/`;
+    const dir = `${opFolder(op, repo)}/`;
     const mine = files.filter(f => f.startsWith(dir));
     if (rec.length && op.spec.id.startsWith('parse.')) mine.push(...rec);
     if (mine.length) {

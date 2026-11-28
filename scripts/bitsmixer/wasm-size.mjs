@@ -8,7 +8,8 @@
 //        [--vcpkg <root>] [--installed <dir>] [--json <file>] [--limit-kb 100]
 //
 // --base <ref>: the engine with every op, and once without each op whose folder's code changed
-//   since <ref> (its .cpp, .h, op.json or texts.en.json; its vectors aren't built in). Shared code
+//   since <ref> (its .cpp, .h, op.json or texts.en.json; its vectors aren't built in; a change to
+//   comments only isn't a change: lib/changes.mjs). Shared code
 //   outside an op's folder isn't chased: the whole engine's size covers it. No op changed: only
 //   the whole engine. (CI on a push or a PR.)
 // --all: also the engine with no op (the core), and once without every op: about one build per
@@ -17,7 +18,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { changedFiles, isCommit, opFolder } from './lib/changes.mjs';
+import { changedOps, isCommit } from './lib/changes.mjs';
 import { loadOps, REPO } from './lib/ops.mjs';
 import { log, parseArgs, run } from './lib/toolchain.mjs';
 
@@ -33,24 +34,13 @@ const work = path.resolve(a.work);
 const limitKb = Number(a['limit-kb'] ?? 100);
 const ops = loadOps();
 
-/** The ops whose folder's built files changed since `base` */
-function changedOps(base, list = ops) {
-  return list
-    .filter(op =>
-      changedFiles(base, [opFolder(op)]).some(
-        f => !f.includes('/vectors/') && /(\.cpp|\.h|\/op\.json|\/texts\.en\.json)$/.test(f)
-      )
-    )
-    .map(op => op.spec.id);
-}
-
 let measured;
 if (a.all) {
   measured = ops.map(o => o.spec.id);
   log(`every op: ${measured.length}`);
 } else {
   if (!isCommit(a.base)) throw new Error(`the base ${a.base} isn't a commit here (fetch it first)`);
-  measured = changedOps(a.base);
+  measured = changedOps(a.base, ops);
   log(
     measured.length
       ? `the ops changed since ${a.base}: ${measured.join(', ')}`

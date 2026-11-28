@@ -10,8 +10,8 @@
 // base needs nothing. A changed "paramsVersion" isn't checked here: it needs a migration.
 //
 // Only code counts: an op's .cpp or .h whose tokens are the base's, comments aside
-// (scripts/utils/comments.ts, sameCode), hasn't changed, so a comment-only edit needs no bump and
-// isn't reported. A change inside a string or a raw string is code.
+// (lib/changes.mjs, changedCode), hasn't changed, so a comment-only edit needs no bump and isn't
+// reported. A change inside a string or a raw string is code.
 //
 // A library's version is the op's too: a compressor's bytes can change with its
 // library (zlib-ng, zstd …), so an op whose op.json names a vcpkg port in `library.vcpkg` needs a
@@ -20,11 +20,10 @@
 // VCPKG_ROOT), only when the baseline or the overrides changed.
 import fs from 'node:fs';
 import path from 'node:path';
-import { changedFiles, git, isCommit, opFolder } from './lib/changes.mjs';
+import { changedCode, git, isCommit, opFolder } from './lib/changes.mjs';
 import { casesOf } from './lib/generate.mjs';
 import { loadOps, REPO } from './lib/ops.mjs';
 import { parseArgs } from './lib/toolchain.mjs';
-import { sameCode } from '../utils/comments.ts';
 import { spawnSync } from 'node:child_process';
 
 const a = parseArgs();
@@ -112,16 +111,8 @@ for (const op of loadOps()) {
     const now = portVersion(pinsNow, port);
     if (was !== now) reasons.push(`its library ${port} changed (${was} -> ${now})`);
   }
-  for (const f of changedFiles(a.base, [rel, ...(sharedDetector.get(op.spec.id) ?? [])])) {
-    if (/\.(cpp|h|inc)$/.test(f)) {
-      const was = git(['show', `${a.base}:${f}`]);
-      const now = fs.existsSync(path.join(REPO, f))
-        ? fs.readFileSync(path.join(REPO, f), 'utf8')
-        : null;
-      if (!sameCode(was.ok ? was.out : null, now, 'c', f)) {
-        reasons.push(`${path.basename(f)} changed`);
-      }
-    }
+  for (const f of changedCode(a.base, [rel, ...(sharedDetector.get(op.spec.id) ?? [])])) {
+    if (/\.(cpp|h|inc)$/.test(f)) reasons.push(`${path.basename(f)} changed`);
     if (/\/vectors\/.+\.json$/.test(f)) {
       const was = git(['show', `${a.base}:${f}`]);
       const now = fs.existsSync(path.join(REPO, f))

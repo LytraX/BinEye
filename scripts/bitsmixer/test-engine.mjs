@@ -32,13 +32,16 @@ const exe = path.join(
   build,
   process.platform === 'win32' ? 'bm-engine-tests.exe' : 'bm-engine-tests'
 );
-// Emscripten's file system has no drive letters: forward slashes
-const ops = OPS_DIR.split(path.sep).join('/');
+// Every path the runner is given has forward slashes. The WebAssembly runner's std::filesystem is
+// POSIX's, where a backslash isn't a separator: a Windows path's folder (parent_path) comes out
+// empty, so a file found beside another (a corpus sample beside its list) reads as missing. Its
+// file system is Node's (NODERAWFS), which takes "C:/…". The native runner takes either.
+const runnerPath = p => path.resolve(p).split(path.sep).join('/');
 const spill = fs.mkdtempSync(path.join(os.tmpdir(), 'bm-tests-'));
-const args = ['--ops', ops];
-if (a.report) args.push('--report', path.resolve(a.report));
+const args = ['--ops', runnerPath(OPS_DIR)];
+if (a.report) args.push('--report', runnerPath(a.report));
 if (a.op) args.push('--op', a.op);
-if (a['format-corpus']) args.push('--format-corpus', path.resolve(a['format-corpus']));
+if (a['format-corpus']) args.push('--format-corpus', runnerPath(a['format-corpus']));
 if (a['time-formats']) args.push('--time-formats');
 for (const s of (a.suites ?? '').split(',').filter(Boolean)) {
   if (!['core', 'vectors', 'graphs', 'container', 'concurrency'].includes(s))
@@ -50,9 +53,7 @@ try {
   let status;
   if (fs.existsSync(js)) {
     log('WebAssembly runner, under Node');
-    // Its file system is Node's (NODERAWFS): forward slashes, as for the ops
-    const spillJs = spill.split(path.sep).join('/');
-    status = run(process.execPath, [js, ...args, '--spill-root', spillJs], {
+    status = run(process.execPath, [js, ...args, '--spill-root', runnerPath(spill)], {
       timeoutMin: Number(a.timeout ?? 20),
       env: process.env,
     });

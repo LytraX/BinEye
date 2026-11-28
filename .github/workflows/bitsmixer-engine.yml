@@ -244,9 +244,12 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
+          cache: npm
 
+      # The size step reads what changed as code, comments aside: TypeScript's parser for TS files
       - name: Install packages
         run: |
+          npm ci
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ninja-build
 
@@ -293,10 +296,10 @@ jobs:
             node scripts/bitsmixer/compare-reports.mjs "$r" "$RUNNER_TEMP/report-wasm.jsonl"
           done
 
-      # The whole engine, and the size each op adds: on a push or a PR only the ops whose folder
-      # changed against the version bump's base (the commit before the push, the PR's base); the
-      # manual run's sizes: all measures every op. A push that creates the branch has no commit
-      # before it: only the whole engine.
+      # The whole engine, and the size each op adds: on a push or a PR only the ops whose folder's
+      # code changed (comments aside) against the version bump's base (the commit before the push,
+      # the PR's base); the manual run's sizes: all measures every op. A push that creates the
+      # branch has no commit before it: only the whole engine.
       - name: The size each op adds to the .wasm
         env:
           SIZES: ${{ inputs.sizes || 'changed' }}
@@ -405,6 +408,11 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
+          cache: npm
+
+      # The plan reads what changed as code, comments aside: TypeScript's parser for TS files
+      - name: Install Node packages
+        run: npm ci
 
       # Which ops, and how long: before anything is built
       - name: The plan
