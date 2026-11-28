@@ -45,8 +45,8 @@ namespace {
 // The command line and the exe path, read as UTF-16 and converted once to the app's UTF-8. The
 // CRT's ANSI argv replaces every character outside the machine's ANSI code page with '?': an
 // install folder or a document name with such characters (a Chinese folder on a Greek machine)
-// mangled the path, and fs::canonical on the mangled argv[0] threw and aborted the app before
-// any window appeared (task 68, M3). macOS and Linux keep their native UTF-8 argv; there this
+// would mangle the path, and fs::canonical on the mangled argv[0] would throw and abort the app
+// before any window appeared. macOS and Linux keep their native UTF-8 argv; there this
 // code does not exist.
 
 // The arguments of GetCommandLineW(), as UTF-8 with the argv shape parse() wants.
@@ -91,7 +91,7 @@ std::filesystem::path modulePath() {
 
 namespace {
 
-// The error box for a server that could not bind (task 68, M6): a window over a page nothing can
+// The error box for a server that could not bind: a window over a page nothing can
 // serve is worse than no window, so the app says so and quits. Best effort: when no dialog can
 // be shown (no display for the Linux one), the log line and the non-zero exit still stand.
 void showStartupError(const std::string& message) {
@@ -109,7 +109,7 @@ void showStartupError(const std::string& message) {
     }
 #elif defined(__linux__)
     // gtk_init_check: TRUE when a display could be opened; at the greeter it cannot. GTK3 takes
-    // the nullable (argc, argv) pair; the argument-less form is GTK4 only (task 70: the VM's
+    // the nullable (argc, argv) pair; the argument-less form is GTK4 only (the VM's
     // GTK3 build caught this).
 #if GTK_CHECK_VERSION(4, 0, 0)
     if (gtk_init_check()) {
@@ -172,7 +172,7 @@ int main(int argc, char* argv[]) {
 
     Server::initialize();
     if (!Server::start()) {
-        // Nothing can serve the page (task 68, M6): say it plainly and leave, instead of opening
+        // Nothing can serve the page: say it plainly and leave, instead of opening
         // a window on a URL with nothing behind it.
         showStartupError("BinEye could not start its local web server: no free port on "
                          "localhost.\n\nClose other programs and start BinEye again.");
@@ -208,8 +208,8 @@ int main(int argc, char* argv[]) {
 #endif
 
     // Windows: the window appears as the process starts, as it will look (its title, its size, the
-    // page's background), and WebView2 starts inside it; it used to wait for WebView2 hidden, 0.6
-    // to 0.8 s on a cold start (the webview fork's early_window; task 148 fix 2). macOS and Linux
+    // page's background), and WebView2 starts inside it, rather than the window waiting hidden
+    // for WebView2, 0.6 to 0.8 s on a cold start (the webview fork's early_window). macOS and Linux
     // don't use it: their web views are created at once.
     constexpr int windowWidth = 800;
     constexpr int windowHeight = 600;
@@ -223,7 +223,7 @@ int main(int argc, char* argv[]) {
 
     // The debug flag reaches the web engine: on Windows it is put_AreDevToolsEnabled (fork
     // win32_edge.hh). A release window that opens a console on F12 is an entry point for anyone
-    // with the app open - DevTools is for debug builds only (task 68, M2).
+    // with the app open - DevTools is for debug builds only.
 #ifdef BINEYE_DEBUG
     constexpr bool devTools = true;
 #else
@@ -277,7 +277,7 @@ int main(int argc, char* argv[]) {
     MacOpenDocuments::mergeStartupFile(cliResult);
 #ifdef BINEYE_HAS_ENGINE
     // The file the user handed over (a double-click, the command line) may be a BitsMixer
-    // document: the app's Open reads its first bytes, and BitsMixer opens it (task 112)
+    // document: the app's Open reads its first bytes, and BitsMixer opens it
     if (cliResult.filePath) BitsMixerBindings::approveHandedFile(*cliResult.filePath);
 #endif
 

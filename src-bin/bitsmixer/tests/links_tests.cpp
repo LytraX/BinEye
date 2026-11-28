@@ -1,4 +1,4 @@
-// The approvals' key rule (Links.h; task 112 fix 1): links are approved per owner, the document's
+// The approvals' key rule (Links.h): links are approved per owner, the document's
 // id and its file, never the id alone. Built on request (`cmake --build <dir> --target
 // bm-links-tests`), run with no arguments: prints each check, exits 0 when all pass.
 #include "../Links.h"
@@ -38,7 +38,7 @@ int main() {
           "two ids, one file: two owners");
     check(bineye::bitsmixer::links::isOwnerKey(a), "an owner key has the id and the file");
     check(!bineye::bitsmixer::links::isOwnerKey(id),
-          "the id alone isn't an owner (task 112's first entries)");
+          "the id alone isn't an owner (an older build's entries)");
 #ifdef _WIN32
     check(bineye::bitsmixer::links::ownerKey(id, "C:\\CASES\\x\\A.bitsmixer.bineye") == a,
           "Windows: the file's case doesn't make another owner");
@@ -65,7 +65,7 @@ int main() {
               "the same after reading the file again");
     }
     {
-        // An entry keyed by the id alone (task 112's first round) is ignored
+        // An entry keyed by the id alone (an older build's) is ignored
         // (JSON-escaped; an owner entry beside it shows the file is read)
         auto esc = [](std::string s) {
             std::string o;

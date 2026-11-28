@@ -72,9 +72,9 @@ static bool spawnWithoutShell(const char* const argv[]) {
 
 bool openUrlInBrowser(const std::string& url) {
 #ifdef _WIN32
-    // Windows: ShellExecuteW with the URL converted from UTF-8. The old ShellExecuteA squeezed
-    // the UTF-8 bytes through the ANSI code page: a link with characters outside it (é, CJK)
-    // opened the wrong address or none (task 68, M4).
+    // Windows: ShellExecuteW with the URL converted from UTF-8. ShellExecuteA would squeeze the
+    // UTF-8 bytes through the ANSI code page: a link with characters outside it (é, CJK) would
+    // open the wrong address or none.
     const std::wstring wideUrl = StringUtils::utf8ToWide(url);
     INT_PTR result = (INT_PTR)ShellExecuteW(nullptr, L"open", wideUrl.c_str(), nullptr, nullptr,
                                             SW_SHOWNORMAL);
@@ -100,7 +100,7 @@ bool openUrlInBrowser(const std::string& url) {
     // Linux: xdg-open started with an argv, never through a shell. The old code built
     // `system("xdg-open \"<url>\" &")`, and /bin/sh expanded what the URL contained before
     // xdg-open saw it: a markdown link like https://x/$(touch /tmp/pwned) ran code as the user
-    // (task 68, H2). With execvp the URL is one literal argument, whatever it holds.
+    // (H2). With execvp the URL is one literal argument, whatever it holds.
     const char* const argv[] = {"xdg-open", url.c_str(), nullptr};
     return spawnWithoutShell(argv);
 #else

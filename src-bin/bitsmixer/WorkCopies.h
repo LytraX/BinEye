@@ -1,11 +1,11 @@
 #pragma once
-// BitsMixer: the desktop's working copies and their owners (task 143; DOCUMENT.md, "The working
+// BitsMixer: the desktop's working copies and their owners (DOCUMENT.md, "The working
 // copy" and "Security"). C++17.
 //
 // A working copy belongs to the document's id and its file's real path, the owner the link
-// approvals have had since task 112 fix 1 (Links.h): the id is in the file, so every byte copy of
-// a file (the Explorer's or the Finder's, a file sent and sent back, Save As) has the same one, and
-// a working copy keyed by the id alone was shared by them: opening the copy deleted the original's.
+// approvals have too (Links.h): the id is in the file, so every byte copy of a file (the
+// Explorer's or the Finder's, a file sent and sent back, Save As) has the same one, and a working
+// copy keyed by the id alone would be shared by them: opening the copy would delete the original's.
 //
 // - The name: "<doc id>-<16 hex digits>" for a document with a file (FNV-1a 64 of its owner path,
 //   compared as the approvals compare paths: links::normcase), the id alone for one with no file
@@ -14,7 +14,7 @@
 // - The owner path: the file's real path (links::realPath), or the path as given when it can't be
 //   found (moved, or on a drive that's gone). A name with no file on disk is then looked for by
 //   its note: a note of the same id naming the same path.
-// - Old names (before task 143 every document's were "<doc id>.*"): a note without "doc" that names
+// - Old names (an older build's, "<doc id>.*" for every document): a note without "doc" that names
 //   a file makes them that file's, renamed once (adoptOld). A note with no file stays the id's.
 //   Nothing is deleted and nothing overwritten: a name already taken leaves the old one as it is.
 #include <string>

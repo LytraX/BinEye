@@ -22,7 +22,7 @@ void prepareScheme(const BitsMixerBindings::Options& options);
 // runtime has no SharedBuffer API (before 1.0.1661).
 bool initSharedBuffer(webview::webview& w, uint64_t& size, std::string& error);
 
-// Show in folder (task 114 fix 1): the system's file manager opens the file's folder with the file
+// Show in folder: the system's file manager opens the file's folder with the file
 // selected. In each platform's route file, as they're the files built one per platform:
 // - Windows: SHOpenFolderAndSelectItems;
 // - macOS: NSWorkspace activateFileViewerSelectingURLs:;

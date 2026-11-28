@@ -1,4 +1,4 @@
-// BitsMixer on WKWebView: the custom scheme bineye-bm: (D), task 101's route: 0.14 ms per 64 KB
+// BitsMixer on WKWebView: the custom scheme bineye-bm: (D), the measured route: 0.14 ms per 64 KB
 // window. The handler goes on the WKWebViewConfiguration before the view is created (the webview
 // fork's configure hook). startURLSchemeTask: runs on the main thread only long enough to check
 // the origin and queue the request; the engine's reply is copied on the host's reader thread and
@@ -6,7 +6,7 @@
 // didFinish), the way the GTK route finishes on its main loop.
 //
 // Everything that touches a task is on the main thread, so a task WebKit stopped is never called
-// again, and no lock is needed. Not from the reader thread (task 108 fix 1): WebKit accepts those
+// again, and no lock is needed. Not from the reader thread: WebKit accepts those
 // calls off the main thread, but each one waits there for the main thread
 // (callOnMainRunLoopAndWait). With the handler's lock held across them, a start or a stop on the
 // main thread waiting for that lock was a deadlock: the reader thread stopped, then every engine

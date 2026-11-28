@@ -81,7 +81,7 @@ struct Dest {
 }
 
 #ifndef _WIN32
-// A crash in the engine is the host's to report, not the OS's (task 108 fix 1): the engine is
+// A crash in the engine is the host's to report, not the OS's: the engine is
 // BinEye itself, so on macOS every crash showed "BinEye quit unexpectedly" and wrote a crash
 // report while the app went on. The fatal signals exit at once with kExitCrash; the handler does
 // nothing else, as nothing else is safe there. SIGTRAP too: a trap instruction (__builtin_trap,
@@ -92,7 +92,7 @@ void onFatalSignal(int) {
 
 // The handler's own stack, so a crash with no stack left (an overflow) still reaches it; per
 // thread: the threads this file starts, and the evaluator's pool, through the engine's
-// thread-start hook (task 109: before it, an overflow there crashed the OS's way)
+// thread-start hook (without it, an overflow there would crash the OS's way)
 void crashStack() {
     static thread_local std::vector<char> stack(64 * 1024);
     stack_t ss{};
@@ -423,7 +423,7 @@ private:
         pf.handle = fd;
         pf.size = static_cast<uint64_t>(st.st_size);
 #endif
-        // Writable: the host opened it for a document's container (task 112). POSIX checks the
+        // Writable: the host opened it for a document's container. POSIX checks the
         // descriptor's own mode; on Windows a write through a read-only handle fails as an I/O
         // error, so the host's word is enough there.
         bool writable = j.value("writable", false);
@@ -501,7 +501,7 @@ private:
             return;
         }
         if (what == "overflow") {
-            // A stack overflow on one of the evaluator's pool threads (task 109): the next slice
+            // A stack overflow on one of the evaluator's pool threads: the next slice
             // recurses as it starts. The engine must end by its own crash handler (exit 5 on
             // macOS and Linux, no OS crash report), as on its other threads.
             bineye::bitsmixer::EvaluatorHooks hooks;
@@ -606,7 +606,7 @@ private:
             r["error"] = bineye::bitsmixer::Session::errorJson(
                 c.status.errorKey, c.status.errorValues, c.status.errorNode);
         }
-        // A repeating node's passes (task 123)
+        // A repeating node's passes
         if (c.status.repeat.on)
             r["repeat"] = bineye::bitsmixer::Session::repeatToJson(c.status.repeat);
         if (c.status.lift.on) r["lift"] = bineye::bitsmixer::Session::liftToJson(c.status.lift);
@@ -647,8 +647,8 @@ void watchHost(pid_t host) {
             }
         }
         // No watch (the kqueue failed, or the host's exit can't be watched): the host is gone only
-        // when this process has another parent. Task 139: a failed kevent used to end a new engine
-        // at once, with the host alive (see bmEngineMain)
+        // when this process has another parent, so a failed kevent never ends a new engine while
+        // the host is alive (see bmEngineMain)
         while (getppid() == host) std::this_thread::sleep_for(std::chrono::milliseconds(250));
         quit(kExitHostGone);
     }).detach();
@@ -669,7 +669,7 @@ int bmEngineMain(int argc, char** argv) {
 #ifdef _WIN32
     // No error boxes for a crash: the host sees the pipe close and restarts the engine
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
-    // And no Windows Error Reporting UI for it (task 108 fix 1)
+    // And no Windows Error Reporting UI for it
     WerSetFlags(WER_FAULT_REPORTING_NO_UI);
     // The channel is the pipes the host gave as stdin and stdout. They're duplicated first: the
     // CRT owns its own stdin and stdout, and reopening those on NUL closes the originals. From
@@ -697,7 +697,7 @@ int bmEngineMain(int argc, char** argv) {
     signal(SIGPIPE, SIG_IGN);
     exitOnCrash();
 #ifdef __linux__
-    // apport (Ubuntu) added 1.2 s to every crash (task 101), and a core file would hold the
+    // apport (Ubuntu) added 1.2 s to every crash, and a core file would hold the
     // user's data: no dumps. The parent-death signal is set by the host before exec; if the host
     // died before that, the parent is already another process.
     prctl(PR_SET_DUMPABLE, 0);
@@ -706,10 +706,9 @@ int bmEngineMain(int argc, char** argv) {
     if (channelFd < 0) return kExitProtocol;
     // Nothing else may write into the channel: stdout goes to /dev/null. And descriptors 0 to 2
     // are never left free: macOS's spawn closes every one but the channel, so the next open would
-    // take them. Task 139: the host watch's kqueue (its own thread) once got 1 between this open
-    // and the dup2 onto 1, which closed it; its kevent then failed and a new engine quit at once
-    // with kExitHostGone, before its hello (1 of 3 self-tests on the 2011 Mac mini). So this comes
-    // before any thread starts.
+    // take them. The host watch's kqueue (its own thread) could get 1 between this open and the
+    // dup2 onto 1, which would close it; its kevent would then fail and a new engine quit at once
+    // with kExitHostGone, before its hello. So this comes before any thread starts.
     int devnull = ::open("/dev/null", O_RDWR | O_CLOEXEC);
     if (devnull >= 0) {
         for (int fd = 0; fd <= 2; ++fd) {

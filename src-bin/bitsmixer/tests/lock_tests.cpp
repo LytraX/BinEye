@@ -1,4 +1,4 @@
-// One writer per document file (task 143 fix 1): a working copy or a document open for writing is
+// One writer per document file: a working copy or a document open for writing is
 // refused to a second writer, Windows by its sharing mode, POSIX by an exclusive flock, and the
 // refused open changes nothing (a create doesn't empty the file). Two opens in one process are two
 // open file descriptions, so they stand for two BinEye instances. Built on request (`cmake --build

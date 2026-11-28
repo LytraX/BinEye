@@ -14,9 +14,9 @@
 //   __bmRead(req)         E only: { rid, node, port, offset, length, priority, pin, dst, cap }
 //   __bmCancel(rid)       the page's request id
 //   __bmOpenFile(path)    a file the user picked (the open dialog), opened for the engine
-//   __bmDocFile(req)      documents' files (task 112): an approved path read and written by the
+//   __bmDocFile(req)      documents' files: an approved path read and written by the
 //                         engine's container, the working copies in the app data folder
-//   __bmReveal(req)       Show in folder (task 114 fix 1): { path, doc?, docPath? }; the file
+//   __bmReveal(req)       Show in folder: { path, doc?, docPath? }; the file
 //                         manager opens with the file selected, for a path the host knows (a
 //                         file picked, handed over or saved to this session, an approved link)
 //   __bmSharedInit()      E only: posts the SharedBuffer to the page
@@ -35,13 +35,12 @@ constexpr const char* kScheme = "bineye-bm";
 // one it doesn't match, and BitsMixer says so in words (a debug build loading a newer or older
 // dev server's page). Raised whenever a binding, its arguments or its replies change, with the
 // page's BM_HOST_BINDINGS (src-shared/typescript/tools/bitsmixer/client/desktop.ts). Each version:
-// - 1 (task 114): the bindings above, __bmDocFile's ops as task 113 fix 1 left them. A host
-//   without the field (before task 114) is older.
-// - 2 (task 114 fix 1): __bmReveal, and __bmDocFile's `known`.
-// - 3 (task 115): no binding changed, but the engine the host runs takes a patched input
+// - 1: the bindings above, __bmDocFile's first set of ops. A host without the field is older.
+// - 2: __bmReveal, and __bmDocFile's `known`.
+// - 3: no binding changed, but the engine the host runs takes a patched input
 //   ({ entry | file, patch }) and docSave's `add` from it; a page that sends one needs it, and an
 //   older app refuses it, so the page's check tells that app to rebuild.
-// - 4 (task 143): __bmDocFile's working-copy ops take the document's file (`docPath`) and name a
+// - 4: __bmDocFile's working-copy ops take the document's file (`docPath`) and name a
 //   working copy by it, and `workMove` is new. A host before it keys them by the id alone: its
 //   `work` would hand a copy of a file its original's working copy, which the page now opens.
 constexpr int kBindingsVersion = 4;

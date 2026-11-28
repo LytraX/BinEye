@@ -126,9 +126,9 @@ struct EngineHost::Impl {
         std::atomic<bool> killedByHost{false}, killedByWatchdog{false}, stopWatch{false};
         std::atomic<bool> byeSent{false}; // the host ended it (at exit)
         // It was given a file (a document's, an input's): a page that held them may have left
-        // them open in it (task 119, "A page's start")
+        // them open in it ("A page's start")
         std::atomic<bool> hadFiles{false};
-        // Its process is gone for good, reaped (task 143 fix 2): set by died() after the wait. The
+        // Its process is gone for good, reaped: set by died() after the wait. The
         // channel closes first; a large process still holds its other handles (the files it was
         // given) for a while after that
         std::atomic<bool> exited{false};
@@ -171,7 +171,7 @@ struct EngineHost::Impl {
     struct FileRec {
         std::string id;
         OpenedFile f;
-        bool writable = false; // a document's file (task 112)
+        bool writable = false; // a document's file
     };
     std::set<std::string> saveApproved; // paths from the save dialog
     std::string workDir;
@@ -445,7 +445,7 @@ struct EngineHost::Impl {
     }
 
     void watchLoop(InstancePtr inst) {
-        // macOS: no rlimit works, so the footprint is watched every 20 ms (task 101)
+        // macOS: no rlimit works, so the footprint is watched every 20 ms
         const uint64_t limit = cfg.budget + cfg.osLimitExtra;
         while (!inst->stopWatch.load()) {
             uint64_t fp = footprint(inst->pid);
@@ -808,7 +808,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
     auto workPath = [&](const std::string& doc) {
         return u8path(workDir) / u8path(doc + ".bitsmixer.bineye");
     };
-    // The working copies of builds before task 143 ("<doc id>.*" for every document), moved once
+    // The working copies of older builds ("<doc id>.*" for every document), moved once
     // to their files' names at the first working-copy op of a run (WorkCopies.h, adoptOld)
     auto adoptOldWork = [&](const std::string& dir) {
         {
@@ -870,7 +870,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
     };
 
     if (op == "page") {
-        // A page starts (task 119; HOST.md, "A page's start"): what the page before it held goes.
+        // A page starts (HOST.md, "A page's start"): what the page before it held goes.
         // A reload leaves that page's containers open in the engine, each with its own handle of
         // its file (a duplicate of the host's), and the host's records of them: a later close by
         // the new page drops the host's record while the engine still holds the file for writing,
@@ -879,7 +879,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         // run, or one that opened nothing, keeps its engine), and every handle the host opened
         // for it closes. The answer comes once the engine has ended: its "gone" event reaches the
         // page before the answer does, never in the middle of what the page does next. Ended means
-        // its process has exited (task 143 fix 2), not only its channel closed: Windows closes the
+        // its process has exited, not only its channel closed: Windows closes the
         // channel of a large engine (hundreds of MB) a second or so before the engine's own handles
         // of the files, and the page's restore that follows was refused its working copy then
         // ("open in another BinEye window"). POSIX's exit closes the descriptors one by one too.
@@ -970,7 +970,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
     }
     if (op == "work" || op == "workMeta" || op == "workRemove" || op == "base" ||
         op == "workMove") {
-        // A working copy belongs to the document's id and its file (task 143; WorkCopies.h): the
+        // A working copy belongs to the document's id and its file (WorkCopies.h): the
         // page names the file it has (docPath; "" for a document with no file yet), and the host
         // finds the name from the file's real path, as the approvals' owner (below)
         std::string doc = in.str("doc");
@@ -1050,7 +1050,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             return;
         }
         if (op == "workMeta") {
-            // The note names the document's id and its file (task 143), atomically written
+            // The note names the document's id and its file, atomically written
             bineye::bitsmixer::work::Note n;
             n.doc = doc;
             json_object* v = nullptr;
@@ -1090,7 +1090,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             if (name.size() <= ext.size() ||
                 name.compare(name.size() - ext.size(), ext.size(), ext) != 0)
                 continue;
-            // The name: the id, and the file's hash for a document with a file (task 143); the
+            // The name: the id, and the file's hash for a document with a file; the
             // note names the id
             std::string stem = name.substr(0, name.size() - ext.size());
             if (!docIdOk(stem)) continue;
@@ -1122,7 +1122,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         return;
     }
     if (op == "known") {
-        // Whether the host knows a path (task 114 fix 1, Show in folder): a file the user picked,
+        // Whether the host knows a path (Show in folder): a file the user picked,
         // handed over or saved to in this session, or a link the document's approvals hold (an
         // allowed network link, this session). Anything else: not-approved.
         //   { op: "known", path, doc?, docPath? }
@@ -1183,7 +1183,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         }
         auto& approvals = d->approvals;
         auto key = [](const std::string& p) { return bineye::bitsmixer::links::normcase(p); };
-        // The approvals' owner (task 112 fix 1): the document's id and its file's real path, a
+        // The approvals' owner: the document's id and its file's real path, a
         // file the user chose (opened, saved, or the session's, which the note approved); a
         // document with no file yet owns them through its working copy
         auto ownerOf = [&](const std::string& docPath, std::string& owner) {

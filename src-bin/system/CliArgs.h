@@ -15,7 +15,7 @@ namespace CliArgs {
 
     /**
      * Parse command-line arguments. The arguments are UTF-8 on every platform (Windows converts
-     * the wide command line in bineye.cpp, task 68 M3), so paths are built with u8path and
+     * the wide command line in bineye.cpp), so paths are built with u8path and
      * handed back as UTF-8 too - the ANSI interpretations of std::filesystem::path(std::string)
      * would mangle characters outside the machine's code page.
      * @param argc Argument count

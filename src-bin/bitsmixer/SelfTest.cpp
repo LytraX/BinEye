@@ -184,7 +184,7 @@ void hideWindow(webview::webview& w) {
 #endif
 }
 
-// What the window is to the OS while the frames are measured (task 108 fix 1): whether it's
+// What the window is to the OS while the frames are measured: whether it's
 // visible, occluded, on screen
 std::string windowState(webview::webview& w) {
     auto win = w.window();
@@ -269,7 +269,7 @@ bool writeResults(const fs::path& out, const fs::path& scratch, bool completed, 
     return removed;
 }
 
-// A test-only stall (task 108 fix 1, to prove the deadline): BINEYE_BM_SELFTEST_STALL=frames, the
+// A test-only stall (to prove the deadline): BINEYE_BM_SELFTEST_STALL=frames, the
 // page's frame step never ends; =main, the host's main thread blocks for good once the page has
 // saved its partial results (as the macOS deadlock did)
 std::string stallMode() {
@@ -325,7 +325,7 @@ int run(const std::string& outPath) {
     cfg.spillRoot = (scratch / "spill").u8string();
     cfg.spillLimit = 8ull << 30;
     cfg.test = true;
-    // For measuring the OS limit's headroom (task 108): BINEYE_BM_OS_EXTRA_MB
+    // For measuring the OS limit's headroom: BINEYE_BM_OS_EXTRA_MB
     if (const char* extra = std::getenv("BINEYE_BM_OS_EXTRA_MB")) {
         cfg.osLimitExtra = static_cast<uint64_t>(std::atoll(extra)) << 20;
     }
@@ -428,8 +428,8 @@ int run(const std::string& outPath) {
     // A deadline: a script that stops is a failure, never a hang (README, "Test machines")
     // 15 minutes in all, and 2 minutes once the page has saved all but the frame gaps (a locked
     // screen draws no frames, and the page's timers stop with them). The main thread then ends
-    // the run; if it hasn't written the results 30 s later (it's stuck: task 108 fix 1, the macOS
-    // route's deadlock), this thread ends the run itself, without it: the engine, the WebView2
+    // the run; if it hasn't written the results 30 s later (it's stuck, as a deadlock in a
+    // route would leave it), this thread ends the run itself, without it: the engine, the WebView2
     // browser (Windows), the results, the folder, and exit code 2.
     std::atomic<bool> claimed{false}; // the results are being written, by one thread only
     std::atomic<bool> done{false};    // the main thread wrote them

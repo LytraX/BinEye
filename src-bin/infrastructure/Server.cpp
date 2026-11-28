@@ -17,7 +17,7 @@ int serverPort = 0;
 
 // A simple MIME-type lookup table for common asset extensions.
 //
-// Nothing is compressed (task 148): the page is on this machine, and cpp-httplib's brotli (a
+// Nothing is compressed: the page is on this machine, and cpp-httplib's brotli (a
 // default feature of its vcpkg port, now off in vcpkg.json) compressed every response again at
 // each start, at its highest quality: 2.7 s for the 1.4 MB main bundle and 1.8 s more for
 // BitsMixer's chunk (docs/en/architecture/LOADING.md).
@@ -44,7 +44,7 @@ std::unordered_map<std::string, std::string> mimeTypes = {
     // add more as needed
 };
 
-// The Host values the embedded server answers (task 70, L1): the app's own origins only. The
+// The Host values the embedded server answers (L1): the app's own origins only. The
 // port is always the random one this process bound, so a request whose Host names any other
 // host:port - a DNS-rebinding page that pointed a hostname at loopback, an unrelated Host a
 // local program put there - gets 403 instead of the app. Host is matched case-insensitively
@@ -157,8 +157,8 @@ void initialize(const std::function<void(httplib::Server&)>& extraRoutes) {
 bool start() {
     serverPort = svr.bind_to_any_port("localhost");
     if (serverPort == 0) {
-        // bind_to_any_port returns 0 on failure (task 68, M6): until now the app opened a window
-        // on port 0 with nothing behind it, and closed it with a confusing error page.
+        // bind_to_any_port returns 0 on failure: the app mustn't open a window on port 0 with
+        // nothing behind it (bineye.cpp says why it can't start and quits).
         fmtprint("[Server] Could not bind to a free port on localhost\n");
         return false;
     }
@@ -169,7 +169,7 @@ bool start() {
     });
 
     // The thread must be stopped and joined before the process ends: destroying a joinable
-    // std::thread calls std::terminate, and at exit() that aborts the quit (task 58: on macOS
+    // std::thread calls std::terminate, and at exit() that aborts the quit (on macOS
     // Cmd+Q ends the app inside exit() - the webview fork calls [NSApp terminate:] and main
     // never returns from w.run(), so the stop() there does not run). atexit handlers registered
     // here run before the static destructors (later registration, reverse run order), so the

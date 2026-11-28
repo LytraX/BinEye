@@ -1,4 +1,4 @@
-// BitsMixer on WebKitGTK: the custom scheme bineye-bm: (D), task 101's route: 0.86 ms per 64 KB
+// BitsMixer on WebKitGTK: the custom scheme bineye-bm: (D), the measured route: 0.86 ms per 64 KB
 // window (1.2 ms on the 2011 i7 with a GPU). The handler runs on the GTK main loop only long
 // enough to check the origin and queue the request; the engine's reply is copied into one GBytes
 // per window on the host's reader thread, and the request is finished back on the main loop

@@ -52,8 +52,8 @@ namespace Console {
     void log_message(const std::string& msg);
 
     // Initialize console for development mode. The path stays std::filesystem::path to here and
-    // to the file streams: on Windows a UTF-8 std::string would be read as ANSI by the streams
-    // (task 68, M3) while the wide path always opens.
+    // to the file streams: on Windows a UTF-8 std::string would be read as ANSI by the streams,
+    // while the wide path always opens.
     bool initialize(const std::filesystem::path& logFile);
 
     // Clean up resources

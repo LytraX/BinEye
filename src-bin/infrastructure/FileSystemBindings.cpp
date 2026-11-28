@@ -78,13 +78,13 @@ std::string createPathResponse(bool success, const std::string& path, const std:
 }
 
 // The page asks for every file with "*.*" (a File node, an Input's Load file, a link), and the
-// dialogs add their own "All Files" entry: it's listed once (task 139). "*" counts too.
+// dialogs add their own "All Files" entry: it's listed once. "*" counts too.
 [[maybe_unused]] static bool isAllFiles(const std::string& filterExtensions) {
     return filterExtensions == "*.*" || filterExtensions == "*";
 }
 
 #ifdef _WIN32
-// The dialogs are owned by BinEye's window (task 139): it's disabled while one is open, so nothing
+// The dialogs are owned by BinEye's window: it's disabled while one is open, so nothing
 // behind the dialog takes a click, and the dialog stays above it
 static HWND dialogOwner = nullptr;
 
@@ -105,8 +105,7 @@ static std::string utf8Of(const wchar_t* w) {
 
 namespace {
 // Hears the press of Open: the path goes to the page then, not when Show() returns. Windows' dialog
-// takes 300 to 700 ms more to tear itself down after it (task 139 measured it), which the File node
-// used to wait for.
+// takes 300 to 700 ms more to tear itself down after it, which the File node doesn't wait for.
 class OpenDialogEvents : public IFileDialogEvents {
 public:
     explicit OpenDialogEvents(std::function<void(const std::string&)> onOk)
@@ -152,7 +151,7 @@ private:
 };
 } // namespace
 
-// A folder the dialog may start in (task 141 fix 1): one that exists, as a wide path; else empty
+// A folder the dialog may start in: one that exists, as a wide path; else empty
 static std::wstring existingFolder(const std::string& folder) {
     if (folder.empty()) return {};
     std::wstring w = wideOf(folder);
@@ -276,7 +275,7 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
     ofn.nFilterIndex = 1;
     ofn.lpstrFileTitle = NULL;
     ofn.nMaxFileTitle = 0;
-    // The folder of the last file saved, or the sheet's own (task 141 fix 1)
+    // The folder of the last file saved, or the sheet's own
     ofn.lpstrInitialDir = start.empty() ? NULL : start.c_str();
     ofn.lpstrDefExt = wDefExt.empty() ? NULL : wDefExt.c_str();
     ofn.Flags = OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR;
@@ -321,7 +320,7 @@ static NSArray<UTType*>* allowedTypesFromExtensions(const std::string& filterExt
     return types;
 }
 
-// A folder a panel may start in (task 141 fix 1): one that exists, else nil
+// A folder a panel may start in: one that exists, else nil
 static NSURL* existingFolderURL(const std::string& folder) {
     if (folder.empty()) return nil;
     NSString* path = [NSString stringWithUTF8String:folder.c_str()];
@@ -399,7 +398,7 @@ std::string showSaveDialog(const std::string& suggestedName,
 
 #elif defined(__linux__)
 
-// The folder a chooser starts in (task 141 fix 1), when it exists
+// The folder a chooser starts in, when it exists
 static void startIn(GtkWidget* dialog, const std::string& folder) {
     if (!folder.empty() && g_file_test(folder.c_str(), G_FILE_TEST_IS_DIR))
         gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dialog), folder.c_str());
@@ -695,7 +694,7 @@ void registerBindings(webview::webview& w) {
                     filterExtensions = json_object_get_string(jext);
                 }
             }
-            // The folder to start in (task 141 fix 1)
+            // The folder to start in
             if (len > 2) {
                 json_object* jfolder = json_object_array_get_idx(jarr, 2);
                 if (json_object_get_type(jfolder) == json_type_string) {
@@ -706,7 +705,7 @@ void registerBindings(webview::webview& w) {
         if (jarr) json_object_put(jarr);
     };
 #ifdef _WIN32
-    // Answered at the press of Open, from the dialog's own thread (task 139)
+    // Answered at the press of Open, from the dialog's own thread
     BindingGuard::bindGuardedAsync(
         w, "showOpenDialog", [openArgs](const std::string& args, BindingGuard::Done done) {
             std::string filterName, filterExtensions, folder;
@@ -780,7 +779,7 @@ void registerBindings(webview::webview& w) {
                     }
                 }
 
-                // The folder to start in (task 141 fix 1)
+                // The folder to start in
                 if (len > 4) {
                     json_object* jfolder = json_object_array_get_idx(jarr, 4);
                     if (json_object_get_type(jfolder) == json_type_string) {
@@ -795,7 +794,7 @@ void registerBindings(webview::webview& w) {
         std::string result =
             showSaveDialog(suggestedName, filterName, filterExtensions, defaultExt, folder);
 #ifdef BINEYE_HAS_ENGINE
-        // A path the user chose to save to may hold a BitsMixer document (task 112)
+        // A path the user chose to save to may hold a BitsMixer document
         BitsMixerBindings::approveSaveTarget(result);
 #endif
         return result;

@@ -4,14 +4,14 @@
 //
 // The webview fork's synchronous bind() (core/include/webview/detail/engine_base.hh) wraps the
 // callback in `resolve(id, 0, fn(req))` without any try/catch: an exception that leaves a binding
-// body reaches std::terminate and fail-fast kills the process (task 68, H1: a link with a refused
+// body reaches std::terminate and fail-fast kills the process (H1: a link with a refused
 // scheme threw in openExternalUrl and took the whole app down, exit 0xc0000409). So no exception
 // may leave a binding callback, and every binding of the host is registered through bindGuarded()
 // below.
 //
 // The contract with the page (docs/en/architecture/HOST.md#bindings):
 // - expected failures stay result objects: the body returns { "success": false, "error": code }
-//   and the promise resolves, as before;
+//   and the promise resolves;
 // - anything the body throws (or a body that fails unexpectedly) rejects the promise with
 //   { "error": "<message>" } - the async bind() form answers with status 1, which the fork's
 //   page script turns into promise.reject(result). The message is free text for the console and
@@ -73,8 +73,8 @@ using Done = std::function<void(const std::string&)>;
 /**
  * As bindGuarded, for a body that answers later: it gets the request and a Done, which resolves
  * the promise (status 0) when it's called, from any thread. A throw from the body itself rejects
- * the promise as bindGuarded does; the body must call Done exactly once otherwise. Task 139's
- * open dialog answers from its own thread at the press of Open.
+ * the promise as bindGuarded does; the body must call Done exactly once otherwise. The open
+ * dialog answers so, from its own thread at the press of Open.
  */
 template <typename Fn>
 inline void bindGuardedAsync(webview::webview& w, const std::string& name, Fn body) {

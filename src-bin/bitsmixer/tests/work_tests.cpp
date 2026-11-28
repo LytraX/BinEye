@@ -1,4 +1,4 @@
-// The working copies' owner (WorkCopies.h; task 143): a working copy belongs to the document's id
+// The working copies' owner (WorkCopies.h): a working copy belongs to the document's id
 // and its file's real path, never the id alone; the old names move to their note's file. Built on
 // request (`cmake --build <dir> --target bm-work-tests`), run with no arguments: prints each check,
 // exits 0 when all pass. Works in a folder of its own under the temp folder, removed at the end.
@@ -146,7 +146,7 @@ int main() {
         fs::remove(note(na), ec);
     }
 
-    // ---- the old names (before task 143: "<doc id>.*" for every document)
+    // ---- the old names (an older build's: "<doc id>.*" for every document)
     {
         const std::string id2 = "doc-11111111111111111111111111111111";
         const std::string id3 = "doc-22222222222222222222222222222222";

@@ -1,4 +1,4 @@
-// A page's start gives up what the page before it held (task 119; task 143 fix 2): the host is
+// A page's start gives up what the page before it held: the host is
 // driven as a page drives it. Each round opens the document's working copy and its file (`work`,
 // `open`), starts the engine (a command: the engine gets the files, its own duplicates of the
 // host's handles), and the next round's `page` ends that engine and closes the host's handles. The
@@ -192,8 +192,8 @@ int main(int argc, char** argv) {
         std::this_thread::sleep_for(std::chrono::milliseconds(150 + 60 * k));
         long old = enginePid();
         docFile("{\"op\":\"page\"}");
-        // The answer comes once the old engine is gone for good, its handles with it (task 143
-        // fix 2): its channel closes before a large process has closed its files
+        // The answer comes once the old engine is gone for good, its handles with it: its channel
+        // closes before a large process has closed its files
         if (old && exists(old)) ++bigLeft;
     }
     {

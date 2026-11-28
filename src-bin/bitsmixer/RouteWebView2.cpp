@@ -1,4 +1,4 @@
-// BitsMixer on WebView2: the SharedBuffer (E), task 101's route: 0.40 ms per 64 KB window.
+// BitsMixer on WebView2: the SharedBuffer (E), the measured route: 0.40 ms per 64 KB window.
 // The host creates one buffer, posts it to the page once, and gives its file mapping to every
 // engine (EngineHost::setSharedRegion). The engine writes each window straight into the page's
 // slot; nothing is copied by the host, and nothing large crosses the bind.

@@ -156,7 +156,7 @@ std::vector<Adopted> adoptOld(const std::string& dir) {
             plain = plain && (std::isalnum(c) || c == '.' || c == '_' || c == '-');
         if (!plain) continue;
         Note n;
-        // A note written since task 143 names its id; an old one names none, and is old-named
+        // A note of the current scheme names its id; an old one names none, and is old-named
         // ("<doc id>.json") only. One with no file stays the id's: its name is already right
         if (!readNote(u8s(p), n) || n.hasDoc || n.path.empty()) continue;
         const std::string to = nameOf(old, ownerPath(n.path));

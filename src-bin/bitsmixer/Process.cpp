@@ -389,7 +389,7 @@ bool spawnEngine(const SpawnOptions& o, EngineProcess& p, std::string& error,
         if (getppid() != parent) _exit(bineye::bitsmixer::proto::kExitHostGone);
         if (limit) {
             struct rlimit r{limit, limit};
-            // RLIMIT_AS breaks a threaded engine (task 101); RLIMIT_DATA doesn't
+            // RLIMIT_AS breaks a threaded engine; RLIMIT_DATA doesn't
             setrlimit(RLIMIT_DATA, &r);
         }
         if (sv[1] != 3) {
@@ -451,7 +451,7 @@ void closeEngine(EngineProcess& p) {
 #ifdef __APPLE__
 uint64_t footprint(long pid) {
     // The physical footprint (Activity Monitor's Memory), not the resident size: macOS compresses
-    // idle pages, so resident size understates what a process holds (task 101)
+    // idle pages, so resident size understates what a process holds
     rusage_info_v2 ri{};
     if (proc_pid_rusage(static_cast<int>(pid), RUSAGE_INFO_V2,
                         reinterpret_cast<rusage_info_t*>(&ri)) != 0) {
@@ -602,7 +602,7 @@ bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, b
         return false;
     }
     if (writable) {
-        // An exclusive advisory lock while it's open for writing (task 143 fix 1), as Windows'
+        // An exclusive advisory lock while it's open for writing, as Windows'
         // sharing mode (no FILE_SHARE_WRITE) refuses a second writer: two BinEye instances never
         // append to one working copy or document. It's the open file description's, so the engine's
         // duplicate holds it too, until both are closed. A refusal is "Resource busy", the words
