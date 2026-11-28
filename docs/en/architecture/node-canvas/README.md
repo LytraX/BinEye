@@ -22,7 +22,7 @@ What a tool needs to tell the library goes in through props, callbacks and type 
 | --- | --- |
 | `engine/` | `NodeCanvasEngine` (viewport, node geometry, line paths; plain TypeScript, no React), `NodeCanvasEngineProvider`, `useNodeCanvasEngine()`, `useNodeLayout(nodeId)`, `placeNodeWithPortAt` ([below](#junctions-and-drop-to-add-task-160)) |
 | `canvas/` | `NodeCanvas`: the layers and the interactions (pointer sessions, node drag, pan, wheel zoom, connection dragging, drop-to-add release — its rule in `drop-to-add.ts`, wire gestures, Space); `ConnectionState`, `DropOnEmpty`, `dropToAddRelease` |
-| `geometry/` | Port definitions (`ConnectionPointDefinition`, `PortType`, `PortSide`, `PortDescription`), anchored positions (`anchor-positioning.ts`), the curve path (`getCurvedPath`, along the ports' sides), `getDistance` |
+| `geometry/` | Port definitions (`ConnectionPointDefinition`, `PortType`, `PortDescription`), anchored positions (`anchor-positioning.ts`), the curve path (`getCurvedPath`, along the ports' outward directions), `getDistance` |
 | `graph/` | The edge list and its indexes (`edges.ts`, [below](#the-graph)), and `dissolveNodeEdges` ([below](#junctions-and-drop-to-add-task-160)) |
 | `nodes/` | The node chrome: `NodeShell`, `NodeHeader`, `BaseNode`, the frame's styles (`nodes.module.scss`), `NodeProps`, `CanvasNode`, `UnknownNode` (the frame of a kind the tool doesn't know), and the junction dot (`junction.ts`, `junction-node.tsx`, `junction-menu.tsx`, [below](#junctions-and-drop-to-add-task-160)) |
 | `ui/` | `ConnectionDot`, `ConnectionEdge`, `DynamicConnectionSpinner` (an input count's − / +) |
@@ -460,37 +460,24 @@ tool's junctions look and behave the same; what a junction *means* (its name, it
 document, its engine) stays the tool's. BitsMixer calls the junction **Reroute**
 ([UI.md](../bitsmixer/UI.md#reroutes-and-drop-to-add-task-160)); nothing here imports it.
 
-**The shape** (`nodes/junction.ts`): `JUNCTION_IN`/`JUNCTION_OUT` (`in`/`out`, one receiver, any
-number of transmitters), `JUNCTION_SIZE` (**26 px** since task 160 fix 1 — big enough to grab as a
-dot, not a third socket; its sockets stack at the node's top edge as every node's ports do, so the
-disc is clean grab ground), and `junctionPortDefs(sides, dataType?)` — the two sockets sit at the
-dot's centre with their `side`s; two sockets on the same edge share it at its quarter and
-three-quarter point so both stay clickable. `turnJunctionSides` turns both a quarter clockwise
-(left → top → right → bottom).
+**Geometry.** `junctionPortDefs` projects each socket's angle onto the 32 px disc. The measured
+`BaseNode` body fills the disc, so the port dots, hit-test positions and wires share the same
+ring points. `ConnectionPointDefinition.angle` specifies clockwise degrees from the right.
+Ports without an angle face left or right according to their relative x. The engine carries
+the outward angles to the wire's single cubic and points the handles along those directions.
+The handle length is `min(abs(dx) × 0.5, 100)`.
 
-**Port sides** (`geometry/ports.ts`): a `PortSide` is `left`/`top`/`right`/`bottom`, and a wire
-leaves or enters its port along the side's normal (`sideNormal`) — the curve's control points run
-along it (`curveControls`). `ConnectionPointDefinition.side` declares one; without it a port is
-left or right by its relative x (`defaultSide`), so every node drawn before task 160 curves exactly
-as it did. The engine's measured layouts and `getWorldPorts` carry each port's `side`, and
-`ConnectionEdge` reads them, which is why a reroute saying *out bottom, in top* draws straight down.
+**Interaction.** `JunctionDot` draws the normal sockets, a direction knob for each, and the
+drag guide. Hover or selection reveals the knobs. Each drag tracks its pointer across the window so the socket and wire can follow
+the snapped angle even as the handle moves. Knobs snap at 45?, or 15°
+with Shift. Each stops 45° from the other socket. The tool receives the angle on release.
+The body still moves the node. A right-click offers *Turn a quarter*, *Reset directions* and
+*Delete*. The tool supplies the turn, reset and delete actions and can specify the shortcut
+and delete label.
 
-**The look** (`nodes/junction-node.tsx`): `JunctionDot` draws the dot — a `NodeShell` on the tool's
-ground, the two sockets, nothing else. **Pressing the dot's own ground moves it** (task 160 fix 1),
-like any node, and a plain click selects it — the selection outline it wears is the sheet's own
-(`selected` through `NodeShell`), which is what lets a tool's shortcut reach every selected dot.
-A **right-click** on the dot opens its menu (`nodes/junction-menu.tsx`, `junctionMenuItems`) — and
-nothing else does: before fix 1 a plain click both selected and re-anchored the menu, because the
-shared `ContextMenu` portals to `document.body` (@mui/base's Popper) while React still propagates
-its events through the tree, back into the very node that opened it. That fix is central, not
-per-host: the `ContextMenu` surface now stops pointer-down presses itself (`ui/menu/context-menu.tsx`),
-so a press inside a menu can never reach what's behind it, whoever hosts it. Inside the menu,
-*Turn a quarter* (the tool may name a shortcut for it), *Input side* and *Output side* submenus
-over the four sides (`useSideWords`), and a delete item in the tool's words (`deleteLabel`;
-BitsMixer's *Delete reroute*). The submenus tick the side a port holds — the shared item draws
-that tick as an SVG check (react-icons) in a column every row of the group reserves, and its
-submenu arrow is an SVG chevron: no text glyphs (task 160 fix 1). The menu's actions
-(`JunctionMenuActions`: `turn`, `setSide`) and the delete's meaning are the tool's store's.
+**Connection direction.** Output drags and picked-up wires seek receivers. An empty-input drag
+seeks transmitters. A completed connection always reaches the tool with the transmitter as
+`from` and the receiver as `to`. A tool can apply its usual validation in both directions.
 
 **Dissolve** (`graph/junction.ts`): `dissolveNodeEdges(edges, id)` removes a junction's edges by
 carrying the wire that entered through to everything that left — deleting a dot never deletes a
@@ -537,15 +524,15 @@ the popover and any later palette search share one rule.
 | The tool's | BitsMixer's |
 | --- | --- |
 | Entry look: wrap `JunctionDot` with its node ground | `features/nodes/reroute-node.tsx` |
-| Menu actions and words: turn, sides, delete (`deleteLabel`) | `rotateReroutes`, `setRerouteSide`, *Delete reroute* |
-| Its kind, its store rules, its sides in its state | `kind: 'reroute'` with `sideIn`/`sideOut`; `splitEdge` makes one in a wire (the dot's input centre lands at the click) |
+| Menu actions and words: turn, reset, delete (`deleteLabel`) | `rotateReroutes`, `setRerouteDirections`, *Delete reroute* |
+| Its kind, its store rules, its angles in its state | `kind: 'reroute'` with `angleIn`/`angleOut`; `splitEdge` makes one in a wire (the dot's input centre lands at the click) |
 | Delete dissolves (`dissolveNodeEdges`) | `deleteNode` on a reroute |
 | Its document shape, and what an older reader does | DOCUMENT.md, "The Reroute" |
 | Its engine meaning (or none) | never an engine node: `engineEndOf` walks wires back through reroutes (UI.md) |
 | Drop-to-add candidates, ordering, landing port, and what a choice does | `drop-add.tsx` + `applyDropAdd` (a failed wire restores the old one or removes the node) |
 
 **Words' calculator**, if it wanted the same, would supply only the right-hand column: one store
-action per gesture (`splitEdge` on `onEdgeMake`, sides, rotate, dissolve-on-delete), a junction
+action per gesture (`splitEdge` on `onEdgeMake`, socket angles, rotate, dissolve-on-delete), a junction
 kind in its state and document (or none — nothing forces a junction on a tool), and drop-to-add
 candidates from its own node list. Its calculator is the easy case for candidates: every port is
 the one type, so from an output every node with a free input can take the wire and from an input
@@ -555,7 +542,7 @@ calls it, are Words' choices; the canvas adds none. Not built (task 160 keeps Wo
 the interface is what BitsMixer's wiring proves).
 
 Jest: `graph/junction.test.ts` (the dissolve, wires carried through, nothing entering),
-`geometry/ports.test.ts` (sides' normals, the curve's handles, the pre-task-160 curve unchanged),
+`geometry/ports.test.ts` (port normals, the curve's handles, the pre-task-160 curve unchanged),
 `nodes/junction-node.test.tsx` (task 160 fix 1: the dot's size, its ground press starting the
 move, the menu opening on the right-click only, selection reaching the shell),
 `canvas/drop-to-add.test.ts` (task 160 fix 1: the release rule — new wires ask the tool,

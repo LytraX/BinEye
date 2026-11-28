@@ -393,21 +393,21 @@ the op's (below).
   - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; a build
     before task 140 doesn't know `monitorType: "entropy"`, and keeps it the same way, its wires with
     it.
-- **The Reroute** (task 160), `reroute`: a wire's dot — one input, any number of wires out — with
-  the sides its two sockets sit on. The document keeps the dot and its sides only: what its wire
-  carries is what feeds it, so it has no value, no parameters and no engine node (UI.md,
-  "Reroutes and drop-to-add").
+- **The Reroute**, `reroute`, stores its position and its two outward socket angles.
 
   ```jsonc
-  { "id": "n9", "type": "reroute", "x": 300, "y": 240, "sideIn": "top", "sideOut": "left" }
+  { "id": "n9", "type": "reroute", "x": 300, "y": 240, "angleIn": 270, "angleOut": 45 }
   ```
 
-  - `sideIn`, `sideOut`: `left`, `right`, `top` or `bottom`, written only when they aren't the
-    defaults (`left`, `right`); any other value, or none, reads as the default;
-  - **an older reader** doesn't know `reroute`: an opaque frame, as the Versioning section says —
-    it moves and deletes the dot, keeps its two wires (`edges` name the dot like any node), writes
-    the node back field for field as it was, and its own save keeps the dot and its sides whole.
-    Nothing is silently dropped, so the document's `version` stays 1 (below).
+  - `angleIn` and `angleOut` are clockwise degrees from the right. Each field is written only
+    when it differs from its default of 180° (input left) or 0° (output right).
+  - Sheets with `sideIn` or `sideOut` map right, bottom, left and top to 0?, 90?, 180° and 270°.
+    A stored angle takes precedence for that socket. If the pair overlaps, the input keeps
+    its direction and the output moves to the nearest 45° separation, clockwise on a tie.
+    The next save writes angles.
+  - BinEye versions that predate the reroute kind show an opaque frame. Saving preserves its
+    fields and wires. Versions that support reroutes with named sides can retain angle fields
+    as extra data and display their own default sides. The document format remains version 1.
 - **An op's `params` and `forms`:** `params` holds every parameter's value, an integer as Words'
   documents hold one (task 150; the documents' common `int-value.ts`, DOCUMENT_V2.md "Integers"): a JSON number up
   to ±(2^53 − 1), and past it `"0x"` and lowercase hex of its 64 bits (`intToHex`; a negative as its

@@ -15,9 +15,9 @@ own; their changes are listed under the release they lead to. Versions follow
 ### Added
 
 - BitsMixer: the Reroute, a dot a wire passes through. Double-click a wire, or Alt-click it, and a
-  dot appears where you clicked; the picker lists it too, under Wiring. Its menu turns the dot a
-  quarter (Alt+R while it's selected) and says which side its input and its output sit on — wires
-  leave and enter along those sides, so out *bottom* into in *top* runs the wire straight down.
+  dot appears where you clicked. The picker lists it under Wiring. Drag either socket's knob around
+  the ring to steer its wire. The menu turns both sockets a quarter (Alt+R on selected reroutes)
+  or resets them to left and right. You can connect by dragging an empty input to an output.
   Deleting the dot never cuts the wire: it dissolves, and the wire carries on through. A reroute
   carries whatever feeds it and takes part in the types' rules; the old BinEye that doesn't know it
   still opens such a document, keeping the dot and its wires untouched.

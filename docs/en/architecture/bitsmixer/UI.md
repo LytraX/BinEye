@@ -290,7 +290,7 @@ and BitsMixer's (`features/surface/sheet-strip.tsx`), as the file row is shared
 - New names are "Sheet N": N counts from the number of sheets there are plus one, skipping a name
   taken (a document of "AES" and "Greek" adds "Sheet 3").
 - The `×` (on the active tab, and on a tab under the pointer) closes a sheet. A sheet with nodes
-  asks first, in the app's dialog ("Close Sheet 2? Its 3 nodes go with it."); Words' tabs don't
+  asks first, in the app's dialog ("Close Sheet 2° Its 3 nodes go with it."); Words' tabs don't
   ask, so this is BitsMixer's own. An empty sheet closes at once. Closing the sheet shown shows
   the one before it (after it, when it was the first).
 - The last sheet can't be closed: it has no `×`. The tabs aren't reordered by drag (Words' aren't).
@@ -503,35 +503,26 @@ while hovered), for the inside of a hollow shape and a list's gap (`opSignature`
 out — for untangling a long wire or splitting one wire to several nodes. It is the shared canvas's
 junction node (`node-canvas/nodes/junction-node.tsx`, its README "Junctions and drop-to-add");
 BitsMixer names it (`nodes.reroute`), draws it through `JunctionDot` on the node ground
-(`features/nodes/reroute-node.tsx`), and owns its rules. It has no bar, no title and no controls:
-just the dot and its two sockets, which hover like every port and fade like every unwired one.
-The dot is **26 px** across (task 160 fix 1 — big enough to grab and clearly a dot, not a third
-socket): its two sockets are the canvas's own port dots and stack at the node's top edge as every
-node's ports do (the *sides* steer the wires, not the dots), so the disc itself is clean ground —
-**pressing it moves the dot**, like any node. A selected
-dot wears the sheet's quiet outline like any other selected node (task 160 fix 1: it is selectable
-now, which is what makes Alt+R reach it).
+(`features/nodes/reroute-node.tsx`), and owns its rules. The **32 px dot** gives the body a grab area between its 12 px sockets. Each socket is centred
+on the ring. Press and drag the body to move the entire dot. Drag a socket to wire it. Click the
+body to select it.
 
 - **Making one.** Double-click a wire's line, or Alt-click it: a dot is made in it at that point
   (`splitEdge`; the canvas hands the gesture over as `onEdgeMake`). The picker has it too, as the
   only entry of its **Wiring** group (aliases "junction", "dot", "bend", "split wire"), and the
   drop-to-add popover below pins it first. Its search-list row carries the in-any/out-any signature.
-- **Its menu** opens on a **right-click** on the dot (the canvas's `junctionMenuItems`, worded
-  `ui.junction.*`) — and on nothing else: a plain click is selection and a press-drag is the move
-  (task 160 fix 1; before it, the click both selected and re-anchored the menu, and no item of it
-  could ever be clicked). *Turn a quarter* turns both sockets one side
-  clockwise — the keyboard does the same to every selected reroute with **Alt+R** —
-  *Input side* and *Output side* name each socket's side from the four — their submenus tick the
-  one it is, and the four rows hold one aligned tick column of SVG checks (task 160 fix 1; the
-  submenu's arrow is an SVG chevron too, no text glyphs) — and *Delete reroute*
-  removes the dot and **dissolves** it: the wire that entered carries on to everything that left
-  (`graph/junction.ts`'s `dissolveNodeEdges`; a dot with nothing on its input takes its wires with
-  it, as there is nothing to carry on).
-- **Its sides drive its wires.** A port's wire leaves or enters along its side's normal
-  (`geometry/ports.ts`: `PortSide`, `sideNormal`; every port's side defaults to left/right by its x,
-  so no other node's wires move). Out *bottom* into in *top* runs a wire down the sheet; in *top*
-  out *left* turns it. The sides are the dot's whole state (`sideIn`, `sideOut`, defaults left and
-  right) and the manifest keeps them (DOCUMENT.md, "The Reroute").
+- **Socket knobs.** Hover over the dot or select it to reveal a small knob outside each socket.
+  Drag a knob around the dot to move its socket and wire. A faint ring shows the eight 45° snap
+  positions while you drag. Hold **Shift** for 15° steps. A knob stops when its socket reaches
+  45° from the other one.
+- **Right-click menu.** *Turn a quarter* rotates both sockets 90° clockwise. **Alt+R** does the
+  same for the selected reroutes. *Reset directions* returns the input to the left and the output
+  to the right. *Delete reroute* dissolves the dot and carries its incoming wire through to each
+  destination. A dot with an empty input has no source to carry through.
+- **Connecting either way.** Drag an output to an input or drag an empty input to an output.
+  Both gestures evaluate the same type rules and make the wire from output to input.
+  The wire meets each reroute socket along its radial direction.
+
 - **What it carries** (`stores/ports.ts`): its output is the type of the wire on its input — a
   reroute with nothing on it says *any value*; while its input has something it takes any wire (a
   reroute is typeless on purpose), and it feeds a view or an op exactly as its source does; with
