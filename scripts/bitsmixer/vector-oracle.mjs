@@ -16,7 +16,7 @@ const text = generate({ pattern: 'base64', size: 3145731, seed: 7, lineLength: 7
 if (!Buffer.from(text.toString('latin1'), 'base64').equals(raw)) throw new Error('base64 oracle');
 console.log(`base64-decode, 3 MiB in 76-character lines: ${sha(raw)}`);
 
-// AES-CBC decrypt's large case went with the op (task 139): AES decrypt's and AES encrypt's are
+// AES-CBC decrypt's large case went with the op: AES decrypt's and AES encrypt's are
 // cipher-oracle.py's, from its own AES
 
 // bytes/reverse/vectors/made.json

@@ -20,7 +20,7 @@ Without --write it checks every case of the op's vectors files it can compute (a
 an error: Python must refuse it too); with --write it fills in the hashes and writes
 jsontestsuite.json from the files in vectors/jsontestsuite/. --dump prints a file's items.
 
-**Format JSON** (parse.json.format, task 121): the text is laid out again from the spans of json's
+**Format JSON** (parse.json.format): the text is laid out again from the spans of json's
 own tokens, by the same rules (`layout`): each value's text as written and each name's as written;
 minified, no whitespace between them; pretty, one member or item a line, the indent per level, `": "`
 after a name, `{}` and `[]` when empty, no line break at the end. A record whose root has no bytes
@@ -280,7 +280,7 @@ def record(data, max_depth=512, max_items=16 << 20):
     return bytes(out), items
 
 
-# ---- Format JSON's layout (task 121) --------------------------------------------------------------
+# ---- Format JSON's layout -------------------------------------------------------------------------
 
 SYNTHETIC = 64
 INDENTS = {"two": "  ", "four": "    ", "tab": "\t"}

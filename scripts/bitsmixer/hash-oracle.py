@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The hashes', checksums', HMAC's and KDFs' vectors (task 136), from Python's standard library.
+"""The hashes', checksums', HMAC's and KDFs' vectors, from Python's standard library.
 
     python -I scripts/bitsmixer/hash-oracle.py                      # checks every case
     python -I scripts/bitsmixer/hash-oracle.py --write              # writes the made cases

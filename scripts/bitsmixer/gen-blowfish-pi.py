@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Blowfish's initial P-array and S-boxes (task 146): the fractional part of pi in hex (Schneier,
+"""Blowfish's initial P-array and S-boxes: the fractional part of pi in hex (Schneier,
 1993), 18 + 4 x 256 = 1,042 32-bit words, computed with Machin's formula in integers (Python's
 standard library only). Writes src-shared/cpp/bineye/cipher/blowfish_pi.inc; --check compares
 the words with a file of 0x hex words (the published table).

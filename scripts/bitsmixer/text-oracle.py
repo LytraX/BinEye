@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The text ops' made cases (task 132), from Python's standard library only.
+"""The text ops' made cases, from Python's standard library only.
 
     python -I scripts/bitsmixer/text-oracle.py            # checks the vectors files below
     python -I scripts/bitsmixer/text-oracle.py --write    # writes them
@@ -16,7 +16,7 @@ own str operations, with the two sets the engine reads from the UCD read here fr
 - **Replace:** str.replace(find, with) for all, str.replace(find, with, 1) for the first; Ignore
   case is this script's own search over code points folded by CaseFolding.txt's C and S rows
   (Python's casefold() is the full folding, where ß is ss: the op's is the simple one);
-- **Contains text** (task 133): `find in t`, str.startswith() and str.endswith(); Ignore case on
+- **Contains text**: `find in t`, str.startswith() and str.endswith(); Ignore case on
   both sides folded by the same simple folding.
 
 Characters are code points, as in Python's str. Each op gets groups of three or more cases with
@@ -226,7 +226,7 @@ def replace_cases():
     return cases
 
 
-# ---- Contains text (task 133) --------------------------------------------------------------------
+# ---- Contains text --------------------------------------------------------------------------------
 
 CONTAINS_TEXTS = [
     ("an error line", "2026-11-23 ERROR: disk full"),

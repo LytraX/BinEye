@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Change case's vectors (task 132), from Python's standard library only.
+"""Change case's vectors, from Python's standard library only.
 
     python -I scripts/bitsmixer/case-oracle.py            # checks the vectors files below
     python -I scripts/bitsmixer/case-oracle.py --write    # writes them
@@ -20,7 +20,7 @@
   is a run of L*, M*, Nd and the apostrophes ' and ’; its first cased code point to its titlecase
   mapping (Python's str.title() of that one character), the rest lowered as str.lower() lowers the
   whole text (final sigma in context). Made texts only, of code points both versions agree on.
-- **Upper first and Lower first** (task 133): this script's own rule, the op's. The first letter
+- **Upper first and Lower first**: this script's own rule, the op's. The first letter
   is the text's first code point of general category L* (unicodedata.category). Upper first: that
   letter to its titlecase (str.title() of the one character), everything else lowered as
   str.lower() lowers the whole text (final sigma in context). Lower first: that letter lowered as
@@ -208,7 +208,7 @@ TEXTS = [
     ("empty", ""),
 ]
 
-# Upper first's and Lower first's own texts (task 133), with the brief's examples
+# Upper first's and Lower first's own texts, with the brief's examples
 FIRST_TEXTS = [
     ("the brief's hELLO wORLD", "hELLO wORLD"),
     ("a quote before the first letter", '"hello'),

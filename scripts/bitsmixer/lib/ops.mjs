@@ -37,7 +37,7 @@ export function findOpDirs(opsDir = OPS_DIR) {
  * code: a missing texts file, a duplicate id, an id whose category isn't its folder's.
  */
 /**
- * An int parameter's default, min or max as a BigInt (task 150), by Words' readInt
+ * An int parameter's default, min or max as a BigInt, by Words' readInt
  * (src-shared/typescript/format/common/int-value.ts): a safe JSON integer, or a decimal, 0x, 0b
  * or 0o string, as documents write integers. Throws for anything else, and for a JSON number past
  * 2^53 (readInt takes none: it isn't exact in every reader, so op.json writes it as a string)
@@ -63,13 +63,13 @@ export function loadOps(opsDir = OPS_DIR, { exclude = [] } = {}) {
     if (ids.has(spec.id))
       throw new Error(`${rel}: the id ${spec.id} is also ${ids.get(spec.id)}'s`);
     ids.set(spec.id, rel);
-    // A parameter's unit (task 144): only the page reads it (its field reads sizes), so it's
+    // A parameter's unit: only the page reads it (its field reads sizes), so it's
     // checked here and left in the spec; the engine's table ignores it
     for (const p of spec.params ?? []) {
       if (p.unit !== undefined && (p.unit !== 'bytes' || p.type !== 'int')) {
         throw new Error(`${rel}: param ${p.id}: the unit "bytes" is an int param's only`);
       }
-      // An int's default, min and max (task 150): a safe JSON integer, or past 2^53 a string of
+      // An int's default, min and max: a safe JSON integer, or past 2^53 a string of
       // an integer as documents write one (decimal, 0x, 0b, 0o), never a JSON number past 2^53
       if (p.type === 'int') {
         for (const k of ['default', 'min', 'max']) {
@@ -113,8 +113,8 @@ export function loadSharedParams(opsDir = OPS_DIR) {
 }
 
 /**
- * An op.json's params with each shared one's reference (`{ "id", "shared": "<name>" }`, task 140
- * fix 1: Most output) replaced by its definition under the op's id. op-spec.ts's
+ * An op.json's params with each shared one's reference (`{ "id", "shared": "<name>" }`, as Most
+ * output's) replaced by its definition under the op's id. op-spec.ts's
  * `resolveSharedParams` is the same for the page and Jest (this file can't import TypeScript)
  */
 export function resolveSharedParams(spec, shared, rel = spec.id) {
@@ -133,7 +133,7 @@ export function resolveSharedParams(spec, shared, rel = spec.id) {
 }
 
 /**
- * A variadic input (task 134, the Check monitor's summary: `{ id: "row", variadic: { min, max } }`)
+ * A variadic input (the Check monitor's summary: `{ id: "row", variadic: { min, max } }`)
  * as the ports it stands for: `row1` .. `row<max>`, each a copy of it, optional past `min`. Every
  * reader of the ops (the op table, the texts module, the page's specs) sees these, so the engine
  * needs nothing of its own for them

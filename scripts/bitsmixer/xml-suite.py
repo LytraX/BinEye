@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The W3C XML Conformance Test Suite's cases for Parse XML (task 125): which run, which are skipped
+"""The W3C XML Conformance Test Suite's cases for Parse XML: which run, which are skipped
 and why. Python's standard library only; the suite is data (no code of it runs).
 
     python -I scripts/bitsmixer/xml-suite.py --select <xmlconf dir> --out src-shared/xml/xmlconf

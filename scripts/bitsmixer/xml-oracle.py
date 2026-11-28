@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Parse XML's made vectors (task 125), from Python's standard library only.
+"""Parse XML's made vectors, from Python's standard library only.
 
     python -I scripts/bitsmixer/xml-oracle.py           # checks the files below
     python -I scripts/bitsmixer/xml-oracle.py --write   # writes them

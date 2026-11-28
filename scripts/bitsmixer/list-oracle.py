@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The list ops' made cases (task 131), from Python's standard library only.
+"""The list ops' made cases, from Python's standard library only.
 
     python -I scripts/bitsmixer/list-oracle.py            # checks the vectors files below
     python -I scripts/bitsmixer/list-oracle.py --write    # writes them
@@ -216,8 +216,8 @@ def shape_cases():
                                  "in": {"in": L}, "out": {"out": lst(kind, items[s:e])}})
         out["reverse"].append({"name": "reversed" + k, "params": {}, "in": {"in": L},
                                "out": {"out": lst(kind, items[::-1])}})
-    # Item at's index wired from a number (task 131): an integer; a float is refused, whatever its
-    # fraction (task 133: never rounded), naming the index and the value
+    # Item at's index wired from a number: an integer; a float is refused, whatever its
+    # fraction (never rounded), naming the index and the value
     L = lst("text", texts)
     out["item-at"].append({"name": "index wired: the integer 2", "params": {},
                            "in": {"in": L, "index": {"hex": int_value(2).hex()}},

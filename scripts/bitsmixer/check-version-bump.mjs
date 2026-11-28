@@ -9,7 +9,7 @@
 // Compares the base ref with the working tree (on CI, the checkout). An op that's new since the
 // base needs nothing. A changed "paramsVersion" isn't checked here: it needs a migration.
 //
-// A library's version is the op's too (task 140): a compressor's bytes can change with its
+// A library's version is the op's too: a compressor's bytes can change with its
 // library (zlib-ng, zstd …), so an op whose op.json names a vcpkg port in `library.vcpkg` needs a
 // bump when that port's version changes: vcpkg's baseline (vcpkg-configuration.json) or an
 // override (vcpkg.json's `overrides`). The versions are read from a vcpkg clone (--vcpkg or

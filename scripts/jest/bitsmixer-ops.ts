@@ -29,7 +29,7 @@ function opDirs(dir: string): string[] {
   return found;
 }
 
-// The parameters several ops share (Most output, task 140 fix 1), as lib/ops.mjs resolves them
+// The parameters several ops share (Most output), as lib/ops.mjs resolves them
 const shared = readJson<SharedParams>(path.join(OPS_DIR, 'shared-params.json'));
 
 const ops = opDirs(OPS_DIR).map(dir => ({

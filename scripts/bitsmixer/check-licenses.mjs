@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Licenses (bitsmixer-nodes.md section 6, "A rule for CI"): every vcpkg package the engine uses,
 // with what it pulls in, must have a license on the allowlist; and every library built from its
-// source in src-shared/cpp (task 147: its SOURCE.json's license). The packages are the "engine"
+// source in src-shared/cpp (its SOURCE.json's license). The packages are the "engine"
 // feature of vcpkg.json, resolved through the ports at the manifest's baseline (with the features
 // asked for, and the ports' default features unless turned off). Host-only tools are skipped.
 //
@@ -116,7 +116,7 @@ if (!roots) {
   process.exit(2);
 }
 for (const d of roots) visit(asDep(d), `feature ${feature}`);
-// Libraries built from their source in src-shared/cpp (task 147: libarchive's readers), each with
+// Libraries built from their source in src-shared/cpp (libarchive's readers), each with
 // its SOURCE.json: its license as an SPDX expression, the same allowlist
 for (const e of fs.readdirSync(path.join(REPO, 'src-shared', 'cpp'), { withFileTypes: true })) {
   const file = path.join(REPO, 'src-shared', 'cpp', e.name, 'SOURCE.json');

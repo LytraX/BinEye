@@ -10,7 +10,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { OPS_DIR, REPO } from './lib/ops.mjs';
 
-// op-spec.ts imports Words' int-value.ts (task 150) as the bundlers resolve it, without its
+// op-spec.ts imports Words' int-value.ts as the bundlers resolve it, without its
 // extension; Node needs one: a relative import from a .ts file with none is that file's .ts
 registerHooks({
   resolve(specifier, context, next) {

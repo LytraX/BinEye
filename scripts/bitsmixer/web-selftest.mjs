@@ -301,7 +301,7 @@ async function startFirefox(url) {
   const profile = path.join(work, `firefox-profile-${runName}`);
   fs.rmSync(profile, { recursive: true, force: true });
   fs.mkdirSync(profile, { recursive: true });
-  // Frames and timers keep running when the window is covered (task 103), no first-run pages
+  // Frames and timers keep running when the window is covered, no first-run pages
   fs.writeFileSync(
     path.join(profile, 'user.js'),
     [
@@ -372,7 +372,7 @@ async function startVsCode(outBase) {
   for (const d of [ud, ed]) fs.rmSync(d, { recursive: true, force: true });
   fs.mkdirSync(path.join(ud, 'User'), { recursive: true });
   fs.mkdirSync(ed, { recursive: true });
-  // No update while the run goes (task 103: Insiders updated itself on its first start), no
+  // No update while the run goes (Insiders updates itself on its first start otherwise), no
   // welcome page, no telemetry
   fs.writeFileSync(
     path.join(ud, 'User', 'settings.json'),

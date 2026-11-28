@@ -29,41 +29,41 @@ export function opFolder(op) {
   return path.relative(REPO, op.dir).split(path.sep).join('/');
 }
 
-/** The document container's reader (tests/fuzz_container.cpp), fuzzed beside the ops (task 112) */
+/** The document container's reader (tests/fuzz_container.cpp), fuzzed beside the ops */
 export const CONTAINER_TARGET = 'container';
 
 /** Files only the container's target depends on (the core's changes run it with every op) */
 export const FUZZ_CONTAINER = ['src-shared/cpp/bitsmixer/tests/fuzz_container.cpp'];
 
-/** JSONPath and the record (tests/fuzz_jsonpath.cpp), fuzzed beside the ops (task 120) */
+/** JSONPath and the record (tests/fuzz_jsonpath.cpp), fuzzed beside the ops */
 export const JSONPATH_TARGET = 'jsonpath';
 
-/** A repeating node in the evaluator (tests/fuzz_repeat.cpp), fuzzed beside the ops (task 123) */
+/** A repeating node in the evaluator (tests/fuzz_repeat.cpp), fuzzed beside the ops */
 export const REPEAT_TARGET = 'repeat';
 
 /**
- * Parse YAML's and Parse TOML's parsers and their records (tests/fuzz_structured.cpp, task 124),
+ * Parse YAML's and Parse TOML's parsers and their records (tests/fuzz_structured.cpp),
  * fuzzed beside the ops, with the record's library
  */
 export const YAML_TARGET = 'yaml';
 export const TOML_TARGET = 'toml';
-/** Parse JSON's dialects and the comments (tests/fuzz_structured.cpp too, task 127) */
+/** Parse JSON's dialects and the comments (tests/fuzz_structured.cpp too) */
 export const JSON5_TARGET = 'json5';
 
-/** Parse XML and XPath (tests/fuzz_xml.cpp, task 125), fuzzed beside the ops, with the record's library */
+/** Parse XML and XPath (tests/fuzz_xml.cpp), fuzzed beside the ops, with the record's library */
 export const XML_TARGET = 'xml';
 export const XPATH_TARGET = 'xpath';
-/** Parse HTML and CSS selectors (tests/fuzz_html.cpp, task 129), as XML's */
+/** Parse HTML and CSS selectors (tests/fuzz_html.cpp), as XML's */
 export const HTML_TARGET = 'html';
 export const CSS_TARGET = 'css';
-/** Format YAML, Format TOML and XML to JSON (tests/fuzz_convert.cpp, task 130), as XML's */
+/** Format YAML, Format TOML and XML to JSON (tests/fuzz_convert.cpp), as XML's */
 export const CONVERT_TARGET = 'convert';
-/** Lists and the run per item in the evaluator (tests/fuzz_list.cpp, task 131), as repeat's */
+/** Lists and the run per item in the evaluator (tests/fuzz_list.cpp), as repeat's */
 export const LIST_TARGET = 'list';
-/** The regex engine and the text ops (tests/fuzz_regex.cpp, tests/fuzz_text.cpp, task 132) */
+/** The regex engine and the text ops (tests/fuzz_regex.cpp, tests/fuzz_text.cpp) */
 export const REGEX_TARGET = 'regex';
 export const TEXT_TARGET = 'text';
-/** The number reader, Number to text, Read and Write number (tests/fuzz_number.cpp, task 133) */
+/** The number reader, Number to text, Read and Write number (tests/fuzz_number.cpp) */
 export const NUMBER_TARGET = 'number';
 /** Files only the number target depends on (the core's changes run it with every op) */
 export const FUZZ_NUMBER = [
@@ -72,7 +72,7 @@ export const FUZZ_NUMBER = [
   'src-shared/ops/bridge/write-number/',
   'src-shared/ops/bridge/number-to-text/',
 ];
-/** The Check monitor's byte ops: Equal, Contains bytes, Is valid UTF-8 (tests/fuzz_check.cpp, task 134) */
+/** The Check monitor's byte ops: Equal, Contains bytes, Is valid UTF-8 (tests/fuzz_check.cpp) */
 export const CHECK_TARGET = 'check';
 /** Files only the check target depends on (the core's changes run it with every op) */
 export const FUZZ_CHECK = [
@@ -81,7 +81,7 @@ export const FUZZ_CHECK = [
   'src-shared/ops/bytes/contains/',
   'src-shared/ops/text/valid-utf8/',
 ];
-/** The hashes, HMAC and the checksums, whole and in pieces (tests/fuzz_hash.cpp, task 136) */
+/** The hashes, HMAC and the checksums, whole and in pieces (tests/fuzz_hash.cpp) */
 export const HASH_TARGET = 'hash';
 /** Files only the hash target depends on (the core's changes run it with every op) */
 export const FUZZ_HASH = [
@@ -89,7 +89,8 @@ export const FUZZ_HASH = [
   'src-shared/cpp/bineye/hash/',
   'src-shared/ops/hash/',
 ];
-/** The ciphers and the post-quantum ops: round trips in pieces, hostile input (tests/fuzz_cipher.cpp, task 139; DES and Blowfish, task 146) */
+/** The ciphers and the post-quantum ops: round trips in pieces, hostile input
+/** (tests/fuzz_cipher.cpp; DES and Blowfish) */
 export const CIPHER_TARGET = 'cipher';
 /** Files only the cipher target depends on (the core's changes run it with every op) */
 export const FUZZ_CIPHER = [
@@ -106,7 +107,7 @@ export const FUZZ_CIPHER = [
   'src-shared/ops/cipher/blowfish-decrypt/',
   'src-shared/ops/pq/',
 ];
-/** The compression ops: round trips in pieces, hostile input (tests/fuzz_compress.cpp, task 140) */
+/** The compression ops: round trips in pieces, hostile input (tests/fuzz_compress.cpp) */
 export const COMPRESS_TARGET = 'compress';
 /** Files only the compress target depends on (the core's changes run it with every op) */
 export const FUZZ_COMPRESS = [
@@ -114,18 +115,18 @@ export const FUZZ_COMPRESS = [
   'src-shared/cpp/bineye/compress/',
   'src-shared/ops/compress/',
 ];
-/** The archive ops: hostile ZIPs and tars (tests/fuzz_archive.cpp, task 141), 7z and RAR (147) */
+/** The archive ops: hostile ZIPs, tars, 7z and RAR (tests/fuzz_archive.cpp) */
 export const ARCHIVE_TARGET = 'archive';
 /** Files only the archive target depends on (the core's changes run it with every op) */
 export const FUZZ_ARCHIVE = [
   'src-shared/cpp/bitsmixer/tests/fuzz_archive.cpp',
   'src-shared/cpp/bineye/compress/',
-  // libarchive's readers, built from their source (task 147): only the archive ops link them
+  // libarchive's readers, built from their source: only the archive ops link them
   'src-shared/cpp/libarchive/',
   'src-shared/ops/compress/archive-list/',
   'src-shared/ops/compress/archive-extract/',
 ];
-/** Parse media: hostile images behind each format's signature (tests/fuzz_media.cpp, task 145) */
+/** Parse media: hostile images behind each format's signature (tests/fuzz_media.cpp) */
 export const MEDIA_TARGET = 'media';
 /** Files only the media target depends on (the core's changes run it with every op) */
 export const FUZZ_MEDIA = [

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Query node's and Format JSON's expected outputs, outside the engine (task 121).
+"""The Query node's and Format JSON's expected outputs, outside the engine.
 
     python -I scripts/bitsmixer/query-oracle.py [--write] [--report <report.jsonl> ...]
 
@@ -130,7 +130,7 @@ def select(n, m):
         start, end, step = (int(p) if p else None for p in parts)
         return n.children[slice(start, end, 1 if step is None else step)] if step != 0 else []
     if g["fn"] is not None:
-        # match() and search() (task 132): I-Regexp, here only patterns whose dot is RFC 9485's
+        # match() and search(): I-Regexp, here only patterns whose dot is RFC 9485's
         # [^\n\r] and whose other syntax Python's re reads the same; match is the whole string
         rx = re.compile(g["rx"].replace(".", r"[^\n\r]"))
         out = []

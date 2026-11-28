@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The legacy algorithms' vectors (task 146): MD4, RIPEMD-160, Whirlpool, HMAC and PBKDF2 on them,
+"""The legacy algorithms' vectors: MD4, RIPEMD-160, Whirlpool, HMAC and PBKDF2 on them,
 DES and Triple DES, Blowfish.
 
     python -I scripts/bitsmixer/legacy-oracle.py                       # checks every case
@@ -556,7 +556,7 @@ def cipher64(op, p, data):
                 "size": str(len(key))})
         c = Des3(key)
     else:
-        # 1 to 72 bytes, as OpenSSL's BF_set_key (task 146 fix 1): the reference's key schedule
+        # 1 to 72 bytes, as OpenSSL's BF_set_key: the reference's key schedule
         # takes the key's bytes cyclically into the 18 words, so past 72 nothing more is used
         if not 1 <= len(key) <= 72:
             raise OracleError("engine.errors.constraintLen",
@@ -708,7 +708,7 @@ ORACLES = {
     **{op: (lambda h: lambda p, ins: h(ins["in"]).digest())(h) for op, h in DIGEST_OPS.items()},
     **{op: _cipher_oracle(op) for op in CIPHER_OPS},
 }
-# HMAC's and PBKDF2's cases on this task's hashes (hash-oracle.py has the others)
+# HMAC's and PBKDF2's cases on this script's hashes (hash-oracle.py has the others)
 LEGACY_HASHES = set(HASHES)
 
 
@@ -1302,7 +1302,7 @@ def made_ciphers(families=(True, False)):
                           "sizes": [0, 1, 7, 8, 9, 4095, 4096, 4097, 65537, 1048577],
                           "seed": 1500 + n})
         if not des:
-            # Task 146 fix 1: keys of 1, 2, 3, 57, 64 and 72 bytes in every mode, both ways
+            # Keys of 1, 2, 3, 57, 64 and 72 bytes in every mode, both ways
             for klen in (1, 2, 3, 57, 64, 72):
                 for n, (v, mode, padding) in enumerate(combos(False)):
                     key = random_bytes(klen, 1530 + klen)
@@ -1364,7 +1364,7 @@ def cipher_errors(op, des):
         add("a 12-byte key", cparams("des", "cbc", "pkcs7", random_bytes(12, 1515), iv), data)
         add("an empty key", cparams("des", "ecb", "pkcs7", b"", iv), data)
     else:
-        # Task 146 fix 1: 1 to 72 bytes; 0 and 73 refused
+        # 1 to 72 bytes; 0 and 73 refused
         for klen in (0, 73, 100):
             add("a %d-byte key" % klen, cparams(None, "cbc", "pkcs7", random_bytes(klen, 1516),
                                                 iv), data)
@@ -1429,7 +1429,7 @@ def cipher_errors(op, des):
 def made(blowfish_only=False):
     files = {}
     if blowfish_only:
-        # Task 146 fix 1: Blowfish's files alone (the others' are unchanged by it)
+        # Blowfish's files alone (the others' are unchanged by it)
         files.update(made_ciphers((False,)))
     else:
         files.update(made_digests())

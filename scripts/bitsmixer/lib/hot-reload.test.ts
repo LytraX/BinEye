@@ -8,7 +8,7 @@ const mod = (rel: string | null, importers: HotModule[] = []): HotModule => ({
   importers,
 });
 
-describe('BitsMixer’s modules are never hot-swapped (task 141 fix 2)', () => {
+describe('BitsMixer’s modules are never hot-swapped', () => {
   it('reloads for a change inside BitsMixer’s folders', () => {
     expect(
       reachesBitsMixer(repo, [mod('src-app/features/tools/bitsmixer/stores/bm-settings.ts')])

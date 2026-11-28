@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HTML's named character references (task 129) for Parse HTML and the page's reader, from the
+"""HTML's named character references for Parse HTML and the page's reader, from the
 WHATWG's own table (src-shared/html/entities.json, the HTML Standard's 13.5 as JSON): writes
 src-shared/cpp/bineye/record/html_entities.inc and
 src-shared/typescript/tools/bitsmixer/record/html-entities.ts. Standard library only.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The compression ops' vectors (task 140; ENGINE.md, "Compression"), from Python's standard library.
+"""The compression ops' vectors (ENGINE.md, "Compression"), from Python's standard library.
 
 - Decompress: streams made by Python's zlib, gzip, bz2 and lzma (every format, level and check),
   decompressed to their input; RFC 1950's, 1951's and 1952's edge cases made by hand (stored, fixed

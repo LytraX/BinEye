@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Parse HTML's made vectors (task 129): records written from item tables made by hand, in
+"""Parse HTML's made vectors: records written from item tables made by hand, in
 Python's standard library only, apart from the engine's writer (record/html_index.cpp).
 
 Python's standard library has no HTML parser that follows the WHATWG algorithm (html.parser builds

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Number to text's vectors (task 133), from Python's standard library only.
+"""Number to text's vectors, from Python's standard library only.
 
     python -I scripts/bitsmixer/number-text-oracle.py            # checks the vectors file
     python -I scripts/bitsmixer/number-text-oracle.py --write    # writes it

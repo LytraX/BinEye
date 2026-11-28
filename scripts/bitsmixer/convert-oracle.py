@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The conversions' made cases (task 130), from Python's standard library only.
+"""The conversions' made cases, from Python's standard library only.
 
     python -I scripts/bitsmixer/convert-oracle.py                    # checks the files below
     python -I scripts/bitsmixer/convert-oracle.py --write            # writes them

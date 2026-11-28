@@ -26,9 +26,9 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "${BINEYE_MACOS_DEPLOYMENT_TARGET}" CACHE STRING
 # exe stays one file and the installers, the MSIX, the snap and the AppImage need nothing new
 # (docs/en/architecture/bitsmixer/HOST.md). Set before project(): vcpkg installs the manifest's
 # features when the toolchain runs there.
-# On by default since the host links it (task 108). It needs Node at build time: the op table's
+# On by default: the host links it. It needs Node at build time: the op table's
 # generator and the self-test page's build are Node scripts (BM_NODE, or node on PATH). Off, the
-# app builds without BitsMixer, as before task 108.
+# app builds without BitsMixer.
 option(BINEYE_ENGINE "Build BitsMixer's engine and its desktop host (needs Node at build time)" ON)
 if(BINEYE_ENGINE)
   list(APPEND VCPKG_MANIFEST_FEATURES engine)
@@ -226,7 +226,7 @@ add_executable(BinEye
 )
 
 # The app's background (app.yaml's styles.app.bgcolor, the page's too): the window's colour from its
-# first frame, before the page paints (bineye.cpp, the webview fork's early_window; task 148 fix 2)
+# first frame, before the page paints (bineye.cpp, the webview fork's early_window)
 file(STRINGS "${CMAKE_SOURCE_DIR}/app.yaml" BINEYE_BGCOLOR_LINE REGEX "^[ \t]*bgcolor:")
 set(_hex "[0-9a-fA-F]")
 if(NOT BINEYE_BGCOLOR_LINE MATCHES "#(${_hex}${_hex}${_hex}${_hex}${_hex}${_hex})")
@@ -337,7 +337,7 @@ target_include_directories(BinEye PRIVATE
   ${CMAKE_SOURCE_DIR}/src-bin
 )
 
-# BitsMixer's link approvals and their key rule (task 112 fix 1): built only when asked for
+# BitsMixer's link approvals and their key rule: built only when asked for
 # (`--target bm-links-tests`), never shipped
 add_executable(bm-links-tests EXCLUDE_FROM_ALL
   src-bin/bitsmixer/tests/links_tests.cpp
@@ -345,7 +345,7 @@ add_executable(bm-links-tests EXCLUDE_FROM_ALL
 )
 target_link_libraries(bm-links-tests PRIVATE json-c::json-c)
 
-# BitsMixer's working copies by owner (task 143: the id and the file's real path; the old names
+# BitsMixer's working copies by owner (the id and the file's real path; the old names
 # moved): built only when asked for (`--target bm-work-tests`), never shipped
 add_executable(bm-work-tests EXCLUDE_FROM_ALL
   src-bin/bitsmixer/tests/work_tests.cpp
@@ -354,14 +354,14 @@ add_executable(bm-work-tests EXCLUDE_FROM_ALL
 )
 target_link_libraries(bm-work-tests PRIVATE json-c::json-c)
 
-# A document's file open for writing has one writer (task 143 fix 1): Windows' sharing mode, POSIX's
+# A document's file open for writing has one writer: Windows' sharing mode, POSIX's
 # flock. Built only when asked for (`--target bm-lock-tests`), never shipped
 add_executable(bm-lock-tests EXCLUDE_FROM_ALL
   src-bin/bitsmixer/tests/lock_tests.cpp
   src-bin/bitsmixer/Process.cpp
 )
 
-# A page's start gives up what the page before it held (task 143 fix 2): the host driven as a page
+# A page's start gives up what the page before it held: the host driven as a page
 # does, its own engine (the test started with --engine). Built only when asked for
 # (`--target bm-page-tests`), never shipped
 if(BINEYE_ENGINE)
@@ -547,8 +547,8 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   # Delete the shortcuts. $STARTMENU_FOLDER is set only by the install wizard - in the
   # uninstaller it is empty, so the shortcuts and the folder are deleted under the folder name
   # recorded in the uninstall registry entry ($START_MENU, read at the top of the uninstall
-  # section), and under "BinEye" again (the default it holds for a normal install): tasks 49/55/60
-  # found BinEye.lnk or the empty "Start Menu\Programs\BinEye" left behind. RMDir removes the
+  # section), and under "BinEye" again (the default it holds for a normal install), so neither
+  # BinEye.lnk nor the empty "Start Menu\Programs\BinEye" is left behind. RMDir removes the
   # folder only when it is empty; CPack's own loop over the folder follows this.
   set(CPACK_NSIS_DELETE_ICONS_EXTRA
     "Delete '$DESKTOP\\\\BinEye.lnk'
@@ -580,12 +580,12 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
   ")
 
   # Unregister .bineye file association, and delete the debug.log the app writes next to the exe
-  # after the install: it is not in the uninstaller's file list, and the empty install folder
-  # stayed behind for it (tasks 55/60). With it gone, CPack's own RMDir of bin and $INSTDIR
+  # after the install: it is not in the uninstaller's file list, and the install folder would stay
+  # behind for it. With it gone, CPack's own RMDir of bin and $INSTDIR
   # (which follow) remove the folders. %APPDATA%\BinEye\storage.json - the session and the
   # settings - stays, as the docs say (docs/en/setup/windows-install.md).
   #
-  # The registry keys CPack itself does not clean (found in task 64): its NSIS template writes
+  # The registry keys CPack itself does not clean: its NSIS template writes
   # the install dir to HKCU\Software\Lytrax\BinEye (Software\@VENDOR@\@REGISTRY_KEY@), deletes
   # that key on uninstall but leaves the empty "Lytrax" parent - /ifempty removes the parent
   # only when nothing else lives under it, so other Lytrax software is untouched. These run
@@ -610,9 +610,9 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
 
   # The VC runtime the MSIX carries: VCToolsRedistDir is set by the VS developer environment
   # (vcvars), the folder under it is named after the target architecture and the toolset:
-  # Microsoft.VC143.CRT for VS 2022's v143 (CI's), Microsoft.VC145.CRT for VS 18's v145 (task 155:
-  # the runtime of the toolset that built the exe; the newest when there are several, VC143 when
-  # there is none, as before). The app imports vcruntime140 and msvcp140 on
+  # Microsoft.VC143.CRT for VS 2022's v143 (CI's), Microsoft.VC145.CRT for VS 18's v145 (the
+  # runtime of the toolset that built the exe; the newest when there are several, VC143 when
+  # there is none). The app imports vcruntime140 and msvcp140 on
   # both architectures, and vcruntime140_1 additionally on x64; the arm64 folder has all three
   # (its vcruntime140_1 is Microsoft's ARM64X hybrid), so every architecture copies the same set.
   file(TO_CMAKE_PATH "$ENV{VCToolsRedistDir}" BINEYE_VC_REDIST_DIR)

@@ -121,7 +121,7 @@ out.cancel = {
   aesFirst64: hex(aesWindow(seekKey, seekIv, (o, n) => lazy('mix', 11, o, n), 0, 64)),
 };
 
-// The AEADs' held output (task 139, aead-hold.json): 3 MiB of "mix" (seed 21) encrypted with
+// The AEADs' held output (aead-hold.json): 3 MiB of "mix" (seed 21) encrypted with
 // AES-128-GCM and ChaCha20-Poly1305 by Node; the engine decrypts each, its tag wired from its
 // encryption; then a CTR window at 32 MiB of 64 MiB, computed alone
 {

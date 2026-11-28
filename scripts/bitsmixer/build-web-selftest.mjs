@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds BitsMixer's web self-test (docs/en/architecture/bitsmixer/WEB.md, "The self-test") into a
-// folder of its own, never into dist/: nothing of the engine ships to users yet (task 109).
+// folder of its own, never into dist/: nothing of the engine ships to users yet.
 //
 //   node scripts/bitsmixer/build-web-selftest.mjs --out <dir> --build <wasm build dir>
 //        [--emsdk <emsdk> --vcpkg <vcpkg>]   (builds the engine's worker target if it's missing)

@@ -4,14 +4,14 @@
 // Patterns:
 //   random   xorshift64* bytes from the seed
 //   counter  byte i is i mod 256
-//   repeat   `text` (ASCII) repeated to the size (task 146: the million "a"s)
-//   xxhsanity  xxHash's sanity buffer (task 149): byte i is the top byte of PRIME32 * PRIME64^i
+//   repeat   `text` (ASCII) repeated to the size (the million "a"s)
+//   xxhsanity  xxHash's sanity buffer: byte i is the top byte of PRIME32 * PRIME64^i
 //   base64   the standard, padded Base64 of `random` (size and seed are the random bytes'), with a
 //            line break every `lineLength` characters (0: none)
 //   hex      the lower-case hex of `random`, with line breaks as base64's
-//   words    text-like bytes (task 140): words of a fixed list, picked by `random`'s bytes two at a
+//   words    text-like bytes: words of a fixed list, picked by `random`'s bytes two at a
 //            time (the word, and a line break when the second is under 20)
-// `set` (task 134): [offset, byte] pairs written over the made bytes (a planted difference)
+// `set`: [offset, byte] pairs written over the made bytes (a planted difference)
 const MASK = (1n << 64n) - 1n;
 const WORDS =
   'the of and to in is was that for on with as by at from it an be this are or which have not had one were all but they their has been more when there can compress decompress stream block window frame member header check deflate data file bytes text value sheet node wire output input entropy strings offset chunk piece run slice'.split(
@@ -35,7 +35,7 @@ export function random(size, seed) {
 }
 
 /**
- * A vectors file's cases with its `series` expanded (task 149): one generated input at every length
+ * A vectors file's cases with its `series` expanded: one generated input at every length
  * from `from`, an expected hex digest each (vectors.cpp's expandSeries)
  */
 export function casesOf(doc) {

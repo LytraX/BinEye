@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The regex ops' vectors (task 132), from Python's standard library only.
+"""The regex ops' vectors, from Python's standard library only.
 
     python -I scripts/bitsmixer/regex-oracle.py            # checks the files below
     python -I scripts/bitsmixer/regex-oracle.py --write    # writes them
@@ -29,7 +29,7 @@ the vectors avoid it or pin it:
 Refusals are made by hand (re has backreferences and lookaround; RE2 refuses them): their key and
 the character they point at.
 
-**Bytes (task 135):** the ops take bytes too, each byte a character (RE2's Latin-1 mode). The
+**Bytes:** the ops take bytes too, each byte a character (RE2's Latin-1 mode). The
 oracle is re on a bytes pattern: the pattern's characters (U+0000 to U+00FF) as those bytes
 (latin-1), the texts bytes. re's bytes patterns are ASCII for \d, \w, \s, \b and IGNORECASE,
 as the ops are on bytes. Every text case says its input is text ("types"), since the ports take
@@ -124,7 +124,7 @@ REPLACE = [
     ("Greek", r"ά", "α", ["Καλημέρα κάλλος"]),
 ]
 
-# Bytes (task 135): (name, pattern, params, inputs); the pattern's characters are bytes
+# Bytes: (name, pattern, params, inputs); the pattern's characters are bytes
 PNG = b"\x89PNG\r\n\x1a\n"
 MADE = b"GIF89a\x00\x01" + PNG + b"\x00\x00\x00\rIHDR\xff\xfe" + PNG + b"\x89PN" + b"caf\xc3\xa9 \xe9t\xe9"
 BYTES = [
@@ -144,7 +144,7 @@ BYTES = [
     ("UTF-8 as its bytes", "\\xc3\\xa9", {}, [b"\xe9 \xc3\xa9"]),
     ("empty matches step a byte", "x*", {}, [b"a\xffxb", b""]),
     ("multi-line anchors", "^\\w+", {"multiLine": True}, [b"one\ntwo\xff\nthree"]),
-    # A [: with no :] after it is a [ of the class, folded with the rest (task 137 fix 1, the
+    # A [: with no :] after it is a [ of the class, folded with the rest (the
     # fuzzer's case; RE2 and re read it alike, re with a FutureWarning)
     ("ignore case, a [: with no :] after it", "x[[:a-c]+", {"ignoreCase": True}, [b"X[:aBc] x:Ca[ xy"]),
 ]

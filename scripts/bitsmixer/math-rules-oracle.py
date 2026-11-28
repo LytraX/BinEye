@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Math ops' cases Words has no operation for (task 133), from Python's standard library only.
+"""The Math ops' cases Words has no operation for, from Python's standard library only.
 
     python -I scripts/bitsmixer/math-rules-oracle.py            # checks each op's vectors/rules.json
     python -I scripts/bitsmixer/math-rules-oracle.py --write    # writes them

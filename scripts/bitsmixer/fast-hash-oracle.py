@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The fast hashes' vectors (task 149): xxHash (XXH32, XXH64, XXH3-64, XXH3-128), MurmurHash3
+"""The fast hashes' vectors: xxHash (XXH32, XXH64, XXH3-64, XXH3-128), MurmurHash3
 (x86_32, x86_128, x64_128) and FNV (FNV-1 and FNV-1a, 32 and 64 bits).
 
     python -I scripts/bitsmixer/fast-hash-oracle.py                      # checks every case
@@ -595,7 +595,7 @@ def value(v, vdir=None):
 
 
 def expand_series(doc):
-    """A vectors file's `series` (task 149): one generated input at every length from `from`, one
+    """A vectors file's `series`: one generated input at every length from `from`, one
     expected hex digest each, as vectors.cpp and op-spec.test.ts expand it"""
     out = list(doc.get("cases", []))
     for s in doc.get("series", []):
@@ -641,20 +641,20 @@ class OracleError(Exception):
         self.key, self.values = key, values
 
 
-# An int parameter's value as documents write it (task 150; Words' readInt): a JSON integer, or
+# An int parameter's value as documents write it (Words' readInt): a JSON integer, or
 # a string of decimal digits (an optional minus), 0x, 0b or 0o
 INT_TEXT = re.compile(r"(-?\d+|0[xX][0-9a-fA-F]+|0[bB][01]+|0[oO][0-7]+)")
 SEED_RANGE = {"name": "seed", "min": "0", "max": str(M64)}
 
 
 def seed_param(value):
-    """A seed as the page and the sheet write it (task 150): a JSON number to 2^53 - 1, past it
+    """A seed as the page and the sheet write it: a JSON number to 2^53 - 1, past it
     "0x" and lowercase hex, as Words writes integers"""
     return value if abs(value) <= 2 ** 53 - 1 else "0x%x" % value if value >= 0 else str(value)
 
 
 def seed_of(value, variant):
-    """xxHash's Seed as the engine reads it (task 150): an int parameter from 0 to 2^64 - 1 (a
+    """xxHash's Seed as the engine reads it: an int parameter from 0 to 2^64 - 1 (a
     number, or an integer's text; anything else engine.errors.paramType, out of the range
     paramRange); then XXH32 takes 0 to 2^32 - 1 (the op's seedRange)"""
     if isinstance(value, bool) or isinstance(value, float) and value != int(value):

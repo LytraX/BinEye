@@ -10,7 +10,7 @@
 // --base <ref>: the engine with every op, and once without each op whose folder's code changed
 //   since <ref> (its .cpp, .h, op.json or texts.en.json; its vectors aren't built in). Shared code
 //   outside an op's folder isn't chased: the whole engine's size covers it. No op changed: only
-//   the whole engine. (CI on a push or a PR, task 150.)
+//   the whole engine. (CI on a push or a PR.)
 // --all: also the engine with no op (the core), and once without every op: about one build per
 //   op, over an hour (CI's manual run with sizes: all).
 // Shares over --limit-kb gzipped are listed (CI: they need a maintainer's "size-ok" label).

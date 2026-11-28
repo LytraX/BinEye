@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Entropy's, Byte frequency's and Strings' vectors (task 140; ENGINE.md, "Entropy and byte
+"""Entropy's, Byte frequency's and Strings' vectors (ENGINE.md, "Entropy and byte
 frequency", "Strings"), from this file's own oracle and Python's standard library.
 
 - Entropy: Shannon entropy in bits per byte, the sum over the byte values seen of (c / n) log2(n / c),
@@ -241,7 +241,7 @@ def strings_cases():
         d = data if data is not None else generate(gen)
         found = strings_of(d, encoding, shortest)
         params = {"encoding": encoding, "shortest": shortest}
-        # Most matches (task 144): past it, the first `limit` runs and Truncated; the last run given
+        # Most matches: past it, the first `limit` runs and Truncated; the last run given
         # says truncated and stoppedAt, where the first run not given starts
         stopped = None
         if limit is not None:

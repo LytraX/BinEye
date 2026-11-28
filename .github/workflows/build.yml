@@ -645,7 +645,7 @@ jobs:
       # renderer) and passes when, within 60 s, a socket owned by bineye listens and its port
       # answers 200 on 127.0.0.1 or [::1] - the server binds whichever family "localhost"
       # resolves to first (::1 on the runners, 127.0.0.1 on the VM), so both are tried. The
-      # window itself was checked on the VM (task 67's screenshots).
+      # window itself isn't checked here: the runners have no screen to look at.
       - name: Start check
         run: |
           set -euo pipefail

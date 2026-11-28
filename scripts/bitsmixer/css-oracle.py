@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CSS selectors' expected matches for the engine's CSS vectors (task 129), in Python's standard
+"""CSS selectors' expected matches for the engine's CSS vectors, in Python's standard
 library only. Python has no CSS selector engine, so this is one of its own, written from
 Selectors Level 4 (W3C) and the HTML Standard's matching rules, apart from the engine's
 (record/css_select.cpp):

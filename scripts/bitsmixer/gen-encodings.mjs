@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Writes BitsMixer's encoding tables for both engines from src-shared/encodings/ (encodings.json and
 // the standards' data files, SOURCES.md): src-shared/typescript/tools/bitsmixer/encodings/tables.gen.ts
-// and src-shared/cpp/bineye/text/encoding_tables.inc, and the CJK indexes (task 135):
+// and src-shared/cpp/bineye/text/encoding_tables.inc, and the CJK indexes:
 // src-shared/typescript/tools/bitsmixer/encodings/cjk-tables.gen.ts and
 // src-shared/cpp/bineye/text/cjk_tables.inc. The builder is gen-tables.ts, which tables.test.ts
 // also runs: the committed files must equal what it builds.

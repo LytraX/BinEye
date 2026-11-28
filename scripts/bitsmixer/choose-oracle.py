@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Filter's, Sort's, Unique's, Range's and the List input's vectors (task 133), from Python's
+"""Filter's, Sort's, Unique's, Range's and the List input's vectors, from Python's
 standard library only.
 
     python -I scripts/bitsmixer/choose-oracle.py            # checks the vectors files
@@ -165,7 +165,7 @@ def unique_cases():
                     "out": {"out": lst("number", want)}})
     out.append({"name": "an empty list", "params": {}, "in": {"in": lst("number", [])},
                 "out": {"out": lst("number", [])}})
-    # Task 150, CI run 45805518698's fuzz finding: a list value (its bytes, not items) whose stride's
+    # A fuzzer's finding: a list value (its bytes, not items) whose stride's
     # last item ends at 2^64. Python's integers don't wrap: the end is past the payload, so the
     # value isn't a list (engine/list.cpp's readInfo)
     value = bytes.fromhex("ce424d4c310100012a00010000000000000100000000000000000000000000000100"
@@ -202,7 +202,7 @@ def range_items(f, t, s):
 
 
 def range_count_past(f, t, s, known):
-    """A float range's count past the limit (task 137 fix 1): the first i whose f + i * s is
+    """A float range's count past the limit: the first i whose f + i * s is
     beyond t, by doubling then halving (f + i * s is monotone in i); past 2**64 - 1, said so"""
     within = (lambda x: x <= t) if s > 0 else (lambda x: x >= t)
     top = 2**64 - 1
@@ -252,7 +252,7 @@ def range_cases():
                 "in": {}, "error": {"key": "generate.list.range.errors.tooMany",
                                     "values": {"from": "0", "to": "1e+09", "step": "1",
                                                "count": "%.0f" % (math.floor((1e9 - 0) / 1.0) + 1)}}})
-    # A step below From's precision (task 137 fix 1): From + i × Step rounds back to From, so the
+    # A step below From's precision: From + i × Step rounds back to From, so the
     # list runs on far past the limit; its count is searched for, never walked
     for step in ("1e-25", "1e-300"):
         out.append({"name": "past the count limit, a step below From's precision, " + step,

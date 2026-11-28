@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Query's Values and the list pin's made cases (task 131), from Python's standard library only.
+"""Query's Values and the list pin's made cases, from Python's standard library only.
 
     python -I scripts/bitsmixer/values-oracle.py            # checks the files below
     python -I scripts/bitsmixer/values-oracle.py --write    # writes them
@@ -18,7 +18,7 @@ What it writes, and where each expected value comes from:
 - graphs/values.json: YAML, TOML, XML and HTML parsed in the graph, each type of Values on their
   matches: TOML's values from tomllib, XML's from xml.etree.ElementTree's itertext(), HTML's from
   html.parser's data events, YAML's written here by hand (Python has no YAML reader). Also the
-  user's case from task 127 (a YAML file's Comments, then Query $[*] as text), a prices.xml with a
+  case of a YAML file's Comments, then Query $[*] as text, a prices.xml with a
   decimal comma and a price that's text (Skip), and Values' Stop failing Values alone.
 """
 import sys

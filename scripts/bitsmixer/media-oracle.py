@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Parse media's vectors (task 145; ENGINE.md, "Parse media"), from Python's standard library.
+"""Parse media's vectors (ENGINE.md, "Parse media"), from Python's standard library.
 
 There's no reader of these formats in Python's standard library, so the oracle is a writer: this
 script makes files of every format Parse media reads, with metadata it chose, and works out from
@@ -26,11 +26,11 @@ IPTC's datasets, the ICC profile's description, the comments, the thumbnails, th
     python -I scripts/bitsmixer/media-oracle.py           checks the vectors files
     python -I scripts/bitsmixer/media-oracle.py --write   writes made.json and the files (then
         prettier --write on made.json, as check-format holds it; the check compares values)
-    python -I scripts/bitsmixer/media-oracle.py --generated <ops>   writes task 159's Text
+    python -I scripts/bitsmixer/media-oracle.py --generated <ops>   writes the Text
         encoding cases (generated.json and their files) into a copy of src-shared/ops, never the
         repo's: made.json is near 1 MB, so new vectors are made when the tests run
 
-Task 159's cases (legacy_cases): files whose ISO-8859-1 or ASCII text is in a local code page
+The Text encoding cases (legacy_cases): files whose ISO-8859-1 or ASCII text is in a local code page
 (Windows-1253 Greek, Windows-1251 Cyrillic: ID3v2.3's encoding 0 beside a UTF-16 frame, ID3v1,
 RIFF INFO in a WAV and an AVI), read with Text encoding chosen, the same Greek file at the
 default, and a byte Windows-1253 doesn't define (U+FFFD and its warning).
@@ -49,7 +49,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OPS = os.path.normpath(os.path.join(HERE, "..", "..", "src-shared", "ops"))
 DIR = os.path.join(OPS, "parse", "media-parse", "vectors")
 OP = "parse.media.parse"
-# Task 161: files Windows' own writers made (windows.json's cases, hand-written): not this script's
+# Files Windows' own writers made (windows.json's cases, hand-written): not this script's
 WINDOWS = "windows-"
 SOURCE = ("scripts/bitsmixer/media-oracle.py (task 145): files made by its own writers, the "
           "records worked out from what they wrote by the specifications")
@@ -1734,7 +1734,7 @@ def png_truncated():
 
 
 def png_cut_only_idat():
-    """Task 145 fix 1: a PNG cut inside its only IDAT: the cut, and no "No IDAT chunk" (it's there)"""
+    """A PNG cut inside its only IDAT: the cut, and no "No IDAT chunk" (it's there)"""
     pw = PngWriter()
     pw.add(b"IHDR", struct.pack(">IIBBBBB", 4, 2, 8, 0, 0, 0, 0))
     pw.add(b"IDAT", zlib.compress(b"\0" * 10))
@@ -1745,7 +1745,7 @@ def png_cut_only_idat():
 
 
 def png_length_stops():
-    """Task 145 fix 1: a chunk's length past 2^31 - 1 before IDAT stops the walk: the rest isn't
+    """A chunk's length past 2^31 - 1 before IDAT stops the walk: the rest isn't
     read, so no "No IDAT chunk" either (the rest may hold one)"""
     data, rec = rich_png()
     second = 8 + 25
@@ -1760,7 +1760,7 @@ def jpeg_trailing():
                                     "warnings": [{"code": "trailing", "offset": len(j)}]}
 
 
-# ---- audio (task 157) ---------------------------------------------------------------------------
+# ---- audio ----------------------------------------------------------------------------------------
 # Writers of MP3 (ID3v2.2 to 2.4, ID3v1, APEv2, MPEG audio frames, Xing, Info, VBRI, LAME's tag),
 # FLAC, Ogg (Vorbis, Opus, FLAC), WAV (RF64 too; and Python's own `wave`), AIFF and AIFF-C, and M4A,
 # each working out the record from what it wrote, by the specifications.
@@ -1884,7 +1884,7 @@ def syncsafe(n):
 
 ENCODINGS = ["ISO-8859-1", "UTF-16", "UTF-16BE", "UTF-8"]
 
-# Task 159: the code page encoding 0's text and ID3v1's fields are written in (Python's codec name),
+# The code page encoding 0's text and ID3v1's fields are written in (Python's codec name),
 # None for ISO-8859-1 as the specifications say
 LEGACY = [None]
 
@@ -3277,7 +3277,7 @@ def aiff_file(aifc=False, rate=fractions.Fraction(44100), frames=1000, ctype="NO
         s["codecName"] = "PCM"
     rec.streams.append(s)
     d = fractions.Fraction(frames) / rate
-    # Task 158: a compressed AIFF-C has no duration (Apple's writers count packets in COMM)
+    # A compressed AIFF-C has no duration (Apple's writers count packets in COMM)
     if aifc and ctype not in ("NONE", "sowt", "twos", "fl32", "FL32", "fl64", "FL64", "in24", "in32",
                                  "raw "):
         pass
@@ -3482,7 +3482,7 @@ def m4a_file(variant="aac", as_movie=False):
         # moov at the end: a language of 0 (a QuickTime writer's), not three letters: its number
         lang = 0 if variant == "end" else "eng"
         if variant == "elst":
-            # Task 158: an edit list (AAC's priming of 2,112 samples): the played duration
+            # An edit list (AAC's priming of 2,112 samples): the played duration
             tracks.append(mtrak(1, "soun", "SoundHandler", 44100, 1345050, lang,
                                 audio_entry("mp4a", 2, 16, 44100, [es]), edts=elst_box([(30000, 2112, 1.0)])))
         else:
@@ -3499,7 +3499,7 @@ def m4a_file(variant="aac", as_movie=False):
         if variant == "video":
             vis = B("avc1", bytes(6) + struct.pack(">H", 1) + bytes(16) + struct.pack(">HH", 64, 48) + bytes(50))
             tracks.append(trak(2, "vide", "VideoHandler", 30000, 915000, "und", vis))
-            # Task 158: its entry's width and height, its tkhd's zeros (a matrix of 0s, no rotation)
+            # Its entry's width and height, its tkhd's zeros (a matrix of 0s, no rotation)
             streams.append({"kind": "video", "codec": "avc1", "codecName": "H.264/AVC", "language": "und",
                             "trackId": 2, "handlerName": "VideoHandler", "duration": ratio(915000, 30000),
                             "timescale": 30000, "enabled": True, "width": 64, "height": 48,
@@ -3541,7 +3541,7 @@ def m4a_file(variant="aac", as_movie=False):
     return bytes(out), rec
 
 
-# ---- the movies: MP4, MOV, 3GP (task 158) -----------------------------------------------------
+# ---- the movies: MP4, MOV, 3GP --------------------------------------------------------------------
 
 FROM_1904 = 2082844800
 
@@ -4219,7 +4219,7 @@ def movie_cases():
     return cs
 
 
-# ---- Matroska and WebM (task 158) ---------------------------------------------------------------
+# ---- Matroska and WebM ----------------------------------------------------------------------------
 
 def ebml_size(n, length=None):
     """A VINT for n: the shortest that isn't all ones (RFC 8794, 4), or `length` bytes"""
@@ -4532,7 +4532,7 @@ def mkv_cluster_limit():
     return bytes(out), {"format": "webm", "warnings": [{"code": "clusterWalk"}]}
 
 
-# ---- AVI (task 158) -------------------------------------------------------------------------------
+# ---- AVI ------------------------------------------------------------------------------------------
 
 def rlist(t, chunks):
     data = t.encode() + b"".join(chunks)
@@ -4644,7 +4644,7 @@ def avi_file(odml=True, bad_movi=False):
     return bytes(out), rec
 
 
-# ---- FLV (task 158) -------------------------------------------------------------------------------
+# ---- FLV ------------------------------------------------------------------------------------------
 
 def amf_str(s):
     b = s.encode()
@@ -5001,16 +5001,16 @@ def cases():
     cs.append(err_case("BigTIFF: offsets of 4 bytes", b"II+\0\x04\0\0\0" + bytes(8), "tiffHeader", {"offset": 0}))
     cs.append(err_case("GIF: cut in its screen descriptor", b"GIF89a\x01\x00", "gifShort", {}))
     cs.append(err_case("Most entries: 3", j, "limitEntries", {"limit": 3}, {"maxEntries": 3}))
-    # Task 157: audio
+    # Audio
     cs += audio_cases()
-    # Task 158: video
+    # Video
     cs += movie_cases()
     cs += video_cases()
     return cs
 
 
-# ---- ASF (task 161): our own writer, every object the reader reads ----------------------------
-# Written from what the reader's sources teach (SOURCES.md, task 161): VLC's layouts, the Windows
+# ---- ASF: our own writer, every object the reader reads -------------------------------------------
+# Written from what the reader's sources teach (SOURCES.md): VLC's layouts, the Windows
 # Media Format SDK's attribute list, and Windows' own files. GUIDs as text, stored with their first
 # three fields little-endian (uuid's bytes_le).
 
@@ -5479,7 +5479,7 @@ def asf_cases():
     return cs
 
 
-# ---- task 159: the Text encoding ---------------------------------------------------------------
+# ---- the Text encoding ----------------------------------------------------------------------------
 
 def legacy_mp3(codec, enc_id, title, artist, album, comment, v1):
     """An MP3 whose ID3v2.3 text of encoding 0 and ID3v1 are in `codec` (None: as written, read
@@ -5531,7 +5531,7 @@ def legacy_cases():
     p53, p51 = {"textEncoding": "windows-1253"}, {"textEncoding": "windows-1251"}
     d, r = legacy_mp3("cp1253", "windows-1253", *greek)
     cs.append(audio_ok("Text encoding: Greek Windows-1253 in ID3v2.3's encoding 0 and ID3v1", d, r, p53))
-    # The same file at the default: ISO-8859-1, as the specifications say (the user's mojibake)
+    # The same file at the default: ISO-8859-1, as the specifications say (mojibake)
     t, a, al, cm, v1 = greek
     m = lambda x: mojibake(x, "cp1253")
     d2, r2 = legacy_mp3(None, None, m(t), m(a), al, m(cm), (m(v1[0]), m(v1[1]), m(v1[2]), v1[3], m(v1[4]), v1[5], v1[6]))
@@ -5585,7 +5585,7 @@ def write_json(path, d):
 def main():
     args = sys.argv[1:]
     if "--generated" in args:
-        # Task 159: into a copy of src-shared/ops, never the repo's
+        # Into a copy of src-shared/ops, never the repo's
         out_ops = os.path.abspath(args[args.index("--generated") + 1])
         assert os.path.normcase(out_ops) != os.path.normcase(OPS), "a copy of src-shared/ops, not the repo's"
         FILES.clear()

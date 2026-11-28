@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""ML-KEM's and ML-DSA's vectors (task 139), from NIST's ACVP-Server JSON files, read as data.
+"""ML-KEM's and ML-DSA's vectors, from NIST's ACVP-Server JSON files, read as data.
 
     python -I scripts/bitsmixer/pq-vectors.py --acvp <dir>   # writes the vectors from <dir>
     python -I scripts/bitsmixer/pq-vectors.py --write         # writes the made error cases
     python -I scripts/bitsmixer/pq-vectors.py                 # checks the files' shape
 
 There is no oracle here: ML-KEM and ML-DSA are too large to write again from FIPS 203 and 204 for
-this, and Python's standard library has neither. **Their cases are ACVP's only** (as task 136's
-BLAKE3 cases are its repository's): `<dir>/<ML-KEM-keyGen-FIPS203 ...>/internalProjection.json`
+this, and Python's standard library has neither. **Their cases are ACVP's only** (as the BLAKE3
+cases are its repository's): `<dir>/<ML-KEM-keyGen-FIPS203 ...>/internalProjection.json`
 from github.com/usnistgov/ACVP-Server, gen-val/json-files (SOURCES.md has the commit and date).
 
 A subset of each: the first cases of every group the ops take, under 1 MB a file:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Parse YAML's expected outputs, outside the engine (task 124).
+"""Parse YAML's expected outputs, outside the engine.
 
     python -I scripts/bitsmixer/yaml-oracle.py [--write] [--report <report.jsonl> ...]
 
@@ -200,7 +200,7 @@ def cases():
     s = "[1, 2, 3]"
     err("more than Most values", {"text": s}, "limitItems", {**at(s, 7), "limit": "2"},
         {"maxItems": 2})
-    # The yaml fuzz target's findings (task 124), refused by ryml's own checks (on in
+    # The yaml fuzz target's findings, refused by ryml's own checks (on in
     # yaml_index.cpp) wherever ryml stops: the key alone. The first: three anchors pending where
     # ryml keeps two
     out.append({"name": "three anchors pending (the fuzz target's finding)",

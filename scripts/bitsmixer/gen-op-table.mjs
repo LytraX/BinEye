@@ -74,7 +74,7 @@ const fail = msg => {
 const IDENT = /^[a-z][a-zA-Z0-9]*$/;
 // An enum value that's a C++ keyword gets an underscore (Query's itemType `bool`: ItemType::bool_)
 const KEYWORDS = new Set([
-  // C++'s alternative tokens (task 133: the Math ops' AND, OR, XOR, NOT)
+  // C++'s alternative tokens (the Math ops' AND, OR, XOR, NOT)
   'and',
   'and_eq',
   'bitand',
@@ -127,7 +127,7 @@ const INT64_MIN = -(2n ** 63n);
 const INT64_MAX = 2n ** 63n - 1n;
 
 /**
- * An int parameter's range, exact (task 150): op.json's min and max (a number, or past 2^53 a
+ * An int parameter's range, exact: op.json's min and max (a number, or past 2^53 a
  * string as documents write integers), int64's where absent; `wide` when it passes INT64_MAX (the
  * value is then a uint64_t, from a min that is never negative)
  */
@@ -223,7 +223,7 @@ for (const [index, { rel, spec, texts }] of ops.entries()) {
   }
   header += `struct Params {\n`;
   for (const p of spec.params) {
-    // An int past INT64_MAX is a uint64_t (task 150)
+    // An int past INT64_MAX is a uint64_t
     const type =
       p.type === 'enum'
         ? pascal(p.id)
@@ -249,9 +249,9 @@ for (const [index, { rel, spec, texts }] of ops.entries()) {
   });
   readers += `    return p;\n}\n`;
 
-  // A port: its id, type, optional, constraint, accepts; a list port's items (task 131); an
+  // A port: its id, type, optional, constraint, accepts; a list port's items; an
   // output's typeOf (an input's index) and itemParam (an enum parameter's index); an input's
-  // absentWhenFailed (task 134). A variadic input is expanded by loadOps (lib/ops.mjs)
+  // absentWhenFailed. A variadic input is expanded by loadOps (lib/ops.mjs)
   const types = ts => `{${(ts ?? []).map(t => `ValueType::${VALUE_TYPE[t]}`).join(', ')}}`;
   const ports = list =>
     list
@@ -283,7 +283,7 @@ for (const [index, { rel, spec, texts }] of ops.entries()) {
     if (p.values) table += `            p.values = {${p.values.map(str).join(', ')}};\n`;
     table += `            ParamValue& v = p.defaultValue;\n            ${defaultValue(p, rel)}\n`;
     if (p.type === 'int') {
-      // Exact (task 150); the doubles too, for what reads a range as a number
+      // Exact; the doubles too, for what reads a range as a number
       const { lo, hi, wide } = intRange(p, rel);
       if (p.min !== undefined)
         table += `            p.hasMin = true;\n            p.min = ${Number(lo)}.0;\n`;
@@ -308,7 +308,7 @@ for (const [index, { rel, spec, texts }] of ops.entries()) {
       // Hidden unless another parameter has a value: the cache key drops it while hidden (3.3)
       const on = spec.params.findIndex(q => q.id === p.visibleWhen.param);
       if (on < 0) fail(`${rel}: "${p.id}" is visible when an unknown parameter is set`);
-      // `equals`, or each of `in` (task 132)
+      // `equals`, or each of `in`
       const all = 'in' in p.visibleWhen ? p.visibleWhen.in : [p.visibleWhen.equals];
       table += `            p.visibleParam = ${on};\n`;
       for (const eq of all) {
@@ -341,12 +341,12 @@ for (const [index, { rel, spec, texts }] of ops.entries()) {
   table += `        s.purity = Purity::${PURITY[spec.purity]};\n`;
   table += `        s.failsOnInput = ${spec.failsOnInput ? 'true' : 'false'};\n`;
   if (spec.skipItems) {
-    // Run per item (task 131): an item's own error leaves it out while this parameter has this value
+    // Run per item: an item's own error leaves it out while this parameter has this value
     const k = spec.params.findIndex(q => q.id === spec.skipItems.param);
     if (k < 0) fail(`${rel}: skipItems names an unknown parameter`);
     table += `        s.skipParam = ${k};\n        s.skipEquals = ${str(String(spec.skipItems.equals))};\n`;
   }
-  // An enum parameter's values that turn a rule on (task 139: seekableWhen, holdOutput)
+  // An enum parameter's values that turn a rule on (seekableWhen, holdOutput)
   const whenOf = (what, rule) => {
     const k = spec.params.findIndex(q => q.id === rule.param);
     if (k < 0 || spec.params[k].type !== 'enum') fail(`${rel}: ${what} names no enum parameter`);

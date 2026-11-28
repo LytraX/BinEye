@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The ciphers' vectors (task 139): AES encrypt and decrypt, ChaCha20, ChaCha20-Poly1305.
+"""The ciphers' vectors: AES encrypt and decrypt, ChaCha20, ChaCha20-Poly1305.
 
     python -I scripts/bitsmixer/cipher-oracle.py                      # checks every case
     python -I scripts/bitsmixer/cipher-oracle.py --write              # writes the made cases

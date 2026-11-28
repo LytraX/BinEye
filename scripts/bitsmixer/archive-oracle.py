@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The archive ops' vectors (task 141; ENGINE.md, "Archives"), from Python's standard library.
+"""The archive ops' vectors (ENGINE.md, "Archives"), from Python's standard library.
 
 - ZIP: archives made by Python's zipfile with every method it writes (stored, deflate, bzip2,
   lzma), ZIP64 (force_zip64, and the ZIP64 end records and extra fields made by rewriting one),
@@ -201,7 +201,7 @@ def zip_listing(data):
         e["modified"] = modified
         e["crc32"] = "%08X" % zi.CRC
         e["encrypted"] = bool(zi.flag_bits & 1)
-        # Task 141 fix 1: how. WinZip AES's method is the one in its field (0x9901)
+        # How. WinZip AES's method is the one in its field (0x9901)
         if not zi.flag_bits & 1:
             e["encryption"] = "none"
         elif zi.flag_bits & 0x40 or 0x0017 in x:
@@ -974,7 +974,7 @@ def made_tar(lc, ec):
     ec.err("tar: no such entry", dict(p, entry="c.txt"), two, "notFound", {"name": "c.txt"})
 
 
-# ---- Detect (task 141 fix 1) --------------------------------------------------------------------
+# ---- Detect -------------------------------------------------------------------------------------
 
 DETECT = "compress.archive.detect"
 DETECT_DIR = os.path.join(OPS, "compress", "archive-detect", "vectors")
@@ -1139,14 +1139,14 @@ def detect_cases():
     return dc
 
 
-# ---- Encrypted entries (task 141 fix 1) ---------------------------------------------------------
+# ---- Encrypted entries --------------------------------------------------------------------------
 
 def _load_cipher():
     import importlib.util
     spec = importlib.util.spec_from_file_location("cipher_oracle", os.path.join(HERE, "cipher-oracle.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    # Its AES proven first against FIPS 197's and SP 800-38A's vectors, as task 139 did
+    # Its AES proven first against FIPS 197's and SP 800-38A's vectors
     mod.selftest()
     return mod
 
@@ -1498,7 +1498,7 @@ def all_made():
 
 
 def named(name, bad):
-    """A record's name members: the name, or (task 147 fix 1) null with its stored bytes in hex
+    """A record's name members: the name, or null with its stored bytes in hex
     (as Hex encode writes them) and the reason"""
     if bad is None:
         return {"name": name}
@@ -1543,7 +1543,7 @@ GOOD = (b"first, a good name\n", b"the entry whose name can't be read\n", b"last
 
 
 def bad_names(lc, ec):
-    """A name that can't be read among good ones (task 147 fix 1): listed with its bytes, every
+    """A name that can't be read among good ones: listed with its bytes, every
     entry extracted (the bad one by its Index), Index's refusals. ZIP: zipfile refuses a bit-11
     name that isn't UTF-8 (it decodes them strictly), so the archive is listed by zipfile with a
     placeholder of the same length, the bad bytes put in after; the Unicode path field's name the

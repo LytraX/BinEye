@@ -55,7 +55,7 @@ def generate(g):
     if pattern == "counter":
         return bytes(i & 0xFF for i in range(size))
     if pattern == "xxhsanity":
-        # xxHash's sanity buffer (task 149): byte i is the top byte of PRIME32 * PRIME64^i
+        # xxHash's sanity buffer: byte i is the top byte of PRIME32 * PRIME64^i
         out, g = bytearray(size), 2654435761
         for i in range(size):
             out[i] = g >> 56
@@ -94,7 +94,7 @@ def value(v, folder):
 
 # ---- the ops ------------------------------------------------------------------------------------
 
-# The alphabets of task 118, each from its definition (core/alphabet.h names the sources); a
+# The Base alphabets, each from its definition (core/alphabet.h names the sources); a
 # variant is Python's standard encoding with its letters translated, so the bits are RFC 4648's
 B64_ALPHABETS = {
     "standard": b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",
@@ -267,7 +267,7 @@ def base58_decode(p, ins):
 
 
 def slice_(p, ins):
-    """Python's slices (task 141 fix 1): b[start:] to the end, b[start:length] for a negative
+    """Python's slices: b[start:] to the end, b[start:length] for a negative
     length (that many bytes before the end), else `length` bytes from where b[start:] starts"""
     data, start = ins["in"], p["start"]
     if p["toEnd"]:
@@ -442,7 +442,7 @@ _ENC = _encoding_oracle()
 
 
 def _hash_oracle():
-    """hash-oracle.py's (task 136): the hashes, the checksums, HMAC and the KDFs"""
+    """hash-oracle.py's: the hashes, the checksums, HMAC and the KDFs"""
     import importlib.util
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hash-oracle.py")
     spec = importlib.util.spec_from_file_location("hash_oracle", path)
@@ -455,7 +455,7 @@ _HASH = _hash_oracle()
 
 
 def _legacy_oracle():
-    """legacy-oracle.py's (task 146): MD4, RIPEMD-160, Whirlpool, DES and 3DES, Blowfish, and HMAC
+    """legacy-oracle.py's: MD4, RIPEMD-160, Whirlpool, DES and 3DES, Blowfish, and HMAC
     and PBKDF2 on the three hashes"""
     import importlib.util
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "legacy-oracle.py")
@@ -469,7 +469,7 @@ _LEGACY = _legacy_oracle()
 
 
 def _fast_oracle():
-    """fast-hash-oracle.py's (task 149): xxHash, MurmurHash3, FNV"""
+    """fast-hash-oracle.py's: xxHash, MurmurHash3, FNV"""
     import importlib.util
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fast-hash-oracle.py")
     spec = importlib.util.spec_from_file_location("fast_hash_oracle", path)
@@ -482,7 +482,7 @@ _FAST = _fast_oracle()
 
 
 def _on_legacy(op, legacy):
-    """hash-oracle.py's op, with task 146's hashes from legacy-oracle.py"""
+    """hash-oracle.py's op, with legacy-oracle.py's hashes (its HASHES)"""
     base = _HASH.ORACLES[op]
     return lambda p, ins: legacy(p, ins) if p["hash"] in _LEGACY.HASHES else base(p, ins)
 
@@ -562,7 +562,7 @@ def number_value(data):
 
 
 def spec_int(v):
-    """An int parameter's value or bound as op.json and the sheets write it (task 150, Words'
+    """An int parameter's value or bound as op.json and the sheets write it (Words'
     readInt): a JSON integer, or a string of decimal digits (an optional minus), 0x, 0b or 0o"""
     if isinstance(v, int):
         return v
@@ -582,7 +582,7 @@ def int_params(spec, params):
 
 
 def wired(spec, ins):
-    """The case's wired parameters (task 133's wired.json: a number on a parameter's port) as
+    """The case's wired parameters (wired.json's: a number on a parameter's port) as
     (params, refusal): an integer in the parameter's range is its value; out of range or a float is
     what the engine refuses (`engine.errors.wiredRange`, `wiredFloat`), never clamped or rounded"""
     ports = {q["id"]: q for q in spec["params"] if q.get("port", {}).get("type") == "number"}
@@ -593,7 +593,7 @@ def wired(spec, ins):
         n = number_value(ins.pop(k))
         q = ports[k]
         if q["type"] == "text":
-            # A text parameter's number (task 133's Range, task 149's xxHash seed): its text, which
+            # A text parameter's number (Range's bounds, xxHash's seed): its text, which
             # the op reads and checks itself
             params[k] = repr(n) if isinstance(n, float) else str(n)
             continue
@@ -646,7 +646,7 @@ def main():
             with open(path, encoding="utf-8") as f:
                 text = f.read()
             changed = False
-            # A `series` (task 149) is its cases; their digests are the series' own, never written
+            # A `series` is its cases; their digests are the series' own, never written
             for case in _FAST.expand_series(doc):
                 if case.get("oracle") is False:
                     continue
@@ -654,7 +654,7 @@ def main():
                 for k, v in case.get("params", {}).items():
                     params[k] = value(v, vdir) if isinstance(v, dict) else v
                 ins = {k: value(v, vdir) for k, v in case["in"].items()}
-                # A number wired to a parameter's port (task 133's wired.json) is its value, or
+                # A number wired to a parameter's port (wired.json) is its value, or
                 # the engine's refusal
                 int_params(spec, params)
                 wired_params, refusal = wired(spec, ins)

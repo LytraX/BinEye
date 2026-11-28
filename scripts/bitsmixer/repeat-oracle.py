@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Repeat's graph scenarios (task 123), with their expected values computed outside the engine.
+"""Repeat's graph scenarios, with their expected values computed outside the engine.
 
     python -I scripts/bitsmixer/repeat-oracle.py [--write]
 
@@ -438,7 +438,7 @@ def scenario_no_pair():
 
 
 def scenario_limits():
-    """Task 123 fix 1: `until: fails` on Base64 encode (it accepts any input) loads with the node
+    """`until: fails` on Base64 encode (it accepts any input) loads with the node
     failing, and the edit asking for it is refused; N times works; the size limit stops the passes
     before the one that would pass it, keeping the last under it; raising it 10x goes further"""
     b64e = "encode.base64.encode"

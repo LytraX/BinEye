@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Runs the per-op fuzz targets (libFuzzer + AddressSanitizer) of a --fuzz build, with small seeds
-// made from the op's own vectors (task 105 saw libFuzzer crawl at 2 inputs/s on large seeds, so
+// made from the op's own vectors (libFuzzer crawls at a few inputs a second on large seeds, so
 // seeds and inputs stay small: -max_len). ENGINE.md, "The fuzz job".
 //
 //   node scripts/bitsmixer/fuzz.mjs --build <dir> [--base <ref> | --all | --op <id>]
@@ -17,10 +17,10 @@
 // - --op <id>: that op; --ops a,b: these (a plan made before, the workflow's).
 // The document container's reader is a target beside the ops, named `container`
 // (tests/fuzz_container.cpp): it runs with every op, and alone when its own harness changed. So
-// do `jsonpath` (tests/fuzz_jsonpath.cpp), `repeat` (tests/fuzz_repeat.cpp, task 123), and
-// `yaml` and `toml` (tests/fuzz_structured.cpp, task 124: with the record's library too), and
-// `xml` and `xpath` (tests/fuzz_xml.cpp, task 125), `html` and `css` (tests/fuzz_html.cpp,
-// task 129), and `convert` (tests/fuzz_convert.cpp, task 130).
+// do `jsonpath` (tests/fuzz_jsonpath.cpp), `repeat` (tests/fuzz_repeat.cpp), and
+// `yaml` and `toml` (tests/fuzz_structured.cpp, with the record's library too), and
+// `xml` and `xpath` (tests/fuzz_xml.cpp), `html` and `css` (tests/fuzz_html.cpp), and `convert`
+// (tests/fuzz_convert.cpp).
 // --plan prints the choice without running anything (and with --github-output writes mode=,
 // ops= and seconds= for the workflow, which then skips the build when the mode is none).
 //
@@ -71,7 +71,7 @@ const maxLen = Number(a['max-len'] ?? 4096);
 
 // ---- the plan -----------------------------------------------------------------------------------
 
-/** A uuencoded file's bytes (libarchive's test archives, task 147) */
+/** A uuencoded file's bytes (libarchive's test archives) */
 function uudecode(raw) {
   const out = [];
   let begun = false;
@@ -204,7 +204,7 @@ const artifacts = a.artifacts ? path.resolve(a.artifacts) : null;
 const env = buildEnv();
 log(`fuzz: ${jobs} at once (${cores} cores${fork ? `, -fork=${fork}` : ''})`);
 
-// The json5 target's seeds (task 127): JSON5's and JSONC's shapes, comments everywhere
+// The json5 target's seeds: JSON5's and JSONC's shapes, comments everywhere
 const JSON5_SEEDS = [
   "// c\n{a: 'b', \"c\": [0x1F, .5, +Infinity, NaN,], /* d */ $e_\\u0066: 'g\\\nh',}\n",
   '{"a": 1, // one\n "b": [true, null,], /* two */}\n',
@@ -439,7 +439,7 @@ async function fuzzOne(id) {
     seeds = k;
   } else if (id === TEXT_TARGET) {
     // An op byte and two parameter bytes, then a text as pairs of bytes (tests/fuzz_text.cpp):
-    // Trim, Pad text, Change case (its five choices: the second byte), Contains text (task 133)
+    // Trim, Pad text, Change case (its five choices: the second byte), Contains text
     // and Replace
     fs.mkdirSync(fresh, { recursive: true });
     let k = 0;
@@ -580,7 +580,7 @@ async function fuzzOne(id) {
   } else if (id === ARCHIVE_TARGET) {
     // A mode byte (tests/fuzz_archive.cpp: 0 ZIP, 1 tar, 2 7z, 3 RAR listed; 4 to 7 each entry
     // extracted too), three parameter bytes, then the archive: the vectors' own ZIPs and tars,
-    // and (task 147) the 7z and RAR archives (libarchive's uudecoded), each in its modes
+    // and the 7z and RAR archives (libarchive's uudecoded), each in its modes
     fs.mkdirSync(fresh, { recursive: true });
     const dir = path.join(REPO, 'src-shared', 'ops', 'compress', 'archive-extract', 'vectors');
     const sub = path.join(dir, 'sevenzip-rar');
@@ -716,7 +716,7 @@ async function fuzzOne(id) {
   const kept = corpusRoot ? path.join(corpusRoot, cppName(id)) : null;
   if (kept) fs.mkdirSync(kept, { recursive: true });
   const keptBefore = kept ? fs.readdirSync(kept).length : 0;
-  // A 7z's header is at its end (task 147): the archive target's inputs up to 64 KiB, so its 7z
+  // A 7z's header is at its end: the archive target's inputs up to 64 KiB, so its 7z
   // seeds aren't cut before it
   const lenOf = id === ARCHIVE_TARGET ? Math.max(maxLen, 65536) : maxLen;
   const args = [

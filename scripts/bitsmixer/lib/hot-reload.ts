@@ -1,5 +1,5 @@
 /**
- * BitsMixer's modules are never hot-swapped (task 141 fix 2; docs/en/architecture/bitsmixer/UI.md,
+ * BitsMixer's modules are never hot-swapped (docs/en/architecture/bitsmixer/UI.md,
  * "The build"): a change the dev server would apply by a hot update that runs any of them again
  * reloads the page instead.
  *
@@ -12,7 +12,7 @@
  * then wrote its sheets with no sources into the working copy. A reload loses nothing (the working
  * copy has every change 300 ms after it).
  *
- * A stylesheet that isn't a CSS module is swapped in place as before: no script runs again.
+ * A stylesheet that isn't a CSS module is swapped in place: no script runs again.
  *
  * Plain TypeScript with erasable syntax only, so Node runs it directly (as engine-watch.ts).
  */

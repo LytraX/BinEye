@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fix mojibake's vectors (task 135), from Python's standard library only.
+"""Fix mojibake's vectors, from Python's standard library only.
 
     python -I scripts/bitsmixer/mojibake-oracle.py            # checks the file
     python -I scripts/bitsmixer/mojibake-oracle.py --write    # writes it
@@ -15,9 +15,9 @@ step the first encoding of Auto's list that gives the text before it (an earlier
 the same text is the same fix). And clean texts, Ã used rightly among them, must come out as they
 went in, "nothing to fix".
 
-Task 159: a Wrong encoding chosen (not Auto) is one step, taken when the whole text reads back
+A Wrong encoding chosen (not Auto) is one step, taken when the whole text reads back
 cleanly whatever it looks like; its words are "read as ISO-8859-1, now Windows-1253". Where it
-doesn't read back cleanly, the rule above with one step at most (fix 1's parts), and when nothing
+doesn't read back cleanly, the rule above with one step at most (in parts), and when nothing
 is taken the words say the first broken spot (why_not_clean). The cases: Greek in Windows-1253
 and Cyrillic in Windows-1251 read as ISO-8859-1 (three each, with the same parameters, so the
 lifting rule runs them as a list too), the user's all-capitals Greek (no mojibake look at all),
@@ -163,7 +163,7 @@ def utf8_units(data):
 
 
 def fix_parts(text, wrong):
-    """Fix mojibake's step in parts (task 135 fix 1), written to ENGINE.md's rule: the text encoded
+    """Fix mojibake's step in parts, written to ENGINE.md's rule: the text encoded
     with `wrong` a character at a time (a character it can't hold stays as it was and ends a run);
     each run's bytes read as UTF-8; the run cut where a character's bytes and a unit end together;
     a stretch with an error unit stays as it was, character for character, any other is UTF-8's
@@ -332,7 +332,7 @@ def build():
                   "params": {"wrong": "windows-1252"}, "in": {"in": {"text": m}},
                   "out": {"out": {"text": nice},
                           "what": {"text": chosen_words("windows-1252", "utf-8")}}})
-    # Fix 1: the parts that decode. The user's text, its last U+009D lost (a copy from a web page
+    # The parts that decode. A sample text (`user`), its last U+009D lost (a copy from a web page
     # drops it): the rest is fixed, the broken spot left as it was, never completed
     user = "CafÃ© â€œniceâ€"
     res = fix_parts(user, "windows-1252")
@@ -373,7 +373,7 @@ def build():
     cases.append({"name": "parts: clean accents with one pair among them (unchanged)", "params": {},
                   "in": {"in": {"text": mixed}},
                   "out": {"out": {"text": mixed}, "what": {"text": "nothing to fix"}}})
-    # A wrong encoding chosen that doesn't fit: nothing fixed, and why (task 159)
+    # A wrong encoding chosen that doesn't fit: nothing fixed, and why
     why = why_not_clean(m, "shift_jis", "utf-8")
     assert why.startswith("character 4, ") and why.endswith("isn't in Shift_JIS"), why
     cases.append({"name": "Shift_JIS chosen for Windows-1252's mojibake", "params": {"wrong": "shift_jis"},
@@ -385,7 +385,7 @@ def build():
     cases.append({"name": "Windows-1251 read as KOI8-R, both chosen",
                   "params": {"wrong": "koi8-r", "right": "windows-1251"}, "in": {"in": {"text": koi}},
                   "out": {"out": {"text": ru}, "what": {"text": chosen_words("koi8-r", "windows-1251")}}})
-    # Task 159: a chosen pair is applied when the text reads back cleanly, whatever it looks like.
+    # A chosen pair is applied when the text reads back cleanly, whatever it looks like.
     # Three texts per pair with the same parameters: the lifting rule (lift_tests.cpp) runs them as
     # a list too, item by item
     legacy = [
@@ -400,7 +400,7 @@ def build():
                           "params": {"wrong": "iso-8859-1", "right": enc}, "in": {"in": {"text": ml}},
                           "out": {"out": {"text": t}, "what": {"text": chosen_words("iso-8859-1", enc)}}})
     # The user's text (ΑΓΝΩΣΤΟΣ read as ISO-8859-1) under Auto: it has no mojibake look at all, so
-    # Auto leaves it (unchanged by task 159)
+    # Auto leaves it, whatever Wrong encoding offers
     caps = decode("iso-8859-1", encode("windows-1253", "ΑΓΝΩΣΤΟΣ"))
     cases.append({"name": "Auto: the user's Greek capitals read as ISO-8859-1 look clean (unchanged)",
                   "params": {"right": "windows-1253"}, "in": {"in": {"text": caps}},
@@ -426,7 +426,7 @@ def build():
     cases.append({"name": "chosen: double mojibake is undone once",
                   "params": {"wrong": "windows-1252"}, "in": {"in": {"text": d2}},
                   "out": {"out": {"text": d1}, "what": {"text": chosen_words("windows-1252", "utf-8")}}})
-    # Not clean, but fix 1's parts apply (the rule, one step): the user's text without its last
+    # Not clean, but the parts apply (the rule, one step): the sample text without its last
     # U+009D, its broken spot left as it was
     res = fix_parts(user, "windows-1252")
     cases.append({"name": "chosen, parts: the user's CafÃ© â€œniceâ€ without its last U+009D",

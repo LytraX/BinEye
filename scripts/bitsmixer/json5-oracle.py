@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Parse JSON's JSONC and JSON5 dialects (task 127), computed outside the engine: a reader of both,
+"""Parse JSON's JSONC and JSON5 dialects, computed outside the engine: a reader of both,
 written here from their specs, with Python's standard library only.
 
     python -I scripts/bitsmixer/json5-oracle.py [--write] [--report <file.jsonl>]

@@ -2,9 +2,9 @@ name: Checks (C++)
 
 # Compile-only check of the desktop host (src-bin) on Linux, for pull requests that touch the host
 # sources, CMake, the vcpkg manifest or the overlay triplets. The Linux build is the one place the
-# gtk/X11 headers and httplib.h meet (task 68 watched an include-order break survive four
-# Windows-green commits, and the full build.yml linux job runs only on tags/manual dispatch, so it
-# never saw it). This runs only the compile - no AppImage, no artifacts, no run - on a fresh PR
+# gtk/X11 headers and httplib.h meet (an include-order break there passes every Windows build,
+# and the full build.yml linux job runs only on tags/manual dispatch, too late to catch it). This
+# runs only the compile - no AppImage, no artifacts, no run - on a fresh PR
 # that could regress it. It reuses build.yml's linux recipe: the pinned webview fork at WEBVIEW_REF
 # and the vcpkg binary cache. macOS minutes cost x10, so there is no macOS job here; a mac build
 # stays a build.yml concern. Where it runs: the runners input of a manual run, else the repository
@@ -59,7 +59,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # Doubles as text only through bineye/core/floats.h (task 137 fix 1): Apple's libc++ has
+      # Doubles as text only through bineye/core/floats.h: Apple's libc++ has
       # std::to_chars's and from_chars's floats only from macOS 13.3 and 26.0, so a call elsewhere
       # breaks the macOS app at its deployment target (12.0), and only a tag's build would show it.
       # An integer's call is marked "// an integer (floats.h)"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""XPath 1.0's expected results for the engine's XPath vectors (task 125), in Python's standard
+"""XPath 1.0's expected results for the engine's XPath vectors, in Python's standard
 library only. Python has no XPath 1.0 (ElementTree's is a small subset), so this is an evaluator of
 its own, written from the W3C Recommendation (16 November 1999) over xml.dom.minidom's tree
 (expat's parse), apart from the engine's (record/xpath.cpp):

@@ -11,7 +11,7 @@
 //   the .wasm come from the WebAssembly build of the engine (build-engine.mjs --wasm --target
 //   bm-engine-worker), in BINEYE_BM_WASM (default build/bm-wasm). Without them the module gives
 //   null and BitsMixer on the web says the engine isn't in this build; the desktop app runs its
-//   own engine process and never uses them. The VS Code build carries them too (task 113): its
+//   own engine process and never uses them. The VS Code build carries them too: its
 //   BitsMixer editor runs the same worker in the webview. A build stops when the engine there
 //   isn't built from the current engine sources (its stamp, lib/engine-stamp.ts). The dev server
 //   reloads the page when the engine is rebuilt, and says when its sources change
@@ -146,7 +146,7 @@ export function bitsmixer({ vscode }) {
         }
       );
     },
-    // BitsMixer's modules are never hot-swapped (task 141 fix 2, lib/hot-reload.ts): a change that
+    // BitsMixer's modules are never hot-swapped (lib/hot-reload.ts): a change that
     // would run any of them again reloads the page, so a page never holds two documents
     handleHotUpdate({ file, modules, server }) {
       if (isPlainStylesheet(file) || !reachesBitsMixer(REPO, modules)) return;
@@ -173,7 +173,7 @@ export function bitsmixer({ vscode }) {
     load(id) {
       if (id === '\0' + OPS_ID) {
         // Rebuilt when an op's files change (the dev server reloads the module)
-        // The parameters several ops share (task 140 fix 1) too
+        // The parameters several ops share too
         this.addWatchFile(path.join(OPS_DIR, 'shared-params.json'));
         for (const o of loadOps(OPS_DIR)) {
           this.addWatchFile(path.join(o.dir, 'op.json'));
@@ -199,7 +199,7 @@ export function bitsmixer({ vscode }) {
           `import glueUrl from ${JSON.stringify(slash(built.glue) + '?url')};`,
           `import wasmUrl from ${JSON.stringify(slash(built.wasm) + '?url')};`,
           'export const engineAssets = { workerUrl, glueUrl, wasmUrl };',
-          // The web's build keeps its .wasm for offline use (task 148 fix 1): its name is hashed
+          // The web's build keeps its .wasm for offline use: its name is hashed
           // and its offline worker serves the app; not the dev server's, nor VS Code's
           `export const engineWasmKept = ${building && !vscode};`,
           '',

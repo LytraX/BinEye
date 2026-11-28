@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The wired integer parameters' vectors (task 133), from Python's standard library only.
+"""The wired integer parameters' vectors, from Python's standard library only.
 
     python -I scripts/bitsmixer/wired-oracle.py            # checks each op's vectors/wired.json
     python -I scripts/bitsmixer/wired-oracle.py --write    # writes them
@@ -9,7 +9,7 @@ integer parameters"). For each such parameter of each op, three cases:
 
 - **wired equals typed:** a case of the op's own vectors that types the parameter (the first one
   with an expected output, in the order of the op's vectors files: made.json first, then by name;
-  the committed wired.json's choice while that case exists, task 153), the same in every way but the
+  the committed wired.json's choice while that case exists), the same in every way but the
   parameter, given as a number on its wire. Its expected output is that case's, so it keeps that
   file's source (a standard's table, or an oracle run apart);
 - **out of range:** the parameter's max + 1 (or min - 1 when the max is past 2^62), refused as
@@ -30,7 +30,7 @@ sys.dont_write_bytecode = True
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 OPS = os.path.join(REPO, "src-shared", "ops")
 
-# The wireable integer parameters (task 133): op folder -> parameter ids
+# The wireable integer parameters: op folder -> parameter ids
 WIRED = {
     "bits/rotate-bits": ["amount"],
     "bits/rotate-bytes": ["amount"],
@@ -48,7 +48,7 @@ WIRED = {
     "list/slice": ["start", "end"],
     "list/split": ["limit"],
     "text/pad": ["length"],
-    # Task 136: the hashes' lengths and the KDFs' integers
+    # The hashes' lengths and the KDFs' integers
     "hash/shake": ["length"],
     "hash/blake2b": ["length"],
     "hash/blake2s": ["length"],
@@ -86,7 +86,7 @@ def shown_float(d):
 def load(folder):
     path = os.path.join(OPS, folder)
     spec = json.load(open(os.path.join(path, "op.json"), encoding="utf-8"))
-    # In a fixed order (task 153): made.json first, then the others by name
+    # In a fixed order: made.json first, then the others by name
     files = sorted((f for f in os.listdir(os.path.join(path, "vectors"))
                     if f.endswith(".json") and f != "wired.json"),
                    key=lambda f: (f != "made.json", f))
@@ -105,7 +105,7 @@ def small(c):
 
 
 def spec_int(v):
-    """A bound as op.json writes it (task 150): a JSON integer, or past 2^53 a string of decimal
+    """A bound as op.json writes it: a JSON integer, or past 2^53 a string of decimal
     digits, 0x, 0b or 0o (Words' readInt)"""
     if isinstance(v, int):
         return v
@@ -116,9 +116,9 @@ CHOSEN = re.compile(r"""^(\w+) wired: -?\d+, as (.+?)'s "(.*)" types it$""")
 
 
 def chosen(folder):
-    """The cases the committed wired.json was made from (task 153), by parameter, in its order: the
-    typed case, then the negative one. A vectors file added later (146's legacy.json, before
-    made.json by name) leaves them as they are while they exist; a new parameter, or a case that's
+    """The cases the committed wired.json was made from, by parameter, in its order: the
+    typed case, then the negative one. A vectors file added later (legacy.json, before made.json
+    by name) leaves them as they are while they exist; a new parameter, or a case that's
     gone, takes the first in the fixed order"""
     try:
         have = json.load(open(os.path.join(OPS, folder, "vectors", "wired.json"), encoding="utf-8"))
@@ -175,7 +175,7 @@ def make(folder):
             out.append({"name": "%s wired: %d, as %s's \"%s\" types it" % (pid, nv, nf, nc["name"]),
                         "params": {k: x for k, x in nc["params"].items() if k != pid},
                         "in": nins, "out": nc["out"]})
-        # One past the top, whatever its width (task 150: 2^64 past a seed's 2^64 - 1)
+        # One past the top, whatever its width (2^64 past a seed's 2^64 - 1)
         lo, hi = spec_int(p["min"]), spec_int(p["max"])
         bad = hi + 1
         rng = dict(ins)

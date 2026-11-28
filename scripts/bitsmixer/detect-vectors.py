@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Detect encoding's vectors (task 135), from Python's standard library only.
+"""Detect encoding's vectors, from Python's standard library only.
 
     python -I scripts/bitsmixer/detect-vectors.py            # checks the file
     python -I scripts/bitsmixer/detect-vectors.py --write    # writes it
@@ -81,7 +81,7 @@ def samples(eo=None):
 
 
 def not_text():
-    """(name, bytes): binary inputs, which the detector says aren't text (task 144: more than 1 % of
+    """(name, bytes): binary inputs, which the detector says aren't text (more than 1 % of
     control bytes); its Encoding is then UTF-8's, the one it names when nothing is text"""
     x, rnd = 144, bytearray()
     while len(rnd) < 4096:
@@ -98,7 +98,7 @@ def not_text():
 
 def build():
     cases = []
-    # Found (task 144): an encoding named, but for the binaries (an empty input is ASCII only)
+    # Found: an encoding named, but for the binaries (an empty input is ASCII only)
     for name, data, id_ in samples():
         cases.append({"name": name, "params": {}, "in": {"in": {"hex": data.hex()}},
                       "out": {"encoding": {"text": id_},

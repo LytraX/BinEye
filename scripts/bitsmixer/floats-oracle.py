@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The floats' vectors (task 137 fix 1; bineye/core/floats.h), from Python's standard library only.
+"""The floats' vectors (bineye/core/floats.h), from Python's standard library only.
 
     python -I scripts/bitsmixer/floats-oracle.py            # checks the file below
     python -I scripts/bitsmixer/floats-oracle.py --write    # writes it

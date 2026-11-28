@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read number's and Write number's vectors (task 133), from Python's standard library only.
+"""Read number's and Write number's vectors, from Python's standard library only.
 
     python -I scripts/bitsmixer/bytes-number-oracle.py            # checks the vectors files
     python -I scripts/bitsmixer/bytes-number-oracle.py --write    # writes them

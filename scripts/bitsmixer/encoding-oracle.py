@@ -16,13 +16,13 @@
 #   The Jest test also checks the WHATWG encodings against Node's TextDecoder.
 # - Error units come from the codecs' own errors (an error handler records each start and end):
 #   one U+FFFD per unit, as WHATWG's decoders and Python's agree (UTF-8's maximal subparts).
-# - The CJK encodings (task 135): an own Python implementation of WHATWG's decoders and encoders,
+# - The CJK encodings: an own Python implementation of WHATWG's decoders and encoders,
 #   written from the standard's text and its index files (whatwg_cjk.py), never from an engine's
 #   code; Python's error handlers run on it as on Python's codecs. Python's own codecs for them
 #   (shift_jis and cp932, euc_jp, iso2022_jp, gbk, gb18030, big5 and big5hkscs, euc_kr and cp949)
 #   aren't WHATWG's: each is compared over every byte pair and every code point, and the
 #   differences are counted in "python" (the standard wins).
-# - The generated sets (task 135): every byte pair, EUC-JP's triples, gb18030's four-byte range,
+# - The generated sets: every byte pair, EUC-JP's triples, gb18030's four-byte range,
 #   ISO-2022-JP's escapes, and every code point encoded: their inputs are made from a small spec
 #   ("gen") by each test (the C++ runner, Jest) and here; only the SHA-256 of what this oracle
 #   gives is committed (the generated vectors rule: over about 1 MB, generated at test time).
@@ -292,7 +292,7 @@ def single_cases(cases, codec, rng):
                 'A中B\U0001F600C�D' + other + 'E')
 
 
-# ---- the CJK encodings (task 135) ---------------------------------------------------------------
+# ---- the CJK encodings --------------------------------------------------------------------------
 
 def _repertoire(codec):
     """The code points above ASCII the encoder holds and gives back, in order (a sample source)"""
@@ -775,7 +775,7 @@ def ops_vectors():
     for id_, data in bad.items():
         for mode in ('replace', 'escape', 'error'):
             dcase('%s: invalid bytes, %s' % (id_, mode), data, {'encoding': id_, 'invalid': mode})
-    # The CJK encodings (task 135): each mode over units of each decoder's kinds (given back bytes
+    # The CJK encodings: each mode over units of each decoder's kinds (given back bytes
     # included), and the encoders' modes, ISO-2022-JP's state with them
     cjk_bad = {
         'shift_jis': '41 81 20 82 a0 fd 81 ff 42 81',
@@ -795,7 +795,7 @@ def ops_vectors():
         for mode in ('replace', 'escape', 'error'):
             ecase('%s: characters it can\'t hold, %s' % (id_, mode), text.encode('utf-8'),
                   {'encoding': id_, 'unencodable': mode})
-    # Encoding: Detect (task 135): the samples detect-vectors.py makes, each read as the encoding
+    # Encoding: Detect: the samples detect-vectors.py makes, each read as the encoding
     # it was made in
     spec = importlib.util.spec_from_file_location(
         'detect_vectors', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'detect-vectors.py'))

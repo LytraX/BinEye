@@ -226,7 +226,7 @@ function checkOp(dir) {
         params[k] = typeof v === 'object' ? value(v, vdir) : v;
       }
       const ins = Object.fromEntries(Object.entries(c.in).map(([k, v]) => [k, value(v, vdir)]));
-      // A number wired to a parameter's port (task 133's wired.json, task 135 fix 1): its value,
+      // A number wired to a parameter's port (wired.json): its value,
       // or the engine's refusal (out of range, a float), never clamped or rounded
       const refusal = takeWired(spec, ins, params);
       if (!c.out) {

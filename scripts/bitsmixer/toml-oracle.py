@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Parse TOML's expected outputs, outside the engine (task 124).
+"""Parse TOML's expected outputs, outside the engine.
 
     python -I scripts/bitsmixer/toml-oracle.py [--write] [--report <report.jsonl> ...]
 

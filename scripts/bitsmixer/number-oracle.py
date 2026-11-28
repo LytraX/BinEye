@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Text to number's made cases (task 131), from Python's standard library only.
+"""Text to number's made cases, from Python's standard library only.
 
     python -I scripts/bitsmixer/number-oracle.py            # checks the vectors file below
     python -I scripts/bitsmixer/number-oracle.py --write    # writes it
@@ -231,7 +231,7 @@ IS_SOURCE = ("Made for task 133 from the same cases as Text to number's (task 13
 
 
 def is_cases():
-    """Is number (task 133): Text to number's cases, true or false"""
+    """Is number: Text to number's cases, true or false"""
     out = []
     for c in CASES:
         name, text, params = c[0], c[1], {k: v for k, v in c[2].items() if k != "misfit"}

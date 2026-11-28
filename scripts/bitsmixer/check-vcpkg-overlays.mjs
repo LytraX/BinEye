@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// BitsMixer's vcpkg overlay ports (src-shared/cpp/vcpkg-ports: the trimmed OpenSSL, and since task
-// 140 fix 1 zstd without its legacy decoders; README.md there) against vcpkg's own ports at the
+// BitsMixer's vcpkg overlay ports (src-shared/cpp/vcpkg-ports: the trimmed OpenSSL, and zstd
+// without its legacy decoders; README.md there) against vcpkg's own ports at the
 // baseline of vcpkg-configuration.json. For each port folder there, fails when:
 // - the overlay's version or port-version isn't the baseline's (a baseline bump must update the
 //   overlay: see the README). So the version-bump check, which reads the baseline, sees the
-//   library's version (task 140);
+//   library's version;
 // - a file of vcpkg's port is missing from the overlay or differs, apart from portfile.cmake;
 // - the overlay has a file vcpkg's port doesn't;
 // - portfile.cmake differs from vcpkg's anywhere but its one block, from a "# BinEye: <why>" line
@@ -131,7 +131,7 @@ for (const overlay of overlays) {
   problems += found.length;
 }
 
-// ---- libarchive's readers, built from their source (task 147; src-shared/cpp/libarchive) ------
+// ---- libarchive's readers, built from their source (src-shared/cpp/libarchive) ----------------
 // Not an overlay: vcpkg's libarchive port can't be cut down to them (its README.md says why), so
 // its files are kept in upstream/, as libarchive's release ships them. Held to SOURCE.json: its
 // version and tarball are vcpkg's port's at the baseline (a baseline that moves libarchive fails

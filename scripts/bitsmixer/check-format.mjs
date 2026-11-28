@@ -20,12 +20,12 @@ const files = spawnSync(
     '--exclude-standard',
     'src-shared/cpp',
     'src-shared/ops',
-    // The desktop host's BitsMixer code (task 108)
+    // The desktop host's BitsMixer code
     'src-bin/bitsmixer',
   ],
   { cwd: REPO, encoding: 'utf8' }
 ).stdout.split('\n');
-// libarchive's own files (task 147) are kept as its release ships them, held byte for byte by
+// libarchive's own files are kept as its release ships them, held byte for byte by
 // check-vcpkg-overlays.mjs: never reformatted
 const cpp = files
   .filter(f => /\.(cpp|h|mm)$/.test(f) && !f.startsWith('src-shared/cpp/libarchive/upstream/'))

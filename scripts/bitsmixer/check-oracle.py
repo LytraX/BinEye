@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Check monitor's ops' vectors (task 134), from Python's standard library only.
+"""The Check monitor's ops' vectors, from Python's standard library only.
 
     python -I scripts/bitsmixer/check-oracle.py            # checks the vectors files
     python -I scripts/bitsmixer/check-oracle.py --write    # writes them
@@ -8,11 +8,11 @@
 - **Length:** len() of the str: its code points.
 - **Equal:** == on bytes, and how many bytes from the start they share by a plain loop (where
   they first differ, else the shorter one's size).
-- **Compare text:** Python's comparison of str, which is by code points. Ignore case (task 141 fix
-  1): both texts folded first by CaseFolding.txt's simple folding, text-oracle.py's FOLD (the one
+- **Compare text:** Python's comparison of str, which is by code points. Ignore case: both texts
+  folded first by CaseFolding.txt's simple folding, text-oracle.py's FOLD (the one
   that proves Contains text's Ignore case; Python's lower() and casefold() aren't it), then
   compared as str: equality and order.
-- **Equal and Contains bytes with Ignore ASCII case** (task 141 fix 1): bytes.lower(), which maps
+- **Equal and Contains bytes with Ignore ASCII case**: bytes.lower(), which maps
   A-Z and nothing else, on both sides, then == and the loop, or `in`, startswith and endswith.
 - **Within:** two integers by Python's ints; a float among A and B in Python's floats (binary64,
   float(int) rounding to nearest even as Words' ITOF does), the difference's absolute value then

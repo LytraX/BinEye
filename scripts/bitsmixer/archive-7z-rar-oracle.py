@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""7z's and RAR's vectors for List archive, Extract file and Archive format (task 147; ENGINE.md,
+"""7z's and RAR's vectors for List archive, Extract file and Archive format (ENGINE.md,
 "7z and RAR"), from real tools' archives and their own listings. Python's standard library only.
 
 The archives:
@@ -63,7 +63,7 @@ LIST = "compress.archive.list"
 EXTRACT = "compress.archive.extract"
 DETECT = "compress.archive.detect"
 PW = "tool pass"
-# A password past ASCII and the BMP (UTF-16's surrogates in 7zAES's key), task 147 fix 1
+# A password past ASCII and the BMP (UTF-16's surrogates in 7zAES's key)
 PW_UNICODE = "p\u00e4ssw\u00f6rd \u03ba\u03bb\u03b5\u03b9\u03b4\u03af \U0001f511"
 INLINE_MAX = 2048
 
@@ -232,7 +232,7 @@ def rar4_walk(b):
             ns = le16(h, 26)
             raw = h[p:p + ns]
             # (d) a name without RAR 3's Unicode form is read when ASCII: past it, its code page
-            # isn't stated, and it's listed with its bytes (task 147 fix 1)
+            # isn't stated, and it's listed with its bytes
             blk["codePage"] = typ == 0x74 and not flags & 0x200 and any(c >= 0x80 or c == 0 for c in raw)
             # The extended time (FHD_EXTTIME, after the name and the salt): the modification time's
             # 4 bits (present, one second more, 0 to 3 bytes of 100 ns, the low byte first)
@@ -445,7 +445,7 @@ MADE = [
     ("7z-plain-header.7z", ["-mhc=off"], None, "a header left unpacked"),
     ("7z-encrypted-header.7z", ["-mhe=on", "-p" + PW], PW, "an encrypted header (7zAES)"),
     ("7z-encrypted.7z", ["-p" + PW], PW, "encrypted entries, the header not"),
-    # Task 147 fix 1: 7zAES's entries, decoded by the engine's own folder decoder
+    # 7zAES's entries, decoded by the engine's own folder decoder
     ("7z-aes-lzma.7z", ["-m0=LZMA", "-p" + PW], PW, "7zAES and LZMA, solid"),
     ("7z-aes-lzma-nonsolid.7z", ["-m0=LZMA", "-ms=off", "-p" + PW], PW,
      "7zAES and LZMA, a block an entry"),
@@ -540,7 +540,7 @@ def make(libarchive_test):
     tool = next(l for l in banner.splitlines() if l.startswith("7-Zip")).split(":")[0].strip()
     offset = -time.timezone if time.localtime(T0).tm_isdst == 0 else -time.altzone
     os.makedirs(ARCH, exist_ok=True)
-    # An archive already here is kept (task 147 fix 1): 7zAES's salt and IV are random, so a remade
+    # An archive already here is kept: 7zAES's salt and IV are random, so a remade
     # encrypted archive's bytes differ each time. Only the missing ones are made
     have = set(os.listdir(ARCH))
     tmp = tempfile.mkdtemp()
@@ -760,7 +760,7 @@ def utf8_ok(b):
 
 
 def named(name, bad):
-    """A record's name members: the name, or (task 147 fix 1) null with its stored bytes in hex
+    """A record's name members: the name, or null with its stored bytes in hex
     (as Hex encode writes them) and the reason"""
     if bad is None:
         return {"name": name}
@@ -789,7 +789,7 @@ def rar_listing(a, rec, data):
     arch_solid = bool(main["archiveFlags"] & 4) if five else bool(main["flags"] & 8)
     out = []
     for e, w in zip(entries, files):
-        # A name that can't be read (task 147 fix 1): null, its stored bytes and the reason
+        # A name that can't be read: null, its stored bytes and the reason
         bad = None
         if five:
             try:
@@ -971,7 +971,7 @@ def build():
         for i, x in enumerate(listing):
             n = x["name"]
             if n is None:
-                # A name that can't be read (task 147 fix 1): extracted by its Index; 7-Zip's
+                # A name that can't be read: extracted by its Index; 7-Zip's
                 # listing names it its own way, and its extraction is keyed by that
                 params = {"format": fmt, "index": str(i)}
                 name = f"{label}: [{i}] by Index"
@@ -1018,7 +1018,7 @@ def build():
 
 
 def aes_cases(rec, lc, ec):
-    """7zAES's entries (task 147 fix 1): the passwords wrong and missing, a password that isn't
+    """7zAES's entries: the passwords wrong and missing, a password that isn't
     UTF-8, and damage, on 7-Zip's archives"""
     by = {a["file"]: a for a in rec["archives"]}
     # a wrong password, solid and not: the data doesn't decode or its CRC-32 fails, alike
@@ -1103,7 +1103,7 @@ def entry_error(x, a, i):
     if x.get("anti"):
         return "anti", {"name": n}
     if x["encrypted"] and x["encryption"] == "7zaes":
-        # Task 147 fix 1: 7zAES under LZMA or LZMA2 and liblzma's filters is decoded; another
+        # 7zAES under LZMA or LZMA2 and liblzma's filters is decoded; another
         # method under it is refused, naming the method; no password is asked for
         if not aes_decoded(x["method"]):
             return "encryptedMethod", {"name": n, "method": x["method"]}
@@ -1182,7 +1182,7 @@ def write_7z(entries, version=4):
         h += bytes([0x0E]) + n7(len(b)) + b
         ef = bits([e[1] is not None for e in entries if not e[1]])
         h += bytes([0x0F]) + n7(len(ef)) + ef
-    # a name in bytes is its UTF-16LE as stored (task 147 fix 1: a lone surrogate)
+    # a name in bytes is its UTF-16LE as stored (a lone surrogate)
     names = b"\x00" + b"".join((e[0] if isinstance(e[0], bytes) else e[0].encode("utf-16-le")) +
                                b"\x00\x00" for e in entries)
     h += bytes([0x11]) + n7(len(names)) + names
@@ -1289,7 +1289,7 @@ def rar3_unicode(plain, units):
     return plain + b"\0" + bytes(enc)
 
 
-# A name that can't be read among good ones (task 147 fix 1): the archive's file, its writer, the
+# A name that can't be read among good ones: the archive's file, its writer, the
 # bad name's stored bytes, its nameError. Each holds good.txt, the bad one and last.txt
 BAD_GOOD = (b"first, a good name\n", b"the entry whose name can't be read\n", b"last, a good name\n")
 _LONE = "x".encode("utf-16-le") + b"\x00\xd8" + "y.txt".encode("utf-16-le")
@@ -1489,7 +1489,7 @@ def hand(rec, lc, ec, dc):
            values={"format": "RAR", "head": " ".join(f"{c:02X}" for c in z[:8]), "other": "7z"})
 
 def bad_names(arcs, tools, lc, ec):
-    """A name that can't be read among good ones (task 147 fix 1): listed with its bytes, every
+    """A name that can't be read among good ones: listed with its bytes, every
     entry extracted (the bad one by its Index), Index's refusals"""
     for f, (_, bad, why) in BAD_NAMES.items():
         data = arcs[f]
