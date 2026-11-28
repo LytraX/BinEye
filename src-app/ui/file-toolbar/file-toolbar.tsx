@@ -1,5 +1,5 @@
 /**
- * The file row (task 114 fix 1): New, Open, Save, ... on the left, the document's name at the right
+ * The file row: New, Open, Save, ... on the left, the document's name at the right
  * (a star while it has changes, its path on hover), and room for a tool's own marks before the name
  * and its own lines under the row. Words' main toolbar and BitsMixer's document bar are this row.
  *

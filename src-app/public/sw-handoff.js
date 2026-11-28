@@ -16,7 +16,7 @@
 // No reload loop: the flag is consumed by this first activation, and every worker since 2.0 finds
 // the marker cache at install and never sets the flag again.
 //
-// BitsMixer's engine .wasm (task 148 fix 1): the precache leaves it out, and the page keeps a copy
+// BitsMixer's engine .wasm: the precache leaves it out, and the page keeps a copy
 // in ENGINE_CACHE at BitsMixer's first start (src-app/features/tools/bitsmixer/engine/
 // wasm-cache.ts). At an update, this worker's install fetches the new build's .wasm only when that
 // cache holds another build's, so whoever used BitsMixer keeps it offline after the Reload and

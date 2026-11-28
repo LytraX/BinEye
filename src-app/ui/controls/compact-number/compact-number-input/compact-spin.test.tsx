@@ -3,7 +3,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { useState } from 'react';
 import { CompactNumberInput } from './compact-number-input';
 
-// Task 123 fix 3 (a trial): the compact number input's spin, on only with its `spin` prop (the Bit
+// The compact number input's spin, on only with its `spin` prop (the Bit
 // Range Selector's start and length). Up/Down while typed (Shift by 8), clamped to its bounds and
 // sent at once; the wheel only while it has the focus; nothing drawn. Without the prop, nothing of
 // it: the arrows and the wheel don't step

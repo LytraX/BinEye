@@ -1,6 +1,6 @@
 import { readPrefixed, withoutDigitSeparators } from './prefixes';
 
-// Task 150: the usual prefixes in a number field, read exactly (BigInt) at any width
+// The usual prefixes in a number field, read exactly (BigInt) at any width
 describe('readPrefixed', () => {
   it.each([
     ['0x1F', 31n, 16],

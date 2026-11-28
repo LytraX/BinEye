@@ -114,7 +114,7 @@ export function useIndexControllerHandler() {
       }
 
       if (outcome.kind === 'error') {
-        // Shown on every visit to the index, as before
+        // Shown on every visit to the index
         setLoadingError({ message: outcome.message });
         return;
       }

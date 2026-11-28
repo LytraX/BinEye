@@ -1,8 +1,8 @@
 /**
- * The compact number input's wheel (task 123 fix 3, a trial; on only with its `spin` prop): the
+ * The compact number input's wheel (a trial; on only with its `spin` prop): the
  * wheel steps only while the input has the focus (it's being typed), and is consumed then, so
- * scrolling the canvas never changes a number. Nothing is drawn: spin buttons over the frame's
- * right edge were tried and left out (the user's choice), so the input looks as it always has.
+ * scrolling the canvas never changes a number. Nothing is drawn (no spin buttons over the frame's
+ * right edge), so the input looks as it does without the prop.
  *
  * Its own copy of the number field's (`ui/controls/number-field/`) wheel, so this trial and the
  * size limit field can each be reverted alone.

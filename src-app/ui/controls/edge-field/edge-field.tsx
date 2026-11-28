@@ -1,5 +1,5 @@
 /**
- * A value edited in place, in the edge (task 118 fix 1): the number input's way of editing
+ * A value edited in place, in the edge: the number input's way of editing
  * (`CompactNumberInput`) for a value typed as text, shared by the text field and the bytes field.
  *
  * - **At rest:** the value with no box; the edge's hover tint and frame. A click turns the same
@@ -71,14 +71,14 @@ export interface EdgeFieldProps {
    */
   onDraft?: (problem: string | null, text: string | null) => void;
   /**
-   * A draft to start from (a field drawn again: its sheet shown again, task 119): held as a draft
+   * A draft to start from (a field drawn again: its sheet shown again): held as a draft
    * confirmed is, until the value changes or the user edits it
    */
   initialDraft?: string | null;
   /** Data attributes for the frame (tests, scripts) */
   frameProps?: Record<`data-${string}`, string | boolean | undefined>;
   /**
-   * A key that changes the value in place (a number field's Up and Down, task 123 fix 2): the new
+   * A key that changes the value in place (a number field's Up and Down): the new
    * text from the shown one, or null when the key isn't one. The new text is set as `set` does
    */
   keyStep?: (e: React.KeyboardEvent, shown: string) => string | null;
@@ -87,7 +87,7 @@ export interface EdgeFieldProps {
   /** The field's text from outside (a number field's buttons and wheel) */
   handleRef?: React.Ref<EdgeFieldHandle>;
   /**
-   * Said on hover when the text has no problem (a size limit's exact bytes, task 123 fix 3), or
+   * Said on hover when the text has no problem (a size limit's exact bytes), or
    * null; a problem is said instead when there is one
    */
   hint?: (text: string) => string | null;

@@ -2,7 +2,7 @@ import '@i18n';
 import { fireEvent, render } from '@testing-library/react';
 import { BytesField } from './bytes-field';
 
-// The bytes field, edited in place in the edge (task 118 fix 1): in its form (hex or text), the
+// The bytes field, edited in place in the edge: in its form (hex or text), the
 // form and length chips on the edge; hex that isn't whole bytes is red as it's typed, not sent
 describe('BytesField', () => {
   const frame = () => document.querySelector('[data-bm-bytes-field]') as HTMLElement;

@@ -1,11 +1,11 @@
 /**
- * The usual prefixes in a number field (task 150; UI.md, "Number fields read 0x, 0b and 0o"): `0x1F`,
+ * The usual prefixes in a number field (UI.md, "Number fields read 0x, 0b and 0o"): `0x1F`,
  * `0b1010`, `0o17`, in either case, in a field of any base, with a leading `-` where the field takes
  * negatives (its range says), and `_` between digits (`0xFFFF_FFFF`) as C++, Python and JavaScript
  * write them. Exact at any width: the digits are read into a BigInt.
  *
  * - **Read after the field's own forms:** a text the field's base reads as it is stays the field's
- *   (`0b12` in a hex field is 0xB12, as `1B` there is 0x1B, task 144), and so does `0x…` in a hex
+ *   (`0b12` in a hex field is 0xB12, as `1B` there is 0x1B), and so does `0x…` in a hex
  *   field. A prefix is read when the field's base can't read the text.
  * - **The prefix's base** is the field's base after a commit, so what was typed stays as typed (the
  *   owner's base chip turns to 16, 2 or 8).

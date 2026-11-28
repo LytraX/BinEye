@@ -1,5 +1,5 @@
 /**
- * The last tool shown (129 fix 1; STATE_MANAGEMENT.md, "The last tool"): Words or BitsMixer, an
+ * The last tool shown (STATE_MANAGEMENT.md, "The last tool"): Words or BitsMixer, an
  * app preference kept where the settings are (the desktop's storage file, `localStorage` on the
  * web). A launch without a file reopens it (`start-route.ts`). Settings, Help and the index aren't
  * tools: showing them leaves the last tool as it was.
@@ -39,7 +39,7 @@ export function writeLastTool(tool: Tool, storage: KeyValueStorage = settingsSto
   try {
     if (storage.getItem(LAST_TOOL_KEY) !== tool) storage.setItem(LAST_TOOL_KEY, tool);
   } catch {
-    // A preference: a launch without it reopens Words first, as before
+    // A preference: a launch without it reopens Words first
   }
 }
 

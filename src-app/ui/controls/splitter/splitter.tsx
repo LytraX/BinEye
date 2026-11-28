@@ -1,5 +1,5 @@
 /**
- * The splitter (task 128): the handle on a pane's edge that resizes it. It holds no size of its
+ * The splitter: the handle on a pane's edge that resizes it. It holds no size of its
  * own: its owner gives the size and its limits, and gets every new size, clamped. When the pane
  * (the handle's parent) is shown smaller than that size, because its owner caps it to the room
  * there is, a drag or a key starts from the size shown.

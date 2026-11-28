@@ -163,7 +163,7 @@
   cursor: pointer;
 }
 
-// A size's chip (task 144, `sizeUnits`): the value in its largest exact IEC unit, as written
+// A size's chip (`sizeUnits`): the value in its largest exact IEC unit, as written
 // ("1 GiB", never upper-cased), a little brighter than the other chips; in the error's red while
 // the text being typed isn't a size
 .container .sizeChip {

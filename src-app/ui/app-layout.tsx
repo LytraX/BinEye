@@ -1,11 +1,11 @@
 /**
  * The app's frame: the sidebar and the page shown. A tool's route (every `/tools/<tool>`, the
  * tools to come too: no list to edit) is mounted at its first visit and stays mounted, hidden by
- * React's `<Activity>` while another page shows (task 151, docs/en/architecture/LOADING.md "Tools
+ * React's `<Activity>` while another page shows (docs/en/architecture/LOADING.md "Tools
  * kept alive"): a switch shows the tool as it was instead of building it again. A hidden tool's
  * effects are cleaned up (its listeners, monitors, open requests); its state, DOM and canvas
- * viewport stay. A tool never visited isn't mounted, so Words alone never loads BitsMixer's chunk
- * (task 111). Settings, Help and the index stay plain routes, mounted anew at each visit.
+ * viewport stay. A tool never visited isn't mounted, so Words alone never loads BitsMixer's
+ * chunk. Settings, Help and the index stay plain routes, mounted anew at each visit.
  */
 import { Activity, useState, type ReactNode } from 'react';
 import { useLocation, useOutlet, Outlet } from 'react-router';

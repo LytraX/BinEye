@@ -1,5 +1,5 @@
 /**
- * A number field (task 123 fix 2): a whole number between bounds, edited in place in the edge
+ * A number field: a whole number between bounds, edited in place in the edge
  * (`EdgeField`: its look, its focus ring, its check's red state with the reason on hover), with a
  * small pair of spin buttons inside the frame's right edge.
  *
@@ -13,7 +13,7 @@
  * - **Bounds:** a typed text outside `min..max` is red, with the range, and isn't sent; a step is
  *   clamped to them.
  *
- * Its owner can change how the number is read and shown, and what a step is (task 123 fix 3, the
+ * Its owner can change how the number is read and shown, and what a step is (the
  * Repeat popover's size limit: hex and units, doubling and halving): `parse`, `format` and
  * `stepTo`. With `optional`, an empty field is a value too (null: the owner's default, named by
  * `placeholder`). The field itself knows no units.

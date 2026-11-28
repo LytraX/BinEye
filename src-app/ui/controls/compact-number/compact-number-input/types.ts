@@ -44,7 +44,7 @@ export interface CompactNumberInputProps {
   onSignChange?: (signed: boolean) => void;
   /**
    * Makes the base chip a toggle between 10 and 16: called with the other base. A number typed
-   * with a prefix (`0x1F`, `0b1010`, `0o17`; task 150) calls it with the prefix's base on commit,
+   * with a prefix (`0x1F`, `0b1010`, `0o17`) calls it with the prefix's base on commit,
    * so what was typed stays as typed
    */
   onBaseChange?: (base: number) => void;
@@ -54,7 +54,7 @@ export interface CompactNumberInputProps {
    */
   invalid?: boolean;
   /**
-   * Spin (task 123 fix 3; off when absent, so every other input is as it was): Up/Down while it's
+   * Spin (off when absent, so every other input is as it was): Up/Down while it's
    * typed (Shift: `bigStep`, 8 when not given) and the wheel while it has the focus; nothing is
    * drawn. A step is clamped to `min..max` and sent at once. For an integer with fixed `bits` and
    * `signed` (the Bit Range Selector's start and length)
@@ -63,7 +63,7 @@ export interface CompactNumberInputProps {
   /** A width of its own, in px, instead of the one its bits give (a parameter's row) */
   fixedWidth?: number;
   /**
-   * A count of bytes (task 144; off when absent): an integer also reads a size typed with a unit
+   * A count of bytes (off when absent): an integer also reads a size typed with a unit
    * (`1 GiB`, `1.5 MiB`, `20 kB`: size-units.ts), and the pill shows the value in the largest IEC
    * unit that divides it ("1 GiB"). The value is stored as now; the unit isn't
    */
@@ -71,14 +71,14 @@ export interface CompactNumberInputProps {
   /**
    * Why the text being typed isn't read, and that text, or null; so the owner can say it in words
    * beside its range. With `sizeUnits`, a size's (`notWhole`: "1.3 KiB"; `notSize`: "1 G"); in every
-   * integer field, a prefix's (task 150: `prefixDigits` "0x1G", with the digit `found`;
+   * integer field, a prefix's (`prefixDigits` "0x1G", with the digit `found`;
    * `prefixEmpty` "0x"; `prefixUnit` "0x10 MiB"), with the prefix's `base`
    */
   onTextProblem?: (problem: TextProblem | null) => void;
   onWidthWillChange?: (widthDelta: number) => void;
 }
 
-/** Why a typed integer isn't read: a size's (task 144) or a prefix's (task 150) */
+/** Why a typed integer isn't read: a size's or a prefix's */
 export type TextProblemKind =
   | 'notWhole'
   | 'notSize'

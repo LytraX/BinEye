@@ -2,7 +2,7 @@ import '@i18n';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { shownText, TextField, valueOffset } from './text-field';
 
-// The text control, edited in place in the edge (task 118 fix 1): the same frame turns into its
+// The text control, edited in place in the edge: the same frame turns into its
 // editor; Enter confirms, Escape cancels, a press outside confirms; the check runs as it's typed,
 // and a value it refuses stays red, its problem on hover, and isn't sent
 describe('TextField', () => {

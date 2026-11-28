@@ -51,7 +51,7 @@ export interface StartBytes {
 export interface StartFailure {
   /**
    * What failed: the engine's .wasm didn't arrive, the browser is offline and no .wasm is kept (the
-   * web: BitsMixer needs one start online first; task 148 fix 1), or the engine didn't start
+   * web: BitsMixer needs one start online first), or the engine didn't start
    */
   kind: 'wasm' | 'offline' | 'engine';
 }

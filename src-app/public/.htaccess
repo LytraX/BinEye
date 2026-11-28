@@ -27,7 +27,7 @@
   Header always set Expires "0" env=ISINDEX
 
   # Cache JS/CSS with hashes forever (Vite adds hashes to these); BitsMixer's engine glue (.mjs)
-  # and its .wasm are hashed too (task 148)
+  # and its .wasm are hashed too
   <FilesMatch "\.(js|mjs|css|wasm)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
@@ -50,7 +50,7 @@
 </IfModule>
 
 AddType application/manifest+json .webmanifest
-# BitsMixer's engine (task 148): the .wasm with its own type (WebAssembly's streaming compile takes
+# BitsMixer's engine: the .wasm with its own type (WebAssembly's streaming compile takes
 # nothing else), and its glue as a JavaScript module
 AddType application/wasm .wasm
 AddType text/javascript .mjs

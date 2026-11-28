@@ -32,7 +32,7 @@ export interface BytesFieldProps {
   wired?: { size: number | null } | null;
   /** The field's name, for its accessible label */
   label: string;
-  /** What it says while it's empty, instead of the usual "empty" (task 139) */
+  /** What it says while it's empty, instead of the usual "empty" */
   placeholder?: string;
   onChange: (hex: string) => void;
   onFormChange: (form: BytesFieldForm) => void;

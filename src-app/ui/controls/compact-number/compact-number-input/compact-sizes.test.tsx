@@ -3,7 +3,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { useState } from 'react';
 import { CompactNumberInput } from './compact-number-input';
 
-// Task 144: the compact number input's `sizeUnits` (BitsMixer's byte parameters): a size typed
+// The compact number input's `sizeUnits` (BitsMixer's byte parameters): a size typed
 // with a unit is its bytes, the pill names the value's largest exact IEC unit, and a text that
 // isn't a size is refused, its reason told to the owner. Without the prop, nothing of it
 describe('CompactNumberInput sizes', () => {

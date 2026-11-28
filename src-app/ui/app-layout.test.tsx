@@ -1,5 +1,5 @@
 /**
- * The tools kept alive (task 151, app-layout.tsx): the app's own routes and layout, with stand-ins
+ * The tools kept alive (app-layout.tsx): the app's own routes and layout, with stand-ins
  * for the tools. A tool visited stays mounted, hidden while another page shows; a tool never
  * visited isn't mounted and BitsMixer's chunk isn't asked for; a hidden tool's effects are off
  * (its listeners gone) and come back when it shows; the canvas's viewport survives a switch.

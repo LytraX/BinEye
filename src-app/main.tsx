@@ -17,14 +17,14 @@ import { App } from './app';
 markLoad('main');
 // The web: the start's loader counts BitsMixer's files against their sizes from the build
 if (!isCppBackend) trackStartBytes();
-// A start that goes to BitsMixer: its chunk loads while React renders the shell (task 148), and
+// A start that goes to BitsMixer: its chunk loads while React renders the shell, and
 // evaluated it fetches its engine's .wasm. The route's lazy import is the same module
 if (startToolNow() === 'bitsmixer') {
   // A failure is the route's to show, when it loads it
   loadBitsMixer().catch(() => undefined);
 }
 
-// The open and save dialogs start where the last file was opened and saved (task 141 fix 1)
+// The open and save dialogs start where the last file was opened and saved
 installDialogFolders();
 
 // In VS Code: listen for the extension's messages and say ready (after the stores have loaded)
@@ -41,5 +41,5 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 // On the web host: the offline worker, and the "new version" notice after a deploy
 registerServiceWorker();
 // The web: BitsMixer's engine kept in the background once the start is over, so every tool works
-// offline once BinEye has been opened online (task 148 fix 3; never the desktop or VS Code)
+// offline once BinEye has been opened online (never the desktop or VS Code)
 keepWasmAfterStart();

@@ -32,7 +32,7 @@ describe('compactNumberDisplayBits', () => {
 });
 
 describe('getFontSize', () => {
-  // A 32-bit Number's binary row and float row, and a 16-bit Number's binary row (task 89)
+  // A 32-bit Number's binary row and float row, and a 16-bit Number's binary row
   const bin32 = '11000000010010010000111111011011';
   const float32 = '-3.14159274101257324218';
   const bin16 = '1100001001001000';

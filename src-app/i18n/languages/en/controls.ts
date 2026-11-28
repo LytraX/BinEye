@@ -36,7 +36,7 @@ export default {
     lengths: '{{lengths}} bytes',
     notHex: 'Whole bytes of hex digits: 0–9 and a–f, two per byte',
   },
-  // A text parameter of BitsMixer's op nodes (task 118)
+  // A text parameter of BitsMixer's op nodes
   textField: {
     empty: 'empty',
     lines: 'Lines',
@@ -57,7 +57,7 @@ export default {
     range: 'From {{min}} to {{max}}',
     outOfRange: '{{value}} is outside {{min}} to {{max}}: the node keeps {{kept}}',
     wholeRange: 'A whole number from {{min}} to {{max}}',
-    /** A field that reads sizes (task 144): the pill's word while the typed text isn't one */
+    /** A field that reads sizes: the pill's word while the typed text isn't one */
     sizeNotWholeShort: 'not whole bytes',
     sizeNotSizeShort: 'not a size',
     /** Its hover: why, then the range */
@@ -65,7 +65,7 @@ export default {
     sizeNotSize:
       '{{text}} isn’t a size: type a whole number, 0x…, or a number with KiB, MiB, GiB, TiB, kB, MB, GB, TB or B (1.5 MiB)',
     /**
-     * A prefix typed (task 150): the pill's word, as short as a size's (the pill is the field's
+     * A prefix typed: the pill's word, as short as a size's (the pill is the field's
      * width), then the hover's words
      */
     prefixDigitsShort16: 'not hex',

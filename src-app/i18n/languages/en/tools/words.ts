@@ -140,7 +140,7 @@ export default {
       absolute: 'ABS',
       min: 'MIN',
       max: 'MAX',
-      // bits: mnemonics, not symbols (the user, 2026-11-04); the names below still spell them out
+      // bits: mnemonics, not symbols; the names below still spell them out
       'rotate-left': 'ROL',
       'rotate-right': 'ROR',
       popcount: 'POPCNT',
@@ -149,7 +149,7 @@ export default {
       'highest-bit': 'MSB',
       parity: 'PARITY',
       'bit-test': 'BIT',
-      // compare: mnemonics like the rest (the user, 2026-11-04)
+      // compare: mnemonics like the rest
       equals: 'EQ',
       'not-equals': 'NE',
       'less-than': 'LT',

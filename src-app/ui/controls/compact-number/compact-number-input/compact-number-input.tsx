@@ -12,7 +12,7 @@ import { useSpinWheel } from './compact-spin';
 import { type CompactNumberInputProps, type TextProblemKind } from './types';
 
 /**
- * The pill's word for why a typed text isn't read (a size's, task 144; a prefix's, task 150, by its
+ * The pill's word for why a typed text isn't read (a size's; a prefix's, by its
  * base): short, as the pill is the field's width
  */
 function problemShort(problem: TextProblemKind, base?: number) {
@@ -78,7 +78,7 @@ function CompactNumberInputComponent({
     sizeChip,
   } = useCompactNumberInputHandler({ ...props, onBaseChange });
 
-  // Spin (task 123 fix 3; off without `spin`): the wheel while typed (the keys are the handler's);
+  // Spin (off without `spin`): the wheel while typed (the keys are the handler's);
   // nothing drawn
   const { spin } = props;
   const spinOn = !!spin && !locked && type === 'integer';
@@ -111,7 +111,7 @@ function CompactNumberInputComponent({
   }, [onSignChange, signed]);
 
   const handleBaseClick = useCallback(() => {
-    // Decimal and hex; a base a prefix set (2, 8: task 150) goes back to decimal
+    // Decimal and hex; a base a prefix set (2, 8) goes back to decimal
     onBaseChange?.(props.base === 10 ? 16 : 10);
   }, [onBaseChange, props.base]);
 
@@ -169,7 +169,7 @@ function CompactNumberInputComponent({
               <span>BIT {hoveredBit + 1}</span>
             ) : (
               <>
-                {/* A size (task 144, `sizeUnits`): the value in its largest exact IEC unit, or
+                {/* A size (`sizeUnits`): the value in its largest exact IEC unit, or
                       why the text being typed isn't a size */}
                 {sizeChip &&
                   ('hint' in sizeChip ? (

@@ -50,7 +50,7 @@ function RangeRow({ range, anchorRef, removeLabel, onChange, onRemove }: RangeRo
           showAnalysis={false}
           noWrap
           maxNonAutoWidth="100%"
-          // Spin (task 123 fix 3): Up/Down, Shift by 8, and the wheel while it's typed; within the
+          // Spin: Up/Down, Shift by 8, and the wheel while it's typed; within the
           // limits the store clamps to (clampBitRange)
           spin={{ min: 0, max: BIT_RANGE_MAX_END - 1, bigStep: 8 }}
           onChange={value => onChange(range.id, { start: Number(value) })}

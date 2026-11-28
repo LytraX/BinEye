@@ -1,5 +1,5 @@
 /**
- * The open and save dialogs' folders (task 141 fix 1; UI.md, "The dialogs' folders"), for every
+ * The open and save dialogs' folders (UI.md, "The dialogs' folders"), for every
  * BinEye dialog, Words' and BitsMixer's:
  *
  * - **The desktop app:** the open dialog starts in the folder of the last file opened, the save

@@ -1,8 +1,8 @@
 /**
- * The welcome screen stays reachable on the desktop (task 89 fix 2, a regression of 4.1.0): the
+ * The welcome screen stays reachable on the desktop: the
  * app's own routes, layout, sidebar and index controller, launched as the desktop app with a
  * restored document. The launch reopens the Words tool; the sidebar's home button then shows the
- * welcome screen, and it stays. In 4.1.0 every visit to `/` decided the launch again and went
+ * welcome screen, and it stays: a visit to `/` never decides the launch again, which would go
  * straight back to the document. The Words tool and the welcome page are stand-ins: their own
  * content is not what this checks.
  */
@@ -64,6 +64,6 @@ it('a desktop launch reopens the document; the home button then shows the welcom
   await settle();
 
   expect(screen.getByText('the welcome screen')).toBeInTheDocument();
-  // Words stays mounted, hidden (a tool kept alive: task 151)
+  // Words stays mounted, hidden (a tool kept alive)
   expect(screen.getByText('the Words tool')).not.toBeVisible();
 });

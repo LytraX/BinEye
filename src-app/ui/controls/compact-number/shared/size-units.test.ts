@@ -5,7 +5,7 @@ const MiB = KiB * KiB;
 const GiB = MiB * KiB;
 const TiB = GiB * KiB;
 
-describe('sizes typed in a number field (task 144)', () => {
+describe('sizes typed in a number field', () => {
   it.each([
     // IEC, with or without a space, in either case
     ['1 GiB', GiB],

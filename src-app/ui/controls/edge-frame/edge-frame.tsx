@@ -1,5 +1,5 @@
 /**
- * The edge (task 114 fix 1): Words' number input's frame, its chip pill on the middle of the
+ * The edge: Words' number input's frame, its chip pill on the middle of the
  * bottom edge and its corner button, as one component for every field drawn that way: Words'
  * number input (`CompactNumberInput`, `CompactNumberView`) and BitsMixer's Input field.
  *

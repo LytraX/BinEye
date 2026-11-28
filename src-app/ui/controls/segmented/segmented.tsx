@@ -10,7 +10,7 @@ export interface SegmentedOption<V extends string> {
   /** A longer text, shown on hover (the option's full name when the label is short) */
   hint?: string;
   /**
-   * Not offered (task 123 fix 1): drawn faded, not chosen by a click or the arrow keys; its hint
+   * Not offered: drawn faded, not chosen by a click or the arrow keys; its hint
    * says why. Not a disabled button, so the hint still shows on hover
    */
   off?: boolean;

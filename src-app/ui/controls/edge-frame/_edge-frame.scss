@@ -1,4 +1,4 @@
-// The edge (task 114 fix 1): Words' number input's frame, its chip pill on the middle of the
+// The edge: Words' number input's frame, its chip pill on the middle of the
 // bottom edge and its corner button, as mixins. The number input (compact-number-input.module.scss)
 // and the edge component (edge-frame.module.scss, edge-frame.tsx; BitsMixer's Input field) are
 // built from these, so the two can't drift apart. Change a value here and both change.

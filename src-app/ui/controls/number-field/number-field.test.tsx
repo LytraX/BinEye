@@ -3,7 +3,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { useState } from 'react';
 import { keyTarget, NumberField, parseNumber } from './number-field';
 
-// The number field (task 123 fix 2): the edge field with spin buttons; keys, the wheel (only with
+// The number field: the edge field with spin buttons; keys, the wheel (only with
 // the focus), the bounds (a typed text outside them is red and not sent, a step is clamped)
 describe('NumberField', () => {
   const root = () => document.querySelector('[data-number-field]') as HTMLElement;
@@ -141,7 +141,7 @@ describe('NumberField', () => {
     }
   });
 
-  // Task 123 fix 3: the owner's reading, showing and steps; an optional field
+  // The owner's reading, showing and steps; an optional field
   it('takes its owner’s parse, format and step; empty is null when optional', () => {
     const onChange = jest.fn();
     const double = (from: number, dir: 1 | -1) => (dir > 0 ? from * 2 : Math.floor(from / 2));

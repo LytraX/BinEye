@@ -33,7 +33,7 @@ export interface FloatFormat {
   quietBit: boolean;
   /**
    * The significant digits up to which a value shows its exact decimal rather than its shortest
-   * text (the user's table, 2026-11-11): the digits a round trip needs, 4 and 3 for FP8
+   * text: the digits a round trip needs, 4 and 3 for FP8
    */
   exactDigits: number;
 }

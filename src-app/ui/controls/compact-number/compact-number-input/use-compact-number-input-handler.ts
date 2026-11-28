@@ -109,7 +109,7 @@ export function useCompactNumberInputHandler({
   const [hoveredBit, setHoveredBit] = useState<number | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
-  // Why the typed text isn't read (a size's, task 144; a prefix's, task 150), and the value it
+  // Why the typed text isn't read (a size's; a prefix's), and the value it
   // reads as
   const [textProblem, setTextProblem] = useState<Problem | null>(null);
   const [typedValue, setTypedValue] = useState<bigint | null>(null);
@@ -428,7 +428,7 @@ export function useCompactNumberInputHandler({
         setEditingBits(null);
         setEditingSigned(null);
 
-        // A prefix's base (task 150) becomes the field's when its owner keeps one: the text stays
+        // A prefix's base becomes the field's when its owner keeps one: the text stays
         // as typed
         const nextBase =
           validation.prefixBase !== null && onBaseChangeRef.current ? validation.prefixBase : base;
@@ -519,7 +519,7 @@ export function useCompactNumberInputHandler({
   ]);
 
   /**
-   * A spin step (task 123 fix 3, `spin` only): from the number typed (or the value while the text
+   * A spin step (`spin` only): from the number typed (or the value while the text
    * isn't one), clamped, sent at once; while typing, the text becomes it and the editing goes on.
    * False when it was at its bound already
    */

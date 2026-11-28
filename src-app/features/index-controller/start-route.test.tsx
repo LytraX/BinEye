@@ -1,7 +1,7 @@
 /**
  * The start-route decision (`start-route.ts`, run by `use-index-controller-handler.ts`): a launch
  * without a file on the desktop or the installed web app reopens the document of the restored
- * session; every other launch lands on the index - VS Code and the plain web as before, a launch
+ * session; every other launch lands on the index - VS Code and the plain web, a launch
  * that brings a file at the file (opened by `loadFromArgs`), and no, an empty or an unrestored
  * session at the index with its snack.
  */
@@ -157,7 +157,7 @@ describe('launchState', () => {
   });
 });
 
-// 129 fix 1: the last tool shown is reopened, not always Words
+// The last tool shown is reopened, not always Words
 describe('reopenRouteOnLaunch: the last tool', () => {
   const both = { hasOpenDocument: true, hasBitsMixerDocument: true };
 
@@ -282,7 +282,7 @@ describe("BitsMixer's session record (129 fix 1)", () => {
         work: false,
       })
     ).toBe(true);
-    // A record from before 129 fix 1 has no `work`: taken as one with a working copy
+    // An older record has no `work`: taken as one with a working copy
     expect(bmSessionHasDocument({ docId: 'd', name: 'Untitled' })).toBe(true);
   });
 
@@ -299,7 +299,7 @@ describe("BitsMixer's session record (129 fix 1)", () => {
   });
 });
 
-describe('the start tool, known before React renders (task 148)', () => {
+describe('the start tool, known before React renders', () => {
   const desktop = { ...webLaunch, isDesktop: true };
   it('the URL’s own tool', () => {
     expect(startToolNow('/tools/bitsmixer', () => webLaunch)).toBe('bitsmixer');

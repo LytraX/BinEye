@@ -1,5 +1,5 @@
 /**
- * The start's loader (task 148; UI.md, "The start's loader"): its stages, its progress, and when it
+ * The start's loader (UI.md, "The start's loader"): its stages, its progress, and when it
  * shows and goes, on Jest's fake clock (`performance.now()` included). The HTML's loader began at
  * the page's time 0 here (jsdom has no navigation entry).
  */

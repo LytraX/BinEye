@@ -1,5 +1,5 @@
 /**
- * The dialogs' folders (task 141 fix 1): each dialog starts where its last file was, a caller's
+ * The dialogs' folders: each dialog starts where its last file was, a caller's
  * folder wins, the web pickers get their ids
  */
 import type { DialogResult } from '@shared/host/bindings';

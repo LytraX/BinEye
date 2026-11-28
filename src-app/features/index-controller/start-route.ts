@@ -2,8 +2,8 @@
  * Where a launch at `/` lands: the index (null), or straight to the document of the restored
  * session (`docs/en/architecture/STATE_MANAGEMENT.md`, CHANGELOG "BinEye reopens where you left
  * it"): the session is restored into the stores when `persistence.ts` loads, and a desktop or
- * installed-web launch without a file goes directly to the last tool shown (129 fix 1:
- * `last-tool.ts`, Words or BitsMixer) when it has a document, else to the other one when that has
+ * installed-web launch without a file goes directly to the last tool shown (`last-tool.ts`,
+ * Words or BitsMixer) when it has a document, else to the other one when that has
  * one, once per launch (later visits to `/` show the index: `use-index-controller-handler.ts`).
  * BitsMixer then restores its own working copy as its route opens (bitsmixer/DOCUMENT.md, "The
  * working copy"). The plain web
@@ -35,9 +35,9 @@ export interface LaunchState {
   args: { error: string | null; filePath: string | null } | null;
   /** the restored session has an open document: sheets, or a file it was opened from */
   hasOpenDocument: boolean;
-  /** BitsMixer's session record names a document: its file, or a working copy (129 fix 1) */
+  /** BitsMixer's session record names a document: its file, or a working copy */
   hasBitsMixerDocument?: boolean;
-  /** the last tool shown (129 fix 1); null before any was kept (Words first, as before) */
+  /** the last tool shown; null before any was kept (Words first) */
   lastTool?: Tool | null;
 }
 
@@ -46,7 +46,7 @@ export interface LaunchState {
  * - VS Code and the plain web stay on the index;
  * - a launch that brings a file (argv, the Finder) belongs to that file, not to the session;
  * - a desktop or installed-web launch without a file reopens the last tool shown when it has a
- *   document (129 fix 1), else the other tool when that has one, else the index. With no last
+ *   document, else the other tool when that has one, else the index. With no last
  *   tool kept yet, Words comes first.
  */
 export function reopenRouteOnLaunch(state: LaunchState): string | null {
@@ -86,7 +86,7 @@ export function launchState(): LaunchState {
 }
 
 /**
- * The tool this launch shows first, known before React's first render (task 148): its code can
+ * The tool this launch shows first, known before React's first render: its code can
  * load meanwhile. The URL's own tool, else what a launch at `/` reopens; null for the index, a
  * launch that brings a file (its first bytes decide), or another route
  */

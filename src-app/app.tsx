@@ -41,7 +41,7 @@ export function App() {
       <Router basename="/">
         <AppRoutes />
         {isVSCode ? <VscodeNavigation /> : <HostOpenFile />}
-        {/* The start's loader: index.html's first stage, taken over in the same place (task 148) */}
+        {/* The start's loader: index.html's first stage, taken over in the same place */}
         <StartLoaderHost />
       </Router>
       <EditPopper />

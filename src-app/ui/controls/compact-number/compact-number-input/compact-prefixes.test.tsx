@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { CompactNumberInput } from './compact-number-input';
 import type { TextProblem } from './types';
 
-// Task 150: every integer field reads 0x, 0b and 0o after its own forms; a prefix sets the
+// Every integer field reads 0x, 0b and 0o after its own forms; a prefix sets the
 // owner's base, so what was typed stays as typed; a prefix that isn't read is refused in words
 describe('CompactNumberInput prefixes', () => {
   const root = () => document.querySelector('[data-testid=host]') as HTMLElement;

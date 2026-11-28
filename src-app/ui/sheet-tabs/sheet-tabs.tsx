@@ -1,5 +1,5 @@
 /**
- * The sheet tabs (task 119): Words' strip, shared with BitsMixer, as the file row is
+ * The sheet tabs: Words' strip, shared with BitsMixer, as the file row is
  * (`ui/file-toolbar`). One tab per sheet in the document's order, in the sheet's colour (full when
  * active, faint when not); the close button shows on the active tab and on hover; a double-click
  * renames in the edit popper; the `+` after the tabs adds a sheet. The strip scrolls sideways under
@@ -103,7 +103,7 @@ export function SheetTabs({
       sx={{
         flex: 1,
         // A flex child shrinks to its column, so what's under the strip scrolls inside the window
-        // instead of growing past it (task 120 fix 1: BitsMixer's picker list)
+        // instead of growing past it (BitsMixer's picker list)
         minHeight: 0,
         display: 'flex',
         flexDirection: 'column',

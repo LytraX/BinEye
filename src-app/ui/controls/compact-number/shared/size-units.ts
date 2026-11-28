@@ -1,5 +1,5 @@
 /**
- * Sizes in a number field (task 144; UI.md, "Number fields that read sizes"): a count of bytes typed
+ * Sizes in a number field (UI.md, "Number fields that read sizes"): a count of bytes typed
  * with a unit, for the fields whose owner turns it on (`CompactNumberInput`'s `sizeUnits`;
  * BitsMixer's parameters marked `"unit": "bytes"`). The field still stores and shows the number;
  * the unit is only how it was typed, and the hint beside it.
