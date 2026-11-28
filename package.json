@@ -18,7 +18,8 @@
     "set-version": "node scripts/set-version.mjs",
     "test": "jest",
     "test:float-full": "node scripts/jest/float-full.mjs",
-    "check": "npm run typecheck && npm run lint && npm run test"
+    "check-comments": "node scripts/check-comments.mjs",
+    "check": "npm run check-comments && npm run typecheck && npm run lint && npm run test"
   },
   "repository": {
     "type": "git",

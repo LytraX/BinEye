@@ -15,11 +15,30 @@ cmake --build build
 Web app checks:
 
 ```sh
-npm run typecheck  # TypeScript (tsc --noEmit)
-npm run check      # type-check, lint (src-app and src-shared) and tests; fails on any error
+npm run typecheck       # TypeScript (tsc --noEmit)
+npm run check-comments  # no task references in the comments (below)
+npm run check           # the comments, type-check, lint (src-app and src-shared) and tests
 ```
 
 `npm run lint` and `npm test` run the lint and the tests on their own.
+
+### Comments
+
+A comment says what the code does and why: the cause and its effect, true of the code as it stands.
+It doesn't say which task wrote it, which fix round changed it, what the code used to do ("used to",
+"no longer", "before X", "now"), or who asked for it or found the problem. That history belongs in
+the commit message and the task's own notes. A comment that only pointed at a task goes; one whose
+"why" lived in the task says the why itself.
+
+What stays: licence headers; sources and specifications ("after RFC 1951 §3.2.5"); links to issues
+in public trackers; a `TODO` without a task number. Test titles follow the same rule: they say what
+they check.
+
+`npm run check-comments` (`scripts/check-comments.mjs`, run by `npm run check` and in CI) fails on a
+task reference in a comment ("task 12", "Task 160 fix 1", "tasks 157–161") with its `file:line`, in
+every language of `src-app`, `src-shared`, `src-bin`, `src-vscode`, `scripts`, `cmake`, `.github`
+and `CMakeLists.txt`; strings, URLs and identifiers aren't comments and aren't read. History
+wording can't be told from a pattern: the reviews hold it.
 
 ## Building the extension
 

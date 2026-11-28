@@ -3,7 +3,8 @@ name: BitsMixer engine
 # The checks of BitsMixer's engine and ops (bitsmixer-nodes.md 3.6; docs/en/architecture/bitsmixer/
 # ENGINE.md), on pushes to feature/bitsmixer and pull requests into it that touch the engine, the
 # ops, their scripts or this file.
-# Every step is one of scripts/bitsmixer/*.mjs, the same scripts a contributor runs locally.
+# Every step is one of scripts/bitsmixer/*.mjs (and scripts/check-comments.mjs), the same scripts a
+# contributor runs locally.
 # Where it runs: the runners input of a manual run, else the repository variable RUNNERS, else
 # github (docs/en/setup/runners.md).
 
@@ -115,6 +116,10 @@ jobs:
       - name: Format
         run: node scripts/bitsmixer/check-format.mjs
 
+      # No task references in the comments (checks.yml runs it too, in npm run check)
+      - name: Comments
+        run: node scripts/check-comments.mjs
+
       # Against the PR's base, the manual run's base, or on a push the commit before it. A push
       # that creates the branch has no commit before it (all zeros): nothing to compare.
       - name: The version bump
@@ -215,8 +220,8 @@ jobs:
     if: github.event_name != 'schedule'
     needs: native
     runs-on: ${{ (inputs.runners || vars.RUNNERS || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
-    # About 5 minutes to the size step, then about half a minute a build on the self-hosted runner
-    # (task 150): a few changed ops take about 10 minutes in all. Every op's size (the manual
+    # About 5 minutes to the size step, then about half a minute a build on the self-hosted
+    # runner: a few changed ops take about 10 minutes in all. Every op's size (the manual
     # run's sizes: all) builds the engine once per op, about 85 minutes
     timeout-minutes: ${{ inputs.sizes == 'all' && 150 || 30 }}
     steps:
@@ -357,7 +362,7 @@ jobs:
   # - the weekly schedule and a manual run fuzz every op for longer (`minutes`), with -fork.
   #   GitHub runs schedules, and offers workflow_dispatch, only from the default branch: both
   #   start once this file is on master. A manual run without `minutes` fuzzes what changed
-  #   against its `base`, as before;
+  #   against its `base`;
   # - up to 8 targets at once, or half the runner's cores if that's fewer (bineye-linux is the
   #   user's workstation: 8 at most), each with -rss_limit_mb=2048;
   # - each op's corpus is kept between runs: on the self-hosted runner beside its vcpkg cache
