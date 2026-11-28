@@ -56,7 +56,7 @@
   &.noShortcuts {
     max-width: 400px;
   }
-  // A menu whose items carry a detail column (BitsMixer's Query entries, task 121): room for the
+  // A menu whose items carry a detail column (BitsMixer's Query entries): room for the
   // label and the detail on one line
   &:has(.withDetail) {
     max-width: 720px;
@@ -117,7 +117,7 @@
 
   // The symbol column of the palette menus (GATES.md, "Menus and toolbar"): a fixed 73 px, the
   // measured width of the widest chip any menu holds (UNSIGNED), with icons and chips centred in
-  // it. Only items that pass a symbol get it; the rest look exactly as before.
+  // it. Only items with a symbol reserve the column.
   > .menuItemSymbol {
     flex: none;
     width: 73px;
@@ -126,7 +126,7 @@
     justify-content: center;
   }
 
-  // The tick column of a checkable group (task 160 fix 1): every item of the group holds it, so
+  // The tick column of a checkable group: every item of the group holds it, so
   // the labels line up ticked or not; the check itself is an SVG (`MenuItem`'s `checked`)
   > .menuItemTick {
     flex: none;
@@ -166,14 +166,13 @@
 
 // An item with a symbol column starts its content at the left edge: the plain item's
 // `space-between` would spread the free space of the shorter rows between the column and the
-// name, and the names would not line up (the user's problem: `<< Shift left`,
-// `POPCNT Pop count`). The name starts 10 px after the 73 px column (GATES.md, "The column").
+// name and misalign the labels. The name starts 10 px after the 73 px column (GATES.md, "The column").
 .withSymbol {
   justify-content: flex-start;
   gap: 10px;
 }
 
-// An item of a checkable group (task 160 fix 1): the tick column takes the item's left padding,
+// An item of a checkable group: the tick column takes the item's left padding,
 // so its label stands near where a plain item's stands; every item of the group holds the column,
 // ticked or not, so the labels line up down the list
 .withTick {
@@ -208,7 +207,7 @@
   white-space: nowrap;
 }
 
-// The submenu's arrow: an SVG chevron (task 160 fix 1 — the text glyph `▶` could be drawn as a
+// The submenu's arrow: an SVG chevron ( — the text glyph `▶` could be drawn as a
 // colour emoji by the platform), sized to the 13 px text and coloured by the menu's own tokens,
 // hover included (the item's `:hover` rule below changes its `color`, which the stroke follows)
 .submenuArrow {

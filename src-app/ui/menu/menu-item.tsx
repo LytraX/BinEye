@@ -26,7 +26,7 @@ export function MenuItem({
   const hasChildren = Children.count(children) > 0;
   const currentPath = [...parentPath, label];
   const [localHovered, setLocalHovered] = useState<boolean>(false);
-  // The tick column (task 160 fix 1): this item's own tick, or any item of its group's tick
+  // The tick column: this item's own tick, or any item of its group's tick
   const tickCol = checked !== undefined || reserveTick === true;
 
   useEffect(() => {
@@ -133,7 +133,7 @@ export function MenuItem({
       onMouseLeave={handleMouseLeave}
     >
       {symbol !== undefined && <span className={styles.menuItemSymbol}>{symbol}</span>}
-      {/* The tick column (task 160 fix 1): the tick is an SVG check — no text glyph a platform
+      {/* The tick column: the tick is an SVG check — no text glyph a platform
           can draw as an emoji — and every item of a tickable group holds the column, so the
           labels line up ticked or not */}
       {tickCol && (

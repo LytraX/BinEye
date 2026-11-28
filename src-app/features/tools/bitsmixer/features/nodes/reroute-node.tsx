@@ -1,13 +1,7 @@
-/**
- * The Reroute as BitsMixer draws it (task 160): the shared canvas's junction dot, dressed in the
- * node background, wired to the sheet's store — its menu turns the dot, says which side a socket
- * sits on, and deletes it (which dissolves it: the wires that passed through carry on). Its sockets
- * hover like every other port (`nodePortHover`), and carry a wire's fade when they have none. A
- * selected dot wears the sheet's own quiet outline, like any other selected node (task 160 fix 1).
- */
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { JunctionDot } from '@features/node-canvas/nodes/junction-node';
+import { DEFAULT_JUNCTION_DIRECTIONS } from '@features/node-canvas/nodes/junction';
 import { themeColor } from '@shared/theme/theme';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { wiredPortsKey, wiredPortsOf } from '@/bitsmixer/stores/ports';
@@ -40,7 +34,6 @@ export function RerouteNodeView({ node, onClick, ...rest }: RerouteNodeViewProps
   // Which of its two sockets has a wire (faded without one, as every port is)
   const wiredKey = useSheetStore(s => wiredPortsKey(s.edges, node.id));
   const wiredPorts = useMemo(() => wiredPortsOf(wiredKey), [wiredKey]);
-  // Selected: the dot wears the sheet's outline (task 160 fix 1: a plain click selects it now)
   const selected = useSheetStore(s => s.selected.includes(node.id));
 
   return (
@@ -54,11 +47,13 @@ export function RerouteNodeView({ node, onClick, ...rest }: RerouteNodeViewProps
       portHover={portId => nodePortHover(useSheetStore.getState(), node.id, portId)}
       menu={{
         turn: id => useSheetStore.getState().rotateReroutes([id]),
-        setSide: (id, port, side) =>
-          useSheetStore
-            .getState()
-            .setRerouteSide(id, port === 'in' ? { sideIn: side } : { sideOut: side }),
+        reset: id => useSheetStore.getState().setRerouteDirections(id, DEFAULT_JUNCTION_DIRECTIONS),
       }}
+      onAngleChange={(id, port, angle) =>
+        useSheetStore
+          .getState()
+          .setRerouteDirections(id, port === 'in' ? { angleIn: angle } : { angleOut: angle })
+      }
       turnKeys={['Alt', 'R']}
       deleteLabel={t('tools.bitsmixer.nodes.reroute.delete')}
       onDelete={() => useSheetStore.getState().removeNode(node.id)}

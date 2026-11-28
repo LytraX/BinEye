@@ -1,10 +1,10 @@
 /**
- * The Check monitor (task 134; docs/local/plans/bitsmixer-check-monitor.md; UI.md, "The Check
+ * The Check monitor ( docs/local/plans/bitsmixer-check-monitor.md; UI.md, "The Check
  * monitor"): checks on the values wired into it, each row green or red, and two outputs.
  *
  * - **Inputs:** letters `a`, `b`, ... in the order they're wired, one empty port at the end. Each
  *   row of the Inputs section shows the letter, its source's title and its value's start; a letter
- *   stays while a row uses it, its port faded when its wire is gone (task 138).
+ *   stays while a row uses it, its port faded when its wire is gone.
  * - **Rows:** `[what] [is] [against]`, each a picker (`ChoiceChip`, the pin type chip's look):
  *   *what* an input or a property of it (a path in a tree in Query's own field), *is* the tests
  *   its type has, *against* a value typed (a number by the reader, text, bytes as hex or text, a
@@ -228,7 +228,7 @@ function typeWords(t: T, type: string): string {
 // ---- the node ------------------------------------------------------------------------------------
 
 /**
- * The letters' ports: circles, the shape of a port that takes any type (task 138, UI.md "Ports");
+ * The letters' ports: circles, the shape of a port that takes any type (UI.md "Ports");
  * the frame draws them full when wired, faded when free or kept for their rows after their wire
  * was removed, as every port
  */
@@ -445,7 +445,7 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
     }
   };
 
-  // The corner handle (task 156): the rows are laid out at the drag's size
+  // The corner handle: the rows are laid out at the drag's size
   const corner = useCornerResize(
     node.id,
     { width: node.width, height: node.height },
@@ -598,7 +598,7 @@ function InputRow({
 }) {
   const { t: tr } = useTranslation();
   const t = tr as unknown as T;
-  // The wired output's own value (task 139 fix 1): another output than the source's first (ML-KEM
+  // The wired output's own value: another output than the source's first (ML-KEM
   // encapsulate's secret, AES encrypt's Tag) by its own window, as an op's input row reads it
   const { source: src, result, value } = useWiredSource(check, letter);
   const from = useSheetStore(s => {
@@ -819,7 +819,7 @@ function CheckRowComponent({
       pathCount.count === 1
     );
 
-  // One block (fix 1): the name's line, the chips and the failure line, selected as one, a click
+  // One block: the name's line, the chips and the failure line, selected as one, a click
   // anywhere on it selecting the row
   return (
     <div
@@ -845,7 +845,7 @@ function CheckRowComponent({
         setMenuAt({ x: e.clientX, y: e.clientY });
       }}
     >
-      {/* A name is a label on its own line above the chips, never in place of them (fix 1) */}
+      {/* A name is a label on its own line above the chips, never in place of them  */}
       {renaming ? (
         <input
           className={styles.nameInput}
@@ -1046,7 +1046,7 @@ interface DragState {
 }
 
 /**
- * A row dragged by its grip (task 135): the drop place is the gap nearest the pointer, shown as a
+ * A row dragged by its grip: the drop place is the gap nearest the pointer, shown as a
  * line; a release there moves the row (as *Move up* and *Move down* do), Escape cancels. The list
  * scrolls when the pointer nears its top or bottom edge
  */
@@ -1164,7 +1164,7 @@ function useRowHighlight(
         .setRange({ values: [src], offset: facts.same, length: 1, tree: check });
       return;
     }
-    // starts with and ends with: the compared range at the value's start or end (task 135)
+    // starts with and ends with: the compared range at the value's start or end
     if (facts.edgeRange && row.what.prop === 'value') {
       useHighlight.getState().setRange({ values: [src], ...facts.edgeRange, tree: check });
       return;
@@ -1676,7 +1676,7 @@ function TypedEditor({
 }
 
 /**
- * A row's Ignore case (task 141 fix 1): text's by Unicode's simple case folding, on every
+ * A row's Ignore case: text's by Unicode's simple case folding, on every
  * comparison; bytes' Ignore ASCII case, A–Z and a–z only. Its hover says which, and how to compare
  * bytes as text
  */
@@ -1711,7 +1711,7 @@ function CaseToggle({
 
 /**
  * The reader's choices for a typed number (and *is number*): Text to number's decimal mark, group
- * separator and *As* (task 135)
+ * separator and *As*
  */
 function ReaderChoices({ row, update }: { row: CheckRow; update: (p: Partial<CheckRow>) => void }) {
   const { t: tr } = useTranslation();

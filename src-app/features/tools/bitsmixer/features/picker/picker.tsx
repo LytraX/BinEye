@@ -5,13 +5,13 @@
  * the sheet. The inputs (a file) and the monitors are in it too, first, each in a group
  * of its own with its own colour: a monitor is a view, never an input.
  *
- * The panel (task 128): its right edge is a splitter (`ui/controls/splitter`) between
+ * The panel: its right edge is a splitter (`ui/controls/splitter`) between
  * `PICKER_WIDTH`'s limits; a button beside the search closes it to a slim rail, whose buttons open
  * it again (the search icon with the search focused); each group folds by its title, except while
  * searching, when every group with a match is open. The width, the rail and the folded groups are
  * preferences (`bm-settings`), not the document's.
  *
- * Pins (task 141 fix 1): any entry (an op, a source, a view) is pinned by the pin on its row's
+ * Pins: any entry (an op, a source, a view) is pinned by the pin on its row's
  * hover, or P on a focused row; pinned entries are a group at the top, in the order they were
  * pinned, while the search is empty, and keep their pin mark in a search's results. Nothing is
  * pinned by default; the pins are a preference too (`bm-settings`'s `picker.pinned`).
@@ -68,11 +68,11 @@ export interface Entry extends PickerEntry {
   /** The note's longer words, in the entry's hover (the note's own when not given) */
   noteHint?: string;
   node: NewNode;
-  /** Shown only while searching (an operation's own entry, task 133) */
+  /** Shown only while searching (an operation's own entry) */
   searchOnly?: boolean;
   group: Group;
   color: string;
-  /** Its signature (task 138): the inputs' and outputs' glyphs, each with its hover */
+  /** Its signature: the inputs' and outputs' glyphs, each with its hover */
   inputs: SignaturePort[];
   outputs: SignaturePort[];
 }
@@ -134,7 +134,7 @@ export function useEntries(): Entry[] {
         outputs: [kindSignature('out', 'list<text>')],
       },
       {
-        // The Reroute (task 160): a wire's dot, its own group beside the inputs
+        // The Reroute: a wire's dot, its own group beside the inputs
         key: 'reroute',
         title: t('tools.bitsmixer.nodes.reroute.title'),
         aliases: ['junction', 'dot', 'bend', 'split wire', 'fan out', 'turn'],
@@ -185,7 +185,7 @@ export function useEntries(): Entry[] {
         outputs: [],
       },
       {
-        // The Entropy view (task 140)
+        // The Entropy view
         key: 'monitor.entropy',
         title: t('tools.bitsmixer.nodes.entropy.title'),
         aliases: [
@@ -207,7 +207,7 @@ export function useEntries(): Entry[] {
         outputs: [],
       },
       {
-        // The Check monitor (task 134)
+        // The Check monitor
         key: 'monitor.check',
         title: t('tools.bitsmixer.nodes.check.title'),
         aliases: ['check', 'assert', 'validate', 'test', 'verify', 'expect', 'rules', 'passed'],
@@ -234,7 +234,7 @@ export function useEntries(): Entry[] {
         color: categoryColor(spec.category),
         ...opSignature(spec),
       }));
-    // An op whose operation is a choice (task 133: the Math ops, Reduce): an entry per operation,
+    // An op whose operation is a choice (the Math ops, Reduce): an entry per operation,
     // found by its own names ("add", "xor", "shl") and shown while searching; picking one adds the
     // op set to it
     const picks: Entry[] = allOps()
@@ -264,7 +264,7 @@ export function useEntries(): Entry[] {
 }
 
 /**
- * One glyph of an entry's signature (task 138): the canvas's port component at the picker's size,
+ * One glyph of an entry's signature: the canvas's port component at the picker's size,
  * in its side's colour, always at full strength (an entry has no wires), with its hover in the
  * port's own words
  */
@@ -303,7 +303,7 @@ export function Picker() {
   const [ghost, setGhost] = useState<{ entry: Entry; x: number; y: number } | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   // The list scrolls inside the column, with the app's scrollbar shown while it overflows and a
-  // fade at its bottom while there's more below (task 120 fix 1)
+  // fade at its bottom while there's more below
   const listRef = useRef<HTMLDivElement>(null);
   const [moreBelow, setMoreBelow] = useState(false);
   const measure = useCallback(() => {
@@ -333,7 +333,7 @@ export function Picker() {
   // each keeps the search's order inside it, and all are open; the folding comes back after
   const groups = useMemo(() => {
     const list = pickerGroups<Entry, Group>(entries, query, GROUP_ORDER, folded);
-    // The pinned entries on top while the search is empty (task 141 fix 1)
+    // The pinned entries on top while the search is empty
     const pins = searching ? [] : pinnedEntries(entries, pinned);
     return pins.length > 0
       ? [{ group: 'pinned' as Group, entries: pins, open: !folded.includes('pinned') }, ...list]
@@ -513,7 +513,7 @@ export function Picker() {
               const name = isOps
                 ? t(`tools.bitsmixer.picker.categories.${group}`)
                 : t(`tools.bitsmixer.picker.groups.${group}`);
-              // What the category's ops are (task 140), on the heading's hover
+              // What the category's ops are, on the heading's hover
               const hint = isOps ? t(`tools.bitsmixer.picker.categoryHints.${group}`) : undefined;
               return (
                 <section key={group} className={styles.group} data-picker-group={group}>
@@ -592,7 +592,7 @@ export function Picker() {
                               e.preventDefault();
                               add(entry);
                             }
-                            // P pins or unpins the focused entry (task 141 fix 1)
+                            // P pins or unpins the focused entry
                             if (
                               (e.key === 'p' || e.key === 'P') &&
                               !e.ctrlKey &&
@@ -604,7 +604,7 @@ export function Picker() {
                             }
                           }}
                         >
-                          {/* A monitor shows its own icon in place of the colour bar (task 120 fix 2) */}
+                          {/* A monitor shows its own icon in place of the colour bar */}
                           {isMonitorKind(entry.node.kind) ? (
                             <MonitorIcon kind={entry.node.kind} className={styles.monitorIcon} />
                           ) : (

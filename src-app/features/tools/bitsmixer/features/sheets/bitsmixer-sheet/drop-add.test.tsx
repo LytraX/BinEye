@@ -1,5 +1,5 @@
 /**
- * The drop-to-add popover (task 160): the tool's candidate list — only what can take the wire,
+ * The drop-to-add popover: the tool's candidate list — only what can take the wire,
  * exact before per-item before chip-and-`any` — and the shared frame's keyboard: the search has
  * the focus, arrows walk the list, Enter chooses, Escape cancels leaving nothing.
  */
@@ -62,7 +62,7 @@ const tr = (key: string, values?: Record<string, unknown>) => {
 const keys = (c: readonly DropCandidate[]) => c.map(x => x.entry.key);
 const find = (c: readonly DropCandidate[], key: string) => c.find(x => x.entry.key === key);
 
-describe('the drop-to-add candidates (task 160)', () => {
+describe('the drop-to-add candidates', () => {
   it('from a bytes wire: the bytes ports lead, the text ones ride in behind the Decode chip', () => {
     const c = dropCandidates(opEntries(), { direction: 'output', carried: 'bytes' }, tr);
     expect(find(c, 'encode.base64.decode')?.landing).toBe('in'); // its first accepting input
@@ -115,7 +115,7 @@ describe('the drop-to-add candidates (task 160)', () => {
   });
 });
 
-describe('the popover frame (task 160)', () => {
+describe('the popover frame', () => {
   const entries: DropEntry[] = [
     { key: 'reroute', title: 'Reroute', aliases: ['dot'], pinned: true },
     { key: 'b64', title: 'Base64 decode', aliases: ['unbase64'] },

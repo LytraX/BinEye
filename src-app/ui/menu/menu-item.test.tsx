@@ -2,10 +2,9 @@ import { render, screen } from '@testing-library/react';
 import { MenuItem } from './menu-item';
 import { ContextMenu } from './index';
 
-// The symbol column of the palette menus (GATES.md, "Menus and toolbar"): only items that pass
-// a symbol change; every other menu item renders exactly as before.
+// Palette items with a symbol reserve space for it.
 describe('MenuItem', () => {
-  it('renders an item without a symbol as before: the label span, then the shortcut row', () => {
+  it('renders an item without a symbol with the label span, then the shortcut row', () => {
     const { container } = render(<MenuItem label="Copy all values" shortcut={['Ctrl', 'C']} />);
     const item = container.querySelector('div') as HTMLElement;
     // The first child is still the label: no column appears before it
@@ -24,9 +23,9 @@ describe('MenuItem', () => {
     expect(item.children[1].textContent).toBe('Add'); // the name, after it
   });
 
-  // Task 160 fix 1: what a menu draws is SVG, coloured by the menu's own tokens — never a text
+  // what a menu draws is SVG, coloured by the menu's own tokens — never a text
   // glyph a platform may render as a colour emoji.
-  describe('the submenu arrow and the tick column (task 160 fix 1)', () => {
+  describe('the submenu arrow and the tick column', () => {
     it('draws the submenu arrow as an SVG chevron, never as a text glyph', () => {
       const { container } = render(
         <MenuItem label="Input side" detail="Left">

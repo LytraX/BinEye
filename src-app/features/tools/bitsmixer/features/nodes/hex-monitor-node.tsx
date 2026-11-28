@@ -5,8 +5,7 @@
  * popper), Start and End. Its size is the node's: the corner handle resizes it (`useCornerResize`:
  * laid out live, written to the sheet on release, the windows asked once the size settles).
  *
- * A view, not a field (the user's first use, 2026-11-19: a hex monitor was taken for an input):
- * a dark header with light text and an eye, no text field anywhere, the bytes on a darker ground.
+ * The view uses an eye icon and a darker byte grid to distinguish it from a bytes editor.
  */
 import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { isScalar } from '@/bitsmixer/utils/value-text';
@@ -65,13 +64,13 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   const sourceTitle = useSheetStore(s =>
     source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
   );
-  // Where its value is in the engine: a Tree monitor's pin is a hidden op (task 120)
+  // Where its value is in the engine: a Tree monitor's pin is a hidden op
   const engineSource = useSheetStore(s => {
     const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
-    // A wire through a Reroute with nothing on it has no engine source (task 160)
+    // A wire through a Reroute with nothing on it has no engine source
     return e ? (engineEndOf(s, e.from)?.node ?? null) : null;
   });
-  // A list (task 131): one item at a time, the stepper in the bar. Its port in the engine (Query's
+  // A list: one item at a time, the stepper in the bar. Its port in the engine (Query's
   // Values isn't its first output)
   const listPort = useSheetStore(s => {
     const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
@@ -83,7 +82,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
     engineSource ? s.cancelled[engineSource] === true : false
   );
   const noInput = useSheetStore(s => missingInput(s, node.id) !== null);
-  // A record (task 124 fix 1): no bytes drawn, what it is in their place
+  // A record: no bytes drawn, what it is in their place
   const sourceKind = useSheetStore(s => {
     const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
     const from = e ? s.nodes.find(n => n.id === e.from.node) : undefined;
@@ -91,7 +90,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
     return from.kind === 'op' && from.op === QUERY_OP ? 'query' : 'record';
   });
   const isRecord = sourceKind !== 'value';
-  // A number or a bool, or a list's item of one (task 131 fix 1): its value in one line, not the
+  // A number or a bool, or a list's item of one: its value in one line, not the
   // bytes of its internal form
   const scalar = useSheetStore(s => {
     const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
@@ -100,7 +99,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
     const base = itemOf(type) ?? type;
     return isScalar(base) ? base : null;
   });
-  // The record's own output (task 135 fix 1): another than its node's first is read by its own
+  // The record's own output: another than its node's first is read by its own
   // windows (Detect encoding's Candidates), never the first's
   const recordPort = useSheetStore(s => {
     const e = s.edges.find(x => x.to.node === node.id && x.to.port === MONITOR_IN);
@@ -119,7 +118,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   );
   const canvas = useNodeCanvasEngine();
 
-  // The corner handle (task 156): the view lays out at the drag's size, its reads wait for it
+  // The corner handle: the view lays out at the drag's size, its reads wait for it
   const corner = useCornerResize(
     node.id,
     { width: node.width, height: node.height },
@@ -128,7 +127,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   const viewHeight = corner.height - BAR_HEIGHT;
   const rows = rowsFor(viewHeight);
   const readRows = useSettled(rows, corner.resizing);
-  // The view's place: the first byte shown (task 156 fix 1), so a change of the row width (16 or
+  // The view's place: the first byte shown, so a change of the row width (16 or
   // 8) keeps that byte in the first row
   const [top, setTop] = useState(0);
   const goToRef = useRef<HTMLButtonElement>(null);
@@ -148,7 +147,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
     listPort && listPort !== firstPort ? listPort : undefined,
     isListValue && !noInput
   );
-  // Another output than its node's first (task 134): its own port's windows
+  // Another output than its node's first: its own port's windows
   const shownPort = useSheetStore(s =>
     isListValue ? undefined : wiredPort(s, { node: node.id, port: MONITOR_IN })
   );
@@ -160,7 +159,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   );
   const bytes = windows.shownExtent;
   const digits = offsetDigits(bytes);
-  // 16 bytes a row when they fit, else 8 (task 156 fix 1): the Input's editor's rule
+  // 16 bytes a row when they fit, else 8: the Input's editor's rule
   const rowBytes = fitHexLayout(corner.width - 2 - SCROLLBAR_WIDTH, digits).rowBytes;
   const totalRows = rowCount(bytes, rowBytes);
   const shownFirst = clampFirstRow(Math.floor(top / rowBytes), rows, totalRows);
@@ -194,8 +193,8 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
     [rows, windows.shownExtent, rowBytes, setFirstRow]
   );
 
-  // A Tree monitor's selected row on this value (task 120): marked, and scrolled to when it's
-  // off screen. On a list's item (task 131), in the item's own offsets
+  // A Tree monitor's selected row on this value: marked, and scrolled to when it's
+  // off screen. On a list's item, in the item's own offsets
   const range = useHighlight(s =>
     engineSource && s.range?.values.includes(engineSource) ? s.range : null
   );
@@ -289,7 +288,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
               {t('tools.bitsmixer.nodes.hex.at', { offset: `0x${hexOffset(hovered, digits)}` })}
             </span>
           )}
-          {/* A record shows no bytes (task 124 fix 1), so the tools for bytes are hidden (task 125) */}
+          {/* A record shows no bytes, so the tools for bytes are hidden */}
           {isListValue && <ListStepper view={listView} />}
           {scalar && <ScalarCopy type={scalar} bytes={windows.shownWindow(0)} />}
           <span className={styles.monitorTools} hidden={isRecord || scalar !== null}>

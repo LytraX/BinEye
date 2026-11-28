@@ -1,9 +1,9 @@
 /**
- * Where a list's items are ranges of a source (task 131; UI.md, "Lists"): Split's and Chunk's lists
+ * Where a list's items are ranges of a source ( UI.md, "Lists"): Split's and Chunk's lists
  * share their input as their payload, and Query's Values as bytes the record's source, so an
  * item's offset is that value's too. The hex and text views on those values mark an item there:
  * a Tree view's selected item, and an item's error in a run per item (`useItemErrorHighlight`, as
- * a parser's error marks its byte, task 124).
+ * a parser's error marks its byte).
  */
 import { useEffect } from 'react';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';

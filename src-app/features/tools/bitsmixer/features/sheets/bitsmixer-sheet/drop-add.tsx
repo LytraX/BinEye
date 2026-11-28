@@ -1,5 +1,5 @@
 /**
- * Candidates for the drop-to-add popover (task 160): when a wire is let go on empty canvas, the
+ * Candidates for the drop-to-add popover: when a wire is let go on empty canvas, the
  * popover offers what could take it — the picker's own entries, filtered by the port rules the
  * sheet actually uses (`inputTakes`, and the Decode text chip the canvas inserts). The shared
  * popover frame knows no tool; everything here is BitsMixer's.
@@ -111,7 +111,7 @@ function takeTier(port: BmPort, carried: string): 0 | 1 | 2 | null {
   const how = howTaken(port, carried);
   if (how === 'each') return 1;
   if (how) return 0;
-  // Bytes into a text port: the Decode text chip the canvas puts on the wire (task 136)
+  // Bytes into a text port: the Decode text chip the canvas puts on the wire
   if (insertingConverters() && converterOpFor(carried, port.type) === DECODE_TEXT) return 2;
   // inputTakes also says yes where the port's own rule is looser than howTaken (a Tree view's)
   return inputTakes(port, carried) ? 2 : null;
@@ -136,7 +136,7 @@ function portLabel(node: NewNode, port: BmPort): string {
   return port.id;
 }
 
-/** The signature a candidate row shows: the entry's own glyphs (task 138's picker glyphs) */
+/** The signature a candidate row shows: the entry's own glyphs ('s picker glyphs) */
 function signature(entry: Entry): React.ReactNode {
   if (entry.inputs.length === 0 && entry.outputs.length === 0) return undefined;
   return (
@@ -170,7 +170,7 @@ export function dropCandidates(
 ): DropCandidate[] {
   const found: (DropCandidate & { tier: number; order: number })[] = [];
   pickerEntries.forEach((entry, order) => {
-    // An operation's own entry (task 133) joins its op only while the picker searches; the
+    // An operation's own entry joins its op only while the picker searches; the
     // popover has its own search, so the base entries stand here
     if (entry.searchOnly) return;
     if (entry.node.kind === 'reroute') return; // added pinned below

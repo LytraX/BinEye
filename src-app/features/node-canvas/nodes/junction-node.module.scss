@@ -1,13 +1,95 @@
-// The junction's dot (task 160, sized in fix 1): a 26 px disc with a slightly stronger ring, so
-// it reads as a node and not as one more socket. Its two sockets are the canvas's own port dots
-// (12 px), stacked at the node's top edge as every node's ports are — wires leave and enter along
-// the sockets' side normals wherever the dots sit — so the disc itself is clean ground: the press
-// that moves the dot is a press on it. Nothing else belongs here.
 .dot {
   position: absolute;
   inset: 0;
+  display: grid;
   border-radius: 50%;
   background: var(--junction-ground, var(--node-background-color, #0f172a));
-  border: 1px solid var(--node-accent-color, #64748b);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  box-shadow:
+    inset 0 0 0 1px var(--node-accent-color, #64748b),
+    0 1px 3px rgba(0, 0, 0, 0.4);
+
+  --scale: var(--node-canvas-zoom, 1);
+  --knob-hit: clamp(calc(14px / var(--scale)), 14px, calc(30px / var(--scale)));
+  --knob-face: clamp(calc(7px / var(--scale)), 9px, calc(24px / var(--scale)));
+  --knob-offset: calc(16px + max(8px, 4px / var(--scale)) + var(--knob-hit) / 2);
+
+  &:hover .knob,
+  &[data-selected] .knob,
+  &[data-turning] .knob {
+    visibility: visible;
+  }
+}
+
+.knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--knob-hit);
+  height: var(--knob-hit);
+  transform: translate(-50%, -50%) rotate(var(--angle)) translateX(var(--knob-offset));
+  visibility: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+
+  &::before {
+    // The invisible radial strip keeps the handle reachable from the socket on hover.
+    content: '';
+    position: absolute;
+    inset: 0 100% 0 auto;
+    width: calc(var(--knob-offset) - 16px - var(--knob-hit) / 2);
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--knob-face);
+    height: var(--knob-face);
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: var(--junction-ground, var(--node-background-color, #0f172a));
+    box-shadow: inset 0 0 0 max(0.8px, 1px / var(--scale)) var(--node-accent-color, #64748b);
+  }
+
+  &[data-junction-knob='in']:hover::after {
+    background: #60a5fa;
+  }
+
+  &[data-junction-knob='out']:hover::after {
+    background: #4ade80;
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.guide {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(2 * var(--knob-offset));
+  height: calc(2 * var(--knob-offset));
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 max(0.6px, 1px / var(--scale)) currentColor;
+  opacity: 0.3;
+  pointer-events: none;
+
+  span {
+    position: absolute;
+    inset: 0;
+
+    &::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      top: 50%;
+      width: max(3px, 4px / var(--scale));
+      height: max(1px, 1px / var(--scale));
+      background: currentColor;
+    }
+  }
 }

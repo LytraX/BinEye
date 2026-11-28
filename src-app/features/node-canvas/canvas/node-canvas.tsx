@@ -25,7 +25,7 @@ export const DOT_RADIUS = 6;
 // How near a dragged connection's end must come to a receiver's dot to hover it
 export const DOT_HOVER_RADIUS = 15;
 // A connection drag released clear of its starting port (and of every node) is a drop: on a port
-// it connects, on empty canvas it may become a new node (task 160's drop-to-add)
+// it connects, on empty canvas it may become a new node (drop-to-add)
 const DROP_MOVE_RADIUS = 10;
 // The pointer's release lands on a node when it is over its element: the header's hit area is
 // its bar and the ports' reach around it, so a dot by the edge counts as the node too
@@ -58,14 +58,7 @@ export interface ConnectionDrop {
   pickedUp: PortRef | null;
 }
 
-/**
- * A connection drag released on empty canvas (task 160): the tool may add a node there. The popover
- * is for *new* wires only (task 160 fix 1): a drag drawn from an output, or pulled from an input
- * that has nothing on it. A wire *picked up* from a connected input is never handed here — it
- * disconnects on the ordinary connection drop, as it did before the popover existed
- * (`drop-to-add.ts`). `port` is the port the drag was drawn from and `world` / `client` is where
- * it was released.
- */
+/** A new wire released over empty canvas. The tool can offer a node at the release point. */
 export interface DropOnEmpty {
   /** The port the drag started from, and which side of it the drag was drawn */
   port: PortRef & { type: PortType };
@@ -125,15 +118,15 @@ export interface NodeCanvasProps<N extends CanvasNode> {
   onConnectionDrop: (drop: ConnectionDrop) => void;
   /**
    * A *new* connection drag — drawn from an output, or pulled from an input that has nothing on
-   * it — was released on empty canvas, clear of every port and node (task 160's drop-to-add).
+   * it — was released on empty canvas, clear of every port and node (drop-to-add).
    * A picked-up wire released on empty canvas never comes here: it disconnects through
-   * `onConnectionDrop` instead (task 160 fix 1, `drop-to-add.ts`). The tool opens its popover
+   * `onConnectionDrop` instead. The tool opens its popover
    * there, and owns the release itself: `onConnectionDrop` is *not* called for it. Absent:
    * releasing on empty canvas does only what it always did.
    */
   onDropOnEmpty?: (drop: DropOnEmpty) => void;
   /**
-   * A wire's line was double-clicked, or Alt-clicked (task 160: make a junction in a wire). The
+   * A wire's line was double-clicked, or Alt-clicked (make a junction in a wire). The
    * point is in world and in client coordinates; `onNodeDrop`'s equivalent is what the tool does
    * with the edge.
    */
@@ -213,7 +206,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
   const previewPathRef = useRef<SVGPathElement>(null);
   const cancelPointerRef = useRef<(() => void) | null>(null);
   // The mouse-up that ended the last pointer session, so its release point (and what was under
-  // it) can be judged where the session ends (task 160's drop-to-add)
+  // it) can be judged where the session ends (drop-to-add)
   const lastMouseUpRef = useRef<MouseEvent | null>(null);
   useEffect(() => {
     const remember = (e: MouseEvent) => {
@@ -358,7 +351,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
   );
 
   // Drag a new connection from a transmitter, or an existing one off a receiver. An input with
-  // nothing on it drags too (task 160): its wire is drawn backwards, and its drop can pick what
+  // nothing on it drags too: its wire is drawn backwards, and its drop can pick what
   // feeds it.
   const handleConnectionMouseDown = useCallback(
     (e: React.MouseEvent, nodeId: string, pointId: string, type: PortType) => {
@@ -366,20 +359,17 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
       e.stopPropagation();
       e.preventDefault();
 
-      // The transmitter the wire is drawn from: the port itself, or the source of the wire a
-      // receiver picked up. An input with nothing on it drags too (task 160), drawing the wire
-      // backwards from itself: its drop on a transmitter feeds it, on empty canvas opens the tool's popover
+      // A connected receiver picks up its source. An empty receiver seeks a transmitter.
       const existing =
         type === 'receiver'
           ? sourceOf(propsRef.current.edges, { node: nodeId, port: pointId })
           : null;
-      if (type === 'receiver' && !existing && !propsRef.current.onDropOnEmpty) return;
       const source = existing ?? { node: nodeId, port: pointId };
 
       const state: ConnectionState = {
         nodeId: source.node,
         pointId: source.port,
-        type: 'transmitter',
+        type: existing ? 'transmitter' : type,
         ...(existing ? { originalReceiverNodeId: nodeId, originalReceiverPointId: pointId } : {}),
       };
 
@@ -389,6 +379,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
       const startClient = { x: e.clientX, y: e.clientY };
       let pointer = engine.screenToWorld(e.clientX, e.clientY);
       let lastClient = startClient;
+      const targetType = state.type === 'receiver' ? 'transmitter' : 'receiver';
       let hovered: PortRef | null = null;
 
       const updatePreview = () => {
@@ -404,7 +395,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
 
           let found: PortRef | null = null;
           for (const port of engine.getWorldPorts()) {
-            if (port.type !== 'receiver' || port.nodeId === state.nodeId) continue;
+            if (port.type !== targetType || port.nodeId === state.nodeId) continue;
             if (
               port.nodeId === state.originalReceiverNodeId &&
               port.portId === state.originalReceiverPointId
@@ -437,10 +428,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
           const releasedOnOriginal =
             !!original && getDistance(pointer, original) <= DOT_HOVER_RADIUS;
           if (!releasedOnOriginal) {
-            // Released on empty canvas after a real drag (task 160): a *new* wire's release goes to
-            // the tool's drop-to-add, and the wire keeps whatever it had until the popover decides.
-            // A picked-up wire never goes there (task 160 fix 1): it falls through to the ordinary
-            // drop below — `to: null` with `pickedUp` — and disconnects as before (drop-to-add.ts)
+            // A new wire can open the picker. A picked-up wire disconnects on an empty drop.
             const { onDropOnEmpty } = propsRef.current;
             const movedClear =
               Math.hypot(lastClient.x - startClient.x, lastClient.y - startClient.y) >
@@ -477,12 +465,10 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
                 world: pointer,
                 client: lastClient,
               });
-            } else {
-              propsRef.current.onConnectionDrop({
-                from: { node: state.nodeId, port: state.pointId },
-                to: hovered,
-                pickedUp,
-              });
+            } else if (state.type === 'transmitter') {
+              propsRef.current.onConnectionDrop({ from: source, to: hovered, pickedUp });
+            } else if (hovered) {
+              propsRef.current.onConnectionDrop({ from: hovered, to: source, pickedUp: null });
             }
           }
 

@@ -1,9 +1,9 @@
 /**
- * Parse HTML's parse errors (task 129; UI.md, "Parse HTML's parse errors"): HTML is never refused
+ * Parse HTML's parse errors ( UI.md, "Parse HTML's parse errors"): HTML is never refused
  * for being malformed, so the errors the parser found and repaired are notes, not a failure. The
  * node's strip says how many ("3 parse errors"); hovering it lists the first ones (their names,
  * the HTML Standard's for the tokenizer's, and where they are); clicking one marks its byte in
- * the hex and text monitors of the parser's input, as a parser's own error is marked (124 fix 1).
+ * the hex and text monitors of the parser's input, as a parser's own error is marked .
  * The list is read from the record's parse errors' table (record.ts, decodeHtmlError) when it's
  * first shown, a window of it.
  */

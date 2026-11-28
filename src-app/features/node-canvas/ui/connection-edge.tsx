@@ -9,7 +9,7 @@ interface ConnectionEdgeProps {
   toPointId: string;
   color: string;
   /**
-   * A gesture on the line itself (task 160: making a junction by a double-click or an Alt-click
+   * A gesture on the line itself (making a junction by a double-click or an Alt-click
    * on a wire); the canvas passes it only a tool that acts on one
    */
   onEdgeGesture?: (e: React.MouseEvent) => void;

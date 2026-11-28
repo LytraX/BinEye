@@ -44,7 +44,7 @@ import { nodeAccent } from '@/bitsmixer/features/nodes/node-look';
 import {
   converterOf,
   dropRefusal,
-  inputByKey,
+  portByKey,
   outputTypeOf,
   portOf,
 } from '@/bitsmixer/stores/ports';
@@ -94,8 +94,8 @@ function handleNodeMove(nodeId: string, x: number, y: number) {
 
 /**
  * Connect where the sheet allows it; a wire dragged off an input and dropped elsewhere goes. A
- * bytes or text wire dropped on a Tree view gets a parser put between them (task 120 fix 1): Parse
- * JSON, or Parse YAML or Parse TOML when the data clearly is one (task 124, insert-parse.ts). When
+ * bytes or text wire dropped on a Tree view gets a parser put between them: Parse
+ * JSON, or Parse YAML or Parse TOML when the data clearly is one (insert-parse.ts). When
  * neither the file's name nor an Input's own bytes say, the engine's first bytes for the wire do,
  * and the parser comes a moment later.
  */
@@ -105,7 +105,7 @@ function dropConnection(engine: NodeCanvasEngine, { from, to, pickedUp }: Connec
     if (pickedUp) store.disconnect(pickedUp);
     if (store.connect(from, to)) return;
     const refusal = dropRefusal(useSheetStore.getState(), from, to);
-    // Text on a number port (task 131): Text to number between them
+    // Text on a number port: Text to number between them
     if (refusal?.kind === 'toNumber' && insertTextToNumber(engine, from, to)) return;
     if (refusal?.kind === 'parseJson') {
       const now = parserNow(useSheetStore.getState(), from);
@@ -165,12 +165,11 @@ function keepStoreInStepWithEngine(engine: NodeCanvasEngine, id: string) {
 }
 
 /**
- * The drop-to-add popover's choice (task 160): the node goes where the wire was let go, its
+ * The drop-to-add popover's choice: the node goes where the wire was let go, its
  * landing port on the exact release point, and the wire rewires through it. Two cases, because
- * the popover is for new wires only (task 160 fix 1): a new wire from the dragged output lands on
+ * the popover is for new wires only: a new wire from the dragged output lands on
  * the node's accepting input; a drag pulled from an empty input is fed by the new node's output.
- * (A picked-up wire released on empty canvas never reaches this — it disconnects, as before the
- * popover.) When the wires can't be made, the node goes too and the old wire stays.
+ * If the connection fails, remove the candidate node.
  */
 function applyDropAdd(
   engine: NodeCanvasEngine,
@@ -215,8 +214,8 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 /**
- * The selection's keys (task 122): Alt+B toggles bypass on the selected nodes, Alt+R turns the
- * selected reroutes a quarter (task 160), Escape clears the selection. Only while the sheet is
+ * The selection's keys: Alt+B toggles bypass on the selected nodes, Alt+R turns the
+ * selected reroutes a quarter, Escape clears the selection. Only while the sheet is
  * shown (mounted), and never while typing in a field
  */
 function useSelectionKeys() {
@@ -246,7 +245,7 @@ function useSelectionKeys() {
 }
 
 /**
- * The selection (task 122), from every mouse down on the sheet, seen before the canvas takes it
+ * The selection, from every mouse down on the sheet, seen before the canvas takes it
  * (a header's drag stops the event): a click on a node selects it, Shift or Ctrl (Cmd) adds it or
  * takes it away; a right-click keeps a selection the node is in, so its menu acts on the
  * selection; a click on the empty canvas clears. A pan with Space changes nothing
@@ -312,9 +311,11 @@ export function BitsMixerSheet() {
   const refusedPorts = useMemo(() => {
     if (!connectionState || hoveredPortKey === null) return NO_INVALID;
     const sheet = { nodes, edges };
-    const to = inputByKey(sheet, hoveredPortKey);
-    const from = { node: connectionState.nodeId, port: connectionState.pointId };
-    const refusal = to && dropRefusal(sheet, from, to);
+    const reverse = connectionState.type === 'receiver';
+    const target = portByKey(sheet, hoveredPortKey, reverse ? 'out' : 'in');
+    const origin = { node: connectionState.nodeId, port: connectionState.pointId };
+    const refusal =
+      target && dropRefusal(sheet, reverse ? target : origin, reverse ? origin : target);
     return refusal && refusal.kind !== 'parseJson' && refusal.kind !== 'toNumber'
       ? new Set([hoveredPortKey])
       : NO_INVALID;
@@ -347,7 +348,7 @@ export function BitsMixerSheet() {
   }, []);
   useSelectionKeys();
 
-  // --- drop-to-add (task 160): a wire let go on empty canvas opens the popover there ---
+  // --- drop-to-add: a wire let go on empty canvas opens the popover there ---
   const pickerEntries = useEntries();
   const [dropAdd, setDropAdd] = useState<{
     drop: DropOnEmpty;
@@ -366,9 +367,7 @@ export function BitsMixerSheet() {
           carrying: t('tools.bitsmixer.sheet.dropAdd.carrying', { type: hoverType(carried) }),
         });
       } else {
-        // Pulled off an input with nothing on it: the popover lists what its port would take.
-        // (A picked-up wire never reaches here — the canvas lets it disconnect instead, task 160
-        // fix 1 — so every receiver drag left is an empty input's.)
+        // An empty input asks the picker for nodes that can supply its value.
         const node = st.nodes.find(n => n.id === drop.port.node);
         const port = node && portOf(node, drop.port.port);
         if (!port) return;
@@ -421,9 +420,9 @@ export function BitsMixerSheet() {
     useSheetStore.getState().splitEdge(portKey(edge.to), world);
   }, []);
 
-  // A wire whose ends' types differ shows its converter's chip (task 136): Decode text for bytes
+  // A wire whose ends' types differ shows its converter's chip: Decode text for bytes
   // into a text port, Encode text (UTF-8 by default) for text into a bytes port; a list of either
-  // per item too (the wire's type is the sheet's, task 131)
+  // per item too (the wire's type is the sheet's)
   const edgeLabel = useCallback(
     (edge: Edge) => (converterOf({ nodes, edges }, edge) ? <WireChip edge={edge} /> : null),
     [nodes, edges]
@@ -525,7 +524,7 @@ export function BitsMixerSheet() {
           ]}
         />
         <ZoomChip zoom={settledZoom} />
-        {/* The ports' legend (task 138): the canvas's help */}
+        {/* The ports' legend: the canvas's help */}
         <PortLegend />
       </div>
       <NodeCanvas

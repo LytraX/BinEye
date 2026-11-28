@@ -68,7 +68,7 @@ export function hasShortcutsInChildren(children: ReactNode): boolean {
 }
 
 /** Whether any item of this group can be ticked (`checked` given, true or false): the whole
- * group then reserves the tick column, so its labels line up (task 160 fix 1) */
+ * group then reserves the tick column, so its labels line up */
 export function hasTickedInChildren(children: ReactNode): boolean {
   let hasTicked = false;
   Children.forEach(children, child => {

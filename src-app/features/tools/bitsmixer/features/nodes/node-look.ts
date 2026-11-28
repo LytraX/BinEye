@@ -20,7 +20,7 @@ export function headerTextColor(node: BmUiNode): string {
     : themeColor('tools.bitsmixer.nodes.text');
 }
 
-/** The monitors: the Hex, Text and Tree views, the Check monitor (task 134), the Entropy view */
+/** The monitors: the Hex, Text and Tree views, the Check monitor, the Entropy view */
 export function isMonitorNode(
   node: BmUiNode
 ): node is Extract<BmUiNode, { kind: `monitor.${string}` }> {
@@ -42,7 +42,7 @@ export function nodeAccent(node: BmUiNode): string {
   )
     return categoryColor('input');
   if (node.kind === 'opaque') return themeColor('tools.bitsmixer.nodes.line');
-  // The Reroute (task 160): the dot carries no category colour, just the sheet's line
+  // The Reroute: the dot carries no category colour, just the sheet's line
   if (node.kind === 'reroute') return themeColor('tools.bitsmixer.nodes.line');
   if (isMonitorNode(node)) return categoryColor('monitor');
   const spec = specOf(node.op);

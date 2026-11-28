@@ -41,7 +41,7 @@ export interface BmPort {
   param?: boolean;
   /** Other types an input takes as they are (its spec's `accepts`), besides `portTakes` */
   accepts?: readonly string[];
-  /** A list port's item types (its spec's `items`, task 131) */
+  /** A list port's item types (its spec's `items`) */
   items?: readonly string[];
 }
 
@@ -50,12 +50,12 @@ export function portsOf(node: BmUiNode): BmPort[] {
     case 'file':
     case 'input':
       return [{ id: FILE_OUT, direction: 'out', type: 'bytes' }];
-    // The Number and List inputs (task 133): a number, a list of their item type
+    // The Number and List inputs: a number, a list of their item type
     case 'input.number':
       return [{ id: FILE_OUT, direction: 'out', type: 'number' }];
     case 'input.list':
       return [{ id: FILE_OUT, direction: 'out', type: `list<${node.itemType}>` }];
-    // The Reroute (task 160): a wire's dot — its input in, any number of wires out
+    // The Reroute: a wire's dot — its input in, any number of wires out
     case 'reroute':
       return [
         { id: 'in', direction: 'in', type: 'any' },
@@ -66,18 +66,18 @@ export function portsOf(node: BmUiNode): BmPort[] {
     case 'monitor.hex':
     case 'monitor.text':
       return [{ id: MONITOR_IN, direction: 'in', type: 'any' }];
-    // The Entropy view (task 140): bytes in (a text as its UTF-8 bytes)
+    // The Entropy view: bytes in (a text as its UTF-8 bytes)
     case 'monitor.entropy':
       return [{ id: MONITOR_IN, direction: 'in', type: 'bytes' }];
     case 'monitor.tree':
-      // A record in; each pin a port out, by the pin's id (task 120)
+      // A record in; each pin a port out, by the pin's id
       return [
         { id: MONITOR_IN, direction: 'in', type: 'record' },
         ...node.pins.map(p => ({ id: p.id, direction: 'out' as const, type: p.type })),
       ];
     case 'monitor.check': {
       // Its letters (wired, or kept while a row uses them) and one empty port at the end; its two
-      // outputs (task 134)
+      // outputs
       const next = nextLetter(node.inputs);
       return [
         ...[...node.inputs, ...(next ? [next] : [])].map(l => ({
@@ -108,7 +108,7 @@ export function portsOf(node: BmUiNode): BmPort[] {
             type: p.port?.type ?? 'bytes',
             param: true,
           })),
-        // An internal output (task 134) isn't a port: only the page's own nodes read it
+        // An internal output isn't a port: only the page's own nodes read it
         ...spec.outputs
           .filter(p => !p.internal)
           .map(p => ({ id: p.id, direction: 'out' as const, type: p.type })),
@@ -123,7 +123,7 @@ export function portOf(node: BmUiNode, portId: string): BmPort | undefined {
 
 /**
  * Whether an input takes a value of `type`: any for a hex or text monitor, a record or a list for a
- * Tree view (it shows a list as an array, task 131), else the engine's rule (`howTaken`, task 131:
+ * Tree view (it shows a list as an array), else the engine's rule (`howTaken`,
  * `portTakes`, `accepts`, a list a list port takes, a list of what a single-value port takes, run
  * per item)
  */
@@ -135,7 +135,7 @@ export function inputTakes(inp: BmPort, type: string): boolean {
 
 /**
  * The type that reaches a node's input in this sheet: the wire's, through its converter chip; the
- * output of a Reroute carries whatever its input is fed (task 160), and a Reroute with nothing on
+ * output of a Reroute carries whatever its input is fed, and a Reroute with nothing on
  * its input carries `any` — it takes any wire, and what it feeds waits, as for an unplugged input.
  */
 export function wiredInputType(sheet: FlowSheet, to: PortRef): string {
@@ -160,8 +160,8 @@ export function typesTaken(inp: Pick<BmPort, 'type' | 'accepts'>): string[] {
 }
 
 /**
- * The ports of a node that have a wire (task 138): an input or a parameter with a wire in, an
- * output with at least one wire out; a wire with a converter on it (task 136) is a wire at both
+ * The ports of a node that have a wire: an input or a parameter with a wire in, an
+ * output with at least one wire out; a wire with a converter on it is a wire at both
  * ends. A Check letter kept for its rows has none. The ids sorted and joined by `,`, so a selector
  * can return it as a stable string (`wiredPortsOf` reads it back)
  */
@@ -179,7 +179,7 @@ export function wiredPortsOf(key: string): ReadonlySet<string> {
   return new Set(key ? key.split(',') : []);
 }
 
-// ---- the types the sheet's wires carry (task 131) ------------------------------------------------
+// ---- the types the sheet's wires carry ------------------------------------------------
 
 /** A node's flow of types: its op's typing (which ports run per item), and its outputs' types */
 export interface NodeFlow {
@@ -221,14 +221,14 @@ export function flowOf(sheet: FlowSheet, nodeId: string, seen = new Set<string>(
   if (!node || seen.has(nodeId)) return fixed;
   seen.add(nodeId);
   for (const p of portsOf(node)) if (p.direction === 'out') fixed.outputs[p.id] = p.type;
-  // The Reroute (task 160): its output carries whatever feeds its input; with nothing on it, `any`
+  // The Reroute: its output carries whatever feeds its input; with nothing on it, `any`
   if (node.kind === 'reroute') {
     const e = sheet.edges.find(x => x.to.node === nodeId && x.to.port === 'in');
     fixed.outputs.out = e ? outputTypeOf(sheet, e.from, seen) : 'any';
     memo.set(nodeId, fixed);
     return fixed;
   }
-  // A Tree view on a list (task 131 fix 1): each pin is an item, of the list's item type
+  // A Tree view on a list: each pin is an item, of the list's item type
   if (node.kind === 'monitor.tree') {
     const e = sheet.edges.find(x => x.to.node === nodeId && x.to.port === MONITOR_IN);
     const item = e ? itemOf(outputTypeOf(sheet, e.from, seen)) : null;
@@ -247,7 +247,7 @@ export function flowOf(sheet: FlowSheet, nodeId: string, seen = new Set<string>(
   for (const e of sheet.edges) {
     if (e.to.node !== nodeId) continue;
     const carried = outputTypeOf(sheet, e.from, seen);
-    // A wire's converter (task 136): its port gets the converted type
+    // A wire's converter: its port gets the converted type
     const op = converterOpFor(
       carried,
       portsOf(node).find(p => p.id === e.to.port && p.direction === 'in')?.type
@@ -256,7 +256,7 @@ export function flowOf(sheet: FlowSheet, nodeId: string, seen = new Set<string>(
   }
   const t = typing(spec, inputs, node.params);
   const flow: NodeFlow = { typing: t, outputs: t.ok ? { ...t.outputs } : fixed.outputs };
-  // Bypassed (task 122): the pair's output is what its input gets, a list or not
+  // Bypassed: the pair's output is what its input gets, a list or not
   const pair = passingPair(node);
   if (pair && inputs[pair.from] !== undefined) flow.outputs[pair.to] = inputs[pair.from];
   memo.set(nodeId, flow);
@@ -268,14 +268,14 @@ export function outputTypeOf(sheet: FlowSheet, from: PortRef, seen?: Set<string>
   return flowOf(sheet, from.node, seen).outputs[from.port] ?? 'bytes';
 }
 
-/** The ports a node runs per item on (task 131); empty when it doesn't */
+/** The ports a node runs per item on; empty when it doesn't */
 export function liftedPorts(sheet: FlowSheet, nodeId: string): string[] {
   const t = flowOf(sheet, nodeId).typing;
   return t?.ok && t.lifted ? t.liftedPorts : [];
 }
 
 /**
- * The converter a wire needs now (task 136, converters.ts): Decode text for bytes into a `text`
+ * The converter a wire needs now (converters.ts): Decode text for bytes into a `text`
  * port, Encode text for text into a `bytes` port (a list of either per item); null when the types
  * don't differ that way
  */
@@ -293,7 +293,7 @@ export function converterOf(sheet: FlowSheet, edge: BmEdge): ActiveConverter | n
   return op ? activeConverter(edge, op) : null;
 }
 
-/** The op of the converter an engine id names (task 136), when the sheet's wire still has one */
+/** The op of the converter an engine id names, when the sheet's wire still has one */
 export function converterOpAt(sheet: FlowSheet, id: string): ConverterOp | null {
   const to = converterReceiver(id);
   const edge = to && sheet.edges.find(e => e.to.node === to.node && e.to.port === to.port);
@@ -329,7 +329,7 @@ function withWire(sheet: FlowSheet, from: PortRef, to: PortRef): FlowSheet {
 }
 
 /**
- * What a Reroute passes on (task 160): every receiver fed from its output, walked through any
+ * What a Reroute passes on: every receiver fed from its output, walked through any
  * number of further reroutes. A reroute is only a bend, so a wire may enter it only if it would
  * go into every receiver the bend leads to.
  */
@@ -355,7 +355,7 @@ function downstreamReceivers(
  * Whether a wire from an output to an input may be made: the input takes the output's type
  * (`inputTakes`), and it closes no loop. An input that has a wire already is replaced (the
  * canvas's rule). Into a Reroute's input it may be made when every receiver downstream of it
- * takes it, and from a Reroute whose input has nothing on it it may be made to anything (task 160).
+ * takes it, and from a Reroute whose input has nothing on it it may be made to anything.
  */
 export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean {
   if (from.node === to.node) return false;
@@ -371,7 +371,7 @@ export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean 
   const edges = existing ? sheet.edges.filter(e => e !== existing) : sheet.edges;
   if (wouldCreateLoop(edges, from, to)) return false;
   if (b.kind === 'reroute') {
-    // A bend takes what every receiver it feeds takes (task 160)
+    // A bend takes what every receiver it feeds takes
     return downstreamReceivers(sheet, b.id).every(t => {
       const node = sheet.nodes.find(n => n.id === t.node);
       const port = node && portOf(node, t.port);
@@ -381,16 +381,16 @@ export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean 
     });
   }
   if (carried === 'any') return true;
-  // Bytes into a text port gets a Decode text chip (task 136), unless the setting is off
+  // Bytes into a text port gets a Decode text chip, unless the setting is off
   const decoded = insertingConverters() && converterOpFor(carried, inp.type) === DECODE_TEXT;
   if (!decoded && !inputTakes(inp, carried)) return false;
-  // A list flowing on mustn't reach an op that would give a list or a record per item (task 131)
+  // A list flowing on mustn't reach an op that would give a list or a record per item
   return brokenFrom(withWire(sheet, from, to), to.node) === null;
 }
 
 /**
  * Why a wire from `from` can't go into `to`, for the port's hint while the wire is dragged over it
- * (task 120 fix 1), or null when it can:
+ *, or null when it can:
  * - `parseJson`: bytes or text dropped on a Tree view, which takes parsed data: the drop adds
  *   Parse JSON between them (not a refusal: the sheet does it);
  * - `tree`: anything else a Tree view doesn't take;
@@ -405,16 +405,16 @@ export type DropRefusal =
   | { kind: 'types'; takes: string[]; carries: string }
   | { kind: 'loop' }
   /**
-   * Task 131: text (or a list of texts) dropped on a number port: the drop puts Text to number
+   * text (or a list of texts) dropped on a number port: the drop puts Text to number
    * between them (not a refusal: the sheet does it, as with Parse JSON)
    */
   | { kind: 'toNumber' }
   /**
-   * Task 133: one value on a list port that takes one per item (Filter's Keep: one true or false
+   * one value on a list port that takes one per item (Filter's Keep: one true or false
    * per item); `bools` when it takes bools
    */
   | { kind: 'perItem'; bools: boolean }
-  /** Task 131: a list would reach an op that gives a list (Split) or a record (a parser) per item */
+  /** a list would reach an op that gives a list (Split) or a record (a parser) per item */
   | { kind: 'listOfLists' | 'listOfRecords'; op: string };
 
 export function dropRefusal(sheet: BmSheet, from: PortRef, to: PortRef): DropRefusal | null {
@@ -448,10 +448,14 @@ export function dropRefusal(sheet: BmSheet, from: PortRef, to: PortRef): DropRef
 }
 
 /** The port a `portKey` names, among the sheet's inputs (keys aren't parsed back) */
-export function inputByKey(sheet: Pick<BmSheet, 'nodes'>, key: string): PortRef | null {
+export function portByKey(
+  sheet: Pick<BmSheet, 'nodes'>,
+  key: string,
+  direction: BmPort['direction']
+): PortRef | null {
   for (const n of sheet.nodes) {
     for (const p of portsOf(n)) {
-      if (p.direction === 'in' && portKey({ node: n.id, port: p.id }) === key) {
+      if (p.direction === direction && portKey({ node: n.id, port: p.id }) === key) {
         return { node: n.id, port: p.id };
       }
     }
@@ -460,7 +464,7 @@ export function inputByKey(sheet: Pick<BmSheet, 'nodes'>, key: string): PortRef 
 }
 
 /**
- * What's wired into an input or a parameter's port (task 120 fix 2): the engine node whose result
+ * What's wired into an input or a parameter's port: the engine node whose result
  * is the wire's value (a Tree monitor's pin: its hidden op, `pinNodeId`; any other node: its own),
  * the type the wire carries, and the pin when it's one. null when nothing is wired. Every node
  * that shows what's wired into it reads the result by `resultId`, never by the source node's id.
@@ -470,7 +474,7 @@ export interface WiredSource {
   /** The output's port in the engine (a pin's hidden op's: `out`) */
   port: string;
   /** Whether that's the node's first output, whose strip result `results[resultId]` is; another
-   * output (Query's Values, its Count) is read by its own window (task 131 fix 1) */
+   * output (Query's Values, its Count) is read by its own window */
   first: boolean;
   type: string;
   pin: { tree: string; pin: string } | null;
@@ -483,13 +487,13 @@ export function wiredSource(
   const edge = edgeTo(sheet.edges, to);
   if (!edge) return null;
   const from = sheet.nodes.find(n => n.id === edge.from.node);
-  // A wire out of a Reroute reads from whatever feeds the reroute (task 160)
+  // A wire out of a Reroute reads from whatever feeds the reroute
   if (from?.kind === 'reroute') {
     return wiredSource(sheet, { node: from.id, port: 'in' });
   }
   const type = from ? outputTypeOf(sheet, edge.from) : 'bytes';
   if (from?.kind === 'monitor.check') {
-    // The Check monitor's outputs are its summary's (task 134)
+    // The Check monitor's outputs are its summary's
     return {
       resultId: summaryId(from.id),
       port: edge.from.port,
@@ -507,7 +511,7 @@ export function wiredSource(
       pin: { tree: from.id, pin: edge.from.port },
     };
   }
-  // A wire's converter that runs (task 136): what's wired in is its value
+  // A wire's converter that runs: what's wired in is its value
   const conv = from ? converterOf(sheet, edge) : null;
   if (conv && !passesThrough(conv)) {
     return {
@@ -529,7 +533,7 @@ export function wiredSource(
 }
 
 /**
- * The engine port a monitor's wire reads when it isn't its engine node's first output (task 134:
+ * The engine port a monitor's wire reads when it isn't its engine node's first output (
  * a Check monitor's failures, Query's Count, Find all's Values): what the Hex and Text views ask
  * their windows of. Undefined for a first output
  */
@@ -567,7 +571,7 @@ export function missingInput(
   if (node.kind === 'file' || node.kind === 'input' || node.kind === 'input.list')
     return hasValue(node.source) ? null : FILE_OUT;
   if (node.kind === 'input.number') return null;
-  // A Reroute has a value when its input does (task 160); with nothing on its input, what it
+  // A Reroute has a value when its input does; with nothing on its input, what it
   // feeds waits, as for an unplugged input
   if (node.kind === 'reroute') {
     const e = edgeTo(sheet.edges, { node: nodeId, port: 'in' });
@@ -577,7 +581,7 @@ export function missingInput(
   if (node.kind === 'opaque') return FILE_OUT;
   // The Check monitor's outputs always have a value: a row without one counts as not passed
   if (node.kind === 'monitor.check') return null;
-  // Bypassed (task 122): only the input it passes on
+  // Bypassed: only the input it passes on
   const pair = passingPair(node);
   const inputs =
     node.kind === 'monitor.hex' ||
@@ -594,11 +598,11 @@ export function missingInput(
     // From a bypassed node's other output (Query's count): no value, as an unwired input
     const fromPair = passingPair(sheet.nodes.find(n => n.id === edge.from.node));
     if (fromPair && edge.from.port !== fromPair.to) return port;
-    // A newer BinEye's converter on the wire (task 136): this build doesn't run it
+    // A newer BinEye's converter on the wire: this build doesn't run it
     if ((edge as BmEdge).converter?.raw) return port;
     if (missingInput(sheet, edge.from.node, seen, hasValue) !== null) return port;
     // A Tree monitor's pin with no value (not in this data, no data, a wrong kind, several
-    // matches): its wire stays and gives what an unwired input gives (task 120)
+    // matches): its wire stays and gives what an unwired input gives
     const from = sheet.nodes.find(n => n.id === edge.from.node);
     if (from?.kind === 'monitor.tree' && !pinHasValue(from.id, edge.from.port)) return port;
   }

@@ -1,6 +1,6 @@
 /**
  * While a wire is dragged over a port it can't go into, a hint beside the port says why and what
- * fits (task 120 fix 1): "This takes bytes or text; this wire carries a record", "Tree view takes
+ * fits: "This takes bytes or text; this wire carries a record", "Tree view takes
  * parsed data: drop here to add Parse JSON between them". It sits over the canvas, by the port.
  */
 import { useLayoutEffect, useRef } from 'react';
@@ -9,7 +9,7 @@ import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { dropRefusal, inputByKey, type DropRefusal } from '@/bitsmixer/stores/ports';
+import { dropRefusal, portByKey, type DropRefusal } from '@/bitsmixer/stores/ports';
 import { opText, opTitle } from '@/bitsmixer/engine/ops';
 import styles from './bitsmixer-sheet.module.scss';
 
@@ -82,11 +82,13 @@ export function DropHint() {
   if (!connectionState || hoveredPortKey === null) return null;
 
   const sheet = { nodes, edges };
-  const to = inputByKey(sheet, hoveredPortKey);
-  if (!to) return null;
-  const from = { node: connectionState.nodeId, port: connectionState.pointId };
-  const refusal = dropRefusal(sheet, from, to);
-  const port = engine.getPortWorld(to.node, to.port);
+  const reverse = connectionState.type === 'receiver';
+  const hovered = portByKey(sheet, hoveredPortKey, reverse ? 'out' : 'in');
+  if (!hovered) return null;
+  const origin = { node: connectionState.nodeId, port: connectionState.pointId };
+  const to = reverse ? origin : hovered;
+  const refusal = dropRefusal(sheet, reverse ? hovered : origin, to);
+  const port = engine.getPortWorld(hovered.node, hovered.port);
   if (!refusal || !port) return null;
 
   const { x, y, zoom } = engine.getViewport();
@@ -96,7 +98,7 @@ export function DropHint() {
   const below = top < 72;
   const target = nodes.find(n => n.id === to.node);
   const name = target?.kind === 'monitor.tree' ? t('tools.bitsmixer.nodes.tree.title') : '';
-  // A record refused on a parameter that says what to wire instead (task 140 fix 1: Extract file's
+  // A record refused on a parameter that says what to wire instead (Extract file's
   // Entry, "pin the entry's name")
   const instead =
     refusal.kind === 'types' && refusal.carries === 'record' && target?.kind === 'op'

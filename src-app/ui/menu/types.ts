@@ -24,12 +24,12 @@ export interface MenuItemProps {
    */
   symbol?: ReactNode;
   /**
-   * A quiet second column after the label (BitsMixer's Query entries, task 121: the expression and
+   * A quiet second column after the label (BitsMixer's Query entries, the expression and
    * its count); absent, the item is as it always was
    */
   detail?: ReactNode;
   /**
-   * Ticked with an SVG check (task 160 fix 1: a junction's side that is). The group that holds
+   * Ticked with an SVG check (a junction's side that is). The group that holds
    * ticked items reserves the column for every one of them, so its labels line up — set by the
    * menu, not by the caller, through `reserveTick`
    */
@@ -40,7 +40,7 @@ export interface MenuItemProps {
   shortcut?: string[];
   /**
    * A shortcut shown in the item's shortcut column but not registered: one its tool handles itself
-   * (BitsMixer's Alt+B on the selected nodes, task 122). `shortcut` wins when both are given
+   * (BitsMixer's Alt+B on the selected nodes). `shortcut` wins when both are given
    */
   keys?: string[];
   disabled?: boolean;

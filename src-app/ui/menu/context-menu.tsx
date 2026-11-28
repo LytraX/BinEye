@@ -37,8 +37,7 @@ export function ContextMenu({
   // Flatten MenuGroup children before processing
   const flattenedChildren = flattenMenuChildren(children);
   const hasShortcuts = hasShortcutsInChildren(flattenedChildren);
-  // A group where any item can be ticked reserves the tick column for all of them (task 160
-  // fix 1): the labels line up whether ticked or not
+  // A tickable group reserves one column so its labels line up.
   const reserveTick = hasTickedInChildren(flattenedChildren);
 
   return (
@@ -51,7 +50,7 @@ export function ContextMenu({
       <ClickAwayListener onClickAway={onClose}>
         <div
           className={`${styles.contextMenu} ${hasShortcuts ? styles.hasShortcuts : styles.noShortcuts}`}
-          // A press inside a menu must never reach what is under it (task 160 fix 1). The Popper
+          // A press inside a menu must never reach what is under it. The Popper
           // renders the menu through a *portal*, yet React still propagates its events through the
           // portal to the ancestors in the React tree — so the handler of the node that opened
           // the menu (select, drag, re-anchor) would fire before the item's action; the junction's

@@ -1,6 +1,6 @@
 /**
- * A parser's error at a byte (task 124; UI.md, "Highlighting"): Parse JSON, Parse YAML, Parse
- * TOML and Parse XML (task 125) give the line, the column and the byte offset where the text went wrong. While a parser's
+ * A parser's error at a byte ( UI.md, "Highlighting"): Parse JSON, Parse YAML, Parse
+ * TOML and Parse XML give the line, the column and the byte offset where the text went wrong. While a parser's
  * own error has one, the hex and text monitors on its input mark that byte and scroll to it, as
  * they do a Tree view's selected row (the highlight store's range, by this node's id). The mark
  * goes when the error does.

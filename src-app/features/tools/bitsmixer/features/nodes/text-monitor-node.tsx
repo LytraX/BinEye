@@ -5,7 +5,7 @@
  * never receives the whole value:
  * - **the decoding is the monitor's**, a selector on its bar (the encoding control): a `text`
  *   value is UTF-8; a `bytes` value is decoded here, in the page, with the encodings' table. A
- *   change of it changes what's shown, never the value. A new view is on Auto (task 144): the
+ *   change of it changes what's shown, never the value. A new view is on Auto: the
  *   engine's Detect encoding names the encoding (`use-auto-encoding.ts`), the bar says which;
  * - **line numbers** come from the engine's line index (`use-line-index.ts`), a count of newlines
  *   per block; until a block's count before it is known, its lines show byte offsets;
@@ -107,14 +107,14 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     s.edges.find(e => e.to.node === node.id && e.to.port === MONITOR_IN)
   );
   const source = edge?.from.node ?? null;
-  // The type the wire carries (task 131: a list's, item by item)
+  // The type the wire carries (a list's, item by item)
   const sourceType = useSheetStore(s => (edge ? outputTypeOf(s, edge.from) : 'bytes'));
   const sourceIsText = (itemOf(sourceType) ?? sourceType) === 'text';
   const isListValue = isList(sourceType);
   const sourceTitle = useSheetStore(s =>
     source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
   );
-  // Where its value is in the engine: a Tree monitor's pin is a hidden op (task 120)
+  // Where its value is in the engine: a Tree monitor's pin is a hidden op
   const engineSource = useSheetStore(s =>
     edge ? (engineEndOf(s, { node: edge.from.node, port: edge.from.port })?.node ?? null) : null
   );
@@ -123,16 +123,16 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     engineSource ? s.cancelled[engineSource] === true : false
   );
   const noInput = useSheetStore(s => missingInput(s, node.id) !== null);
-  // A record (task 124 fix 1): no text drawn, what it is in its place
+  // A record: no text drawn, what it is in its place
   const sourceKind = useSheetStore(s => {
     const from = edge ? s.nodes.find(n => n.id === edge.from.node) : undefined;
     if (!edge || !from || portOf(from, edge.from.port)?.type !== 'record') return 'value';
     return from.kind === 'op' && from.op === QUERY_OP ? 'query' : 'record';
   });
   const isRecord = sourceKind !== 'value';
-  // A record shows its JSON as text (task 135 fix 1): the hidden Format JSON on its engine end
+  // A record shows its JSON as text: the hidden Format JSON on its engine end
   // (engine/graph-glue.ts, recordJsonId); where that refuses (an XML or HTML tree), what the record
-  // is, in words (task 124 fix 1)
+  // is, in words
   const engineEnd = useSheetStore(s => {
     if (!edge || !isRecord) return null;
     const e = engineEndOf(s, { node: edge.from.node, port: edge.from.port });
@@ -146,7 +146,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     const n = endNode ? s.nodes.find(x => x.id === endNode) : undefined;
     return n?.kind === 'op' ? specOf(n.op)?.outputs[0]?.id : undefined;
   });
-  // A number or a bool, or a list's item of one (task 131 fix 1): its value in one line, not the
+  // A number or a bool, or a list's item of one: its value in one line, not the
   // bytes of its internal form
   const scalarBase = itemOf(sourceType) ?? sourceType;
   const scalar = isScalar(scalarBase) ? scalarBase : null;
@@ -157,7 +157,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     endPort && endFirstPort && endPort !== endFirstPort ? endPort : undefined
   );
   const canvas = useNodeCanvasEngine();
-  // Auto (task 144): on bytes only; a text (and a record's JSON) is UTF-8, as it always was
+  // Auto: on bytes only; a text (and a record's JSON) is UTF-8, as it always was
   const utf8Only = sourceIsText || jsonText;
   const autoOn =
     node.encoding === TEXT_AUTO && !utf8Only && !!source && !noInput && !recordMode && !scalar;
@@ -169,7 +169,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   // Auto has its answer
   const encReady = useEncodingReady(enc) && !(autoOn && auto.state === 'pending');
 
-  // The corner handle (task 156): the rows are laid out again at the drag's width
+  // The corner handle: the rows are laid out again at the drag's width
   const corner = useCornerResize(
     node.id,
     { width: node.width, height: node.height },
@@ -189,7 +189,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     [anchor.block]
   );
   const active = source !== null && !noInput && !recordMode;
-  // A list (task 131): one item at a time, from the hidden Item at the glue puts on it, so the
+  // A list: one item at a time, from the hidden Item at the glue puts on it, so the
   // view and its line index read just that item
   const listPort = useSheetStore(s => {
     if (!edge || !isListValue) return undefined;
@@ -219,7 +219,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     : jsonText
       ? recordJsonId(endNode, endPort)
       : engineSource;
-  // Another output than its node's first (task 134): its own port's windows
+  // Another output than its node's first: its own port's windows
   const wired = useSheetStore(s =>
     isListValue ? undefined : wiredPort(s, { node: node.id, port: MONITOR_IN })
   );
@@ -398,7 +398,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
 
   const selectAll = useCallback(() => setSelection({ from: 0, to: extent }), [extent]);
 
-  // A Tree monitor's selected row on this value (task 120): selected here, and jumped to
+  // A Tree monitor's selected row on this value: selected here, and jumped to
   const range = useHighlight(s =>
     engineSource && s.range?.values.includes(engineSource) ? s.range : null
   );
@@ -442,7 +442,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   }
   let linesText = '';
   // A total only once the value's size is known: before, the counts can end where nothing has
-  // come yet (a new file opening), and "1 line" would show for a moment (task 124 fix 1)
+  // come yet (a new file opening), and "1 line" would show for a moment
   if (active && index.total !== null && size !== null) {
     linesText = t('tools.bitsmixer.nodes.text.lines', { count: index.total + 1 });
   } else if (active && index.counting) {
@@ -452,7 +452,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     });
   }
   // Not counted yet: the bar keeps what it showed (the last item's lines, stepping a list) and
-  // says "Counting linesΞΒ²Ξ²β€Β¬Ξ’Β¦" only after half a second (task 133: it flashed on every step)
+  // says "Counting linesΞΒ²Ξ²β€Β¬Ξ’Β¦" only after half a second (it flashed on every step)
   const linesPending = active && !scalar && !(index.total !== null && size !== null);
   const linesShown = useSteadyText(linesText, linesPending, source);
   const offsetsShown = active && !scalar && index.before(anchor.block) === null && extent > 0;
@@ -510,7 +510,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
             </span>
           )}
           {isListValue && <ListStepper view={listView} />}
-          {/* A record shows no text (task 124 fix 1), so the tools for bytes are hidden (task 125) */}
+          {/* A record shows no text, so the tools for bytes are hidden */}
           {scalar && <ScalarCopy type={scalar} bytes={windows.shownWindow(0)} />}
           <span className={styles.monitorTools} hidden={recordMode || scalar !== null}>
             <span
@@ -638,7 +638,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
 }
 
 /**
- * The picker's Auto (task 144): its chip, and while it's the value the bar's words for what the
+ * The picker's Auto: its chip, and while it's the value the bar's words for what the
  * detector answered ("Auto: windows-1253", "Auto: UTF-8, nothing detected"); just "Auto" while the
  * answer is coming or there's nothing to detect
  */

@@ -1,5 +1,5 @@
 /**
- * The drop-to-add popover (task 160): a wire let go on empty canvas opens it at the point of the
+ * The drop-to-add popover: a wire let go on empty canvas opens it at the point of the
  * release, and it offers the things the tool says can go there. Its frame is the canvas's —
  * a focused search the moment it opens, the arrow keys through the list, Enter to choose, Escape
  * (or a click outside) to cancel, leaving nothing — and the entries are the tool's: only what can
@@ -18,7 +18,7 @@ export interface DropEntry extends PickerEntry {
   key: string;
   title: string;
   /** Its mark: the tool draws the entry's signature or shape here, at the row's right edge,
-   * in a glyph column of its own that lines up down the list (task 160 fix 1) */
+   * in a glyph column of its own that lines up down the list */
   icon?: React.ReactNode;
   /** A quiet word after the title: the port the wire lands in, or why it can't be chosen */
   detail?: string;
@@ -154,7 +154,7 @@ export function DropAddPopover({ carrying, entries, at, onPick, onCancel }: Drop
           >
             <span className={styles.title}>{entry.title}</span>
             {entry.detail !== undefined && <span className={styles.detail}>{entry.detail}</span>}
-            {/* The entry's mark at the row's right edge, in a column of its own (task 160 fix 1):
+            {/* The entry's mark at the row's right edge, in a column of its own:
                 the glyphs line up down the list, Reroute's mark with them */}
             {entry.icon !== undefined && <span className={styles.glyphs}>{entry.icon}</span>}
           </div>

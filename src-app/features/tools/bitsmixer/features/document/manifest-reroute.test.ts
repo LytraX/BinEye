@@ -1,9 +1,3 @@
-/**
- * The Reroute in the document (task 160): its kind, its sides written only when they aren't the
- * defaults, and — by DOCUMENT.md's rule for a new kind — exactly what an older BinEye does with
- * one: reads it as an opaque frame that keeps every field and every wire, shows nothing of it,
- * and writes it back unchanged. Nothing is ever dropped.
- */
 import { createManifest, parseManifest, serializeManifest } from '@shared/format/bitsmixer';
 import type { ManifestDoc } from '@shared/format/bitsmixer';
 import { OpaqueNodeSchema, isKnownNodeDoc } from '@shared/format/bitsmixer/schema';
@@ -11,9 +5,9 @@ import { fromManifest, toManifest } from './manifest-glue';
 
 const B64 = 'encode.base64.decode';
 
-function manifest(withSides: boolean): ManifestDoc {
+function manifest(withSides: boolean, sideOut = 'bottom'): ManifestDoc {
   const reroute = withSides
-    ? { id: 'r1', type: 'reroute', x: 150, y: 40, sideIn: 'top', sideOut: 'bottom', future: 7 }
+    ? { id: 'r1', type: 'reroute', x: 150, y: 40, sideIn: 'top', sideOut, future: 7 }
     : { id: 'r1', type: 'reroute', x: 150, y: 40 };
   const text = JSON.stringify({
     ...createManifest('doc-1'),
@@ -60,58 +54,75 @@ function manifest(withSides: boolean): ManifestDoc {
   return r.manifest;
 }
 
-describe('the Reroute in the document (task 160)', () => {
-  it('reads as a reroute with its sides, and defaults when they are absent', () => {
+describe('the Reroute in the document', () => {
+  it('converts named sides to angles and defaults missing directions', () => {
     const read = fromManifest(manifest(true)).sheets[0];
     expect(read.nodes[2]).toMatchObject({
       kind: 'reroute',
       x: 150,
       y: 40,
-      sideIn: 'top',
-      sideOut: 'bottom',
+      angleIn: 270,
+      angleOut: 90,
       extra: { future: 7 },
     });
     const plain = fromManifest(manifest(false)).sheets[0];
-    expect(plain.nodes[2]).toMatchObject({ kind: 'reroute', sideIn: 'left', sideOut: 'right' });
+    expect(plain.nodes[2]).toMatchObject({ kind: 'reroute', angleIn: 180, angleOut: 0 });
     expect((plain.nodes[2] as { extra?: unknown }).extra).toBeUndefined();
   });
 
-  it('writes its sides only when they are not the defaults, and round trips whole', () => {
-    for (const sides of [false, true]) {
-      const m = manifest(sides);
-      const { sheets, activeSheet, sources } = fromManifest(m);
-      const again = toManifest(m, sheets, activeSheet, sources);
-      expect(JSON.parse(serializeManifest(again))).toEqual(JSON.parse(serializeManifest(m)));
-    }
-    // a sheet built here writes no side fields at all for the defaults
+  it('keeps the input direction and separates legacy sockets on the same side', () => {
+    const read = fromManifest(manifest(true, 'top')).sheets[0];
+    expect(read.nodes[2]).toMatchObject({ kind: 'reroute', angleIn: 270, angleOut: 315 });
+  });
+
+  it('writes only nondefault angles and round trips the migrated manifest', () => {
+    const legacy = manifest(true);
+    const migrated = fromManifest(legacy);
+    const current = toManifest(legacy, migrated.sheets, migrated.activeSheet, migrated.sources);
+    expect(current.sheets[0].nodes[2]).toEqual({
+      id: 'r1',
+      type: 'reroute',
+      x: 150,
+      y: 40,
+      angleIn: 270,
+      angleOut: 90,
+      future: 7,
+    });
+    const read = fromManifest(parsed(JSON.parse(serializeManifest(current))));
+    const saved = toManifest(current, read.sheets, read.activeSheet, read.sources);
+    expect(serializeManifest(saved)).toBe(serializeManifest(current));
+
     const m = manifest(false);
     const { sheets, activeSheet, sources } = fromManifest(m);
     sheets[0].nodes = sheets[0].nodes.map(n =>
-      n.id === 'r1' && n.kind === 'reroute' ? { ...n, sideOut: 'left' } : n
+      n.id === 'r1' && n.kind === 'reroute' ? { ...n, angleOut: 45 } : n
     );
     const out = toManifest(m, sheets, activeSheet, sources);
     const r = out.sheets[0].nodes.find(n => n.id === 'r1');
-    expect(r).toMatchObject({ type: 'reroute', sideOut: 'left' });
-    expect(r).not.toHaveProperty('sideIn'); // the default is left and stays unsaid
+    expect(r).toMatchObject({ type: 'reroute', angleOut: 45 });
+    expect(r).not.toHaveProperty('angleIn');
+    expect(r).not.toHaveProperty('sideOut');
   });
 
   it('an older BinEye: unknown kind, opaque frame, every field and wire kept, none shown', () => {
-    const node = manifest(true).sheets[0].nodes[2] as Record<string, unknown>;
+    const legacy = manifest(true);
+    const migration = fromManifest(legacy);
+    const current = toManifest(legacy, migration.sheets, migration.activeSheet, migration.sources);
+    const node = current.sheets[0].nodes[2];
     // an older build doesn't know the kind: it takes the opaque path
     const asOpaque = OpaqueNodeSchema.parse(node);
     expect(asOpaque).toMatchObject({ id: 'r1', type: 'reroute', x: 150, y: 40 });
-    // its sides, its unknown fields and its wires survive the parse untouched…
     expect(JSON.parse(JSON.stringify(asOpaque))).toMatchObject(node);
-    // …and it is written back as it came: an opaque frame round trip
-    const asUnknown = JSON.parse(JSON.stringify(manifest(true)));
+    const asUnknown = JSON.parse(JSON.stringify(current));
     // (the older build's schema: a type this build doesn't know — the manifest parse is loose)
     expect(isKnownNodeDoc(node as never)).toBe(true); // this build does know it, of course
-    asUnknown.sheets[0].nodes[2] = { id: 'r9', type: 'widget', x: 1, y: 2, keep: { me: true } };
+    asUnknown.sheets[0].nodes[2] = { ...node, type: 'widget' };
     const { sheets, activeSheet, sources } = fromManifest(parsed(asUnknown));
     const opaque = sheets[0].nodes[2];
     expect(opaque).toMatchObject({ kind: 'opaque' });
     const back = toManifest(parsed(asUnknown), sheets, activeSheet, sources);
     expect(back.sheets[0].nodes[2]).toEqual(asUnknown.sheets[0].nodes[2]);
+    expect(back.sheets[0].edges).toEqual(current.sheets[0].edges);
   });
 });
 

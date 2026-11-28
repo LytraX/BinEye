@@ -1,15 +1,9 @@
-/**
- * The rule for when a released connection drag opens the tool's drop-to-add popover
- * (task 160 fix 1): it is for new wires only. A wire picked up from a connected input and let go
- * on empty canvas is a disconnect, as it was before the popover existed — the canvas sends that
- * release to the ordinary connection drop instead, and the tool never sees a popover request.
- */
 import { dropToAddRelease } from './drop-to-add';
 
 /** A release on empty canvas, clear of every port and node, after a real drag */
 const CLEAR = { enabled: true, pickedUp: false, hovered: false, movedClear: true, overNode: false };
 
-describe('dropToAddRelease (task 160 fix 1)', () => {
+describe('dropToAddRelease', () => {
   it('opens for a new wire drawn from an output and let go on empty canvas', () => {
     expect(dropToAddRelease(CLEAR)).toBe(true);
   });

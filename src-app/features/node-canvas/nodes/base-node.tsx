@@ -28,14 +28,14 @@ export interface BaseNodeProps {
   // Keys (`portKey`) of this node's ports whose connection is invalid
   invalidPorts: ReadonlySet<string>;
   /**
-   * The ids of this node's ports that have a wire (task 138): drawn at full strength, the others
+   * The ids of this node's ports that have a wire: drawn at full strength, the others
    * faded. Absent, every port at full strength (a tool whose ports don't say it: Words)
    */
   wiredPorts?: ReadonlySet<string>;
-  /** The node's ground (a plain colour): a free port's colour is mixed with it (task 138) */
+  /** The node's ground (a plain colour): a free port's colour is mixed with it */
   portGround?: string;
   /**
-   * A port's hover in words, in place of its `description` (task 138), asked when the pointer
+   * A port's hover in words, in place of its `description`, asked when the pointer
    * reaches the port, so it says what the sheet has then
    */
   portHover?: (def: ConnectionPointDefinition) => string | undefined;

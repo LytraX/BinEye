@@ -1,25 +1,25 @@
 /**
- * A bytes or text wire dropped on a Tree view (task 120 fix 1): the Tree view takes parsed data, so
+ * A bytes or text wire dropped on a Tree view: the Tree view takes parsed data, so
  * the drop puts a parser between them, already wired, where it overlaps nothing: to the Tree view's
  * left at its top's height when that's free, else the nearest free spot around it, in view when
  * there's room there.
  *
- * **Which parser** (task 124): Parse JSON, unless the data clearly is YAML or TOML:
+ * **Which parser**: Parse JSON, unless the data clearly is YAML or TOML:
  * - **the name** of the file the wire comes from (a File node's, or an Input's loaded file, through
  *   the ops before it): `.yaml` or `.yml` is Parse YAML, `.toml` Parse TOML;
  * - **else its first bytes** (an Input's own, or 4 KiB the engine gives for the wire), their first
  *   line that isn't blank or a comment: `---`, `%YAML`, `- item` or `key: value` is YAML; `key =
  *   value`, or a `[table]` with a `key = value` line after it, is TOML. Anything else, JSON.
  *
- * **XML** (task 125): a name ending in `.xml`, `.svg`, `.xsd`, `.xslt`, `.pom`, `.csproj` and the
+ * **XML**: a name ending in `.xml`, `.svg`, `.xsd`, `.xslt`, `.pom`, `.csproj` and the
  * like (XML_NAMES), else text that starts with `<?xml`, a comment, the doctype or a tag, or UTF-16
  * with a BOM and a `<`.
  *
- * **HTML** (task 129): a name ending in `.html` or `.htm` (`.xhtml` stays XML), else text that
+ * **HTML**: a name ending in `.html` or `.htm` (`.xhtml` stays XML), else text that
  * starts, after white space and a BOM, with `<!doctype html` or `<html`, ignoring case. Checked
  * before XML's look at the first bytes, which a page would also pass.
  *
- * **JSON's dialect** (task 127), by the name alone: `.json5` is JSON5; `.jsonc`, `tsconfig*.json`,
+ * **JSON's dialect**, by the name alone: `.json5` is JSON5; `.jsonc`, `tsconfig*.json`,
  * `jsconfig.json`, `settings.json` and a `.json` in a `.vscode` folder are JSONC; else JSON.
  */
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
@@ -39,7 +39,7 @@ export const PARSE_TOML = 'parse.toml.parse';
 export const PARSE_XML = 'parse.xml.parse';
 export const PARSE_HTML = 'parse.html.parse';
 
-/** The names XML files go by (task 125): XML itself and the formats built on it */
+/** The names XML files go by: XML itself and the formats built on it */
 const XML_NAMES =
   /\.(xml|svg|xsd|xsl|xslt|pom|csproj|vbproj|fsproj|vcxproj|props|targets|nuspec|resx|xaml|plist|rss|atom|xhtml|wsdl|kml|gpx|opml|xlf|xliff|config)$/;
 /** The room between the inserted node and the Tree view */
@@ -59,7 +59,7 @@ export function parserForName(name: string | null | undefined): string | null {
   return null;
 }
 
-/** Parse JSON's dialect for a file's name (task 127): 'json5', 'jsonc', or null (JSON) */
+/** Parse JSON's dialect for a file's name: 'json5', 'jsonc', or null (JSON) */
 export function dialectForName(name: string | null | undefined): 'json5' | 'jsonc' | null {
   if (!name) return null;
   const n = name.toLowerCase().replace(/\\/g, '/');
@@ -82,7 +82,7 @@ const YAML_PAIR = /^(?:"[^"\n]*"|'[^'\n]*'|[^\s:{}[\],#"'&*!|>%@`][^:\n]*?)\s*:(
 
 /** A look at the first bytes (the module's comment says what it finds) */
 export function parserForText(head: Uint8Array): string {
-  // UTF-16 with a BOM and a `<` first: XML (task 125)
+  // UTF-16 with a BOM and a `<` first: XML
   if (
     head.length >= 4 &&
     ((head[0] === 0xff && head[1] === 0xfe && head[2] === 0x3c && head[3] === 0) ||
@@ -91,7 +91,7 @@ export function parserForText(head: Uint8Array): string {
     return PARSE_XML;
   let text = new TextDecoder('utf-8', { fatal: false }).decode(head.subarray(0, SNIFF_BYTES));
   if (text.startsWith('ο»Ώ')) text = text.slice(1);
-  // An HTML page (task 129): its doctype or its html element first
+  // An HTML page: its doctype or its html element first
   if (/^\s*<(!doctype\s+html[\s>]|html[\s>])/i.test(text)) return PARSE_HTML;
   // `<?xml`, or a tag (a name, a comment, the doctype) as the first thing
   if (/^\s*<(\?xml[\s?]|!--|!DOCTYPE[\s>]|[A-Za-z_:\u00C0-\uFFFD])/.test(text)) return PARSE_XML;
@@ -209,7 +209,7 @@ export function insertParseJson(
     { within }
   );
   const id = store.addNode({ kind: 'op', op }, at);
-  // Parse JSON in the dialect the file's name says (task 127)
+  // Parse JSON in the dialect the file's name says
   if (op === PARSE_JSON) {
     const dialect = dialectForName(sourceOf(useSheetStore.getState(), from)?.name);
     if (dialect) useSheetStore.getState().setParam(id, 'dialect', dialect);
@@ -225,11 +225,11 @@ export function insertParseJson(
   return id;
 }
 
-/** Text to number (task 131), put between a text wire and a number port it's dropped on */
+/** Text to number, put between a text wire and a number port it's dropped on */
 export const TEXT_TO_NUMBER = 'bridge.text.to-number';
 
 /**
- * Text (or a list of texts) dropped on a number port (task 131; 1.2's converter, as a node): Text
+ * Text (or a list of texts) dropped on a number port ( 1.2's converter, as a node): Text
  * to number between them, left of the target, its mark and separator shown to be chosen. The new
  * node's id, or null when the wires can't be made
  */
@@ -274,7 +274,7 @@ export function insertTextToNumber(
 }
 
 /**
- * A wire's converter turned into a node (task 136, its chip's *Turn into a node*): an ordinary
+ * A wire's converter turned into a node (its chip's *Turn into a node*): an ordinary
  * Decode text or Encode text node with the converter's parameters, between the wire's two ends
  * (halfway, where it overlaps nothing), wired to both; the wire, and the chip with it, go. Removing
  * the node later leaves the two ends unconnected, never a wrong wire. The new node's id, or null

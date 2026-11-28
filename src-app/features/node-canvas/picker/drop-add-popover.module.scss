@@ -1,4 +1,4 @@
-// The drop-to-add popover (task 160): a small panel at the point a wire was let go, sized by its
+// The drop-to-add popover: a small panel at the point a wire was let go, sized by its
 // content and kept inside the window by the component. It floats over everything (a portal) and
 // dresses in the app's menu colours, so it belongs with the other floating panels.
 .popover {
@@ -81,8 +81,7 @@
   text-overflow: ellipsis;
 }
 
-// The port the wire lands in, a quiet word after the title (task 160 fix 1: it used to be pushed
-// to the right edge; the glyph column lives there now)
+// The landing port label sits next to the title.
 .detail {
   flex: none;
   color: var(--menu-text-secondary);
@@ -91,7 +90,7 @@
 }
 
 // The entry's mark (its port signature, or the Reroute's two dots and their wire) at the row's
-// right edge — a column of its own (task 160 fix 1), wide enough for the widest multi-port
+// right edge — a column of its own, wide enough for the widest multi-port
 // signature, so every row's glyphs start at the same x and the marks line up down the list
 .glyphs {
   margin-left: auto;

@@ -1,8 +1,13 @@
+import { normalizeAngle } from '@features/node-canvas/geometry/ports';
+import {
+  DEFAULT_JUNCTION_DIRECTIONS,
+  JUNCTION_MIN_SEPARATION,
+} from '@features/node-canvas/nodes/junction';
 /**
  * The sheet and its sources as a manifest, and back (DOCUMENT.md, "The manifest"). Pure.
  *
  * - Every sheet is read and written, in the manifest's order, and the active one (`activeSheet`,
- *   task 119); the manifest's unknown fields and every node and source this build doesn't know
+ *   ); the manifest's unknown fields and every node and source this build doesn't know
  *   are kept as they were read, and written back.
  * - A node's unknown fields ride along in its `extra`; an opaque node is its raw object.
  * - Sources are written in the order they were read, new ones after.
@@ -95,7 +100,7 @@ const KNOWN: Record<string, string[]> = {
     'inputs',
     'rows',
   ],
-  reroute: ['id', 'type', 'x', 'y', 'sideIn', 'sideOut'],
+  reroute: ['id', 'type', 'x', 'y', 'angleIn', 'angleOut', 'sideIn', 'sideOut'],
 };
 
 function extraOf(
@@ -109,7 +114,7 @@ function extraOf(
 
 /**
  * Ops that went, read as the op that replaced them (DOCUMENT.md, "Ops that went"): its id, and the
- * parameters that make it do what the old one did. Task 139: AES-CBC decrypt is AES decrypt in
+ * parameters that make it do what the old one did. AES-CBC decrypt is AES decrypt in
  * CBC mode, with the same parameters (key, IV, padding) and ports
  */
 const REPLACED_OPS: Readonly<Record<string, { op: string; params: Record<string, BmParam> }>> = {
@@ -135,10 +140,10 @@ export function nodeFromDoc(n: NodeDoc): BmUiNode {
         params: { ...(o.params as Record<string, BmParam>), ...replaced?.params },
         ...(o.forms ? { forms: o.forms as Record<string, ParamForm> } : {}),
         ...(o.advanced !== undefined ? { advanced: o.advanced } : {}),
-        // Only `true` bypasses (task 122): off is the field's absence, and anything else reads as
+        // Only `true` bypasses: off is the field's absence, and anything else reads as
         // off, so a wrong value never fails a document
         ...(raw.bypass === true ? { bypass: true } : {}),
-        // Repeat (task 123): an object; each field checked, the default where it's wrong, so a
+        // Repeat: an object; each field checked, the default where it's wrong, so a
         // hand edit never fails a document
         ...(readRepeat(raw.repeat) ? { repeat: readRepeat(raw.repeat) } : {}),
         ...(extraOf(raw, KNOWN.op) ? { extra: extraOf(raw, KNOWN.op) } : {}),
@@ -201,24 +206,36 @@ export function nodeFromDoc(n: NodeDoc): BmUiNode {
       };
     }
     case 'reroute': {
-      // The Reroute (task 160): its sides, wrong ones read as the defaults, unknown fields kept
+      // Read saved angles or migrate named sides.
       const extra = extraOf(raw, KNOWN.reroute);
-      const side = (v: unknown, d: 'left' | 'right' | 'top' | 'bottom') =>
-        v === 'left' || v === 'right' || v === 'top' || v === 'bottom' ? v : d;
+      const legacyAngles = { left: 180, right: 0, top: 270, bottom: 90 };
+      const angleIn = normalizeAngle(
+        n.angleIn ?? (n.sideIn ? legacyAngles[n.sideIn] : DEFAULT_JUNCTION_DIRECTIONS.angleIn)
+      );
+      const angleOut = normalizeAngle(
+        n.angleOut ?? (n.sideOut ? legacyAngles[n.sideOut] : DEFAULT_JUNCTION_DIRECTIONS.angleOut)
+      );
+      const gap = normalizeAngle(angleOut - angleIn);
       return {
         id: n.id,
         x: n.x,
         y: n.y,
         kind: 'reroute',
-        sideIn: side(n.sideIn, 'left'),
-        sideOut: side(n.sideOut, 'right'),
+        angleIn,
+        // Keep the input direction when two stored directions overlap.
+        angleOut:
+          gap < JUNCTION_MIN_SEPARATION
+            ? normalizeAngle(angleIn + JUNCTION_MIN_SEPARATION)
+            : gap > 360 - JUNCTION_MIN_SEPARATION
+              ? normalizeAngle(angleIn - JUNCTION_MIN_SEPARATION)
+              : angleOut,
         ...(extra ? { extra } : {}),
       };
     }
     default: {
       const m = n;
       if (m.monitorType === 'check') {
-        // The Check monitor (task 134): its rows as saved, their letters kept as inputs
+        // The Check monitor: its rows as saved, their letters kept as inputs
         const extra = extraOf(raw, KNOWN.monitorCheck);
         const rows = (m.rows ?? []).map(r => ({ ...r }) as CheckRow);
         const inputs = [...(m.inputs ?? [])];
@@ -236,7 +253,7 @@ export function nodeFromDoc(n: NodeDoc): BmUiNode {
         };
       }
       if (m.monitorType === 'entropy') {
-        // The Entropy view (task 140)
+        // The Entropy view
         const extra = extraOf(raw, KNOWN.monitorEntropy);
         const block = typeof m.blockSize === 'number' ? Math.round(m.blockSize) : NaN;
         return {
@@ -374,14 +391,14 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         ...n.extra,
       };
     case 'reroute':
-      // The Reroute (task 160): its sides are written only when they aren't the defaults
+      // Write only angles that differ from their defaults.
       return {
         id: n.id,
         type: 'reroute',
         x: n.x,
         y: n.y,
-        ...(n.sideIn !== 'left' ? { sideIn: n.sideIn } : {}),
-        ...(n.sideOut !== 'right' ? { sideOut: n.sideOut } : {}),
+        ...(n.angleIn !== DEFAULT_JUNCTION_DIRECTIONS.angleIn ? { angleIn: n.angleIn } : {}),
+        ...(n.angleOut !== DEFAULT_JUNCTION_DIRECTIONS.angleOut ? { angleOut: n.angleOut } : {}),
         ...n.extra,
       };
     case 'monitor.text':
@@ -401,7 +418,7 @@ export function nodeToDoc(n: BmUiNode): NodeDoc {
         id: n.id,
         type: 'monitor',
         monitorType: 'tree',
-        // A list pin (task 131) is version 2: a build before lists keeps the node whole, opaque
+        // A list pin is version 2: a build before lists keeps the node whole, opaque
         kindVersion: n.pins.some(p => p.type.startsWith('list<')) ? 2 : 1,
         x: n.x,
         y: n.y,
@@ -472,7 +489,7 @@ export interface ReadDocument {
 }
 
 /**
- * A wire with a converter as the app's (task 136): its parameters that aren't the defaults. One
+ * A wire with a converter as the app's: its parameters that aren't the defaults. One
  * this build can't run (another op, a newer version) is kept as read (`raw`), and written back
  */
 function edgeFromConverted(e: ConvertedEdgeDoc): BmEdge {
@@ -493,9 +510,9 @@ function edgeFromConverted(e: ConvertedEdgeDoc): BmEdge {
 }
 
 /**
- * A sheet's wires as the manifest's (task 136): a wire with a converter (Decode text, or Encode text
+ * A sheet's wires as the manifest's: a wire with a converter (Decode text, or Encode text
  * that isn't the UTF-8 pass-through) in `convertedEdges`, its op's version and every parameter;
- * the others in `edges`, as before. Text into a bytes port at UTF-8 is a plain wire, as it was
+ * plain wires in `edges`. This includes UTF-8 text into a bytes port.
  */
 function edgesToDoc(sheet: Pick<DocSheet, 'nodes' | 'edges'>): {
   edges: EdgeDoc[];
@@ -573,7 +590,7 @@ export function fromManifest(m: ManifestDoc): ReadDocument {
 
 /** The app's sheet as the manifest's, on top of the sheet read (its unknown fields stay) */
 export function sheetToDoc(sheet: DocSheet, base: SheetDoc | undefined): SheetDoc {
-  // The wires are the sheet's: the converted ones read are written again from it (task 136)
+  // The wires are the sheet's: the converted ones read are written again from it
   const { convertedEdges: _read, ...kept } = base ?? ({} as Partial<SheetDoc>);
   void _read;
   return {
@@ -594,8 +611,7 @@ export function sheetToDoc(sheet: DocSheet, base: SheetDoc | undefined): SheetDo
  * The manifest of the sheets and their sources, on top of `base` (the manifest read or last
  * written): each sheet's unknown fields are kept from the sheet of the same id, and the
  * document's own. The sheets are written in the tabs' order; a sheet closed is gone. The active
- * sheet is written when it isn't the first (or the manifest had it): a document showing its first
- * sheet is written as before 119.
+ * sheet id is written when it differs from the first sheet or when the manifest has the field.
  */
 export function toManifest(
   base: ManifestDoc,

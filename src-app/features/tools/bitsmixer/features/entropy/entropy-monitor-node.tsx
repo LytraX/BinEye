@@ -1,5 +1,5 @@
 /**
- * The Entropy view (task 140; bitsmixer-nodes.md 2.5; UI.md, "The Entropy view"): a monitor on
+ * The Entropy view ( bitsmixer-nodes.md 2.5; UI.md, "The Entropy view"): a monitor on
  * bytes, a graph of the entropy of each block of the value wired into it, or of its byte
  * frequency. Its numbers are the engine's Entropy and Byte frequency ops, run behind it as the
  * Check monitor runs its hidden ops (`<id>~entropy`, `<id>~freq`, engine/graph-glue.ts), read as
@@ -53,7 +53,7 @@ const BAR_HEIGHT = 30;
 function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
   const { node } = props;
   const { t, i18n } = useTranslation();
-  // The corner handle (task 156): the chart is drawn again at the drag's size, once a frame
+  // The corner handle: the chart is drawn again at the drag's size, once a frame
   const corner = useCornerResize(
     node.id,
     { width: node.width, height: node.height },

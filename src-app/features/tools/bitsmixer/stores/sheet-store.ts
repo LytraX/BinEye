@@ -1,5 +1,5 @@
 /**
- * BitsMixer's sheet and its canvas state: the sheet shown (task 112; task 119: the active one of the
+ * BitsMixer's sheet and its canvas state: the sheet shown (the active one of the
  * document's sheets, the others are held in sheets-store.ts). One store for the
  * graph (nodes and edges, the viewport) and the canvas's interaction state (the dragged
  * connection, the hovered port, Space, z-order), as Words keeps them; the engine's view of the
@@ -53,9 +53,12 @@ import {
   type TreePin,
 } from './types';
 import { DEFAULT_REPEAT } from './repeat';
-import type { PortSide } from '@features/node-canvas/geometry/ports';
-import { turnSide } from '@features/node-canvas/geometry/ports';
-import { JUNCTION_SIZE } from '@features/node-canvas/nodes/junction';
+import { normalizeAngle } from '@features/node-canvas/geometry/ports';
+import {
+  DEFAULT_JUNCTION_DIRECTIONS,
+  JUNCTION_SIZE,
+  type JunctionDirections,
+} from '@features/node-canvas/nodes/junction';
 import { dissolveNodeEdges } from '@features/node-canvas/graph/junction';
 import { portKey as canvasPortKey } from '@features/node-canvas/graph/edges';
 import type { RerouteNode } from './types';
@@ -68,21 +71,21 @@ export interface Viewport {
 
 /** What a new node is: an op by its id, a file, an input (typed bytes), or the hex monitor */
 export type NewNode =
-  // `params`: set over the op's defaults (task 133: the picker's Math entries, ADD for Arithmetic)
+  // `params`: set over the op's defaults (the picker's Math entries, ADD for Arithmetic)
   | { kind: 'op'; op: string; params?: Record<string, BmParam> }
   | { kind: 'file' }
   | { kind: 'input' }
-  // The Number and List inputs (task 133)
+  // The Number and List inputs
   | { kind: 'input.number' }
   | { kind: 'input.list' }
-  // The Reroute (task 160): a dot on the sheet — its sides are all it is
+  // The Reroute: a dot on the sheet — its sides are all it is
   | { kind: 'reroute' }
   | { kind: 'monitor.hex' }
   | { kind: 'monitor.text' }
   | { kind: 'monitor.tree' }
-  // The Check monitor (task 134)
+  // The Check monitor
   | { kind: 'monitor.check' }
-  // The Entropy view (task 140)
+  // The Entropy view
   | { kind: 'monitor.entropy' };
 
 /** A sheet as a document gives it (features/document/manifest-glue.ts) */
@@ -105,7 +108,7 @@ export interface SheetState extends BmSheet {
   /** Node ids, back to front (a node dragged or clicked comes to the front) */
   zStack: string[];
   /**
-   * The selected nodes (task 122): a click on a node selects it, Shift or Ctrl adds or takes it
+   * The selected nodes: a click on a node selects it, Shift or Ctrl adds or takes it
    * away, a click on the empty canvas or Escape clears. Not the document's: never saved, never
    * an edit
    */
@@ -129,11 +132,11 @@ export interface SheetState extends BmSheet {
   bringToFront(id: string): void;
   setParam(id: string, param: string, value: BmParam): void;
   /**
-   * A wire's converter's parameter (task 136, converters.ts), by the wire's receiver: kept on the
+   * A wire's converter's parameter (converters.ts), by the wire's receiver: kept on the
    * wire while any differs from the converter's defaults
    */
   setConverterParam(to: PortRef, param: string, value: BmParam): void;
-  /** A Number input's or a List input's own fields (task 133) */
+  /** A Number input's or a List input's own fields */
   setInputFields(
     id: string,
     fields: Partial<Pick<NumberInputNode, 'text' | 'bits' | 'signed'>> &
@@ -142,10 +145,10 @@ export interface SheetState extends BmSheet {
   setBytesForm(id: string, param: string, form: BytesForm): void;
   /** A text monitor's decoding (an encoding's id): what it shows, never the value */
   setMonitorEncoding(id: string, encoding: string): void;
-  /** The Entropy view's Block size (clamped to 16 to 16 MiB) or mode (task 140) */
+  /** The Entropy view's Block size (clamped to 16 to 16 MiB) or mode */
   setEntropyView(id: string, change: { blockSize?: number; mode?: EntropyMode }): void;
   /**
-   * A Tree monitor's pins (task 120): add one (its id made here, `p1`, `p2`, ... never reused in
+   * A Tree monitor's pins: add one (its id made here, `p1`, `p2`, ... never reused in
    * the node), change one (its path, name, type, first: its port id and wires stay), remove one
    * (its wires go with it)
    */
@@ -153,7 +156,7 @@ export interface SheetState extends BmSheet {
   updatePin(tree: string, pin: string, patch: Partial<Omit<TreePin, 'id'>>): void;
   removePin(tree: string, pin: string): void;
   /**
-   * A Check monitor's rows (task 134): add one (its id made here, `r1`, `r2`, ... never reused in
+   * A Check monitor's rows: add one (its id made here, `r1`, `r2`, ... never reused in
    * the node; null past 64 rows), change one, remove one, put one at another place, copy one under
    * itself. A row's letters are kept as inputs while it uses them
    */
@@ -166,13 +169,13 @@ export interface SheetState extends BmSheet {
   setNumberBase(id: string, param: string, base: NumberParamBase): void;
   setAdvanced(id: string, shown: boolean): void;
   /**
-   * Bypasses ops or turns them on (task 122): saved in the document, so an edit like a
+   * Bypasses ops or turns them on: saved in the document, so an edit like a
    * parameter's. The caller checks which can be (stores/bypass.ts); a node that isn't an op is
    * left as it is
    */
   setBypass(ids: readonly string[], on: boolean): void;
   /**
-   * Sets repeat on ops (task 123), or takes it off (null); a patch changes only its fields of
+   * Sets repeat on ops, or takes it off (null); a patch changes only its fields of
    * each node's mode (the popover's Until, Max, the text rule, the pass given). Saved in the
    * document, like bypass. The caller checks which can repeat (stores/repeat.ts)
    */
@@ -181,14 +184,14 @@ export interface SheetState extends BmSheet {
   select(id: string, add: boolean): void;
   clearSelection(): void;
   /**
-   * Turn the reroutes a quarter (task 160): both sockets of each go to the next side clockwise
+   * Turn the reroutes a quarter: both sockets of each go to the next side clockwise
    * (left → top → right → bottom). The sheet's shortcut and the dot's menu both go through it
    */
   rotateReroutes(ids: readonly string[]): void;
   /** Say which side a reroute's input or output sits on, from its menu */
-  setRerouteSide(id: string, sides: Partial<{ sideIn: PortSide; sideOut: PortSide }>): void;
+  setRerouteDirections(id: string, directions: Partial<JunctionDirections>): void;
   /**
-   * Make a reroute in a wire (task 160): a double-click or an Alt-click on a line. The dot's
+   * Make a reroute in a wire: a double-click or an Alt-click on a line. The dot's
    * input lands at `at`, the wire runs into it and out again, and the dot is selected
    */
   splitEdge(edgeKey: string, at: { x: number; y: number }): string | null;
@@ -292,7 +295,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
         as: 'automatic',
       };
     } else if (node.kind === 'reroute') {
-      created = { id, x: at.x, y: at.y, kind: 'reroute', sideIn: 'left', sideOut: 'right' };
+      created = { id, x: at.x, y: at.y, kind: 'reroute', ...DEFAULT_JUNCTION_DIRECTIONS };
     } else if (node.kind === 'monitor.text') {
       created = {
         id,
@@ -300,7 +303,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
         y: at.y,
         kind: 'monitor.text',
         ...TEXT_MONITOR_DEFAULT_SIZE,
-        // A new view detects (task 144); a document's keeps the encoding it was saved with
+        // A new view detects; a document's keeps the encoding it was saved with
         encoding: TEXT_AUTO,
       };
     } else if (node.kind === 'monitor.tree') {
@@ -346,7 +349,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   removeNode(id) {
     const gone = get().nodes.find(n => n.id === id);
     set(s => {
-      // A Reroute is only a bend (task 160): deleting it dissolves it, its wires carry on
+      // A Reroute is only a bend: deleting it dissolves it, its wires carry on
       const edges =
         gone?.kind === 'reroute' ? dissolveNodeEdges(s.edges, id) : removeNodeEdges(s.edges, id);
       return {
@@ -595,27 +598,30 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
     }));
   },
 
-  /** Turn the dots a quarter (task 160): both sockets of each go to the next side clockwise */
+  /** Turn both sockets of each reroute 90 degrees clockwise. */
   rotateReroutes(ids) {
     const change = new Set(ids);
     set(s => ({
       nodes: s.nodes.map(n =>
         n.kind === 'reroute' && change.has(n.id)
-          ? { ...n, sideIn: turnSide(n.sideIn), sideOut: turnSide(n.sideOut) }
+          ? {
+              ...n,
+              angleIn: normalizeAngle(n.angleIn + 90),
+              angleOut: normalizeAngle(n.angleOut + 90),
+            }
           : n
       ),
     }));
   },
 
-  /** Say which side a reroute's input or output sits on, from its menu */
-  setRerouteSide(id, sides: Partial<Pick<RerouteNode, 'sideIn' | 'sideOut'>>) {
+  setRerouteDirections(id, directions) {
     set(s => ({
-      nodes: mapNode(s.nodes, id, n => (n.kind === 'reroute' ? { ...n, ...sides } : n)),
+      nodes: mapNode(s.nodes, id, n => (n.kind === 'reroute' ? { ...n, ...directions } : n)),
     }));
   },
 
   /**
-   * Make a reroute in a wire (task 160): the dot lands at `at` (its input's centre is put there
+   * Make a reroute in a wire: the dot lands at `at` (its input's centre is put there
    * once it's measured), the wire runs into it and out again; the dot takes the selection, so its
    * shortcut and menu reach it at once
    */
@@ -631,8 +637,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
           x: Math.round(at.x - JUNCTION_SIZE / 2),
           y: Math.round(at.y - JUNCTION_SIZE / 2),
           kind: 'reroute',
-          sideIn: 'left',
-          sideOut: 'right',
+          ...DEFAULT_JUNCTION_DIRECTIONS,
         } as RerouteNode,
       ],
       edges: [
@@ -773,7 +778,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
 }));
 
 /**
- * A wire's converter goes when its types stop differing (task 136, converters.ts), whatever changed
+ * A wire's converter goes when its types stop differing (converters.ts), whatever changed
  * them (a wire upstream, a bypass, a parameter, another sheet shown): after every change of the
  * nodes or the wires, so it comes back with its defaults when they differ again
  */
@@ -784,7 +789,7 @@ useSheetStore.subscribe((state, prev) => {
 });
 
 /**
- * The Check monitors' letters after a change (task 134): wired or used by a row, in the order they
+ * The Check monitors' letters after a change: wired or used by a row, in the order they
  * came; the nodes array is kept when nothing changed
  */
 function tidyChecks(nodes: BmUiNode[], edges: BmSheet['edges']): BmUiNode[] {

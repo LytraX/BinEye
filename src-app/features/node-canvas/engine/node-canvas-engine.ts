@@ -3,9 +3,8 @@ import {
   getCurvedPath,
   getCurveMidpoint,
   ConnectionPointDefinition,
-  PortSide,
   PortType,
-  defaultSide,
+  defaultPortAngle,
 } from '../geometry/ports';
 
 /**
@@ -31,8 +30,8 @@ export interface PortLayout {
   y: number;
   /** Effective relative X (0-1), used to pick the curve direction */
   relX: number;
-  /** The side the port faces (task 160): measured ports always have one */
-  side: PortSide;
+  /** The measured port?s outward angle */
+  angle: number;
   type: PortType;
 }
 
@@ -56,7 +55,7 @@ export interface WorldPort {
   x: number;
   y: number;
   relX: number;
-  side: PortSide;
+  angle: number;
   type: PortType;
 }
 
@@ -83,7 +82,7 @@ interface EdgeEntry {
   from: PortRef;
   to: PortRef;
   path: SVGPathElement;
-  /** The invisible wide line a gesture on a thin wire is caught on (task 160), when it has one */
+  /** The invisible wide line a gesture on a thin wire is caught on, when it has one */
   hit?: SVGPathElement;
 }
 
@@ -241,6 +240,7 @@ export class NodeCanvasEngine {
   private applyViewport() {
     if (!this.world) return;
     const { x, y, zoom } = this.viewport;
+    this.world.style.setProperty('--node-canvas-zoom', String(zoom));
     this.world.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
   }
 
@@ -354,7 +354,7 @@ export class NodeCanvasEngine {
       x: entry.x + port.x,
       y: entry.y + port.y,
       relX: port.relX,
-      side: port.side,
+      angle: port.angle,
       type: port.type,
     };
   }
@@ -370,7 +370,7 @@ export class NodeCanvasEngine {
           x: entry.x + port.x,
           y: entry.y + port.y,
           relX: port.relX,
-          side: port.side,
+          angle: port.angle,
           type: port.type,
         });
       });
@@ -465,7 +465,7 @@ export class NodeCanvasEngine {
           x,
           y,
           relX: fx,
-          side: def.side ?? defaultSide(fx),
+          angle: def.angle ?? defaultPortAngle(fx),
           type: def.type,
         });
       }
@@ -492,7 +492,7 @@ export class NodeCanvasEngine {
   }
 
   /**
-   * Move the node so its `portId` sits exactly at a world point (task 160: drop-to-add lands the
+   * Move the node so its `portId` sits exactly at a world point (drop-to-add lands the
    * wired port on the drop point). While the node hasn't been measured, the place is kept and
    * applied at its first measurement; a position set by hand cancels it.
    */
@@ -619,7 +619,7 @@ export class NodeCanvasEngine {
     const start = this.getPortWorld(from.nodeId, from.portId);
     if (!start) return null;
     return getCurvedPath(
-      { x: start.x, y: start.y, relativeX: start.relX, side: start.side },
+      { x: start.x, y: start.y, relativeX: start.relX, angle: start.angle },
       point
     );
   }
@@ -658,8 +658,8 @@ export class NodeCanvasEngine {
       return;
     }
 
-    const a = { x: from.x, y: from.y, relativeX: from.relX, side: from.side };
-    const b = { x: to.x, y: to.y, relativeX: to.relX, side: to.side };
+    const a = { x: from.x, y: from.y, relativeX: from.relX, angle: from.angle };
+    const b = { x: to.x, y: to.y, relativeX: to.relX, angle: to.angle };
     const d = getCurvedPath(a, b);
     edge.path.setAttribute('d', d);
     edge.hit?.setAttribute('d', d);
@@ -705,7 +705,7 @@ function layoutsEqual(a: NodeLayout, b: NodeLayout): boolean {
       Math.abs(port.x - other.x) > EPSILON ||
       Math.abs(port.y - other.y) > EPSILON ||
       port.relX !== other.relX ||
-      port.side !== other.side ||
+      port.angle !== other.angle ||
       port.type !== other.type
     ) {
       return false;

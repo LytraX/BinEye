@@ -60,7 +60,7 @@ const Id = string().check(refine(v => ID_PATTERN.test(v), 'an id is 1..64 letter
 const Xy = looseObject({ x: number(), y: number() });
 
 export const ParamSchema = union([boolean(), number(), string(), looseObject({ hex: string() })]);
-// A bytes parameter's form (hex, text), or a number parameter's base: hex 16, and since task 150
+// A bytes parameter's form (hex, text), or a number parameter's base: hex 16, and since
 // bin 2 and oct 8 (a prefix typed sets them)
 const Form = zEnum(['hex', 'text', 'bin', 'oct']);
 
@@ -89,7 +89,7 @@ export const SourceNodeSchema = looseObject({
 
 /**
  * An Input node: typed, pasted or loaded bytes, held by a `data` source. `width` and `height`
- * (task 114): the node's width and its field's greatest height, absent for the defaults
+ *: the node's width and its field's greatest height, absent for the defaults
  */
 export const InputNodeSchema = looseObject({
   id: Id,
@@ -102,7 +102,7 @@ export const InputNodeSchema = looseObject({
 });
 
 /**
- * The Number input (task 133): one number as typed (`text`: decimal, 0x, 0b, 0o or a float), an
+ * The Number input: one number as typed (`text`: decimal, 0x, 0b, 0o or a float), an
  * integer's width in bits (`bits`: 8 to 1024) and reading (`signed`). The value isn't saved: the
  * page makes it from these. A build before 133 keeps the node as an opaque frame
  */
@@ -126,7 +126,7 @@ export const NumberInputNodeSchema = looseObject({
 });
 
 /**
- * The List input (task 133): its items, one a line, are a `data` source's text (inline, or an
+ * The List input: its items, one a line, are a `data` source's text (inline, or an
  * entry when large, as an Input's), read as `itemType`; a number by the reader's `mark`, `group`
  * and `as` (absent: dot, none, automatic). `width` and `height` as an Input's
  */
@@ -155,7 +155,7 @@ export const HexMonitorNodeSchema = looseObject({
 });
 
 /**
- * The text monitor (task 118): `encoding` is how it decodes a `bytes` value (an id of the
+ * The text monitor: `encoding` is how it decodes a `bytes` value (an id of the
  * encodings' table; absent, UTF-8). A `text` value is UTF-8 whatever it says
  */
 export const TextMonitorNodeSchema = looseObject({
@@ -170,7 +170,7 @@ export const TextMonitorNodeSchema = looseObject({
 });
 
 /**
- * The Entropy view (task 140): its Block size (absent: 4,096) and mode (absent: entropy).
+ * The Entropy view: its Block size (absent: 4,096) and mode (absent: entropy).
  * `kindVersion` 1
  */
 export const EntropyMonitorNodeSchema = looseObject({
@@ -186,7 +186,7 @@ export const EntropyMonitorNodeSchema = looseObject({
   mode: optional(zEnum(['entropy', 'frequency'])),
 });
 
-/** A Tree monitor's pin (task 120): a path into its record, given out on a port of its own */
+/** A Tree monitor's pin: a path into its record, given out on a port of its own */
 export const TreePinSchema = looseObject({
   /** The pin's port id, never its path: editing the path keeps its wires */
   id: Id,
@@ -200,7 +200,7 @@ export const TreePinSchema = looseObject({
     literal('bool'),
     literal('record'),
     literal('bytes'),
-    // An array's items as a list (task 131): only in a Tree monitor of kindVersion 2
+    // An array's items as a list: only in a Tree monitor of kindVersion 2
     literal('list<text>'),
     literal('list<number>'),
     literal('list<bool>'),
@@ -211,8 +211,8 @@ export const TreePinSchema = looseObject({
 });
 
 /**
- * The Tree monitor (task 120): its size and its pins, in their order. `kindVersion` 1; 2 when a pin
- * has a list type (task 131), so a build before lists keeps the node as an opaque frame, as any
+ * The Tree monitor: its size and its pins, in their order. `kindVersion` 1; 2 when a pin
+ * has a list type, so a build before lists keeps the node as an opaque frame, as any
  * build keeps a version it doesn't read, saying it's from a newer BinEye
  */
 export const TreeMonitorNodeSchema = looseObject({
@@ -234,7 +234,7 @@ const CheckItemType = union([
   literal('bytes'),
 ]);
 
-/** What a Check row checks of an input (task 134): the input's letter and a property of it */
+/** What a Check row checks of an input: the input's letter and a property of it */
 export const CheckOperandSchema = looseObject({
   input: string(),
   prop: zEnum([
@@ -255,7 +255,7 @@ export const CheckOperandSchema = looseObject({
 });
 
 /**
- * A Check monitor's row (task 134, `checkVersion` 1): `[what] [is] [against]`, its quantifier and
+ * A Check monitor's row (`checkVersion` 1): `[what] [is] [against]`, its quantifier and
  * its options; its name and whether it's disabled. Its result is never saved
  */
 export const CheckRowSchema = looseObject({
@@ -309,7 +309,7 @@ export const CheckRowSchema = looseObject({
 });
 
 /**
- * The Check monitor (task 134): its size, the letters of its inputs (in the order they came) and
+ * The Check monitor: its size, the letters of its inputs (in the order they came) and
  * its rows, in their order. `kindVersion` 1; `checkVersion` 1 is the rows' shape: a later one (a
  * test this build doesn't know) keeps the node opaque, as a newer kind would be
  */
@@ -334,18 +334,15 @@ export const OpaqueNodeSchema = looseObject({
   y: number(),
 });
 
-/**
- * The Reroute (task 160): a wire's dot — one input, any number of wires out. `sideIn` and
- * `sideOut` are the sides its sockets sit on and face; absent, the defaults: left and right.
- * An older BinEye doesn't know this kind: it keeps the dot as an opaque frame, its wires as
- * they are — nothing is dropped, and they come back when that BinEye saves
- */
+/** A junction's outward angles, with named sides accepted for document migration. */
 const PortSideSchema = zEnum(['left', 'right', 'top', 'bottom']);
 export const RerouteNodeSchema = looseObject({
   id: Id,
   type: literal('reroute'),
   x: number(),
   y: number(),
+  angleIn: optional(number()),
+  angleOut: optional(number()),
   sideIn: optional(PortSideSchema),
   sideOut: optional(PortSideSchema),
 });
@@ -399,10 +396,10 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
       // A Tree monitor of another kindVersion is a newer BinEye's: opaque, kept as it is
       if (node.monitorType === 'tree')
         return node.kindVersion === 1 || node.kindVersion === 2 ? TreeMonitorNodeSchema : null;
-      // The Check monitor (task 134): a newer kindVersion or checkVersion is opaque, kept as it is
+      // The Check monitor: a newer kindVersion or checkVersion is opaque, kept as it is
       if (node.monitorType === 'check')
         return node.kindVersion === 1 && node.checkVersion === 1 ? CheckMonitorNodeSchema : null;
-      // The Entropy view (task 140): a newer kindVersion is opaque, kept as it is
+      // The Entropy view: a newer kindVersion is opaque, kept as it is
       if (node.monitorType === 'entropy')
         return node.kindVersion === 1 ? EntropyMonitorNodeSchema : null;
       return null;
@@ -422,8 +419,8 @@ export const EdgeSchema = looseObject({
 export type EdgeDoc = zInfer<typeof EdgeSchema>;
 
 /**
- * A wire with a converter on it (task 136; bitsmixer-nodes.md 1.2): Decode text or Encode text,
- * its op's version and every parameter. Kept apart from `edges`, so a BinEye from before task 136
+ * A wire with a converter on it ( bitsmixer-nodes.md 1.2): Decode text or Encode text,
+ * its op's version and every parameter. Kept apart from `edges`, so a BinEye from before
  * never reads it as a plain wire (text written as UTF-8 where it was another encoding, bytes into
  * a text port): it keeps the field and writes it back, and shows the port unwired
  */
@@ -458,12 +455,12 @@ export type SheetDoc = {
   pan: { x: number; y: number } & Loose;
   nodes: NodeDoc[];
   edges: EdgeDoc[];
-  /** Wires with a converter (task 136) */
+  /** Wires with a converter */
   convertedEdges?: ConvertedEdgeDoc[];
   hideSpeedNotes?: boolean;
 } & Loose;
 
-// ---- sources (bitsmixer-sources.md 2.2, 2.5) ------------------------------------------------
+// ---- sources (bitsmixer-sources.md 2.2.5) ------------------------------------------------
 
 export const FingerprintSchema = looseObject({
   size: SafeIntSchema,
@@ -487,11 +484,11 @@ export type LinkPath = zInfer<typeof LinkPathSchema>;
 export const MaskingRefSchema = nullable(looseObject({ seed: string() }));
 
 /**
- * Where a source's bytes were loaded from (task 114 fix 1; sources 2.1): an embedded file's link
+ * Where a source's bytes were loaded from ( sources 2.1): an embedded file's link
  * kept for "Link again" (`name`, `path`, `fingerprint`, `follow`), or the file an Input node's
  * *Load file…* or a File node's embed copied in: its `name`, its `path` when the host gave one (the
  * desktop, VS Code; the web gives none), its `size` and when it was loaded (`loadedAt`, ISO). Every
- * field is optional, and a sheet without it is as valid as before.
+ * field is optional.
  */
 export const OriginSchema = looseObject({});
 
@@ -528,7 +525,7 @@ export const EmbeddedFileSchema = looseObject({
  * An Input node's bytes in the manifest (up to INLINE_MAX_BYTES). `form` says how `value` is
  * written: hex digits, or the text. The text is in `encoding` (UTF-8 when absent); text in another
  * encoding is `kindVersion` 2, so a BinEye that reads text as UTF-8 only (1) shows the source as
- * needing a newer one rather than reading other bytes (task 114). `view: "text"`: the editor is in
+ * needing a newer one rather than reading other bytes. `view: "text"`: the editor is in
  * Text mode while the bytes, not valid text in the encoding, are kept as hex.
  */
 export const InlineDataSchema = looseObject({
@@ -545,12 +542,12 @@ export const InlineDataSchema = looseObject({
   view: optional(Form),
   /** The file it was loaded from, when it was (no link is kept) */
   name: optional(nullable(string())),
-  /** That file's place, size and time (task 114 fix 1) */
+  /** That file's place, size and time */
   origin: optional(OriginSchema),
 });
 
 /**
- * A patch over an entry (task 115; DOCUMENT.md, "The patch"): pieces `{ at, delete, hex }` in the
+ * A patch over an entry ( DOCUMENT.md, "The patch"): pieces `{ at, delete, hex }` in the
  * base's offsets. Only its shape is read here; the rules (sorted, not overlapping, in range) are
  * checked against the entry by the engine, and by the page's `patched-bytes.ts`.
  */
@@ -563,7 +560,7 @@ export type PatchPieceDoc = zInfer<typeof PatchPieceSchema>;
 
 /**
  * An Input node's bytes in an entry; `form` and `encoding` are its editor's mode and encoding.
- * `patch` (task 115): the edits made since the entry was written, applied as it's read; such a
+ * `patch`: the edits made since the entry was written, applied as it's read; such a
  * source is `kindVersion` 2, so a BinEye without patches (1) shows it as needing a newer one
  * rather than reading the entry without its edits. `size` is the patched value's. A saved file
  * never has one: Save writes the patched value into a new entry (the fold).
@@ -580,7 +577,7 @@ export const EmbeddedDataSchema = looseObject({
   masking: MaskingRefSchema,
   content: optional(nullable(string())),
   name: optional(nullable(string())),
-  /** The file it was loaded from: its place, size and time (task 114 fix 1) */
+  /** The file it was loaded from: its place, size and time */
   origin: optional(OriginSchema),
   /** The edits over the entry (version 2 only) */
   patch: optional(array(PatchPieceSchema)),
@@ -609,8 +606,8 @@ export type EmbeddedSourceDoc = EmbeddedFileDoc | EmbeddedDataDoc;
 
 /** The source kinds and modes this build knows (an unknown one is opaque) */
 export function sourceSchemaOf(src: Record<string, unknown>) {
-  // Data has a version 2: inline, text in another encoding than UTF-8 (task 114); embedded, a
-  // patch over its entry (task 115). Files only 1.
+  // Data has a version 2: inline, text in another encoding than UTF-8; embedded, a
+  // patch over its entry. Files only 1.
   if (src.kind === 'data' && src.kindVersion === 2) {
     if (src.mode === 'inline') return InlineDataSchema;
     if (src.mode === 'embedded') return EmbeddedDataSchema;
@@ -659,7 +656,7 @@ export type ManifestDoc = {
   id: string;
   sheets: SheetDoc[];
   /**
-   * The sheet shown when the document opens (task 119): a sheet's id. Optional, not checked: a
+   * The sheet shown when the document opens: a sheet's id. Optional, not checked: a
    * reader before 119 keeps it as an unknown field and shows the first sheet; one that names no
    * sheet shows the first sheet too
    */

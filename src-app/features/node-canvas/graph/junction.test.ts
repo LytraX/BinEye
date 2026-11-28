@@ -1,5 +1,5 @@
 /**
- * Dissolving a junction (task 160): the wires that passed through carry on; a junction with
+ * Dissolving a junction: the wires that passed through carry on; a junction with
  * nothing in takes its own wires with it; a graph without one comes back as it was.
  */
 import type { Edge } from './edges';
@@ -10,7 +10,7 @@ const E = (from: string, fromPort: string, to: string, toPort: string): Edge => 
   to: { node: to, port: toPort },
 });
 
-describe('dissolveNodeEdges (task 160)', () => {
+describe('dissolveNodeEdges', () => {
   it('carries the wire into the junction on to every wire it fed', () => {
     const edges = [E('a', 'out', 'r', 'in'), E('r', 'out', 'b', 'in'), E('r', 'out', 'c', 'in')];
     expect(dissolveNodeEdges(edges, 'r')).toEqual([

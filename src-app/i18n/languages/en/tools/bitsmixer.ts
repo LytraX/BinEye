@@ -8,14 +8,14 @@ export default {
     clear: 'Clear the search',
     noMatch: 'Nothing matches “{{query}}”',
     addHint: 'Click to add, or drag onto the sheet',
-    // The pins (task 141 fix 1)
+    // The pins
     pin: 'Pin to the top',
     unpin: 'Unpin',
     pinHint: 'P, or the pin on the right: pin it to the top of the list',
     unpinHint: 'Pinned to the top: P, or the pin, unpins it',
-    // An op's operation, found by its names while searching (task 133): ADD · Arithmetic
+    // An op's operation, found by its names while searching: ADD · Arithmetic
     pick: '{{operation}} · {{op}}',
-    // The panel (task 128): its edge resizes it, a button closes it to a rail, its groups fold
+    // The panel: its edge resizes it, a button closes it to a rail, its groups fold
     close: 'Close the panel',
     open: 'Open the panel',
     resize: 'Resize the panel',
@@ -48,7 +48,7 @@ export default {
       list: 'Lists',
       math: 'Math',
     },
-    // A category heading's hover (task 140): what its ops are
+    // A category heading's hover: what its ops are
     categoryHints: {
       encode: 'Bytes to text and back: Base64, hex, URL encoding and their kin',
       text: 'Text: its encodings, case, trimming, regular expressions',
@@ -98,7 +98,7 @@ export default {
     list: 'list',
     image: 'image',
     any: 'any value',
-    // A list's type (task 131): "list of texts"
+    // A list's type: "list of texts"
     listOf: 'list of {{items}}',
     plural: {
       bytes: 'bytes',
@@ -107,7 +107,7 @@ export default {
       bool: 'bools',
     },
   },
-  // A port's hover in words (task 138; UI.md, "Ports"): its type, then wired or not
+  // A port's hover in words ( UI.md, "Ports"): its type, then wired or not
   ports: {
     // A type in a hover
     types: {
@@ -122,7 +122,7 @@ export default {
       // An output that gives an item of any list (Item at)
       item: 'an item of the list',
       listOf: 'a list of {{items}}',
-      // A list's items in a hover: "a list of texts", "a list of true or false" (task 138 fix 1:
+      // A list's items in a hover: "a list of texts", "a list of true or false" (
       // the type's own words, not the chip's "bools")
       items: {
         bytes: 'bytes',
@@ -141,7 +141,7 @@ export default {
     param: '{{label}}: {{types}}',
     free: 'Not wired.',
     wiredFrom: 'Wired from {{source}}.',
-    // A wire with a converter that runs on it (task 136)
+    // A wire with a converter that runs on it
     wiredThrough: 'Wired from {{source}}, through {{converter}}.',
     wiredTo: 'Wired to {{targets}}.',
     paramFree: 'Not wired: the value typed here is used.',
@@ -172,14 +172,14 @@ export default {
         'Decode text or Encode text, on a wire between bytes and text: click it for its settings',
     },
   },
-  // A number or a bool shown as a value, never as its bytes (task 131 fix 1; UI.md, "Numbers
+  // A number or a bool shown as a value, never as its bytes ( UI.md, "Numbers
   // and bools")
   scalar: {
     // A Hex or Text view's line in place of the bytes
     numberLine: 'Number: {{value}}, {{kind}}',
     numberOnly: 'Number: {{value}}',
     boolLine: 'Bool: {{value}}',
-    // The kind under a large value that has none of its own (task 133 fix 1)
+    // The kind under a large value that has none of its own
     boolKind: 'bool',
     numberKind: 'number',
     copy: 'Copy the value',
@@ -187,7 +187,7 @@ export default {
       'A number isn’t bytes: what BitsMixer holds is its value, with its kind (an integer’s width and sign, or binary64), so the view shows that',
     boolWhy: 'A bool isn’t bytes: the view shows its value',
   },
-  // Lists (task 131; UI.md, "Lists")
+  // Lists ( UI.md, "Lists")
   list: {
     // A list output's strip: "list · 12 texts", then its first item
     summary: 'list · {{items}}',
@@ -198,7 +198,7 @@ export default {
       number_other: '{{formatted}} numbers',
       bool_one: '{{formatted}} bool',
       bool_other: '{{formatted}} bools',
-      // A bytes item has no word of its own: "4 items (bytes)" (task 131 fix 1)
+      // A bytes item has no word of its own: "4 items (bytes)"
       bytes_one: '{{formatted}} item (bytes)',
       bytes_other: '{{formatted}} items (bytes)',
     },
@@ -227,14 +227,14 @@ export default {
     stepperHint:
       'A list: one item at a time, its bytes exactly. Join puts them together in one value',
     noItems: 'The list has no items',
-    // The Tree view on a list: its bar says the summary; a row's path is its index (task 131 fix 1)
+    // The Tree view on a list: its bar says the summary; a row's path is its index
     treeRow: '[{{n}}]',
     // A pin on a list's row: its name (its path is the index, [8])
     pinName: 'item {{n}}',
     treeHint: 'A list: an item a row. Pick one to see it in the Hex or Text view of its source',
   },
   nodes: {
-    // A parameter wired from a Tree view's pin that has no value (task 120 fix 2): the pin's state
+    // A parameter wired from a Tree view's pin that has no value: the pin's state
     wired: {
       pin: {
         value: 'value',
@@ -248,10 +248,10 @@ export default {
       pinHint: 'Wired from a Tree view’s pin: its row there says more, and fixing it fixes this',
     },
     moreOptions: 'More options',
-    // A setting that would hide a wired parameter's row (task 133 fix 1)
+    // A setting that would hide a wired parameter's row
     hidesWired: '{{params}} is wired; remove the wire first',
     fewerOptions: 'Fewer options',
-    // A node's menu (task 122): its More button and a right-click on its header
+    // A node's menu: its More button and a right-click on its header
     menu: {
       label: 'Node menu',
       bypass: 'Bypass',
@@ -260,7 +260,7 @@ export default {
       turnOnSelected: 'Turn on the {{count}} selected',
       repeat: 'Repeat…',
       repeatSelected: 'Repeat the {{count}} selected…',
-      // A Query node's (task 127): back to the record's root
+      // A Query node's: back to the record's root
       resetQuery: 'Reset expression',
     },
     unknownOp: 'This version of BinEye doesn’t know {{op}}',
@@ -277,7 +277,7 @@ export default {
       embedded: 'in the sheet',
       linked: 'linked',
     },
-    // The Number and List inputs (task 133)
+    // The Number and List inputs
     numberInput: {
       title: 'Number',
       description:
@@ -297,7 +297,7 @@ export default {
       newlineHint:
         'Each line is an item, so a text with a line break in it can’t be typed here: type it as one text in an Input and Split it',
     },
-    // The Reroute (task 160): a wire's dot
+    // The Reroute: a wire's dot
     reroute: {
       title: 'Reroute',
       description:
@@ -337,7 +337,7 @@ export default {
       largeEdit: 'A large edit: the nodes after it follow once it’s written into the sheet',
       loading: 'Reading…',
       resize: 'Drag to resize',
-      // Its source isn't in the document (task 141 fix 2): typing gives it a new, empty value
+      // Its source isn't in the document: typing gives it a new, empty value
       absent: 'This Input’s value isn’t in the document: type a new one or load a file',
       // A state with no words of its own (never expected): the state's name, never nothing
       noValueState: 'No value ({{state}})',
@@ -364,7 +364,7 @@ export default {
       resize: 'Drag to resize',
       loading: 'Reading…',
     },
-    // The Entropy view (task 140)
+    // The Entropy view
     entropy: {
       title: 'Entropy view',
       description:
@@ -398,7 +398,7 @@ export default {
       resize: 'Drag to resize',
       loading: 'Measuring…',
     },
-    // The text monitor (task 118)
+    // The text monitor
     text: {
       title: 'Text view',
       description:
@@ -407,7 +407,7 @@ export default {
       viewOnly: 'A view of the value wired into it: it shows text, it doesn’t change it',
       encoding: 'The encoding the bytes are shown in (the value doesn’t change)',
       textIsUtf8: 'A text value is UTF-8: it shows as it is',
-      /** Auto (task 144): the picker's chip, and the bar's trigger for each answer */
+      /** Auto: the picker's chip, and the bar's trigger for each answer */
       auto: 'Auto',
       autoFound: 'Auto: {{encoding}}',
       autoNothing: 'Auto: UTF-8, nothing detected',
@@ -438,8 +438,8 @@ export default {
       loading: 'Reading…',
       resize: 'Drag to resize',
     },
-    // Decode text on Detect (task 135)
-    // List archive and Extract file on Detect (task 141 fix 1): the strip's note and its hover
+    // Decode text on Detect
+    // List archive and Extract file on Detect: the strip's note and its hover
     archive: {
       found: 'found: {{format}}',
       formats: {
@@ -467,7 +467,7 @@ export default {
       fix: 'Click to set the encoding to {{encoding}}: it stops detecting',
       hint: 'A click sets that encoding; Detect encoding gives these as a record',
     },
-    // A regex op's pattern (task 132): the field, its templates' menu
+    // A regex op's pattern: the field, its templates' menu
     regex: {
       templates: {
         button: 'Templates',
@@ -485,8 +485,8 @@ export default {
       },
       placeholder: 'A pattern, or a template from the menu',
     },
-    // The Query node's own field (task 121): the op's texts are its texts.en.json
-    // A parser's Comments output (task 127): its port's row
+    // The Query node's own field: the op's texts are its texts.en.json
+    // A parser's Comments output: its port's row
     comments: {
       count_one: '{{n}} comment',
       count_other: '{{n}} comments',
@@ -497,9 +497,9 @@ export default {
       matches_one: '{{n}} match',
       matches_other: '{{n}} matches',
       lastValid: 'the last valid query’s',
-      // 129 fix 1: while the record's format isn't known yet, the field shows no root
+      // while the record's format isn't known yet, the field shows no root
       rootPending: 'The record’s root',
-      // 129 fix 1: a stored `$` on an XML or HTML tree, and the way back to the root
+      // a stored `$` on an XML or HTML tree, and the way back to the root
       jsonRootFix: 'Reset expression goes back to the root, /',
       jsonRootReset: 'Reset expression',
       examples: {
@@ -513,7 +513,7 @@ export default {
           last: 'the last item',
           filter: 'the items whose price is under 10',
           filterFirst: 'the items whose first tag is x',
-          // YAML's (a compose file's shape) and TOML's (a pyproject's), task 124
+          // YAML's (a compose file's shape) and TOML's (a pyproject's),
           yamlMember: 'a member of a member',
           yamlEach: 'every service’s image',
           yamlAnywhere: 'every image, at any depth (aliases followed)',
@@ -532,7 +532,7 @@ export default {
           xmlRootAttribute: 'the root element’s version attribute',
           xmlLast: 'the last book',
           xmlLocalName: 'every path element, whatever its namespace (an SVG’s)',
-          // HTML's (task 129): CSS selectors, and one XPath
+          // HTML's: CSS selectors, and one XPath
           htmlLinks: 'every link to an https address',
           htmlRows: 'every second row of a table',
           htmlHas: 'the articles with an image in them',
@@ -549,14 +549,14 @@ export default {
       viewOnly: 'A view of the tree wired into it: pins give its values out, nothing changes it',
       items_one: '{{count}} item',
       items_other: '{{count}} items',
-      // The file's comments as rows (task 127), from the row menu
+      // The file's comments as rows, from the row menu
       showComments_one: 'Show the comment',
       showComments_other: 'Show the {{n}} comments',
       hideComments_one: 'Hide the comment',
       hideComments_other: 'Hide the {{n}} comments',
       commentRow:
         'A comment in the file: {{size}} bytes at {{offset}}. Not in the tree: no path finds it',
-      // The bar's action (task 127)
+      // The bar's action
       queryAction: 'Query…',
       queryActionHint:
         'A new Query node on this tree, its expression the root: type a JSONPath (an XPath on XML, a CSS selector or an XPath on HTML) to find values',
@@ -578,7 +578,7 @@ export default {
         'A later member of this object has the same name: a path by name finds the last one',
       loneSurrogate: 'This string has a lone surrogate (\\uD800 alone): it reads as U+FFFD',
       noSelection: 'Select a row to see its path',
-      // XML (task 125)
+      // XML
       xml: {
         document: 'the document',
         defaulted: 'Supplied by the DTD’s ATTLIST: its value is the declaration’s default',
@@ -591,7 +591,7 @@ export default {
         noPath:
           'No XPath names this row: the doctype isn’t an XPath node, and a row past its 4,096th sibling isn’t written',
       },
-      // HTML (task 129)
+      // HTML
       html: {
         implied: 'implied',
         impliedHint:
@@ -606,7 +606,7 @@ export default {
         math: 'MathML',
         foreign: 'An element in the {{ns}} namespace: its names keep their case',
       },
-      // YAML and TOML (task 124)
+      // YAML and TOML
       format: 'The format the tree was read from',
       documents: 'document 1 of {{n}}',
       documentsHint:
@@ -627,7 +627,7 @@ export default {
       path: 'The selected row’s path (RFC 9535’s normalized path; an XML or HTML tree’s, its XPath)',
       copyPath: 'Copy the path',
       copied: 'Copied',
-      // Copying a row's or a pin's value (task 120 fix 1)
+      // Copying a row's or a pin's value
       copy: {
         value: 'Copy value',
         json: 'Copy as JSON',
@@ -649,7 +649,7 @@ export default {
         tooLarge: 'Too large to copy: more than {{max}}',
         nothing: 'Nothing to copy: the pin has no value',
       },
-      // A row's menu: queries made from the row (task 121), into a Query node
+      // A row's menu: queries made from the row, into a Query node
       query: {
         new: 'Query: a new Query node',
         into: 'Query: into {{node}}, the one you used last',
@@ -659,7 +659,7 @@ export default {
         where: 'Where {{member}} is {{value}}',
         whereBelow: 'Where {{member}} is {{value}}, then its {{member}}',
         named: 'Everything named “{{name}}”',
-        // HTML (task 129): CSS selectors, then the XPath ones
+        // HTML: CSS selectors, then the XPath ones
         cssValue: 'This element (CSS)',
         cssLike: 'All like it (CSS)',
         cssWhere: 'Elements whose {{member}} is {{value}} (CSS)',
@@ -668,7 +668,7 @@ export default {
       },
       range: 'Its bytes: {{size}} at {{offset}}',
       rangeHint: 'Where the selected value is in the parsed bytes: its offset and its length',
-      // A record an op built about its input (task 156): Parse media, List archive, Strings, …
+      // A record an op built about its input: Parse media, List archive, Strings, …
       built: {
         record: 'Record',
         chipHint:
@@ -697,7 +697,7 @@ export default {
         noData: 'No data: nothing is wired in, or the parse failed. Wires stay',
         pending: 'Reading…',
         pathHint: 'The pin’s JSONPath (RFC 9535): click to edit it',
-        // A pin on a list's row (task 131 fix 1): its path is the item's index
+        // A pin on a list's row: its path is the item's index
         indexHint:
           'The item’s index, from 0; a negative one counts from the end ([-1] is the last): click to edit it',
         indexBad:
@@ -710,7 +710,7 @@ export default {
           bool: 'bool',
           record: 'tree',
           bytes: 'raw bytes',
-          // An array's items as a list (task 131)
+          // An array's items as a list
           'list<text>': 'list of text',
           'list<number>': 'list of numbers',
           'list<bool>': 'list of bools',
@@ -727,7 +727,7 @@ export default {
         noKey: 'no id or name member',
       },
     },
-    // The Check monitor (task 134; UI.md, "The Check monitor")
+    // The Check monitor ( UI.md, "The Check monitor")
     check: {
       title: 'Check',
       description:
@@ -955,7 +955,7 @@ export default {
       clickHint: 'Click to mark the value that decided it in the views showing it',
     },
   },
-  // Bypass (bitsmixer-nodes.md 2.10, task 122)
+  // Bypass (bitsmixer-nodes.md 2.10)
   bypass: {
     // Why an op can't be bypassed, in its greyed menu item: its types (“bytes in, record out”)
     types: '{{from}} in, {{to}} out',
@@ -969,7 +969,7 @@ export default {
     // A document bypasses a node whose op can't be (a hand edit, a later spec)
     broken: 'Bypassed, but it can’t be ({{reason}}): it gives no value until it’s turned on',
   },
-  // Repeat (task 123; bitsmixer-nodes.md 2.7): the op runs again on its own output
+  // Repeat ( bitsmixer-nodes.md 2.7): the op runs again on its own output
   repeat: {
     // Why an op can't repeat, in its greyed menu item: bypass's reasons, or this one
     impure: 'its output changes from run to run',
@@ -988,7 +988,7 @@ export default {
     untilCountHint: 'Exactly Max passes',
     max: 'Max',
     maxHint: 'The most passes. Reaching it stops the run, with the last pass kept',
-    // Task 123 fix 3: the size limit, typed as digits, 0x hex or a size with a unit
+    // the size limit, typed as digits, 0x hex or a size with a unit
     size: 'Size limit',
     sizeHint:
       'The largest pass kept: a pass over it stops the run, with the pass before it kept. Doubled and halved by the arrows',
@@ -1024,7 +1024,7 @@ export default {
     limit: 'Stopped at {{max}} passes, this node’s limit: it gives the last of them',
     sizeLimit:
       'Pass {{pass}} would be over {{size}}, this node’s size limit, so pass {{last}} is the last',
-    // Task 123 fix 1: until it fails, only on an op that can fail
+    // until it fails, only on an op that can fail
     neverFails: '{{op}} accepts any input, so it never fails',
     failsWith: 'Again until a pass gives an error. {{param}} decides which inputs fail',
     neverFailsBroken:
@@ -1044,7 +1044,7 @@ export default {
   // The result strip (4.1): the size and the first bytes
   strip: {
     noInput: 'no input',
-    // An input node without a value (task 141 fix 2): its body says why, the strip points there
+    // An input node without a value: its body says why, the strip points there
     noValue: 'no value: see above',
     absent: 'no value: not in the document',
     noFile: 'no file',
@@ -1057,14 +1057,14 @@ export default {
     empty: 'empty',
     cut: 'cut at {{size}}',
   },
-  // A record's size chip and a Hex or Text view wired to a record (task 124 fix 1)
+  // A record's size chip and a Hex or Text view wired to a record
   record: {
     chip_one: '{{format}} · {{n}} item',
     chip_other: '{{format}} · {{n}} items',
     chipMatches_one: '{{n}} match',
     chipMatches_other: '{{n}} matches',
     chipHint: '{{text}} of text, {{total}} in all',
-    // A record an op built about its input (task 156): no text was parsed
+    // A record an op built about its input: no text was parsed
     chipHintBuilt:
       '{{total}} in all: the input it was built about, the values the op wrote, and the index',
     built_one: 'A tree an op built about its input: {{n}} item',
@@ -1078,15 +1078,15 @@ export default {
     treeHint: 'Add a Tree view wired from the same output',
     format: 'Format JSON',
     formatHint: 'Add Format JSON wired from the same output, for a Text view',
-    // A record's preview and a Text view on a record (task 135 fix 1): its JSON
+    // A record's preview and a Text view on a record: its JSON
     jsonSize: 'The record as JSON (what a Tree view shows): {{size}}',
     jsonSizeFacts: 'The record as JSON (what a Tree view shows): {{size}}. {{chip}}: {{hint}}',
     noJson: 'An {{format}} tree has no single JSON form: see it in a Tree view',
-    // Parse XML (task 125): UTF-8 bytes whose declaration names another encoding
+    // Parse XML: UTF-8 bytes whose declaration names another encoding
     declared: 'Declared {{name}}, read as UTF-8',
     declaredHint:
       'The XML declaration (or the HTML page’s <meta charset>) names another encoding, but the bytes are UTF-8 (text from Decode text keeps its old declaration), so they were read as UTF-8',
-    // Parse HTML (task 129): the parse errors it repaired, as browsers do
+    // Parse HTML: the parse errors it repaired, as browsers do
     parseErrors_one: '{{n}} parse error',
     parseErrors_other: '{{n}} parse errors',
     parseErrorsTitle:
@@ -1106,16 +1106,16 @@ export default {
     cancel: 'Cancel',
     cancelHint: 'Click to cancel',
     inputError: '{{message}}',
-    // The Check monitor (task 134): its node ran fine, some of its checks didn't pass
+    // The Check monitor: its node ran fine, some of its checks didn't pass
     checksFailed_one: '{{count}} check didn’t pass',
     checksFailed_other: '{{count}} checks didn’t pass',
     checksFailedHint: 'Click a check to select it',
     limitError: '{{message}}',
     cut: 'Stopped at {{size}}: {{limit}}',
-    // Strings past Most matches (task 144): a note, the runs it gives
+    // Strings past Most matches: a note, the runs it gives
     truncatedRuns:
       'The first {{count}} runs: the input has more. Raise Most matches or Shortest for the rest',
-    // A DES key that's weak (task 146): a note, the key is accepted as the standard does
+    // A DES key that's weak: a note, the key is accepted as the standard does
     weakKey:
       'A weak DES key: encrypting twice gives the plaintext back (FIPS 74). Accepted, as the standard does',
     semiWeakKey:
@@ -1135,7 +1135,7 @@ export default {
     bypassed: 'Bypassed: its input passes through unchanged',
     turnOn: 'Turn on',
     turnOff: 'Turn off',
-    // A parameter's field holds a text its check refuses (task 118 fix 1): what the output uses
+    // A parameter's field holds a text its check refuses: what the output uses
     draft:
       '{{param}}: {{problem}}. Until it’s right, the output uses the last one that was: {{value}}',
     // An alphabet's problem names it already (“The custom alphabet has …”)
@@ -1163,7 +1163,7 @@ export default {
     label: 'Source',
     readyLinked: 'Linked: {{path}}, {{size}}',
     readyEmbedded: 'In the sheet: {{size}}',
-    // Where the file lives (task 114 fix 1)
+    // Where the file lives
     location: {
       loadedAt: 'loaded {{time}}',
       linked: 'read where it is',
@@ -1177,7 +1177,7 @@ export default {
         'Show {{folder}} in the file manager? It’s on another computer: opening it there sends your sign-in to it',
       failed: 'The folder didn’t open: {{message}}',
     },
-    // An embedded source's file, read again (task 126): Update from the file, Link to this file
+    // An embedded source's file, read again: Update from the file, Link to this file
     origin: {
       read: 'This data came from {{path}}. Read it again?',
       readNetwork:
@@ -1278,14 +1278,14 @@ export default {
     savedInBrowserHint:
       'Every change is kept in this browser. Save writes the sheet to a file you can keep or share.',
     recovered: 'The last save was cut short; the sheet is as it was before it',
-    // Task 143 fix 1: the session's document is open in another BinEye window (or tab), so this one
+    // the session's document is open in another BinEye window (or tab), so this one
     // starts a new sheet; another file of this document (the same id) keeps its unsaved changes
     lastInUse: 'The last document is open in another BinEye window',
     lastInUseTab: 'The last document is open in another BinEye tab',
-    // Task 148: Windows refused the document file itself, which any program may hold
+    // Windows refused the document file itself, which any program may hold
     lastInUseOther: 'The last document is open in another BinEye window or another program',
     otherKept: 'Unsaved changes of another file of this document are kept',
-    // The save's guard (task 141 fix 2): a node names a value the document doesn't hold
+    // The save's guard: a node names a value the document doesn't hold
     lost: {
       node: { input: 'Input', file: 'File', 'input.list': 'List' },
       save: '{{node}} on sheet “{{sheet}}” has lost its value: not saved, so the last file stays as it was',
@@ -1300,7 +1300,7 @@ export default {
     backupLost:
       'The file changed since this backup was made, so its embedded inputs couldn’t come back: {{names}}',
     protocol: 'This editor doesn’t match the BinEye extension ({{detail}}). Reload the window.',
-    // The desktop host's bindings against the page's (task 114; HOST.md, "The page and the host")
+    // The desktop host's bindings against the page's ( HOST.md, "The page and the host")
     host: {
       older: 'This BinEye app is older than this page. Rebuild the app.',
       newer: 'This BinEye app is newer than this page. Rebuild the page.',
@@ -1321,10 +1321,10 @@ export default {
       'not-approved': 'BinEye can only use a file you chose. Choose it again.',
       'not-found': 'The file isn’t there any more.',
       'open-failed': 'The file couldn’t be opened. Another program may be using it.',
-      // Task 143 fix 1: refused because another BinEye window (or tab) has it open for writing
+      // refused because another BinEye window (or tab) has it open for writing
       inUse: 'This document is open in another BinEye window',
       inUseTab: 'This document is open in another BinEye tab',
-      // Task 148: Windows refused the document file itself, which any program may hold
+      // Windows refused the document file itself, which any program may hold
       inUseOther: 'This document is open in another BinEye window or another program',
       failed: 'The file couldn’t be written.',
       notAllowed: 'The browser didn’t allow that. Try again.',
@@ -1333,7 +1333,7 @@ export default {
     },
     discardTitle: 'Unsaved changes',
     discard: 'Discard the changes to {{name}}?',
-    // The session's file didn't reopen at start (task 112 fix 1)
+    // The session's file didn't reopen at start
     reopen: {
       title: 'BinEye couldn’t reopen {{name}}',
       missing: 'The file isn’t at {{path}} any more.',
@@ -1386,18 +1386,18 @@ export default {
     dropHere: 'Drop to add the file',
     resetZoom: 'Reset Zoom',
     centerFit: 'Center & Fit',
-    // The canvas's setting (task 136): bytes into a text port gets a Decode text chip
+    // The canvas's setting: bytes into a text port gets a Decode text chip
     insertConverters: 'Converters',
     insertConvertersHint:
       'Insert converters on wires: a wire from bytes into a port that takes text gets a Decode text chip (UTF-8). Off, the wire is refused, and Decode text goes between them by hand',
-    // The drop-to-add popover (task 160): a wire let go on empty canvas, and what can go there
+    // The drop-to-add popover: a wire let go on empty canvas, and what can go there
     dropAdd: {
       carrying: 'The wire carries {{type}}',
       wanted: 'The port wants {{type}}',
       into: 'into {{port}}',
       from: 'from {{port}}',
     },
-    // A wire's converter chip (task 136)
+    // A wire's converter chip
     converter: {
       title: '{{op}} on this wire',
       decodeHint: 'Decode text: the bytes read as {{encoding}}. Click to choose the encoding',
@@ -1408,13 +1408,13 @@ export default {
         'An ordinary {{op}} node with these settings, wired between the two ends, so its value can be wired elsewhere too',
       upstream: '{{op}} on the wire',
     },
-    // A dragged wire over a port it can't go into (task 120 fix 1): why, and what fits
+    // A dragged wire over a port it can't go into: why, and what fits
     drop: {
       parseJson:
         '{{target}} takes parsed data: drop here to add a parser between them (Parse JSON, or Parse YAML or Parse TOML when the data is one)',
       tree: '{{target}} takes parsed data (a parser’s output, such as Parse JSON’s); this wire carries {{carries}}',
       types: 'This takes {{takes}}; this wire carries {{carries}}',
-      // Task 140 fix 1: a record refused on a parameter that says what to wire instead
+      // a record refused on a parameter that says what to wire instead
       instead: '{{why}}. {{instead}}',
       decode:
         'This takes text; this wire carries bytes. Put Decode text between them to choose the encoding',
@@ -1425,7 +1425,7 @@ export default {
       listOfRecords:
         '{{op}} gives a record for each item, and a list of records doesn’t exist yet: parsers don’t take lists',
       loop: 'This wire would make a loop: this node already feeds the wire’s start',
-      // Task 133: one value on a list port that takes one per item
+      // one value on a list port that takes one per item
       perItemBool:
         '{{target}} needs one true or false per item, and this wire carries one: wire a test run on the same list (Contains text, Matches regex, Is number, Compare)',
       perItem: '{{target}} takes a list, one value per item, and this wire carries one value',
@@ -1447,7 +1447,7 @@ export default {
       any: 'any value',
     },
   },
-  // The sheet tabs (task 119)
+  // The sheet tabs
   sheets: {
     closeTitle: 'Close the sheet',
     close_other: 'Close {{name}}? Its {{count}} nodes go with it.',

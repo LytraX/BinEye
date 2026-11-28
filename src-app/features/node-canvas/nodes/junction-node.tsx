@@ -1,26 +1,23 @@
-/**
- * The junction node as the shared canvas draws it (task 160): a dot with its two sockets on the
- * ring, nothing else — no bar, no title, no controls. A press on its body moves it like any
- * node's press; a plain click selects it, as it selects any node; only a **right-click** opens
- * its menu (task 160 fix 1: a plain click opened it before, and that press-then-menu fight made
- * both the move and the menu's actions impossible). The menu turns the dot a quarter, says which
- * side its input and its output sit on, and deletes it (which dissolves it — the wires that
- * passed through carry on). A tool draws it through `JunctionDot` and supplies the menu's
- * actions; every tool's junctions look the same because this is the only thing that draws them.
- */
-import React, { useState } from 'react';
-import { type TranslationKey, useTranslation } from '@i18n';
+import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from '@i18n';
 import { ContextMenu } from '@ui/menu';
 import { NodeShell } from './node-shell';
 import { BaseNode } from './base-node';
-import { JUNCTION_SIZE, junctionPortDefs, type JunctionSides } from './junction';
+import {
+  JUNCTION_SIZE,
+  JUNCTION_MIN_SEPARATION,
+  junctionPortDefs,
+  snapJunctionAngle,
+  type JunctionDirections,
+  type JunctionPort,
+} from './junction';
 import { junctionMenuItems, type JunctionMenuActions } from './junction-menu';
 import type { CanvasNode } from './types';
-import type { PortSide } from '../geometry/ports';
+import { normalizeAngle } from '../geometry/ports';
 import styles from './junction-node.module.scss';
 
 export interface JunctionDotProps {
-  node: CanvasNode & { sideIn: PortSide; sideOut: PortSide };
+  node: CanvasNode & JunctionDirections;
   /** The canvas node handlers (drag the dot, drag its wires) */
   onDragStart: (e: React.MouseEvent, nodeId: string) => void;
   onConnectionMouseDown: (
@@ -42,14 +39,14 @@ export interface JunctionDotProps {
   portHover?: (portId: 'in' | 'out') => string | undefined;
   zIndex?: number;
   onClick?: (e: React.MouseEvent, nodeId: string) => void;
-  /** The menu's actions: turn the dot, move a side, delete it (the tool dissolves it) */
+  onAngleChange: (nodeId: string, port: JunctionPort, angle: number) => void;
   menu: JunctionMenuActions;
   onDelete: () => void;
   /** *Turn a quarter* with this shortcut worded beside it, or `null` for none */
   turnKeys?: string[] | null;
   /** *Delete*, in the tool's words (e.g. *Delete reroute*) */
   deleteLabel?: string;
-  /** Selected: the canvas's quiet outline around the dot (task 160 fix 1), in the tool's colour */
+  /** Draw the selection outline and expose the direction handles. */
   selected?: boolean;
   /** That outline's colour (`selected` only); the canvas's own line when the tool names none */
   selectedColor?: string;
@@ -70,6 +67,7 @@ export function JunctionDot({
   onClick,
   menu,
   onDelete,
+  onAngleChange,
   turnKeys,
   deleteLabel,
   selected,
@@ -77,8 +75,81 @@ export function JunctionDot({
 }: JunctionDotProps) {
   const { t } = useTranslation();
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
-  const sides: JunctionSides = { in: node.sideIn, out: node.sideOut };
-  const connections = junctionPortDefs(sides);
+  const dotRef = useRef<HTMLDivElement>(null);
+  const [draft, setDraft] = useState<{ port: JunctionPort; angle: number } | null>(null);
+  const activeDrag = useRef<AbortController | null>(null);
+  useEffect(() => () => activeDrag.current?.abort(), []);
+  const connections = junctionPortDefs({
+    angleIn: draft?.port === 'in' ? draft.angle : node.angleIn,
+    angleOut: draft?.port === 'out' ? draft.angle : node.angleOut,
+  });
+
+  function pointerAngle(e: Pick<PointerEvent, 'clientX' | 'clientY'>) {
+    const rect = dotRef.current?.getBoundingClientRect();
+    if (!rect) return undefined;
+    const x = e.clientX - rect.left - rect.width / 2;
+    const y = e.clientY - rect.top - rect.height / 2;
+    return (Math.atan2(y, x) * 180) / Math.PI;
+  }
+
+  function startTurn(e: React.PointerEvent<HTMLDivElement>, port: JunctionPort, angle: number) {
+    if (spacePressed || e.button !== 0 || activeDrag.current) return;
+    const start = pointerAngle(e);
+    if (start === undefined) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const other = port === 'in' ? node.angleOut : node.angleIn;
+    const pointerId = e.pointerId;
+    let lastPointerAngle = start;
+    let accumulated = other + normalizeAngle(angle - other);
+    let snapped = angle;
+    const drag = new AbortController();
+    activeDrag.current = drag;
+    setDraft({ port, angle });
+
+    function finish(commit: boolean) {
+      drag.abort();
+      activeDrag.current = null;
+      setDraft(null);
+      if (commit) onAngleChange(node.id, port, snapped);
+    }
+
+    // The handle moves during the drag, so follow the pointer outside its hit area.
+    const options = { signal: drag.signal, capture: true };
+    window.addEventListener(
+      'pointermove',
+      event => {
+        if (event.pointerId !== pointerId) return;
+        const next = pointerAngle(event);
+        if (next === undefined) return;
+        const delta = normalizeAngle(next - lastPointerAngle + 180) - 180;
+        accumulated = Math.max(
+          other + JUNCTION_MIN_SEPARATION,
+          Math.min(other + 360 - JUNCTION_MIN_SEPARATION, accumulated + delta)
+        );
+        lastPointerAngle = next;
+        snapped = snapJunctionAngle(accumulated, other, event.shiftKey ? 15 : 45);
+        setDraft({ port, angle: snapped });
+      },
+      options
+    );
+    window.addEventListener(
+      'pointerup',
+      event => {
+        if (event.pointerId === pointerId) finish(true);
+      },
+      options
+    );
+    window.addEventListener(
+      'pointercancel',
+      event => {
+        if (event.pointerId === pointerId) finish(false);
+      },
+      options
+    );
+    window.addEventListener('blur', () => finish(false), options);
+  }
 
   const show = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -105,16 +176,16 @@ export function JunctionDot({
       }
     >
       <div
+        ref={dotRef}
         className={styles.dot}
+        data-selected={selected || undefined}
+        data-turning={!!draft || undefined}
         style={ground ? ({ '--junction-ground': ground } as React.CSSProperties) : undefined}
         data-junction={node.id}
         onContextMenu={show}
         onMouseDown={e => {
-          // The body moves the dot, as any node's press moves it (task 160 fix 1). A socket's
-          // press drags a wire instead, and Space leaves the press for the pan; the canvas's
-          // own handler repeats both guards, and stops the press here once it takes it
           if (e.button !== 0 || spacePressed) return;
-          if ((e.target as Element).closest('[data-point-id]')) return;
+          if ((e.target as Element).closest('[data-point-id], [data-junction-knob]')) return;
           onDragStart(e, node.id);
         }}
       >
@@ -133,6 +204,25 @@ export function JunctionDot({
         >
           {null}
         </BaseNode>
+        {draft && (
+          <div className={styles.guide} data-junction-guide aria-hidden="true">
+            {Array.from({ length: 8 }, (_, i) => (
+              <span key={i} style={{ transform: `rotate(${i * 45}deg)` }} />
+            ))}
+          </div>
+        )}
+        {connections.map(({ id: port, angle }) => {
+          return (
+            <div
+              key={port}
+              className={styles.knob}
+              data-junction-knob={port}
+              style={{ '--angle': `${angle}deg` } as React.CSSProperties}
+              title={t(port === 'in' ? 'ui.junction.turnInput' : 'ui.junction.turnOutput')}
+              onPointerDown={e => startTurn(e, port, angle)}
+            />
+          );
+        })}
       </div>
       {menuAt && (
         <ContextMenu
@@ -157,9 +247,8 @@ export function JunctionDot({
           onClose={() => setMenuAt(null)}
         >
           {junctionMenuItems(
-            (key: string) => t(key as TranslationKey),
+            key => t(key),
             node.id,
-            sides,
             menu,
             turnKeys ?? null,
             deleteLabel ?? t('ui.junction.delete'),

@@ -139,7 +139,7 @@ export function stepsOf(
     if (!parent) return null;
     const child = record.item(parent.first + path[i]);
     if (!child) return null;
-    // A YAML name that is a mapping or a sequence: no path names it (task 124)
+    // A YAML name that is a mapping or a sequence: no path names it
     if (isComplexKey(child)) return null;
     if (child.keyLength > 0) {
       const name = keyOf(child, record);
@@ -167,7 +167,7 @@ export function complexOnPath(
 }
 
 /**
- * A built record's part of the bar (task 156): the op that built it as the chip, the record's own
+ * A built record's part of the bar: the op that built it as the chip, the record's own
  * size (its JSON's, as its port says), and what it was built from ("from 2.5 MiB of JPEG")
  */
 function BuiltBar({ facts }: { facts: ReturnType<typeof useBuiltFacts> }) {
@@ -232,9 +232,9 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   const sourceResult = useEngineStore(s => (endNode ? s.results[endNode] : undefined));
   const noInput = useSheetStore(s => missingInput(s, node.id) !== null);
   const active = endNode !== null && !noInput;
-  // A list (task 131): an array of its items, read from its index (ListTree), not a record
+  // A list: an array of its items, read from its index (ListTree), not a record
   const isListValue = useSheetStore(s => (edge ? isList(outputTypeOf(s, edge.from)) : false));
-  // Its items' type: a pin on a list's row gives one item of it (task 131 fix 1)
+  // Its items' type: a pin on a list's row gives one item of it
   const listItem = useSheetStore(s =>
     edge ? (itemOf(outputTypeOf(s, edge.from)) ?? undefined) : undefined
   );
@@ -250,7 +250,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
     [active, endNode, endPort, isListValue]
   );
   const record = useRecord(end);
-  // A record an op built about its input (task 156): its own size, its source in words, and the
+  // A record an op built about its input: its own size, its source in words, and the
   // values the op wrote, which aren't in the input
   const built = isBuiltRecord(record.trailer);
   const builtFacts = useBuiltFacts(
@@ -258,12 +258,12 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
     end ? { node: end.node, port: end.port ?? '' } : null,
     built
   );
-  // XML's white space between elements: hidden by default (task 125), the row menu shows it
+  // XML's white space between elements: hidden by default, the row menu shows it
   const [showSpace, setShowSpace] = useState(false);
-  // The file's comments as rows (task 127): off by default, from the row menu; not saved
+  // The file's comments as rows: off by default, from the row menu; not saved
   const [showComments, setShowComments] = useState(false);
   const tree = useOpenTree(record, !showSpace, showComments);
-  // XML's rows and XPath; HTML's too (task 129), with CSS selectors beside
+  // XML's rows and XPath; HTML's too, with CSS selectors beside
   const xml = isMarkup(record.trailer?.format ?? 0);
   const html = record.trailer?.format === FORMAT.html;
   /** An XML row's XPath (null while its names are read, or none names it) */
@@ -274,7 +274,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   };
   const [copied, setCopied] = useState(false);
 
-  // The corner handle (task 156): the rows follow the drag
+  // The corner handle: the rows follow the drag
   const corner = useCornerResize(
     node.id,
     { width: node.width, height: node.height },
@@ -310,12 +310,12 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   const path = xml ? (xsel?.xpath ?? null) : jsel ? normalizedPath(jsel.steps) : null;
 
   // ---- highlighting (part 5): the selected row's bytes in the hex and text monitors ----
-  // The values the offsets are in: the record, the records a Query read (task 121: its matches
+  // The values the offsets are in: the record, the records a Query read (its matches
   // share their source), and the bytes Parse JSON read (a record starts with them)
   const valuesKey = useSheetStore(s => recordSources(s, endNode).join('|'));
   const selOffset = sel?.item.offset ?? -1;
   const selLength = sel?.item.length ?? 0;
-  // A value the op wrote (task 156): its range is in the record's own block, past the input, so
+  // A value the op wrote: its range is in the record's own block, past the input, so
   // there's nothing of the input to mark
   const made = built && sel !== null && madeByOp(sel.item, builtFacts?.inputSize ?? null);
   // The footer's words (and their hovers, which start with them: a narrow footer cuts them)
@@ -347,7 +347,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
     s.pick && valuesKey.split('|').includes(s.pick.value) ? s.pick : null
   );
   const reveal = tree.reveal;
-  // A Query node's matches, while its field has the focus (task 121): marked, and the folds
+  // A Query node's matches, while its field has the focus: marked, and the folds
   // opened to the first
   const matches = useHighlight(s =>
     s.matches && valuesKey && s.matches.values.some(v => valuesKey.split('|').includes(v))
@@ -392,7 +392,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
     });
   };
 
-  // ---- copying a row (task 120 fix 1): its value, its JSON, its key, its path ----
+  // ---- copying a row: its value, its JSON, its key, its path ----
   const [copyNote, setCopyNote] = useState<string | null>(null);
   const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const note = (text: string) => {
@@ -409,7 +409,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   const [menu, setMenu] = useState<{ at: CopyMenuAt; path: number[]; item: RecordItem } | null>(
     null
   );
-  // ---- queries from the row (task 121 part 3): the menu's Query group, each with its count ----
+  // ---- queries from the row (): the menu's Query group, each with its count ----
   const canvas = useNodeCanvasEngine();
   const menuQueries = useMemo(() => {
     if (!menu) return [];
@@ -542,7 +542,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
         x: 1,
         y: 0.9,
         dataType: p.type,
-        // A list pin's glyph is stacked (task 131)
+        // A list pin's glyph is stacked
         ...portGlyph(p.type),
         description: { key: 'tools.bitsmixer.nodes.tree.pins.port' as TranslationKey },
         positionMode: 'anchor' as const,
@@ -613,7 +613,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
     return (el.getBoundingClientRect().bottom - b.top) / zoom;
   };
 
-  // An XML row's pin (task 125): its XPath; in a repeated element, by position or by a key
+  // An XML row's pin: its XPath; in a repeated element, by position or by a key
   const onPinXml = (row: TreeRow, item: RecordItem) => {
     const x = xmlPath(row.path);
     if (!x) return;
@@ -709,7 +709,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
     setPinnedTick(n => n + 1);
   };
 
-  // A pin on a list's row (task 131 fix 1): the item at its index, named by it
+  // A pin on a list's row: the item at its index, named by it
   const listPinned = useMemo(() => {
     const at = new Set<number>();
     for (const p of node.pins) {
@@ -811,7 +811,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
               Ξ²β‚¬Β¦
             </span>
           )}
-          {/* Writing a query is easy to find (task 127): a new Query node on this record */}
+          {/* Writing a query is easy to find: a new Query node on this record */}
           {trailer && empty === null && !isListValue && (
             <button
               type="button"
@@ -881,14 +881,14 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
             )}
           </TreeView>
         )}
-        {/* A list's own footer is ListTree's (task 131) */}
+        {/* A list's own footer is ListTree's */}
         {!listInfo && (
           <div className={treeStyles.footer} style={{ height: FOOTER_HEIGHT }}>
             {path ? (
               <>
                 <span
                   className={treeStyles.path}
-                  // The path first: a narrow footer cuts it with an ellipsis (task 156 fix 1)
+                  // The path first: a narrow footer cuts it with an ellipsis
                   title={`${path}
 ${t('tools.bitsmixer.nodes.tree.path')}`}
                   data-bm-tree-path-text

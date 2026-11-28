@@ -1,5 +1,5 @@
 /**
- * The engine never sees a Reroute (task 160): a sheet with reroutes in its wires projects to the
+ * The engine never sees a Reroute: a sheet with reroutes in its wires projects to the
  * exact graph the same sheet without them does, and the diff between the two has no edits.
  */
 import type { BmGraph, BmInputValue } from '@shared/tools/bitsmixer/client/types';
@@ -29,9 +29,9 @@ function plain(): BmSheet {
 function withReroutes(): BmSheet {
   const s = plain();
   s.nodes.push(
-    { id: 'r1', x: 0, y: 0, kind: 'reroute', sideIn: 'left', sideOut: 'right' },
-    { id: 'r2', x: 0, y: 0, kind: 'reroute', sideIn: 'top', sideOut: 'bottom' },
-    { id: 'r3', x: 0, y: 0, kind: 'reroute', sideIn: 'left', sideOut: 'left' }
+    { id: 'r1', x: 0, y: 0, kind: 'reroute', angleIn: 180, angleOut: 0 },
+    { id: 'r2', x: 0, y: 0, kind: 'reroute', angleIn: 270, angleOut: 90 },
+    { id: 'r3', x: 0, y: 0, kind: 'reroute', angleIn: 180, angleOut: 180 }
   );
   return {
     nodes: s.nodes,
@@ -45,7 +45,7 @@ function withReroutes(): BmSheet {
   };
 }
 
-describe('the engine graph with reroutes (task 160)', () => {
+describe('the engine graph with reroutes', () => {
   it('is the exact same graph as the sheet without them', () => {
     const a = projectGraph(plain());
     const b = projectGraph(withReroutes());
@@ -87,7 +87,7 @@ describe('the engine graph with reroutes (task 160)', () => {
     expect(engineEndOf(s, { node: 'r3', port: 'out' })).toEqual({ node: 'b', port: 'out' });
     // a reroute with nothing on its input has no engine end
     const s2 = plain();
-    s2.nodes.push({ id: 'r', x: 0, y: 0, kind: 'reroute', sideIn: 'left', sideOut: 'right' });
+    s2.nodes.push({ id: 'r', x: 0, y: 0, kind: 'reroute', angleIn: 180, angleOut: 0 });
     expect(engineEndOf(s2, { node: 'r', port: 'out' })).toBeNull();
     // and a wire through it is skipped, not sent as a wire from nowhere
     s2.edges.push({ from: { node: 'r', port: 'out' }, to: { node: 'm', port: 'in' } });

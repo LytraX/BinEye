@@ -1,5 +1,5 @@
 /**
- * The picker's search (task 160, shared by the node canvas): entries are found by words in their
+ * The picker's search: entries are found by words in their
  * title or aliases, every word of the query must be present, and better matches come first —
  * those whose title starts with it, then by how early it is found. `hasAll` and `wordsOf` sit
  * under the tools' own filtering (BitsMixer's port search); `searchEntries` is what a list type

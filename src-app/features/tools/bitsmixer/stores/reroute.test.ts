@@ -1,5 +1,5 @@
 /**
- * The Reroute (task 160): a wire's dot. Its output carries what feeds its input; a wire into it
+ * The Reroute: a wire's dot. Its output carries what feeds its input; a wire into it
  * must suit every wire it feeds; the engine reads it as its source; removing it dissolves it.
  */
 import { portKey } from '@features/node-canvas/graph/edges';
@@ -32,7 +32,7 @@ const sheet = () => {
   return { nodes: s.nodes, edges: s.edges };
 };
 
-describe("a Reroute's type (task 160)", () => {
+describe("a Reroute's type", () => {
   it('carries on the type wired into it, through any number of them', () => {
     const f = add({ kind: 'file' });
     const r1 = reroute();
@@ -83,7 +83,7 @@ describe("a Reroute's type (task 160)", () => {
   });
 });
 
-describe('a Reroute in the sheet (task 160)', () => {
+describe('a Reroute in the sheet', () => {
   it('is made in a wire by splitting it, and dissolves back into it', () => {
     const f = add({ kind: 'file' });
     const b = add({ kind: 'op', op: B64 });
@@ -133,14 +133,14 @@ describe('a Reroute in the sheet (task 160)', () => {
   it('turns a quarter from the shortcut and the menu, and takes one side from the menu', () => {
     const r = reroute();
     const at = () =>
-      useSheetStore.getState().nodes.find(n => n.id === r) as { sideIn: string; sideOut: string };
-    expect(at()).toMatchObject({ sideIn: 'left', sideOut: 'right' });
+      useSheetStore.getState().nodes.find(n => n.id === r) as { angleIn: number; angleOut: number };
+    expect(at()).toMatchObject({ angleIn: 180, angleOut: 0 });
     useSheetStore.getState().rotateReroutes([r]);
-    expect(at()).toMatchObject({ sideIn: 'top', sideOut: 'bottom' });
+    expect(at()).toMatchObject({ angleIn: 270, angleOut: 90 });
     useSheetStore.getState().rotateReroutes([r]);
-    expect(at()).toMatchObject({ sideIn: 'right', sideOut: 'left' });
-    useSheetStore.getState().setRerouteSide(r, { sideIn: 'bottom' });
-    expect(at()).toMatchObject({ sideIn: 'bottom', sideOut: 'left' });
+    expect(at()).toMatchObject({ angleIn: 0, angleOut: 180 });
+    useSheetStore.getState().setRerouteDirections(r, { angleIn: 90 });
+    expect(at()).toMatchObject({ angleIn: 90, angleOut: 180 });
   });
 
   it('fans out: any number of wires leave its output', () => {
