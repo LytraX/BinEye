@@ -16,8 +16,8 @@ export const BITSMIXER_VIEW_TYPE = 'bineye.bitsmixer.editor';
 
 /**
  * The editor and the icon a BinEye file opens with: a BitsMixer sheet (`*.bitsmixer.bineye`, a
- * container) in BitsMixer's, anything else Words' (as before BitsMixer: `*.words.bineye`, and a
- * plain `*.bineye`). By the name only: the view doesn't read the files it lists.
+ * container) in BitsMixer's, anything else Words' (`*.words.bineye`, and a plain `*.bineye`). By
+ * the name only: the view doesn't read the files it lists.
  */
 export function editorFor(path: string): { viewType: string; tool: 'words' | 'bitsmixer' } {
   return /\.bitsmixer\.bineye$/i.test(path)

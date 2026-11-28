@@ -5,7 +5,7 @@
  *
  * - **Approvals** (`<globalStorage>/bitsmixer/approvals.json`, `{ "<owner>": [<path>, ...] }`):
  *   the owner is the document's id and the real path of its file (an untitled document's: its
- *   URI), as on the desktop since task 112 fix 1. An Open never copies them; Save As does.
+ *   URI), as on the desktop. An Open never copies them; Save As does.
  * - **A link the user makes** comes from this extension's open dialog (`picked`), and is approved
  *   as it's made, its real path too.
  * - **Network paths** always ask, and are allowed for the session only.
@@ -231,7 +231,7 @@ export class LinksHost {
   }
 
   /**
-   * Show in folder (task 114 fix 1): whether the extension knows the path: a file its open dialog
+   * Show in folder: whether the extension knows the path: a file its open dialog
    * gave or a save went to (this session), an allowed network link (this session), or a link this
    * document's approvals hold. Nothing else is shown.
    */

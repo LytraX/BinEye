@@ -1,5 +1,5 @@
 /**
- * Show in folder in VS Code (task 114 fix 1): the extension reveals only a path it knows (links-host.ts,
+ * Show in folder in VS Code: the extension reveals only a path it knows (links-host.ts,
  * `known`): a file its dialog gave this session, a link the document's approvals hold, an allowed
  * network link. Anything else is refused, whatever the page asks.
  */

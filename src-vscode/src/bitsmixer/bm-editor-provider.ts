@@ -5,7 +5,7 @@
  * hot exit); this provider is the file side, and the page is the document's side:
  *
  * - **Opening:** the page asks for the file (`open`), and copies it into its private file system
- *   4 MiB at a time (`read`), as task 109's copy did; the engine reads the copy. A backup the same
+ *   4 MiB at a time (`read`), as the web's copy does; the engine reads the copy. A backup the same
  *   way, when VS Code restores one.
  * - **Edits:** each change in the sheet is an `edit`: a content change event, which makes the
  *   document dirty. There's no undo yet on any host.

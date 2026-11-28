@@ -2,7 +2,7 @@
  * BitsMixer's files in the extension host, with Node's `fs` (VSCODE.md, "Node in the extension";
  * decision 9 of bitsmixer-sources.md): the document's file, its backups, and its links, read in
  * pieces for the page and written whole. `workspace.fs` reads and writes whole files only, and
- * fails past 2 GiB (task 104's probe E). Words' code uses none of this.
+ * fails past 2 GiB. Words' code uses none of this.
  */
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
