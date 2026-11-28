@@ -14,6 +14,10 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Added
 
+- BitsMixer: Detect format identifies binaries from their signatures and exposes matches as a
+  record. Bytes outputs show the matches in a badge with signature offsets and shortcuts to
+  Parse media or List archive where available.
+
 - BitsMixer: the Reroute, a dot a wire passes through. Double-click a wire, or Alt-click it, and a
   dot appears where you clicked. The picker lists it under Wiring. Drag either socket's knob around
   the ring to steer its wire. The menu turns both sockets a quarter (Alt+R on selected reroutes)

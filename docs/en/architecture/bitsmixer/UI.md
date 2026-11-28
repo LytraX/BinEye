@@ -2918,6 +2918,20 @@ reading the files themselves):
   of WMA"; `tags.asf.title`, `artist` and `album` → the Content Description's and WM/AlbumTitle's
   texts Node decodes; *Pictures* → First → a Hex view: WM/Picture's 79 bytes, the PNG Node finds.
 
+## Format badges
+
+A bytes output shows a format badge beside its size when the engine recognizes a signature.
+A question mark marks a tentative match. When an output streams, the badge can show tentative
+head matches while the run has a prefix. Tail signatures become available when the run finishes.
+Independent matches appear together, for example PE32 · ZIP.
+
+Click the badge for the strengths and signature offsets. **Read with…** adds the format's reader
+and wires it to the output. **Detect format** exposes the same evidence as a record for the Tree
+view and Query, with a text output for the first ID.
+
+The reusable control lives in `src-app/ui/controls/format-badge/`. The sheet passes it the
+matches and builds actions from each op's `reads` declarations.
+
 ## The status icon and progress
 
 `features/nodes/status/`: the model (`status-model.ts`, pure and tested), the glyphs and the

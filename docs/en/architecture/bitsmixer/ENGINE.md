@@ -5456,6 +5456,54 @@ xxHash's share is 9.6 KB (the library's XXH32, XXH64 and XXH3 streaming code, wh
 store's one-shot XXH3-128 didn't pull in), MurmurHash3's 2.3 KB, FNV's 1.0 KB; gzip's shares don't
 add up to the whole exactly.
 
+## Format detection
+
+The shared C++ catalog under `bineye/detect/` gives each format an ID, title, family, strength,
+signature rules and specification references. Ops declare the formats they read through the
+`reads` field in their `op.json`. A rule can compare masked
+bytes at an offset from either end, look for bytes within a bounded window, or follow one
+little-endian offset plus a constant. Every condition in a rule must hold.
+
+The detector shares the head and tail windows across formats and reads their overlap once.
+The current head covers 32,775 bytes and can grow to 64 KiB. The tail covers at most 65,557 bytes.
+Fixed-offset groups dispatch through byte tries with 256 first-byte buckets. A shared
+Aho–Corasick matcher scans the search ranges and tries tail occurrences from the end. Matching
+rules alone reach their structure checks. An indirection and its confirmation share the entry's
+read budget. The most an entry can read outside the shared windows is 64 KiB. A refinement runs
+after its parent matches and records the parent in its chain.
+
+The result ranks definitive signatures before strong ones and weak ones. It keeps independent
+matches, for example a PE followed by a ZIP. A refinement names its parent in its chain.
+Weak matches are tentative. A result includes the signature's offset and length, confirmation
+status and refinement chain. Detect format produces a record and the highest-ranked ID.
+The shared `bineye::detect::detect` entry point takes a byte source with a known available size
+and completion flag. The result has a completion flag and a list of matches. Each match has
+`id`, `title`, `family`, `strength`, `confirmation`, `chain`, `offset` and `length`. Offsets
+are absolute byte offsets from the beginning of the value. ELF and Mach-O also give
+`byteOrder`, and ELF gives `objectType` from the file header.
+In a browser worker, `detectFormatsInMemory` in `src-shared/typescript/format/detection/wasm.ts`
+calls the WebAssembly export `bm_detect_formats` with bytes already available in memory. On the
+sheet, a window request with `format: true` returns the same result through either host.
+JSON, YAML, CSV, plain text and raw keys have no signature rules. Parse them or use Detect encoding
+for text.
+
+Parse media and the archive Detect option use compatibility profiles so the readers keep their
+existing format words and errors. ZIP's archive profile recognizes an end record that reaches
+the end of the input and leaves the directory checks to the reader. The badge also checks that
+the end record leads to a directory.
+
+### Add a format
+
+1. Choose a stable ID and add a catalog entry. Cite the specification and section for its signature.
+2. Add the fixed bytes or masks and their offsets or windows. For a refinement, name the parent and
+   the distinguishing evidence.
+3. Choose the strength. If structure distinguishes the format, add a bounded confirmation and
+   declare its read budget.
+4. Run `node scripts/bitsmixer/write-op-schema.mjs` to update the reader ID enum. Raise Detect
+   format's op version when the catalog changes.
+5. Add positive, truncated and ambiguous vectors as applicable. Run the cross-format corpus,
+   native and WebAssembly engine tests, and the work-counter checks.
+
 ## The graph
 
 `graph.h`. A host builds a `Graph` through the C++ API; the tests load one from a JSON form
