@@ -292,7 +292,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   if (waitingOn) tone = styles.stripWaiting;
 
   return (
-    <div ref={ref} className={cc([styles.strip, tone])}>
+    <div ref={ref} className={cc([styles.strip, tone])} data-node-canvas-port-row>
       {content}
       {waitingOn && (
         <span className={styles.stripWaitingText}>

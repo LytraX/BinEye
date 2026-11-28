@@ -277,7 +277,12 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
       anchorRefs={anchorRefs}
     >
       <div ref={bodyRef} className={styles.monitorBody} style={{ height: corner.height }}>
-        <div ref={barRef} className={styles.monitorBar} style={{ height: BAR_HEIGHT }}>
+        <div
+          ref={barRef}
+          data-node-canvas-port-row
+          className={styles.monitorBar}
+          style={{ height: BAR_HEIGHT }}
+        >
           {isRecord && facts && source && !sourceCancelled && !sourceResult?.error ? (
             <RecordChip facts={facts} className={styles.monitorSize} />
           ) : (

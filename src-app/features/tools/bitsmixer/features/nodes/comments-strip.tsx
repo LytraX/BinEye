@@ -91,6 +91,7 @@ export const CommentsStrip = forwardRef<
   return (
     <div
       ref={ref}
+      data-node-canvas-port-row
       className={styles.outputRow}
       data-bm-comments-port={count.state === 'value' ? String(count.count) : count.state}
     >

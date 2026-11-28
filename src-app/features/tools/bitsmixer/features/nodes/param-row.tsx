@@ -434,6 +434,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
   return (
     <div
       data-bm-param={param.id}
+      data-node-canvas-port-row={param.port ? '' : undefined}
       data-bm-locked={lockedBy !== null || undefined}
       className={
         param.control === 'bytes' ||

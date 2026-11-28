@@ -46,7 +46,11 @@ export interface BaseNodeProps {
    * wire: those twins always show; the others show faintly while the node is hovered, and fully
    * on the node a dragged wire is near. Absent, no twins (Words)
    */
-  twinSockets?: { wired: ReadonlySet<string> };
+  twinSockets?: {
+    wired: ReadonlySet<string>;
+    /** The header title's text bounds, for placing input twins around it. */
+    titleRef?: React.RefObject<HTMLElement | null>;
+  };
 }
 
 const NO_TWINS: ReadonlySet<string> = new Set();
@@ -83,11 +87,16 @@ export function BaseNode({
   );
 
   const twins = twinSockets !== undefined;
+  const titleRef = twinSockets?.titleRef;
   useLayoutEffect(() => {
     const body = bodyRef.current;
     if (!body) return;
-    return engine.attachNodeBody(nodeId, body, connectionDefinitions, anchorRefs, { twins });
-  }, [engine, nodeId, connectionDefinitions, anchorRefs, twins]);
+    return engine.attachNodeBody(nodeId, body, connectionDefinitions, anchorRefs, {
+      twins,
+      title: titleRef?.current,
+      twinHitWidth: dotRadius * 3,
+    });
+  }, [engine, nodeId, connectionDefinitions, anchorRefs, twins, titleRef, dotRadius]);
 
   // The socket the pointer is on: the port's other socket and its row are lit with it
   const [linked, setLinked] = useState<{ id: string; twin: boolean } | null>(null);
@@ -109,8 +118,10 @@ export function BaseNode({
     ? connectionDefinitions.find(d => d.id === linked.id)?.anchorId
     : undefined;
   useLayoutEffect(() => {
-    const row = linkedAnchor ? anchorRefs?.get(linkedAnchor)?.current : null;
-    if (!row) return;
+    const anchor = linkedAnchor ? anchorRefs?.get(linkedAnchor)?.current : null;
+    if (!anchor) return;
+    const markedRow = anchor.closest('[data-node-canvas-port-row]');
+    const row = bodyRef.current?.contains(markedRow) && markedRow ? markedRow : anchor;
     row.setAttribute('data-node-canvas-port-linked', '');
     return () => row.removeAttribute('data-node-canvas-port-linked');
   }, [linkedAnchor, anchorRefs]);

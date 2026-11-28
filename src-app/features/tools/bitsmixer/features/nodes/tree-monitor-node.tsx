@@ -767,7 +767,12 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
         style={{ height: corner.height }}
         data-bm-tree-monitor={node.id}
       >
-        <div ref={barRef} className={styles.monitorBar} style={{ height: BAR_HEIGHT }}>
+        <div
+          ref={barRef}
+          data-node-canvas-port-row
+          className={styles.monitorBar}
+          style={{ height: BAR_HEIGHT }}
+        >
           {listInfo && (
             <span className={styles.monitorAt} data-bm-tree-count>
               {t('tools.bitsmixer.list.summary', {

@@ -68,6 +68,8 @@ export interface WorldPort {
 export interface NodeBodyOptions {
   /** Measure a twin socket for every port (`twinPortId`): the tool turned twins on */
   twins?: boolean;
+  title?: HTMLElement | null;
+  twinHitWidth?: number;
 }
 
 type AnchorRefs = Map<string, RefObject<HTMLElement | null>>;
@@ -80,7 +82,7 @@ interface NodeEntry {
   y: number;
   defs: ConnectionPointDefinition[];
   anchors: AnchorRefs | undefined;
-  twins: boolean;
+  bodyOptions: NodeBodyOptions | undefined;
   layout: NodeLayout | null;
   observer: ResizeObserver | null;
   listeners: Set<() => void>;
@@ -296,7 +298,7 @@ export class NodeCanvasEngine {
     entry.body = body;
     entry.defs = defs;
     entry.anchors = anchors;
-    entry.twins = options?.twins ?? false;
+    entry.bodyOptions = options;
     this.observeNode(entry);
     this.measureNode(id);
 
@@ -305,7 +307,7 @@ export class NodeCanvasEngine {
       entry.body = null;
       entry.defs = [];
       entry.anchors = undefined;
-      entry.twins = false;
+      entry.bodyOptions = undefined;
       this.observeNode(entry);
       this.maybeDropNode(entry);
     };
@@ -517,9 +519,18 @@ export class NodeCanvasEngine {
       }
     }
 
-    if (body && entry.twins) {
+    if (body && entry.bodyOptions?.twins) {
+      const { title, twinHitWidth = 18 } = entry.bodyOptions;
       // The bottom edge where it is drawn: a fractional height, not `offsetHeight`'s whole pixels
-      measureTwins(ports, entry.defs, body.left, body.width, rootRect.height / scale);
+      measureTwins(
+        ports,
+        entry.defs,
+        body.left,
+        body.width,
+        rootRect.height / scale,
+        title ? local(title.getBoundingClientRect()) : null,
+        twinHitWidth
+      );
     }
 
     const next: NodeLayout = {
@@ -584,7 +595,7 @@ export class NodeCanvasEngine {
         y: 0,
         defs: [],
         anchors: undefined,
-        twins: false,
+        bodyOptions: undefined,
         layout: null,
         observer: null,
         listeners: new Set(),
@@ -620,6 +631,9 @@ export class NodeCanvasEngine {
     observer.observe(entry.root);
     if (entry.body) {
       observer.observe(entry.body);
+    }
+    if (entry.bodyOptions?.title) {
+      observer.observe(entry.bodyOptions.title);
     }
     entry.anchors?.forEach(ref => {
       if (ref.current) {
@@ -735,15 +749,16 @@ export class NodeCanvasEngine {
 
 /**
  * The twin sockets of a node's ports, added to `ports`: the inputs' on the node's top edge, the
- * outputs' on its bottom edge, each side in the order its rows stand (top to bottom), spread
- * evenly across the body's width (one twin: at its middle)
+ * outputs' on its bottom edge. Each edge follows the rows' order (top to bottom).
  */
 function measureTwins(
   ports: Map<string, PortLayout>,
   defs: readonly ConnectionPointDefinition[],
   bodyLeft: number,
   bodyWidth: number,
-  height: number
+  height: number,
+  title: { left: number; width: number } | null,
+  hitWidth: number
 ) {
   for (const type of ['receiver', 'transmitter'] as const) {
     const side = defs
@@ -753,17 +768,58 @@ function measureTwins(
           item.def.type === type && item.port !== undefined
       )
       .sort((a, b) => a.port.y - b.port.y || a.index - b.index);
+    const topPositions =
+      type === 'receiver' && title && side.length > 0
+        ? spreadAroundTitle(side.length, bodyWidth, title.left - bodyLeft, title.width, hitWidth)
+        : null;
     side.forEach(({ def }, i) => {
+      const x = topPositions?.[i] ?? (bodyWidth * (i + 1)) / (side.length + 1);
       ports.set(twinPortId(def.id), {
-        x: bodyLeft + (bodyWidth * (i + 1)) / (side.length + 1),
+        x: bodyLeft + x,
         y: type === 'receiver' ? 0 : height,
-        relX: (i + 1) / (side.length + 1),
+        relX: topPositions ? x / bodyWidth : (i + 1) / (side.length + 1),
         angle: twinAngle(type),
         type,
         twin: true,
       });
     });
   }
+}
+
+function spreadAroundTitle(
+  count: number,
+  width: number,
+  titleLeft: number,
+  titleWidth: number,
+  hitWidth: number
+): number[] | null {
+  const gap = 4;
+  const leftWidth = clamp(titleLeft - gap, 0, width);
+  const rightStart = clamp(titleLeft + titleWidth + gap, 0, width);
+  const rightWidth = width - rightStart;
+  // Keep the enlarged hover boxes clear of the title; leave each socket's normal glyph
+  // its own space even when neighbouring hover boxes overlap.
+  const spacing = (hitWidth * 2) / 3;
+  const slots = (span: number) => Math.max(0, 1 + Math.floor((span - hitWidth) / spacing));
+  const leftSlots = slots(leftWidth);
+  const rightSlots = slots(rightWidth);
+  // Give the sockets the full edge when the clear spans cannot fit them in order.
+  if (count > leftSlots + rightSlots || (count === 1 && leftSlots === 0)) return null;
+
+  const leftCount =
+    count === 1
+      ? 1
+      : clamp(
+          Math.round((count * leftWidth) / (leftWidth + rightWidth)),
+          Math.max(0, count - rightSlots),
+          Math.min(count, leftSlots)
+        );
+  const rightCount = count - leftCount;
+  const positions = (start: number, span: number, count: number) => {
+    const step = count > 1 ? Math.min(span / count, (span - hitWidth) / (count - 1)) : 0;
+    return Array.from({ length: count }, (_, i) => start + span / 2 + step * (i - (count - 1) / 2));
+  };
+  return [...positions(0, leftWidth, leftCount), ...positions(rightStart, rightWidth, rightCount)];
 }
 
 function clamp(value: number, min: number, max: number) {

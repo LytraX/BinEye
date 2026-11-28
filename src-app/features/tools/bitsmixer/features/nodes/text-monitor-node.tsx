@@ -493,7 +493,12 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
         style={{ height: corner.height }}
         data-bm-text-monitor={node.id}
       >
-        <div ref={barRef} className={styles.monitorBar} style={{ height: BAR_HEIGHT }}>
+        <div
+          ref={barRef}
+          data-node-canvas-port-row
+          className={styles.monitorBar}
+          style={{ height: BAR_HEIGHT }}
+        >
           {recordMode && facts && source && !sourceCancelled && !sourceResult?.error ? (
             <RecordChip facts={facts} className={styles.monitorSize} />
           ) : (

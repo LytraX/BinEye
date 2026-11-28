@@ -615,6 +615,7 @@ function InputRow({
   return (
     <div
       ref={anchorRef as React.Ref<HTMLDivElement>}
+      data-node-canvas-port-row
       className={cc([
         styles.inputRow,
         empty && styles.inputEmpty,
@@ -663,6 +664,7 @@ function OutputsSection({
       <div
         ref={anchors.get(CHECK_PASSED) as React.Ref<HTMLDivElement>}
         className={styles.outputRow}
+        data-node-canvas-port-row
         style={{ height: OUTPUT_ROW_HEIGHT }}
       >
         <span className={styles.outputLabel}>
@@ -676,6 +678,7 @@ function OutputsSection({
       <div
         ref={anchors.get(CHECK_FAILURES) as React.Ref<HTMLDivElement>}
         className={styles.outputRow}
+        data-node-canvas-port-row
         style={{ height: OUTPUT_ROW_HEIGHT }}
       >
         <span className={styles.outputLabel}>

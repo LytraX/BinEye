@@ -819,6 +819,10 @@
   display: contents;
 }
 
+.headerTitle {
+  display: inline-block;
+}
+
 // A bypassed node: its rows dimmed, still readable and editable (a parameter changed
 // now is kept for when it's turned on), a row coming up when it's pointed at; the pass-through
 // line under them stays as drawn

@@ -271,7 +271,12 @@ function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
         style={{ height: corner.height }}
         data-bm-entropy-view={node.id}
       >
-        <div ref={barRef} className={styles.monitorBar} style={{ height: BAR_HEIGHT }}>
+        <div
+          ref={barRef}
+          data-node-canvas-port-row
+          className={styles.monitorBar}
+          style={{ height: BAR_HEIGHT }}
+        >
           <span className={styles.entropyMode} onMouseDown={e => e.stopPropagation()}>
             <Segmented<EntropyMode>
               options={(['entropy', 'frequency'] as const).map(m => ({

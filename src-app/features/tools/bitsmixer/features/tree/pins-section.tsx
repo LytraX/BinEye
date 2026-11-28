@@ -542,6 +542,7 @@ function PinRowComponent({ tree, pin, hasInput, anchorRef, asWritten, xml, item 
   return (
     <div
       ref={anchorRef as React.Ref<HTMLDivElement>}
+      data-node-canvas-port-row
       className={cc([styles.row, status.state !== 'value' && styles.idle])}
       style={{ height: PIN_ROW_HEIGHT }}
       data-bm-pin={pin.id}

@@ -291,6 +291,7 @@ function QueryStrips({
       <>
         <div
           ref={anchorRefs.get('count') as React.Ref<HTMLDivElement>}
+          data-node-canvas-port-row
           className={styles.outputRow}
           data-bm-query-count-port
         >
@@ -330,6 +331,7 @@ function QueryStripsOn({
     <>
       <div
         ref={anchorRefs.get('count') as React.Ref<HTMLDivElement>}
+        data-node-canvas-port-row
         className={styles.outputRow}
         data-bm-query-count-port
       >
@@ -527,7 +529,7 @@ function OpBody({
   const advanced = visible.filter(p => p.advanced);
   const row = (p: (typeof visible)[number]) =>
     isQuery && p.id === 'expression' ? (
-      <div key={p.id} data-bm-param={p.id}>
+      <div key={p.id} data-bm-param={p.id} data-node-canvas-port-row>
         <QueryExpression
           nodeId={node.id}
           value={node.params[p.id]}
@@ -577,6 +579,7 @@ function OpBody({
             key={p.id}
             ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}
             className={styles.inputRow}
+            data-node-canvas-port-row
           >
             <span className={styles.inputLabel}>{opText(spec.id, `ports.${p.id}.label`)}</span>
             <span className={styles.inputType}>

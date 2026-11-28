@@ -95,13 +95,14 @@ export function BmNodeFrame({
   // The Repeat popover: the nodes it changes, by this node's header
   const [repeatFor, setRepeatFor] = useState<{ ids: string[]; skipped: number } | null>(null);
   const headerRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLSpanElement>(null);
   // Its ports' strength: full where a wire is, faded where none is, read from the edges
   // here for every node kind (UI.md "Ports")
   const wiredKey = useSheetStore(s => wiredPortsKey(s.edges, node.id));
   const wiredPorts = useMemo(() => wiredPortsOf(wiredKey), [wiredKey]);
   // Every port has a twin socket (UI.md "Twin sockets"); a twin with a wire always shows
   const twinsKey = useSheetStore(s => wiredTwinsKey(s.edges, node.id));
-  const twinSockets = useMemo(() => ({ wired: wiredPortsOf(twinsKey) }), [twinsKey]);
+  const twinSockets = useMemo(() => ({ wired: wiredPortsOf(twinsKey), titleRef }), [twinsKey]);
   // A port's hover, in words from the sheet when the pointer reaches it, then the port's own
   const { t } = useTranslation();
   const portHover = useCallback(
@@ -155,7 +156,9 @@ export function BmNodeFrame({
           moreMenuOpen={menuAt !== null}
         >
           {icon}
-          {title}
+          <span ref={titleRef} className={styles.headerTitle} data-node-canvas-title>
+            {title}
+          </span>
           {sourceId !== undefined && <SourceStatus sourceId={sourceId} variant="header" />}
           <NodeStatus nodeId={node.id} opId={opId} title={title} />
           <ProgressBar nodeId={node.id} />
