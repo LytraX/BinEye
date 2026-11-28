@@ -59,11 +59,11 @@ describe('the record layout', () => {
       itemsOffset: 11,
       maxDepth: 2,
       flags: 0,
-      // Task 127: strict JSON, no comment table, layout 1
+      // Strict JSON, no comment table, layout 1
       dialect: 0,
       comments: 0,
       version: 1,
-      // Task 129: HTML's parse errors (none outside HTML)
+      // HTML's parse errors (none outside HTML)
       htmlErrors: 0,
     });
     const root = decodeItem(r, 11 + 3 * ITEM_SIZE);

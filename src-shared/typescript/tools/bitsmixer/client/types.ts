@@ -1,7 +1,7 @@
 /**
  * BitsMixer's client: the types the UI sees (docs/en/architecture/bitsmixer/HOST.md, "The client
- * API"). Nothing here depends on a webview: the transports (desktop.ts, and the web worker's and
- * VS Code's in task 109) sit behind BmTransport.
+ * API"). Nothing here depends on a webview: the transports (desktop.ts, the web worker's and
+ * VS Code's) sit behind BmTransport.
  */
 
 /** A parameter's value in the graph's JSON form (bytes as { hex }) */
@@ -15,7 +15,7 @@ export interface BmLimits {
 }
 
 /**
- * A piece of a patch (task 115; DOCUMENT.md, "The patch"): at `at` in the base, `delete` bytes
+ * A piece of a patch (DOCUMENT.md, "The patch"): at `at` in the base, `delete` bytes
  * removed and `hex`'s bytes put there. Sorted by `at`, not overlapping; at most 1 MiB of bytes.
  */
 export interface BmPatchPiece {
@@ -37,11 +37,11 @@ export type BmInputValue =
       valueType?: 'bytes' | 'text';
     }
   | { text: string; valueType?: 'bytes' | 'text' }
-  // A Number input's value (task 133): its number value as hex, valueType number
+  // A Number input's value: its number value as hex, valueType number
   | { hex: string; valueType?: 'bytes' | 'text' | 'number' };
 
 /**
- * Repeat (task 123; ENGINE.md, "Repeat"): the op runs again on its own output. Each field is
+ * Repeat (ENGINE.md, "Repeat"): the op runs again on its own output. Each field is
  * optional: until it fails, at most 64 passes, no text rule, the last pass out.
  */
 export interface BmRepeat {
@@ -51,7 +51,7 @@ export interface BmRepeat {
   text?: boolean;
   /** The pass the node gives: "last", or a number from 1 */
   pass?: 'last' | number;
-  /** The largest pass kept, in bytes (task 123 fix 1); absent: 64 MiB or 4 times the input */
+  /** The largest pass kept, in bytes; absent: 64 MiB or 4 times the input */
   maxSize?: number;
 }
 
@@ -72,7 +72,7 @@ export interface BmRepeatFacts {
 }
 
 /**
- * A node run per item (task 131): its list's items, how many are done (all, once it's done), those
+ * A node run per item: its list's items, how many are done (all, once it's done), those
  * found by their own key (unchanged since the run before), and those Skip left out, the first 16
  * listed with their error
  */
@@ -150,9 +150,9 @@ export interface BmNodeStatus {
   waitingOn?: string;
   error?: BmErrorInfo;
   cut?: { limit: string; value: string };
-  /** A repeating node's passes (task 123) */
+  /** A repeating node's passes */
   repeat?: BmRepeatFacts;
-  /** A node run per item (task 131) */
+  /** A node run per item */
   lift?: BmLiftFacts;
 }
 
@@ -172,9 +172,9 @@ export interface BmWindow {
   size: number | null;
   state: BmNodeState;
   cut?: { limit: string; value: string };
-  /** A repeating node's passes (task 123) */
+  /** A repeating node's passes */
   repeat?: BmRepeatFacts;
-  /** A node run per item (task 131) */
+  /** A node run per item */
   lift?: BmLiftFacts;
 }
 
@@ -238,7 +238,7 @@ export interface BmOpenOptions {
   writable?: boolean;
 }
 
-// ---- documents (task 112, DOCUMENT.md) -------------------------------------------------------
+// ---- documents (DOCUMENT.md) -----------------------------------------------------------------
 
 export interface BmDocEntry {
   name: string;
@@ -269,7 +269,7 @@ export interface BmDocAdd {
   name: string;
   /**
    * Where the bytes come from: a file the host opened, another entry (copied as stored), typed
-   * bytes, or (task 115) a file or an entry with a patch over it, written applied (an entry read
+   * bytes, or a file or an entry with a patch over it, written applied (an entry read
    * through its `mask`)
    */
   from:
@@ -344,7 +344,7 @@ export interface BmTransport {
   onEvent(listener: (e: BmEngineEvent) => void): () => void;
   /**
    * Opens a file the user picked: a path on the desktop (its host approved it in the open dialog),
-   * a File or an OPFS file handle on the web (task 109: the web has no paths)
+   * a File or an OPFS file handle on the web (the web has no paths)
    */
   openFile?(source: string | BmFileSource, options?: BmOpenOptions): Promise<BmFileRef>;
   /** Forgets a file the transport opened: the engine closes it */

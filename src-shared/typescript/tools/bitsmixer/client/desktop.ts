@@ -28,15 +28,15 @@ export interface BmHostWindow {
   __bmCancel(rid: number): Promise<Json>;
   __bmOpenFile(path: string): Promise<Json>;
   /**
-   * Documents' files (task 112, HOST.md "Documents"): { op: "open", path, writable, create },
+   * Documents' files (HOST.md "Documents"): { op: "open", path, writable, create },
    * { op: "work", doc, docPath, create }, { op: "workList" }, { op: "workMeta", doc, meta },
    * { op: "workRemove", doc, docPath, keepMeta? }, { op: "base", doc, docPath },
    * { op: "workMove", doc, docPath, to }, { op: "close", file }. A working copy is the document's
-   * id's and its file's (docPath, "" for none; task 143): the host names it by the file's real path
+   * id's and its file's (docPath, "" for none): the host names it by the file's real path
    */
   __bmDocFile?(req: Json): Promise<Json>;
   /**
-   * Show in folder (task 114 fix 1, bindings 2): { path, doc?, docPath? }. The host opens its file
+   * Show in folder (bindings 2): { path, doc?, docPath? }. The host opens its file
    * manager with the file selected, only for a path it knows (a file picked, handed over or saved
    * to this session, an approved link); any other is refused (`not-approved`)
    */
@@ -58,9 +58,9 @@ export const SHARED_SLOT = 4 << 20;
 
 /**
  * The version of the host's bindings this page uses (HOST.md, "The page and the host"): the
- * host's `kBindingsVersion` (src-bin/bitsmixer/Bindings.h), raised with it. 3 (task 115): the
- * host's engine takes a patched input, which this page sends for a large Input value's edits. 4
- * (task 143): the working copies are named by the document's file (`docPath`), and `workMove`
+ * host's `kBindingsVersion` (src-bin/bitsmixer/Bindings.h), raised with it. 3: the
+ * host's engine takes a patched input, which this page sends for a large Input value's edits.
+ * 4: the working copies are named by the document's file (`docPath`), and `workMove`
  */
 export const BM_HOST_BINDINGS = 4;
 

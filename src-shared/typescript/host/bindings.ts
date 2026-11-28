@@ -108,7 +108,7 @@ export interface BinEyeHostGlobals {
 export interface DesktopBindings {
   /**
    * Args `[filterName, filterExtensions, folder]`, for example `['BinEye Files',
-   * '*.words.bineye;*.bineye']`. `folder` (task 141 fix 1): where the dialog starts; one that isn't
+   * '*.words.bineye;*.bineye']`. `folder`: where the dialog starts; one that isn't
    * a folder is passed over. The app gives the remembered one (utils/dialog-folders.ts)
    */
   showOpenDialog(

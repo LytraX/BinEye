@@ -37,7 +37,7 @@ describe('the generated encoding tables', () => {
     expect(fs.readFileSync(file, 'utf8')).toBe(tablesCpp(built));
   });
 
-  it('cjk_tables.inc and cjk-tables.gen.ts are what the WHATWG indexes give (task 135)', () => {
+  it('cjk_tables.inc and cjk-tables.gen.ts are what the WHATWG indexes give', () => {
     const cjk = buildCjk(REPO);
     const file = path.join(REPO, 'src-shared/cpp/bineye/text/cjk_tables.inc');
     expect(fs.readFileSync(file, 'utf8')).toBe(cjkCpp(cjk));

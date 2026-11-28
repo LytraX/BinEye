@@ -1,5 +1,5 @@
 /**
- * A custom alphabet's check (task 118), as the engine's (src-shared/cpp/bineye/core/alphabet.h):
+ * A custom alphabet's check, as the engine's (src-shared/cpp/bineye/core/alphabet.h):
  * a text parameter whose spec has `alphabet: { size, exclude }` must be `size` characters, each
  * printable ASCII (! to ~), none twice, none of `exclude` (the padding character). The control
  * shows a failing value red with the op's own error text and doesn't send it; the op checks again.
@@ -13,7 +13,7 @@ export interface AlphabetRule {
 /**
  * The encoders' standard alphabets by size and by their value in the ops' `alphabet` choice: the
  * engine's (core/alphabet.h; alphabet.test.ts reads that file and checks they're equal). Picking
- * Custom starts from the one that was chosen (task 118 fix 1).
+ * Custom starts from the one that was chosen.
  */
 export const NAMED_ALPHABETS: Readonly<Record<number, Readonly<Record<string, string>>>> = {
   64: {

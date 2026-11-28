@@ -1,5 +1,5 @@
 /**
- * Lists' types on the page (task 131; bitsmixer-lists.md 1, 2.1): a value's type as a wire carries
+ * Lists' types on the page (bitsmixer-lists.md 1, 2.1): a value's type as a wire carries
  * it is one of the single types (`bytes`, `text`, `number`, `bool`, `record`) or `list<T>`, T one
  * of bytes, text, number and bool. `typing` is the engine's rule (graph.cpp's
  * Graph::computeTyping), so the sheet refuses what the engine would:

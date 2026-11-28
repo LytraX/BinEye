@@ -107,7 +107,7 @@ async function failures(t: Selftest): Promise<void> {
   }
 
   t.step('overflow');
-  // A stack overflow on one of the engine's pool threads (task 109): the engine ends by its own
+  // A stack overflow on one of the engine's pool threads: the engine ends by its own
   // crash handler (exit 5 on macOS and Linux, no OS crash report), and the next request works
   {
     const t0 = performance.now();

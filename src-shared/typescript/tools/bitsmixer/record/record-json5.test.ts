@@ -97,7 +97,7 @@ const formatCases = (
 
 const fromHex = (hex: string) => Uint8Array.from(hex.match(/../g) ?? [], h => parseInt(h, 16));
 
-describe("JSONC's and JSON5's records, as the page reads them (task 127)", () => {
+describe("JSONC's and JSON5's records, as the page reads them", () => {
   it.each(formatCases.map(c => [c.name, c] as const))('%s', (_, c) => {
     const rec = fromHex(c.in.in.hex);
     if (c.error) expect(() => minified(rec)).toThrow('nonFinite');
@@ -175,7 +175,7 @@ const scalars = JSON.parse(
   json5Numbers: { raw: string; json: string | null }[];
 };
 
-describe("JSON5's texts, as the engine reads them (task 127)", () => {
+describe("JSON5's texts, as the engine reads them", () => {
   it.each(scalars.json5.map(c => [JSON.stringify(c.raw), c] as const))('%s', (_, c) => {
     expect(c.key ? json5KeyText(c.raw, c.style ?? 0) : json5StringText(c.raw)).toBe(c.text);
   });

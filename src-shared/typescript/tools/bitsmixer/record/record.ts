@@ -25,33 +25,33 @@ export { HTML_STYLE } from './html-text';
 
 export const ITEM_SIZE = 32;
 export const TRAILER_SIZE = 64;
-/** JSON's and JSONC's records' layout; JSON5's, YAML's and TOML's are LAYOUT_VERSION_2 (task 124) */
+/** JSON's and JSONC's records' layout; JSON5's, YAML's and TOML's are LAYOUT_VERSION_2 */
 export const LAYOUT_VERSION = 1;
 export const LAYOUT_VERSION_2 = 2;
-/** A record with comments: a comment table, or comment strings (task 127) */
+/** A record with comments: a comment table, or comment strings */
 export const LAYOUT_VERSION_3 = 3;
 /** The trailer's format */
 export const FORMAT = { json: 1, yaml: 2, toml: 3, xml: 4, html: 5 } as const;
-/** XML's kinds, read by XML's rules or HTML's (task 129) */
+/** XML's kinds, read by XML's rules or HTML's */
 export function isMarkup(format: number): boolean {
   return format === FORMAT.xml || format === FORMAT.html;
 }
-/** JSON's dialect (task 127): the trailer's byte 40 in a JSON record */
+/** JSON's dialect: the trailer's byte 40 in a JSON record */
 export const DIALECT = { json: 0, jsonc: 1, json5: 2 } as const;
-/** XML in UTF-16 (task 125): the trailer's flags; its ranges are of UTF-16 bytes */
+/** XML in UTF-16: the trailer's flags; its ranges are of UTF-16 bytes */
 export const TRAILER_UTF16LE = 4;
 export const TRAILER_UTF16BE = 8;
-/** Some string is a comment (a Comments output, task 127) */
+/** Some string is a comment (a Comments output) */
 export const TRAILER_COMMENTS = 16;
-/** HTML's document mode (task 129): quirks, limited quirks */
+/** HTML's document mode: quirks, limited quirks */
 export const TRAILER_QUIRKS = 32;
 export const TRAILER_LIMITED_QUIRKS = 64;
 /**
- * Some container's children aren't inside its range (task 132): a Matches record (Find all,
+ * Some container's children aren't inside its range: a Matches record (Find all,
  * Find bytes), whose matches' members are in a block after the input
  */
 export const TRAILER_SCATTERED = 128;
-/** HTML's parse errors (task 129): 16 bytes each after the items, the first 4,096 */
+/** HTML's parse errors: 16 bytes each after the items, the first 4,096 */
 export const HTML_ERROR_SIZE = 16;
 export const MAX_HTML_ERRORS = 4096;
 
@@ -180,7 +180,7 @@ export type ItemKind =
   | 'array'
   | 'object'
   | 'alias'
-  // XML's nodes (task 125): an element is a container, its attributes its first children
+  // XML's nodes: an element is a container, its attributes its first children
   | 'element'
   | 'attribute'
   | 'text'
@@ -218,8 +218,8 @@ export const FLAG = {
   loneSurrogate: 16,
   keyLoneSurrogate: 32,
   /**
-   * A container with no bytes of its own (offset and length 0): a query's list of matches (task
-   * 121). Its children are the source's items, each with its own bytes
+   * A container with no bytes of its own (offset and length 0): a query's list of matches. Its
+   * children are the source's items, each with its own bytes
    */
   synthetic: 64,
 } as const;
@@ -249,7 +249,7 @@ export interface RecordItem {
   attrs: number;
   /** XML in UTF-16: its bytes are read as UTF-16 (little- or big-endian) */
   utf16?: 'le' | 'be';
-  /** JSON's dialect (DIALECT, task 127): JSON5's strings and names are read by their style */
+  /** JSON's dialect (DIALECT): JSON5's strings and names are read by their style */
   dialect?: number;
 }
 
@@ -264,17 +264,17 @@ export interface RecordTrailer {
   maxDepth: number;
   flags: number;
   /**
-   * XML (task 125): the encoding the declaration names when the bytes were read as UTF-8 all the
+   * XML: the encoding the declaration names when the bytes were read as UTF-8 all the
    * same (its first 19 bytes, `…` after them when it's longer); null otherwise
    */
   declared: string | null;
-  /** JSON's dialect (DIALECT; 0 in the other formats), task 127 */
+  /** JSON's dialect (DIALECT; 0 in the other formats) */
   dialect: number;
   /** The comment table's entries (0: none), after the items */
   comments: number;
   /** The layout's version (1, 2, or 3 with comments) */
   version: number;
-  /** HTML (task 129): the parse errors found; the table holds the first MAX_HTML_ERRORS */
+  /** HTML: the parse errors found; the table holds the first MAX_HTML_ERRORS */
   htmlErrors: number;
 }
 
@@ -318,8 +318,8 @@ export function decodeTrailer(b: Uint8Array): RecordTrailer | null {
   if (format < FORMAT.json || format > FORMAT.html) return null;
   const dialect = format === FORMAT.json ? b[40] : DIALECT.json;
   if (dialect > DIALECT.json5) return null;
-  // Each format's layout: JSON and JSONC 1, JSON5, YAML, TOML and XML 2; 3 with comments (task
-  // 127; XML has none: its comments are nodes)
+  // Each format's layout: JSON and JSONC 1, JSON5, YAML, TOML and XML 2; 3 with comments (XML
+  // has none: its comments are nodes)
   const version = b[4] | (b[5] << 8);
   const base =
     format === FORMAT.json && dialect !== DIALECT.json5 ? LAYOUT_VERSION : LAYOUT_VERSION_2;
@@ -367,7 +367,7 @@ export function decodeItem(
 ): RecordItem {
   const kind = KINDS[b[at]] ?? 'null';
   if (isMarkup(format)) return decodeXmlItem(b, at, kind, trailerFlags, format);
-  // The styles a record of its kind has (task 127): JSON's only in JSON5, a comment's only where
+  // The styles a record of its kind has: JSON's only in JSON5, a comment's only where
   // the trailer says there are comment strings, and only on a string
   let style = b[at + 14] | (b[at + 15] << 8);
   const commentBits = COMMENT_STYLE | (3 << COMMENT_SHIFT);
@@ -412,7 +412,7 @@ export function decodeItem(
 }
 
 /**
- * An XML item (record.h, task 125): an element's bytes 24..27 are its attributes' count and its
+ * An XML item (record.h): an element's bytes 24..27 are its attributes' count and its
  * name is after its `<`; a PI's target after its `<?`; the doctype's name 24..27 bytes in; an
  * attribute's name before its value, as a JSON member's
  */
@@ -441,7 +441,7 @@ function decodeXmlItem(
     keyOffset: offset,
     attrs: kind === 'element' ? f24 : 0,
   };
-  // HTML's implied element has no bytes, so no name in them (task 129)
+  // HTML's implied element has no bytes, so no name in them
   if (kind === 'element') it.keyOffset = it.keyLength ? offset + unit : offset;
   else if (kind === 'pi') it.keyOffset = offset + 2 * unit;
   else if (kind === 'doctype') it.keyOffset = offset + f24;
@@ -565,7 +565,7 @@ export function unescapeJson(raw: Uint8Array, whole = true): string {
  * the bytes are all of it; otherwise they're cut short (a preview), read as far as they go
  */
 export function textOf(it: RecordItem, raw: Uint8Array, whole = true): string {
-  // A comment (a Comments output's, task 127): its text less its markers
+  // A comment (a Comments output's): its text less its markers
   if (isCommentString(it)) {
     const kind = ((it.style >> COMMENT_SHIFT) & 3) + 1;
     const head = kind === COMMENT_KIND.hash ? 1 : 2;
@@ -585,14 +585,14 @@ export function textOf(it: RecordItem, raw: Uint8Array, whole = true): string {
         : utf8.decode(raw);
     default:
       if (it.kind !== 'string') return utf8.decode(raw);
-      // JSON5's strings in either quotes (task 127)
+      // JSON5's strings in either quotes
       return it.dialect === DIALECT.json5
         ? json5StringText(utf8.decode(raw), whole)
         : unescapeJson(raw, whole);
   }
 }
 
-/** A string that is a comment: a Comments output's (task 127) */
+/** A string that is a comment: a Comments output's */
 export function isCommentString(it: RecordItem): boolean {
   return it.kind === 'string' && (it.style & COMMENT_STYLE) !== 0;
 }
@@ -610,7 +610,7 @@ export function keyTextOf(it: RecordItem, raw: Uint8Array, whole = true): string
       // An XML name is its characters
       return sourceText(it, raw);
     case FORMAT.html:
-      // HTML's (task 129): lowercased, SVG's and MathML's case fixed; an implied element's
+      // HTML's: lowercased, SVG's and MathML's case fixed; an implied element's
       // from its style (it has no bytes)
       return htmlKeyText(it.kind, it.style, sourceText(it, raw));
     case FORMAT.yaml:
@@ -619,7 +619,7 @@ export function keyTextOf(it: RecordItem, raw: Uint8Array, whole = true): string
     case FORMAT.toml:
       return tomlStringText(utf8.decode(raw), style, whole);
     default:
-      // JSON5's names (task 127): an identifier, or a string in either quotes
+      // JSON5's names: an identifier, or a string in either quotes
       if (it.dialect === DIALECT.json5) return json5KeyText(utf8.decode(raw), style, whole);
       return unescapeJson(raw, whole);
   }
@@ -633,7 +633,7 @@ export function numberJsonOf(it: RecordItem, raw: Uint8Array): string | null {
     case FORMAT.toml:
       return tomlJsonNumber(utf8.decode(raw));
     default:
-      // JSON5's hex, sign, dots, Infinity and NaN (task 127)
+      // JSON5's hex, sign, dots, Infinity and NaN
       return it.dialect === DIALECT.json5 ? json5JsonNumber(utf8.decode(raw)) : utf8.decode(raw);
   }
 }

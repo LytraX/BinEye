@@ -13,7 +13,7 @@
  *   `/dev` are refused; UNC paths and mapped network drives are network paths, which always ask
  *   (Windows sends the user's NTLM credentials on a mere open), allowed for the session only.
  * - Approvals belong to an owner: the document's id and the real path of its file, never the id
- *   alone (task 112 fix 1). A link the user makes is approved as made.
+ *   alone. A link the user makes is approved as made.
  * - After approval the real path counts: a link whose real path differs (a symlink, a junction)
  *   and isn't approved asks again, naming it.
  */
@@ -159,8 +159,8 @@ export function ownerKey(docId: string, docFile: string, platform: LinkPlatform)
 }
 
 /**
- * Whether a key read from the approvals file is an owner (entries keyed by the id alone, task
- * 112's first round, have no file and are ignored)
+ * Whether a key read from the approvals file is an owner (entries keyed by the id alone, an older
+ * build's, have no file and are ignored)
  */
 export function isOwnerKey(key: string): boolean {
   const sp = key.indexOf(' ');

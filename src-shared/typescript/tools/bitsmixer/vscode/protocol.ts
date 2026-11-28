@@ -25,7 +25,7 @@
 /** Raised on any change to these messages or their fields */
 export const BM_VSCODE_PROTOCOL = 1;
 
-/** The largest piece of a file one message carries (as task 109's copy into OPFS) */
+/** The largest piece of a file one message carries (as the web's copy into OPFS) */
 export const BM_PIECE = 4 << 20;
 
 /** Pieces asked for ahead, each way */
@@ -89,7 +89,7 @@ export type BmRequest =
   | { op: 'linkCreated'; doc: string; path: string }
   | { op: 'stat'; doc: string; path: string }
   /**
-   * Show in folder (task 114 fix 1): VS Code's revealFileInOS, for a path the extension knows (a
+   * Show in folder: VS Code's revealFileInOS, for a path the extension knows (a
    * file its dialog gave, an approved link); any other is refused (`not-approved`)
    */
   | { op: 'reveal'; doc: string; path: string };

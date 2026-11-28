@@ -1,5 +1,5 @@
 /**
- * The regex templates (task 132; ENGINE.md, "The templates"): one data file,
+ * The regex templates (ENGINE.md, "The templates"): one data file,
  * `src-shared/regex/templates.json`, shared by the pattern's menu on the page and the tests (the
  * engine's regex_tests.cpp runs every template's texts through RE2, regex-oracle.py through
  * Python's re). A template fills in a pattern and its flags; the user sees it and can edit it.
@@ -22,7 +22,7 @@ export interface RegexTemplate {
   noMatch: string[];
   /**
    * It needs Unicode (a class like \pL, a character past U+00FF): not offered on bytes, where each
-   * byte is a character (task 135). None of today's needs it: they're ASCII
+   * byte is a character. None of today's needs it: they're ASCII
    */
   textOnly?: boolean;
 }

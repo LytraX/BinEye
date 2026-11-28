@@ -27,7 +27,7 @@ const textVectors = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'xml-text-vectors.json'), 'utf8')
 ) as { cases: TextCase[] };
 
-describe("XML's texts, as the engine reads them (task 125)", () => {
+describe("XML's texts, as the engine reads them", () => {
   it.each(
     textVectors.cases.map(c => [`${c.kind} ${JSON.stringify(c.raw).slice(0, 50)}`, c] as const)
   )('%s', (_, c) => {

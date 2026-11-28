@@ -9,7 +9,7 @@
  * - When the engine stops (a crash, a kill, a limit), every pending request ends with a BmError
  *   of code "engine-gone", and the page stays usable. The next call starts a new engine: the
  *   client sends it the graph and the edits again first, and says so with a "restart" event.
- * - Documents (task 112, DOCUMENT.md): docOpen, docCreate, docSave, docCompact over files the
+ * - Documents (DOCUMENT.md): docOpen, docCreate, docSave, docCompact over files the
  *   transport opened writable. The documents open are opened again in a new engine before the
  *   graph (whose embedded sources read from them), a created one as opened: its first save made
  *   it a container.

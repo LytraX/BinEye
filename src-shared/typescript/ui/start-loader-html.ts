@@ -1,5 +1,5 @@
 /**
- * The start's first stage, drawn by the HTML itself before any script (task 148; UI.md, "The
+ * The start's first stage, drawn by the HTML itself before any script (UI.md, "The
  * start's loader"): index.html (vite.config.ts) and VS Code's webview page (src-vscode
  * app-html.ts) put it in `#root`, and React replaces it at its first commit with the same markup
  * (src-app/ui/start-loader/start-loader.tsx). Its look is start-loader.css, in the entry's CSS: the

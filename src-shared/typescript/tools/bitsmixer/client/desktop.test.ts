@@ -1,7 +1,7 @@
 import { BM_HOST_BINDINGS, hostMatch, hostMatchOf, revealFile } from './desktop';
 
 describe("the desktop host's bindings against the page's", () => {
-  it('a host without the version is older (before task 114)', () => {
+  it('a host without the version is older', () => {
     expect(hostMatchOf({ ok: true, route: 'shared-buffer', protocol: 2 })).toBe('older');
     expect(hostMatchOf({ bindings: '1' })).toBe('older');
     expect(hostMatchOf({ bindings: 0.5 })).toBe('older');
@@ -25,7 +25,7 @@ describe("the desktop host's bindings against the page's", () => {
   });
 });
 
-// Show in folder (task 114 fix 1): the host shows only a path it knows (a file picked this
+// Show in folder: the host shows only a path it knows (a file picked this
 // session, an approved link); its refusal reaches the page as an error, never as a shown folder
 describe('revealFile', () => {
   const known = new Set(['/home/me/data/key.bin']);

@@ -1,5 +1,5 @@
 /**
- * The text of an XML item, read from its bytes (task 125): the page's twin of the engine's
+ * The text of an XML item, read from its bytes: the page's twin of the engine's
  * `record/xml_text.cpp`, held to the same cases (`xml-text-vectors.json`, from expat). Parse XML
  * keeps every node as the range it was written in; these read it as XML 1.0 gives it to an
  * application. The only references left in a record are the five predefined entities and

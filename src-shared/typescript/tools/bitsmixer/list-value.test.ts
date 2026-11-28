@@ -1,5 +1,5 @@
 /**
- * The list's trailer and the number value in the page (task 131): what the engine writes
+ * The list's trailer and the number value in the page: what the engine writes
  * (engine/list.h, core/number.h) read back; a list of another version or item type, and a number of
  * a kind this BinEye doesn't know (2, the reserved decimal), refused
  */

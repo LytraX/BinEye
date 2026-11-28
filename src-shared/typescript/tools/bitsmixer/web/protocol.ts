@@ -77,7 +77,7 @@ export type ToWorker =
       file: string;
       source?: Blob | FileSystemFileHandle;
       opfsPath?: string[];
-      /** An OPFS file opened for writing too: a document's working copy (task 112) */
+      /** An OPFS file opened for writing too: a document's working copy */
       writable?: boolean;
     }
   | { t: 'test'; id: number; test: WorkerTest; ms?: number; name?: string; size?: number }
@@ -192,7 +192,7 @@ export function checkToWorker(m: unknown): string | null {
   }
 }
 
-/** The change stamp of a file: its name, size and last-modified time (task 107 keys by it) */
+/** The change stamp of a file: its name, size and last-modified time (a source is keyed by it) */
 export function fileStamp(f: { name: string; size: number; lastModified: number }): string {
   return `${f.name}|${f.size}|${f.lastModified}`;
 }

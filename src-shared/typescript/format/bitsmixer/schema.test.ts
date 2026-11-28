@@ -237,7 +237,7 @@ describe('the BitsMixer manifest', () => {
         entry: 'sources/src-9/1.bin',
         masking: null,
       },
-      // A version past 2 (an embedded value's 2 is a patch, task 115) stays opaque
+      // A version past 2 (an embedded value's 2 is a patch) stays opaque
       { id: 'src-10', kind: 'data', kindVersion: 3, mode: 'embedded', size: 1, entry: 'x' },
     ];
     const r = parseManifest(JSON.stringify(m));
@@ -306,7 +306,8 @@ describe('the BitsMixer manifest', () => {
     expect(known.find(s => s.id === 'src-7')).toMatchObject({ origin });
     expect(known.find(s => s.id === 'src-8')).toMatchObject({ origin: { name: 'big.bin' } });
     expect(JSON.parse(serializeManifest(r.manifest))).toEqual(m);
-    // Before fix 1 an Input's source had no origin: the sample's src-2 has none, and reads
+    // An Input's source may have no origin (an older file's): the sample's src-2 has none, and
+    // reads
     expect(known.find(s => s.id === 'src-2')).not.toHaveProperty('origin');
     // An origin that isn't an object fails its source, as any invalid field of a known kind
     const bad = sample();
@@ -323,7 +324,7 @@ describe('the BitsMixer manifest', () => {
     ];
     expect(parseManifest(JSON.stringify(bad)).success).toBe(false);
   });
-  test("an Input's patch over its entry (task 115): version 2, kept, and refused without it", () => {
+  test("an Input's patch over its entry: version 2, kept, and refused without it", () => {
     const patched = {
       id: 'src-11',
       kind: 'data',
@@ -371,12 +372,12 @@ describe('the BitsMixer manifest', () => {
     expect(JSON.parse(serializeManifest(rn.manifest))).toEqual(newer);
   });
 
-  test("its integers are read by the documents' common reader (task 152): readInt's forms, as numbers", () => {
+  test("its integers are read by the documents' common reader: readInt's forms, as numbers", () => {
     const m = sample();
     const sheet = (m.sheets as Record<string, unknown>[])[0];
     const nodes = sheet.nodes as Record<string, unknown>[];
     const sources = m.sources as Record<string, unknown>[];
-    // What BitsMixer writes, JSON numbers, reads as before; a string of readInt's forms reads too
+    // What BitsMixer writes, JSON numbers, reads; a string of readInt's forms reads too
     nodes[1].opVersion = '0x2';
     (sources[0].fingerprint as Record<string, unknown>).size = '0x80000000';
     sources[2].size = '0b100000';

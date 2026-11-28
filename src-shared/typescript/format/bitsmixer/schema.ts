@@ -88,8 +88,8 @@ export const SourceNodeSchema = looseObject({
 });
 
 /**
- * An Input node: typed, pasted or loaded bytes, held by a `data` source. `width` and `height`
- *: the node's width and its field's greatest height, absent for the defaults
+ * An Input node: typed, pasted or loaded bytes, held by a `data` source. `width` and
+ * `height`: the node's width and its field's greatest height, absent for the defaults
  */
 export const InputNodeSchema = looseObject({
   id: Id,
@@ -104,7 +104,7 @@ export const InputNodeSchema = looseObject({
 /**
  * The Number input: one number as typed (`text`: decimal, 0x, 0b, 0o or a float), an
  * integer's width in bits (`bits`: 8 to 1024) and reading (`signed`). The value isn't saved: the
- * page makes it from these. A build before 133 keeps the node as an opaque frame
+ * page makes it from these. An older build keeps the node as an opaque frame
  */
 export const NumberInputNodeSchema = looseObject({
   id: Id,
@@ -675,8 +675,8 @@ export type ManifestDoc = {
   sheets: SheetDoc[];
   /**
    * The sheet shown when the document opens: a sheet's id. Optional, not checked: a
-   * reader before 119 keeps it as an unknown field and shows the first sheet; one that names no
-   * sheet shows the first sheet too
+   * reader that doesn't know it keeps it as an unknown field and shows the first sheet; one that
+   * names no sheet shows the first sheet too
    */
   activeSheet?: unknown;
   sources: SourceDoc[];

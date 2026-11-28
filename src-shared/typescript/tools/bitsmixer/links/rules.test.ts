@@ -34,7 +34,7 @@ describe.each<[LinkPlatform, string, string]>([
   it('two ids, one file: two owners', () =>
     expect(ownerKey('doc-1', `${dir}a.bitsmixer.bineye`, platform)).not.toBe(a));
   it('an owner key has the id and the file', () => expect(isOwnerKey(a)).toBe(true));
-  it("the id alone isn't an owner (task 112's first entries)", () =>
+  it("the id alone isn't an owner (an older build's entries)", () =>
     expect(isOwnerKey(ID)).toBe(false));
   if (platform === 'windows') {
     it("Windows: the file's case doesn't make another owner", () =>

@@ -31,7 +31,7 @@ const textVectors = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'html-text-vectors.json'), 'utf8')
 ) as { cases: TextCase[] };
 
-describe("HTML's texts and names, as the engine reads them (task 129)", () => {
+describe("HTML's texts and names, as the engine reads them", () => {
   it.each(
     textVectors.cases.map(
       c => [`${c.name ? 'name' : c.kind} ${JSON.stringify(c.raw).slice(0, 50)}`, c] as const
@@ -89,7 +89,7 @@ function tree(b: Uint8Array): string[] {
   return out;
 }
 
-describe("Parse HTML's record, read by the page (task 129)", () => {
+describe("Parse HTML's record, read by the page", () => {
   it('reads the trailer: format 5, its mode, its parse errors', () => {
     const b = recordOf('a table: an implied tbody, foster-parented text');
     const t = decodeTrailer(b.subarray(b.length - TRAILER_SIZE));

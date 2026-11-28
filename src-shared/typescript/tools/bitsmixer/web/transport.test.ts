@@ -144,7 +144,7 @@ describe('WorkerTransport', () => {
     await t.command({ cmd: 'stats' });
     const w = FakeWorker.all[0];
     // An edit waits behind a long slice, and the client asks a window meanwhile, under its own
-    // request ids (1, 2, 3...): before task 113 the second could take the first's id and waiter
+    // request ids (1, 2, 3...): the second must never take the first's id and waiter
     w.holdCommands = true;
     w.holdRequests = true;
     const edit = t.command({ cmd: 'edit', edit: { setParam: {} } });

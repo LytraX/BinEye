@@ -7,11 +7,11 @@
  * same bytes and refuse the same code points. Then a second oracle for the WHATWG single-byte
  * encodings: Node's TextDecoder, on every byte.
  *
- * The CJK encodings (task 135): their oracle is whatwg_cjk.py, written from the standard. Node's
+ * The CJK encodings: their oracle is whatwg_cjk.py, written from the standard. Node's
  * TextDecoder isn't a second one for them: it's ICU's converters, not WHATWG's decoders (over every
  * byte pair: Shift_JIS's 0x80, EUC-KR's UHC rows, pairs EUC-JP and Big5 read that WHATWG refuses,
- * and the error units after a bad trail differ; ISO-2022-JP, GBK and gb18030 agree); task 135's
- * report compares it, and Chrome's, apart. Their generated cases ("gen": every byte pair,
+ * and the error units after a bad trail differ; ISO-2022-JP, GBK and gb18030 agree), and neither
+ * is Chrome's. Their generated cases ("gen": every byte pair,
  * every code point, ...) are made here from the same spec and checked by SHA-256.
  */
 import crypto from 'node:crypto';
@@ -212,7 +212,7 @@ describe("Node's TextDecoder agrees on the WHATWG encodings", () => {
       e.id !== 'x-mac-greek' &&
       (!e.id.startsWith('ibm') || e.id === 'ibm866')
   );
-  it('has 30 of them (windows-874 since task 135)', () => expect(whatwg.length).toBe(30));
+  it('has 30 of them (windows-874 too)', () => expect(whatwg.length).toBe(30));
   const every = new Uint8Array(256).map((_, i) => i);
   it.each(whatwg.map(e => [e.id]))('%s, every byte', id => {
     const d = enc(id).decode(every);

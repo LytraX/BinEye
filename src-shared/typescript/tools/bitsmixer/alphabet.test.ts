@@ -2,7 +2,7 @@
  * @jest-environment node
  *
  * The custom alphabet's rule (alphabet.ts), the engine's too (core/alphabet.h); and the encoders'
- * specs after task 118: their version-1 parameters (an old sheet's) are still valid, and mean what
+ * specs with alphabets: their version-1 parameters (an old sheet's) are still valid, and mean what
  * they meant (paramsVersion 2 adds values and a parameter with a default: its migration is none).
  */
 import fs from 'node:fs';
@@ -74,7 +74,7 @@ describe("the encoders' version 2", () => {
     // An old sheet has no `custom`: its default, used only with the Custom alphabet
     const custom = s.params.find(q => q.id === 'custom');
     expect(custom?.visibleWhen).toEqual({ param: 'alphabet', equals: 'custom' });
-    // Base58's old sheets have no alphabet at all: its default is Bitcoin's, as before
+    // Base58's old sheets have no alphabet at all: its default is Bitcoin's
     if (d.startsWith('base58')) {
       expect(s.params.find(q => q.id === 'alphabet')?.default).toBe('bitcoin');
     }
@@ -85,8 +85,8 @@ describe("the encoders' version 2", () => {
   });
 });
 
-// The page's table of the standard alphabets (picking Custom starts from the one chosen: task 118
-// fix 1) is the engine's: read from core/alphabet.h, by the constant each op maps its value to
+// The page's table of the standard alphabets (picking Custom starts from the one chosen) is the
+// engine's: read from core/alphabet.h, by the constant each op maps its value to
 describe('the standard alphabets', () => {
   const header = fs.readFileSync(
     path.resolve(__dirname, '../../../cpp/bineye/core/alphabet.h'),

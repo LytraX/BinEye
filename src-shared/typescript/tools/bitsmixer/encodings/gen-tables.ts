@@ -9,7 +9,7 @@
  * encoding doesn't define. Bytes 0x00 to 0x7F are ASCII in every one of them: the build fails if a
  * data file says otherwise.
  *
- * The CJK encodings (task 135) have no table of their own: they read the WHATWG indexes (jis0208,
+ * The CJK encodings have no table of their own: they read the WHATWG indexes (jis0208,
  * jis0212, gb18030, big5, euc-kr), written once for both engines in a compact form (`packIndex`):
  * per pointer, the code point's distance from the previous pointer's as a zigzag varint plus one (0:
  * no code point there), so runs of consecutive code points are runs of the byte 2, which gzip folds.
@@ -249,7 +249,7 @@ export function tablesCpp(built: BuiltEncoding[]): string {
   return lines.join('\n');
 }
 
-// ---- the CJK indexes (task 135) ------------------------------------------------------------------
+// ---- the CJK indexes -----------------------------------------------------------------------------
 
 export interface CjkIndex {
   name: CjkIndexName;

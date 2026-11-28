@@ -1,5 +1,5 @@
 /**
- * The CJK encodings on the page (task 135; ENGINE.md, "Text encodings"): WHATWG's decoders and
+ * The CJK encodings on the page (ENGINE.md, "Text encodings"): WHATWG's decoders and
  * encoders for Shift_JIS, EUC-JP, ISO-2022-JP, GBK, gb18030, Big5 and EUC-KR, on its indexes
  * (cjk-tables.gen.ts, the engine's too). This module and its tables are a chunk of their own:
  * encodings.ts loads it when a CJK encoding is first used (`loadEncoding`), so the page's first

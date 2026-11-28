@@ -396,7 +396,7 @@ async function failures(t: Selftest): Promise<void> {
     { peak: st.peak, budget: st.budget, memory: (m.slices as Json).memory }
   );
   // The slice rule (ENGINE.md, "Slices"): about 10 ms. Over it are reads of a File
-  // (FileReaderSync) and the worker's garbage collection, not the engine's work (task 109)
+  // (FileReaderSync) and the worker's garbage collection, not the engine's work
   const sl = m.slices as Json;
   t.check(
     'slices of about 10 ms: 99 % within 10 ms, none over 30 ms (ENGINE.md, "Slices")',
@@ -737,7 +737,7 @@ async function cleanOpfs(): Promise<Json> {
       left.push(name);
       continue;
     }
-    // A terminated worker's handles may stay locked a little (Chrome: about 2 s, task 103)
+    // A terminated worker's handles may stay locked a little (Chrome: about 2 s)
     for (let k = 0; k < 40; k++) {
       try {
         await dir.removeEntry(name, { recursive: true });

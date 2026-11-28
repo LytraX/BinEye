@@ -43,7 +43,7 @@ function opDirs(dir = OPS): string[] {
 
 const readJson = (file: string): unknown => JSON.parse(fs.readFileSync(file, 'utf8'));
 
-// The parameters several ops share (task 140 fix 1), resolved before the spec is checked
+// The parameters several ops share, resolved before the spec is checked
 const shared = sharedParamsSchema.parse(readJson(path.join(OPS, 'shared-params.json')));
 
 interface Op {
@@ -64,7 +64,7 @@ const engineTexts = readJson(path.join(OPS, 'engine.texts.en.json')) as {
 };
 
 describe('BitsMixer ops', () => {
-  it('shows a parameter for one value or for several (visibleWhen, task 132)', () => {
+  it('shows a parameter for one value or for several (visibleWhen)', () => {
     const spec = ops.find(o => o.spec.id === 'parse.xml.to-json')?.spec;
     const p = spec?.params.find(q => q.id === 'alwaysArrays');
     expect(spec && p).toBeTruthy();
@@ -82,7 +82,7 @@ describe('BitsMixer ops', () => {
     expect(paramShown(spec, spec.params[0], {})).toBe(true);
   });
 
-  it('gives every decompressor and Extract file one Most output (task 140 fix 1)', () => {
+  it('gives every decompressor and Extract file one Most output', () => {
     const most = shared.params.mostOutput;
     expect(most.default).toBe(2 ** 32);
     expect(most.max).toBe(2 ** 40);
@@ -109,7 +109,7 @@ describe('BitsMixer ops', () => {
     ).toThrow('no shared parameter "none"');
   });
 
-  it('marks the counts of bytes with unit: bytes, read by every reader of the spec (task 144)', () => {
+  it('marks the counts of bytes with unit: bytes, read by every reader of the spec', () => {
     const marked = ops
       .flatMap(o => o.spec.params.filter(p => p.unit === 'bytes').map(p => `${o.spec.id} ${p.id}`))
       .sort();
@@ -197,7 +197,7 @@ describe('BitsMixer ops', () => {
     }
   });
 
-  it('writes an int’s bounds past 2^53 as strings, read exactly by every reader (task 150)', () => {
+  it('writes an int’s bounds past 2^53 as strings, read exactly by every reader', () => {
     const found = <T>(x: T | undefined): T => {
       if (x === undefined) throw new Error('not found');
       return x;
@@ -248,7 +248,7 @@ describe('BitsMixer ops', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  // Bypass (bitsmixer-nodes.md 2.10, task 122): every op's pair is known. An op is inferred (one
+  // Bypass (bitsmixer-nodes.md 2.10): every op's pair is known. An op is inferred (one
   // input and one output of the same type), declared (`passThrough`, listed here), or listed as
   // none with its reason, which its greyed menu item gives. A new op that is none of these fails
   // until it declares its pair or is listed
@@ -257,9 +257,9 @@ describe('BitsMixer ops', () => {
       'bytes.join.concat': 'a → out',
       'parse.record.query': 'in → out',
       'text.encoding.fix-mojibake': 'in → out',
-      // Task 141 fix 1: its Password input made it two ports; its bypass stays the archive's
+      // Its Password input made it two ports; its bypass stays the archive's
       'compress.archive.extract': 'in → out',
-      // Task 146: the Weak key output is internal; the pair is the bytes
+      // The Weak key output is internal; the pair is the bytes
       'cipher.des.decrypt': 'in → out',
       'cipher.des.encrypt': 'in → out',
     };
@@ -269,23 +269,23 @@ describe('BitsMixer ops', () => {
       'generate.fill.zeros': 'no input',
       'generate.random.bytes': 'no input',
       'parse.path.check': 'no input',
-      // Task 140: Entropy's number and list, Byte frequency's list, Strings' three outputs
+      // Entropy's number and list, Byte frequency's list, Strings' three outputs
       'analyse.bytes.entropy': 'several ports, no passThrough',
       'analyse.bytes.frequency': 'bytes in, list out',
       'extract.strings.find': 'several ports, no passThrough',
       'compress.archive.list': 'several ports, no passThrough',
-      // Task 141 fix 1: Detect's note (internal)
+      // Detect's note (internal)
       'compress.archive.detect': 'bytes in, text out',
-      // The parsers' second output, Comments (task 127): two ports, none of them bytes
+      // The parsers' second output, Comments: two ports, none of them bytes
       'parse.json.parse': 'several ports, no passThrough',
       'parse.yaml.parse': 'several ports, no passThrough',
       'parse.toml.parse': 'several ports, no passThrough',
       'parse.xml.parse': 'several ports, no passThrough',
       'parse.html.parse': 'several ports, no passThrough',
-      // Task 145: a record, a text and a list
+      // A record, a text and a list
       'parse.media.parse': 'several ports, no passThrough',
       'parse.json.format': 'record in, text out',
-      // The conversions (task 130), as Format JSON
+      // The conversions, as Format JSON
       'parse.yaml.format': 'record in, text out',
       'parse.toml.format': 'record in, text out',
       'parse.xml.to-json': 'record in, text out',
@@ -297,12 +297,12 @@ describe('BitsMixer ops', () => {
       'text.encoding.encode': 'text in, bytes out',
       'text.encoding.detect': 'several ports, no passThrough',
       'text.lines.index': 'text in, bytes out',
-      // The text ops (task 132): Find all's and Find bytes' three outputs; a text into a bool
+      // The text ops: Find all's and Find bytes' three outputs; a text into a bool
       'text.regex.find': 'several ports, no passThrough',
       'text.regex.test': 'bytes in, bool out',
-      // Task 133: Contains text, a text into a bool
+      // Contains text, a text into a bool
       'text.test.contains': 'text in, bool out',
-      // Task 133: the number bridges, the list ops on numbers and bools, the Math ops with two
+      // The number bridges, the list ops on numbers and bools, the Math ops with two
       // inputs or another type out
       'bridge.number.is': 'text in, bool out',
       'bridge.number.read': 'bytes in, number out',
@@ -320,7 +320,7 @@ describe('BitsMixer ops', () => {
       'math.compare.compare': 'several ports, no passThrough',
       'math.logic.two': 'several ports, no passThrough',
       'bytes.find.find': 'several ports, no passThrough',
-      // Task 134: the Check monitor's ops, a test or a measure of another type, or two inputs
+      // The Check monitor's ops, a test or a measure of another type, or two inputs
       'bytes.measure.size': 'bytes in, number out',
       'bytes.test.contains': 'bytes in, bool out',
       'bytes.test.equal': 'several ports, no passThrough',
@@ -330,7 +330,7 @@ describe('BitsMixer ops', () => {
       'text.compare.compare': 'several ports, no passThrough',
       'text.measure.length': 'text in, number out',
       'text.test.utf8': 'bytes in, bool out',
-      // Lists (task 131): a list in or out of a single value, or a record in
+      // Lists: a list in or out of a single value, or a record in
       'bridge.text.to-number': 'text in, number out',
       'list.split.split': 'bytes in, list out',
       'list.split.chunk': 'bytes in, list out',
@@ -340,10 +340,10 @@ describe('BitsMixer ops', () => {
       'list.shape.first': 'list in, bytes out',
       'list.shape.last': 'list in, bytes out',
       'parse.path.list': 'record in, list out',
-      // Task 136: the checksums, a number out of bytes
+      // The checksums, a number out of bytes
       'hash.adler32.checksum': 'bytes in, number out',
       'hash.crc.checksum': 'bytes in, number out',
-      // Task 139: AES encrypt's and ChaCha20-Poly1305 encrypt's Tag; the post-quantum ops' keys,
+      // AES encrypt's and ChaCha20-Poly1305 encrypt's Tag; the post-quantum ops' keys,
       // two inputs or none
       'cipher.aes.encrypt': 'several ports, no passThrough',
       'cipher.chacha20.poly1305-encrypt': 'several ports, no passThrough',
@@ -376,7 +376,7 @@ describe('BitsMixer ops', () => {
     }
   });
 
-  // Repeat's *until it fails* (task 123 fix 1): every op declares whether some inputs fail it, the
+  // Repeat's *until it fails*: every op declares whether some inputs fail it, the
   // repeatable ones listed here so a new op's answer is a choice; `failsWith` names a parameter
   it('knows which repeatable ops fail on some inputs', () => {
     const FAILS = [
@@ -397,13 +397,13 @@ describe('BitsMixer ops', () => {
       'encode.qp.decode',
       'encode.url.decode',
       'parse.path.record',
-      // Task 133: a float where integers are taken, the highest bit of 0
+      // A float where integers are taken, the highest bit of 0
       'math.bits.one',
       'math.bits.shift',
       'math.width.change',
-      // Task 136: HKDF's Expand on a pseudorandom key shorter than the hash
+      // HKDF's Expand on a pseudorandom key shorter than the hash
       'kdf.hkdf.derive',
-      // Task 146: not whole blocks with no padding, a bad PKCS #7 padding, a key of another
+      // Not whole blocks with no padding, a bad PKCS #7 padding, a key of another
       // variant's length (DES's pair declared: its Weak key output is internal)
       'cipher.blowfish.decrypt',
       'cipher.blowfish.encrypt',
@@ -424,7 +424,7 @@ describe('BitsMixer ops', () => {
     }
   });
 
-  // Repeat (task 123): the ops with a bypass pair, when they're pure; every such op is pure today
+  // Repeat: the ops with a bypass pair, when they're pure; every such op is pure today
   it('repeats the ops with a bypass pair', () => {
     for (const { spec } of ops) {
       const b = bypassPair(spec);
@@ -454,7 +454,7 @@ describe('BitsMixer ops', () => {
       expect(files.length).toBeGreaterThan(0);
       const params = new Set(op.spec.params.map(p => p.id));
       const wired = new Set(op.spec.params.filter(p => p.port).map(p => p.id));
-      // A variadic input (task 134) stands for its numbered ports, as lib/ops.mjs expands it
+      // A variadic input stands for its numbered ports, as lib/ops.mjs expands it
       const inputs = new Set(
         op.spec.inputs.flatMap(p =>
           p.variadic ? Array.from({ length: p.variadic.max }, (_, k) => `${p.id}${k + 1}`) : [p.id]
@@ -464,7 +464,7 @@ describe('BitsMixer ops', () => {
       for (const f of files) {
         const doc = readJson(path.join(dir, f)) as {
           source?: string;
-          // One generated input at every length, a digest each (task 149: xxHash's sanity values)
+          // One generated input at every length, a digest each (xxHash's sanity values)
           series?: {
             name: string;
             params?: Record<string, unknown>;
@@ -515,7 +515,7 @@ describe('BitsMixer ops', () => {
           }
           for (const p of Object.keys(c.out ?? {}))
             expect([where, outputs.has(p)]).toEqual([where, true]);
-          // Out or error; or `back` alone (task 140: a compressor proven by its way back)
+          // Out or error; or `back` alone (a compressor proven by its way back)
           const one = c.back
             ? c.out === undefined && c.error === undefined
             : (c.out === undefined) !== (c.error === undefined);
@@ -531,7 +531,7 @@ describe('BitsMixer ops', () => {
               scope === 'engine' ? engineTexts.errors[rest[1]] : op.texts.errors[rest[1]];
             expect([where, typeof text]).toEqual([where, 'string']);
             // The values the vector expects are the ones the text shows (an item's number and
-            // count, task 131, are the "Item 7 of 12:" before it, the page's for every error)
+            // count, are the "Item 7 of 12:" before it, the page's for every error)
             if (typeof c.error === 'object' && c.error.values) {
               const shown = Object.keys(c.error.values).filter(k => k !== 'item' && k !== 'items');
               expect([where, shown.sort()]).toEqual([
@@ -572,7 +572,7 @@ describe('BitsMixer ops', () => {
       };
       walk('');
       for (const f of files) expect([f, named.has(f)]).toEqual([f, true]);
-      // A file of another op's vectors folder (task 147: List archive's vectors name Extract
+      // A file of another op's vectors folder (List archive's vectors name Extract
       // file's archives, kept once) must be there; its own folder's rule counts it
       for (const f of named) {
         const elsewhere = f.startsWith('../') && fs.existsSync(path.join(dir, f));

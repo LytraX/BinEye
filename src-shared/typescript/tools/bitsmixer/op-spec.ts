@@ -83,7 +83,7 @@ export const PORT_TYPES_FOR_PARAM: Record<(typeof PARAM_TYPES)[number], readonly
   bool: ['bool', 'number'],
   int: ['number'],
   bytes: ['bytes'],
-  // A number typed as text (task 133: Range's From, To and Step): a wired number arrives as its text
+  // A number typed as text (Range's From, To and Step): a wired number arrives as its text
   text: ['text', 'number'],
   number: ['number'],
   range: [],
@@ -118,8 +118,8 @@ export const constraintSchema = z.strictObject({
 });
 
 /**
- * Shown only while another parameter has a value (`equals`), or one of several (`in`, task 132:
- * XML to JSON's Always arrays for, shown for two conventions of three)
+ * Shown only while another parameter has a value (`equals`), or one of several (`in`: XML to
+ * JSON's Always arrays for, shown for two conventions of three)
  */
 const visibleWhenSchema = z.union([
   z.strictObject({
@@ -132,7 +132,7 @@ const visibleWhenSchema = z.union([
   }),
 ]);
 
-/** An enum parameter's values that turn a rule on (task 139: seekableWhen, holdOutput) */
+/** An enum parameter's values that turn a rule on (seekableWhen, holdOutput) */
 const whenInSchema = z.strictObject({
   param: z.string().regex(ID),
   in: z.array(z.string().regex(ID)).min(1),
@@ -151,32 +151,32 @@ export const portSchema = z.strictObject({
     .strictObject({ min: z.number().int().min(0), max: z.number().int().min(1) })
     .optional(),
   constraint: constraintSchema.optional(),
-  /** A port of type `list` (task 131): the item types it takes; absent, any of the four */
+  /** A port of type `list`: the item types it takes; absent, any of the four */
   items: z.array(z.enum(LIST_ITEM_TYPES)).min(1).optional(),
   /**
-   * An output whose type follows an input's (task 131): for an output of type `list`, a list of
+   * An output whose type follows an input's: for an output of type `list`, a list of
    * that input's (item) type (Split: a list of texts from a text); otherwise that input's item type
    * when it's a list (Item at, Join), or its own type
    */
   typeOf: z.string().regex(ID).optional(),
   /**
    * An output of type `list` whose item type is an enum parameter's value (`text`, `number`,
-   * `bool`, `bytes`: Query's Values, task 131)
+   * `bool`, `bytes`: Query's Values)
    */
   itemParam: z.string().regex(ID).optional(),
   /**
-   * An output the op node doesn't draw (task 134): only the page's own nodes read it (Equal's first
+   * An output the op node doesn't draw: only the page's own nodes read it (Equal's first
    * differing offset, for the Check monitor's words). It's an output like any other in the engine
    */
   internal: z.boolean().optional(),
   /**
    * An optional input whose source fails arrives absent, as an unwired one does, instead of
-   * failing the op (task 134: the Check monitor's summary counts a row that failed as not passed,
+   * failing the op (the Check monitor's summary counts a row that failed as not passed,
    * and the other rows still count). Only on an optional input
    */
   absentWhenFailed: z.boolean().optional(),
   /**
-   * An output drawn only while a parameter has a value (task 139: AES encrypt's Tag, for GCM);
+   * An output drawn only while a parameter has a value (AES encrypt's Tag, for GCM);
    * a wired one is always drawn. The engine gives it in every case (empty where it has none)
    */
   visibleWhen: visibleWhenSchema.optional(),
@@ -192,19 +192,19 @@ export const bytesLiteralSchema = z.union([
 export const paramSchema = z.strictObject({
   id: z.string().regex(ID),
   type: z.enum(PARAM_TYPES),
-  // An int's default, min and max past 2^53 are strings, as Words' documents write integers (task
-  // 150: `"0xFFFFFFFFFFFFFFFF"`, read by Words' readInt, format/common/int-value.ts): a JSON
+  // An int's default, min and max past 2^53 are strings, as Words' documents write integers
+  // (`"0xFFFFFFFFFFFFFFFF"`, read by Words' readInt, format/common/int-value.ts): a JSON
   // number there isn't exact in every reader
   default: z.union([z.boolean(), z.number(), z.string(), bytesLiteralSchema]),
   control: z.enum(CONTROLS as [keyof typeof CONTROL_TYPES, ...(keyof typeof CONTROL_TYPES)[]]),
-  /** An enum's values; an encoding's choices besides the table's ids (task 135: auto, detect) */
+  /** An enum's values; an encoding's choices besides the table's ids (auto, detect) */
   values: z.array(z.string().regex(ID)).min(1).optional(),
   min: z.union([z.number(), z.string()]).optional(),
   max: z.union([z.number(), z.string()]).optional(),
   step: z.number().optional(),
   advanced: z.boolean().optional(),
   /**
-   * What an `int` parameter counts (task 144): `bytes`, a size, so its field also reads `1 GiB`,
+   * What an `int` parameter counts: `bytes`, a size, so its field also reads `1 GiB`,
    * `1.5 MiB`, `20 kB` and shows the value in the largest IEC unit that divides it. Only the page
    * reads it: the value, its range and the engine are the same with or without it, so it never
    * changes an op's version
@@ -214,7 +214,7 @@ export const paramSchema = z.strictObject({
   visibleWhen: visibleWhenSchema.optional(),
   constraint: constraintSchema.optional(),
   /**
-   * A text parameter that is an alphabet (task 118): `size` printable ASCII characters, none
+   * A text parameter that is an alphabet: `size` printable ASCII characters, none
    * twice, none of `exclude` (alphabet.ts); the control and the op both check it
    */
   alphabet: z
@@ -225,7 +225,7 @@ export const paramSchema = z.strictObject({
     .strictObject({ type: z.enum(VALUE_TYPES), constraint: constraintSchema.optional() })
     .optional(),
   /**
-   * An enum whose values are operations the picker lists one by one (task 133: the Math ops): each
+   * An enum whose values are operations the picker lists one by one (the Math ops): each
    * value's names, as the picker finds it ("add", "plus", "+"); picking one adds the op set to it
    */
   picks: z.record(z.string().regex(ID), z.array(z.string().min(1)).min(1)).optional(),
@@ -273,7 +273,7 @@ export const opSpecSchema = z.strictObject({
   paramsVersion: z.number().int().min(1),
   category: z.enum(CATEGORIES),
   /**
-   * Used by the page itself, not offered in the picker (the text monitor's line index, task 118):
+   * Used by the page itself, not offered in the picker (the text monitor's line index):
    * the engine runs it as any other op
    */
   internal: z.boolean().optional(),
@@ -286,12 +286,12 @@ export const opSpecSchema = z.strictObject({
   shape: z.enum(['streaming', 'windowed', 'whole', 'iterative', 'effect']),
   seekable: z.boolean(),
   /**
-   * A seekable op seeks only while an enum parameter has one of these values (task 139: AES's
+   * A seekable op seeks only while an enum parameter has one of these values (AES's
    * ECB, CTR and CBC decrypt); without it, always
    */
   seekableWhen: whenInSchema.optional(),
   /**
-   * A streaming op's outputs are held until its run ends (task 139: an AEAD's decrypt, its
+   * A streaming op's outputs are held until its run ends (an AEAD's decrypt, its
    * plaintext seen only once the tag is checked): always, or while an enum parameter has one of
    * `in`'s values
    */
@@ -306,7 +306,7 @@ export const opSpecSchema = z.strictObject({
   purity: z.enum(['pure', 'seeded', 'effect']),
   notes: z.array(noteSchema).optional(),
   /**
-   * Some inputs give an error (task 123 fix 1): a decoder, a parser, an unpad. Repeat offers
+   * Some inputs give an error: a decoder, a parser, an unpad. Repeat offers
    * *until it fails* only on these; an op that accepts any input (an encoder, XOR, Reverse) never
    * stops that way
    */
@@ -314,7 +314,7 @@ export const opSpecSchema = z.strictObject({
   /** The parameter that decides how often it fails (Base64 decode's Strict), for the hint */
   failsWith: z.string().regex(ID).optional(),
   /**
-   * Run per item (task 131): an item whose run gives one of the op's own errors is left out of the
+   * Run per item: an item whose run gives one of the op's own errors is left out of the
    * list, counted, while this parameter has this value (Text to number's *Items that don't fit:
    * Skip*). Otherwise an item's error stops the node, naming the item
    */
@@ -330,8 +330,8 @@ export const opSpecSchema = z.strictObject({
 });
 
 /**
- * A parameter several ops share, by its name in `src-shared/ops/shared-params.json` (task 140 fix
- * 1: every decompressor's and Extract file's Most output): the op's param is that definition under
+ * A parameter several ops share, by its name in `src-shared/ops/shared-params.json` (every
+ * decompressor's and Extract file's Most output): the op's param is that definition under
  * its own id. Only the id is the op's, so a change to the definition is made once
  */
 export const sharedParamRefSchema = z.strictObject({
@@ -429,7 +429,7 @@ export function isBypassPair(p: BypassPair | NoRepeat): p is BypassPair {
 export type NoRepeat = NoBypass | { kind: 'impure' };
 
 /**
- * Repeat's pair (task 123, the engine's `OpSpec::repeatPair`): bypass's pair on a pure op; the
+ * Repeat's pair (the engine's `OpSpec::repeatPair`): bypass's pair on a pure op; the
  * pair's output feeds the pair's input on the next pass. Otherwise why not: bypass's reason, or an
  * op that isn't pure (`effect`: none of them pairs today, a seeded op's output changes per run).
  */
@@ -447,9 +447,10 @@ export function visibleValues(
 }
 
 /**
- * Whether a parameter (or an output with `visibleWhen`, task 139) is shown for these values (the engine's `ParamSpec::visibleIn`, which drops
- * a hidden one from the cache key): always without `visibleWhen`; else while its parameter has one
- * of the values, that parameter's default when it isn't set
+ * Whether a parameter (or an output with `visibleWhen`) is shown for these values (the engine's
+ * `ParamSpec::visibleIn`, which drops a hidden one from the cache key): always without
+ * `visibleWhen`; else while its parameter has one of the values, that parameter's default when it
+ * isn't set
  */
 export function paramShown(
   spec: Pick<OpSpec, 'params'>,
@@ -491,7 +492,7 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
         say(`param "${p.id}": the default must be one of the values`);
       }
     } else if (p.type === 'encoding') {
-      // An encoding's values are choices besides the table's ids (task 135: Auto, Detect); the
+      // An encoding's values are choices besides the table's ids (Auto, Detect); the
       // engine checks a default against both
     } else if (p.values) {
       say(`param "${p.id}": only an enum or an encoding has values`);
@@ -500,7 +501,7 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
       say(`param "${p.id}": the default must be a boolean`);
     }
     if (p.type === 'int') {
-      // Exact (task 150): a safe JSON integer, or an integer string (decimal, 0x, 0b, 0o), the
+      // Exact: a safe JSON integer, or an integer string (decimal, 0x, 0b, 0o), the
       // range inside 64 bits (int64, or 0 to 2^64 - 1)
       const of = (v: unknown, what: string): bigint | null => {
         if (typeof v === 'number' && !Number.isSafeInteger(v)) {
@@ -641,11 +642,11 @@ export const opTextsSchema = z.strictObject({
       label: z.string().min(1),
       tooltip: z.string().min(1),
       values: z.record(z.string(), z.string().min(1)).optional(),
-      /** What its field says while it's empty (task 139: "Wire Random bytes here") */
+      /** What its field says while it's empty ("Wire Random bytes here") */
       empty: z.string().min(1).optional(),
       /**
-       * What a wire carrying a record, refused on its port, is told to do instead (task 140 fix 1:
-       * Extract file's Entry, "pin the entry's name"); the drop hint adds it to its words
+       * What a wire carrying a record, refused on its port, is told to do instead (Extract file's
+       * Entry, "pin the entry's name"); the drop hint adds it to its words
        */
       fromRecord: z.string().min(1).optional(),
     })

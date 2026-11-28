@@ -13,7 +13,7 @@
  *   belong to the character the window before it started, so each window decodes on its own. The
  *   CJK encodings can't tell that from a few bytes (a trail byte is also a lead, and ISO-2022-JP
  *   has a state): their window decodes after a context (`contextStart`), `decodeRange`.
- * - **The CJK encodings** (task 135) are a chunk of their own (cjk.ts and its tables): their rows
+ * - **The CJK encodings** are a chunk of their own (cjk.ts and its tables): their rows
  *   are in the table, but decoding or encoding with one needs `loadEncoding` first (the page's
  *   first load doesn't carry their tables). Before that, `ready` is false and decode and encode
  *   throw.

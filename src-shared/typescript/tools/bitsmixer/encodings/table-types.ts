@@ -36,6 +36,6 @@ export interface EncodingTableRow {
    * (fffd: the byte isn't defined). null for the UTF encodings.
    */
   upper: string | null;
-  /** Its WHATWG labels, for the picker's search (the encodings added since task 135) */
+  /** Its WHATWG labels, for the picker's search (absent on the entries that list none) */
   labels?: readonly string[];
 }

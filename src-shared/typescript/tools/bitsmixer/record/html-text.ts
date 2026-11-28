@@ -1,5 +1,5 @@
 /**
- * HTML's texts and names, read from an item's bytes (task 129): the page's twin of the engine's
+ * HTML's texts and names, read from an item's bytes: the page's twin of the engine's
  * `record/html_text.cpp`, held to the same cases (`html-text-vectors.json`: the texts from Python's
  * `html.unescape`, which follows the HTML Standard's references). Parse HTML keeps every node as
  * the range it was written in; these read it as the standard gives it to a page:

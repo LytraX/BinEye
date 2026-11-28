@@ -2,7 +2,7 @@
  * The number value (ENGINE.md, "The number value"; the engine's core/number.h), read in the page:
  * 4 bytes of head, then the value, little-endian. Byte 0 is its kind: 0 an integer (byte 1: 1 when
  * negative; bytes 2..3 its width, 8 to 1024 bits; then its two's complement), 1 a binary64 float.
- * 2 is reserved for a decimal (task 131, bitsmixer-lists.md 5.1b), which nothing makes yet: like
+ * 2 is reserved for a decimal (bitsmixer-lists.md 5.1b), which nothing makes yet: like
  * any kind it doesn't know, it's refused (`unknownKind`), never read as an integer or a float.
  */
 

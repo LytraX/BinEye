@@ -119,7 +119,7 @@ const io = {
     const e = this.handles.get(h);
     if (!e || e.kind !== 'sah') return 0;
     try {
-      // Chrome throws QuotaExceededError at the quota; Firefox writes short (task 103)
+      // Chrome throws QuotaExceededError at the quota; Firefox writes short
       if (e.sah.write(heap.subarray(src, src + n), { at: off }) === n) return 1;
       this.lastError = 'a short write (the storage quota?)';
     } catch (error) {
@@ -285,8 +285,8 @@ async function sweep(dir: FileSystemDirectoryHandle): Promise<Json> {
       await dir.removeEntry(name, { recursive: true });
       removed.push(name);
     } catch (error) {
-      // A handle a terminated worker held may stay locked a little longer (Chrome: about 2 s,
-      // task 103): the next start's sweep removes it
+      // A handle a terminated worker held may stay locked a little longer (Chrome: about 2 s):
+      // the next start's sweep removes it
       kept.push(`${name} (${describe(error)})`);
     }
   }
@@ -531,7 +531,7 @@ async function openFile(m: Extract<ToWorker, { t: 'file' }>): Promise<Json> {
   } else {
     const handle = m.source as FileSystemFileHandle;
     const meta = await handle.getFile();
-    // A terminated worker's handle on the same file may stay locked a little (task 103): retry
+    // A terminated worker's handle on the same file may stay locked a little: retry
     // for up to 10 s. Chrome says NoModificationAllowedError, Safari InvalidStateError; only a
     // file that isn't there ends it at once.
     let sah: FileSystemSyncAccessHandle | null = null;

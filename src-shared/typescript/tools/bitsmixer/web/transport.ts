@@ -10,7 +10,7 @@
  * - Windows come back as transferred buffers (14.5.3): no shared memory, no cross-origin isolation.
  * - A cancel is a message, taken up between slices. If the cancelled request isn't answered within
  *   cancelDeadlineMs, the worker is terminated: the last resort, since a terminated busy worker's
- *   OPFS handles stay locked for about 2 s in Chrome (task 103).
+ *   OPFS handles stay locked for about 2 s in Chrome.
  *
  * Files: the page gives the transport a File (an <input type="file">, a drop) or an OPFS file
  * handle; the worker reads it in place, never as a whole copy.
@@ -121,8 +121,8 @@ export class WorkerTransport implements BmTransport {
   /**
    * The ids of the transport's own messages (commands, files, cancels, hello, bye), apart from the
    * client's request ids (`rid`, counted from 1 by the client): a command and a request of the same
-   * id would share a waiter, and one of them would never be answered (task 113 found a sheet's
-   * edits stuck that way, behind a strip's request)
+   * id would share a waiter, and one of them would never be answered (a sheet's edits would stick
+   * that way, behind a strip's request)
    */
   private nextId = OWN_IDS;
   private nextFile = 1;
@@ -186,7 +186,7 @@ export class WorkerTransport implements BmTransport {
 
   /**
    * A file the user picked (or an OPFS file): the worker reads it in place. `writable` opens an
-   * OPFS file for writing too (a document's working copy, task 112); a File is read-only.
+   * OPFS file for writing too (a document's working copy); a File is read-only.
    */
   async openFile(
     source: string | BmFileSource,

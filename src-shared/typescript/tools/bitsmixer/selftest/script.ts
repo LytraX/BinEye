@@ -3,13 +3,13 @@
  * WEB.md, "The self-test"). A host's page runs it against the real engine through the real client
  * and transport, so every number is what a page sees:
  *
- * - task 107's chain on a generated 2 GiB file: Base64 decode -> AES-CBC decrypt -> Reverse;
+ * - a chain on a generated 2 GiB file: Base64 decode -> AES-CBC decrypt -> Reverse;
  * - previews, kept and cold 64 KB windows, a seek, an edit and its undo, a full run, cancels;
  * - the host's own failures (SelftestHost.failures): the desktop's engine killed, crashed and over
  *   its limit, hostile frames, another protocol version; the web's worker terminated mid-run, a
  *   trap, a failed memory.grow, hostile messages, another protocol version, the disk cap;
- * - the frame gaps at 4 windows per frame, against an idle control (task 101 fix 1's probe) and
- *   the same allocations with no engine (task 108 fix 1).
+ * - the frame gaps at 4 windows per frame, against an idle control and
+ *   the same allocations with no engine.
  *
  * The desktop's page builds this with Node's type stripping (scripts/bitsmixer/build-selftest-
  * page.mjs), so it uses only erasable TypeScript.
@@ -258,7 +258,7 @@ export class Selftest {
   }
 }
 
-// ---- the frame probe (task 101 fix 1) -------------------------------------------------------------
+// ---- the frame probe ------------------------------------------------------------------------------
 
 interface FrameStats {
   frames: number;
@@ -271,7 +271,7 @@ interface FrameStats {
   busy: number;
   stalled: boolean;
   batch?: ReturnType<typeof stats>;
-  /** The gaps over 20 ms: [frame index, ms] (task 108 fix 1: where a lone long gap falls) */
+  /** The gaps over 20 ms: [frame index, ms] (where a lone long gap falls) */
   long: [number, number][];
 }
 
@@ -498,12 +498,12 @@ async function run(t: Selftest): Promise<void> {
   await host.partial(results);
   t.step('frame gaps');
   if (host.stallFrames) {
-    // Test only (task 108 fix 1): the step never ends, and the host's deadline must end the run
+    // Test only: the step never ends, and the host's deadline must end the run
     t.log('stall: the frame step never ends (BINEYE_BM_SELFTEST_STALL=frames)');
     await new Promise<never>(() => undefined);
   }
   // What the page and the OS say of the window, before and after: a webview that is hidden or
-  // occluded to its own eyes stops its frames (task 108 fix 1)
+  // occluded to its own eyes stops its frames
   const seen = async (when: string): Promise<Json> => ({
     when,
     visibilityState: document.visibilityState,
@@ -513,7 +513,7 @@ async function run(t: Selftest): Promise<void> {
   const before = await seen('before');
   t.log(`frames: ${JSON.stringify(before)}`);
   // The frame gaps: idle, then the same allocations with no engine, then 4 kept windows per frame
-  // (Base64's first 64 MiB, warmed first). The allocation control (task 108 fix 1): on WKWebView
+  // (Base64's first 64 MiB, warmed first). The allocation control: on WKWebView
   // the page's heap takes one pause of 25-35 ms about 180 frames after the warm-up's 64 MiB,
   // wherever those frames fall; with the windows, that was the k = 4 probe's one long gap, and
   // with this control first it falls here instead, and k = 4 then has none.

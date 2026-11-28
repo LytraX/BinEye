@@ -25,7 +25,7 @@ describe('the encodings', () => {
       'utf-32be',
       'iso-8859-1',
     ]);
-    // The forty, then the CJK encodings and windows-874 (task 135)
+    // The forty, then the CJK encodings and windows-874
     expect(ENCODINGS.length).toBe(48);
     expect(encodingOf(undefined)?.id).toBe('utf-8');
     expect(encodingOf('UTF-16LE')?.id).toBe('utf-16le');
@@ -34,7 +34,7 @@ describe('the encodings', () => {
     expect(encodingOf('euc-tw')).toBeNull();
   });
 
-  describe('the CJK encodings (task 135)', () => {
+  describe('the CJK encodings', () => {
     it('need their chunk: not ready, decode throws, until loadEncoding', async () => {
       const sjis = enc('shift_jis');
       // The table's rows are here (names, groups, labels) without the codec

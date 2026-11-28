@@ -1,5 +1,5 @@
 /**
- * The text of a YAML or TOML scalar, read from its bytes in the record (task 124; ENGINE.md,
+ * The text of a YAML or TOML scalar, read from its bytes in the record (ENGINE.md,
  * "Records"): the page's side of the engine's `record/scalar_text.cpp`, held to the same cases
  * (`scalar-text.test.ts`). The parsers keep each scalar as the range it was written in; its style
  * (`STYLE` in record.ts) says how it's read. `whole` false: the bytes are cut short (a row's
@@ -379,7 +379,7 @@ export function tomlJsonNumber(raw: string): string | null {
   return (negative ? '-' : '') + u;
 }
 
-// ---- JSON5 (task 127) ------------------------------------------------------------------------------
+// ---- JSON5 -----------------------------------------------------------------------------------------
 
 const JSON5_ESCAPES: Record<string, string> = {
   b: '\b',

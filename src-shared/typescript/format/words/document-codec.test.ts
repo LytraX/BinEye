@@ -353,7 +353,7 @@ describe('document codec: v2', () => {
     });
   });
 
-  describe('operation amount (task T3)', () => {
+  describe('operation amount', () => {
     const shift = { id: 'o', type: 'operation', x: 0, y: 0, operation: 'shift-left' };
     const firstNode = (doc: DocumentV2) => (doc.sheets[0] as { nodes: NodeV2[] }).nodes[0];
     const written = (doc: DocumentV2) =>
@@ -388,7 +388,7 @@ describe('document codec: v2', () => {
     });
   });
 
-  describe('operation targetBits (task T4)', () => {
+  describe('operation targetBits', () => {
     const sext = { id: 'o', type: 'operation', x: 0, y: 0, operation: 'sign-extend' };
     const firstNode = (doc: DocumentV2) => (doc.sheets[0] as { nodes: NodeV2[] }).nodes[0];
     const written = (doc: DocumentV2) =>
@@ -813,7 +813,7 @@ describe('document codec: v2', () => {
       }
     });
 
-    // GATES.md task 4: the composites are known ids too, and `mux` carries `inputCount`
+    // GATES.md's composites are known ids too, and `mux` carries `inputCount`
     it('each composite is known, with and without `inputCount`', () => {
       for (const operation of ['half-adder', 'full-adder', 'mux']) {
         for (const node of [
@@ -829,7 +829,7 @@ describe('document codec: v2', () => {
     });
   });
 
-  describe('the Switch and the LED monitor (task T5)', () => {
+  describe('the Switch and the LED monitor', () => {
     const firstNode = (doc: DocumentV2) => (doc.sheets[0] as { nodes: NodeV2[] }).nodes[0];
     const written = (doc: DocumentV2) =>
       (JSON.parse(serializeDocument(doc)).sheets[0] as { nodes: object[] }).nodes[0];
@@ -1035,7 +1035,7 @@ describe('document codec: v2', () => {
     ).not.toHaveProperty('int');
   });
 
-  describe('Number formats (task 84)', () => {
+  describe('Number formats', () => {
     const firstNode = (doc: DocumentV2) => (doc.sheets[0] as { nodes: NodeV2[] }).nodes[0];
     const written = (doc: DocumentV2) =>
       (JSON.parse(serializeDocument(doc)).sheets[0] as { nodes: object[] }).nodes[0];
