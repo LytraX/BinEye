@@ -1,0 +1,87 @@
+{
+  "source": "made: a Chain input's default on an unwired port, a wire over it, and a port with no default left unwired (bitsmixer-chains.md 1.1); expected values from scripts/bitsmixer/graph-oracle.mjs (chains.default)",
+  "graph": {
+    "chains": {
+      "sha256:dflt": {
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes",
+            "default": { "text": "hello" }
+          },
+          "i2": { "type": "chainInput", "port": "i2", "valueType": "bytes", "default": null },
+          "b64": { "type": "op", "op": "encode.base64.encode", "opVersion": 1 },
+          "cat": { "type": "op", "op": "bytes.join.concat", "opVersion": 1 }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "b64.in" },
+          { "from": "i1.out", "to": "cat.a" },
+          { "from": "i2.out", "to": "cat.b" }
+        ],
+        "outputs": [
+          { "port": "o1", "from": "b64.out", "valueType": "bytes" },
+          { "port": "o2", "from": "cat.out", "valueType": "bytes" },
+          { "port": "o3", "from": "i2.out", "valueType": "bytes" }
+        ]
+      }
+    },
+    "nodes": {
+      "bye": { "type": "input", "value": { "text": "bye" } },
+      "n5": { "type": "chain", "chain": "sha256:dflt" }
+    },
+    "wires": []
+  },
+  "steps": [
+    {
+      "name": "unwired, the default is the input",
+      "request": { "node": "n5", "port": "o1" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "aGVsbG8=" },
+        "runs": { "n5/b64": 1 },
+        "status": { "n5/i1": "done" }
+      }
+    },
+    {
+      "name": "the default's input node, by its path id",
+      "request": { "node": "n5/i1" },
+      "expect": { "outcome": "value", "out": { "text": "hello" }, "totalRuns": 0 }
+    },
+    {
+      "name": "a port without a default and without a wire: its readers have no input",
+      "request": { "node": "n5", "port": "o2" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing",
+        "errorNode": "n5/cat",
+        "status": { "n5": "error" }
+      }
+    },
+    {
+      "name": "an output straight from that port gives nothing",
+      "request": { "node": "n5", "port": "o3" },
+      "expect": { "outcome": "error", "error": "engine.errors.inputMissing", "errorNode": "n5" }
+    },
+    {
+      "name": "a wire over the default",
+      "edit": { "connect": { "from": "bye.out", "to": "n5.i1" } },
+      "expect": { "status": { "n5/b64": "stale" } }
+    },
+    {
+      "name": "the wire's value is the input",
+      "request": { "node": "n5", "port": "o1" },
+      "expect": { "outcome": "value", "out": { "text": "Ynll" }, "runs": { "n5/b64": 1 } }
+    },
+    {
+      "name": "the wire taken off",
+      "edit": { "disconnect": { "to": "n5.i1" } },
+      "expect": { "status": { "n5/b64": "done" } }
+    },
+    {
+      "name": "the default again: its value from the cache",
+      "request": { "node": "n5", "port": "o1" },
+      "expect": { "outcome": "value", "out": { "text": "aGVsbG8=" }, "totalRuns": 0 }
+    }
+  ]
+}

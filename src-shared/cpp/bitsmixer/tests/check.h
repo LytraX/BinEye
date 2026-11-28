@@ -91,6 +91,9 @@ void runSuiteTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 void runConvertTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 // Lists and the run per item (lift_tests.cpp): the lifting rule generated from every
 // op's vectors, and its edges; their cases go to the report too
+// Chains at their sizes (chain_tests.cpp): the expanded limit, an edit inside a definition used
+// 50 times; their times printed
+void runChainTests(Tally& t, const std::string& spillRoot, std::ofstream* report);
 void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillRoot,
                   std::ofstream* report);
 // The store and the evaluator from several threads (concurrency_tests.cpp)

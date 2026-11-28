@@ -1,0 +1,209 @@
+{
+  "source": "made: the chain refusals of bitsmixer-chains.md 3.3 that a hand-made graph can hold: a definition the graph doesn't have, a chain inside itself by id at another version, repeat and bypass on an instance, and a list into a single-value Chain input; the rest of the graph runs; expected values from scripts/bitsmixer/graph-oracle.mjs (chains.shared)",
+  "graph": {
+    "chains": {
+      "sha256:a1": {
+        "id": "ch-a",
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "nb": { "type": "chain", "chain": "sha256:b1" }
+        },
+        "wires": [{ "from": "i1.out", "to": "nb.i1" }],
+        "outputs": [{ "port": "o1", "from": "nb.o1", "valueType": "bytes" }]
+      },
+      "sha256:b1": {
+        "id": "ch-b",
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "na": { "type": "chain", "chain": "sha256:a2" }
+        },
+        "wires": [{ "from": "i1.out", "to": "na.i1" }],
+        "outputs": [{ "port": "o1", "from": "na.o1", "valueType": "bytes" }]
+      },
+      "sha256:a2": {
+        "id": "ch-a",
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 }
+        },
+        "wires": [{ "from": "i1.out", "to": "rev.in" }],
+        "outputs": [{ "port": "o1", "from": "rev.out", "valueType": "bytes" }]
+      },
+      "sha256:uses-missing": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "nm": { "type": "chain", "chain": "sha256:nowhere" }
+        },
+        "wires": [{ "from": "i1.out", "to": "nm.i1" }],
+        "outputs": [{ "port": "o1", "from": "i1.out", "valueType": "bytes" }]
+      },
+      "sha256:text-in": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "text" },
+          "hex": { "type": "op", "op": "encode.hex.encode", "opVersion": 1 }
+        },
+        "wires": [{ "from": "i1.out", "to": "hex.in" }],
+        "outputs": [{ "port": "o1", "from": "hex.out", "valueType": "bytes" }]
+      },
+      "sha256:b64rev": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "b64": { "type": "op", "op": "encode.base64.encode", "opVersion": 1 },
+          "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "b64.in" },
+          { "from": "b64.out", "to": "rev.in" }
+        ],
+        "outputs": [{ "port": "o1", "from": "rev.out", "valueType": "bytes" }]
+      }
+    },
+    "nodes": {
+      "src": { "type": "input", "value": { "text": "hello" } },
+      "word": { "type": "input", "value": { "text": "hello", "valueType": "text" } },
+      "items": {
+        "type": "input",
+        "value": { "list": { "type": "bytes", "items": [{ "text": "a" }, { "text": "b" }] } }
+      },
+      "cyc": { "type": "chain", "chain": "sha256:a1" },
+      "b": { "type": "chain", "chain": "sha256:b1" },
+      "gone": { "type": "chain", "chain": "sha256:nowhere" },
+      "deep": { "type": "chain", "chain": "sha256:uses-missing" },
+      "rep": {
+        "type": "chain",
+        "chain": "sha256:b64rev",
+        "repeat": { "until": "count", "max": 2 }
+      },
+      "ok": { "type": "chain", "chain": "sha256:b64rev" },
+      "hex": { "type": "op", "op": "encode.hex.encode", "opVersion": 1 }
+    },
+    "wires": [
+      { "from": "src.out", "to": "cyc.i1" },
+      { "from": "src.out", "to": "b.i1" },
+      { "from": "src.out", "to": "gone.i1" },
+      { "from": "src.out", "to": "deep.i1" },
+      { "from": "src.out", "to": "rep.i1" },
+      { "from": "src.out", "to": "ok.i1" },
+      { "from": "cyc.o1", "to": "hex.in" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "a1 holds b1, which holds a2: the same chain id inside itself",
+      "request": { "node": "cyc" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainCycle",
+        "errorNode": "cyc",
+        "errorValues": { "chain": "sha256:a1", "through": "sha256:a1" },
+        "status": { "cyc": "error" }
+      }
+    },
+    {
+      "name": "what reads it fails with its reason",
+      "request": { "node": "hex" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainCycle",
+        "errorNode": "cyc",
+        "status": { "hex": "error" }
+      }
+    },
+    {
+      "name": "b1 on its own holds a2 once: no cycle",
+      "request": { "node": "b" },
+      "expect": { "outcome": "value", "out": { "text": "olleh" }, "runs": { "b/na/rev": 1 } }
+    },
+    {
+      "name": "an instance naming a definition the graph doesn't have",
+      "request": { "node": "gone" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainUnknown",
+        "errorNode": "gone",
+        "errorValues": { "chain": "sha256:nowhere" }
+      }
+    },
+    {
+      "name": "a definition using one the graph doesn't have: the instance gives no value",
+      "request": { "node": "deep" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainUnknown",
+        "errorNode": "deep",
+        "errorValues": { "chain": "sha256:nowhere", "in": "sha256:uses-missing" }
+      }
+    },
+    {
+      "name": "loaded repeating: the instance gives no value until the per-item build",
+      "request": { "node": "rep" },
+      "expect": { "outcome": "error", "error": "engine.errors.chainRepeat", "errorNode": "rep" }
+    },
+    {
+      "name": "the rest of the graph runs",
+      "request": { "node": "ok" },
+      "expect": { "outcome": "value", "out": { "text": "=8GbsVGa" }, "status": { "ok": "done" } }
+    },
+    {
+      "name": "repeat turned on: refused",
+      "edit": { "setRepeat": { "node": "ok", "repeat": { "until": "same" } } },
+      "expect": { "refused": "engine.errors.chainRepeat" }
+    },
+    {
+      "name": "bypass turned on: refused",
+      "edit": { "setBypass": { "node": "ok", "bypass": true } },
+      "expect": { "refused": "engine.errors.chainBypass" }
+    },
+    {
+      "name": "repeat turned off on the loaded one: it runs",
+      "edit": { "setRepeat": { "node": "rep", "repeat": null } },
+      "expect": { "status": { "rep": "done" } }
+    },
+    {
+      "name": "a list into a single-value Chain input: per item, refused until its build",
+      "edit": {
+        "addNode": {
+          "id": "per",
+          "type": "chain",
+          "chain": "sha256:b64rev",
+          "wires": [{ "from": "items.out", "to": "per.i1" }]
+        }
+      },
+      "expect": { "refused": "engine.errors.chainPerItem" }
+    },
+    {
+      "name": "a wire into an instance's output port",
+      "edit": { "connect": { "from": "src.out", "to": "ok.o1" } },
+      "expect": { "refused": "engine.errors.graphUnknownPort" }
+    },
+    {
+      "name": "bytes into a text Chain input: a type mismatch, as into a text port",
+      "edit": {
+        "addNode": {
+          "id": "txt",
+          "type": "chain",
+          "chain": "sha256:text-in",
+          "wires": [{ "from": "src.out", "to": "txt.i1" }]
+        }
+      },
+      "expect": { "refused": "engine.errors.graphTypeMismatch" }
+    },
+    {
+      "name": "text into a bytes Chain input, as into a bytes port: taken as it is",
+      "edit": {
+        "addNode": {
+          "id": "tb",
+          "type": "chain",
+          "chain": "sha256:b64rev",
+          "wires": [{ "from": "word.out", "to": "tb.i1" }]
+        }
+      },
+      "expect": {}
+    },
+    {
+      "name": "its value",
+      "request": { "node": "tb" },
+      "expect": { "outcome": "value", "out": { "text": "=8GbsVGa" }, "totalRuns": 0 }
+    }
+  ]
+}

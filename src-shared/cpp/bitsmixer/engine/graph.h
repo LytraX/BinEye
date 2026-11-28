@@ -22,6 +22,12 @@
 // a repeating chip is refused, setRepeat on an op that can't repeat is refused, and a graph that
 // comes repeating such an op loads, the node failing with repeatNoPair. Port constraints (1.4) are
 // checked by the evaluator: before running when the size is known, at run time otherwise.
+//
+// Chains (bitsmixer-chains.md 3): the graph holds definitions by name (the page's hash, opaque
+// here), and `chain` nodes that use one. A definition's nodes are ops, inputs, chain inputs (one
+// per input port) and other chains; its outputs name their inner sources. The graph checks an
+// instance at its interface, as an op at its ports: its ports' types come from its definition.
+// The evaluator runs the graph expanded (chain.h), each instance's inner nodes under path ids.
 #include "op_spec.h"
 #include "params.h"
 #include "core/rope.h"
@@ -86,8 +92,17 @@ inline constexpr uint64_t kRepeatDefaultSize = 64ull << 20; // the size limit's 
 inline constexpr uint64_t kRepeatSizeLimit = 1ull << 50;    // the largest `maxSize` a graph may ask
 const char* repeatUntilName(RepeatMode::Until u);
 
+struct ChainDef;
+
+// Why a chain instance gives no value (chain.h): an error and its values
+struct ChainFailure {
+    ErrorId error;
+    std::vector<ErrorValue> values;
+};
+
 struct Node {
-    enum class Kind : uint8_t { Op, Input };
+    // Op and Input on a sheet; ChainInput only inside a definition; Chain: an instance
+    enum class Kind : uint8_t { Op, Input, ChainInput, Chain };
     NodeId id;
     Kind kind = Kind::Op;
 
@@ -100,11 +115,24 @@ struct Node {
     NodeLimits limits;
     bool chip = false; // a converter chip on a wire (1.2)
 
-    // An input node
+    // An input node; a chain input's default (null: none, and the port must be wired)
     std::shared_ptr<const InputValue> value;
 
-    // Set when the node joins a graph: the op's spec, or null for an opaque node and an input
+    // A chain input: its port's id on the instance, and its declared type
+    std::string port;
+    VType valueType;
+
+    // A chain instance: its definition's name in the graph's chains. `params` hold its promoted
+    // parameters' values by their ids; bypass, repeat and limits are the instance's.
+    std::string chain;
+
+    // Set when the node joins a graph: the op's spec, or null for an opaque node and an input;
+    // an instance's definition, or null when the graph has none of that name
     const OpSpec* spec = nullptr;
+    std::shared_ptr<const ChainDef> def;
+    // In an expanded graph only: an instance that gives no value, kept so that what reads it
+    // fails with its reason
+    std::shared_ptr<const ChainFailure> failure;
     bool opaque() const { return kind == Kind::Op && spec == nullptr; }
 };
 
@@ -120,6 +148,50 @@ struct PortRef {
 struct Wire {
     PortRef from, to;
 };
+
+// A definition's output port: its inner source and its declared type
+struct ChainOutput {
+    std::string port;
+    PortRef from;
+    VType valueType;
+};
+
+// A promoted parameter (bitsmixer-chains.md 1.2): the instance's value is written into each
+// target, an inner op's parameter. Wirable when every target's parameter has a port: a wire into
+// it is then a wire into each target's port, of `portType`.
+struct ChainParam {
+    std::string id;
+    std::vector<PortRef> targets; // node, parameter
+    bool wirable = false;
+    ValueType portType = ValueType::Bytes;
+};
+
+// A chain's definition, as the graph form gives it (3.7). `id` is the chain's own id when the
+// form names it (a cycle is a chain inside itself by id, at any version), else its name.
+struct ChainDef {
+    std::string id;
+    std::map<NodeId, Node> nodes;
+    std::vector<Wire> wires;
+    std::vector<ChainOutput> outputs;
+    std::vector<ChainParam> params;
+    // Bypass's and repeat's pair: a Chain input's port and a Chain output's, given or inferred
+    // (one input and one output of the same type); empty when there's none
+    std::string pairFrom, pairTo;
+    std::map<std::string, NodeId> inputPorts; // the Chain inputs by port (finishChain, chain.h)
+
+    // The chain input node of a port, or null
+    const Node* inputNode(const std::string& port) const;
+    const ChainOutput* output(const std::string& port) const;
+    const ChainParam* param(const std::string& name) const;
+};
+using ChainMap = std::map<std::string, std::shared_ptr<const ChainDef>>;
+
+// The largest expanded graph, in engine nodes, and the deepest nesting, counted from the sheet
+inline constexpr uint64_t kChainMaxNodes = 10000;
+inline constexpr int kChainMaxDepth = 16;
+
+// "bytes", "text", "number", "bool", "record", "list<text>": nullopt for anything else
+std::optional<VType> parseVType(const std::string& name);
 
 // How an op node's values flow (bitsmixer-lists.md 2.1): which of its ports get a
 // `list<T>` they run per item, and the types its outputs give. A port that takes a single value
@@ -154,6 +226,10 @@ struct Edit {
         SetLimits,  // node, limits
         SetInput,   // node, value: an input's new value
         SetRepeat,  // node, repeat (none: off)
+        SetChain,   // chainName, chainDef: adds a definition, or replaces one
+        DropChain,  // chainName
+        // node, chainName, wires: an instance's new definition, and the wires it keeps
+        SetNodeChain,
     } kind = Kind::SetParam;
     NodeId nodeId;
     std::string param;
@@ -165,6 +241,8 @@ struct Edit {
     NodeLimits limits;
     std::shared_ptr<const InputValue> input;
     std::optional<RepeatMode> repeat;
+    std::string chainName;
+    std::shared_ptr<const ChainDef> chainDef;
 };
 
 class Graph {
@@ -180,11 +258,29 @@ public:
     // Applies an edit to a copy, which is checked: the result, or OpError with the graph unchanged
     Graph applied(const Edit& edit) const;
 
+    // Adds or replaces a definition, checked (checkChain), with every definition that uses it
+    // and every instance's wires; the instances that name it take it
+    void setChain(const std::string& name, std::shared_ptr<const ChainDef> def);
+    const ChainMap& chains() const { return chains_; }
+    const ChainDef* chain(const std::string& name) const;
+    // A definition's own checks (OpError when refused): its nodes and wires as a graph of their
+    // own, its chain inputs giving their declared types; its outputs, promoted parameters and
+    // pair. Nested instances are checked at their interface, by this graph's definitions.
+    void checkChain(const ChainDef& def) const;
+    // Connects wires sources first: a wire's types are checked against what its source gives
+    // once the source's own inputs are wired (a node run per item gives a list only then)
+    void connectAll(const std::vector<Wire>& wires);
+    // Trusted additions for an expanded graph (chain.h), made of pieces checked already
+    void addExpanded(Node node);
+    void wireExpanded(const Wire& wire);
+
     const Node* node(const NodeId& id) const;
     const std::map<NodeId, Node>& nodes() const { return nodes_; }
     const std::vector<Wire>& wires() const { return wires_; }
     // The wire into a port or a parameter, or null
     const Wire* wireInto(const NodeId& node, const std::string& port) const;
+    // The wires into a node's ports and parameters
+    std::vector<const Wire*> wiresInto(const NodeId& node) const;
     // The wires out of a node's output port
     std::vector<const Wire*> readers(const NodeId& node, const std::string& port) const;
     size_t readerCount(const NodeId& node, const std::string& port) const;
@@ -214,11 +310,28 @@ private:
     void removeNode(const NodeId& id);
 
     Typing computeTyping(const Node& n, int depth) const;
-    void invalidate() const { types_.clear(); }
+    // An instance's types at its interface: its ports' from its definition
+    Typing chainTyping(const Node& n) const;
+    // An instance's own checks: repeat and bypass on one come with the per-item build, refused
+    // when `strict` (the edits); a graph loaded with them loads, the instance giving no value
+    void checkInstance(const Node& n, bool strict) const;
+    // Every instance takes its definition again, after the chains changed
+    void relink();
+    void invalidate() const {
+        types_.clear();
+        indexed_ = false;
+    }
+    void index() const;
 
     std::map<NodeId, Node> nodes_;
     std::vector<Wire> wires_;
+    ChainMap chains_;
     mutable std::map<NodeId, Typing> types_;
+    // The wires by their target port, and by their source and target nodes (indices into
+    // wires_), built when first asked for: a graph of thousands of nodes is looked up, not scanned
+    mutable bool indexed_ = false;
+    mutable std::map<PortRef, size_t> into_;
+    mutable std::map<NodeId, std::vector<size_t>> out_, in_;
 };
 
 // Throws the OpError a graph check raises

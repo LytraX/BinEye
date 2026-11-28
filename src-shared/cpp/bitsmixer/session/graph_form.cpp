@@ -1,5 +1,6 @@
 #include "graph_form.h"
 
+#include "engine/chain.h"
 #include "engine/errors.h"
 #include "engine/op_spec.h"
 
@@ -43,10 +44,62 @@ std::string str(const json& o, const char* name) {
     return v.get<std::string>();
 }
 
-Node readNode(const std::string& id, const json& n, const InputResolver& inputs) {
+// A node's own id: a path through instances ("n5/n2") names an inner node, never one of the form
+void checkId(const std::string& id) {
+    if (id.empty() || id.find('/') != std::string::npos)
+        throw FormError("a node's id is not empty and has no /: " + id);
+}
+
+VType readType(const json& n, const char* name) {
+    auto t = parseVType(str(n, name));
+    if (!t) throw FormError(std::string(name) + " is bytes, text, number, bool, record or list<T>");
+    return *t;
+}
+
+void readInstanceFields(Node& node, const json& n) {
+    if (n.contains("params")) {
+        const json& params = n["params"];
+        if (!params.is_object()) throw FormError("params must be an object");
+        for (auto& [k, v] : params.items()) node.params[k] = readRawParam(v);
+    }
+    if (n.contains("bypass")) {
+        if (!n["bypass"].is_boolean()) throw FormError("bypass must be a bool");
+        node.bypass = n["bypass"].get<bool>();
+    }
+    if (n.contains("repeat") && !n["repeat"].is_null()) node.repeat = readRepeat(n["repeat"]);
+    if (n.contains("limits")) node.limits = readLimits(n["limits"]);
+}
+
+// `inChain`: a node of a definition, where Chain inputs belong
+Node readNode(const std::string& id, const json& n, const InputResolver& inputs,
+              bool inChain = false) {
+    checkId(id);
     Node node;
     node.id = id;
     auto type = str(n, "type");
+    if (type == "chainInput") {
+        if (!inChain) throw FormError("a chainInput belongs in a chain's definition: " + id);
+        node.kind = Node::Kind::ChainInput;
+        node.port = str(n, "port");
+        node.valueType = readType(n, "valueType");
+        if (n.contains("default") && !n["default"].is_null()) {
+            // Typed by its port; a record has no default, it can only be wired
+            if (node.valueType.base == ValueType::Record && !node.valueType.list)
+                throw FormError("chainInput " + id + ": a record has no default");
+            json value = n["default"];
+            if (!value.is_object()) throw FormError("a chainInput's default must be an object");
+            value["valueType"] = typeName(node.valueType);
+            node.value = inputs(value);
+            if (!node.value) throw FormError("chainInput " + id + ": its default was refused");
+        }
+        return node;
+    }
+    if (type == "chain") {
+        node.kind = Node::Kind::Chain;
+        node.chain = str(n, "chain");
+        readInstanceFields(node, n);
+        return node;
+    }
     if (type == "input") {
         node.kind = Node::Kind::Input;
         json value = member(n, "value");
@@ -58,7 +111,7 @@ Node readNode(const std::string& id, const json& n, const InputResolver& inputs)
         if (!node.value) throw FormError("input " + id + ": its value was refused");
         return node;
     }
-    if (type != "op") throw FormError("a node's type is input or op: " + type);
+    if (type != "op") throw FormError("a node's type is input, op or chain: " + type);
     node.op = str(n, "op");
     if (n.contains("opVersion")) {
         const json& v = n["opVersion"];
@@ -99,6 +152,59 @@ void readWire(const json& w, const InputResolver& inputs, std::vector<Node>& nod
     out.push_back({from, {chip.id, s->inputs[0].id}});
     out.push_back({{chip.id, s->outputs[0].id}, to});
     nodes.push_back(std::move(chip));
+}
+
+// A definition (bitsmixer-chains.md 3.7): its nodes and wires as a sheet's, its outputs, promoted
+// parameters and pair
+std::shared_ptr<const ChainDef> readChain(const std::string& name, const json& c,
+                                          const InputResolver& inputs) {
+    if (!c.is_object()) throw FormError("chain " + name + ": a definition is an object");
+    auto def = std::make_shared<ChainDef>();
+    def->id = c.contains("id") ? str(c, "id") : name;
+    const json& nodes = member(c, "nodes");
+    if (!nodes.is_object()) throw FormError("chain " + name + ": nodes must be an object");
+    for (auto& [id, n] : nodes.items()) def->nodes.emplace(id, readNode(id, n, inputs, true));
+    if (c.contains("wires")) {
+        const json& cw = c["wires"];
+        if (!cw.is_array()) throw FormError("chain " + name + ": wires must be an array");
+        std::vector<Node> chips;
+        for (auto& w : cw) readWire(w, inputs, chips, def->wires);
+        for (auto& chip : chips) {
+            checkId(chip.id);
+            NodeId id = chip.id;
+            if (!def->nodes.emplace(id, std::move(chip)).second)
+                throw FormError("chain " + name + ": two nodes " + id);
+        }
+    }
+    if (c.contains("outputs")) {
+        const json& outs = c["outputs"];
+        if (!outs.is_array()) throw FormError("chain " + name + ": outputs must be an array");
+        for (auto& o : outs) {
+            def->outputs.push_back(
+                {str(o, "port"), readPortRef(str(o, "from")), readType(o, "valueType")});
+        }
+    }
+    if (c.contains("params")) {
+        const json& ps = c["params"];
+        if (!ps.is_array()) throw FormError("chain " + name + ": params must be an array");
+        for (auto& p : ps) {
+            ChainParam cp;
+            cp.id = str(p, "id");
+            const json& targets = member(p, "targets");
+            if (!targets.is_array()) throw FormError("a promoted parameter's targets: an array");
+            for (auto& t : targets) {
+                if (!t.is_string()) throw FormError("a target is node.param");
+                cp.targets.push_back(readPortRef(t.get<std::string>()));
+            }
+            def->params.push_back(std::move(cp));
+        }
+    }
+    if (c.contains("pair") && !c["pair"].is_null()) {
+        def->pairFrom = str(c["pair"], "from");
+        def->pairTo = str(c["pair"], "to");
+    }
+    finishChain(*def);
+    return def;
 }
 
 template <typename F>
@@ -223,6 +329,13 @@ PortRef readPortRef(const std::string& s) {
 Graph readGraph(const json& g, const InputResolver& inputs) {
     return guarded([&] {
         Graph graph;
+        // The definitions first: an instance takes its definition as it joins the graph. One
+        // that uses another not read yet is checked again when that one comes (Graph::setChain).
+        if (g.contains("chains")) {
+            const json& chains = g["chains"];
+            if (!chains.is_object()) throw FormError("chains must be an object");
+            for (auto& [name, c] : chains.items()) graph.setChain(name, readChain(name, c, inputs));
+        }
         std::vector<Node> chips;
         std::vector<Wire> wires;
         if (g.contains("wires")) {
@@ -233,21 +346,11 @@ Graph readGraph(const json& g, const InputResolver& inputs) {
         const json& nodes = member(g, "nodes");
         if (!nodes.is_object()) throw FormError("nodes must be an object");
         for (auto& [id, n] : nodes.items()) graph.addNode(readNode(id, n, inputs));
-        for (auto& c : chips) graph.addNode(std::move(c));
-        // Upstream first: a wire's types are checked against what its source gives
-        // now, so a node's own inputs are connected before the wires out of it (a node run per item
-        // gives a list only once its list is wired in, and what reads that list takes a list)
-        std::map<std::string, std::vector<const Wire*>> into;
-        for (auto& w : wires) into[w.to.node].push_back(&w);
-        std::set<std::string> done;
-        std::function<void(const std::string&)> visit = [&](const std::string& node) {
-            if (!done.insert(node).second) return;
-            auto it = into.find(node);
-            if (it == into.end()) return;
-            for (const Wire* w : it->second) visit(w->from.node);
-            for (const Wire* w : it->second) graph.connect(*w);
-        };
-        for (auto& w : wires) visit(w.to.node);
+        for (auto& c : chips) {
+            checkId(c.id);
+            graph.addNode(std::move(c));
+        }
+        graph.connectAll(wires);
         graph.validate();
         return graph;
     });
@@ -307,6 +410,27 @@ Edit readEdit(const json& e, const InputResolver& inputs) {
             ed.kind = Edit::Kind::SetLimits;
             ed.nodeId = str(x, "node");
             ed.limits = readLimits(member(x, "limits"));
+        } else if (e.contains("setChain")) {
+            const json& x = e["setChain"];
+            ed.kind = Edit::Kind::SetChain;
+            ed.chainName = str(x, "hash");
+            ed.chainDef = readChain(ed.chainName, member(x, "chain"), inputs);
+        } else if (e.contains("dropChain")) {
+            ed.kind = Edit::Kind::DropChain;
+            if (!e["dropChain"].is_string()) throw FormError("dropChain takes a chain's hash");
+            ed.chainName = e["dropChain"].get<std::string>();
+        } else if (e.contains("setNodeChain")) {
+            const json& x = e["setNodeChain"];
+            ed.kind = Edit::Kind::SetNodeChain;
+            ed.nodeId = str(x, "node");
+            ed.chainName = str(x, "chain");
+            if (x.contains("wires")) {
+                if (!x["wires"].is_array()) throw FormError("wires must be an array");
+                for (auto& w : x["wires"]) {
+                    if (w.contains("chip")) throw FormError("setNodeChain: no chips on its wires");
+                    ed.wires.push_back({readPortRef(str(w, "from")), readPortRef(str(w, "to"))});
+                }
+            }
         } else if (e.contains("setInput")) {
             const json& x = e["setInput"];
             ed.kind = Edit::Kind::SetInput;

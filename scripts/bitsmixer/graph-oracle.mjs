@@ -157,4 +157,42 @@ out.cancel = {
   };
 }
 
+// Chains (graphs/chain-*.json): Node's Base64, hex, XOR and Reverse over small inputs
+{
+  const b64 = b => Buffer.from(b).toString('base64');
+  const text = b => Buffer.from(b).toString('latin1');
+  const xor = (b, k) => Buffer.from(Buffer.from(b).map((x, i) => x ^ k[i % k.length]));
+  const ab = Buffer.from('AB');
+  const abc = Buffer.from('abc');
+  out.chains = {
+    // Hex encode outside, then Base64 encode and Hex encode inside, and Reverse after it
+    inline: {
+      hello: hex(b64(hex('hello'))),
+      helloBase64: b64(hex('hello')),
+      reversed: text(rev(hex(b64(hex('hello'))))),
+      world: hex(b64(hex('world'))),
+    },
+    // Base64 encode, then Reverse
+    shared: { hello: text(rev(b64('hello'))), world: text(rev(b64('world'))) },
+    // Reverse inside Hex inside Base64
+    nested: { mid: hex(rev(abc)), outer: b64(hex(rev(abc))), inner: text(rev(abc)) },
+    // XOR of the input and of its Reverse, by one promoted key
+    params: Object.fromEntries(
+      [['20'], ['01'], ['0303'], ['21']].map(([k]) => {
+        const key = Buffer.from(k, 'hex');
+        return [k, { o1: hex(xor(ab, key)), o2: hex(xor(rev(ab), key)) }];
+      })
+    ),
+    default: { hello: b64('hello'), bye: b64('bye') },
+    editInside: { v1: b64('hello'), v2: b64(rev(Buffer.from('hello'))), hex: hex('hello') },
+    errors: {
+      decoded: text(rev(Buffer.from('aGVsbG8=', 'base64'))),
+      base64: b64('hello'),
+      hexCut6: hex('hello').slice(0, 6),
+      cut4: b64('hello').slice(0, 4),
+      hexCut4: hex('hello').slice(0, 4),
+    },
+  };
+}
+
 console.log(JSON.stringify(out, null, 2));

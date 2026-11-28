@@ -21,6 +21,21 @@
 //   { "connect": { from, to } }, { "disconnect": { to } }, { "addNode": { id, ...node, wires } },
 //   { "removeNode": id }, { "setBypass": { node, bypass } }, { "setLimits": { node, limits } },
 //   { "setInput": { node, value } }, { "setRepeat": { node, repeat } } (repeat: null for off).
+// - Chains (bitsmixer-chains.md 3.7; engine/chain.h runs them):
+//     "chains": { "<name>": { "id"?: "<chain id>", "nodes": {...}, "wires": [...],
+//                 "outputs": [ { "port": "o1", "from": "<node>.<port>", "valueType": "bytes" } ],
+//                 "params": [ { "id": "p1", "targets": [ "<node>.<param>" ] } ],
+//                 "pair": { "from": "i1", "to": "o1" } | null } }
+//   A definition's nodes are a sheet's, and { "type": "chainInput", "port": "i1", "valueType",
+//   "default"?: <value> | null }. An instance: { "type": "chain", "chain": "<name>",
+//   "params": { "p1": <value> }, "bypass", "repeat", "limits" }; its wires name its ports
+//   ("n5.i1", "n5.o1", a wired promoted parameter "n5.p1"). The name is the page's hash, opaque
+//   here; `id`, when given, is the chain's own (a cycle is by id). A type is bytes, text, number,
+//   bool, record or list<T>; a default is an input's value, typed by its port.
+//   Edits: { "setChain": { hash, chain } } (adds a definition, or replaces one),
+//   { "dropChain": "<hash>" }, { "setNodeChain": { node, chain, wires } } (an instance's new
+//   version, and the wires it keeps; its other wires go).
+// - A node's id has no "/": an inner node's id is a path ("n5/n2").
 //
 // Malformed JSON is refused with FormError (the host's command fails, nothing else); a graph the
 // engine refuses throws OpError (graph.h).

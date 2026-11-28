@@ -1,0 +1,147 @@
+{
+  "source": "made: an edit inside a definition (bitsmixer-chains.md 3.1): one branch of two changes, by a new version (setNodeChain) and by a definition replaced under its name (setChain); the other branch keeps its value; expected values from scripts/bitsmixer/graph-oracle.mjs (chains.editInside)",
+  "graph": {
+    "chains": {
+      "sha256:v1": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "b64": { "type": "op", "op": "encode.base64.encode", "opVersion": 1 },
+          "hex": { "type": "op", "op": "encode.hex.encode", "opVersion": 1 }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "b64.in" },
+          { "from": "i1.out", "to": "hex.in" }
+        ],
+        "outputs": [
+          { "port": "o1", "from": "b64.out", "valueType": "bytes" },
+          { "port": "o2", "from": "hex.out", "valueType": "bytes" }
+        ]
+      }
+    },
+    "nodes": {
+      "src": { "type": "input", "value": { "text": "hello" } },
+      "n5": { "type": "chain", "chain": "sha256:v1" },
+      "n6": { "type": "chain", "chain": "sha256:v1" }
+    },
+    "wires": [
+      { "from": "src.out", "to": "n5.i1" },
+      { "from": "src.out", "to": "n6.i1" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "both branches",
+      "requests": [
+        { "node": "n5", "port": "o1" },
+        { "node": "n5", "port": "o2" }
+      ],
+      "expectEach": [
+        { "outcome": "value", "out": { "text": "aGVsbG8=" } },
+        { "outcome": "value", "out": { "text": "68656c6c6f" } }
+      ],
+      "expect": { "runs": { "n5/b64": 1, "n5/hex": 1 } }
+    },
+    {
+      "name": "a new version of the definition: Reverse before Base64 on one branch",
+      "edit": {
+        "setChain": {
+          "hash": "sha256:v2",
+          "chain": {
+            "nodes": {
+              "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+              "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 },
+              "b64": { "type": "op", "op": "encode.base64.encode", "opVersion": 1 },
+              "hex": { "type": "op", "op": "encode.hex.encode", "opVersion": 1 }
+            },
+            "wires": [
+              { "from": "i1.out", "to": "rev.in" },
+              { "from": "rev.out", "to": "b64.in" },
+              { "from": "i1.out", "to": "hex.in" }
+            ],
+            "outputs": [
+              { "port": "o1", "from": "b64.out", "valueType": "bytes" },
+              { "port": "o2", "from": "hex.out", "valueType": "bytes" }
+            ]
+          }
+        }
+      },
+      "expect": { "status": { "n5": "done", "n5/b64": "done" } }
+    },
+    {
+      "name": "the instance takes it, with the wire it keeps",
+      "edit": {
+        "setNodeChain": {
+          "node": "n5",
+          "chain": "sha256:v2",
+          "wires": [{ "from": "src.out", "to": "n5.i1" }]
+        }
+      },
+      "expect": { "status": { "n5/rev": "idle", "n5/b64": "stale", "n5/hex": "done" } }
+    },
+    {
+      "name": "the changed branch runs; the other branch's value is kept",
+      "requests": [
+        { "node": "n5", "port": "o1" },
+        { "node": "n5", "port": "o2" }
+      ],
+      "expectEach": [
+        { "outcome": "value", "out": { "text": "b2xsZWg=" } },
+        { "outcome": "value", "out": { "text": "68656c6c6f" } }
+      ],
+      "expect": { "runs": { "n5/rev": 1, "n5/b64": 1, "n5/hex": 0 }, "hits": { "n5/hex": 1 } }
+    },
+    {
+      "name": "the definition replaced under its name: n6 expands again",
+      "edit": {
+        "setChain": {
+          "hash": "sha256:v1",
+          "chain": {
+            "nodes": {
+              "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+              "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 },
+              "b64": { "type": "op", "op": "encode.base64.encode", "opVersion": 1 },
+              "hex": { "type": "op", "op": "encode.hex.encode", "opVersion": 1 }
+            },
+            "wires": [
+              { "from": "i1.out", "to": "rev.in" },
+              { "from": "rev.out", "to": "b64.in" },
+              { "from": "i1.out", "to": "hex.in" }
+            ],
+            "outputs": [
+              { "port": "o1", "from": "b64.out", "valueType": "bytes" },
+              { "port": "o2", "from": "hex.out", "valueType": "bytes" }
+            ]
+          }
+        }
+      },
+      "expect": { "status": { "n6/rev": "done", "n6/b64": "done", "n6/hex": "done" } }
+    },
+    {
+      "name": "n6's inner recipes are n5's now: every value from the cache",
+      "requests": [
+        { "node": "n6", "port": "o1" },
+        { "node": "n6", "port": "o2" }
+      ],
+      "expectEach": [
+        { "outcome": "value", "out": { "text": "b2xsZWg=" } },
+        { "outcome": "value", "out": { "text": "68656c6c6f" } }
+      ],
+      "expect": { "totalRuns": 0 }
+    },
+    {
+      "name": "a version dropped while an instance still names it",
+      "edit": { "dropChain": "sha256:v2" },
+      "expect": { "status": { "n5": "error" } }
+    },
+    {
+      "name": "the instance that named it gives no value, with its reason",
+      "request": { "node": "n5" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainUnknown",
+        "errorNode": "n5",
+        "errorValues": { "chain": "sha256:v2" }
+      }
+    }
+  ]
+}

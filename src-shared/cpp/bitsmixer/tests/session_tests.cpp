@@ -248,6 +248,99 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
                 "session " + mode + ": a cancelled request completes as cancelled");
         t.check(!s.cancel(11), "session " + mode + ": a finished request can't be cancelled");
         t.check(s.removeFile("big") && !s.removeFile("big"), "session " + mode + ": remove a file");
+
+        // Chains: an instance's status follows the inner node that runs, an error names its inner
+        // node, cancelNode cancels what's asked inside, and an edit of a definition is one
+        // generation
+        {
+            s.addFile("big2", std::make_shared<GeneratedSource>("base64", 1ull << 30, 4), "big2:1");
+            const char* def = R"({
+                "nodes": { "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+                           "dec": { "type": "op", "op": "encode.base64.decode",
+                                    "params": { "strict": true } },
+                           "rev": { "type": "op", "op": "bytes.order.reverse" } },
+                "wires": [ { "from": "i1.out", "to": "dec.in" },
+                           { "from": "dec.out", "to": "rev.in" } ],
+                "outputs": [ { "port": "o1", "from": "rev.out", "valueType": "bytes" } ] })";
+            json g = json::parse(R"({
+                "nodes": { "in": { "type": "input", "value": { "file": "big2" } },
+                           "bad": { "type": "input", "value": { "text": "a!b=" } },
+                           "n5": { "type": "chain", "chain": "sha256:d" },
+                           "n6": { "type": "chain", "chain": "sha256:d" } },
+                "wires": [ { "from": "in.out", "to": "n5.i1" },
+                           { "from": "bad.out", "to": "n6.i1" } ] })");
+            g["chains"]["sha256:d"] = json::parse(def);
+            r = s.command({{"cmd", "load"}, {"graph", g}});
+            uint64_t gen0 = r.value("generation", uint64_t{0});
+            Request q;
+            q.node = "n5";
+            s.request(30, q, 0);
+            json st5;
+            for (int i = 0; i < 5000; ++i) {
+                if (sliced)
+                    s.pump(1);
+                else
+                    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                st5 = s.command({{"cmd", "status"}, {"nodes", {"n5"}}})["nodes"]["n5"];
+                if (st5.value("state", "") == "running" && st5.value("done", uint64_t{0}) > 0)
+                    break;
+            }
+            // Its ring follows the inner node: that node's progress over the 1 GiB it reads
+            t.check(st5.value("state", "") == "running" && st5.value("inner", "") == "n5/dec" &&
+                        st5.value("innerOp", "") == "encode.base64.decode" &&
+                        st5.value("total", uint64_t{0}) == (1ull << 30),
+                    "session " + mode + ": a running instance names its inner node: " + st5.dump());
+            json all = s.command({{"cmd", "status"}})["nodes"];
+            t.check(all.contains("n5") && all.contains("n6") && !all.contains("n5/dec"),
+                    "session " + mode + ": the status lists the sheet's nodes, instances too");
+            json cn = s.command({{"cmd", "cancelNode"}, {"node", "n5"}});
+            got = waitFor(s, 30, c, 5000);
+            t.check(cn.value("cancelled", 0) == 1 && got && c.outcome == Ticket::Outcome::Cancelled,
+                    "session " + mode + ": cancelNode on the instance cancels its request");
+            t.check(
+                s.command({{"cmd", "cancelNode"}, {"node", "n5/dec"}}).value("cancelled", 1) == 0,
+                "session " + mode + ": nothing left to cancel inside");
+            q.node = "n6";
+            s.request(31, q, 0);
+            got = waitFor(s, 31, c, 5000);
+            json st6 = s.command({{"cmd", "status"}, {"nodes", {"n6"}}})["nodes"]["n6"];
+            t.check(got && c.outcome == Ticket::Outcome::Error && c.status.errorNode == "n6/dec" &&
+                        st6.value("state", "") == "error" &&
+                        st6["error"].value("node", "") == "n6/dec" &&
+                        st6["error"].value("key", "") ==
+                            "encode.base64.decode.errors.invalidCharacter" &&
+                        st6.value("innerOp", "") == "encode.base64.decode",
+                    "session " + mode + ": an inner error names its path: " + st6.dump());
+            json next = json::parse(def);
+            next["nodes"]["dec"]["params"]["strict"] = false;
+            r = s.command({{"cmd", "edit"},
+                           {"edit", {{"setChain", {{"hash", "sha256:d"}, {"chain", next}}}}}});
+            t.check(
+                r.value("generation", uint64_t{0}) == gen0 + 1,
+                "session " + mode + ": a definition's edit re-expands its uses in one generation");
+            // The form's own refusals, with words
+            int formRefused = 0;
+            const char* malformed[] = {
+                R"({"nodes":{"c":{"type":"chainInput","port":"i1","valueType":"bytes"}}})",
+                R"({"nodes":{"a/b":{"type":"op","op":"bytes.order.reverse"}}})",
+                R"({"chains":{"x":{"nodes":{"i":{"type":"chainInput","port":"i1",
+                    "valueType":"list<record>"}}}},"nodes":{}})",
+                R"({"chains":{"x":{"wires":[]}},"nodes":{}})",
+                R"({"chains":{"x":{"nodes":{},"params":[{"id":"p1","targets":[3]}]}},"nodes":{}})",
+                R"({"chains":{"x":{"nodes":{},"outputs":[{"port":"o1","from":"a"}]}},"nodes":{}})"};
+            for (const char* b : malformed) {
+                try {
+                    s.command({{"cmd", "load"}, {"graph", json::parse(b)}});
+                } catch (const FormError& e) {
+                    ++formRefused;
+                    t.check(std::string(e.what()).size() > 8,
+                            "session " + mode + ": a refusal has words: " + e.what());
+                }
+            }
+            t.check(formRefused == 6, "session " + mode + ": 6 malformed chain forms refused, " +
+                                          std::to_string(formRefused));
+            s.removeFile("big2");
+        }
         s.setListener({});
     }
 }

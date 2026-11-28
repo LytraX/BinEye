@@ -1,0 +1,137 @@
+{
+  "source": "made: an inner node's error names its path (bitsmixer-chains.md 3.4), and the instance's limits cap its inner nodes', the smallest winning (3.3); expected values from scripts/bitsmixer/graph-oracle.mjs (chains.errors)",
+  "graph": {
+    "chains": {
+      "sha256:decode": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "dec": {
+            "type": "op",
+            "op": "encode.base64.decode",
+            "opVersion": 1,
+            "params": { "strict": true }
+          },
+          "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "dec.in" },
+          { "from": "dec.out", "to": "rev.in" }
+        ],
+        "outputs": [{ "port": "o1", "from": "rev.out", "valueType": "bytes" }]
+      },
+      "sha256:encode": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "b64": { "type": "op", "op": "encode.base64.encode", "opVersion": 1 },
+          "own": {
+            "type": "op",
+            "op": "encode.hex.encode",
+            "opVersion": 1,
+            "limits": { "outputBudget": { "absolute": 6 } }
+          }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "b64.in" },
+          { "from": "i1.out", "to": "own.in" }
+        ],
+        "outputs": [
+          { "port": "o1", "from": "b64.out", "valueType": "bytes" },
+          { "port": "o2", "from": "own.out", "valueType": "bytes" }
+        ]
+      }
+    },
+    "nodes": {
+      "bad": { "type": "input", "value": { "text": "a!!b" } },
+      "good": { "type": "input", "value": { "text": "aGVsbG8=" } },
+      "src": { "type": "input", "value": { "text": "hello" } },
+      "n5": { "type": "chain", "chain": "sha256:decode" },
+      "n6": { "type": "chain", "chain": "sha256:decode" },
+      "free": { "type": "chain", "chain": "sha256:encode" },
+      "capped": {
+        "type": "chain",
+        "chain": "sha256:encode",
+        "limits": { "outputBudget": { "absolute": 4 } }
+      },
+      "loose": {
+        "type": "chain",
+        "chain": "sha256:encode",
+        "limits": { "outputBudget": { "absolute": 100 } }
+      }
+    },
+    "wires": [
+      { "from": "bad.out", "to": "n5.i1" },
+      { "from": "good.out", "to": "n6.i1" },
+      { "from": "src.out", "to": "free.i1" },
+      { "from": "src.out", "to": "capped.i1" },
+      { "from": "src.out", "to": "loose.i1" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the inner Base64 decode fails: the error names its path",
+      "request": { "node": "n5" },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base64.decode.errors.invalidCharacter",
+        "errorNode": "n5/dec",
+        "status": { "n5": "error", "n5/dec": "error", "n5/rev": "error" }
+      }
+    },
+    {
+      "name": "the same definition on good input",
+      "request": { "node": "n6" },
+      "expect": { "outcome": "value", "out": { "text": "olleh" }, "status": { "n6": "done" } }
+    },
+    {
+      "name": "no limit on the instance: the inner nodes' own",
+      "requests": [
+        { "node": "free", "port": "o1" },
+        { "node": "free", "port": "o2" }
+      ],
+      "expectEach": [
+        { "outcome": "value", "out": { "text": "aGVsbG8=" } },
+        {
+          "outcome": "value",
+          "out": { "text": "68656c" },
+          "cut": { "limit": "outputBudget", "value": "6" }
+        }
+      ]
+    },
+    {
+      "name": "the instance's budget caps each inner node; the inner one's smaller limit wins",
+      "requests": [
+        { "node": "capped", "port": "o1" },
+        { "node": "capped", "port": "o2" }
+      ],
+      "expectEach": [
+        {
+          "outcome": "value",
+          "out": { "text": "aGVs" },
+          "cut": { "limit": "outputBudget", "value": "4" }
+        },
+        {
+          "outcome": "value",
+          "out": { "text": "6865" },
+          "cut": { "limit": "outputBudget", "value": "4" }
+        }
+      ],
+      "expect": { "runs": { "capped/b64": 1, "capped/own": 1 } }
+    },
+    {
+      "name": "a cap above an inner limit leaves it: the same recipes as without one",
+      "requests": [
+        { "node": "loose", "port": "o1" },
+        { "node": "loose", "port": "o2" }
+      ],
+      "expectEach": [
+        { "outcome": "value", "out": { "text": "aGVsbG8=" } },
+        {
+          "outcome": "value",
+          "out": { "text": "68656c" },
+          "cut": { "limit": "outputBudget", "value": "6" }
+        }
+      ],
+      "expect": { "runs": { "loose/own": 0 } }
+    }
+  ]
+}

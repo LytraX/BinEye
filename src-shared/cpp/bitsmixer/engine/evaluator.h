@@ -20,6 +20,7 @@
 //
 // Thread-safe: requests, edits, status and cancels come from any thread.
 #include "cache.h"
+#include "chain.h"
 #include "executor.h"
 #include "graph.h"
 
@@ -94,6 +95,10 @@ struct NodeStatus {
     std::string errorKey;
     std::vector<ErrorValue> errorValues;
     NodeId errorNode;
+    // A chain instance's: the inner node its state follows (the one that runs, waits, or failed),
+    // by its path id, and that node's op
+    NodeId inner;
+    std::string innerOp;
     std::string cutLimit, cutValue;
     RepeatStatus repeat;
     LiftStatus lift;
@@ -177,7 +182,12 @@ public:
     // An edit: a new generation, or OpError with the graph unchanged
     uint64_t edit(const Edit& edit);
     uint64_t generation() const;
+    // The graph as it was loaded and edited: its instances and their definitions
     Graph graph() const;
+    // The graph as it runs: each instance expanded into its inner nodes (chain.h)
+    Graph runGraph() const;
+    // An instance by its path id ("n5", "n5/n3"), or nothing
+    std::optional<ChainInstance> instance(const NodeId& path) const;
 
     TicketPtr request(const Request& request);
     NodeStatus status(const NodeId& node) const;

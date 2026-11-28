@@ -80,6 +80,8 @@ public:
     // { "cmd": "load", "graph": {...} } -> { "generation" }
     // { "cmd": "edit", "edit": {...} } -> { "generation" }
     // { "cmd": "status", "nodes"?: [...] } -> { "generation", "nodes": { id: status } }
+    // { "cmd": "cancelNode", "node" } -> { "cancelled": n }: every pending request on the node
+    //   or inside it
     // { "cmd": "stats" } -> the store's numbers
     nlohmann::json command(const nlohmann::json& cmd);
     static nlohmann::json formatsToJson(const detect::Result&);
@@ -88,6 +90,9 @@ public:
     void request(uint64_t rid, const Request& rq, uint64_t tag);
     // Cancels a pending request: it completes as cancelled. False if it isn't pending.
     bool cancel(uint64_t rid);
+    // Cancels every pending request on a node or inside it (a chain instance's inner nodes, by
+    // their path ids): how many
+    size_t cancelNode(const std::string& node);
     // The requests finished since the last call
     std::vector<Completion> takeCompletions();
     size_t pendingCount() const;
@@ -160,6 +165,7 @@ private:
     struct Pending {
         TicketPtr ticket;
         uint64_t tag = 0;
+        NodeId node; // the node it asked for (an instance's id stays the instance's)
     };
     mutable std::mutex mu_;
     std::map<uint64_t, Pending> pending_;

@@ -1,5 +1,6 @@
 #include "evaluator.h"
 
+#include "chain.h"
 #include "list.h"
 
 #include <algorithm>
@@ -325,7 +326,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     mutable std::mutex mu;
     std::condition_variable cv; // tickets and idleness
 
+    // The graph as it was given (`doc`: instances and their definitions) and as it runs (`graph`:
+    // expanded, chain.h); the instances by their path ids
+    Graph doc;
     Graph graph;
+    std::map<NodeId, ChainInstance> instances;
     uint64_t gen = 0;
     // This generation's keys: a node's op run key, its outputs' value keys (bypass followed)
     std::map<NodeId, ValueKey> runKeys;
@@ -409,6 +414,18 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 return false;
             }
             if (n->kind == Node::Kind::Input) return true;
+            if (n->kind == Node::Kind::Chain) {
+                // An instance whose expansion was refused: no value, and why
+                if (why) {
+                    if (n->failure) {
+                        *why = {std::string("engine.errors.") + n->failure->error.name,
+                                n->failure->values, node};
+                    } else {
+                        *why = {"engine.errors.chainUnknown", {{"chain", n->chain}}, node};
+                    }
+                }
+                return false;
+            }
             if (!n->spec) {
                 if (why) {
                     *why = {"engine.errors.opUnknown",
@@ -3057,14 +3074,48 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return true;
     }
 
-    TicketPtr request(const Request& rq) {
+    // A request on an instance's output is one on its inner source (the expanded graph's); false
+    // with the ticket's error when the port is unknown or gives nothing
+    bool instanceRequest(Request& rq, Ticket& t) {
+        auto it = instances.find(rq.node);
+        if (it == instances.end()) return true;
+        const ChainInstance& ci = it->second;
+        if (ci.failure) return true; // its kept node answers with the reason
+        const ChainDef* def = doc.chain(ci.chain);
+        std::string port = rq.port;
+        if (port.empty() && def && !def->outputs.empty()) port = def->outputs[0].port;
+        auto o = ci.outputs.find(port);
+        if (o != ci.outputs.end()) {
+            rq.node = o->second.node;
+            rq.port = o->second.port;
+            return true;
+        }
+        t.outcome_ = Ticket::Outcome::Error;
+        t.status_.state = NodeState::Error;
+        t.status_.errorNode = it->first;
+        if (def && def->output(port)) {
+            // It passes through a Chain input that has neither a wire nor a default
+            const ChainOutput* out = def->output(port);
+            t.status_.errorKey = "engine.errors.inputMissing";
+            t.status_.errorValues = {{"name", out->from.node}};
+        } else {
+            t.status_.errorKey = "engine.errors.graphUnknownPort";
+            t.status_.errorValues = {{"node", it->first}, {"port", port}};
+        }
+        return false;
+    }
+
+    TicketPtr request(const Request& asked) {
         TicketPtr t(new Ticket());
         std::lock_guard<std::mutex> l(mu);
         t->core_ = weak_from_this();
         t->id_ = nextTicket++;
-        t->req_ = rq;
         t->cv_ = &cv;
         tickets[t->id_] = t;
+        Request rq = asked;
+        bool known = instanceRequest(rq, *t);
+        t->req_ = rq;
+        if (!known) return t;
         const Node* n = graph.node(rq.node);
         size_t port = 0;
         bool badPort = false;
@@ -3224,8 +3275,73 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return gen;
     }
 
+    std::string opOf(const NodeId& id) const {
+        const Node* n = graph.node(id);
+        return n && n->kind == Node::Kind::Op ? n->op : std::string();
+    }
+
+    // An instance's state: its reason when it gives no value; else an output's error, the inner
+    // node that runs (or waits), or its outputs' states together
+    NodeStatus instanceStatus(const NodeId& id, const ChainInstance& ci) {
+        NodeStatus s;
+        if (ci.failure) {
+            s.state = NodeState::Error;
+            s.errorKey = std::string("engine.errors.") + ci.failure->error.name;
+            s.errorValues = ci.failure->values;
+            s.errorNode = id;
+            return s;
+        }
+        std::vector<NodeStatus> outs;
+        for (auto& [port, src] : ci.outputs) outs.push_back(status(src.node));
+        for (auto& o : outs) {
+            if (o.state != NodeState::Error) continue;
+            s = o;
+            s.repeat = {};
+            s.lift = {};
+            s.inner = o.errorNode;
+            s.innerOp = opOf(s.inner);
+            return s;
+        }
+        // The inner node that runs: a stage of a job, under the instance's path
+        std::string prefix = id + "/";
+        std::optional<NodeStatus> waiting;
+        for (auto& j : jobs) {
+            if (j->phase == Job::Phase::Finished) continue;
+            for (auto& st : j->stages) {
+                if (st->node.compare(0, prefix.size(), prefix) != 0) continue;
+                NodeStatus in = status(st->node);
+                in.inner = st->node;
+                in.innerOp = opOf(st->node);
+                if (in.state == NodeState::Running) return in;
+                if (in.state == NodeState::Waiting && !waiting) waiting = in;
+            }
+        }
+        if (waiting) return *waiting;
+        bool all = !outs.empty(), cut = false;
+        for (auto& o : outs) {
+            all = all && (o.state == NodeState::Done || o.state == NodeState::Cut);
+            cut = cut || o.state == NodeState::Cut;
+        }
+        if (all) {
+            s.state = cut ? NodeState::Cut : NodeState::Done;
+            return s;
+        }
+        for (NodeState st : {NodeState::Running, NodeState::Waiting, NodeState::Partial,
+                             NodeState::Cancelled, NodeState::Stale}) {
+            for (auto& o : outs) {
+                if (o.state == st) {
+                    s.state = st;
+                    return s;
+                }
+            }
+        }
+        return s;
+    }
+
     NodeStatus status(const NodeId& id) {
         NodeStatus s;
+        if (auto it = instances.find(id); it != instances.end())
+            return instanceStatus(id, it->second);
         const Node* n = graph.node(id);
         if (!n) return s;
         if (n->kind == Node::Kind::Op && !n->spec) {
@@ -3629,20 +3745,31 @@ Evaluator::~Evaluator() {
 uint64_t Evaluator::load(const Graph& graph) {
     Graph g = graph;
     g.validate();
+    Expansion x = expand(g);
     std::lock_guard<std::mutex> l(core_->mu);
-    return core_->setGraph(std::move(g));
+    core_->doc = std::move(g);
+    core_->instances = std::move(x.instances);
+    return core_->setGraph(std::move(x.graph));
 }
 
 uint64_t Evaluator::edit(const Edit& edit) {
     std::lock_guard<std::mutex> l(core_->mu);
-    Graph g = core_->graph.applied(edit); // throws with the graph unchanged
+    Graph g = core_->doc.applied(edit); // throws with the graph unchanged
+    // Every instance expanded again: one generation, and an inner node whose recipe didn't
+    // change keeps its key, so its value
+    Expansion x = expand(g);
     if (edit.kind == Edit::Kind::SetLimits) {
         // maxInput isn't in the key (it never changes a value, only refuses one): forget the
-        // node's failed runs, which a limit may have decided
+        // node's failed runs, which a limit may have decided; an instance's, its inner nodes'
         auto& c = *core_;
-        if (const Node* n = c.graph.node(edit.nodeId); n && n->spec) {
+        std::vector<NodeId> nodes{edit.nodeId};
+        if (auto it = c.instances.find(edit.nodeId); it != c.instances.end())
+            nodes = it->second.inner;
+        for (auto& id : nodes) {
+            const Node* n = c.graph.node(id);
+            if (!n || !n->spec) continue;
             for (size_t p = 0; p < n->spec->outputs.size(); ++p) {
-                if (auto k = c.valueKey(edit.nodeId, p)) {
+                if (auto k = c.valueKey(id, p)) {
                     auto it = c.runs.find(*k);
                     if (it != c.runs.end() && (it->second->failed || it->second->cut))
                         c.runs.erase(it);
@@ -3650,7 +3777,9 @@ uint64_t Evaluator::edit(const Edit& edit) {
             }
         }
     }
-    return core_->setGraph(std::move(g));
+    core_->doc = std::move(g);
+    core_->instances = std::move(x.instances);
+    return core_->setGraph(std::move(x.graph));
 }
 
 uint64_t Evaluator::generation() const {
@@ -3660,7 +3789,19 @@ uint64_t Evaluator::generation() const {
 
 Graph Evaluator::graph() const {
     std::lock_guard<std::mutex> l(core_->mu);
+    return core_->doc;
+}
+
+Graph Evaluator::runGraph() const {
+    std::lock_guard<std::mutex> l(core_->mu);
     return core_->graph;
+}
+
+std::optional<ChainInstance> Evaluator::instance(const NodeId& path) const {
+    std::lock_guard<std::mutex> l(core_->mu);
+    auto it = core_->instances.find(path);
+    if (it == core_->instances.end()) return std::nullopt;
+    return it->second;
 }
 
 TicketPtr Evaluator::request(const Request& request) {

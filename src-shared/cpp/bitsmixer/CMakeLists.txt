@@ -87,17 +87,17 @@ add_custom_target(bm_ops_generated DEPENDS "${BM_GEN_DIR}/bm_ops_gen.h" "${BM_GE
 # ---- the core ---------------------------------------------------------------------------------------
 
 set(BM_CORE_SOURCES
-  engine/cache.cpp engine/container.cpp engine/evaluator.cpp engine/executor.cpp engine/graph.cpp
-  engine/item_order.cpp engine/list.cpp engine/params.cpp engine/patch.cpp engine/record_values.cpp
-  engine/run.cpp engine/value_pool.cpp)
+  engine/cache.cpp engine/chain.cpp engine/container.cpp engine/evaluator.cpp engine/executor.cpp
+  engine/graph.cpp engine/item_order.cpp engine/list.cpp engine/params.cpp engine/patch.cpp
+  engine/record_values.cpp engine/run.cpp engine/value_pool.cpp)
 
 add_library(bm_engine_core STATIC ${BM_CORE_SOURCES})
 if(EMSCRIPTEN)
-  # A record's matches as a list, the typing rule and the list's layout, for size in
-  # WebAssembly: the web worker's download (ENGINE.md, "XPath"); the run per item (evaluator.cpp)
-  # stays fast
-  set_source_files_properties(engine/record_values.cpp engine/graph.cpp engine/list.cpp
-    TARGET_DIRECTORY bm_engine_core PROPERTIES COMPILE_OPTIONS "-Oz")
+  # A record's matches as a list, the typing rule, a chain's expansion and the list's layout, for
+  # size in WebAssembly: the web worker's download (ENGINE.md, "XPath"); the run per item
+  # (evaluator.cpp) stays fast
+  set_source_files_properties(engine/record_values.cpp engine/graph.cpp engine/chain.cpp
+    engine/list.cpp TARGET_DIRECTORY bm_engine_core PROPERTIES COMPILE_OPTIONS "-Oz")
 endif()
 bineye_cpp_settings(bm_engine_core)
 target_include_directories(bm_engine_core PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
@@ -142,7 +142,7 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/bm_engine_ops_library.txt"
 # ---- the test runner --------------------------------------------------------------------------------
 
 add_executable(bm-engine-tests
-  tests/concurrency_tests.cpp tests/detect_tests.cpp tests/container_tests.cpp tests/convert_tests.cpp tests/core_tests.cpp tests/fast_hash_tests.cpp tests/floats_tests.cpp tests/graph_json.cpp tests/graph_tests.cpp
+  tests/concurrency_tests.cpp tests/detect_tests.cpp tests/container_tests.cpp tests/convert_tests.cpp tests/core_tests.cpp tests/fast_hash_tests.cpp tests/floats_tests.cpp tests/chain_tests.cpp tests/graph_json.cpp tests/graph_tests.cpp
   tests/format_tests.cpp tests/html_tests.cpp tests/jsonpath_tests.cpp tests/lift_tests.cpp tests/patch_tests.cpp tests/regex_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_bench.cpp tests/hash_bench.cpp tests/cipher_bench.cpp tests/compress_bench.cpp tests/archive_bench.cpp tests/archive_tests.cpp tests/media_tests.cpp tests/check_bench.cpp tests/text_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
 bineye_cpp_settings(bm-engine-tests)
 target_link_libraries(bm-engine-tests PRIVATE bm_engine_session nlohmann_json::nlohmann_json OpenSSL::Crypto)

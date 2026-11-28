@@ -43,6 +43,16 @@ inline constexpr ErrorId listInvalid{"listInvalid", true};
 inline constexpr ErrorId listLengths{"listLengths", true};
 inline constexpr ErrorId listOfLists{"listOfLists", true};
 inline constexpr ErrorId listOfRecords{"listOfRecords", true};
+// Chains (engine/chain.h): an instance whose definition contains itself by id, is nested past
+// the depth limit, would pass the expanded graph's size limit, or isn't in the graph; and what
+// comes with the per-item build (a list into a single-value Chain input, repeat, bypass)
+inline constexpr ErrorId chainCycle{"chainCycle", true};
+inline constexpr ErrorId chainTooDeep{"chainTooDeep", true};
+inline constexpr ErrorId chainTooLarge{"chainTooLarge", true};
+inline constexpr ErrorId chainUnknown{"chainUnknown", true};
+inline constexpr ErrorId chainPerItem{"chainPerItem", true};
+inline constexpr ErrorId chainRepeat{"chainRepeat", true};
+inline constexpr ErrorId chainBypass{"chainBypass", true};
 
 // Every engine error, for the check that each has its text
 inline constexpr ErrorId all[] = {
@@ -53,7 +63,9 @@ inline constexpr ErrorId all[] = {
     graphUnknownPort, graphPortTaken, bypassNoPair,      bypassChip,       bypassNoValue,
     opUnknown,        limitUnknown,   repeatNoPair,      repeatChip,       repeatNeverFails,
     limitVisits,      listInvalid,    limitItems,        listLengths,      listOfLists,
-    listOfRecords,    numberKind,     numberInvalid,     wiredFloat,       wiredRange};
+    listOfRecords,    numberKind,     numberInvalid,     wiredFloat,       wiredRange,
+    chainCycle,       chainTooDeep,   chainTooLarge,     chainUnknown,     chainPerItem,
+    chainRepeat,      chainBypass};
 } // namespace engine_errors
 
 } // namespace bineye::bitsmixer

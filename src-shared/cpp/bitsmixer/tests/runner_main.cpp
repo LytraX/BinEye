@@ -831,6 +831,8 @@ int main(int argc, char** argv) {
             runSessionTests(t, spillRoot);
             runPatchTests(t, spillRoot, opsDir);
             runGraphScenarios(opsDir, only, spillRoot, &out, t);
+            if (only.empty() || only.find("chain") != std::string::npos)
+                runChainTests(t, spillRoot, &out);
             std::printf("lists\n");
             runLiftTests(t, opsDir, spillRoot, &out);
         }

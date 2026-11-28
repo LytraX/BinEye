@@ -39,6 +39,13 @@
     "listOfLists": "{{op}} gives a list for each item; lists of lists come later",
     "listOfRecords": "{{op}} gives a record for each item, and a list of records doesn't exist yet: parsers don't take lists",
     "numberKind": "A number kind this version of BinEye doesn't know ({{kind}})",
-    "numberInvalid": "This isn't a number value"
+    "numberInvalid": "This isn't a number value",
+    "chainCycle": "{{chain}} contains itself (through {{through}}), so it computes nothing",
+    "chainTooDeep": "{{chain}} is nested deeper than {{depth}}, so it computes nothing",
+    "chainTooLarge": "{{chain}} would expand to {{nodes}} nodes on this sheet, past the limit of {{limit}}",
+    "chainUnknown": "This document doesn't have {{chain}} at this version, so it computes nothing",
+    "chainPerItem": "Per item comes with the next build: {{port}} takes one value, not a list",
+    "chainRepeat": "Repeat on a chain comes with the next build",
+    "chainBypass": "Bypass on a chain comes with the next build"
   }
 }

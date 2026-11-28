@@ -104,7 +104,8 @@ struct Counts {
 
 Counts snapshot(Evaluator& ev) {
     Counts c;
-    Graph g = ev.graph();
+    // The graph as it runs: a chain instance's inner nodes count by their path ids
+    Graph g = ev.runGraph();
     for (auto& [id, n] : g.nodes()) c.byNode[id] = ev.counters(id);
     c.total = ev.totals();
     return c;

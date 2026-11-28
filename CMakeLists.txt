@@ -159,7 +159,9 @@ FetchContent_MakeAvailable(webview)
 set(BINEYE_DIST_DIR "${CMAKE_SOURCE_DIR}/dist" CACHE PATH
   "The production bundle (vite build) the app embeds as dist/")
 
-file(GLOB_RECURSE ASSETS_FILES "${BINEYE_DIST_DIR}/*")
+# CONFIGURE_DEPENDS: the build checks the list again, so a bundle built again (its hashed names
+# change) is embedded by the next build, without a configure first
+file(GLOB_RECURSE ASSETS_FILES CONFIGURE_DEPENDS "${BINEYE_DIST_DIR}/*")
 
 cmrc_add_resource_library(assets_res
   ALIAS assets::res

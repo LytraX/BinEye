@@ -3,6 +3,7 @@
 #include "cache.h"
 
 #include <algorithm>
+#include <functional>
 #include <set>
 
 namespace bineye::bitsmixer {
@@ -86,17 +87,47 @@ void Graph::addNode(Node n) {
         // An unknown id, or a version newer than this build's: opaque (D7)
         if (s && n.opVersion <= s->version) n.spec = s;
     }
-    checkBypass(n, false);
-    checkRepeat(n, false);
+    if (n.kind == Node::Kind::Chain) {
+        auto it = chains_.find(n.chain);
+        n.def = it == chains_.end() ? nullptr : it->second;
+        checkInstance(n, false);
+    } else {
+        checkBypass(n, false);
+        checkRepeat(n, false);
+    }
     NodeId id = n.id;
     nodes_.emplace(id, std::move(n));
 }
 
+void Graph::addExpanded(Node n) {
+    invalidate();
+    NodeId id = n.id;
+    nodes_.emplace(std::move(id), std::move(n));
+}
+
+void Graph::wireExpanded(const Wire& w) {
+    indexed_ = false;
+    wires_.push_back(w);
+}
+
+const ChainDef* Graph::chain(const std::string& name) const {
+    auto it = chains_.find(name);
+    return it == chains_.end() ? nullptr : it->second.get();
+}
+
 std::optional<VType> Graph::outputType(const Node& n, const std::string& port) const {
-    if (n.kind == Node::Kind::Input) {
+    if (n.kind == Node::Kind::Input || n.kind == Node::Kind::ChainInput) {
         if (port != kInputPort)
             graphError(engine_errors::graphUnknownPort, {{"node", n.id}, {"port", port}});
+        if (n.kind == Node::Kind::ChainInput) return n.valueType;
         return n.value ? n.value->type : VType(ValueType::Bytes);
+    }
+    if (n.kind == Node::Kind::Chain) {
+        // Its definition's declared type; an instance without one has ports unknown here
+        if (!n.def) return std::nullopt;
+        const ChainOutput* o = n.def->output(port);
+        if (!o) graphError(engine_errors::graphUnknownPort, {{"node", n.id}, {"port", port}});
+        return o->valueType;
     }
     if (!n.spec) return std::nullopt; // opaque: its ports are unknown here
     int i = n.spec->outputIndex(port);
@@ -156,8 +187,59 @@ std::string listPortName(const PortSpec& p) {
 
 } // namespace
 
+Typing Graph::chainTyping(const Node& n) const {
+    Typing t;
+    if (!n.def) return t; // no definition: its ports are unknown here, as an opaque node's
+    auto fail = [&](const ErrorId& e, std::vector<ErrorValue> values) {
+        t.ok = false;
+        t.error = &e;
+        t.values = std::move(values);
+    };
+    auto mismatch = [&](const std::string& port, VType got, const std::string& takes) {
+        const Wire* w = wireInto(n.id, port);
+        fail(engine_errors::graphTypeMismatch,
+             {{"from", w ? w->from.node + "." + w->from.port : port},
+              {"fromType", typeName(got)},
+              {"to", n.id + "." + port},
+              {"toType", takes}});
+    };
+    // A Chain input takes its declared type, and what a port of that type takes as it is (text
+    // into bytes); a list exactly. A list into a single-value input is the run per item, not
+    // built yet.
+    for (auto& [id, in] : n.def->nodes) {
+        if (in.kind != Node::Kind::ChainInput) continue;
+        t.inputs.push_back(in.valueType.base);
+        auto got = inputType(n.id, in.port);
+        if (!got || *got == in.valueType) continue;
+        if (!in.valueType.list && !got->list && portTakes(in.valueType.base, got->base)) continue;
+        if (!in.valueType.list && got->list && portTakes(in.valueType.base, got->base)) {
+            fail(engine_errors::chainPerItem, {{"node", n.id}, {"port", in.port}});
+        } else {
+            mismatch(in.port, *got, typeName(in.valueType));
+        }
+        return t;
+    }
+    // A wired promoted parameter takes what its targets' ports take
+    for (auto& p : n.def->params) {
+        if (!p.wirable) continue;
+        auto got = inputType(n.id, p.id);
+        if (!got) continue;
+        if (!portTakes(p.portType, got->base)) {
+            mismatch(p.id, *got, valueTypeName(p.portType));
+            return t;
+        }
+        if (got->list) {
+            fail(engine_errors::chainPerItem, {{"node", n.id}, {"port", p.id}});
+            return t;
+        }
+    }
+    for (auto& o : n.def->outputs) t.outputs.push_back(o.valueType);
+    return t;
+}
+
 Typing Graph::computeTyping(const Node& n, int depth) const {
     (void)depth;
+    if (n.kind == Node::Kind::Chain) return chainTyping(n);
     Typing t;
     if (n.kind != Node::Kind::Op || !n.spec) return t;
     const OpSpec& s = *n.spec;
@@ -251,19 +333,20 @@ Typing Graph::computeTyping(const Node& n, int depth) const {
 void Graph::checkTypesFrom(const NodeId& start) const {
     std::vector<NodeId> stack{start};
     std::set<NodeId> seen;
+    index();
     while (!stack.empty()) {
         NodeId id = stack.back();
         stack.pop_back();
         if (!seen.insert(id).second) continue;
         const Node* n = node(id);
         if (!n) continue;
-        if (n->kind == Node::Kind::Op && n->spec) {
+        if ((n->kind == Node::Kind::Op && n->spec) || (n->kind == Node::Kind::Chain && n->def)) {
             const Typing& ty = typing(*n);
             if (!ty.ok) graphError(*ty.error, ty.values);
         }
-        for (auto& w : wires_) {
-            if (w.from.node == id) stack.push_back(w.to.node);
-        }
+        auto it = out_.find(id);
+        if (it == out_.end()) continue;
+        for (size_t i : it->second) stack.push_back(wires_[i].to.node);
     }
 }
 
@@ -293,45 +376,56 @@ void Graph::checkRepeat(const Node& n, bool strict) const {
     }
 }
 
+void Graph::checkInstance(const Node& n, bool strict) const {
+    if (n.kind != Node::Kind::Chain || !strict) return;
+    if (n.repeat) graphError(engine_errors::chainRepeat, {{"node", n.id}});
+    if (n.bypass) graphError(engine_errors::chainBypass, {{"node", n.id}});
+}
+
+namespace {
+
+// Whether a node has an input port or a wirable parameter `port`; true when its ports are unknown
+// here (an opaque op, an instance without its definition)
+bool takesWire(const Node& to, const std::string& port) {
+    if (to.kind == Node::Kind::Input || to.kind == Node::Kind::ChainInput) return false;
+    if (to.kind == Node::Kind::Chain) {
+        if (!to.def) return true;
+        if (to.def->inputNode(port)) return true;
+        const ChainParam* p = to.def->param(port);
+        return p && p->wirable;
+    }
+    if (!to.spec || to.spec->inputIndex(port) >= 0) return true;
+    const ParamSpec* p = to.spec->param(port);
+    return p && p->wirable;
+}
+
+// Whether a node has an output port `port`; true when its ports are unknown here
+bool givesWire(const Node& from, const std::string& port) {
+    if (from.kind == Node::Kind::Input || from.kind == Node::Kind::ChainInput)
+        return port == kInputPort;
+    if (from.kind == Node::Kind::Chain) return !from.def || from.def->output(port);
+    return !from.spec || from.spec->outputIndex(port) >= 0;
+}
+
+} // namespace
+
 void Graph::checkEnds(const Wire& w) const {
     const Node* from = node(w.from.node);
     const Node* to = node(w.to.node);
     if (!from) graphError(engine_errors::graphUnknownNode, {{"node", w.from.node}});
     if (!to) graphError(engine_errors::graphUnknownNode, {{"node", w.to.node}});
-    if (to->kind == Node::Kind::Input) {
+    if (!givesWire(*from, w.from.port))
+        graphError(engine_errors::graphUnknownPort, {{"node", from->id}, {"port", w.from.port}});
+    if (!takesWire(*to, w.to.port))
         graphError(engine_errors::graphUnknownPort, {{"node", to->id}, {"port", w.to.port}});
-    }
-    if (from->kind == Node::Kind::Input && w.from.port != kInputPort)
-        graphError(engine_errors::graphUnknownPort, {{"node", from->id}, {"port", w.from.port}});
-    if (from->kind == Node::Kind::Op && from->spec && from->spec->outputIndex(w.from.port) < 0)
-        graphError(engine_errors::graphUnknownPort, {{"node", from->id}, {"port", w.from.port}});
-    if (to->spec && to->spec->inputIndex(w.to.port) < 0) {
-        const ParamSpec* p = to->spec->param(w.to.port);
-        if (!p || !p->wirable) {
-            graphError(engine_errors::graphUnknownPort, {{"node", to->id}, {"port", w.to.port}});
-        }
-    }
 }
 
 void Graph::checkWire(const Wire& w) const {
+    checkEnds(w);
     const Node* from = node(w.from.node);
     const Node* to = node(w.to.node);
-    if (!from) graphError(engine_errors::graphUnknownNode, {{"node", w.from.node}});
-    if (!to) graphError(engine_errors::graphUnknownNode, {{"node", w.to.node}});
-    if (to->kind == Node::Kind::Input) {
-        graphError(engine_errors::graphUnknownPort, {{"node", to->id}, {"port", w.to.port}});
-    }
-    if (to->spec && to->spec->inputIndex(w.to.port) < 0) {
-        const ParamSpec* p = to->spec->param(w.to.port);
-        if (!p || !p->wirable) {
-            graphError(engine_errors::graphUnknownPort, {{"node", to->id}, {"port", w.to.port}});
-        }
-    }
     // The upstream node's own types must hold for its output to have one
     if (from->kind == Node::Kind::Op && from->spec) {
-        if (from->spec->outputIndex(w.from.port) < 0)
-            graphError(engine_errors::graphUnknownPort,
-                       {{"node", from->id}, {"port", w.from.port}});
         const Typing& up = typing(*from);
         if (!up.ok) graphError(*up.error, up.values);
     }
@@ -339,13 +433,28 @@ void Graph::checkWire(const Wire& w) const {
     // The same type, one the port takes as it is (portTakes, "accepts"), a list a list port
     // takes, or a list of what a single-value port takes (run per item); anything else
     // needs a converter (1.2). The target's typing says which, with the error.
-    if (fromType && to->spec) {
+    if (fromType && (to->spec || to->def)) {
         const Typing& ty = typing(*to);
         if (!ty.ok) graphError(*ty.error, ty.values);
     }
 }
 
+void Graph::index() const {
+    if (indexed_) return;
+    into_.clear();
+    out_.clear();
+    in_.clear();
+    for (size_t i = 0; i < wires_.size(); ++i) {
+        const Wire& w = wires_[i];
+        into_.emplace(w.to, i);
+        out_[w.from.node].push_back(i);
+        in_[w.to.node].push_back(i);
+    }
+    indexed_ = true;
+}
+
 bool Graph::reaches(const NodeId& from, const NodeId& to) const {
+    index();
     std::vector<NodeId> stack{from};
     std::set<NodeId> seen;
     while (!stack.empty()) {
@@ -353,9 +462,9 @@ bool Graph::reaches(const NodeId& from, const NodeId& to) const {
         stack.pop_back();
         if (n == to) return true;
         if (!seen.insert(n).second) continue;
-        for (auto& w : wires_) {
-            if (w.from.node == n) stack.push_back(w.to.node);
-        }
+        auto it = out_.find(n);
+        if (it == out_.end()) continue;
+        for (size_t i : it->second) stack.push_back(wires_[i].to.node);
     }
     return false;
 }
@@ -370,9 +479,32 @@ void Graph::connect(const Wire& w) {
         graphError(engine_errors::graphCycle, {{"node", w.from.node}});
     }
     // The types, with the wire in place (the target's typing reads it), and every node after it:
-    // a list flowing on may reach an op that would give a list per item
+    // a list flowing on may reach an op that would give a list per item. The index takes the
+    // wire as it is, so a load of many wires isn't indexed again for each.
     wires_.push_back(w);
-    invalidate();
+    if (indexed_) {
+        size_t i = wires_.size() - 1;
+        into_.emplace(w.to, i);
+        out_[w.from.node].push_back(i);
+        in_[w.to.node].push_back(i);
+    }
+    // A node's types follow from what's upstream of it: the wire changes its target's and those
+    // of the nodes after it, and no other node's (a long run of ops loads without each wire
+    // working out every type before it again)
+    {
+        index();
+        std::vector<NodeId> stack{w.to.node};
+        std::set<NodeId> seen;
+        while (!stack.empty()) {
+            NodeId id = stack.back();
+            stack.pop_back();
+            if (!seen.insert(id).second) continue;
+            types_.erase(id);
+            auto it = out_.find(id);
+            if (it == out_.end()) continue;
+            for (size_t i : it->second) stack.push_back(wires_[i].to.node);
+        }
+    }
     try {
         checkWire(w);
         checkTypesFrom(w.to.node);
@@ -383,32 +515,64 @@ void Graph::connect(const Wire& w) {
     }
 }
 
+void Graph::connectAll(const std::vector<Wire>& wires) {
+    // Upstream first: a wire's types are checked against what its source gives now, so a node's
+    // own inputs are connected before the wires out of it (a node run per item gives a list only
+    // once its list is wired in, and what reads that list takes a list)
+    std::map<std::string, std::vector<const Wire*>> into;
+    for (auto& w : wires) into[w.to.node].push_back(&w);
+    std::set<std::string> done;
+    std::function<void(const std::string&)> visit = [&](const std::string& node) {
+        if (!done.insert(node).second) return;
+        auto it = into.find(node);
+        if (it == into.end()) return;
+        for (const Wire* w : it->second) visit(w->from.node);
+        for (const Wire* w : it->second) connect(*w);
+    };
+    for (auto& w : wires) visit(w.to.node);
+}
+
 void Graph::validate() const {
     for (auto& [id, n] : nodes_) {
         checkBypass(n, false);
         checkRepeat(n, false);
+        checkInstance(n, false);
     }
     for (auto& w : wires_) checkWire(w);
 }
 
 const Wire* Graph::wireInto(const NodeId& n, const std::string& port) const {
-    for (auto& w : wires_) {
-        if (w.to.node == n && w.to.port == port) return &w;
-    }
-    return nullptr;
+    index();
+    auto it = into_.find(PortRef{n, port});
+    return it == into_.end() ? nullptr : &wires_[it->second];
+}
+
+std::vector<const Wire*> Graph::wiresInto(const NodeId& n) const {
+    index();
+    std::vector<const Wire*> out;
+    auto it = in_.find(n);
+    if (it == in_.end()) return out;
+    for (size_t i : it->second) out.push_back(&wires_[i]);
+    return out;
 }
 
 std::vector<const Wire*> Graph::readers(const NodeId& n, const std::string& port) const {
+    index();
     std::vector<const Wire*> out;
-    for (auto& w : wires_) {
-        if (w.from.node == n && w.from.port == port) out.push_back(&w);
+    auto it = out_.find(n);
+    if (it == out_.end()) return out;
+    for (size_t i : it->second) {
+        if (wires_[i].from.port == port) out.push_back(&wires_[i]);
     }
     return out;
 }
 
 size_t Graph::readerCount(const NodeId& n, const std::string& port) const {
-    return static_cast<size_t>(std::count_if(wires_.begin(), wires_.end(), [&](const Wire& w) {
-        return w.from.node == n && w.from.port == port;
+    index();
+    auto it = out_.find(n);
+    if (it == out_.end()) return 0;
+    return static_cast<size_t>(std::count_if(it->second.begin(), it->second.end(), [&](size_t i) {
+        return wires_[i].from.port == port;
     }));
 }
 
@@ -426,6 +590,38 @@ void Graph::removeNode(const NodeId& id) {
         std::remove_if(wires_.begin(), wires_.end(),
                        [&](const Wire& w) { return w.from.node == id || w.to.node == id; }),
         wires_.end());
+}
+
+void Graph::relink() {
+    invalidate();
+    for (auto& [id, n] : nodes_) {
+        if (n.kind != Node::Kind::Chain) continue;
+        auto it = chains_.find(n.chain);
+        n.def = it == chains_.end() ? nullptr : it->second;
+    }
+}
+
+void Graph::setChain(const std::string& name, std::shared_ptr<const ChainDef> def) {
+    if (!def) graphError(engine_errors::chainUnknown, {{"chain", name}});
+    chains_[name] = def;
+    checkChain(*def);
+    // The definitions that use it are checked again at their interface with it
+    for (auto& [other, d] : chains_) {
+        if (other == name) continue;
+        bool uses = std::any_of(d->nodes.begin(), d->nodes.end(), [&](const auto& kv) {
+            return kv.second.kind == Node::Kind::Chain && kv.second.chain == name;
+        });
+        if (uses) checkChain(*d);
+    }
+    relink();
+    for (auto& [id, n] : nodes_) {
+        if (n.kind != Node::Kind::Chain || n.chain != name) continue;
+        for (const Wire* w : wiresInto(id)) checkWire(*w);
+        for (auto& w : wires_) {
+            if (w.from.node == id) checkWire(w);
+        }
+        checkTypesFrom(id);
+    }
 }
 
 Graph Graph::applied(const Edit& e) const {
@@ -450,6 +646,7 @@ Graph Graph::applied(const Edit& e) const {
         g.disconnect(e.wire.to);
         break;
     case Edit::Kind::AddNode:
+        g.checkInstance(e.node, true);
         g.addNode(e.node);
         for (auto& w : e.wires) g.connect(w);
         break;
@@ -460,6 +657,7 @@ Graph Graph::applied(const Edit& e) const {
         Node& n = target();
         n.bypass = e.flag;
         g.checkBypass(n, true);
+        g.checkInstance(n, true);
         break;
     }
     case Edit::Kind::SetLimits:
@@ -469,6 +667,7 @@ Graph Graph::applied(const Edit& e) const {
         Node& n = target();
         n.repeat = e.repeat;
         g.checkRepeat(n, true);
+        g.checkInstance(n, true);
         break;
     }
     case Edit::Kind::SetInput: {
@@ -481,6 +680,44 @@ Graph Graph::applied(const Edit& e) const {
         // Its type may have changed: the wires out of it, and what's after them, must still match
         for (auto* w : g.readers(n.id, kInputPort)) g.checkWire(*w);
         g.checkTypesFrom(n.id);
+        break;
+    }
+    case Edit::Kind::SetChain:
+        g.setChain(e.chainName, e.chainDef);
+        break;
+    case Edit::Kind::DropChain:
+        // Its instances give no value (chainUnknown) until they name another definition
+        if (!g.chains_.erase(e.chainName))
+            graphError(engine_errors::chainUnknown, {{"chain", e.chainName}});
+        g.relink();
+        break;
+    case Edit::Kind::SetNodeChain: {
+        Node& n = target();
+        if (n.kind != Node::Kind::Chain) {
+            graphError(engine_errors::chainUnknown, {{"chain", e.chainName}, {"node", n.id}});
+        }
+        auto it = g.chains_.find(e.chainName);
+        if (it == g.chains_.end())
+            graphError(engine_errors::chainUnknown, {{"chain", e.chainName}, {"node", n.id}});
+        n.chain = e.chainName;
+        n.def = it->second;
+        // The promoted values the new version still has stay; the others go with their rows
+        for (auto p = n.params.begin(); p != n.params.end();) {
+            p = n.def->param(p->first) ? std::next(p) : n.params.erase(p);
+        }
+        // Its wires are the ones the update keeps: every other wire into or out of it goes
+        NodeId id = n.id;
+        g.wires_.erase(
+            std::remove_if(g.wires_.begin(), g.wires_.end(),
+                           [&](const Wire& w) { return w.from.node == id || w.to.node == id; }),
+            g.wires_.end());
+        g.invalidate();
+        for (auto& w : e.wires) {
+            if (w.from.node != id && w.to.node != id)
+                graphError(engine_errors::graphUnknownPort, {{"node", id}, {"port", w.to.port}});
+            g.connect(w);
+        }
+        g.checkTypesFrom(id);
         break;
     }
     }

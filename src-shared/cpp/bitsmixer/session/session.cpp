@@ -218,6 +218,12 @@ json Session::command(const json& cmd) {
         }
         return out;
     }
+    if (name == "cancelNode") {
+        // Every pending request on a node, or on any node inside it when it's a chain instance
+        if (!cmd.contains("node") || !cmd["node"].is_string())
+            throw FormError("cancelNode takes a node id");
+        return json{{"cancelled", cancelNode(cmd["node"].get<std::string>())}};
+    }
     if (name == "stats") {
         StoreStats s = store_->stats();
         return json{{"used", s.used},
@@ -239,7 +245,7 @@ void Session::request(uint64_t rid, const Request& rq, uint64_t tag) {
     TicketPtr t = eval_->request(rq);
     {
         std::lock_guard<std::mutex> l(mu_);
-        pending_[rid] = Pending{std::move(t), tag};
+        pending_[rid] = Pending{std::move(t), tag, rq.node};
     }
     std::lock_guard<std::mutex> l(listenerMu_);
     if (listener_) listener_();
@@ -257,6 +263,22 @@ bool Session::cancel(uint64_t rid) {
     std::lock_guard<std::mutex> l(listenerMu_);
     if (listener_) listener_();
     return true;
+}
+
+size_t Session::cancelNode(const std::string& node) {
+    std::vector<TicketPtr> some;
+    {
+        std::lock_guard<std::mutex> l(mu_);
+        std::string inside = node + "/";
+        for (auto& [rid, p] : pending_) {
+            if (p.node == node || p.node.compare(0, inside.size(), inside) == 0)
+                some.push_back(p.ticket);
+        }
+    }
+    for (auto& t : some) t->cancel();
+    std::lock_guard<std::mutex> l(listenerMu_);
+    if (listener_) listener_();
+    return some.size();
 }
 
 std::vector<Completion> Session::takeCompletions() {
@@ -345,6 +367,11 @@ json Session::statusToJson(const NodeStatus& s) {
     }
     if (!s.waitingOn.empty()) out["waitingOn"] = s.waitingOn;
     if (!s.errorKey.empty()) out["error"] = errorJson(s.errorKey, s.errorValues, s.errorNode);
+    if (!s.inner.empty()) {
+        // A chain instance's inner node, for "Strip PEM and decode › Base64 decode: …"
+        out["inner"] = s.inner;
+        if (!s.innerOp.empty()) out["innerOp"] = s.innerOp;
+    }
     if (!s.cutLimit.empty()) out["cut"] = json{{"limit", s.cutLimit}, {"value", s.cutValue}};
     if (s.repeat.on) out["repeat"] = repeatToJson(s.repeat);
     if (s.lift.on) out["lift"] = liftToJson(s.lift);

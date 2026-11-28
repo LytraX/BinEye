@@ -1,0 +1,86 @@
+{
+  "source": "made: three instances of one definition on the same input share every inner value (bitsmixer-chains.md 2.5, scenario 8), a fourth on another input computes its own; expected values from scripts/bitsmixer/graph-oracle.mjs (chains.shared)",
+  "graph": {
+    "chains": {
+      "sha256:b64rev": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "b64": { "type": "op", "op": "encode.base64.encode", "opVersion": 1 },
+          "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "b64.in" },
+          { "from": "b64.out", "to": "rev.in" }
+        ],
+        "outputs": [{ "port": "o1", "from": "rev.out", "valueType": "bytes" }]
+      }
+    },
+    "nodes": {
+      "src": { "type": "input", "value": { "text": "hello" } },
+      "other": { "type": "input", "value": { "text": "world" } },
+      "n1": { "type": "chain", "chain": "sha256:b64rev" },
+      "n2": { "type": "chain", "chain": "sha256:b64rev" },
+      "n3": { "type": "chain", "chain": "sha256:b64rev" },
+      "n4": { "type": "chain", "chain": "sha256:b64rev" }
+    },
+    "wires": [
+      { "from": "src.out", "to": "n1.i1" },
+      { "from": "src.out", "to": "n2.i1" },
+      { "from": "src.out", "to": "n3.i1" },
+      { "from": "other.out", "to": "n4.i1" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the first instance runs its inner nodes",
+      "request": { "node": "n1" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "=8GbsVGa" },
+        "runs": { "n1/b64": 1, "n1/rev": 1 },
+        "totalRuns": 2
+      }
+    },
+    {
+      "name": "the second, on the same input: its inner values are the first's",
+      "request": { "node": "n2" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "=8GbsVGa" },
+        "totalRuns": 0,
+        "hits": { "n2/rev": 1 },
+        "status": { "n2": "done", "n2/b64": "done" }
+      }
+    },
+    {
+      "name": "the third too",
+      "request": { "node": "n3" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "=8GbsVGa" },
+        "totalRuns": 0,
+        "status": { "n3": "done", "n3/b64": "done", "n3/rev": "done" }
+      }
+    },
+    {
+      "name": "another input: its own runs",
+      "request": { "node": "n4" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "=QGby92d" },
+        "runs": { "n4/b64": 1, "n4/rev": 1 },
+        "totalRuns": 2
+      }
+    },
+    {
+      "name": "the three together, at once: nothing runs",
+      "requests": [{ "node": "n1" }, { "node": "n2" }, { "node": "n3" }],
+      "expectEach": [
+        { "outcome": "value", "out": { "text": "=8GbsVGa" } },
+        { "outcome": "value", "out": { "text": "=8GbsVGa" } },
+        { "outcome": "value", "out": { "text": "=8GbsVGa" } }
+      ],
+      "expect": { "totalRuns": 0 }
+    }
+  ]
+}
