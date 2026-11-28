@@ -393,6 +393,21 @@ the op's (below).
   - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; a build
     before task 140 doesn't know `monitorType: "entropy"`, and keeps it the same way, its wires with
     it.
+- **The Reroute** (task 160), `reroute`: a wire's dot — one input, any number of wires out — with
+  the sides its two sockets sit on. The document keeps the dot and its sides only: what its wire
+  carries is what feeds it, so it has no value, no parameters and no engine node (UI.md,
+  "Reroutes and drop-to-add").
+
+  ```jsonc
+  { "id": "n9", "type": "reroute", "x": 300, "y": 240, "sideIn": "top", "sideOut": "left" }
+  ```
+
+  - `sideIn`, `sideOut`: `left`, `right`, `top` or `bottom`, written only when they aren't the
+    defaults (`left`, `right`); any other value, or none, reads as the default;
+  - **an older reader** doesn't know `reroute`: an opaque frame, as the Versioning section says —
+    it moves and deletes the dot, keeps its two wires (`edges` name the dot like any node), writes
+    the node back field for field as it was, and its own save keeps the dot and its sides whole.
+    Nothing is silently dropped, so the document's `version` stays 1 (below).
 - **An op's `params` and `forms`:** `params` holds every parameter's value, an integer as Words'
   documents hold one (task 150; the documents' common `int-value.ts`, DOCUMENT_V2.md "Integers"): a JSON number up
   to ±(2^53 − 1), and past it `"0x"` and lowercase hex of its 64 bits (`intToHex`; a negative as its
@@ -511,7 +526,9 @@ the op's (below).
 
 - `version` is an integer; above 1 the document is refused (`newerVersion`: "made with a newer
   version of BinEye"); missing, not an integer or ≤ 0: `invalidStructure`. `tool` other than
-  `bitsmixer`: `invalidStructure`.
+  `bitsmixer`: `invalidStructure`. Task 160's `reroute` kind is a node kind, not a version: `version`
+  stays 1, because an older BinEye keeps the dot as an opaque frame with its wires (above, and the
+  kind's own bullet).
 - **Unknown node kinds** (a `type` this build doesn't know, or a monitor's `monitorType`) are opaque
   frames (D7): only `id`, `type`, `x`, `y` are required; drawn as the library's unknown node; moved
   and deleted, written back unchanged. An op node of an op the build doesn't know stays an op node
@@ -542,8 +559,11 @@ UTF-16 LE as version 2, `view`, an embedded value's encoding, the node's size; f
 patch as version 2, kept as written, refused on version 1 or in the wrong shape, a version 3 opaque;
 task 152: the integers in readInt's forms, written back as numbers, and the refusals)
 and the app's
-`features/document/manifest-glue.test.ts` (the sheet to the manifest and back, unknown parts kept)
-and `features/input-editor/input-value.test.ts` (an Input's bytes to the manifest's forms and back).
+`features/document/manifest-glue.test.ts` (the sheet to the manifest and back, unknown parts kept),
+`features/document/manifest-reroute.test.ts` (task 160: the Reroute to the manifest and back, its
+sides written only off their defaults, and what an older BinEye does with the kind — its opaque
+frame keeps every field and wire) and
+`features/input-editor/input-value.test.ts` (an Input's bytes to the manifest's forms and back).
 
 ### Detecting the type on Open
 

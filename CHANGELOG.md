@@ -12,6 +12,21 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ## Unreleased
 
+### Added
+
+- BitsMixer: the Reroute, a dot a wire passes through. Double-click a wire, or Alt-click it, and a
+  dot appears where you clicked; the picker lists it too, under Wiring. Its menu turns the dot a
+  quarter (Alt+R while it's selected) and says which side its input and its output sit on — wires
+  leave and enter along those sides, so out *bottom* into in *top* runs the wire straight down.
+  Deleting the dot never cuts the wire: it dissolves, and the wire carries on through. A reroute
+  carries whatever feeds it and takes part in the types' rules; the old BinEye that doesn't know it
+  still opens such a document, keeping the dot and its wires untouched.
+- BitsMixer: let go of a wire on empty canvas and a search opens there, listing what could go. From
+  an output it offers the nodes whose input takes what the wire carries (the Reroute leads the
+  list); from an input with nothing on it, drawn backwards from the port, it offers what could feed
+  it. Typing filters, Enter chooses, and the node lands with the very port the wire needs under
+  your pointer, wired at once. Escape leaves nothing.
+
 ### Changed
 
 - The desktop app starts much faster on Windows: about 1 to 1.5 s to a document, where it took 3.5

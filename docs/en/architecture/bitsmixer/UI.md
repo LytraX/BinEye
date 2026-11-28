@@ -497,6 +497,80 @@ its first type, and its hover says both. Each glyph's hover is the port's first 
 false out."). Parameter ports aren't shown. The glyphs' ground is the panel's (a hovered entry's
 while hovered), for the inside of a hollow shape and a list's gap (`opSignature`, `kindSignature`).
 
+## Reroutes and drop-to-add (task 160)
+
+**The Reroute** is a wire's dot: a bend the wire passes through — one input, any number of wires
+out — for untangling a long wire or splitting one wire to several nodes. It is the shared canvas's
+junction node (`node-canvas/nodes/junction-node.tsx`, its README "Junctions and drop-to-add");
+BitsMixer names it (`nodes.reroute`), draws it through `JunctionDot` on the node ground
+(`features/nodes/reroute-node.tsx`), and owns its rules. It has no bar, no title and no controls:
+just the dot and its two sockets, which hover like every port and fade like every unwired one.
+
+- **Making one.** Double-click a wire's line, or Alt-click it: a dot is made in it at that point
+  (`splitEdge`; the canvas hands the gesture over as `onEdgeMake`). The picker has it too, as the
+  only entry of its **Wiring** group (aliases "junction", "dot", "bend", "split wire"), and the
+  drop-to-add popover below pins it first. Its search-list row carries the in-any/out-any signature.
+- **Its menu** opens on a right-click or a plain click on the dot's own surface (the canvas's
+  `junctionMenuItems`, worded `ui.junction.*`): *Turn a quarter* turns both sockets one side
+  clockwise — the keyboard does the same to every selected reroute with **Alt+R** —
+  *Input side* and *Output side* name each socket's side from the four, and *Delete reroute*
+  removes the dot and **dissolves** it: the wire that entered carries on to everything that left
+  (`graph/junction.ts`'s `dissolveNodeEdges`; a dot with nothing on its input takes its wires with
+  it, as there is nothing to carry on).
+- **Its sides drive its wires.** A port's wire leaves or enters along its side's normal
+  (`geometry/ports.ts`: `PortSide`, `sideNormal`; every port's side defaults to left/right by its x,
+  so no other node's wires move). Out *bottom* into in *top* runs a wire down the sheet; in *top*
+  out *left* turns it. The sides are the dot's whole state (`sideIn`, `sideOut`, defaults left and
+  right) and the manifest keeps them (DOCUMENT.md, "The Reroute").
+- **What it carries** (`stores/ports.ts`): its output is the type of the wire on its input — a
+  reroute with nothing on it says *any value*; while its input has something it takes any wire (a
+  reroute is typeless on purpose), and it feeds a view or an op exactly as its source does; with
+  nothing on its input, what it feeds waits, as for an unplugged input.
+- **The engine never sees it.** A wire that reaches a reroute's input leaves from its output, so
+  `engine/graph-glue.ts`'s `engineEndOf` walks every wire back through the reroutes it passed and
+  the graph carries one wire from the real source to the real receiver — including through chains of
+  reroutes and in and out of converters and monitors. A wire's converter chip belongs to the
+  segment its receiver ends on and comes along with the resolved wire. A reroute is never a graph
+  node, so the diff never sends the engine one.
+
+Jest: `stores/reroute.test.ts` (the dot's port rules, `splitEdge` in and out of converters,
+dissolve, rotate, sides), `engine/graph-glue-reroute.test.ts` (a reroute is never in the engine's
+graph; its source, its fan-out and its converter come out right), and the canvas's own suites
+below in the node-canvas README.
+
+**Drop-to-add: letting go of a wire on empty canvas.** A connection drag released on empty canvas —
+clear of every port and node, after a real move — opens the tool's popover at the point instead of
+ending the wire (the canvas's `onDropOnEmpty` and `DropAddPopover`; node-canvas README "Junctions
+and drop-to-add" for the frame). Three drags get here:
+
+- **from an output**: the popover lists what could take what the wire carries. The line under the
+  search says it ("The wire carries bytes"); each row shows the node's picker signature and the
+  input the wire would land in ("into Key").
+- **from an input with nothing on it**: the input drags too, drawing the wire backwards from
+  itself; the popover lists what could feed that port ("The port wants a number", rows say
+  "from Output"), and the choice's output is wired into it.
+- **a picked-up receiver's wire**: the wire keeps following the pointer; what the popover adds is
+  wired between the wire's source and the receiver (source → new node's landing input, new node's
+  output → receiver). If either end won't take it, the wire is put back exactly as it was.
+
+BitsMixer's candidates (`features/sheets/bitsmixer-sheet/drop-add.tsx`) are the picker's own
+entries, filtered and ordered by the port rules the sheet actually uses (`inputTakes`,
+`howTaken`): an input that takes what's carried **as it is** first, then one that takes it **per
+item** (a list's items into a lifted port), then the ones that only stretch to it — a converter
+chip or an `any` port. A bytes input takes a text wire (its bytes) as an exact match, as always;
+a text input takes a bytes wire only behind its *Decode text* chip, and lands lowest for it. An
+op whose list output follows its input (a bare spec `list`) is offered to list ports in the input
+direction last, for whole lists. The **Reroute leads the list**, pinned. The search finds by title
+or alias; Enter takes the first row; Escape or a click outside leaves nothing.
+
+**The chosen node lands on the point**: it is added near the drop and, the moment it is measured,
+moved so its landing port — the one the wire connects to — sits exactly on the drop point
+(`engine.placeNodeWithPortAt`, kept pending until the node's first measurement). If the wire can't
+be wired after all, the node is removed again; the sheet is never left half-wired.
+
+Jest: `features/sheets/bitsmixer-sheet/drop-add.test.tsx` (the candidate rules in both directions,
+the chip-only offers lowest, the pinned Reroute, the bare-list rule).
+
 ## The node kinds
 
 Every node is drawn in the frame `features/nodes/bm-node-frame.tsx`: the library's `NodeShell`,
