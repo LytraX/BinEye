@@ -577,6 +577,56 @@ be wired after all, the node is removed again; the sheet is never left half-wire
 Jest: `features/sheets/bitsmixer-sheet/drop-add.test.tsx` (the candidate rules in both directions,
 the chip-only offers lowest, the pinned Reroute, the bare-list rule).
 
+## Twin sockets (task 165)
+
+Every port has a second socket, its **twin**: an input's on the node's **top edge**, an output's
+(a Tree view's pins included) on its **bottom edge**. A wire chooses its socket at each end, so a
+vertical stack (File above NOT) wires straight down while the same sheet keeps its left-to-right
+chains, and no node changes its layout. A sheet-wide orientation was rejected: it would lock a
+document to one direction.
+
+- **Where they sit.** Each edge's twins stand in the order of their rows (top to bottom), spread
+  evenly across the node's body width, one twin at its middle. A twin is centred on the edge, faces
+  outwards (up for an input, down for an output), and is drawn like its port: the same shape,
+  glyph, list outline and size. No line joins a port and its twin, and no band is added: the node's
+  height and layout are unchanged.
+- **When they show.**
+  - a twin with a wire: always, at full strength;
+  - the hovered node's twins: faintly, so a wire can be started from one (the twin under the
+    pointer fully);
+  - while a wire is dragged: the twins of the node under or near the pointer (48 px) on the side
+    the wire can land on, with the same hover, active and refused marks as the side sockets;
+  - otherwise hidden: an unwired, unhovered node looks as before.
+  The reroute has no twins (it steers its own sockets), nor does an older BinEye's opaque node.
+- **Which port a twin belongs to.** Pointing at a twin lights its side socket and its row; pointing
+  at a side socket lights its twin (shown) and its row. The twin's tooltip is its port's.
+- **A socket's strength** follows its own wires: a port wired only through its twin draws its side
+  socket faded, and the other way round.
+- **One input, one wire.** An input still takes one wire, on its side socket or on its twin. A wire
+  dropped on either replaces the one on the other, as a second wire into an input always did. An
+  output feeds any number of wires from either socket.
+- **The gestures.** A wire uses the socket it was drawn from and the one it was dropped on: there is
+  no automatic choice, and moving a node never changes a socket.
+  - Draw from a twin as from a side socket; drop on a twin as on a side socket.
+  - Pick a wire up from either socket of its input; let go on empty canvas to disconnect it.
+  - Drop a picked-up wire on the other socket of the same input to move it there: the same wire,
+    its converter and its parameters kept. A click on either socket of a wired input changes
+    nothing.
+  - Drop-to-add from a twin works as from the side socket: the dragged port's end keeps its twin,
+    and the new node's end is its landing port's side socket.
+  - A wire made through a reroute (`splitEdge`), a reroute dissolved, and a node put in a wire
+    (Parse JSON, Text to number, *Turn into a node*) keep each end's socket.
+- **The curve.** One cubic, as for every wire. **For a twin's end only**, the handle's length is
+  measured along the twin's axis: `min(|dy| × 0.5, 100)`, the vertical distance with the horizontal
+  rule's proportion and cap. Every other end (a side port, a reroute's socket) keeps
+  `min(|dx| × 0.5, 100)` and its exact path.
+- **The document:** the wires that use a twin are named in the sheet's `twinSockets`
+  ([DOCUMENT.md](DOCUMENT.md)); an older BinEye draws them on the side sockets and keeps the field.
+
+Jest: `stores/twin-sockets.test.ts` (sockets through a move, a reroute made and dissolved, the
+document field), `stores/wired-ports.test.ts` (each socket its own wires), and the canvas's
+`geometry/twin-curve.test.ts`, `graph/edge-sockets.test.ts`.
+
 ## The node kinds
 
 Every node is drawn in the frame `features/nodes/bm-node-frame.tsx`: the library's `NodeShell`,

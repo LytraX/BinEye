@@ -521,6 +521,34 @@ the op's (below).
     converter is gone from the sheet, and the wire is written in `edges`.
   - Jest: `stores/converters.test.ts` (saved apart with its parameters, the UTF-8 text wire plain,
     read back, a newer converter kept, an older document, a receiver wired again).
+- **Twin sockets** (task 165; UI.md, "Twin sockets"): the wires that use a port's twin socket are
+  named in the sheet's **`twinSockets`**, one entry per wire, by its two ports, with the ends that
+  use a twin:
+
+  ```jsonc
+  "edges": [{ "from": { "node": "n1", "port": "out" }, "to": { "node": "n2", "port": "in" } }],
+  "twinSockets": [
+    { "from": { "node": "n1", "port": "out" }, "to": { "node": "n2", "port": "in" },
+      "fromTwin": true, "toTwin": true }
+  ]
+  ```
+
+  - **Which wires:** only those with a twin end; a sheet without one has no field. The wire itself
+    stays in `edges` (or `convertedEdges`) as before.
+  - **Why apart:** an older BinEye reads `edges` and `convertedEdges` into its own wires by their
+    ports only and writes them back that way (f98a7e77 `manifest-glue.ts`, `sheetFromDoc` and
+    `edgesToDoc`), so a field on an edge would be lost at its first save. An unknown field of the
+    sheet it keeps and writes back (`sheetToDoc` spreads the sheet read). There it draws every wire
+    on the side sockets and loses nothing.
+  - **Read back,** an entry for a wire the sheet doesn't have is dropped: a wire deleted, or wired
+    again from another source, by a BinEye that kept the field without knowing it. A wire that goes
+    takes its entry with it at the next save.
+  - **The round trip** (task 165's proof, the f98a7e77 build): it opens a document with twin wires
+    and shows every wire on its side sockets; its save writes `twinSockets` back unchanged and
+    `version` stays 1; this build opens that save with every twin as it was. A twin wire the older
+    build rewired from another source comes back on its side sockets, and the next save drops the
+    stale entry.
+  - Jest: `stores/twin-sockets.test.ts`.
 
 ### Versioning (as `DOCUMENT_V2.md`)
 
@@ -528,7 +556,8 @@ the op's (below).
   version of BinEye"); missing, not an integer or ≤ 0: `invalidStructure`. `tool` other than
   `bitsmixer`: `invalidStructure`. Task 160's `reroute` kind is a node kind, not a version: `version`
   stays 1, because an older BinEye keeps the dot as an opaque frame with its wires (above, and the
-  kind's own bullet).
+  kind's own bullet). Task 165's `twinSockets` doesn't change it either: an older BinEye keeps the
+  sheet's field and draws those wires on the side sockets.
 - **Unknown node kinds** (a `type` this build doesn't know, or a monitor's `monitorType`) are opaque
   frames (D7): only `id`, `type`, `x`, `y` are required; drawn as the library's unknown node; moved
   and deleted, written back unchanged. An op node of an op the build doesn't know stays an op node

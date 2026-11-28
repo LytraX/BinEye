@@ -26,6 +26,12 @@ own; their changes are listed under the release they lead to. Versions follow
   list); from an input with nothing on it, drawn backwards from the port, it offers what could feed
   it. Typing filters, Enter chooses, and the node lands with the very port the wire needs under
   your pointer, wired at once. Escape leaves nothing.
+- BitsMixer: every port has a twin socket, an input's on the node's top edge and an output's on
+  its bottom edge, so a stack of nodes wires straight down while the rest of the sheet runs left to
+  right. Each wire uses the socket you drew it from and dropped it on; drag an input's wire onto its
+  other socket to move it there. The twins show when you hover a node, when a wire you drag comes
+  near, and wherever a wire uses one; otherwise a node looks as before. An older BinEye opens such a
+  document with those wires on the side sockets and keeps them on save.
 
 ### Changed
 

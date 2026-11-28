@@ -22,7 +22,7 @@ What a tool needs to tell the library goes in through props, callbacks and type 
 | --- | --- |
 | `engine/` | `NodeCanvasEngine` (viewport, node geometry, line paths; plain TypeScript, no React), `NodeCanvasEngineProvider`, `useNodeCanvasEngine()`, `useNodeLayout(nodeId)`, `placeNodeWithPortAt` ([below](#junctions-and-drop-to-add-task-160)) |
 | `canvas/` | `NodeCanvas`: the layers and the interactions (pointer sessions, node drag, pan, wheel zoom, connection dragging, drop-to-add release — its rule in `drop-to-add.ts`, wire gestures, Space); `ConnectionState`, `DropOnEmpty`, `dropToAddRelease` |
-| `geometry/` | Port definitions (`ConnectionPointDefinition`, `PortType`, `PortDescription`), anchored positions (`anchor-positioning.ts`), the curve path (`getCurvedPath`, along the ports' outward directions), `getDistance` |
+| `geometry/` | Port definitions (`ConnectionPointDefinition`, `PortType`, `PortDescription`), anchored positions (`anchor-positioning.ts`), the curve path (`getCurvedPath`, along the ports' outward directions), twin socket ids (`twinPortId`, [below](#twin-sockets-task-165)), `getDistance` |
 | `graph/` | The edge list and its indexes (`edges.ts`, [below](#the-graph)), and `dissolveNodeEdges` ([below](#junctions-and-drop-to-add-task-160)) |
 | `nodes/` | The node chrome: `NodeShell`, `NodeHeader`, `BaseNode`, the frame's styles (`nodes.module.scss`), `NodeProps`, `CanvasNode`, `UnknownNode` (the frame of a kind the tool doesn't know), and the junction dot (`junction.ts`, `junction-node.tsx`, `junction-menu.tsx`, [below](#junctions-and-drop-to-add-task-160)) |
 | `ui/` | `ConnectionDot`, `ConnectionEdge`, `DynamicConnectionSpinner` (an input count's − / +) |
@@ -550,6 +550,43 @@ picked-up wires disconnect), `src-app/ui/menu/menu-item.test.tsx` (the SVG tick 
 reservation, the SVG submenu arrow), and BitsMixer's own `stores/reroute.test.ts`,
 `engine/graph-glue-reroute.test.ts`, `features/document/manifest-reroute.test.ts`,
 `features/sheets/bitsmixer-sheet/drop-add.test.tsx`.
+
+## Twin sockets (task 165)
+
+A tool can give every port a **twin socket**: a second dot for the same port, an input's on the
+node's top edge and an output's on its bottom edge, so a wire can leave or enter vertically while
+the node keeps its layout. BitsMixer turns them on ([UI.md](../bitsmixer/UI.md#twin-sockets-task-165));
+Words doesn't, and draws exactly as before.
+
+- **Turning them on.** `BaseNode`'s `twinSockets: { wired }` (the ids of the ports whose twin has a
+  wire). Absent, no twins: the engine measures none and the node renders as before. A junction
+  never has twins.
+- **Layout.** The engine measures a twin as a port of its own under `twinPortId(port)`
+  (`geometry/ports.ts`; `socketOfPortId` reads one back): for each side, the ports in the order
+  their side dots stand (top to bottom), at `body.left + body.width × (i + 1) / (n + 1)`, on the
+  node root's top edge (inputs) or its bottom edge (outputs, at the root's drawn, fractional
+  height), facing 270° or 90°, marked `twin`.
+- **The edge.** An edge says which socket each end uses with `fromTwin` / `toTwin`
+  (`graph/edges.ts` `EdgeSockets`; absent, the side socket). The ports, the receiver's one edge and
+  every graph rule are the port's, whichever socket. `connect(edges, from, to, sockets)` puts a wire
+  on the sockets given; the same wire again with other sockets moves it, its other fields kept.
+- **Showing them.** A twin is hidden unless its wire is there (`wired`), its node is hovered
+  (faintly), or a dragged wire is near its node: the canvas sets `data-node-canvas-twins-near` to
+  the side the drag could land on (`engine.nodeNear`, 48 px), on the node's root.
+- **The hover link.** Pointing at a twin lights its side socket and its row (the port's anchor
+  gets `data-node-canvas-port-linked`); pointing at a side socket lights its twin.
+- **Dragging.** The hit test finds twins like any port. The tool hears the port (`portKey`) with
+  `twin` (`onHoveredPortChange(key, twin)`), so its rules and refused marks are the same on both
+  sockets. `ConnectionDrop` carries the `sockets` the wire was drawn from and dropped on, and the
+  picked-up wire's (`pickedUpSockets`), so the tool can put it back; `DropOnEmpty.port.twin` says the
+  drag started at a twin. A picked-up wire dropped on its input's other socket is a drop on that
+  input like any other; a release that never moved clear of the press keeps the wire as it is.
+- **The curve rule.** `getCurvedPath` takes `twin` on an end: that end's handle runs along its
+  axis, `min(|dy| × 0.5, 100)`. Every other end keeps `min(|dx| × 0.5, 100)`, so side ports and
+  junction sockets draw exactly as before (task 165's proof compares their path strings against
+  f98a7e77).
+
+Jest: `geometry/twin-curve.test.ts`, `graph/edge-sockets.test.ts`.
 
 ## Controls
 
