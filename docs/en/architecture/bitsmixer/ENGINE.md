@@ -5907,7 +5907,7 @@ refused with words until then.
 { "chains": { "sha256:…": {
     "id": "ch-3f…",
     "nodes": { "i1": { "type": "chainInput", "port": "i1", "valueType": "text",
-                       "default": { "text": "" } },
+                       "default": { "text": "", "valueType": "text" } },
                "n2": { "type": "op", "op": "encode.base64.decode", "params": { … } } },
     "wires": [ { "from": "i1.out", "to": "n2.in" } ],
     "outputs": [ { "port": "o1", "from": "n2.out", "valueType": "bytes" } ],
@@ -5923,8 +5923,11 @@ refused with words until then.
   chain's), optional; without it the name stands for it. Cycles are by id (below).
 - **A definition's nodes** are a sheet's (ops, inputs, chips on its wires, other chains' instances)
   and `chainInput` nodes: one per input port, with `port`, its type (`bytes`, `text`, `number`,
-  `bool`, `record`, `list<T>`) and an optional `default`, an input's value typed by the port (a
-  record has none: it's only wired). `outputs` name each output port's inner source and type.
+  `bool`, `record`, `list<T>`). A scalar `default` is an input value with its own `valueType`
+  matching the boundary port. A list default uses `defaultFrom: "node.port"` and reads a hidden
+  `list.make.lines` op fed by a constant text input. An outer wire takes precedence over either
+  default. A record can only be wired. `outputs` give each port's type and an optional inner
+  source. An unwired output omits `from` and gives no input.
   `params` are the promoted parameters, each with its targets (`node.param`). `pair` is Bypass's and
   Repeat's, given or inferred (one input and one output of the same type).
 - **An instance**: `type: chain`, its definition's name, its promoted values in `params` (by the
@@ -5932,6 +5935,8 @@ refused with words until then.
   (`n5.i1`, `n5.o1`), and a wire into a wirable promoted parameter names its id (`n5.p1`).
 - **Node ids have no `/`**: an inner node's id is a path (below). The form refuses one with words,
   as a definition without `nodes`, a type it doesn't know, a target that isn't `node.param`.
+  An unreadable or invalid definition in a load gives its instances a reason and leaves the
+  rest of the sheet available.
 - **Edits**: `{ "setChain": { hash, chain } }` adds a definition or replaces one;
   `{ "dropChain": "<hash>" }`; `{ "setNodeChain": { node, chain, wires } }`, an instance's new
   version with the wires it keeps (its other wires go, and its promoted values the new version
