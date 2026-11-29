@@ -97,3 +97,17 @@ describe("the extension's asks", () => {
     expect(isBmEvent({ type: 'bmEvent', event: 'focus' })).toBe(true);
   });
 });
+
+describe('the chain library', () => {
+  it('carries an operation to the extension, which checks its fields itself', () => {
+    expect(
+      parseBmRequest({ type: 'bm', id: 4, op: 'library', call: { action: 'list' } })
+    ).not.toBeNull();
+    for (const call of [undefined, null, 'list', ['list'], { id: 'x' }])
+      expect(malformedBmId({ type: 'bm', id: 4, op: 'library', call })).toBe(4);
+  });
+
+  it('tells the editors of a window that the library changed', () => {
+    expect(isBmEvent({ type: 'bmEvent', event: 'library' })).toBe(true);
+  });
+});

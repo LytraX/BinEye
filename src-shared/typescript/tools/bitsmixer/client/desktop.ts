@@ -32,7 +32,9 @@ export interface BmHostWindow {
    * { op: "work", doc, docPath, create }, { op: "workList" }, { op: "workMeta", doc, meta },
    * { op: "workRemove", doc, docPath, keepMeta? }, { op: "base", doc, docPath },
    * { op: "workMove", doc, docPath, to }, { op: "close", file }. A working copy is the document's
-   * id's and its file's (docPath, "" for none): the host names it by the file's real path
+   * id's and its file's (docPath, "" for none): the host names it by the file's real path.
+   * The chain library: { op: "library", action, ... } (`@shared/tools/bitsmixer/library/store`),
+   * answered { ok: true, reply }
    */
   __bmDocFile?(req: Json): Promise<Json>;
   /**
@@ -60,9 +62,10 @@ export const SHARED_SLOT = 4 << 20;
  * The version of the host's bindings this page uses (HOST.md, "The page and the host"): the
  * host's `kBindingsVersion` (src-bin/bitsmixer/Bindings.h), raised with it. 3: the
  * host's engine takes a patched input, which this page sends for a large Input value's edits.
- * 4: the working copies are named by the document's file (`docPath`), and `workMove`
+ * 4: the working copies are named by the document's file (`docPath`), and `workMove`.
+ * 5: the chain library (`library`)
  */
-export const BM_HOST_BINDINGS = 4;
+export const BM_HOST_BINDINGS = 5;
 
 /** How the host's bindings compare with this page's: the same, older (or without a version), newer */
 export type HostMatch = 'same' | 'older' | 'newer';

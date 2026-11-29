@@ -244,6 +244,7 @@ if(BINEYE_ENGINE)
   target_sources(BinEye PRIVATE
     src-bin/bitsmixer/Bindings.cpp
     src-bin/bitsmixer/EngineHost.cpp
+    src-bin/bitsmixer/Library.cpp
     src-bin/bitsmixer/Links.cpp
     src-bin/bitsmixer/WorkCopies.cpp
     src-bin/bitsmixer/Process.cpp
@@ -356,6 +357,22 @@ add_executable(bm-work-tests EXCLUDE_FROM_ALL
 )
 target_link_libraries(bm-work-tests PRIVATE json-c::json-c)
 
+# BitsMixer's chain library: its lock (Windows' sharing mode, POSIX's flock), the whole write, the
+# revision check and Removed. Built only when asked for (`--target bm-library-tests`), never shipped
+add_executable(bm-library-tests EXCLUDE_FROM_ALL
+  src-bin/bitsmixer/tests/library_tests.cpp
+  src-bin/bitsmixer/Library.cpp
+)
+target_link_libraries(bm-library-tests PRIVATE json-c::json-c)
+
+# A test build's pause in the middle of a chain library write (BINEYE_BM_LIBRARY_WRITE_DELAY_MS), so
+# a window can be killed there. Off by default; never in a shipped build
+option(BM_LIBRARY_TEST_HOOKS "BitsMixer: the chain library's test pause (test builds only)" OFF)
+if(BM_LIBRARY_TEST_HOOKS)
+  target_compile_definitions(BinEye PRIVATE BM_LIBRARY_TEST_HOOKS)
+  target_compile_definitions(bm-library-tests PRIVATE BM_LIBRARY_TEST_HOOKS)
+endif()
+
 # A document's file open for writing has one writer: Windows' sharing mode, POSIX's
 # flock. Built only when asked for (`--target bm-lock-tests`), never shipped
 add_executable(bm-lock-tests EXCLUDE_FROM_ALL
@@ -370,6 +387,7 @@ if(BINEYE_ENGINE)
   add_executable(bm-page-tests EXCLUDE_FROM_ALL
     src-bin/bitsmixer/tests/page_tests.cpp
     src-bin/bitsmixer/EngineHost.cpp
+    src-bin/bitsmixer/Library.cpp
     src-bin/bitsmixer/Links.cpp
     src-bin/bitsmixer/WorkCopies.cpp
     src-bin/bitsmixer/Process.cpp

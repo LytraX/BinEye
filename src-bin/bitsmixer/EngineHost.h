@@ -63,6 +63,8 @@ public:
     void approveSavePath(const std::string& utf8Path);
     // Where the working copies of documents live: <app data>/bitsmixer/work
     void setWorkDir(const std::string& utf8Dir);
+    // Where the chain library lives: <app data>/bitsmixer/library (Library.h)
+    void setLibraryDir(const std::string& utf8Dir);
     // A document file operation from the page (__bmDocFile, HOST.md "Documents"):
     //   { op: "page" }                  a page starts: the engine the page before it used ends
     //                                   (when it was given files) and the host's handles close
@@ -78,6 +80,9 @@ public:
     //                                   file opened for the engine when it's ready
     //   { op: "allow" | "linkCreated", doc, path, relative?, real? }  an approval
     //   { op: "stat", doc, path }       an approved link's size and time (a focus check)
+    //   { op: "library", action, ... }  the chain library (Library.h): { ok: true, reply }, on a
+    //                                   thread of its own (a write may wait for another window's
+    //                                   lock)
     void docFile(const std::string& json, ReplyFn done);
     // Opens an approved file for the engine: { ok, file, size } or an error
     std::string openFile(const std::string& utf8Path);

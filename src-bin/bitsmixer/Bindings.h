@@ -43,7 +43,8 @@ constexpr const char* kScheme = "bineye-bm";
 // - 4: __bmDocFile's working-copy ops take the document's file (`docPath`) and name a
 //   working copy by it, and `workMove` is new. A host before it keys them by the id alone: its
 //   `work` would hand a copy of a file its original's working copy, which the page now opens.
-constexpr int kBindingsVersion = 4;
+// - 5: __bmDocFile's `library`, the chain library (Library.h).
+constexpr int kBindingsVersion = 5;
 
 struct Options {
     // The page origins allowed to use the scheme: the app's (the embedded server, or Vite's in a

@@ -22,6 +22,8 @@ import * as webStorage from '@/bitsmixer/features/document/web-storage';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
 import { useCheckResults } from '@/bitsmixer/stores/check-results';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
+import { getLibrary } from '@/bitsmixer/features/library';
+import { persistAnswerOf } from '@/bitsmixer/features/library/web-library';
 
 function wanted(): boolean {
   if (import.meta.env.DEV) return true;
@@ -33,6 +35,13 @@ function wanted(): boolean {
 }
 
 export function installE2eHandle(): void {
+  // The chain library's proofs: compiled in only for a dev build or one made with
+  // VITE_BM_LIBRARY_PROBE=1, so a production build has none of it
+  if (import.meta.env.DEV || import.meta.env.VITE_BM_LIBRARY_PROBE === '1')
+    (window as unknown as { __bmLibrary: unknown }).__bmLibrary = {
+      get: getLibrary,
+      persistAnswerOf,
+    };
   if (!wanted()) return;
   (window as unknown as { __bitsmixer: unknown }).__bitsmixer = {
     useSheetStore,

@@ -116,6 +116,11 @@ void registerBindings(webview::webview& w, const Options& options) {
         auto u = (HostStorage::directory() / "bitsmixer" / "work").u8string();
         host.setWorkDir(std::string(u.begin(), u.end()));
     }
+    {
+        // The chain library, beside them (Library.h)
+        auto u = (HostStorage::directory() / "bitsmixer" / "library").u8string();
+        host.setLibraryDir(std::string(u.begin(), u.end()));
+    }
 
     // Events: from the host's threads to the page, on the UI thread. A dispatched call can still
     // be queued when the window goes (the webview runs its queue in its destructor, after its

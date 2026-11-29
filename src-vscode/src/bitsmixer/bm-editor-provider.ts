@@ -14,6 +14,8 @@
  * - **Backups:** the page's working copy, which holds the manifest and only what was embedded
  *   since the last save; a later backup of the same working copy writes only its new bytes.
  * - **Links:** section 7's rules here (links-host.ts), Restricted Mode included.
+ * - **The chain library** (library-host.ts): in global storage, one for the window's editors; a
+ *   change tells them all at once (`library` event).
  *
  * Node's `fs` is used here (decision 9); Words' editor uses none of it.
  */
@@ -29,6 +31,8 @@ import { BmChannel, BmHostError } from './channel';
 import { OpenFiles, statFile, writeAtomically, writeBackup } from './files';
 import { newSideName, readRecord, RECORD_KIND, sweepSides, writeRecord } from './backups';
 import { LinksHost, platform } from './links-host';
+import { LibraryHost } from './library-host';
+import { changesLibrary, parseLibraryOp } from '@shared/tools/bitsmixer/library/store';
 
 /** The editor's view type (package.json `customEditors`) */
 export const BM_VIEW_TYPE = 'bineye.bitsmixer.editor';
@@ -89,12 +93,14 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
   readonly onDidChangeCustomDocument = this.changes.event;
   private readonly documents = new Set<BmDocument>();
   private readonly links: LinksHost;
+  private readonly library: LibraryHost;
 
   /** Folders whose side files were swept this session */
   private readonly swept = new Set<string>();
 
   constructor(private readonly context: vscode.ExtensionContext) {
     this.links = new LinksHost(context.globalStorageUri.fsPath);
+    this.library = new LibraryHost(context.globalStorageUri.fsPath);
     context.subscriptions.push(
       this.changes,
       // Trusting the workspace lifts Restricted Mode without reopening (VSCODE.md, "Trust")
@@ -109,7 +115,11 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
   }
 
   private broadcast(
-    e: { event: 'trust'; trusted: boolean } | { event: 'focus' } | { event: 'sweep' }
+    e:
+      | { event: 'trust'; trusted: boolean }
+      | { event: 'focus' }
+      | { event: 'sweep' }
+      | { event: 'library' }
   ): void {
     for (const d of this.documents) d.editor?.channel.event(e);
   }
@@ -268,6 +278,14 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
         }
         await vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(req.path));
         return {};
+      }
+      case 'library': {
+        const op = parseLibraryOp(req.call);
+        if (!op) throw new BmHostError('bad-request', 'a malformed library operation');
+        const reply = await this.library.store.run(op);
+        // Every editor of this window reads it again at once; other windows when they're focused
+        if (changesLibrary(op, reply)) this.broadcast({ event: 'library' });
+        return { reply };
       }
     }
   }

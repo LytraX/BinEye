@@ -22,8 +22,8 @@
  * extension showed, and the page gets a token for it, not a path to use.
  */
 
-/** Raised on any change to these messages or their fields */
-export const BM_VSCODE_PROTOCOL = 1;
+/** Raised on any change to these messages or their fields. 2: the chain library (`library`) */
+export const BM_VSCODE_PROTOCOL = 2;
 
 /** The largest piece of a file one message carries (as the web's copy into OPFS) */
 export const BM_PIECE = 4 << 20;
@@ -92,7 +92,14 @@ export type BmRequest =
    * Show in folder: VS Code's revealFileInOS, for a path the extension knows (a
    * file its dialog gave, an approved link); any other is refused (`not-approved`)
    */
-  | { op: 'reveal'; doc: string; path: string };
+  | { op: 'reveal'; doc: string; path: string }
+  /**
+   * The chain library (bitsmixer-chains.md 2.6), kept by the extension in its global storage:
+   * `call` is one of its operations (`tools/bitsmixer/library/store.ts`, `LibraryOp`), checked
+   * there. The reply is `{ reply }`, that operation's own reply (`changed` is an answer, not a
+   * refusal)
+   */
+  | { op: 'library'; call: Record<string, unknown> };
 
 export type BmRequestMessage = { type: 'bm'; id: number } & BmRequest;
 
@@ -141,7 +148,9 @@ export type BmEventMessage =
   | { type: 'bmEvent'; event: 'trust'; trusted: boolean }
   | { type: 'bmEvent'; event: 'focus' }
   /** Another BitsMixer editor closed: its private files are a leftover now (VSCODE.md, "OPFS") */
-  | { type: 'bmEvent'; event: 'sweep' };
+  | { type: 'bmEvent'; event: 'sweep' }
+  /** The chain library changed (an editor of this window wrote it): read it again */
+  | { type: 'bmEvent'; event: 'library' };
 
 // ---- guards ------------------------------------------------------------------------------------
 
@@ -225,6 +234,8 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
       case 'stat':
       case 'reveal':
         return isBmDocId(v.doc) && isPathString(v.path);
+      case 'library':
+        return isObject(v.call) && typeof v.call.action === 'string';
       default:
         return false;
     }
@@ -292,5 +303,5 @@ export function isBmAnswer(v: unknown): v is BmAnswerMessage {
 export function isBmEvent(v: unknown): v is BmEventMessage {
   if (!isObject(v) || v.type !== 'bmEvent') return false;
   if (v.event === 'trust') return typeof v.trusted === 'boolean';
-  return v.event === 'focus' || v.event === 'sweep';
+  return v.event === 'focus' || v.event === 'sweep' || v.event === 'library';
 }

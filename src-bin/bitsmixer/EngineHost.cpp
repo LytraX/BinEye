@@ -1,5 +1,6 @@
 #include "EngineHost.h"
 
+#include "Library.h"
 #include "Links.h"
 #include "WorkCopies.h"
 
@@ -175,6 +176,7 @@ struct EngineHost::Impl {
     };
     std::set<std::string> saveApproved; // paths from the save dialog
     std::string workDir;
+    std::string libraryDir;   // the chain library (Library.h)
     bool workAdopted = false; // the old-named working copies moved to their files' (WorkCopies.h)
     bineye::bitsmixer::links::Approvals approvals; // links the user allowed or made (Links.h)
     std::set<std::string> networkAllowed; // network links allowed this session (never kept)
@@ -764,6 +766,11 @@ void EngineHost::setWorkDir(const std::string& utf8Dir) {
         (std::filesystem::u8path(utf8Dir).parent_path() / "approvals.json").u8string());
 }
 
+void EngineHost::setLibraryDir(const std::string& utf8Dir) {
+    std::lock_guard<std::mutex> l(impl_->mu);
+    impl_->libraryDir = utf8Dir;
+}
+
 namespace {
 
 namespace fs = std::filesystem;
@@ -869,6 +876,19 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         r.set("path", path);
         return r.dump();
     };
+
+    if (op == "library") {
+        // The chain library: its own thread, as a write may wait for another window's lock
+        std::string dir;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            dir = d->libraryDir;
+        }
+        std::thread([dir, json, done] {
+            done(bineye::bitsmixer::library::run(dir, json));
+        }).detach();
+        return;
+    }
 
     if (op == "page") {
         // A page starts (HOST.md, "A page's start"): what the page before it held goes.

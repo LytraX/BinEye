@@ -1485,4 +1485,19 @@ export default {
     close_one: 'Close {{name}}? Its node goes with it.',
     closeConfirm: 'Close',
   },
+  // The chain library's files (bitsmixer-chains.md 2.6): why one can't be used. A file that
+  // can't be read is listed with these words and never written over
+  library: {
+    file: {
+      json: "This chain's library file isn't JSON ({{detail}}). It's kept as it is.",
+      tool: "This file in the chain library isn't a BitsMixer chain. It's kept as it is.",
+      newerVersion:
+        "This chain was saved by a newer BinEye (library file version {{version}}). It's kept as it is.",
+      schema: "This chain's library file can't be read ({{detail}}). It's kept as it is.",
+      revision: "This chain's library file has no valid revision. It's kept as it is.",
+      id: "This chain's library file holds another chain ({{id}}). It's kept as it is.",
+      builtIn:
+        "This library file holds a built-in chain ({{id}}), which the library doesn't keep. It's kept as it is.",
+    },
+  },
 };
