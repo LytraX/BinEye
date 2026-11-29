@@ -22,7 +22,8 @@ import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import { specOf } from '@/bitsmixer/engine/ops';
 import { withParam } from './custom-alphabet';
 import { MAX_ROWS, tidyInputs, type CheckRow } from '@shared/tools/bitsmixer/projection/check';
-import { canConnect, converterOf, neededConverter } from './ports';
+import { canConnect, converterOf, neededConverter, outputTypeOf, portOf } from './ports';
+import { constantFits } from '@shared/format/bitsmixer/schema';
 import { tidyConverters } from '@shared/tools/bitsmixer/projection/converters';
 import { withConverterParam } from './converters';
 import { useSourceStore } from './source-store';
@@ -70,6 +71,7 @@ import {
   type EdgeSockets,
 } from '@features/node-canvas/graph/edges';
 import type { BmEdge, RerouteNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { ChainInputNodeDoc, ChainOutputNodeDoc } from '@shared/format/bitsmixer/schema';
 
 export interface Viewport {
   x: number;
@@ -94,7 +96,10 @@ export type NewNode =
   // The Check monitor
   | { kind: 'monitor.check' }
   // The Entropy view
-  | { kind: 'monitor.entropy' };
+  | { kind: 'monitor.entropy' }
+  // A chain's port, inside a definition (open-chain.ts gives its port id)
+  | { kind: 'chainInput' }
+  | { kind: 'chainOutput' };
 
 /** A sheet as a document gives it (features/document/manifest-glue.ts) */
 export interface LoadedSheet extends BmSheet {
@@ -153,6 +158,8 @@ export interface SheetState extends BmSheet {
       Partial<Pick<ListInputNode, 'itemType' | 'mark' | 'group' | 'as'>>
   ): void;
   setBytesForm(id: string, param: string, form: BytesForm): void;
+  /** A Chain input's or Chain output's own fields: its name, type, default and test value */
+  setBoundary(id: string, patch: BoundaryPatch): void;
   /** A text monitor's decoding (an encoding's id): what it shows, never the value */
   setMonitorEncoding(id: string, encoding: string): void;
   /** The Entropy view's Block size (clamped to 16 to 16 MiB) or mode */
@@ -253,6 +260,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   loads: 0,
 
   addNode(node, at) {
+    if (!editable()) return '';
     const id = `n${get().nextId}`;
     let created: BmUiNode;
     if (node.kind === 'op') {
@@ -308,6 +316,16 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
         group: 'none',
         as: 'automatic',
       };
+    } else if (node.kind === 'chainInput' || node.kind === 'chainOutput') {
+      const raw = newBoundary(node.kind, get().nodes);
+      if (!raw) return '';
+      created = {
+        id,
+        x: at.x,
+        y: at.y,
+        kind: node.kind,
+        raw: { ...raw, id, x: at.x, y: at.y },
+      } as BmUiNode;
     } else if (node.kind === 'reroute') {
       created = { id, x: at.x, y: at.y, kind: 'reroute', ...DEFAULT_JUNCTION_DIRECTIONS };
     } else if (node.kind === 'monitor.text') {
@@ -361,6 +379,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   removeNode(id) {
+    if (!editable()) return;
     const gone = get().nodes.find(n => n.id === id);
     set(s => {
       // A Reroute is only a bend: deleting it dissolves it, its wires carry on
@@ -383,10 +402,12 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   moveNode(id, x, y) {
+    if (!editable()) return;
     set(s => ({ nodes: mapNode(s.nodes, id, n => ({ ...n, x, y })) }));
   },
 
   resizeNode(id, width, height) {
+    if (!editable()) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
         n.kind === 'monitor.hex'
@@ -437,6 +458,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setParam(id, param, value) {
+    if (!editable()) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
         n.kind === 'op'
@@ -449,6 +471,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setConverterParam(to, param, value) {
+    if (!editable()) return;
     set(s => {
       const edge = s.edges.find(e => e.to.node === to.node && e.to.port === to.port);
       const op = edge ? converterOf(s, edge)?.op : undefined;
@@ -460,6 +483,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setInputFields(id, fields) {
+    if (!editable()) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
         n.kind === 'input.number' || n.kind === 'input.list' ? ({ ...n, ...fields } as BmUiNode) : n
@@ -468,6 +492,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   addPin(tree, pin) {
+    if (!editable()) return '';
     const node = get().nodes.find(n => n.id === tree);
     if (node?.kind !== 'monitor.tree') return '';
     const used = new Set(node.pins.map(p => p.id));
@@ -483,6 +508,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   updatePin(tree, pin, patch) {
+    if (!editable()) return;
     set(s => ({
       nodes: mapNode(s.nodes, tree, n =>
         n.kind === 'monitor.tree'
@@ -493,6 +519,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   removePin(tree, pin) {
+    if (!editable()) return;
     set(s => ({
       nodes: mapNode(s.nodes, tree, n =>
         n.kind === 'monitor.tree' ? { ...n, pins: n.pins.filter(p => p.id !== pin) } : n
@@ -502,6 +529,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   addCheckRow(check, row, at) {
+    if (!editable()) return null;
     const node = get().nodes.find(n => n.id === check);
     if (node?.kind !== 'monitor.check' || node.rows.length >= MAX_ROWS) return null;
     const used = new Set(node.rows.map(r => r.id));
@@ -521,6 +549,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   updateCheckRow(check, row, patch) {
+    if (!editable()) return;
     set(s => ({
       nodes: tidyChecks(
         mapNode(s.nodes, check, n =>
@@ -534,6 +563,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   removeCheckRow(check, row) {
+    if (!editable()) return;
     set(s => ({
       nodes: tidyChecks(
         mapNode(s.nodes, check, n =>
@@ -545,6 +575,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   moveCheckRow(check, row, to) {
+    if (!editable()) return;
     set(s => ({
       nodes: mapNode(s.nodes, check, n => {
         if (n.kind !== 'monitor.check') return n;
@@ -559,6 +590,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   duplicateCheckRow(check, row) {
+    if (!editable()) return null;
     const node = get().nodes.find(n => n.id === check);
     if (node?.kind !== 'monitor.check') return null;
     const at = node.rows.findIndex(r => r.id === row);
@@ -570,6 +602,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setEntropyView(id, change) {
+    if (!editable()) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n => {
         if (n.kind !== 'monitor.entropy') return n;
@@ -585,13 +618,27 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
     }));
   },
 
+  setBoundary(id, patch) {
+    if (!editable()) return;
+    set(s => ({
+      nodes: mapNode(s.nodes, id, n => {
+        if (n.kind !== 'chainInput' && n.kind !== 'chainOutput') return n;
+        const raw = { ...n.raw, ...patch } as Record<string, unknown>;
+        for (const [k, v] of Object.entries(patch)) if (v === undefined) delete raw[k];
+        return { ...n, raw } as BmUiNode;
+      }),
+    }));
+  },
+
   setMonitorEncoding(id, encoding) {
+    if (!editable()) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n => (n.kind === 'monitor.text' ? { ...n, encoding } : n)),
     }));
   },
 
   setBytesForm(id, param, form) {
+    if (!editable()) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
         n.kind === 'op' || n.kind === 'chain' ? { ...n, forms: { ...n.forms, [param]: form } } : n
@@ -600,6 +647,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setNumberBase(id, param, base) {
+    if (!editable()) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n => {
         if (n.kind !== 'op' && n.kind !== 'chain') return n;
@@ -613,6 +661,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setAdvanced(id, shown) {
+    if (!editable()) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n => (n.kind === 'op' ? { ...n, advanced: shown } : n)),
     }));
@@ -620,6 +669,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
 
   /** Turn both sockets of each reroute 90 degrees clockwise. */
   rotateReroutes(ids) {
+    if (!editable()) return;
     const change = new Set(ids);
     set(s => ({
       nodes: s.nodes.map(n =>
@@ -635,6 +685,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setRerouteDirections(id, directions) {
+    if (!editable()) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n => (n.kind === 'reroute' ? { ...n, ...directions } : n)),
     }));
@@ -646,6 +697,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
    * shortcut and menu reach it at once
    */
   splitEdge(edgeKey: string, at: { x: number; y: number }): string | null {
+    if (!editable()) return null;
     const edge = get().edges.find(e => canvasPortKey(e.to) === edgeKey);
     if (!edge) return null;
     const id = `n${get().nextId}`;
@@ -681,6 +733,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setBypass(ids, on) {
+    if (!editable()) return;
     const change = new Set(ids);
     const nodes = get().nodes;
     // Nothing changes: the nodes stay the same array, so nothing marks the document
@@ -699,6 +752,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setRepeat(ids, mode) {
+    if (!editable()) return;
     const change = new Set(ids);
     const nodes = get().nodes;
     let changed = false;
@@ -736,6 +790,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setSource(id, source) {
+    if (!editable()) return;
     const before = get().nodes.find(n => n.id === id);
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
@@ -771,15 +826,20 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   connect(from, to, sockets) {
-    if (!canConnect(get(), from, to)) return false;
+    if (!editable()) return false;
+    // A Chain input's or output's first wire gives it its type
+    const typed = firstWireTyped(get(), from, to);
+    const state = typed ? { ...get(), nodes: typed } : get();
+    if (!canConnect(state, from, to)) return false;
     set(s => {
       const edges = connectEdge(s.edges, from, to, sockets);
-      return { edges, nodes: tidyChecks(s.nodes, edges) };
+      return { edges, nodes: tidyChecks(typed ?? s.nodes, edges) };
     });
     return true;
   },
 
   disconnect(to) {
+    if (!editable()) return;
     set(s => {
       const edges = disconnectReceiver(s.edges, to);
       return { edges, nodes: tidyChecks(s.nodes, edges) };
@@ -910,4 +970,80 @@ export function currentSheet(): BmSheet {
 
 export function nodeById(id: string): BmUiNode | undefined {
   return useSheetStore.getState().nodes.find(n => n.id === id);
+}
+
+export type BoundaryPatch = Partial<
+  Pick<ChainInputNodeDoc, 'name' | 'valueType' | 'order' | 'default' | 'test'>
+>;
+
+/**
+ * Whether the sheet shown may change now: a built-in chain's definition opened is read-only, and
+ * its edits are refused (open-chain.ts says so)
+ */
+let editGuard: () => boolean = () => true;
+
+export function setEditGuard(fn: () => boolean): void {
+  editGuard = fn;
+}
+
+function editable(): boolean {
+  return editGuard();
+}
+
+/** A new Chain input's or output's fields: its port id, name and order (open-chain.ts) */
+let boundaryMaker: (
+  kind: 'chainInput' | 'chainOutput',
+  nodes: readonly BmUiNode[]
+) => ChainInputNodeDoc | ChainOutputNodeDoc | null = () => null;
+
+export function setBoundaryMaker(fn: typeof boundaryMaker): void {
+  boundaryMaker = fn;
+}
+
+function newBoundary(kind: 'chainInput' | 'chainOutput', nodes: readonly BmUiNode[]) {
+  return boundaryMaker(kind, nodes);
+}
+
+/** What a chain's port may carry (bitsmixer-chains.md 1.1): no `any` */
+const PORT_TYPES = new Set([
+  'bytes',
+  'text',
+  'number',
+  'bool',
+  'record',
+  'list<bytes>',
+  'list<text>',
+  'list<number>',
+  'list<bool>',
+]);
+
+/**
+ * The nodes with a Chain input's or output's type set from its first wire (the other end's type),
+ * its values dropped where they don't fit it; null when this wire sets none
+ */
+function firstWireTyped(sheet: BmSheet, from: PortRef, to: PortRef): BmUiNode[] | null {
+  const source = sheet.nodes.find(n => n.id === from.node);
+  const receiver = sheet.nodes.find(n => n.id === to.node);
+  let node: BmUiNode | undefined;
+  let type: string | undefined;
+  if (source?.kind === 'chainInput' && !sheet.edges.some(e => e.from.node === source.id)) {
+    node = source;
+    type = receiver ? portOf(receiver, to.port)?.type : undefined;
+  } else if (
+    receiver?.kind === 'chainOutput' &&
+    !sheet.edges.some(e => e.to.node === receiver.id)
+  ) {
+    node = receiver;
+    type = outputTypeOf(sheet, from);
+  }
+  if (!node || !type || !PORT_TYPES.has(type)) return null;
+  if (node.kind !== 'chainInput' && node.kind !== 'chainOutput') return null;
+  if (node.raw.valueType === type) return null;
+  const raw = { ...node.raw, valueType: type } as Record<string, unknown>;
+  for (const field of ['default', 'test']) {
+    const value = raw[field] as Parameters<typeof constantFits>[1] | null | undefined;
+    if (value && (type === 'record' || !constantFits(type as never, value))) delete raw[field];
+  }
+  const id = node.id;
+  return sheet.nodes.map(n => (n.id === id ? ({ ...n, raw } as BmUiNode) : n));
 }

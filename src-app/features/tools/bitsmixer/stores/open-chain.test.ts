@@ -1,0 +1,344 @@
+import '@i18n';
+import { chainHistory, chainsOf, hashChain } from '@shared/format/bitsmixer/chains';
+import type { ChainDoc, ManifestDoc } from '@shared/format/bitsmixer/schema';
+import { fromManifest } from '@/bitsmixer/features/document/manifest-glue';
+import { useSheetStore } from './sheet-store';
+import { allSheets, useSheetsStore } from './sheets-store';
+import { useChainsStore } from './chains';
+import { useDocStore } from './doc-store';
+import {
+  engineScope,
+  goTo,
+  newChain,
+  openInstance,
+  openPath,
+  copyHere,
+  useOpenChain,
+  usesOf,
+} from './open-chain';
+
+const xy = (x = 0, y = 0) => ({ x, y });
+const edge = (from: string, to: string, port = 'out', receiver = 'in') => ({
+  from: { node: from, port },
+  to: { node: to, port: receiver },
+});
+const chainId = (n: number) => `ch-${n.toString(16).padStart(32, '0')}`;
+
+function definition(
+  n: number,
+  name: string,
+  inner: ChainDoc['sheet']['nodes'],
+  edges: ChainDoc['sheet']['edges'],
+  extra: Partial<ChainDoc> = {}
+): ChainDoc {
+  const nodes: ChainDoc['sheet']['nodes'] = [
+    {
+      id: 'c1',
+      type: 'chainInput',
+      port: 'i1',
+      name: 'Data',
+      order: 0,
+      valueType: 'bytes',
+      ...xy(),
+    },
+    ...inner,
+    {
+      id: 'c2',
+      type: 'chainOutput',
+      port: 'o1',
+      name: 'Out',
+      order: 0,
+      valueType: 'bytes',
+      ...xy(600),
+    },
+  ];
+  const d: ChainDoc = {
+    id: chainId(n),
+    defVersion: 1,
+    hash: '',
+    history: ['sha256:' + 'f'.repeat(64)],
+    card: { name },
+    inputs: [{ port: 'i1', node: 'c1' }],
+    outputs: [{ port: 'o1', node: 'c2' }],
+    params: [],
+    pair: null,
+    sheet: { nodes, edges },
+    sources: [],
+    view: { zoom: 1, pan: xy() },
+    ...extra,
+  };
+  return { ...d, hash: hashChain(d) };
+}
+
+const reverse = (id = 'rev') => ({
+  id,
+  type: 'op' as const,
+  op: 'bytes.order.reverse',
+  params: { unit: 1 },
+  ...xy(300),
+});
+const instance = (d: ChainDoc, id: string) => ({
+  id,
+  type: 'chain' as const,
+  chain: d.id,
+  hash: d.hash,
+  params: {},
+  ...xy(),
+});
+const hex = (id: string) => ({
+  id,
+  type: 'monitor' as const,
+  monitorType: 'hex',
+  width: 300,
+  height: 100,
+  ...xy(),
+});
+
+const tag = definition(3, 'Tag', [reverse()], [edge('c1', 'rev'), edge('rev', 'c2')]);
+const tagOther = definition(
+  3,
+  'Tag',
+  [reverse(), reverse('rev2')],
+  [edge('c1', 'rev'), edge('rev', 'rev2'), edge('rev2', 'c2')]
+);
+const inner = definition(1, 'Base64 part', [reverse()], [edge('c1', 'rev'), edge('rev', 'c2')]);
+const outer = definition(
+  2,
+  'Strip PEM and decode',
+  [instance(inner, 'part')],
+  [edge('c1', 'part', 'out', 'i1'), edge('part', 'c2', 'o1')]
+);
+const builtIn = (() => {
+  const d = definition(9, 'Reverse to hex', [reverse()], [edge('c1', 'rev'), edge('rev', 'c2')]);
+  const b = {
+    ...d,
+    id: 'encode.fixture.reverse-hex',
+    card: { name: 'Reverse to hex', category: 'encode' as const, colour: null },
+  };
+  return { ...b, hash: hashChain(b) };
+})();
+
+function load(): void {
+  const manifest = {
+    tool: 'bitsmixer',
+    version: 1,
+    id: 'doc-' + '1'.repeat(32),
+    sources: [],
+    sheets: [
+      {
+        id: 'sheet-1',
+        displayName: 'Sheet 1',
+        zoom: 1,
+        pan: xy(),
+        nodes: [
+          instance(tag, 'n10'),
+          instance(tag, 'n11'),
+          instance(tag, 'n12'),
+          instance(tagOther, 'n13'),
+          instance(outer, 'n5'),
+          instance(builtIn, 'n6'),
+          hex('hx'),
+        ],
+        edges: [edge('n11', 'hx', 'o1')],
+      },
+      {
+        id: 'sheet-2',
+        displayName: 'Sheet 2',
+        zoom: 1,
+        pan: xy(),
+        nodes: [instance(tag, 'n20'), hex('hx2')],
+        edges: [edge('n20', 'hx2', 'o1')],
+      },
+    ],
+    chains: [tag, tagOther, outer, inner, builtIn],
+  } as unknown as ManifestDoc;
+  const read = fromManifest(manifest);
+  goTo(0);
+  useChainsStore.getState().loadRead(chainsOf(manifest.chains));
+  useSheetsStore.getState().loadAll(read.sheets, read.activeSheet);
+}
+
+const hashOf = (nodes: { id: string; kind: string }[], id: string) => {
+  const n = nodes.find(x => x.id === id) as { definition?: ChainDoc } | undefined;
+  return n?.definition?.hash;
+};
+const sheet = (id: string) => allSheets().find(s => s.id === id)?.nodes ?? [];
+
+beforeEach(() => {
+  load();
+  useDocStore.getState().set({ message: null });
+});
+
+describe('an edit inside an instance', () => {
+  it('moves every instance of the version, on every sheet, and no other', () => {
+    expect(usesOf(tag)).toBe(4);
+    expect(openInstance('n11')).toBe(true);
+    useSheetStore.getState().setParam('rev', 'unit', 2);
+    const versions = useChainsStore.getState().versions.filter(v => v.id === tag.id);
+    // The old version went (nothing names it); tagOther, another version of the id, stays
+    expect(versions.map(v => v.hash).sort()).toEqual(
+      [useOpenChain.getState().levels[0].chain.hash, tagOther.hash].sort()
+    );
+    const now = useOpenChain.getState().levels[0].chain.hash;
+    expect(now).not.toBe(tag.hash);
+    goTo(0);
+    for (const id of ['n10', 'n11', 'n12']) expect(hashOf(sheet('sheet-1'), id)).toBe(now);
+    expect(hashOf(sheet('sheet-2'), 'n20')).toBe(now);
+    expect(hashOf(sheet('sheet-1'), 'n13')).toBe(tagOther.hash);
+    const edited = useChainsStore.getState().versions.find(v => v.hash === now) as ChainDoc;
+    expect(edited.history).toEqual([tag.hash, ...tag.history]);
+  });
+
+  it('keeps a change of layout in the same version', () => {
+    openInstance('n10');
+    useSheetStore.getState().moveNode('rev', 333, 44);
+    expect(useOpenChain.getState().levels[0].chain.hash).toBe(tag.hash);
+    goTo(0);
+    const n = sheet('sheet-1').find(x => x.id === 'n12') as { definition: ChainDoc };
+    expect(n.definition.hash).toBe(tag.hash);
+    expect(n.definition.sheet.nodes.find(x => x.id === 'rev')).toMatchObject({ x: 333, y: 44 });
+  });
+
+  it('gives the outer definition a new version when an inner one changes', () => {
+    expect(openPath('n5/part')).toBe(true);
+    expect(useOpenChain.getState().levels.map(l => l.instance)).toEqual(['n5', 'part']);
+    expect(engineScope().prefix).toBe('n5/part/');
+    useSheetStore.getState().setParam('rev', 'unit', 4);
+    const [outerLevel, innerLevel] = useOpenChain.getState().levels;
+    expect(innerLevel.chain.hash).not.toBe(inner.hash);
+    expect(outerLevel.chain.hash).not.toBe(outer.hash);
+    const outerNow = useChainsStore
+      .getState()
+      .versions.find(v => v.hash === outerLevel.chain.hash) as ChainDoc;
+    expect(outerNow.history).toEqual([outer.hash, ...outer.history]);
+    expect(outerNow.sheet.nodes.find(n => n.id === 'part')).toMatchObject({
+      hash: innerLevel.chain.hash,
+    });
+    goTo(0);
+    expect(hashOf(sheet('sheet-1'), 'n5')).toBe(outerLevel.chain.hash);
+  });
+
+  it('drops the wires on a removed port from every instance, saying so', () => {
+    openInstance('n11');
+    useSheetStore.getState().removeNode('c2');
+    goTo(0);
+    expect(useSheetStore.getState().edges.some(e => e.from.node === 'n11')).toBe(false);
+    expect(sheet('sheet-2').length).toBe(2);
+    expect(allSheets()[1].edges).toEqual([]);
+    const message = useDocStore.getState().message?.text ?? '';
+    expect(message).toContain('Hex view ← Out');
+    expect(message).toContain('Sheet 2');
+  });
+});
+
+describe('Use a copy here', () => {
+  it('gives the instance a copy, its lineage kept; the others keep the old version', () => {
+    openInstance('n11');
+    copyHere();
+    const level = useOpenChain.getState().levels[0];
+    expect(level.chain.id).toMatch(/^ch-[0-9a-f]{32}$/);
+    expect(level.chain.id).not.toBe(tag.id);
+    const copy = useChainsStore.getState().versions.find(v => v.id === level.chain.id) as ChainDoc;
+    expect(copy.card.name).toBe('Tag (copy)');
+    expect(copy.history).toEqual([tag.hash, ...tag.history]);
+    // Editing goes on in the copy, its base the copy
+    useSheetStore.getState().setParam('rev', 'unit', 8);
+    const edited = useOpenChain.getState().levels[0].chain;
+    const version = useChainsStore
+      .getState()
+      .versions.find(v => v.hash === edited.hash && v.id === edited.id) as ChainDoc;
+    // The copy's base: its history first, deduplicated ([the copied hash, ...])
+    expect(version.history).toEqual(chainHistory(copy.hash, copy.history));
+    goTo(0);
+    const nodes = sheet('sheet-1') as { id: string; definition?: ChainDoc }[];
+    expect(nodes.find(n => n.id === 'n11')?.definition?.id).toBe(edited.id);
+    for (const id of ['n10', 'n12'])
+      expect(nodes.find(n => n.id === id)?.definition?.hash).toBe(tag.hash);
+  });
+
+  it('makes a built-in chain the document’s, its history starting with the built-in hash', () => {
+    openInstance('n6');
+    copyHere();
+    const level = useOpenChain.getState().levels[0];
+    const copy = useChainsStore.getState().versions.find(v => v.id === level.chain.id) as ChainDoc;
+    expect(copy.id).toMatch(/^ch-/);
+    expect(copy.history[0]).toBe(builtIn.hash);
+    expect(copy.card.name).toBe('Reverse to hex (copy)');
+  });
+});
+
+describe('refusals', () => {
+  it('a built-in chain is read-only: an edit is refused and flashes once', () => {
+    openInstance('n6');
+    const before = useSheetStore.getState().nodes;
+    const flash = useOpenChain.getState().flash;
+    useSheetStore.getState().moveNode('rev', 999, 999);
+    useSheetStore.getState().setParam('rev', 'unit', 2);
+    expect(
+      useSheetStore.getState().connect({ node: 'c1', port: 'out' }, { node: 'c2', port: 'in' })
+    ).toBe(false);
+    expect(useSheetStore.getState().addNode({ kind: 'monitor.hex' }, xy())).toBe('');
+    expect(useSheetStore.getState().nodes).toBe(before);
+    expect(useOpenChain.getState().flash).toBe(flash + 4);
+    // Selecting still works
+    useSheetStore.getState().select('rev', false);
+    expect(useSheetStore.getState().selected).toEqual(['rev']);
+  });
+
+  it('a File node inside a definition is refused in words, the sheet as it was', () => {
+    openInstance('n10');
+    const before = useSheetStore.getState().nodes;
+    useSheetStore.getState().addNode({ kind: 'file' }, xy());
+    expect(useSheetStore.getState().nodes).toBe(before);
+    expect(useOpenChain.getState().refusal?.key).toBe('tools.bitsmixer.chainEdit.refused.file');
+    expect(useOpenChain.getState().levels[0].chain.hash).toBe(tag.hash);
+  });
+});
+
+describe('ports and New chain', () => {
+  it('gives a new port the next id never used in the chain, last in the order', () => {
+    openInstance('n10');
+    const a = useSheetStore.getState().addNode({ kind: 'chainInput' }, xy());
+    const raw = (id: string) =>
+      (
+        useSheetStore.getState().nodes.find(n => n.id === id) as {
+          raw: { port: string; order: number };
+        }
+      ).raw;
+    expect(raw(a)).toMatchObject({ port: 'i2', order: 1 });
+    useSheetStore.getState().removeNode(a);
+    const b = useSheetStore.getState().addNode({ kind: 'chainInput' }, xy());
+    expect(raw(b).port).toBe('i3');
+  });
+
+  it('sets a Chain input’s type from its first wire', () => {
+    openInstance('n10');
+    const id = useSheetStore.getState().addNode({ kind: 'chainInput' }, xy());
+    const n = useSheetStore.getState().addNode({ kind: 'op', op: 'text.case.change' }, xy());
+    expect(
+      useSheetStore.getState().connect({ node: id, port: 'out' }, { node: n, port: 'in' })
+    ).toBe(true);
+    const raw = (
+      useSheetStore.getState().nodes.find(x => x.id === id) as { raw: { valueType: string } }
+    ).raw;
+    expect(raw.valueType).toBe('text');
+  });
+
+  it('New chain opens an empty definition on its own, with one input and one output', () => {
+    newChain();
+    const { levels } = useOpenChain.getState();
+    expect(levels).toHaveLength(1);
+    expect(levels[0].instance).toBeNull();
+    expect(useSheetStore.getState().nodes.map(n => n.kind)).toEqual(['chainInput', 'chainOutput']);
+    expect(engineScope()).toMatchObject({ alone: true, prefix: '' });
+    // The tab's sheet is what the document writes meanwhile
+    expect(allSheets()[0].nodes.some(n => n.id === 'n10')).toBe(true);
+  });
+
+  it('a tab switch leaves the definition', () => {
+    openInstance('n10');
+    useSheetsStore.getState().select('sheet-2');
+    expect(useOpenChain.getState().levels).toEqual([]);
+    expect(useSheetStore.getState().nodes.map(n => n.id)).toEqual(['n20', 'hx2']);
+  });
+});

@@ -24,9 +24,12 @@ import {
   LuPanelLeftClose,
   LuPanelLeftOpen,
   LuPin,
+  LuPlus,
   LuSearch,
   LuX,
 } from 'react-icons/lu';
+import { newChain, useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { chainColor } from '@/bitsmixer/features/nodes/node-look';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { FlexyScrollbar } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import { Splitter } from '@ui/controls/splitter';
@@ -86,8 +89,36 @@ const DRAG_THRESHOLD = 4;
 
 export function useEntries(): Entry[] {
   const { t } = useTranslation();
+  // Inside a chain's definition: its ports are offered, and File isn't (a definition holds none)
+  const inDefinition = useOpenChain(s => s.levels.length > 0);
   return useMemo(() => {
     const parsers = parserTitles();
+    const ports: Entry[] = inDefinition
+      ? [
+          {
+            key: 'chainInput',
+            title: t('tools.bitsmixer.chainEdit.port.input'),
+            aliases: ['port', 'parameter', 'argument', 'chain', 'in'],
+            description: t('tools.bitsmixer.chainEdit.port.inputDescription'),
+            node: { kind: 'chainInput' },
+            group: 'inputs',
+            color: chainColor({}),
+            inputs: [],
+            outputs: [kindSignature('out', 'bytes')],
+          },
+          {
+            key: 'chainOutput',
+            title: t('tools.bitsmixer.chainEdit.port.output'),
+            aliases: ['port', 'result', 'return', 'chain', 'out'],
+            description: t('tools.bitsmixer.chainEdit.port.outputDescription'),
+            node: { kind: 'chainOutput' },
+            group: 'inputs',
+            color: chainColor({}),
+            inputs: [kindSignature('in', 'bytes')],
+            outputs: [],
+          },
+        ]
+      : [];
     const sources: Entry[] = [
       {
         key: 'file',
@@ -259,8 +290,9 @@ export function useEntries(): Entry[] {
             }))
           )
       );
-    return [...sources, ...ops, ...picks];
-  }, [t]);
+    const shown = inDefinition ? sources.filter(e => e.node.kind !== 'file') : sources;
+    return [...shown, ...ports, ...ops, ...picks];
+  }, [t, inDefinition]);
 }
 
 /**
@@ -666,6 +698,19 @@ export function Picker() {
           visibleOnHover={false}
           backgroundColor="transparent"
         />
+      </div>
+      {/* New chain: an empty definition opened on its own */}
+      <div className={styles.footer}>
+        <button
+          type="button"
+          className={styles.footerButton}
+          title={t('tools.bitsmixer.chainEdit.newChainHint')}
+          data-bm-new-chain
+          onClick={() => newChain()}
+        >
+          <LuPlus aria-hidden />
+          {t('tools.bitsmixer.chainEdit.newChain')}
+        </button>
       </div>
       <Splitter
         value={width}

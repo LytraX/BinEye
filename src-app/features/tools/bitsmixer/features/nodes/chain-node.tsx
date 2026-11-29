@@ -1,6 +1,7 @@
 import { memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuComponent } from 'react-icons/lu';
+import { LuComponent, LuSquareArrowOutUpRight } from 'react-icons/lu';
+import { openInstance } from '@/bitsmixer/stores/open-chain';
 import type { ChainNode as ChainNodeModel } from '@shared/tools/bitsmixer/projection/sheet';
 import { chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
 import {
@@ -25,6 +26,28 @@ import styles from './bm-node.module.scss';
 
 export function ChainMark() {
   return <LuComponent className={styles.chainMark} aria-hidden />;
+}
+
+/** The corner button on an instance's header, on hover: opens its definition */
+function OpenCorner({ nodeId }: { nodeId: string }) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      className={styles.headerCorner}
+      title={t('tools.bitsmixer.chainEdit.open')}
+      aria-label={t('tools.bitsmixer.chainEdit.open')}
+      data-bm-chain-open={nodeId}
+      // Not the header's drag
+      onMouseDown={e => e.stopPropagation()}
+      onClick={e => {
+        e.stopPropagation();
+        openInstance(nodeId);
+      }}
+    >
+      <LuSquareArrowOutUpRight aria-hidden />
+    </button>
+  );
 }
 
 function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
@@ -112,6 +135,11 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
       anchorRefs={anchorRefs}
       connectionDefinitions={connectionDefinitions}
       menu
+      corner={<OpenCorner nodeId={node.id} />}
+      onHeaderDoubleClick={e => {
+        e.stopPropagation();
+        openInstance(node.id);
+      }}
     >
       {(inputs.length > 0 || visible.length > 0) && (
         <div className={styles.body}>

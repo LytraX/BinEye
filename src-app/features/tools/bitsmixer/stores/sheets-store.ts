@@ -97,8 +97,32 @@ function heldOf(sheet: LoadedSheet, drafts: DraftsSnapshot = EMPTY_DRAFTS): Held
   };
 }
 
-/** The sheet shown, as it is now */
+/**
+ * A chain's definition opened over the active tab (open-chain.ts): the tab's own sheet, held while
+ * the definition is shown, and how to leave it
+ */
+interface OpenHooks {
+  /** The active tab's sheet while a definition is shown over it, else null */
+  root(): HeldSheet | null;
+  /** Back to the tab's sheet (a tab switch leaves the definition) */
+  leave(): void;
+  /** Another document: what was open is forgotten */
+  discard(): void;
+}
+
+let openHooks: OpenHooks = { root: () => null, leave: () => undefined, discard: () => undefined };
+
+export function setOpenHooks(hooks: OpenHooks): void {
+  openHooks = hooks;
+}
+
+/** The active tab's sheet, as it is now: the sheet store's, or the one a definition is open over */
 function heldActive(): HeldSheet {
+  return openHooks.root() ?? heldShown();
+}
+
+/** The sheet the sheet store shows now, held as it is */
+export function heldShown(): HeldSheet {
   const s = useSheetStore.getState();
   return {
     chains: s.chains,
@@ -113,7 +137,7 @@ function heldActive(): HeldSheet {
 }
 
 /** Shows a held sheet in the sheet store, with its drafts */
-function show(sheet: HeldSheet): void {
+export function showHeld(sheet: HeldSheet): void {
   // The drafts first: the fields drawn by the load start from them
   useParamDrafts.getState().restore(sheet.drafts);
   useSheetStore.getState().load(sheet);
@@ -121,6 +145,11 @@ function show(sheet: HeldSheet): void {
 
 /** Run before a tab switch takes the sheet shown away (the Input editors' waiting edits) */
 const beforeSwitch = new Set<() => void>();
+
+/** The Input editors' waiting edits committed, as before a switch */
+export function runBeforeSwitch(): void {
+  for (const fn of [...beforeSwitch]) fn();
+}
 
 export function onBeforeSwitch(fn: () => void): () => void {
   beforeSwitch.add(fn);
@@ -138,16 +167,19 @@ export const useSheetsStore = create<SheetsState>()((set, get) => ({
     const { activeId, held, tabs } = get();
     const target = held[id];
     if (id === activeId || !target || !tabs.some(t => t.id === id)) return;
+    // A definition shown over the tab is left first: the tab goes back as it was
+    if (openHooks.root()) openHooks.leave();
     for (const fn of [...beforeSwitch]) fn();
     // The canvas's viewport goes to the sheet shown before it's held
     flushShownSheet();
     const rest = { ...held, [activeId]: heldActive() };
     delete rest[id];
     set({ activeId: id, held: rest });
-    show(target);
+    showHeld(target);
   },
 
   add() {
+    if (openHooks.root()) openHooks.leave();
     const { tabs } = get();
     const id = nextSheetId(tabs);
     const sheet: HeldSheet = heldOf({
@@ -189,6 +221,7 @@ export const useSheetsStore = create<SheetsState>()((set, get) => ({
   },
 
   loadAll(sheets, activeId) {
+    openHooks.discard();
     const list = sheets.length
       ? sheets
       : [
@@ -209,7 +242,7 @@ export const useSheetsStore = create<SheetsState>()((set, get) => ({
       activeId: active.id,
       held,
     });
-    show(heldOf(active));
+    showHeld(heldOf(active));
   },
 }));
 
@@ -226,6 +259,8 @@ function dropSourcesOf(nodes: readonly BmUiNode[]): void {
 }
 
 function heldRead(source: string): boolean {
+  const root = openHooks.root();
+  if (root && readsSource(root.nodes, source)) return true;
   return Object.values(useSheetsStore.getState().held).some(h => readsSource(h.nodes, source));
 }
 

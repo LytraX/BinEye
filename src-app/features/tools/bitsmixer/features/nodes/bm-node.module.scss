@@ -868,3 +868,147 @@
   max-width: 320px;
   line-height: 1.4;
 }
+
+// The Chain input and Chain output nodes (chain-port-node.tsx): rows as the Input node's, the
+// values folded under one quiet line; inside the body's padding, so their rows have none of their own
+.portBody .row {
+  padding-inline: 0;
+}
+
+.portFold {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 26px;
+  margin: 2px 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--joy-palette-neutral-800);
+  background: none;
+  color: var(--joy-palette-text-secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--joy-palette-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--joy-palette-primary-400);
+    outline-offset: 2px;
+  }
+}
+
+.portFoldSet {
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.75rem;
+}
+
+.portChevron {
+  margin-left: auto;
+  font-size: 14px;
+  transition: transform 0.15s;
+}
+
+.portChevronFolded {
+  transform: rotate(-90deg);
+}
+
+.portConstant {
+  padding-bottom: 4px;
+
+  .fileFailure {
+    padding-inline: 0;
+  }
+}
+
+.portValue {
+  display: flex;
+  justify-content: flex-end;
+  padding: 2px 0 4px;
+
+  .listField {
+    flex: 1;
+    margin: 0;
+  }
+}
+
+.portField {
+  flex: 1;
+  min-width: 0;
+}
+
+// Set and the clear cross: quiet text buttons in the row's control place
+.portSet,
+.portClear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--joy-palette-text-tertiary);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--joy-palette-neutral-800);
+    color: var(--joy-palette-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--joy-palette-primary-400);
+  }
+}
+
+// A Chain output's last row: its port at the left edge, a strip's height, its type in words
+.portEnd {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 10px 16px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--joy-palette-neutral-800);
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.75rem;
+}
+
+// A chain instance's corner button: its Open, in the header's text colour, shown while the node
+// is hovered or the button has the focus. Over the header's right end, left of its delete button,
+// so it takes no room: the title sits where an op's does
+.headerCorner {
+  position: absolute;
+  top: 50%;
+  right: 30px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--node-text-color);
+  font-size: 13px;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.12s;
+
+  :global([data-node-canvas-node]:hover) &,
+  &:focus-visible {
+    opacity: 0.75;
+  }
+
+  &:hover {
+    opacity: 1;
+    background: rgba(0, 0, 0, 0.14);
+  }
+}

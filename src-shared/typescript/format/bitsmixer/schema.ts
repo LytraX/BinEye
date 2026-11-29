@@ -134,7 +134,8 @@ const PortConstant = looseObject({
   value: zUnknown(),
 });
 
-function constantFits(
+/** Whether a constant fits a port's declared type (a Chain input's default and test value) */
+export function constantFits(
   type: zInfer<typeof ValueType>,
   { form, value }: zInfer<typeof PortConstant>
 ) {

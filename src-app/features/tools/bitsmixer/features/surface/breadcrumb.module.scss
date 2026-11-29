@@ -1,0 +1,178 @@
+// The breadcrumb (breadcrumb.tsx): in the sheet tabs' row, on its dark ground (sheet-tabs.tsx),
+// as the tabs are drawn there: its parts left, its bar right, one line, cut before it wraps
+
+.root {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding-inline: 4px;
+  font-size: 0.875rem;
+}
+
+.parts {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partItem {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.separator {
+  flex: none;
+  color: rgba(255, 255, 255, 0.35);
+  font-size: 14px;
+}
+
+.part {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 260px;
+  height: 28px;
+  padding: 0 10px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: rgba(255, 255, 255, 0.72);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 1px solid rgba(255, 255, 255, 0.6);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+// The level shown: in its chain's colour, as an active tab is in its sheet's
+.current {
+  color: rgba(0, 0, 0, 0.82);
+  background: var(--part-colour, #9aa5b1);
+  border-color: color-mix(in srgb, var(--part-colour, #9aa5b1) 80%, #000);
+  opacity: 0.9;
+}
+
+.mark {
+  flex: none;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+.chain:not(.current) .mark {
+  color: var(--part-colour);
+  opacity: 1;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.noteIcon {
+  flex: none;
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+.refused {
+  color: #fbbf24;
+}
+
+// A refused edit: the line flashes once
+.flash {
+  animation: flash 0.7s ease-out 1;
+}
+
+@keyframes flash {
+  0%,
+  40% {
+    background: rgba(251, 191, 36, 0.32);
+    color: #fff;
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+.action {
+  --Button-minHeight: 26px;
+  flex: none;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+// The other sheets: their tabs as the strip draws an inactive one, a click shows one
+.others {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding-left: 12px;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.otherTab {
+  flex: none;
+  height: 36px;
+  padding: 0 0.7rem;
+  border: 2px solid color-mix(in srgb, var(--tab-colour) 80%, #000);
+  border-radius: 6px;
+  background: var(--tab-colour);
+  color: var(--joy-palette-text-primary);
+  font: inherit;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  opacity: 0.7;
+  cursor: pointer;
+
+  &:hover {
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 1px solid rgba(255, 255, 255, 0.6);
+  }
+}

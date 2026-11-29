@@ -42,7 +42,16 @@ import {
   isPinNode,
   isRecordJsonNode,
 } from '@shared/tools/bitsmixer/projection/hidden-ids';
-import { projectGraph } from './graph-glue';
+import { engineEndOf, projectAlone, projectGraph } from './graph-glue';
+import {
+  chainInputEnd,
+  engineScope,
+  setEngineEndOf,
+  useOpenChain,
+  type EngineScope,
+} from '@/bitsmixer/stores/open-chain';
+import { useChainsStore } from '@/bitsmixer/stores/chains';
+import type { BmChain, BmGraph, BmNodeStatus } from '@shared/tools/bitsmixer/client/types';
 import {
   converterId,
   converterReceiver,
@@ -56,7 +65,7 @@ import {
 } from '@shared/tools/bitsmixer/projection/check';
 import { pinNodeId, textItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
-import { valueKeys } from './value-keys';
+import { valueKeys, windowValueKey } from './value-keys';
 import { errorText } from './ops';
 import { reportStartFailure } from '@ui/start-loader/start-status';
 
@@ -103,10 +112,68 @@ export function downstreamOf(sheet: BmSheet, id: string): string[] {
   return out;
 }
 
+/** The graph the engine computes for a scope: the tab's, or a definition on its own */
+function scopeGraph(scope: EngineScope): BmGraph {
+  return scope.alone ? projectAlone(scope.sheet) : projectGraph(scope.sheet);
+}
+
+/**
+ * A client whose node ids are the shown sheet's: inside a definition opened from an instance,
+ * each is the engine's under the instance's path (its prefix and the id)
+ */
+setEngineEndOf(engineEndOf);
+
+/**
+ * A shown node's value in the engine: under the instance's path; a Chain input's is what feeds the
+ * instance's port (it has no engine node of its own inside an instance)
+ */
+function engineEnd(prefix: string, node: string, port: string | undefined) {
+  if (!prefix) return { node, port };
+  const shown = useSheetStore.getState().nodes.find(n => n.id === node);
+  if (shown?.kind === 'chainInput') {
+    const end = chainInputEnd(node);
+    if (end) return { node: end.node, port: end.port === 'out' ? undefined : end.port };
+  }
+  return { node: prefix + node, port };
+}
+
+function scopedClient(client: BmClient, prefix: () => string): BmClient {
+  return new Proxy(client, {
+    get(target, prop, receiver) {
+      if (prop === 'request')
+        return (node: string, port: string | undefined, ...rest: unknown[]) => {
+          const end = engineEnd(prefix(), node, port);
+          return (target.request as (...a: unknown[]) => unknown).call(
+            target,
+            end.node,
+            end.port,
+            ...rest
+          );
+        };
+      if (prop === 'cancelNode') return (node: string) => target.cancelNode(prefix() + node);
+      const value = Reflect.get(target, prop, receiver) as unknown;
+      return typeof value === 'function'
+        ? (value as (...a: unknown[]) => unknown).bind(target)
+        : value;
+    },
+  });
+}
+
 class Runtime {
   private started = false;
   private sync: GraphSync | null = null;
   private client: BmClient | null = null;
+  private scoped: BmClient | null = null;
+  /** What the engine computes, and the shown sheet's place in it (open-chain.ts) */
+  private scope: EngineScope = {
+    sheet: { nodes: [], edges: [] },
+    alone: false,
+    prefix: '',
+    inner: null,
+  };
+  /** The shown sheet's inner nodes' statuses are asked while one is under way, again after */
+  private innerStatusBusy = false;
+  private innerStatusAgain = false;
   private strips = new Map<string, BmRequest>();
   /** Engine restarts since the last result: two in a row and the sheet says so */
   private goneStreak = 0;
@@ -118,7 +185,7 @@ class Runtime {
   start(): void {
     if (this.started) return;
     this.started = true;
-    this.sync = new GraphSync(() => this.ensureClient(), {
+    this.sync = new GraphSync(() => this.rawClient(), {
       synced: () => {
         const store = useEngineStore.getState();
         if (store.problem?.kind === 'load') store.setProblem(null);
@@ -140,17 +207,22 @@ class Runtime {
       },
     });
     let last = currentSheet();
-    let lastGraph = projectGraph(last);
+    this.scope = engineScope();
+    let lastGraph = scopeGraph(this.scope);
     this.sync.update(lastGraph);
     // The graph follows the sheet and its sources' values (a file embedded, a link resolved)
     const changed = () => {
-      const graph = projectGraph(last);
+      this.scope = engineScope();
+      const graph = scopeGraph(this.scope);
       // Moving a node changes nothing the engine has
       if (JSON.stringify(graph) !== JSON.stringify(lastGraph)) {
         const prevGraph = lastGraph;
         lastGraph = graph;
         this.clearCancelledOfChanged(last, prevGraph, graph);
         this.sync?.update(graph);
+      } else if (this.scope.prefix) {
+        // The engine's graph is the same, the shown sheet's nodes aren't (a node added inside)
+        this.refreshAll();
       }
     };
     let loads = useSheetStore.getState().loads;
@@ -160,8 +232,16 @@ class Runtime {
         // nodes of the one before goes, as node ids repeat between sheets
         loads = state.loads;
         last = currentSheet();
-        lastGraph = projectGraph(last);
+        this.scope = engineScope();
+        const graph = scopeGraph(this.scope);
         this.forgetNodes();
+        // A definition opened from an instance: the engine keeps the same graph, its values
+        // are read under the instance's path
+        if (JSON.stringify(graph) === JSON.stringify(lastGraph)) {
+          this.refreshAll();
+          return;
+        }
+        lastGraph = graph;
         this.sync?.reload(lastGraph);
         return;
       }
@@ -191,6 +271,17 @@ class Runtime {
       }
       useEngineStore.getState().prune(kept);
       changed();
+    });
+    // The levels above a definition shown (the tab's sheet, its instances' versions) change
+    // with its edits
+    useOpenChain.subscribe((state, prev) => {
+      if (state.above === prev.above && state.levels === prev.levels) return;
+      // A level opened or left: the sheet shown is loaded right after, and that sync follows it
+      if (state.levels.length !== prev.levels.length) return;
+      changed();
+    });
+    useChainsStore.subscribe((state, prev) => {
+      if (state.revision !== prev.revision) changed();
     });
     // A pin's path being typed: the engine checks it (projection/hidden-ids.ts, `~check`); a copy's probe
     let drafts = usePinDrafts.getState().drafts;
@@ -227,8 +318,18 @@ class Runtime {
     });
   }
 
-  /** The client, started at the first need; its events feed the engine store */
+  /**
+   * The client, started at the first need, its node ids the shown sheet's (inside a definition
+   * opened from an instance, the engine's under its path)
+   */
   async ensureClient(): Promise<BmClient> {
+    const client = await this.rawClient();
+    this.scoped ??= scopedClient(client, () => this.scope.prefix);
+    return this.scoped;
+  }
+
+  /** The client with the engine's own node ids; its events feed the engine store */
+  private async rawClient(): Promise<BmClient> {
     if (this.client) return this.client;
     const client = await engineClient();
     if (!this.client) {
@@ -272,6 +373,11 @@ class Runtime {
   private onClientEvent(e: BmClientEvent): void {
     const store = useEngineStore.getState();
     if (e.type === 'status') {
+      // Inside an instance, the shown nodes' statuses are the inner ones, asked by path
+      if (this.scope.prefix) {
+        void this.innerStatus();
+        return;
+      }
       const before = store.status;
       store.mergeStatus(e.nodes, e.generation);
       for (const [id, s] of Object.entries(e.nodes)) {
@@ -323,34 +429,106 @@ class Runtime {
    * editor reads the engine's windows of it through its patch
    */
   engineInput(id: string): BmInputValue | null {
-    const n = this.sync?.engineGraph?.nodes[id];
+    const n = this.engineNodes()?.[id];
     return n && n.type === 'input' ? n.value : null;
   }
 
   /** An engine node's parameters as the engine has them (the last sync), or null */
   engineParams(id: string): Record<string, unknown> | null {
-    const n = this.sync?.engineGraph?.nodes[id];
+    const n = this.engineNodes()?.[id];
     return n && n.type === 'op' ? ((n.params ?? {}) as Record<string, unknown>) : null;
+  }
+
+  /**
+   * The engine's nodes as the shown sheet names them: the graph's, or inside an instance the
+   * nodes of the version shown (each the engine's under the instance's path)
+   */
+  private engineNodes(): BmChain['nodes'] | undefined {
+    const graph = this.sync?.engineGraph;
+    if (!graph || !this.scope.prefix) return graph?.nodes;
+    const inner = this.scope.inner;
+    // The version shown's nodes: from the catalogue, as the engine has it once the sync is done
+    return inner
+      ? (graph.chains?.[inner.hash]?.nodes ??
+          useSheetStore.getState().chains?.graph[inner.hash]?.nodes)
+      : undefined;
+  }
+
+  /** Each shown node's value key: inside an instance, its path's under the instance's key */
+  private scopedKeys(graph: BmGraph): Record<string, string> {
+    const keys = valueKeys(graph);
+    const { prefix } = this.scope;
+    if (!prefix) return keys;
+    const out: Record<string, string> = {};
+    for (const id of Object.keys(this.engineNodes() ?? {})) {
+      const key = windowValueKey(keys, prefix + id, 'value');
+      if (key !== undefined) out[id] = key;
+    }
+    return out;
+  }
+
+  /** The shown nodes' statuses inside an instance, asked by their paths */
+  private async innerStatus(): Promise<void> {
+    if (!this.scope.prefix || !this.client) return;
+    if (this.innerStatusBusy) {
+      this.innerStatusAgain = true;
+      return;
+    }
+    this.innerStatusBusy = true;
+    try {
+      do {
+        this.innerStatusAgain = false;
+        const prefix = this.scope.prefix;
+        const ids = Object.keys(this.engineNodes() ?? {});
+        if (!ids.length) break;
+        const r = await this.client.status(ids.map(id => prefix + id));
+        if (this.scope.prefix !== prefix) break;
+        const nodes: Record<string, BmNodeStatus> = {};
+        for (const id of ids) {
+          const st = r.nodes[prefix + id];
+          if (st) nodes[id] = st;
+        }
+        const before = useEngineStore.getState().status;
+        useEngineStore.getState().mergeStatus(nodes, r.generation);
+        // A value whose size wasn't known has finished: its strip is asked again for the size
+        for (const [id, st] of Object.entries(nodes)) {
+          const result = useEngineStore.getState().results[id];
+          if (
+            (st.state === 'done' || st.state === 'cut') &&
+            before[id]?.state !== st.state &&
+            result?.size === null
+          )
+            this.refreshStrip(id);
+        }
+        this.watchStats(Object.values(nodes).some(st => st.state === 'running'));
+      } while (this.innerStatusAgain);
+    } catch (error) {
+      console.warn('BitsMixer: the inner statuses failed', error);
+    } finally {
+      this.innerStatusBusy = false;
+    }
   }
 
   refreshAll(): void {
     const graph = this.sync?.engineGraph;
-    if (!graph) return;
+    const nodes = this.engineNodes();
+    if (!graph || !nodes) return;
     // The keys first: what reads a node's value asks again only when its key changed
-    useEngineStore.getState().setKeys(valueKeys(graph));
+    useEngineStore.getState().setKeys(this.scopedKeys(graph));
     if (this.client) useEngineStore.getState().setSynced(this.client.generation);
     this.sizeAsked.clear();
-    for (const id of Object.keys(graph.nodes)) this.refreshStrip(id);
+    for (const id of Object.keys(nodes)) this.refreshStrip(id);
     // Strips of nodes no longer in the engine (a file node without its file) go
     for (const id of Object.keys(useEngineStore.getState().results)) {
-      if (!graph.nodes[id]) useEngineStore.getState().setResult(id, null);
+      if (!nodes[id]) useEngineStore.getState().setResult(id, null);
     }
+    if (this.scope.prefix) void this.innerStatus();
   }
 
   refreshStrip(id: string): void {
     const client = this.client;
     if (!client || useEngineStore.getState().cancelled[id]) return;
-    if (!this.sync?.engineGraph?.nodes[id]) return;
+    if (!this.engineNodes()?.[id]) return;
     // A hidden node (a text monitor's line index) has no strip: its monitor asks what it needs.
     // A pin's has one: its row shows it, and downstream waits on it. So does a Text
     // view's item of a list: the view learns the item's size from it
@@ -388,7 +566,8 @@ class Runtime {
     if (chain && !first) return;
     const format =
       !!node && !!first && outputTypeOf(sheetNow, { node: id, port: first }) === 'bytes';
-    const r = client.request(id, chain ? first : undefined, 0, STRIP_WINDOW, {
+    const end = engineEnd(this.scope.prefix, id, chain ? first : undefined);
+    const r = client.request(end.node, end.port, 0, STRIP_WINDOW, {
       priority: STRIP_PRIORITY,
       ...(format ? { format: true } : {}),
     });
@@ -507,8 +686,9 @@ class Runtime {
     useEngineStore.getState().endRuns(ids, 'cancelled');
     for (const n of ids) {
       this.strips.get(n)?.cancel();
-      if (this.sync?.engineGraph?.nodes[n]?.type === 'chain') {
-        void this.client?.cancelNode(n).catch(error => {
+      // Inside an instance, every shown node's requests are its path's
+      if (this.scope.prefix || this.engineNodes()?.[n]?.type === 'chain') {
+        void this.client?.cancelNode(this.scope.prefix + n).catch(error => {
           console.warn('BitsMixer: could not cancel the chain requests', error);
         });
       }

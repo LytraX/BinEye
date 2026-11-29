@@ -60,6 +60,10 @@ interface BmNodeFrameProps extends Omit<BmNodeProps, 'node'> {
   bypassed?: boolean;
   /** Drawn across the node under its rows (a bypassed node's pass-through line) */
   underlay?: ReactNode;
+  /** A double-click on the header (a chain instance opens; a Chain input's name is renamed) */
+  onHeaderDoubleClick?: (e: React.MouseEvent) => void;
+  /** A button in the header's corner, shown on hover (a chain instance's Open) */
+  corner?: ReactNode;
   children: ReactNode;
 }
 
@@ -88,6 +92,8 @@ export function BmNodeFrame({
   menu = false,
   bypassed = false,
   underlay,
+  onHeaderDoubleClick,
+  corner,
   children,
 }: BmNodeFrameProps) {
   const selected = useSheetStore(s => s.selected.includes(node.id));
@@ -139,6 +145,15 @@ export function BmNodeFrame({
         ref={headerRef}
         className={styles.headerHit}
         data-bm-node-header={node.id}
+        onDoubleClick={
+          onHeaderDoubleClick
+            ? e => {
+                // Not on the header's own buttons (More, delete, the status icon)
+                if ((e.target as Element).closest('button')) return;
+                onHeaderDoubleClick(e);
+              }
+            : undefined
+        }
         onContextMenu={
           menu
             ? e => {
@@ -164,6 +179,7 @@ export function BmNodeFrame({
           </span>
           {sourceId !== undefined && <SourceStatus sourceId={sourceId} variant="header" />}
           <NodeStatus nodeId={node.id} opId={opId} title={title} />
+          {corner}
           <ProgressBar nodeId={node.id} />
         </NodeHeader>
       </div>

@@ -19,6 +19,7 @@ import { canRepeat, repeatApply } from '@/bitsmixer/stores/repeat';
 import { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
 import { resetQuery } from '@/bitsmixer/features/query/query-field';
 import { BYPASS_KEYS, toggleBypassOf } from './bypass-toggle';
+import { openAlone, openInstance } from '@/bitsmixer/stores/open-chain';
 
 export interface NodeMenuAt {
   /** The More button, or a point (a right-click) */
@@ -66,6 +67,23 @@ export function NodeMenu({
     const detail = t('tools.bitsmixer.nodes.menu.chainNextBuild');
     return (
       <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
+        <ContextMenu.Item
+          label={t('tools.bitsmixer.chainEdit.open')}
+          keys={['Enter']}
+          onAction={() => {
+            onClose();
+            openInstance(nodeId);
+          }}
+        />
+        <ContextMenu.Item
+          label={t('tools.bitsmixer.chainEdit.openAlone')}
+          detail={t('tools.bitsmixer.chainEdit.openAloneDetail')}
+          onAction={() => {
+            onClose();
+            openAlone({ id: node.definition.id, hash: node.definition.hash });
+          }}
+        />
+        <ContextMenu.Divider />
         <ContextMenu.Item label={t('tools.bitsmixer.nodes.menu.bypass')} disabled detail={detail} />
         <ContextMenu.Item label={t('tools.bitsmixer.nodes.menu.repeat')} disabled detail={detail} />
       </ContextMenu>

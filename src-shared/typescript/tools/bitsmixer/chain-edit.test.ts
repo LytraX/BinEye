@@ -1,0 +1,334 @@
+/** @jest-environment node */
+import { hashChain } from '../../format/bitsmixer/chains';
+import type { ChainDoc } from '../../format/bitsmixer/schema';
+import {
+  chainRefusal,
+  commitDefinition,
+  copyChain,
+  newChainId,
+  nextPortId,
+  unusedVersions,
+  versionKey,
+  withLastPorts,
+  type ChainVersions,
+} from './chain-edit';
+
+const id = (n: number) => `ch-${n.toString(16).padStart(32, '0')}`;
+const xy = { x: 0, y: 0 };
+const wire = (from: string, to: string) => ({
+  from: { node: from, port: 'out' },
+  to: { node: to, port: 'in' },
+});
+
+function definition(n: number, inner: ChainDoc['sheet']['nodes'] = []): ChainDoc {
+  const d: ChainDoc = {
+    id: id(n),
+    defVersion: 1,
+    hash: '',
+    history: [],
+    card: { name: `Chain ${n}` },
+    inputs: [{ port: 'i1', node: 'c1' }],
+    outputs: [{ port: 'o1', node: 'c2' }],
+    params: [],
+    pair: null,
+    sheet: {
+      nodes: [
+        {
+          id: 'c1',
+          ...xy,
+          type: 'chainInput',
+          port: 'i1',
+          name: 'In',
+          order: 0,
+          valueType: 'bytes',
+        },
+        { id: 'n1', ...xy, type: 'op', op: 'bytes.order.reverse', params: {} },
+        ...inner,
+        {
+          id: 'c2',
+          ...xy,
+          type: 'chainOutput',
+          port: 'o1',
+          name: 'Out',
+          order: 0,
+          valueType: 'bytes',
+        },
+      ],
+      edges: [wire('c1', 'n1'), wire('n1', 'c2')],
+    },
+    sources: [],
+    view: { zoom: 1, pan: { x: 0, y: 0 } },
+  };
+  return { ...d, hash: hashChain(d) };
+}
+
+const instanceOf = (d: ChainDoc, node = 'n9') => ({
+  id: node,
+  ...xy,
+  type: 'chain' as const,
+  chain: d.id,
+  hash: d.hash,
+  params: {},
+});
+
+/** The definition with its op's parameter set: a change of what it computes */
+const edited = (d: ChainDoc, k: number): ChainDoc => ({
+  ...d,
+  sheet: {
+    ...d.sheet,
+    nodes: d.sheet.nodes.map(n => (n.id === 'n1' ? { ...n, params: { step: k } } : n)),
+  },
+});
+
+describe('commitDefinition', () => {
+  it('records the base, not the steps: after 200 edits the base is still first', () => {
+    const library = 'sha256:' + 'a'.repeat(64);
+    const start = { ...definition(1), history: [library] };
+    let state: ChainVersions = { versions: [start], bases: {} };
+    let at: ChainDoc = start;
+    const seen: string[] = [];
+    for (let k = 1; k <= 200; k++) {
+      const c = commitDefinition(state, at, edited(at, k));
+      state = c.state;
+      at = c.version;
+      seen.push(at.hash);
+    }
+    expect(at.history).toEqual([start.hash, library]);
+    // No version between two edits of the session enters a history
+    expect(at.history.some(h => seen.includes(h))).toBe(false);
+    expect(new Set(seen).size).toBe(200);
+  });
+
+  it('caps the history at 64, newest first', () => {
+    const older = Array.from(
+      { length: 64 },
+      (_, k) => `sha256:${k.toString(16).padStart(64, '0')}`
+    );
+    const start = { ...definition(1), history: older };
+    const c = commitDefinition({ versions: [start], bases: {} }, start, edited(start, 1));
+    expect(c.version.history).toHaveLength(64);
+    expect(c.version.history[0]).toBe(start.hash);
+    expect(c.version.history[63]).toBe(older[62]);
+  });
+
+  it('a change of layout only makes no version', () => {
+    const start = definition(1);
+    const moved: ChainDoc = {
+      ...start,
+      view: { zoom: 2, pan: { x: 40, y: 10 } },
+      sheet: {
+        ...start.sheet,
+        nodes: start.sheet.nodes.map(n =>
+          n.id === 'c1' ? { ...n, x: 300, y: 120, name: 'Data' } : n
+        ),
+      },
+    };
+    const c = commitDefinition({ versions: [start], bases: {} }, start, moved);
+    expect(c.version.hash).toBe(start.hash);
+    expect(c.version.history).toEqual(start.history);
+    expect(c.state.versions).toHaveLength(1);
+    expect(c.state.versions[0].view.zoom).toBe(2);
+    expect(c.state.bases).toEqual({});
+  });
+
+  it('an edit back to the base goes back to the base version', () => {
+    const start = definition(1);
+    const one = commitDefinition({ versions: [start], bases: {} }, start, edited(start, 1));
+    const back = commitDefinition(one.state, one.version, start);
+    expect(back.version.hash).toBe(start.hash);
+    expect(back.version.history).toEqual(start.history);
+  });
+
+  it('a nested edit gives the outer definition a new version naming the new hash', () => {
+    const inner = definition(2);
+    const outer = {
+      ...definition(1, [instanceOf(inner, 'n5')]),
+      history: ['sha256:' + 'b'.repeat(64)],
+    };
+    const fixed = { ...outer, hash: hashChain(outer) };
+    const state: ChainVersions = { versions: [inner, fixed], bases: {} };
+    const c = commitDefinition(state, inner, edited(inner, 7));
+    expect(c.moves.map(m => m.from)).toEqual([
+      { id: inner.id, hash: inner.hash },
+      { id: fixed.id, hash: fixed.hash },
+    ]);
+    const outerNow = c.moves[1].to;
+    expect(outerNow.hash).not.toBe(fixed.hash);
+    expect(outerNow.hash).toBe(hashChain(outerNow));
+    const nested = outerNow.sheet.nodes.find(n => n.id === 'n5') as { hash: string };
+    expect(nested.hash).toBe(c.version.hash);
+    // Its history by the same rule: its base, then the base's history
+    expect(outerNow.history).toEqual([fixed.hash, ...fixed.history]);
+    // A second inner edit: the outer's base stays the one it had when the document opened
+    const again = commitDefinition(c.state, c.version, edited(c.version, 8));
+    expect(again.moves[1].to.history).toEqual([fixed.hash, ...fixed.history]);
+  });
+
+  it('leaves a version of the same id at another hash alone', () => {
+    const v1 = definition(1);
+    const v2 = { ...edited(v1, 3), hash: hashChain(edited(v1, 3)) };
+    const holder1 = definition(2, [instanceOf(v1, 'a')]);
+    const holder2 = definition(3, [instanceOf(v2, 'b')]);
+    const h1 = { ...holder1, hash: hashChain(holder1) };
+    const h2 = { ...holder2, hash: hashChain(holder2) };
+    const c = commitDefinition({ versions: [v1, v2, h1, h2], bases: {} }, v1, edited(v1, 9));
+    expect(c.moves.map(m => versionKey(m.from))).toEqual([versionKey(v1), versionKey(h1)]);
+    expect(c.state.versions).toContainEqual(v2);
+    expect(c.state.versions).toContainEqual(h2);
+  });
+});
+
+describe('copyChain', () => {
+  it('gives a new id, the name with " (copy)", and the copied hash first in its history', () => {
+    const v = { ...definition(1), history: ['sha256:' + 'c'.repeat(64)] };
+    const copyId = newChainId(b => b.fill(0xab));
+    expect(copyId).toBe('ch-' + 'ab'.repeat(16));
+    const copy = copyChain(v, copyId);
+    expect(copy.id).toBe(copyId);
+    expect(copy.card.name).toBe('Chain 1 (copy)');
+    expect(copy.history).toEqual([v.hash, ...v.history]);
+    expect(copy.hash).toBe(v.hash);
+    // A long name keeps within 64 characters
+    const long = copyChain({ ...v, card: { name: 'x'.repeat(64) } }, copyId);
+    expect([...long.card.name]).toHaveLength(64);
+    expect(long.card.name.endsWith(' (copy)')).toBe(true);
+  });
+
+  it('a built-in chain copied: a ch- id, its history starting with the built-in hash', () => {
+    const builtIn = {
+      ...definition(1),
+      id: 'encode.fixture.reverse',
+      card: { name: 'Reverse', category: 'encode' as const, colour: null },
+    };
+    const copy = copyChain(builtIn, newChainId());
+    expect(copy.id).toMatch(/^ch-[0-9a-f]{32}$/);
+    expect(copy.history[0]).toBe(builtIn.hash);
+  });
+});
+
+describe('ports', () => {
+  it('never reuses a port id', () => {
+    const d = definition(1);
+    expect(nextPortId(d, 'i')).toBe('i2');
+    expect(nextPortId(d, 'o')).toBe('o2');
+    const marked = withLastPorts({ ...d, lastPorts: { i: 5, o: 1 } } as ChainDoc);
+    expect(nextPortId(marked, 'i')).toBe('i6');
+    // The input i1 removed: the highest given stays
+    const without = withLastPorts(
+      {
+        ...d,
+        inputs: [],
+        sheet: { ...d.sheet, nodes: d.sheet.nodes.filter(n => n.id !== 'c1') },
+      },
+      d
+    );
+    expect(nextPortId(without, 'i')).toBe('i2');
+    // The mark is layout: the hash doesn't change
+    expect(hashChain(marked)).toBe(d.hash);
+  });
+});
+
+describe('chainRefusal', () => {
+  const effects = { isEffectOp: (op: string) => op === 'bridge.words.send' };
+  const add = (d: ChainDoc, node: ChainDoc['sheet']['nodes'][number]): ChainDoc => ({
+    ...d,
+    sheet: { ...d.sheet, nodes: [...d.sheet.nodes, node] },
+  });
+
+  it('takes an ordinary edit', () => {
+    expect(chainRefusal(edited(definition(1), 1), [definition(1)], effects)).toBeNull();
+  });
+
+  it('refuses a File node', () => {
+    const r = chainRefusal(add(definition(1), { id: 'f1', ...xy, type: 'source' }), []);
+    expect(r?.key).toBe('tools.bitsmixer.chainEdit.refused.file');
+  });
+
+  it('refuses an effect', () => {
+    const r = chainRefusal(
+      add(definition(1), { id: 'e1', ...xy, type: 'op', op: 'bridge.words.send', params: {} }),
+      [],
+      effects
+    );
+    expect(r).toEqual({
+      key: 'tools.bitsmixer.chainEdit.refused.effect',
+      values: { name: 'Chain 1', op: 'bridge.words.send' },
+    });
+  });
+
+  it('refuses a chain inside itself, directly and on a longer path', () => {
+    const a = definition(1);
+    expect(chainRefusal(add(a, instanceOf(a, 'self')), [a])?.key).toBe(
+      'tools.bitsmixer.chainEdit.refused.cycle'
+    );
+    // B holds A; A edited to hold B
+    const b0 = definition(2, [instanceOf(a, 'x')]);
+    const b = { ...b0, hash: hashChain(b0) };
+    expect(chainRefusal(add(a, instanceOf(b, 'y')), [a, b])?.key).toBe(
+      'tools.bitsmixer.chainEdit.refused.cycle'
+    );
+  });
+
+  it('refuses nesting past 16', () => {
+    const chain: ChainDoc[] = [definition(100)];
+    for (let k = 1; k < 16; k++) {
+      const d = definition(100 + k, [instanceOf(chain[k - 1], 'x')]);
+      chain.push({ ...d, hash: hashChain(d) });
+    }
+    // 16 deep is allowed; one more on top is refused
+    expect(chainRefusal(chain[15], chain)).toBeNull();
+    const top = definition(200, [instanceOf(chain[15], 'x')]);
+    expect(chainRefusal(top, chain)?.key).toBe('tools.bitsmixer.chainEdit.refused.depth');
+  });
+
+  it('refuses a constant past 64 KiB and constants past 1 MiB', () => {
+    const big = (k: number, bytes: number) => ({
+      id: `src-${k}`,
+      kind: 'data',
+      kindVersion: 1,
+      mode: 'inline',
+      form: 'hex',
+      value: '00'.repeat(bytes),
+    });
+    const withSources = (sources: ReturnType<typeof big>[]): ChainDoc => {
+      let d = definition(1);
+      for (const s of sources) d = add(d, { id: `in-${s.id}`, ...xy, type: 'input', source: s.id });
+      return { ...d, sources: sources as ChainDoc['sources'] };
+    };
+    expect(chainRefusal(withSources([big(1, 65536)]), [])).toBeNull();
+    expect(chainRefusal(withSources([big(1, 65537)]), [])).toEqual({
+      key: 'tools.bitsmixer.chainEdit.refused.constant',
+      values: { name: 'Chain 1', label: 'src-1', bytes: 65537 },
+    });
+    const many = Array.from({ length: 17 }, (_, k) => big(k + 1, 65536));
+    expect(chainRefusal(withSources(many), [])?.key).toBe(
+      'tools.bitsmixer.chainEdit.refused.constants'
+    );
+  });
+
+  it('refuses a constant that is not inline (a loaded file)', () => {
+    const d = add(definition(1), { id: 'in1', ...xy, type: 'input', source: 'src-1' });
+    const r = chainRefusal(
+      {
+        ...d,
+        sources: [
+          { id: 'src-1', kind: 'data', kindVersion: 1, mode: 'embedded' },
+        ] as unknown as ChainDoc['sources'],
+      },
+      []
+    );
+    expect(r?.key).toBe('tools.bitsmixer.chainEdit.refused.inline');
+  });
+});
+
+describe('unusedVersions', () => {
+  it('keeps what a sheet or a named version uses, and what is kept open', () => {
+    const inner = definition(2);
+    const outer0 = definition(1, [instanceOf(inner, 'x')]);
+    const outer = { ...outer0, hash: hashChain(outer0) };
+    const loose = definition(3);
+    const alone = definition(4);
+    const gone = unusedVersions([inner, outer, loose, alone], [outer], [alone]);
+    expect(gone).toEqual([loose]);
+  });
+});

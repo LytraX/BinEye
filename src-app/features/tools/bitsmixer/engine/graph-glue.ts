@@ -15,6 +15,9 @@ import { sourceValue } from '@/bitsmixer/stores/source-store';
 import type { CheckGraph } from '@shared/tools/bitsmixer/projection/check';
 import { pinHasValue } from '@/bitsmixer/stores/ports';
 import { specOf } from './ops';
+import { inputDefault } from '@shared/tools/bitsmixer/projection';
+import { addListProducer, LIST_LINES_OP } from '@shared/tools/bitsmixer/projection/list-producer';
+import { itemOf } from '@shared/tools/bitsmixer/list-types';
 
 const projection = graphProjection(specOf);
 export const engineEndOf = projection.engineEndOf;
@@ -40,6 +43,45 @@ export function projectGraph(
     detected,
     pinHasValue,
   });
+}
+
+/**
+ * A chain's definition opened on its own (bitsmixer-chains.md 3.5): its graph as a sheet's, each
+ * Chain input an input holding its test value, else its default. One with neither gives nothing:
+ * what it feeds waits, as for an unplugged input
+ */
+export function projectAlone(
+  sheet: BmSheet,
+  valueOf?: (source: string | null) => BmInputValue | null
+): BmGraph {
+  const graph = projectGraph(sheet, valueOf);
+  const nodes = { ...graph.nodes };
+  let wires = [...(graph.wires ?? [])];
+  for (const n of sheet.nodes) {
+    if (n.kind !== 'chainInput') continue;
+    const value = n.raw.test ?? n.raw.default;
+    const item = itemOf(n.raw.valueType);
+    const scalar = value ? inputDefault({ ...n.raw, default: value }) : undefined;
+    if (item && value) {
+      wires = wires.filter(w => !w.from.startsWith(`${n.id}.`));
+      addListProducer(nodes, wires, {
+        owner: n.id,
+        producer: n.id,
+        value: { text: String(value.value), valueType: 'text' },
+        params: { itemType: item },
+        version: specOf(LIST_LINES_OP)?.version,
+      });
+      for (const e of sheet.edges)
+        if (e.from.node === n.id && nodes[e.to.node])
+          wires.push({ from: `${n.id}.out`, to: `${e.to.node}.${e.to.port}` });
+    } else if (scalar) {
+      nodes[n.id] = { type: 'input', value: scalar };
+    } else {
+      wires = wires.filter(w => !w.from.startsWith(`${n.id}.`));
+    }
+  }
+  wires.sort((a, b) => (a.to < b.to ? -1 : a.to > b.to ? 1 : 0));
+  return { ...graph, nodes, wires };
 }
 
 const checksMemo = new WeakMap<

@@ -35,6 +35,16 @@ import { NumberInputNode } from '@/bitsmixer/features/nodes/number-input-node';
 import { ListInputNode } from '@/bitsmixer/features/nodes/list-input-node';
 import { InputNode } from '@/bitsmixer/features/nodes/input-node';
 import { ChainNode } from '@/bitsmixer/features/nodes/chain-node';
+import { ChainPortNode } from '@/bitsmixer/features/nodes/chain-port-node';
+import {
+  isOpen,
+  openInstance,
+  refuse,
+  shownReadOnly,
+  up,
+  useOpenChain,
+} from '@/bitsmixer/stores/open-chain';
+import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { OpaqueFrame } from '@/bitsmixer/features/nodes/opaque-node';
 import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
 import { TextMonitorNode } from '@/bitsmixer/features/nodes/text-monitor-node';
@@ -217,6 +227,29 @@ const MINIMAP_NODES: MinimapNodes<BmUiNode> = {
   nodeColor: nodeAccent,
 };
 
+/** A drag must move this far before it's a drag, not a click */
+const DRAG_THRESHOLD = 4;
+
+/**
+ * A built-in chain's definition is read-only: a press on a header that moves is refused (the bar's
+ * line flashes once); a click still selects
+ */
+function refuseDrag(e: React.MouseEvent): void {
+  if (e.button !== 0) return;
+  const start = { x: e.clientX, y: e.clientY };
+  const move = (ev: MouseEvent) => {
+    if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) <= DRAG_THRESHOLD) return;
+    end();
+    refuse();
+  };
+  const end = () => {
+    window.removeEventListener('mousemove', move);
+    window.removeEventListener('mouseup', end);
+  };
+  window.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', end);
+}
+
 /** Typing in a field: the sheet's own keys leave it alone */
 function isTyping(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -248,6 +281,18 @@ function useSelectionKeys() {
         }
       } else if (e.key === 'Escape' && store.selected.length > 0) {
         store.clearSelection();
+      } else if (e.key === 'Escape' && isOpen()) {
+        // Inside a chain's definition: up one level
+        e.preventDefault();
+        up();
+      } else if (e.key === 'Enter' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        // A selected chain instance opens
+        const only = store.selected.length === 1 ? store.selected[0] : null;
+        const node = only ? store.nodes.find(n => n.id === only) : undefined;
+        if (node?.kind === 'chain') {
+          e.preventDefault();
+          openInstance(node.id);
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -310,6 +355,11 @@ export function BitsMixerSheet() {
   /** Another sheet shown (a tab, an Open): its nodes are drawn afresh, as node ids repeat */
   const loads = useSheetStore(s => s.loads);
   const dragLock = useBmSettings(s => s.sheet.dragLock);
+  // A built-in chain's definition shown: read-only
+  const readOnly = useOpenChain(s => {
+    const level = s.levels[s.levels.length - 1];
+    return !!level && isBuiltInChainId(level.chain.id);
+  });
   const insertConverters = useBmSettings(s => s.sheet.insertConverters);
 
   const zIndexes = useMemo(() => new Map(zStack.map((id, i) => [id, i])), [zStack]);
@@ -353,6 +403,10 @@ export function BitsMixerSheet() {
   const handleDelete = useCallback((e: React.MouseEvent, nodeId: string) => {
     e.stopPropagation();
     useSheetStore.getState().removeNode(nodeId);
+  }, []);
+  const refusedConnection = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (shownReadOnly()) refuse();
   }, []);
   const handleClick = useCallback((_e: React.MouseEvent, nodeId: string) => {
     useSheetStore.getState().bringToFront(nodeId);
@@ -449,8 +503,8 @@ export function BitsMixerSheet() {
       activePortKey: ownPort(activePortKey),
       dotRadius: DOT_RADIUS,
       zIndex: zIndexes.get(node.id) ?? 0,
-      onDragStart: handlers.onDragStart,
-      onConnectionMouseDown: handlers.onConnectionMouseDown,
+      onDragStart: readOnly ? refuseDrag : handlers.onDragStart,
+      onConnectionMouseDown: readOnly ? refusedConnection : handlers.onConnectionMouseDown,
       onDelete: handleDelete,
       onClick: handleClick,
       invalidPorts: hovered ? refusedPorts : NO_INVALID,
@@ -473,7 +527,7 @@ export function BitsMixerSheet() {
         return <ChainNode key={key} {...common} node={node} />;
       case 'chainInput':
       case 'chainOutput':
-        return null;
+        return <ChainPortNode key={key} {...common} node={node} />;
       case 'opaque':
         return <OpaqueFrame key={key} {...common} node={node} />;
       case 'monitor.hex':

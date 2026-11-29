@@ -25,6 +25,8 @@ import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { createLibrary, getLibrary } from '@/bitsmixer/features/library';
 import { hashChain } from '@shared/format/bitsmixer';
 import { persistAnswerOf } from '@/bitsmixer/features/library/web-library';
+import { useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { useChainsStore } from '@/bitsmixer/stores/chains';
 
 function wanted(): boolean {
   if (import.meta.env.DEV) return true;
@@ -68,5 +70,8 @@ export function installE2eHandle(): void {
     useCheckResults,
     // The canvas's settings (Insert converters on wires)
     useBmSettings,
+    // A chain's definition opened, and the document's chain versions
+    useOpenChain,
+    useChainsStore,
   };
 }

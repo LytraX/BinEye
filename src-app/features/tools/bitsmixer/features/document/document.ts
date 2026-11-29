@@ -73,6 +73,9 @@ import {
 } from '@/bitsmixer/features/input-editor/patched-bytes';
 import { isRealSheetChange, isRealTabsChange, sheetSnapshot } from './view-changes';
 import { fromManifest, toManifest } from './manifest-glue';
+import { chainsForManifest, useChainsStore } from '@/bitsmixer/stores/chains';
+import { isScopedSource, onChainsChanged } from '@/bitsmixer/stores/open-chain';
+import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
 import { LostValueError, lostChainValues, lostValues, sourcesNamed } from './lost-values';
 import { UNTITLED, useDocStore } from '@/bitsmixer/stores/doc-store';
 import {
@@ -397,6 +400,8 @@ export class Documents {
     });
     // A sheet left keeps its Input editors' waiting edits (they're its sources')
     onBeforeSwitch(flushInputs);
+    // A chain's copy made for an instance changes sheets the sheet store doesn't show
+    onChainsChanged(() => this.changed());
     let refs = useSourceStore.getState().sources;
     useSourceStore.subscribe(s => {
       if (s.sources === refs) return;
@@ -596,6 +601,7 @@ export class Documents {
           .filter(id => !sources[id])
       );
       useSourceStore.getState().replaceAll(sources);
+      useChainsStore.getState().loadRead(read.chains);
       useSheetsStore.getState().loadAll(read.sheets, read.activeSheet);
       this.pending.clear();
     } finally {
@@ -737,6 +743,8 @@ export class Documents {
     const add: BmDocAdd[] = [];
     const refs: SourceDoc[] = [];
     for (const [id, s] of Object.entries(sources)) {
+      // An open chain definition's own constants are its own, never the document's
+      if (isScopedSource(id)) continue;
       let ref = s.ref;
       // Typed bytes past 4 KiB go into an entry (bitsmixer-nodes.md 2.3)
       if (
@@ -777,10 +785,11 @@ export class Documents {
       const p = this.pending.get(id);
       if (p) add.push({ name: p.entry, from: p.from, mask: p.mask });
     }
-    return {
-      manifest: toManifest(this.manifest, sheets, useSheetsStore.getState().activeId, refs),
-      add,
-    };
+    const manifest = toManifest(this.manifest, sheets, useSheetsStore.getState().activeId, refs);
+    const chains = chainsForManifest(this.manifest.chains);
+    if (chains) manifest.chains = chains;
+    else delete manifest.chains;
+    return { manifest, add };
   }
 
   /**
@@ -826,7 +835,11 @@ export class Documents {
     const held = new Set(Object.keys(useSourceStore.getState().sources));
     const lost = [
       ...lostValues(sheets, held, this.absentAtOpen),
-      ...lostChainValues(chainsOf(this.manifest.chains)),
+      ...lostChainValues(
+        useChainsStore.getState().edited
+          ? chainReadOf(useChainsStore.getState().versions)
+          : chainsOf(this.manifest.chains)
+      ),
     ];
     if (lost.length) throw new LostValueError(lost, target);
     return sheets;

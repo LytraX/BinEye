@@ -2,7 +2,8 @@
  * BitsMixer's sheet tabs (UI.md, "Sheets"): Words' strip (`ui/sheet-tabs`) over the
  * document's sheets, in BitsMixer's colour. A click shows a sheet, a double-click renames it, the
  * `+` adds one ("Sheet 2", ...), the `×` closes one, asking first when it has nodes. The strip
- * always keeps one sheet: the last has no `×`.
+ * always keeps one sheet: the last has no `×`. While a chain's definition is open, the row shows
+ * the breadcrumb (breadcrumb.tsx) in their place.
  */
 import React, { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +13,8 @@ import type { FlexyScrollbarHandle } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import { SheetTabs, tabColor } from '@ui/sheet-tabs/sheet-tabs';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { Breadcrumb } from './breadcrumb';
 
 const ACCENT = themeColor('tools.bitsmixer.sheet.accent');
 
@@ -27,6 +30,8 @@ export function SheetStrip({ children }: { children?: React.ReactNode }) {
   const tabs = useSheetsStore(s => s.tabs);
   const activeId = useSheetsStore(s => s.activeId);
   const scrollbarRef = useRef<FlexyScrollbarHandle>(null);
+  // A chain's definition open: the breadcrumb takes the tabs' place
+  const open = useOpenChain(s => s.levels.length > 0);
   const activeIndex = Math.max(
     0,
     tabs.findIndex(tab => tab.id === activeId)
@@ -75,6 +80,7 @@ export function SheetStrip({ children }: { children?: React.ReactNode }) {
       }}
       scrollbarRef={scrollbarRef}
       data={{ 'data-bm-sheet-tabs': '' }}
+      replaceTabs={open ? <Breadcrumb /> : undefined}
     >
       {children}
     </SheetTabs>

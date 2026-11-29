@@ -430,3 +430,35 @@
     fill-opacity: 0.35;
   }
 }
+
+// The footer: New chain, quiet, under the list
+.footer {
+  flex: none;
+  display: flex;
+  padding: 4px 6px;
+  border-top: 1px solid var(--joy-palette-neutral-800);
+}
+
+.footerButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--joy-palette-text-tertiary);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--joy-palette-neutral-800);
+    color: var(--joy-palette-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--joy-palette-primary-400);
+  }
+}

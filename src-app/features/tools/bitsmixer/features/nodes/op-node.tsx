@@ -5,6 +5,7 @@
  * under More options), and the result strip with the output's port at its right edge. Texts are
  * the op's (texts.en.json); nothing here is op-specific.
  */
+import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import React, { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuChevronDown, LuChevronUp } from 'react-icons/lu';
@@ -377,14 +378,19 @@ function OpBody({
 
   // The outputs drawn: one with visibleWhen while its parameter has the value (AES
   // encrypt's Tag, for GCM), and always while it's wired; an internal one never
+  // A definition may leave a parameter at its default unsaved (a built-in chain's): shown as it
+  const shownParams = useMemo(
+    () => ({ ...defaultParams(spec), ...node.params }),
+    [spec, node.params]
+  );
   const outputsShown = useMemo(() => {
     return spec.outputs.filter(
       p =>
-        !p.internal && (!p.visibleWhen || wiredOuts.has(p.id) || paramShown(spec, p, node.params))
+        !p.internal && (!p.visibleWhen || wiredOuts.has(p.id) || paramShown(spec, p, shownParams))
     );
-  }, [spec, node.params, wiredOuts]);
+  }, [spec, shownParams, wiredOuts]);
 
-  const { locks, shownIds } = useVisiblePortRows(spec, node.params, wired, wiredOuts);
+  const { locks, shownIds } = useVisiblePortRows(spec, shownParams, wired, wiredOuts);
 
   const anchorIds = useMemo(
     () => [
@@ -429,7 +435,7 @@ function OpBody({
   const isQuery = spec.id === QUERY_OP;
   // List archive and Extract file on Detect: the format found, on the first strip
   const archiveNote =
-    ARCHIVE_NOTE_OPS.has(spec.id) && (node.params.format ?? 'detect') === 'detect' ? (
+    ARCHIVE_NOTE_OPS.has(spec.id) && (shownParams.format ?? 'detect') === 'detect' ? (
       <ArchiveNote nodeId={node.id} />
     ) : null;
   const visible = spec.params.filter(p => shownIds.has(p.id));
@@ -440,7 +446,7 @@ function OpBody({
       <div key={p.id} data-bm-param={p.id} data-node-canvas-port-row>
         <QueryExpression
           nodeId={node.id}
-          value={node.params[p.id]}
+          value={shownParams[p.id]}
           wired={wired.has(p.id)}
           labelRef={anchorRefs.get(p.id) as React.Ref<HTMLSpanElement>}
         />
@@ -452,7 +458,7 @@ function OpBody({
         nodeId={node.id}
         opId={spec.id}
         param={p}
-        value={node.params[p.id]}
+        value={shownParams[p.id]}
         form={node.forms?.[p.id]}
         wiredFrom={wired.get(p.id) ?? null}
         lockedBy={locks.get(p.id) ?? null}

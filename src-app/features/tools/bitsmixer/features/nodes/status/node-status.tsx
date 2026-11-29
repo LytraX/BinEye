@@ -27,7 +27,8 @@ import { inRun, useEngineStore, type StripResult } from '@/bitsmixer/stores/engi
 import { readNumber } from '@shared/tools/bitsmixer/number-value';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { chainErrorText, chainPath } from '@/bitsmixer/engine/chain-path';
+import { chainErrorTarget, chainErrorText, chainPath } from '@/bitsmixer/engine/chain-path';
+import { openPath } from '@/bitsmixer/stores/open-chain';
 import { chainListInputLabel, liftedPorts, missingInput } from '@/bitsmixer/stores/ports';
 import { useCheckResults } from '@/bitsmixer/stores/check-results';
 import { passingPair } from '@/bitsmixer/stores/bypass';
@@ -298,6 +299,12 @@ function timeText(t: (key: TranslationKey, v?: Record<string, unknown>) => strin
   return s < 90
     ? t('tools.bitsmixer.status.seconds', { n: s })
     : t('tools.bitsmixer.status.minutes', { n: Math.round(s / 60) });
+}
+
+/** An instance's error inside it: the path to open and the node to select there */
+function errorTarget(nodeId: string, state: StatusState) {
+  const error = (state as { error?: { node?: string } }).error;
+  return error?.node ? chainErrorTarget(nodeId, error.node) : null;
 }
 
 /** One state's line in the popover (and the running ring's hover text) */
@@ -687,6 +694,22 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
                     </span>
                   )}
                 </span>
+                {errorTarget(nodeId, state) && (
+                  <span className={styles.actions}>
+                    <button
+                      type="button"
+                      className={styles.action}
+                      data-bm-open-at={nodeId}
+                      onClick={() => {
+                        const target = errorTarget(nodeId, state);
+                        setOpen(false);
+                        if (target) openPath(target.path, target.node);
+                      }}
+                    >
+                      {t('tools.bitsmixer.chainEdit.openAt')}
+                    </button>
+                  </span>
+                )}
                 {offersTurnOn(state) && (
                   <span className={styles.actions}>
                     <button

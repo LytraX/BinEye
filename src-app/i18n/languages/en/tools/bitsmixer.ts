@@ -1480,6 +1480,64 @@ export default {
       any: 'any value',
     },
   },
+  // A chain's definition opened and edited (bitsmixer-chains.md 1.6, 5.3)
+  chainEdit: {
+    open: 'Open',
+    openAlone: 'Open on its own',
+    openAloneDetail: 'With its test values',
+    openAt: 'Open at that node',
+    breadcrumb: 'Where this is',
+    backTo: 'Back to {{name}}',
+    useCopy: 'Use a copy here',
+    builtIn: 'Built in: read-only',
+    used_one: 'Used {{count}} time in this document: edits change every use',
+    used_other: 'Used {{count}} times in this document: edits change every use',
+    alone: 'On its own: test values',
+    aloneHint:
+      'Each Chain input gives its test value, or its default when it has none; one with neither gives nothing. A Check here checks these values: it’s the chain’s own test',
+    newChain: 'New chain',
+    newChainHint:
+      'An empty chain with one Chain input and one Chain output, opened on its own. It’s kept in the document once a sheet uses it',
+    // A port removed: the instances' wires on it went
+    wiresDropped_one: '{{wires}}: its wire went with the port',
+    wiresDropped_other: '{{wires}}: their wires went with the port',
+    on: 'on {{place}}',
+    port: {
+      input: 'Chain input',
+      output: 'Chain output',
+      inputDescription: 'One input port of the chain: what an instance’s wire brings in',
+      outputDescription: 'One output port of the chain: what an instance gives',
+      inputHover: 'The chain’s input: {{type}}',
+      outputHover: 'The chain’s output: {{type}}',
+      gives: 'The chain gives {{type}} here',
+      typeHint: 'What the port carries. The first wire made to the node sets it',
+      values: 'Default and test value',
+      default: 'Default',
+      test: 'Test value',
+      set: 'Set',
+      clear: 'No {{field}}',
+      false: 'false',
+      true: 'true',
+      notText: 'This isn’t UTF-8 text: a text port takes text',
+      notFit: 'This doesn’t fit the port: it takes {{type}}',
+    },
+    // An edit the definition can't take: said in the breadcrumb's bar, nothing changed
+    refused: {
+      file: 'A File node can’t go in a chain: its file is this document’s. Use an Input, or wire the data in through a Chain input',
+      effect:
+        '{{op}} can’t go in a chain: a chain only computes. Put it after the chain, on the sheet',
+      cycle: '{{name}} can’t go inside itself (through {{nested}})',
+      depth: 'Chains nest at most 16 deep',
+      constant:
+        'A constant in a chain holds at most 64 KiB ({{label}} would hold {{bytes}} bytes): wire larger data in through a Chain input',
+      constants:
+        'A chain’s constants hold at most 1 MiB together ({{bytes}} bytes): wire larger data in through a Chain input',
+      inline:
+        'A loaded file can’t go in a chain: type the data in (up to 64 KiB), or wire it in through a Chain input',
+      missing: '{{name}} uses a chain at a version this document doesn’t have',
+      schema: 'The chain can’t take this: {{detail}}',
+    },
+  },
   // The sheet tabs
   sheets: {
     closeTitle: 'Close the sheet',

@@ -42,7 +42,7 @@ export function chainColor(card: { category?: OpCategory | null; colour?: string
 
 export function nodeAccent(node: BmUiNode): string {
   if (node.kind === 'chain') return chainColor(node.definition.card);
-  if (node.kind === 'chainInput' || node.kind === 'chainOutput') return categoryColor('input');
+  if (node.kind === 'chainInput' || node.kind === 'chainOutput') return chainColor({});
   if (
     node.kind === 'file' ||
     node.kind === 'input' ||
