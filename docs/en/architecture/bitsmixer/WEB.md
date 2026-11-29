@@ -236,8 +236,11 @@ shares; HOST.md, "The chain library").
 - **A write** goes through `createWritable()`: Chromium writes a swap file beside the file and puts
   it in the file's place when the stream closes, so a tab closed mid-write leaves the old file. A
   swap file (`.crswap`) or temp file left over goes at the next library open, under the lock.
-- **A move** (to and from *Removed*) is `FileSystemHandle.move()`. A browser without it copies, then
-  removes the original, under the lock; a tab closed between the two leaves one write's file in
+- **A read** is strict UTF-8 (`libraryTextOf`, a fatal `TextDecoder` that keeps a byte order
+  mark): bytes that aren't UTF-8 read as the empty text, which no check accepts, as the other hosts
+  read them.
+- **A move** (to and from *Removed*) is `FileSystemHandle.move()`. A browser without it copies the
+  bytes as they are, then removes the original, under the lock; a tab closed between the two leaves one write's file in
   both folders (the same revision token), and the next open removes the `removed/` copy: the chain
   stays in the library. A chain removed and added again has a token of its own, and both of its
   files stay.
@@ -258,7 +261,8 @@ other 9.3 ms after it; a stale write answered `changed` with revision 2; two wri
 once, one `changed`; two chains at once, both written; remove and restore, each seen in the other
 tab; a file of a newer version listed with its words and not written over. Fix 1: scenario 7
 (read in one tab, removed and added again in the other, then the stale write) answered `changed`
-with the new chain's token, and the new chain stayed.
+with the new chain's token, and the new chain stayed. Fix 2: the same cases again, and the other tab
+was told 10 ms after a write.
 
 ## VS Code
 

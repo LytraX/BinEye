@@ -22,7 +22,7 @@ src-bin/bitsmixer/
   WorkCopies.*      the working copies' names by owner (the id and the file), old names moved
   Library.*         the chain library: its files, the lock, the revision check, Removed
 src-bin/infrastructure/
-  AtomicFile.*      a file written whole (a temp file renamed over it): the app's storage, the library
+  AtomicFile.*      a file written whole (a temp file renamed over it): every file the host writes whole
   Bindings.*        the page's bindings and events
   Routes.h          one route per webview:
   RouteWebView2.cpp   the SharedBuffer (E)
@@ -285,14 +285,19 @@ library/
 - **One rule set:** the header (one JSON value as `JSON.parse` reads it, this tool, version 1,
   `uses`, a revision token, a chain id), the ids and a removed file's time are written in
   TypeScript and in C++, and both run the same cases, `format/bitsmixer/library-cases.json`
-  (Jest, and `bm-library-tests`). json-c accepts more than JSON (`NaN`, single quotes), so the host
-  checks the grammar itself before json-c reads the text.
+  (Jest, and `bm-library-tests`). The JSON check is the engine's own JSON reader (`JsonIndexer`,
+  the JSON dialect, through `bineye/record/json_check.h`, a C++20 library linked privately as the
+  engine's entry point is): json-c, even strict, accepts more than JSON (`NaN`, single quotes), so
+  json-c only reads the fields of a text the reader accepted. A file is read as UTF-8: bytes that
+  aren't UTF-8 (a lone continuation byte, an overlong form, a surrogate) read as the empty text,
+  which no check accepts, as the page's hosts read them (`libraryTextOf`, a fatal `TextDecoder`).
 - **A write** names the token it read (`expect`, null: the chain must not exist), and its text has
   a token of its own. Under the lock the host reads the file again: another token, a file gone or
   one there already is `changed`, with the current text; a file that can't be read (or holds
   another chain) is `unreadable`, and is never overwritten. Then the text is written whole by
-  `AtomicFile` (the app's storage file uses it too): a temp file beside it
-  (`<name>.<pid>-<n>.tmp`), flushed (`FlushFileBuffers`, `fsync`), renamed over the old one
+  `AtomicFile`: a temp file beside it (`<name>.<pid>-<48 random bits>.tmp`, made only if no file
+  has the name, so a temp file a killed process left never blocks a write), flushed
+  (`FlushFileBuffers`, `fsync`), renamed over the old one
   (`MoveFileExW` with `MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH`, retried while a reader
   holds it; `rename` and the folder's `fsync`).
 - **The lock** is held while a write, a remove, a restore, a delete or the open's sweep checks and
@@ -303,6 +308,7 @@ library/
 - **The threads:** each operation's thread is counted. `shutdown()` ends their lock waits at once
   (`cancelled`) and waits for them, and a reply reaches the page only while the window is alive
   (`Bindings`, `alive`, checked again on the UI thread), so none answers a webview that's gone.
+  `shutdown()` runs once: the exit handler's call after main's returns at once.
 - **Removed** moves the file to `removed/<id>.<time>.json` (UTC to the millisecond, no colons),
   under the same check; **Restore** moves it back while no file of that id is there (`exists`
   otherwise, with that file). **A removed file is deleted only when its time is 30 days old by the
@@ -325,7 +331,19 @@ through a write left its temp file and the old file intact, and the next open re
 file. Fix 1, the same build's successor: scenario 7 (read, removed and added again elsewhere, then
 the stale write) answered `changed` with the new chain's token; a window closed while its write
 waited on another window's lock exited cleanly (code 0) in 392 ms, and the other window's write
-went on.
+went on. Fix 2: the same cases again (441 ms for the closed window); a killed writer's temp file had
+a random name, and the next open removed it. `bm-library-tests` passes on Windows, macOS and Ubuntu
+with the engine's JSON reader.
+
+### Files written whole
+
+Every file the host writes whole goes through `AtomicFile`: the app's storage file
+(`HostStorage`), the chain library, the link approvals (`Links.cpp`, `Approvals::save`) and the
+working copies' notes (`WorkCopies.cpp`, `writeNote`). A temp file a killed process left is swept
+by the folder's owner once it's an hour old (`AtomicFile::sweep`; a younger one may be another
+window's write in progress): the storage file's at the first read, the approvals' at their first
+load, the notes' when the working copies' folder is first listed (`adoptOld`), and the library's at
+each open, under its lock, at any age.
 
 ## The protocol (version 2)
 

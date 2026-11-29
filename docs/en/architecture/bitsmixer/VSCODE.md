@@ -195,22 +195,33 @@ HOST.md, "The chain library").
   by the extension (`parseLibraryOp`); the reply is `{ reply }`, that operation's own reply.
 - **A write** is `files.ts`'s `writeAtomically`, as a Save's: a temp file beside the file, written
   in full, `fsync`ed, renamed over it (`renameOver`, retried while Windows refuses it for a moment).
-  A move to or from *Removed* is a `renameOver` too.
-- **The lock**: every VS Code window has its own extension host, so the lock is a file,
-  `<library>/.lock`, made with `open(path, 'wx')` and removed at the end; it holds its holder's
-  process id and a random token, and only that holder removes it. A lock file older than 10 s is a
-  dead holder's and is taken over; a waiter gives up after 30 s (`busy`). Two things keep a live
-  holder's lock from being taken:
-  - **a heartbeat**: the holder touches the file every 2 s while it holds it, so a live lock never
-    gets 10 s old, however long its write;
-  - **a takeover by rename**: a taker moves the stale file aside (of two takers, only one can), then
-    checks it moved the very file it saw stale (its inode and mtime, `stat` with `bigint`); a file
-    replaced or touched in between goes back in its place.
-
-  A holder that stalls past 10 s anyway (a machine suspended mid-write) can lose the lock: it checks
-  it still holds it before it commits (`stillHeld`, the store's fence), and writes nothing
-  otherwise. Windows refuses a lock file whose last name is going ("delete pending": `EPERM`,
-  `EACCES`, `EBUSY`) for a moment; that counts as held, and the taker tries again.
+  A move to or from *Removed* is a `renameOver` too. A file is read as strict UTF-8
+  (`libraryTextOf`): bytes that aren't UTF-8 read as the empty text, which no check accepts.
+- **The lock** (`fileLock`): every VS Code window has its own extension host, so the lock is a
+  file, `<library>/.lock`, made by an exclusive create (`open(path, 'wx')`: `O_EXCL` on POSIX,
+  `CREATE_NEW` on Windows, one caller makes it) and holding its holder's process id and a random
+  token. A waiter tries every 50 ms and gives up after 30 s (`busy`); every try waits and checks
+  that deadline, whatever failed (Windows refuses a lock file being deleted, "delete pending",
+  with `EPERM`, `EACCES` or `EBUSY`, for a moment).
+  - **A heartbeat**: the holder touches the file every 2 s while it holds it, so a live lock never
+    gets 10 s old, however long its write, and no taker removes it.
+  - **A dead holder's lock** (older than 10 s) is removed by a taker, which then makes its own like
+    anyone else. A removal goes by name, so every removal of `.lock`, a takeover's and a release's,
+    happens inside a second exclusive file, `.lock.takeover`, one at a time: while a taker is inside
+    it, nobody else removes `.lock`, so no new one can be made, and the file it looked at is the file
+    it removes. Inside, the taker looks again and removes `.lock` only when it's the same file
+    (inode and mtime, `stat` with `bigint`) and still stale.
+  - **A taker that dies inside the takeover file** leaves it behind; one older than 5 s (its steps
+    take milliseconds) is removed by the next taker.
+  - **No renames**: two renames of one file to two names can both succeed on Windows, and a rename
+    moves whatever has the name at that moment.
+  - **The release** removes `.lock` inside the takeover file, and only while it holds the holder's
+    token. Only an exclusive create makes a `.lock`, and its maker holds it, so a release never
+    leaves a lock file that nobody holds.
+  - **The fence**: a holder that stalls past 10 s anyway (a suspended machine) can lose the lock.
+    The store asks whether it still holds it as the last step before a file changes (in
+    `writeAtomically`'s `beforeRename`, just before a move), and a lost lock writes nothing: the
+    page gets `busy`.
 - **The news**: after a change the extension tells every BitsMixer editor of its window at once
   (`library` event); another window reads the library again when it's focused (`focus`).
 - **A test build's pause**: an extension built with `BM_LIBRARY_TEST_HOOKS=1` (esbuild's `define`;
@@ -231,6 +242,11 @@ old, and the next open removed the temp file. Fix 1: scenario 7 answered `change
 window's write went on only after it (15.1 s); a holder's extension host killed while it held the
 lock: taken over 9.87 s later. The same races against 171's code: the stale write passed, two
 takers were inside at once in 5 of 20 rounds, and a holder past 10 s had a second writer join it.
+Fix 2: three windows (three extension hosts) opened the library at once over a dead lock (a
+minute old) and each wrote a chain, three rounds: the dead lock was taken over at once, the three
+writes went one at a time (never more than one temp file; each began after the one before it
+ended), and no lock or takeover file was left. The takeover's interleavings are replayed step by
+step in `library-host.test.ts` through an injected `LockFs`.
 
 ## Links (bitsmixer-sources.md 6, 7)
 
