@@ -3094,10 +3094,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         t.status_.state = NodeState::Error;
         t.status_.errorNode = it->first;
         if (def && def->output(port)) {
-            // It passes through a Chain input that has neither a wire nor a default
+            // An unwired output or a pass through an input without a value
             const ChainOutput* out = def->output(port);
             t.status_.errorKey = "engine.errors.inputMissing";
-            t.status_.errorValues = {{"name", out->from.node}};
+            t.status_.errorValues = {{"name", out->from.node.empty() ? port : out->from.node}};
         } else {
             t.status_.errorKey = "engine.errors.graphUnknownPort";
             t.status_.errorValues = {{"node", it->first}, {"port", port}};

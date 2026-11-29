@@ -8,6 +8,8 @@
  * such a wire showed the first output's size (Query's record: "13.1 KiB" for 12 numbers).
  */
 import { useEffect, useMemo, useState } from 'react';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import { HEAD_BYTES, STRIP_WINDOW, runtime } from '@/bitsmixer/engine/runtime';
 import type { FormatDetection } from '@shared/format/detection/types';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
@@ -24,17 +26,19 @@ export interface WiredValue {
 }
 
 /** An output's first bytes, by its own window: for an output that isn't the node's first */
-export function usePortHead(
+type PortHeadResult = { value: WiredValue; error?: never } | { error: BmErrorInfo; value?: never };
+
+export function usePortHeadResult(
   node: string | null,
   port: string | null,
   format = false
-): WiredValue | null {
+): PortHeadResult | null {
   const valueKey = useValueKey(node, port);
   const complete = useEngineStore(s => {
     const state = format && node ? s.status[node]?.state : undefined;
     return state === 'done' || state === 'cut';
   });
-  const [value, setValue] = useState<WiredValue | null>(null);
+  const [value, setValue] = useState<PortHeadResult | null>(null);
   useEffect(() => {
     if (!node || port === null) {
       setValue(null);
@@ -49,15 +53,27 @@ export function usePortHead(
         }).result;
         if (!gone) {
           setValue({
-            head: w.bytes.slice(0, HEAD_BYTES),
-            size: w.size,
-            known: w.bytes.byteLength,
-            ...(w.formats ? { formats: w.formats } : {}),
+            value: {
+              head: w.bytes.slice(0, HEAD_BYTES),
+              size: w.size,
+              known: w.bytes.byteLength,
+              ...(w.formats ? { formats: w.formats } : {}),
+            },
           });
         }
-      } catch {
-        // No value (an error, a new one on its way): the result says why
-        if (!gone) setValue(null);
+      } catch (error) {
+        if (gone) return;
+        setValue(
+          error instanceof BmError && (error.code === 'op-error' || error.code === 'refused')
+            ? {
+                error: {
+                  key: error.key ?? 'engine.errors.ioError',
+                  values: error.values ?? {},
+                  node: error.node,
+                },
+              }
+            : null
+        );
       }
     });
     return () => {
@@ -65,6 +81,14 @@ export function usePortHead(
     };
   }, [node, port, valueKey, format, complete]);
   return value;
+}
+
+export function usePortHead(
+  node: string | null,
+  port: string | null,
+  format = false
+): WiredValue | null {
+  return usePortHeadResult(node, port, format)?.value ?? null;
 }
 
 export function useWiredSource(

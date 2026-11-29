@@ -95,10 +95,24 @@ void Graph::checkChain(const ChainDef& def) const {
         body.addNode(n);
     }
     body.connectAll(def.wires);
+    for (auto& [id, n] : def.nodes) {
+        if (!n.defaultFrom) continue;
+        const PortRef& fallback = *n.defaultFrom;
+        const Node* op = body.node(fallback.node);
+        const auto actual = op ? body.outputType(*op, fallback.port) : std::nullopt;
+        const auto wires = body.wiresInto(fallback.node);
+        const Node* text = wires.size() == 1 ? body.node(wires.front()->from.node) : nullptr;
+        // A default reads its own constant. It cannot depend on the boundary it supplies.
+        if (!op || op->op != "list.make.lines" || !text || text->kind != Node::Kind::Input ||
+            actual != n.valueType)
+            graphError(engine_errors::chainInvalid,
+                       {{"chain", def.id}, {"detail", "invalid list default for " + n.port}});
+    }
     std::set<std::string> outs;
     for (auto& o : def.outputs) {
         if (!outs.insert(o.port).second)
             graphError(engine_errors::graphDuplicateNode, {{"node", o.port}});
+        if (o.from.node.empty()) continue;
         const Node* src = body.node(o.from.node);
         if (!src) graphError(engine_errors::graphUnknownNode, {{"node", o.from.node}});
         if (src->kind == Node::Kind::Op && src->spec) {
@@ -214,6 +228,11 @@ struct Expander {
         f.state = Facts::State::Visiting;
         const ChainDef* def = g.chain(name);
         Facts r;
+        if (def->failure) {
+            f.state = Facts::State::Done;
+            f.failure = def->failure;
+            return f;
+        }
         r.ids.insert(def->id);
         std::set<std::string> below;
         for (auto& [id, n] : def->nodes) {
@@ -400,6 +419,7 @@ struct Expander {
                 auto w = s.parent->into.find(PortRef{s.instance->id, n.port});
                 if (w != s.parent->into.end()) return source(*s.parent, w->second->from);
             }
+            if (n.defaultFrom) return source(s, *n.defaultFrom);
             if (n.value) return PortRef{s.prefix + local.node, kInputPort};
             return std::nullopt;
         }

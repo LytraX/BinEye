@@ -83,14 +83,22 @@ Node readNode(const std::string& id, const json& n, const InputResolver& inputs,
         node.port = str(n, "port");
         node.valueType = readType(n, "valueType");
         if (n.contains("default") && !n["default"].is_null()) {
-            // Typed by its port; a record has no default, it can only be wired
-            if (node.valueType.base == ValueType::Record && !node.valueType.list)
-                throw FormError("chainInput " + id + ": a record has no default");
-            json value = n["default"];
+            if (node.valueType.list || node.valueType.base == ValueType::Record)
+                throw FormError("chainInput " + id + ": expected a scalar default");
+            const json& value = n["default"];
             if (!value.is_object()) throw FormError("a chainInput's default must be an object");
-            value["valueType"] = typeName(node.valueType);
-            node.value = inputs(value);
-            if (!node.value) throw FormError("chainInput " + id + ": its default was refused");
+            try {
+                node.value = inputs(value);
+            } catch (const FormError& e) {
+                throw FormError("chainInput " + id + ": " + e.what());
+            }
+            if (!node.value || node.value->type != node.valueType)
+                throw FormError("chainInput " + id + ": its default must match its valueType");
+        }
+        if (n.contains("defaultFrom")) {
+            if (!node.valueType.list || node.value)
+                throw FormError("chainInput " + id + ": defaultFrom supplies a list default");
+            node.defaultFrom = readPortRef(str(n, "defaultFrom"));
         }
         return node;
     }
@@ -180,8 +188,9 @@ std::shared_ptr<const ChainDef> readChain(const std::string& name, const json& c
         const json& outs = c["outputs"];
         if (!outs.is_array()) throw FormError("chain " + name + ": outputs must be an array");
         for (auto& o : outs) {
-            def->outputs.push_back(
-                {str(o, "port"), readPortRef(str(o, "from")), readType(o, "valueType")});
+            def->outputs.push_back({str(o, "port"),
+                                    o.contains("from") ? readPortRef(str(o, "from")) : PortRef{},
+                                    readType(o, "valueType")});
         }
     }
     if (c.contains("params")) {
@@ -329,12 +338,28 @@ PortRef readPortRef(const std::string& s) {
 Graph readGraph(const json& g, const InputResolver& inputs) {
     return guarded([&] {
         Graph graph;
-        // The definitions first: an instance takes its definition as it joins the graph. One
-        // that uses another not read yet is checked again when that one comes (Graph::setChain).
+        // Read every definition before checking interfaces between them. An invalid body
+        // stays addressable so that its instances can report why it gives no value.
         if (g.contains("chains")) {
             const json& chains = g["chains"];
             if (!chains.is_object()) throw FormError("chains must be an object");
-            for (auto& [name, c] : chains.items()) graph.setChain(name, readChain(name, c, inputs));
+            ChainMap definitions;
+            for (auto& [name, c] : chains.items()) {
+                auto refuse = [&](ChainFailure reason) {
+                    auto failed = std::make_shared<ChainDef>();
+                    failed->id = name;
+                    failed->failure = std::move(reason);
+                    definitions.emplace(name, std::move(failed));
+                };
+                try {
+                    definitions.emplace(name, guarded([&] { return readChain(name, c, inputs); }));
+                } catch (const FormError& e) {
+                    refuse({engine_errors::chainInvalid, {{"chain", name}, {"detail", e.what()}}});
+                } catch (const OpError& e) {
+                    refuse({e.id(), e.values()});
+                }
+            }
+            graph.loadChains(std::move(definitions));
         }
         std::vector<Node> chips;
         std::vector<Wire> wires;

@@ -16,10 +16,8 @@ export interface Point {
 /** A transmitter sends (an output), a receiver takes one line (an input) */
 export type PortType = 'transmitter' | 'receiver';
 
-/** Clockwise degrees from the right, normalized to [0). */
-export function normalizeAngle(angle: number): number {
-  return ((angle % 360) + 360) % 360;
-}
+export { normalizeAngle } from '@shared/format/common/junction';
+import { normalizeAngle } from '@shared/format/common/junction';
 
 export function angleNormal(angle: number): Point {
   switch (normalizeAngle(angle)) {

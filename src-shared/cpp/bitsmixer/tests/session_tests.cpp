@@ -88,7 +88,19 @@ void chainDefaults(Tally& t, Session& s, const std::string& mode) {
         })");
         auto& def = g["chains"]["def"];
         def["nodes"]["i"]["valueType"] = scenario.type;
-        def["nodes"]["i"]["default"] = {{scenario.form, scenario.value}};
+        std::string type = scenario.type;
+        if (type.rfind("list<", 0) == 0) {
+            def["nodes"]["i"]["defaultFrom"] = "lines.out";
+            def["nodes"]["constant"] = {
+                {"type", "input"}, {"value", {{"valueType", "text"}, {"text", scenario.value}}}};
+            def["nodes"]["lines"] = {{"type", "op"},
+                                     {"op", "list.make.lines"},
+                                     {"params", {{"itemType", type.substr(5, type.size() - 6)}}}};
+            def["wires"] = {{{"from", "constant.out"}, {"to", "lines.in"}}};
+        } else {
+            def["nodes"]["i"]["default"] = {{scenario.form, scenario.value},
+                                            {"valueType", scenario.type}};
+        }
         def["outputs"][0]["valueType"] = scenario.type;
         const std::string name = "session " + mode + ": chain default " + scenario.type;
         try {
@@ -377,27 +389,58 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
             t.check(
                 r.value("generation", uint64_t{0}) == gen0 + 1,
                 "session " + mode + ": a definition's edit re-expands its uses in one generation");
-            // The form's own refusals, with words
-            int formRefused = 0;
-            const char* malformed[] = {
-                R"({"nodes":{"c":{"type":"chainInput","port":"i1","valueType":"bytes"}}})",
-                R"({"nodes":{"a/b":{"type":"op","op":"bytes.order.reverse"}}})",
-                R"({"chains":{"x":{"nodes":{"i":{"type":"chainInput","port":"i1",
-                    "valueType":"list<record>"}}}},"nodes":{}})",
-                R"({"chains":{"x":{"wires":[]}},"nodes":{}})",
-                R"({"chains":{"x":{"nodes":{},"params":[{"id":"p1","targets":[3]}]}},"nodes":{}})",
-                R"({"chains":{"x":{"nodes":{},"outputs":[{"port":"o1","from":"a"}]}},"nodes":{}})"};
-            for (const char* b : malformed) {
+            for (const char* bad :
+                 {R"({"nodes":{"c":{"type":"chainInput","port":"i1","valueType":"bytes"}}})",
+                  R"({"nodes":{"a/b":{"type":"op","op":"bytes.order.reverse"}}})"}) {
+                bool refused = false;
                 try {
-                    s.command({{"cmd", "load"}, {"graph", json::parse(b)}});
+                    s.command({{"cmd", "load"}, {"graph", json::parse(bad)}});
                 } catch (const FormError& e) {
-                    ++formRefused;
-                    t.check(std::string(e.what()).size() > 8,
-                            "session " + mode + ": a refusal has words: " + e.what());
+                    refused = std::string(e.what()).size() > 8;
                 }
+                t.check(refused, "session " + mode + ": a malformed sheet is refused with words");
             }
-            t.check(formRefused == 6, "session " + mode + ": 6 malformed chain forms refused, " +
-                                          std::to_string(formRefused));
+            const std::pair<const char*, const char*> badDefinitions[] = {
+                {R"({"nodes":{"i":{"type":"chainInput","port":"i1","valueType":"list<record>"}}})",
+                 "list<T>"},
+                {R"({"wires":[]})", "nodes"},
+                {R"({"nodes":{},"params":[{"id":"p1","targets":[3]}]})", "node.param"},
+                {R"({"nodes":{},"outputs":[{"port":"o1","from":"a"}]})", "node.port"},
+                {R"({"nodes":{"i":{"type":"chainInput","port":"i1","valueType":"number",
+                    "default":{"text":"letters","valueType":"number"}}}})",
+                 "invalid number"},
+                {R"({"nodes":{"i":{"type":"chainInput","port":"i1","valueType":"bool",
+                    "default":{"hex":"02","valueType":"bool"}}}})",
+                 "a bool input"},
+            };
+            uint64_t invalidRequest = 100;
+            for (const auto& [bad, detail] : badDefinitions) {
+                json body = json::parse(R"({
+                    "nodes": {
+                        "broken":{"type":"chain","chain":"bad"},
+                        "other":{"type":"input","value":{"text":"available"}}
+                    }
+                })");
+                body["chains"]["bad"] = json::parse(bad);
+                s.command({{"cmd", "load"}, {"graph", body}});
+                q.node = "broken";
+                s.request(++invalidRequest, q, 0);
+                bool answered = waitFor(s, invalidRequest, c, 5000);
+                const auto& errors = c.status.errorValues;
+                const auto found = std::find_if(errors.begin(), errors.end(), [&](const auto& v) {
+                    return v.name == "detail" && v.value.find(detail) != std::string::npos;
+                });
+                t.check(answered && c.outcome == Ticket::Outcome::Error &&
+                            c.status.errorKey == "engine.errors.chainInvalid" &&
+                            found != errors.end(),
+                        "session " + mode + ": an invalid definition reports " + detail);
+                q.node = "other";
+                q.length = 64;
+                s.request(++invalidRequest, q, 0);
+                t.check(waitFor(s, invalidRequest, c, 5000) &&
+                            c.outcome == Ticket::Outcome::Value && text(c.window) == "available",
+                        "session " + mode + ": the independent input still gives its value");
+            }
             s.removeFile("big2");
         }
         chainDefaults(t, s, mode);

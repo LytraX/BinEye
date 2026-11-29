@@ -1,4 +1,3 @@
-import i18n from 'i18next';
 import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import type { BmSheet } from '@/bitsmixer/stores/types';
 import { chainTitle } from '@/bitsmixer/stores/chain-interface';
@@ -11,12 +10,18 @@ export function chainErrorTarget(instance: string, path: string | undefined) {
   return { instance, path: parts.slice(0, -1).join('/'), node: parts[parts.length - 1] };
 }
 
+/** The localized title of the version named by an engine diagnostic. */
+export function chainNameAt(sheet: BmSheet, hash: string): string | undefined {
+  const name = sheet.chains?.names[hash];
+  const definition = sheet.chains?.graph[hash];
+  return name && definition ? chainTitle({ id: definition.id, card: { name } }) : name;
+}
+
 export function chainPath(sheet: BmSheet, instance: string, path?: string, innerOp?: string) {
   const root = sheet.nodes.find(n => n.id === instance);
   const target = chainErrorTarget(instance, path);
   if (!target || root?.kind !== 'chain') return null;
   const graph = sheet.chains?.graph;
-  const names = sheet.chains?.names;
   const titles = [chainTitle(root.definition)];
   let hash = root.definition.hash;
   let op: string | undefined;
@@ -24,7 +29,7 @@ export function chainPath(sheet: BmSheet, instance: string, path?: string, inner
     const node = graph?.[hash]?.nodes[id];
     if (node?.type === 'chain') {
       hash = node.chain;
-      titles.push(names?.[hash] ?? id);
+      titles.push(chainNameAt(sheet, hash) ?? id);
     } else {
       op = node?.type === 'op' ? node.op : id === target.node ? innerOp : undefined;
       titles.push(op ? opTitle(op) : id);
@@ -41,18 +46,10 @@ export function chainErrorText(
 ): string {
   const values = { ...error.values };
   for (const field of ['chain', 'through', 'in']) {
-    const name = sheet.chains?.names[values[field]];
+    const name = chainNameAt(sheet, values[field]);
     if (name) values[field] = name;
   }
   const path = chainPath(sheet, instance, error.node, innerOp);
   if (!path) return errorText({ ...error, values });
-  const { item, items, ...detail } = values;
-  const text = `${path.titles.join(' › ')}: ${errorText({ ...error, values: detail }, path.op)}`;
-  return item === undefined || items === undefined
-    ? text
-    : i18n.t('tools.bitsmixer.list.itemError' as never, {
-        item: Number(item).toLocaleString('en-US'),
-        items: Number(items).toLocaleString('en-US'),
-        text,
-      });
+  return errorText({ ...error, values }, path.op, text => `${path.titles.join(' › ')}: ${text}`);
 }

@@ -441,17 +441,19 @@ export function BitsMixerSheet() {
 
   const renderNode = (node: BmUiNode, handlers: NodeCanvasHandlers) => {
     const key = `${loads}:${node.id}`;
+    const ownPort = (port: string | null) => (port?.startsWith(node.id + '::') ? port : null);
+    const hovered = ownPort(hoveredPortKey);
     const common = {
       spacePressed,
-      hoveredPointId: hoveredPortKey,
-      activePortKey,
+      hoveredPointId: hovered,
+      activePortKey: ownPort(activePortKey),
       dotRadius: DOT_RADIUS,
       zIndex: zIndexes.get(node.id) ?? 0,
       onDragStart: handlers.onDragStart,
       onConnectionMouseDown: handlers.onConnectionMouseDown,
       onDelete: handleDelete,
       onClick: handleClick,
-      invalidPorts: refusedPorts,
+      invalidPorts: hovered ? refusedPorts : NO_INVALID,
       nodeId: node.id,
     };
     switch (node.kind) {

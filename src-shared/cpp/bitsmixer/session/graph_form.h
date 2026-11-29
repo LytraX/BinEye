@@ -23,15 +23,17 @@
 //   { "setInput": { node, value } }, { "setRepeat": { node, repeat } } (repeat: null for off).
 // - Chains (bitsmixer-chains.md 3.7; engine/chain.h runs them):
 //     "chains": { "<name>": { "id"?: "<chain id>", "nodes": {...}, "wires": [...],
-//                 "outputs": [ { "port": "o1", "from": "<node>.<port>", "valueType": "bytes" } ],
+//                 "outputs": [ { "port": "o1", "from"?: "<node>.<port>", "valueType": "bytes" } ],
 //                 "params": [ { "id": "p1", "targets": [ "<node>.<param>" ] } ],
 //                 "pair": { "from": "i1", "to": "o1" } | null } }
 //   A definition's nodes are a sheet's, and { "type": "chainInput", "port": "i1", "valueType",
-//   "default"?: <value> | null }. An instance: { "type": "chain", "chain": "<name>",
-//   "params": { "p1": <value> }, "bypass", "repeat", "limits" }; its wires name its ports
+//   "default"?: <value> | null, "defaultFrom"?: "node.port" }. An instance: { "type": "chain",
+//   "chain": "<name>", "params": { "p1": <value> }, "bypass", "repeat", "limits" }; its wires name
+//   its ports
 //   ("n5.i1", "n5.o1", a wired promoted parameter "n5.p1"). The name is the page's hash, opaque
 //   here; `id`, when given, is the chain's own (a cycle is by id). A type is bytes, text, number,
-//   bool, record or list<T>; a default is an input's value, typed by its port.
+//   bool, record or list<T>; a scalar default carries its own valueType. A list default
+//   reads a list.make.lines op fed by a constant text input. An unwired output omits from.
 //   Edits: { "setChain": { hash, chain } } (adds a definition, or replaces one),
 //   { "dropChain": "<hash>" }, { "setNodeChain": { node, chain, wires } } (an instance's new
 //   version, and the wires it keeps; its other wires go).

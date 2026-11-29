@@ -100,6 +100,15 @@ struct ChainFailure {
     std::vector<ErrorValue> values;
 };
 
+struct PortRef {
+    NodeId node;
+    std::string port; // an output port; on a wire's end, an input port or a parameter's id
+    bool operator==(const PortRef& o) const { return node == o.node && port == o.port; }
+    bool operator<(const PortRef& o) const {
+        return node < o.node || (node == o.node && port < o.port);
+    }
+};
+
 struct Node {
     // Op and Input on a sheet; ChainInput only inside a definition; Chain: an instance
     enum class Kind : uint8_t { Op, Input, ChainInput, Chain };
@@ -121,6 +130,7 @@ struct Node {
     // A chain input: its port's id on the instance, and its declared type
     std::string port;
     VType valueType;
+    std::optional<PortRef> defaultFrom;
 
     // A chain instance: its definition's name in the graph's chains. `params` hold its promoted
     // parameters' values by their ids; bypass, repeat and limits are the instance's.
@@ -136,15 +146,6 @@ struct Node {
     bool opaque() const { return kind == Kind::Op && spec == nullptr; }
 };
 
-struct PortRef {
-    NodeId node;
-    std::string port; // an output port; on a wire's end, an input port or a parameter's id
-    bool operator==(const PortRef& o) const { return node == o.node && port == o.port; }
-    bool operator<(const PortRef& o) const {
-        return node < o.node || (node == o.node && port < o.port);
-    }
-};
-
 struct Wire {
     PortRef from, to;
 };
@@ -152,7 +153,7 @@ struct Wire {
 // A definition's output port: its inner source and its declared type
 struct ChainOutput {
     std::string port;
-    PortRef from;
+    PortRef from; // empty node when the output is unwired
     VType valueType;
 };
 
@@ -170,6 +171,7 @@ struct ChainParam {
 // form names it (a cycle is a chain inside itself by id, at any version), else its name.
 struct ChainDef {
     std::string id;
+    std::optional<ChainFailure> failure;
     std::map<NodeId, Node> nodes;
     std::vector<Wire> wires;
     std::vector<ChainOutput> outputs;
@@ -261,6 +263,8 @@ public:
     // Adds or replaces a definition, checked (checkChain), with every definition that uses it
     // and every instance's wires; the instances that name it take it
     void setChain(const std::string& name, std::shared_ptr<const ChainDef> def);
+    // Installs the definitions of a new graph and records each refused body individually.
+    void loadChains(ChainMap chains);
     const ChainMap& chains() const { return chains_; }
     const ChainDef* chain(const std::string& name) const;
     // A definition's own checks (OpError when refused): its nodes and wires as a graph of their

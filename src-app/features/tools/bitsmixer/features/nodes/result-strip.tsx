@@ -16,7 +16,7 @@ import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   converterOpAt,
-  chainListInput,
+  chainListInputLabel,
   missingInput,
   outputTypeOf,
 } from '@/bitsmixer/stores/ports';
@@ -29,7 +29,7 @@ import { firstLine, formatSize, hexPairs } from '@/bitsmixer/utils/format';
 import { isScalar } from '@/bitsmixer/utils/value-text';
 import { nodeTitle } from './node-look';
 import { ScalarSummary } from './scalar-value';
-import { usePortHead } from './use-wired-source';
+import { usePortHeadResult } from './use-wired-source';
 import { useRecordFacts, type RecordFacts } from './record-facts';
 import { RecordChip, recordChipText } from './record-in-view';
 import { useRecordJson } from './record-json';
@@ -103,11 +103,71 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   const waitingTitle = useSheetStore(s =>
     waitingOn ? nodeTitle(s.nodes.find(n => n.id === waitingOn)) : ''
   );
-  const error = status?.state === 'error' ? status.error : result?.error;
-  const chainError = useSheetStore(s => {
+  // A `text` value shows its first line, not hex (bitsmixer-nodes.md 4.1); so does a `record`,
+  // whose bytes start with the text it was parsed from (ENGINE.md, "Records")
+  // The sheet's type: an output that follows its input (Item at, Join) is text when
+  // that's text
+  // Another output's own type (Find all's Count, Find bytes' Matches), not the first's
+  const outType = type ?? (opId ? listType : undefined);
+  const isBytes = (outType ?? 'bytes') === 'bytes' && !listOut;
+  const isText = outType === 'text' || outType === 'record';
+  const chainOutput = useSheetStore(s => {
     const node = s.nodes.find(n => n.id === nodeId);
     if (node?.kind !== 'chain') return null;
-    const port = chainListInput(s, node);
+    const output = s.chains?.graph[node.definition.hash]?.outputs.find(p => p.port === shownPort);
+    return output && !output.from ? 'unwired' : 'wired';
+  });
+  const independent = otherPort && chainOutput === 'wired';
+  const unwired = chainOutput === 'unwired';
+  const synced = useEngineStore(s => s.keys[nodeId] !== undefined);
+  const firstReady = !!result && !result.error && result.state !== 'error';
+  const portResult = usePortHeadResult(
+    otherPort &&
+      !listOut &&
+      !cancelled &&
+      (independent ? synced && !noInput : !unwired && firstReady)
+      ? nodeId
+      : null,
+    otherPort && !listOut ? (port ?? null) : null,
+    isBytes
+  );
+  const portHead = portResult?.value;
+  const valueReady = independent ? !!portHead : firstReady;
+  const isRecordOut = outType === 'record' && !listOut;
+  const facts = useRecordFacts(
+    nodeId,
+    !unwired && isRecordOut && summary === undefined,
+    false,
+    otherPort ? port : undefined
+  );
+  const json = useRecordJson(isRecordOut && valueReady ? nodeId : null, shownPort ?? null);
+  const list = useListFacts(
+    nodeId,
+    otherPort ? port : undefined,
+    !unwired && listOut && (otherPort ? !noInput && (!independent || synced) : valueReady)
+  );
+  const shown =
+    !otherPort || listOut
+      ? result
+      : portHead && independent
+        ? { ...portHead, repeat: undefined }
+        : result && portHead
+          ? { ...result, ...portHead, formats: portHead.formats }
+          : undefined;
+
+  const error = unwired
+    ? undefined
+    : independent
+      ? listOut && list.state === 'error'
+        ? list.error
+        : portResult?.error
+      : status?.state === 'error'
+        ? status.error
+        : result?.error;
+  const chainError = useSheetStore(s => {
+    const node = s.nodes.find(n => n.id === nodeId);
+    if (node?.kind !== 'chain' || unwired) return null;
+    const port = chainListInputLabel(s, node);
     if (port) return errorText({ key: 'engine.errors.chainPerItem', values: { port } });
     if (!error || errorKind(error.key) === 'noInput') return null;
     if (error.node && error.node !== nodeId && !error.node.startsWith(nodeId + '/')) return null;
@@ -122,46 +182,6 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
     }
     return nodeTitle(s.nodes.find(n => n.id === error.node));
   });
-
-  // A `text` value shows its first line, not hex (bitsmixer-nodes.md 4.1); so does a `record`,
-  // whose bytes start with the text it was parsed from (ENGINE.md, "Records")
-  // The sheet's type: an output that follows its input (Item at, Join) is text when
-  // that's text
-  // Another output's own type (Find all's Count, Find bytes' Matches), not the first's
-  const outType = type ?? (opId ? listType : undefined);
-  const isBytes = (outType ?? 'bytes') === 'bytes' && !listOut;
-  const isText = outType === 'text' || outType === 'record';
-  // A record's size is its format and items, the sizes on hover
-  const valueReady = !!result && !result.error && result.state !== 'error';
-  const isRecordOut = outType === 'record' && !listOut;
-  // Its facts (format, items), for the size's hover, and on the record's own port
-  const facts = useRecordFacts(
-    nodeId,
-    isRecordOut && summary === undefined,
-    false,
-    otherPort ? port : undefined
-  );
-  // A record's preview is its JSON, with its size: never its own bytes, which
-  // are its input and then its index
-  const json = useRecordJson(isRecordOut && valueReady ? nodeId : null, shownPort ?? null);
-  const list = useListFacts(
-    nodeId,
-    otherPort ? port : undefined,
-    listOut && (otherPort ? !noInput : valueReady)
-  );
-  // Another output that isn't a list: its own first bytes and size, by its own window;
-  // the strip's result is the node's first output's
-  const portHead = usePortHead(
-    otherPort && !listOut && valueReady && !cancelled ? nodeId : null,
-    otherPort && !listOut ? (port ?? null) : null,
-    isBytes
-  );
-  const shown =
-    otherPort && !listOut
-      ? result && portHead
-        ? { ...result, ...portHead, formats: portHead.formats }
-        : undefined
-      : result;
 
   let content: React.ReactNode;
   let tone: string | undefined;
@@ -179,7 +199,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
         {t(ownAbsent ? 'tools.bitsmixer.strip.absent' : 'tools.bitsmixer.strip.noValue')}
       </span>
     );
-  } else if (noInput) {
+  } else if (noInput || unwired) {
     content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.noInput')}</span>;
   } else if (cancelled) {
     content = (

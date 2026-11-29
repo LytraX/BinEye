@@ -27,7 +27,7 @@ import { readNumber } from '@shared/tools/bitsmixer/number-value';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { chainErrorText, chainPath } from '@/bitsmixer/engine/chain-path';
-import { chainListInput, liftedPorts, missingInput } from '@/bitsmixer/stores/ports';
+import { chainListInputLabel, liftedPorts, missingInput } from '@/bitsmixer/stores/ports';
 import { useCheckResults } from '@/bitsmixer/stores/check-results';
 import { passingPair } from '@/bitsmixer/stores/bypass';
 import { REPEAT_MAX_LIMIT, REPEAT_SIZE_LIMIT, repeating } from '@/bitsmixer/stores/repeat';
@@ -161,7 +161,7 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   });
   const bypassed = useSheetStore(s => passingPair(s.nodes.find(n => n.id === nodeId)) !== null);
   const repeats = useSheetStore(s => repeating(s.nodes.find(n => n.id === nodeId)));
-  const listInput = useSheetStore(s => (chain ? chainListInput(s, chain) : undefined));
+  const listInput = useSheetStore(s => (chain ? chainListInputLabel(s, chain) : undefined));
   const drafts = useParamDraftsOf(nodeId, spec);
   // A Check monitor's checks that didn't pass
   const failingChecks = useCheckResults(s => s.failing[nodeId]);
@@ -181,36 +181,26 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   );
   const states = useMemo(
     () =>
-      listInput
-        ? [
-            {
-              kind: 'inputError' as const,
-              error: {
-                key: 'engine.errors.chainPerItem',
-                values: { port: listInput },
-                node: nodeId,
-              },
-            },
-          ]
-        : statusStates({
-            nodeId,
-            isChain: !!chain,
-            chainNotice: chain?.chainNotice,
-            status: shownStatus,
-            result,
-            spec,
-            host: engineHost(),
-            multiThreaded: webMultiThreaded(),
-            spilledBytes,
-            hideSpeedNotes,
-            missingInput: missing,
-            drafts,
-            bypassed,
-            repeats,
-            failingChecks,
-            truncated,
-            weakKey,
-          }),
+      statusStates({
+        nodeId,
+        isChain: !!chain,
+        chainNotice: chain?.chainNotice,
+        chainListInput: listInput,
+        status: shownStatus,
+        result,
+        spec,
+        host: engineHost(),
+        multiThreaded: webMultiThreaded(),
+        spilledBytes,
+        hideSpeedNotes,
+        missingInput: missing,
+        drafts,
+        bypassed,
+        repeats,
+        failingChecks,
+        truncated,
+        weakKey,
+      }),
     [
       nodeId,
       chain,

@@ -1,7 +1,6 @@
-import { createRef, memo, useMemo } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuComponent } from 'react-icons/lu';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { ChainNode as ChainNodeModel } from '@/bitsmixer/stores/types';
 import {
   chainPorts,
@@ -9,10 +8,16 @@ import {
   chainTitle,
   promotedParams,
 } from '@/bitsmixer/stores/chain-interface';
-import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import {
+  nodePoint,
+  portDescription,
+  useNodePortWiring,
+  usePortAnchors,
+  useVisiblePortRows,
+} from './node-ports';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { chainColor } from './node-look';
-import { InputType, OP_NODE_MIN_WIDTH, portGlyph } from './op-node';
+import { InputType, OP_NODE_MIN_WIDTH } from './op-node';
 import { ParamRow } from './param-row';
 import { ResultStrip } from './result-strip';
 import styles from './bm-node.module.scss';
@@ -24,42 +29,84 @@ export function ChainMark() {
 function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
   const { node } = props;
   const { definition } = node;
-  useTranslation();
+  const { i18n } = useTranslation();
+  const language = i18n.resolvedLanguage;
   const { inputs, outputs } = useMemo(() => chainPorts(definition), [definition]);
   const promotions = useMemo(() => promotedParams(definition), [definition]);
-  const edges = useSheetStore(s => s.edges);
-  const wired = new Map(
-    edges.filter(e => e.to.node === node.id).map(e => [e.to.port, e.from.node])
-  );
+  const { wired, wiredOuts, types } = useNodePortWiring(node.id);
   const params = Object.fromEntries(promotions.map(p => [p.id, node.params[p.id] ?? p.value]));
-  const visible = promotions.filter(p => {
-    const when = p.param.visibleWhen;
-    if (wired.has(p.id) || !when) return true;
-    const value = params[when.param];
-    return 'equals' in when ? value === when.equals : when.in.some(choice => value === choice);
-  });
-  const anchorRefs = useMemo(() => {
-    return new Map<string, React.RefObject<HTMLElement | null>>(
-      [...inputs.map(p => p.port), ...promotions.map(p => p.id), ...outputs.map(p => p.port)].map(
-        id => [id, createRef<HTMLElement>()]
-      )
-    );
-  }, [inputs, outputs, promotions]);
-  const port = (
-    id: string,
-    valueType: string,
-    direction: 'receiver' | 'transmitter'
-  ): ConnectionPointDefinition => ({
-    id,
-    type: direction,
-    x: direction === 'receiver' ? 0 : 1,
-    y: 0.5,
-    dataType: valueType,
-    ...portGlyph(valueType),
-    positionMode: 'anchor',
-    anchorId: id,
-    anchorVerticalAlign: 'center',
-  });
+  const rowSpec = useMemo(
+    () => ({
+      id: definition.id,
+      params: promotions.map(p => ({ ...p.param, id: p.id, default: p.value })),
+    }),
+    [definition.id, promotions]
+  );
+  const label = useCallback(
+    (field: string) => {
+      const promotion = promotions.find(p => field === `params.${p.id}.label`);
+      return chainText(definition, field, promotion?.name ?? field, language);
+    },
+    [definition, promotions, language]
+  );
+  const { shownIds, locks } = useVisiblePortRows(rowSpec, params, wired, wiredOuts, label);
+  const visible = useMemo(() => promotions.filter(p => shownIds.has(p.id)), [promotions, shownIds]);
+  const anchorIds = useMemo(
+    () => [
+      ...inputs.map(p => p.port),
+      ...promotions.filter(p => p.param.port).map(p => p.id),
+      ...outputs.map(p => p.port),
+    ],
+    [inputs, outputs, promotions]
+  );
+  const anchorRefs = usePortAnchors(anchorIds);
+  const connectionDefinitions = useMemo(() => {
+    const description = (field: string, name: string) =>
+      portDescription(
+        chainText(
+          definition,
+          `${field}.tooltip`,
+          chainText(definition, `${field}.label`, name, language),
+          language
+        )
+      );
+    return [
+      ...inputs.map(p =>
+        nodePoint(
+          p.port,
+          'receiver',
+          0.5,
+          p.valueType,
+          types.ins.get(p.port),
+          description(`ports.${p.port}`, p.name)
+        )
+      ),
+      ...visible.flatMap(p =>
+        p.param.port
+          ? [
+              nodePoint(
+                p.id,
+                'receiver',
+                0.5,
+                p.param.port.type,
+                types.ins.get(p.id),
+                description(`params.${p.id}`, p.name)
+              ),
+            ]
+          : []
+      ),
+      ...outputs.map(p =>
+        nodePoint(
+          p.port,
+          'transmitter',
+          0.5,
+          p.valueType,
+          types.outs.get(p.port),
+          description(`ports.${p.port}`, p.name)
+        )
+      ),
+    ];
+  }, [definition, inputs, outputs, visible, types, language]);
 
   return (
     <BmNodeFrame
@@ -70,11 +117,7 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
       textColor="rgba(0, 0, 0, 0.82)"
       minWidth={OP_NODE_MIN_WIDTH}
       anchorRefs={anchorRefs}
-      connectionDefinitions={[
-        ...inputs.map(p => port(p.port, p.valueType, 'receiver')),
-        ...visible.flatMap(p => (p.param.port ? [port(p.id, p.param.port.type, 'receiver')] : [])),
-        ...outputs.map(p => port(p.port, p.valueType, 'transmitter')),
-      ]}
+      connectionDefinitions={connectionDefinitions}
       menu
     >
       {(inputs.length > 0 || visible.length > 0) && (
@@ -106,6 +149,7 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
               value={params[p.id]}
               form={node.forms?.[p.id]}
               wiredFrom={wired.get(p.id) ?? null}
+              lockedBy={locks.get(p.id) ?? null}
             />
           ))}
         </div>

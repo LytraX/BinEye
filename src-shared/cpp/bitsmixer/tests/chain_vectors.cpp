@@ -129,8 +129,10 @@ json graphFormOf(const ChainFolder& f) {
         } else if (type == "chainInput") {
             json g = {
                 {"type", "chainInput"}, {"port", n.at("port")}, {"valueType", n.at("valueType")}};
-            if (n.contains("default") && !n["default"].is_null())
+            if (n.contains("default") && !n["default"].is_null()) {
                 g["default"] = constantValue(n["default"], what + "'s default");
+                g["default"]["valueType"] = n.at("valueType");
+            }
             nodes[id] = g;
         } else if (type == "chainOutput") {
             outputs[id] = {{"port", n.at("port")}, {"valueType", n.at("valueType")}};

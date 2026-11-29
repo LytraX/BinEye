@@ -1,0 +1,394 @@
+{
+  "source": "made: malformed chain definitions, list default parsing, fallback precedence and unwired outputs in the engine graph form",
+  "graph": {
+    "chains": {
+      "badBool": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bool",
+            "default": {
+              "valueType": "bytes",
+              "hex": "02"
+            }
+          }
+        },
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "i.out",
+            "valueType": "bool"
+          }
+        ]
+      },
+      "badNumber": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "number",
+            "default": {
+              "valueType": "bytes",
+              "text": "letters"
+            }
+          }
+        },
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "i.out",
+            "valueType": "number"
+          }
+        ]
+      },
+      "badList": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "list<bool>",
+            "defaultFrom": "lines.out"
+          },
+          "text": {
+            "type": "input",
+            "value": {
+              "valueType": "text",
+              "text": "true\nperhaps"
+            }
+          },
+          "lines": {
+            "type": "op",
+            "op": "list.make.lines",
+            "params": {
+              "itemType": "bool"
+            }
+          }
+        },
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "i.out",
+            "valueType": "list<bool>"
+          }
+        ],
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "lines.in"
+          }
+        ]
+      },
+      "badHexList": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "list<bytes>",
+            "defaultFrom": "lines.out"
+          },
+          "text": {
+            "type": "input",
+            "value": {
+              "valueType": "text",
+              "text": "aa\nF"
+            }
+          },
+          "lines": {
+            "type": "op",
+            "op": "list.make.lines",
+            "params": {
+              "itemType": "bytes"
+            }
+          }
+        },
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "i.out",
+            "valueType": "list<bytes>"
+          }
+        ],
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "lines.in"
+          }
+        ]
+      },
+      "unused": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "number",
+            "default": {
+              "valueType": "bytes",
+              "text": "1.2.3"
+            }
+          }
+        },
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "i.out",
+            "valueType": "number"
+          }
+        ]
+      },
+      "noSource": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "connected"
+            }
+          }
+        },
+        "outputs": [
+          {
+            "port": "o1",
+            "valueType": "bytes"
+          },
+          {
+            "port": "o2",
+            "valueType": "bytes",
+            "from": "text.out"
+          }
+        ]
+      },
+      "nested": {
+        "nodes": {
+          "child": {
+            "type": "chain",
+            "chain": "badNumber"
+          }
+        },
+        "outputs": [
+          {
+            "port": "o1",
+            "valueType": "number",
+            "from": "child.o1"
+          }
+        ]
+      },
+      "goodList": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "list<bool>",
+            "defaultFrom": "lines.out"
+          },
+          "text": {
+            "type": "input",
+            "value": {
+              "valueType": "text",
+              "text": "false"
+            }
+          },
+          "lines": {
+            "type": "op",
+            "op": "list.make.lines",
+            "params": {
+              "itemType": "bool"
+            }
+          }
+        },
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "i.out",
+            "valueType": "list<bool>"
+          }
+        ],
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "lines.in"
+          }
+        ]
+      }
+    },
+    "nodes": {
+      "badBool": {
+        "type": "chain",
+        "chain": "badBool"
+      },
+      "badNumber": {
+        "type": "chain",
+        "chain": "badNumber"
+      },
+      "badList": {
+        "type": "chain",
+        "chain": "badList"
+      },
+      "badHexList": {
+        "type": "chain",
+        "chain": "badHexList"
+      },
+      "noSource": {
+        "type": "chain",
+        "chain": "noSource"
+      },
+      "nested": {
+        "type": "chain",
+        "chain": "nested"
+      },
+      "goodList": {
+        "type": "chain",
+        "chain": "goodList"
+      },
+      "plain": {
+        "type": "input",
+        "value": {
+          "text": "hello"
+        }
+      },
+      "reverse": {
+        "type": "op",
+        "op": "bytes.order.reverse"
+      },
+      "count": {
+        "type": "op",
+        "op": "list.shape.count"
+      }
+    },
+    "wires": [
+      {
+        "from": "plain.out",
+        "to": "reverse.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "another node computes even with malformed definitions present",
+      "request": {
+        "node": "reverse"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "olleh"
+        }
+      }
+    },
+    {
+      "name": "mistyped number is contained on the instance",
+      "request": {
+        "node": "badNumber"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainInvalid",
+        "errorNode": "badNumber"
+      }
+    },
+    {
+      "name": "a nested reference retains the malformed definition reason",
+      "request": {
+        "node": "nested"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainInvalid",
+        "errorNode": "nested"
+      }
+    },
+    {
+      "name": "mistyped bool is contained on the instance",
+      "request": {
+        "node": "badBool"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainInvalid",
+        "errorNode": "badBool"
+      }
+    },
+    {
+      "name": "list defaults use the op and identify the invalid line",
+      "request": {
+        "node": "badList"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "list.make.lines.errors.notBool",
+        "errorNode": "badList/lines",
+        "errorValues": {
+          "line": "2",
+          "text": "perhaps"
+        }
+      }
+    },
+    {
+      "name": "bytes list defaults report an odd digit on the line",
+      "request": {
+        "node": "badHexList"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "list.make.lines.errors.oddHex",
+        "errorNode": "badHexList/lines",
+        "errorValues": {
+          "line": "2",
+          "text": "F"
+        }
+      }
+    },
+    {
+      "name": "wire a valid list over the default",
+      "edit": {
+        "connect": {
+          "from": "goodList.o1",
+          "to": "badList.i1"
+        }
+      },
+      "expect": {}
+    },
+    {
+      "name": "read the instance as a list",
+      "edit": {
+        "connect": {
+          "from": "badList.o1",
+          "to": "count.in"
+        }
+      },
+      "expect": {}
+    },
+    {
+      "name": "a wire takes precedence over an invalid list default",
+      "request": {
+        "node": "count"
+      },
+      "expect": {
+        "outcome": "value"
+      }
+    },
+    {
+      "name": "an unwired first output reports no input",
+      "request": {
+        "node": "noSource"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing",
+        "errorNode": "noSource"
+      }
+    },
+    {
+      "name": "an independently wired second output still gives its value",
+      "request": {
+        "node": "noSource",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "connected"
+        }
+      }
+    }
+  ]
+}

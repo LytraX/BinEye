@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { MAX_OFFSET, planWindows, ShownWindows, WINDOW_BYTES, type HexView } from './hex-windows';
 
@@ -79,6 +80,10 @@ export function useHexWindows(
    */
   port?: string
 ): HexWindows {
+  // A chain's outputs can have independent sources. Its strip describes only the first one.
+  const namedChainOutput = useSheetStore(
+    s => !!port && s.nodes.some(node => node.id === sourceNode && node.kind === 'chain')
+  );
   const result = useEngineStore(s => (sourceNode ? s.results[sourceNode] : undefined));
   const cancelled = useEngineStore(s => (sourceNode ? s.cancelled[sourceNode] === true : false));
   const store = useRef(new ShownWindows(KEEP_WINDOWS));
@@ -142,7 +147,7 @@ export function useHexWindows(
       setError(result?.error ?? null);
       return;
     }
-    if (port) return;
+    if (namedChainOutput) return;
     setFound(f => {
       const size = f.size ?? result?.size ?? null;
       const extent = Math.max(f.extent, result ? (result.size ?? result.known) : 0);
@@ -151,7 +156,7 @@ export function useHexWindows(
     setError(result?.error ?? null);
     // slice?.key stands for the slice
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result, slice?.key, port]);
+  }, [result, slice?.key, namedChainOutput]);
 
   const size = found.size;
   const extent = found.size ?? found.extent;
@@ -161,9 +166,10 @@ export function useHexWindows(
     () =>
       planWindows(
         view,
-        size ?? (extent > 0 ? extent + WINDOW_BYTES : port && valueKey ? WINDOW_BYTES : 0)
+        size ??
+          (extent > 0 ? extent + WINDOW_BYTES : namedChainOutput && valueKey ? WINDOW_BYTES : 0)
       ),
-    [view, size, extent, port, valueKey]
+    [view, size, extent, namedChainOutput, valueKey]
   );
   const planKey = `${plan.visible.join(',')}|${plan.around.join(',')}`;
 

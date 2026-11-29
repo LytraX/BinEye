@@ -5,11 +5,11 @@
  * under More options), and the result strip with the output's port at its right edge. Texts are
  * the op's (texts.en.json); nothing here is op-specific.
  */
-import React, { createRef, memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuChevronDown, LuChevronUp } from 'react-icons/lu';
 import { UnknownNode } from '@features/node-canvas/nodes/unknown-node';
-import type { ConnectionPointDefinition, PortGlyph } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
 import { opText, opTitle, specOf, type OpSpec } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -22,10 +22,9 @@ import { categoryColor } from './node-look';
 import { ParamRow } from './param-row';
 import { ResultStrip } from './result-strip';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
-import { hidingLocks, rowsShown } from '@/bitsmixer/stores/param-rows';
+import { nodePoint, usePortAnchors, useNodePortWiring, useVisiblePortRows } from './node-ports';
 import { paramShown } from '@shared/tools/bitsmixer/op-spec';
-import { converterOf, flowOf, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
-import { convertedType, passesThrough } from '@/bitsmixer/stores/converters';
+import { missingInput } from '@/bitsmixer/stores/ports';
 import { isList, itemOf, takesListWhole } from '@shared/tools/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
@@ -51,47 +50,13 @@ const LINE = themeColor('tools.bitsmixer.nodes.line');
 /** The op node's narrowest width */
 export const OP_NODE_MIN_WIDTH = 300;
 
-/**
- * A value type's glyph in its port's dot (4.1): `bytes` a filled square, `text` a hollow one (a ring
- * in the port's colour, the node's ground inside), `record` the ring with a filled square inside
- * (a box of fields), `bool` a diamond
- */
-export function glyphOf(type: string): PortGlyph | undefined {
-  // A list: its item type's glyph, stacked (portGlyph)
-  const item = itemOf(type);
-  if (item) return glyphOf(item);
-  if (type === 'bytes') return 'square';
-  if (type === 'text') return 'hollowSquare';
-  if (type === 'record') return 'framedSquare';
-  if (type === 'bool') return 'diamond';
-  return undefined;
-}
-
-/**
- * A port's glyph and whether it's stacked: a list wire's or a list port's (Join's,
- * Count's: its item type's glyph, a circle when it takes any), else its type's
- */
-export function portGlyph(type: string, wholeList = false, items?: readonly string[]) {
-  if (wholeList) {
-    return { glyph: items?.length === 1 ? glyphOf(items[0]) : undefined, stacked: true };
-  }
-  return { glyph: glyphOf(type), stacked: itemOf(type) !== null };
-}
+export { glyphOf, portGlyph } from './node-ports';
 
 /** A type's words on a row: "text", or a list's "list of texts" */
 export function typeWords(t: (k: string, v?: Record<string, unknown>) => string, type: string) {
   const item = itemOf(type);
   if (!item) return t(`tools.bitsmixer.types.${type}`);
   return t('tools.bitsmixer.types.listOf', { items: t(`tools.bitsmixer.types.plural.${item}`) });
-}
-
-/** The wired parameters' sources: `param → node`, as a stable string for the selector */
-function wiredParams(edges: ReturnType<typeof useSheetStore.getState>['edges'], nodeId: string) {
-  return edges
-    .filter(e => e.to.node === nodeId)
-    .map(e => `${e.to.port}=${e.from.node}`)
-    .sort()
-    .join('|');
 }
 
 /**
@@ -409,42 +374,10 @@ function OpBody({
   useParseErrorHighlight(node.id, node.op);
   // An item's error in a run per item: its bytes marked in the views of its list's source
   useItemErrorHighlight(node.id);
-  const wiredKey = useSheetStore(s => wiredParams(s.edges, node.id));
-  // The types its wires carry and its outputs give in this sheet: a list's glyph is
-  // stacked; a list where it runs per item
-  const typesKey = useSheetStore(s => {
-    const flow = flowOf(s, node.id);
-    const ins = s.edges
-      .filter(e => e.to.node === node.id)
-      .map(e => {
-        // A wire's converter that runs: the port gets what it gives
-        const carried = outputTypeOf(s, e.from);
-        const conv = converterOf(s, e);
-        return `${e.to.port}=${conv && !passesThrough(conv) ? convertedType(carried, conv.op) : carried}`;
-      })
-      .sort();
-    const outs = Object.entries(flow.outputs).map(([k, v]) => `${k}=${v}`);
-    return `${ins.join(',')}|${outs.join(',')}`;
-  });
-  const types = useMemo(() => {
-    const [ins, outs] = typesKey.split('|');
-    const parse = (x: string) =>
-      new Map(x ? x.split(',').map(p => p.split('=') as [string, string]) : []);
-    return { ins: parse(ins), outs: parse(outs) };
-  }, [typesKey]);
-  const wired = useMemo(
-    () => new Map(wiredKey ? wiredKey.split('|').map(p => p.split('=') as [string, string]) : []),
-    [wiredKey]
-  );
+  const { wired, wiredOuts, types } = useNodePortWiring(node.id);
 
   // The outputs drawn: one with visibleWhen while its parameter has the value (AES
   // encrypt's Tag, for GCM), and always while it's wired; an internal one never
-  const wiredOutsKey = useSheetStore(s =>
-    [...new Set(s.edges.filter(e => e.from.node === node.id).map(e => e.from.port))]
-      .sort()
-      .join('|')
-  );
-  const wiredOuts = useMemo(() => new Set(wiredOutsKey.split('|')), [wiredOutsKey]);
   const outputsShown = useMemo(() => {
     return spec.outputs.filter(
       p =>
@@ -452,69 +385,45 @@ function OpBody({
     );
   }, [spec, node.params, wiredOuts]);
 
-  // The rows shown: a wired parameter's row always, whatever hides it; and the
-  // settings that would hide one, or a wired output, locked with their labels
-  const shownKey = rowsShown(spec, node.params, wired).join('|');
-  const shownIds = useMemo(() => new Set(shownKey.split('|')), [shownKey]);
-  const locks = useMemo(() => hidingLocks(spec, wired, wiredOuts), [spec, wired, wiredOuts]);
+  const { locks, shownIds } = useVisiblePortRows(spec, node.params, wired, wiredOuts);
 
-  // One anchor per input row, per wirable parameter's row, and for the strip (the output)
-  const anchorRefs = useMemo(() => {
-    const refs = new Map<string, React.RefObject<HTMLElement | null>>();
-    for (const p of spec.inputs) refs.set(p.id, createRef<HTMLDivElement>());
-    for (const p of spec.params) if (p.port) refs.set(p.id, createRef<HTMLDivElement>());
-    for (const p of spec.outputs) refs.set(p.id, createRef<HTMLDivElement>());
-    return refs;
-  }, [spec]);
-
+  const anchorIds = useMemo(
+    () => [
+      ...spec.inputs.map(p => p.id),
+      ...spec.params.filter(p => p.port).map(p => p.id),
+      ...spec.outputs.map(p => p.id),
+    ],
+    [spec]
+  );
+  const anchorRefs = usePortAnchors(anchorIds);
   const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(() => {
     const tip = (port: string): { key: TranslationKey } => ({
       key: `tools.bitsmixer.ops.${spec.id}.ports.${port}.tooltip` as TranslationKey,
     });
     return [
-      ...spec.inputs.map(p => ({
-        id: p.id,
-        type: 'receiver' as const,
-        x: 0,
-        y: 0.2,
-        dataType: p.type,
-        ...portGlyph(types.ins.get(p.id) ?? p.type, takesListWhole(p), p.items),
-        description: tip(p.id),
-        positionMode: 'anchor' as const,
-        anchorId: p.id,
-        anchorVerticalAlign: 'center' as const,
-      })),
-      // A hidden row's port is hidden too; a wired one's row is never hidden
+      ...spec.inputs.map(p =>
+        nodePoint(
+          p.id,
+          'receiver',
+          0.2,
+          p.type,
+          types.ins.get(p.id),
+          tip(p.id),
+          true,
+          takesListWhole(p),
+          p.items
+        )
+      ),
       ...spec.params
         .filter(p => p.port && shownIds.has(p.id))
-        .map(p => ({
-          id: p.id,
-          type: 'receiver' as const,
-          x: 0,
-          y: 0.5,
-          dataType: p.port?.type,
-          ...portGlyph(types.ins.get(p.id) ?? p.port?.type ?? 'bytes'),
-          description: {
+        .map(p =>
+          nodePoint(p.id, 'receiver', 0.5, p.port?.type, types.ins.get(p.id), {
             key: `tools.bitsmixer.ops.${spec.id}.params.${p.id}.tooltip` as TranslationKey,
-          },
-          positionMode: 'anchor' as const,
-          anchorId: p.id,
-          anchorVerticalAlign: 'center' as const,
-        })),
-      // An internal output (Equal's Same for) is the page's own nodes' to read: no port;
-      // one hidden by its parameter neither
-      ...outputsShown.map(p => ({
-        id: p.id,
-        type: 'transmitter' as const,
-        x: 1,
-        y: 0.9,
-        dataType: p.type,
-        ...portGlyph(types.outs.get(p.id) ?? p.type),
-        description: tip(p.id),
-        positionMode: 'anchor' as const,
-        anchorId: p.id,
-        anchorVerticalAlign: 'center' as const,
-      })),
+          })
+        ),
+      ...outputsShown.map(p =>
+        nodePoint(p.id, 'transmitter', 0.9, p.type, types.outs.get(p.id), tip(p.id))
+      ),
     ];
   }, [spec, types, shownIds, outputsShown]);
 

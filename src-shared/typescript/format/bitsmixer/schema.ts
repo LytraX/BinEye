@@ -1,3 +1,4 @@
+import { isPairedHex, listConstantFits, numberConstantFits } from './chain-constants';
 /**
  * BitsMixer's document: the manifest (`manifest.json` in a `*.bitsmixer.bineye` container), its
  * reading schema and its types. Spec: docs/en/architecture/bitsmixer/DOCUMENT.md.
@@ -151,20 +152,23 @@ function constantFits(
           form === 'hex' ||
           form === 'bin' ||
           form === 'oct') &&
-        (typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value)))
+        (typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value))) &&
+        numberConstantFits(String(value), form)
       );
     case 'bool':
       return form === 'bool' && typeof value === 'boolean';
     case 'record':
       return false;
     default:
-      return (form === 'list' || form === 'text') && typeof value === 'string';
+      return (
+        (form === 'list' || form === 'text') &&
+        typeof value === 'string' &&
+        listConstantFits(type, value)
+      );
   }
 }
 
-export function isPairedHex(value: string): boolean {
-  return value.length % 2 === 0 && /^[0-9a-f]*$/i.test(value);
-}
+export { isPairedHex } from './chain-constants';
 
 export const ChainInputNodeSchema = looseObject({
   ...PortNode,

@@ -37,7 +37,7 @@ export function isMonitorNode(
 export function chainColor(card: { category?: OpCategory | null; colour?: string | null }): string {
   if (card.category && !card.colour) return categoryColor(card.category);
   const token = `tools.bitsmixer.chain.${card.colour ?? 'c1'}`;
-  return `light-dark(${themeColor(token, 'light')}, ${themeColor(token, 'dark')})`;
+  return themeColor(token);
 }
 
 export function nodeAccent(node: BmUiNode): string {

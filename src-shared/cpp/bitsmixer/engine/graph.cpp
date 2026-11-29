@@ -89,7 +89,7 @@ void Graph::addNode(Node n) {
     }
     if (n.kind == Node::Kind::Chain) {
         auto it = chains_.find(n.chain);
-        n.def = it == chains_.end() ? nullptr : it->second;
+        n.def = it == chains_.end() || it->second->failure ? nullptr : it->second;
         checkInstance(n, false);
     } else {
         checkBypass(n, false);
@@ -597,7 +597,7 @@ void Graph::relink() {
     for (auto& [id, n] : nodes_) {
         if (n.kind != Node::Kind::Chain) continue;
         auto it = chains_.find(n.chain);
-        n.def = it == chains_.end() ? nullptr : it->second;
+        n.def = it == chains_.end() || it->second->failure ? nullptr : it->second;
     }
 }
 
@@ -611,7 +611,7 @@ void Graph::setChain(const std::string& name, std::shared_ptr<const ChainDef> de
         bool uses = std::any_of(d->nodes.begin(), d->nodes.end(), [&](const auto& kv) {
             return kv.second.kind == Node::Kind::Chain && kv.second.chain == name;
         });
-        if (uses) checkChain(*d);
+        if (uses && !d->failure) checkChain(*d);
     }
     relink();
     for (auto& [id, n] : nodes_) {
@@ -622,6 +622,24 @@ void Graph::setChain(const std::string& name, std::shared_ptr<const ChainDef> de
         }
         checkTypesFrom(id);
     }
+}
+
+void Graph::loadChains(ChainMap chains) {
+    chains_ = std::move(chains);
+    std::vector<std::pair<std::string, std::shared_ptr<const ChainDef>>> refused;
+    for (const auto& [name, def] : chains_) {
+        if (def->failure) continue;
+        try {
+            checkChain(*def);
+        } catch (const OpError& e) {
+            auto failed = std::make_shared<ChainDef>();
+            failed->id = def->id;
+            failed->failure = ChainFailure{e.id(), e.values()};
+            refused.emplace_back(name, std::move(failed));
+        }
+    }
+    for (auto& [name, def] : refused) chains_[name] = std::move(def);
+    relink();
 }
 
 Graph Graph::applied(const Edit& e) const {
@@ -700,10 +718,10 @@ Graph Graph::applied(const Edit& e) const {
         if (it == g.chains_.end())
             graphError(engine_errors::chainUnknown, {{"chain", e.chainName}, {"node", n.id}});
         n.chain = e.chainName;
-        n.def = it->second;
+        n.def = it->second->failure ? nullptr : it->second;
         // The promoted values the new version still has stay; the others go with their rows
         for (auto p = n.params.begin(); p != n.params.end();) {
-            p = n.def->param(p->first) ? std::next(p) : n.params.erase(p);
+            p = n.def && n.def->param(p->first) ? std::next(p) : n.params.erase(p);
         }
         // Its wires are the ones the update keeps: every other wire into or out of it goes
         NodeId id = n.id;

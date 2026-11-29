@@ -40,6 +40,7 @@ export interface StripResult {
 
 /** Why there's no engine on the sheet (the sheet says so once, discreetly) */
 export type EngineProblem =
+  | { kind: 'load'; message: string }
   /** No engine in this build or host; `offline`: the web, offline with no .wasm kept yet */
   | { kind: 'unavailable'; message: string; offline?: boolean }
   /** The engine stopped twice in a row without a result between: restarts aren't helping */

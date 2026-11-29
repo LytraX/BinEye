@@ -43,6 +43,7 @@
     "chainCycle": "{{chain}} contains itself (through {{through}}), so it computes nothing",
     "chainTooDeep": "{{chain}} is nested deeper than {{depth}}, so it computes nothing",
     "chainTooLarge": "{{chain}} would expand to {{nodes}} nodes on this sheet, past the limit of {{limit}}",
+    "chainInvalid": "Chain {{chain}} could not be read: {{detail}}",
     "chainUnknown": "This document doesn't have {{chain}} at this version, so it computes nothing",
     "chainPerItem": "Per item comes with the next build: {{port}} takes one value, not a list",
     "chainRepeat": "Repeat on a chain comes with the next build",

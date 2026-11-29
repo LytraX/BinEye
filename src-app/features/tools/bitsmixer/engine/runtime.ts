@@ -47,6 +47,7 @@ import { converterId, converterReceiver, isConverterNode } from '@/bitsmixer/sto
 import { isCheckStripNode, ROW_ROLES, rowNodeId, summaryId } from '@/bitsmixer/stores/check';
 import { pinNodeId, textItemId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { valueKeys } from './value-keys';
+import { errorText } from './ops';
 import { reportStartFailure } from '@ui/start-loader/start-status';
 
 /** The window a result strip reads (bitsmixer-nodes.md 4.1) */
@@ -108,7 +109,17 @@ class Runtime {
     if (this.started) return;
     this.started = true;
     this.sync = new GraphSync(() => this.ensureClient(), {
-      synced: () => this.refreshAll(),
+      synced: () => {
+        const store = useEngineStore.getState();
+        if (store.problem?.kind === 'load') store.setProblem(null);
+        this.refreshAll();
+      },
+      loadRefused: error => {
+        const message = error.key
+          ? errorText({ key: error.key, values: error.values ?? {} })
+          : error.message;
+        useEngineStore.getState().setProblem({ kind: 'load', message });
+      },
       unavailable: error => {
         const offline = isEngineOffline(error);
         useEngineStore
@@ -486,7 +497,7 @@ class Runtime {
     useEngineStore.getState().endRuns(ids, 'cancelled');
     for (const n of ids) {
       this.strips.get(n)?.cancel();
-      if (this.sync?.engineGraph?.nodes[n]?.type === 'chain' || n.includes('/')) {
+      if (this.sync?.engineGraph?.nodes[n]?.type === 'chain') {
         void this.client?.cancelNode(n).catch(error => {
           console.warn('BitsMixer: could not cancel the chain requests', error);
         });

@@ -1,3 +1,4 @@
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import type { BmEdit, BmGraph } from '@shared/tools/bitsmixer/client/types';
 import { GraphSync } from './graph-sync';
@@ -84,4 +85,33 @@ describe('GraphSync', () => {
     expect(after[after.length - 1]).toEqual({ cmd: 'load', graph: other });
     expect(sync.engineGraph).toBe(other);
   });
+});
+
+it('reports a refused sheet once and can load a corrected sheet', async () => {
+  jest.useFakeTimers();
+  try {
+    const { client } = fakeClient();
+    const bad = graph({ n1: 'bad' });
+    const good = graph({ n1: 'good' });
+    const reason = new BmError('bad-command', 'invalid node id');
+    const load = jest.spyOn(client, 'load').mockRejectedValueOnce(reason);
+    const refused = jest.fn();
+    const sync = new GraphSync(() => Promise.resolve(client), {
+      synced: jest.fn(),
+      loadRefused: refused,
+    });
+    sync.update(bad);
+    await settle();
+    sync.update(bad);
+    await jest.advanceTimersByTimeAsync(2000);
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(refused).toHaveBeenCalledTimes(1);
+    expect(refused).toHaveBeenCalledWith(reason);
+    sync.update(good);
+    await settle();
+    expect(load).toHaveBeenLastCalledWith(good);
+    expect(sync.engineGraph).toBe(good);
+  } finally {
+    jest.useRealTimers();
+  }
 });

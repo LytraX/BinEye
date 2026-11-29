@@ -1,6 +1,15 @@
 import type { BmChain, BmGraph } from '@shared/tools/bitsmixer/client/types';
 import { applyEdit, diffGraphs } from './graph-glue';
-import { chainErrorTarget } from './chain-path';
+import { i18n } from '@i18n';
+import type { ChainDoc } from '@shared/format/bitsmixer/schema';
+import type { BmSheet } from '@/bitsmixer/stores/types';
+import {
+  canConnect,
+  chainListInputLabel,
+  dropRefusal,
+  missingInput,
+} from '@/bitsmixer/stores/ports';
+import { chainErrorTarget, chainErrorText, chainNameAt, chainPath } from './chain-path';
 import { valueKeys, windowValueKey } from './value-keys';
 
 const definition: BmChain = {
@@ -61,4 +70,152 @@ it('resolves an error path to the definition to open and the node to focus', () 
   for (const path of [undefined, 'n50/n2', 'n5', 'n5//n2', 'n5/']) {
     expect(chainErrorTarget('n5', path)).toBeNull();
   }
+});
+
+it('invalidates a value when only a nested definition becomes available under the same hash', () => {
+  const outer: BmChain = {
+    ...definition,
+    nodes: { part: { type: 'chain', chain: 'inner', params: {} } },
+  };
+  const prev = graph('outer', outer);
+  const next = { ...prev, chains: { ...prev.chains, inner: definition } };
+  const a = valueKeys(prev);
+  const b = valueKeys(next);
+  expect(b.input).toBe(a.input);
+  expect(b.instance).not.toBe(a.instance);
+  expect(b.after).not.toBe(a.after);
+});
+
+const outerDoc = {
+  id: 'ch-00000000000000000000000000000001',
+  hash: 'outer',
+  card: { name: 'Parcel' },
+  params: [],
+  sheet: {
+    nodes: [
+      {
+        id: 'in',
+        type: 'chainInput',
+        port: 'i1',
+        order: 0,
+        valueType: 'bytes',
+        name: 'PEM',
+        default: { form: 'text', value: 'default' },
+      },
+      { id: 'out', type: 'chainOutput', port: 'o1', order: 0, valueType: 'bytes', name: 'Payload' },
+    ],
+  },
+} as unknown as ChainDoc;
+
+const instance = {
+  id: 'instance',
+  x: 0,
+  y: 0,
+  kind: 'chain' as const,
+  definition: outerDoc,
+  params: {},
+  raw: {
+    type: 'chain' as const,
+    chain: outerDoc.id,
+    hash: outerDoc.hash,
+    id: 'instance',
+    x: 0,
+    y: 0,
+    params: {},
+  },
+};
+
+it('walks nested version hashes and uses the shipped title for each level and each error value', () => {
+  const builtin = 'encode.proof.decoder';
+  i18n.addResource(
+    'en',
+    'translation',
+    'tools.bitsmixer.ops.encode.base64.decode.title',
+    'Base64 decode'
+  );
+  i18n.addResource(
+    'en',
+    'translation',
+    'tools.bitsmixer.engine.errors.chainUnknown',
+    "This document doesn't have {{chain}} at this version"
+  );
+  i18n.addResource(
+    'en',
+    'translation',
+    `tools.bitsmixer.chains.${builtin}.title`,
+    'Localized decoder'
+  );
+  const sheet: BmSheet = {
+    nodes: [instance],
+    edges: [],
+    chains: {
+      names: { outer: 'Parcel', child: 'Saved decoder' },
+      graph: {
+        outer: {
+          ...definition,
+          id: outerDoc.id,
+          nodes: { sub: { type: 'chain', chain: 'child', params: {} } },
+        },
+        child: {
+          ...definition,
+          id: builtin,
+          nodes: { decode: { type: 'op', op: 'encode.base64.decode' } },
+        },
+      },
+    },
+  };
+  expect(chainNameAt(sheet, 'child')).toBe('Localized decoder');
+  expect(chainPath(sheet, 'instance', 'instance/sub/decode')?.titles).toEqual([
+    'Parcel',
+    'Localized decoder',
+    'Base64 decode',
+  ]);
+  expect(
+    chainErrorText(sheet, 'instance', {
+      key: 'engine.errors.chainUnknown',
+      node: 'instance/sub/decode',
+      values: { chain: 'child', item: '2', items: '3000' },
+    })
+  ).toMatch(
+    /^Item 2 of 3,000: Parcel \u203a Localized decoder \u203a Base64 decode: .*Localized decoder/
+  );
+});
+
+it('connects the chain output, refuses a list at the scalar port by label, and uses a default only with no wire', () => {
+  const sheet: BmSheet = {
+    nodes: [
+      instance,
+      { id: 'source', kind: 'file', source: null, x: 0, y: 0 },
+      {
+        id: 'list',
+        kind: 'input.list',
+        source: 'ls',
+        itemType: 'bytes',
+        mark: 'dot',
+        group: 'none',
+        as: 'automatic',
+        x: 0,
+        y: 0,
+      },
+      { id: 'op', kind: 'op', op: 'bytes.order.reverse', params: {}, x: 0, y: 0 },
+    ],
+    edges: [],
+  };
+  const input = { node: 'instance', port: 'i1' };
+  const list = { node: 'list', port: 'out' };
+  const from = { node: 'source', port: 'out' };
+  expect(canConnect(sheet, { node: 'instance', port: 'o1' }, { node: 'op', port: 'in' })).toBe(
+    true
+  );
+  expect(canConnect(sheet, from, input)).toBe(true);
+  expect(dropRefusal(sheet, from, input)).toBeNull();
+  expect(canConnect(sheet, list, input)).toBe(false);
+  expect(dropRefusal(sheet, list, input)).toEqual({ kind: 'chainPerItem', port: 'PEM' });
+  expect(missingInput(sheet, 'instance', new Set(), () => false)).toBeNull();
+  expect(
+    missingInput({ ...sheet, edges: [{ from, to: input }] }, 'instance', new Set(), () => false)
+  ).toBe('i1');
+  expect(chainListInputLabel({ ...sheet, edges: [{ from: list, to: input }] }, instance)).toBe(
+    'PEM'
+  );
 });

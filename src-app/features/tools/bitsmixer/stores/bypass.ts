@@ -3,36 +3,17 @@
  * bypassed node's value goes out on, and the toggle of several nodes at once. The pair is the
  * engine's rule (`bypassPair`, op-spec.ts, the same as op_spec.h). Pure.
  */
-import {
-  bypassPair,
-  isBypassPair,
-  type BypassPair,
-  type NoBypass,
-} from '@shared/tools/bitsmixer/op-spec';
+import { isBypassPair } from '@shared/tools/bitsmixer/op-spec';
 import { specOf } from '@/bitsmixer/engine/ops';
 import type { BmUiNode, OpNode } from './types';
 
-/** What bypass is for a node: an op's pair, or why it has none; null for a node that isn't an op */
-export function bypassOf(node: BmUiNode | undefined): BypassPair | NoBypass | null {
-  if (node?.kind !== 'op') return null;
-  const spec = specOf(node.op);
-  return spec ? bypassPair(spec) : null;
-}
+import { bypassRules } from '@shared/tools/bitsmixer/projection/bypass';
+export const { bypassOf, passingPair } = bypassRules(specOf);
 
 /** The node is an op that can be bypassed */
 export function canBypass(node: BmUiNode | undefined): node is OpNode {
   const b = bypassOf(node);
   return b !== null && isBypassPair(b);
-}
-
-/**
- * A bypassed node's pair: the input it passes on and the output it goes out on. Null when the node
- * isn't bypassed, or is bypassed without a pair (a document's: it gives no value then)
- */
-export function passingPair(node: BmUiNode | undefined): BypassPair | null {
-  if (node?.kind !== 'op' || !node.bypass) return null;
-  const b = bypassOf(node);
-  return b && isBypassPair(b) ? b : null;
 }
 
 /** A node bypassed that can't be (a hand edit, a later spec): it shows the engine's error */

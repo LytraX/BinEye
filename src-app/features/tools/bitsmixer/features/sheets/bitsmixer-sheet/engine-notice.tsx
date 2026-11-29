@@ -21,7 +21,9 @@ export function EngineNotice() {
                 ? 'tools.bitsmixer.engineState.offline'
                 : 'tools.bitsmixer.engineState.unavailable'
             )
-          : t('tools.bitsmixer.engineState.failing')}
+          : problem.kind === 'load'
+            ? t('tools.bitsmixer.engineState.load', { message: problem.message })
+            : t('tools.bitsmixer.engineState.failing')}
       </span>
       {problem.kind === 'failing' && (
         <button

@@ -3,12 +3,11 @@
  * unknown node, named after its kind (`monitor.graph`, `recorder`). It can be moved and deleted;
  * the document writes it back as it was read.
  */
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UnknownNode } from '@features/node-canvas/nodes/unknown-node';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
-import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import { nodePoint, portDescription, useNodePortWiring } from './node-ports';
 import type { TranslationKey } from '@i18n';
 import { ChainMark } from './chain-node';
 import { chainColor } from './node-look';
@@ -18,17 +17,25 @@ import type { OpaqueNode } from '@/bitsmixer/stores/types';
 function OpaqueChain(props: BmNodeProps<OpaqueNode>) {
   const { node } = props;
   const { t } = useTranslation();
-  const edges = useSheetStore(s => s.edges);
-  const connections = (type: 'receiver' | 'transmitter'): ConnectionPointDefinition[] => {
-    const ends = edges.map(e => (type === 'receiver' ? e.to : e.from));
-    const ports = [...new Set(ends.filter(e => e.node === node.id).map(e => e.port))];
-    return ports.map((id, i) => ({
-      id,
-      type,
-      x: type === 'receiver' ? 0 : 1,
-      y: (i + 1) / (ports.length + 1),
-    }));
-  };
+  const { wired, wiredOuts, types } = useNodePortWiring(node.id);
+  const connectionDefinitions = useMemo(() => {
+    const points = (ids: string[], direction: 'receiver' | 'transmitter') =>
+      ids.map((id, i) =>
+        nodePoint(
+          id,
+          direction,
+          (i + 1) / (ids.length + 1),
+          undefined,
+          types.ins.get(id),
+          portDescription(id),
+          false
+        )
+      );
+    return [
+      ...points([...wired.keys()], 'receiver'),
+      ...points([...wiredOuts].filter(Boolean), 'transmitter'),
+    ];
+  }, [wired, wiredOuts, types]);
   const notice = node.chainNotice;
   const id = typeof node.raw.chain === 'string' ? node.raw.chain : node.raw.type;
   return (
@@ -39,7 +46,7 @@ function OpaqueChain(props: BmNodeProps<OpaqueNode>) {
       textColor="rgba(0, 0, 0, 0.82)"
       icon={<ChainMark />}
       minWidth={300}
-      connectionDefinitions={[...connections('receiver'), ...connections('transmitter')]}
+      connectionDefinitions={connectionDefinitions}
     >
       <div className={styles.opaqueChainNote}>
         {notice

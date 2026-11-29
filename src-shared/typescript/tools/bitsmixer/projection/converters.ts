@@ -1,0 +1,148 @@
+/**
+ * The converter on a wire (bitsmixer-nodes.md 1.2): a
+ * wire whose two ends' types differ, where a conversion needs a choice, carries a converter, drawn
+ * as a small chip on the wire (`wire-chip.tsx`). Two pairs have one:
+ * - **`bytes` into a port that takes only `text`:** *Decode text*, UTF-8 and *Invalid bytes: Error*
+ *   by default: binary data is the chip's error, naming the first byte that
+ *   isn't UTF-8, never U+FFFD flowing on. Never *Detect* by default: nothing is guessed;
+ * - **`text` into a `bytes` port:** *Encode text*, UTF-8 by default. At UTF-8 without a BOM it's a
+ *   pass-through: a text is UTF-8 inside, so its own bytes go on, with no op run and no copy.
+ *   Another encoding, or a BOM, runs Encode text.
+ *
+ * It belongs to the wire: its parameters are on the edge (`BmEdge.converter`, left out while they
+ * are the defaults), it can't be deleted, moved or bypassed alone, and removing the wire removes it.
+ * When the types stop differing it goes (`tidyConverters`); when they differ again it comes back
+ * with its defaults. Inside it's the op itself, a hidden node of the engine's graph
+ * (`converterId`), cached and versioned, with its own status. *Turn into a node* makes it an
+ * ordinary node (`insert-parse.ts`, `turnIntoNode`).
+ *
+ * A list of bytes into a text port is decoded per item, as the op runs on a list.
+ */
+import type { BmParam } from '../client/types';
+import type { PortRef } from '../../../format/words';
+import { itemOf } from '../list-types';
+import { defaultParams } from './op-defaults';
+import type { OpLookup } from './ports';
+import type { BmEdge, ConverterOp } from './sheet';
+
+export type { BmEdge, ConverterOp, WireConverter } from './sheet';
+
+export const DECODE_TEXT = 'text.encoding.decode';
+export const ENCODE_TEXT = 'text.encoding.encode';
+
+/** The converter's own defaults over its op's: Decode text's invalid bytes are an error (1.2) */
+const OWN_DEFAULTS: Record<ConverterOp, Record<string, BmParam>> = {
+  [DECODE_TEXT]: { encoding: 'utf-8', invalid: 'error' },
+  [ENCODE_TEXT]: { encoding: 'utf-8' },
+};
+
+/**
+ * The converter a wire needs between what it carries and the type its port takes, or null: Decode
+ * text for bytes into a `text` port, Encode text for text into a `bytes` port (a list of either,
+ * per item)
+ */
+export function converterOpFor(carried: string, portType: string | undefined): ConverterOp | null {
+  const item = itemOf(carried) ?? carried;
+  if (item === 'bytes' && portType === 'text') return DECODE_TEXT;
+  if (item === 'text' && portType === 'bytes') return ENCODE_TEXT;
+  return null;
+}
+
+/** The type a converted wire gives its port: the carried type, its item converted */
+export function convertedType(carried: string, op: ConverterOp): string {
+  const to = op === DECODE_TEXT ? 'text' : 'bytes';
+  return itemOf(carried) !== null ? `list<${to}>` : to;
+}
+
+/** A wire's converter in full: its op, and its parameters (the stored ones over the defaults) */
+export interface ActiveConverter {
+  op: ConverterOp;
+  params: Record<string, BmParam>;
+  /** Whether every parameter is its default (nothing is saved for it) */
+  isDefault: boolean;
+}
+
+/**
+ * Whether the converter gives the text's own bytes: Encode text to UTF-8 without a BOM (a text is
+ * UTF-8 inside), so the engine wires the text straight in, with no op and no copy
+ */
+export function passesThrough(c: Pick<ActiveConverter, 'op' | 'params'>): boolean {
+  return c.op === ENCODE_TEXT && c.params.encoding === 'utf-8' && c.params.bom !== true;
+}
+
+/** The engine's id of a wire's converter, by its receiver (a sheet's ids never have a `~`) */
+export function converterId(to: PortRef): string {
+  return `${to.node}~conv~${to.port}`;
+}
+
+/** A wire's converter in the engine's graph */
+export function isConverterNode(id: string): boolean {
+  return id.includes('~conv~');
+}
+
+/** The receiver a converter's engine id names */
+export function converterReceiver(id: string): PortRef | null {
+  const at = id.indexOf('~conv~');
+  return at < 0 ? null : { node: id.slice(0, at), port: id.slice(at + 6) };
+}
+
+/**
+ * The edges with each converter that no longer applies gone: its wire's types stopped differing,
+ * or now need the other op. The same array when nothing goes. `needs` is the op each wire needs now
+ */
+export function tidyConverters<E extends BmEdge>(
+  edges: readonly E[],
+  needs: (edge: E) => ConverterOp | null
+): E[] {
+  let changed = false;
+  const next = edges.map(e => {
+    // A newer BinEye's converter stays as it was read
+    if (!e.converter || e.converter.raw) return e;
+    if (needs(e) === e.converter.op) return e;
+    changed = true;
+    const { converter: _gone, ...rest } = e;
+    void _gone;
+    return rest as E;
+  });
+  return changed ? next : (edges as E[]);
+}
+
+export function converterRules(specOf: OpLookup) {
+  /** The converter's parameters by default: its op's defaults, with its own over them */
+  function converterDefaults(op: ConverterOp): Record<string, BmParam> {
+    const spec = specOf(op);
+    return { ...(spec ? defaultParams(spec) : {}), ...OWN_DEFAULTS[op] };
+  }
+
+  /** The converter on a wire that needs `op`: what it keeps, when it's for the same op */
+  function activeConverter(edge: BmEdge, op: ConverterOp): ActiveConverter {
+    const defaults = converterDefaults(op);
+    const kept = edge.converter?.op === op ? edge.converter.params : {};
+    const params = { ...defaults, ...kept };
+    const isDefault = Object.keys(params).every(
+      k => JSON.stringify(params[k]) === JSON.stringify(defaults[k])
+    );
+    return { op, params, isDefault };
+  }
+
+  /**
+   * The edge with its converter's parameter set: kept on the edge while any differs from the
+   * defaults, left out once they're all the defaults again
+   */
+  function withConverterParam<E extends BmEdge>(
+    edge: E,
+    op: ConverterOp,
+    param: string,
+    value: BmParam
+  ): E {
+    const defaults = converterDefaults(op);
+    const kept = { ...(edge.converter?.op === op ? edge.converter.params : {}), [param]: value };
+    for (const k of Object.keys(kept)) {
+      if (JSON.stringify(kept[k]) === JSON.stringify(defaults[k])) delete kept[k];
+    }
+    const { converter: _old, ...rest } = edge;
+    void _old;
+    return (Object.keys(kept).length ? { ...rest, converter: { op, params: kept } } : rest) as E;
+  }
+  return { converterDefaults, activeConverter, withConverterParam };
+}

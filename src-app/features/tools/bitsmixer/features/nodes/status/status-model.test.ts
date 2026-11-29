@@ -166,3 +166,27 @@ describe('secondsLeft', () => {
     expect(both.map(s => s.kind)).toEqual(['inputError', 'draft', 'slower', 'singleThreaded']);
   });
 });
+
+it('keeps a changed-outside notice alongside a refused list on a chain', () => {
+  const notice = {
+    key: 'tools.bitsmixer.document.chain.outside' as const,
+    values: { name: 'Example' },
+  };
+  const states = statusStates(
+    facts({
+      isChain: true,
+      chainNotice: notice,
+      chainListInput: 'PEM',
+      missingInput: 'out',
+    })
+  );
+  expect(states).toEqual([
+    {
+      kind: 'inputError',
+      error: { key: 'engine.errors.chainPerItem', node: 'n1', values: { port: 'PEM' } },
+      innerOp: undefined,
+    },
+    { kind: 'chainChanged', notice },
+  ]);
+  expect(iconState(states)?.kind).toBe('inputError');
+});

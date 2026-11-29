@@ -4,157 +4,49 @@
  * for each parameter that has a `port` (bitsmixer-nodes.md 3.2).
  */
 import {
-  type Edge,
   PortRef,
   connect as connectEdge,
   edgeTo,
   portKey,
   wouldCreateLoop,
 } from '@features/node-canvas/graph/edges';
-import { passingPair } from './bypass';
 import { specOf } from '@/bitsmixer/engine/ops';
-import { howTaken, isList, itemOf, typing, type Typing } from '@shared/tools/bitsmixer/list-types';
+import { howTaken, isList, itemOf, type Typing } from '@shared/tools/bitsmixer/list-types';
 import { sourceValue } from './source-store';
 import { useEngineStore } from './engine-store';
 import { pinNodeId } from './pin-drafts';
-import { CHECK_FAILURES, CHECK_PASSED, nextLetter, summaryId } from './check';
-import { BmSheet, BmUiNode, FILE_OUT, MONITOR_IN, type BmEdge } from './types';
+import { CHECK_PASSED, summaryId } from './check';
+import { BmSheet, BmUiNode, MONITOR_IN, type BmEdge } from './types';
 import {
-  activeConverter,
   convertedType,
   converterId,
   converterOpFor,
   converterReceiver,
   DECODE_TEXT,
   passesThrough,
-  type ActiveConverter,
   type ConverterOp,
 } from './converters';
 import { useBmSettings } from './bm-settings';
 
-import { chainPorts, chainText, promotedParams } from './chain-interface';
+import { chainPorts, chainText } from './chain-interface';
 
-export interface BmPort {
-  label?: string;
-  chainInput?: boolean;
-  id: string;
-  direction: 'in' | 'out';
-  /** The value type (`bytes`, `text`, ...); `any` for a monitor's input */
-  type: string;
-  /** A parameter's port, anchored to the parameter's row */
-  param?: boolean;
-  /** Other types an input takes as they are (its spec's `accepts`), besides `portTakes` */
-  accepts?: readonly string[];
-  /** A list port's item types (its spec's `items`) */
-  items?: readonly string[];
-}
+import { portRules, type BmPort, type FlowSheet } from '@shared/tools/bitsmixer/projection/ports';
+export type { BmPort, NodeFlow } from '@shared/tools/bitsmixer/projection/ports';
+
+const rules = portRules(specOf);
+export const { flowOf, outputTypeOf, neededConverter, converterOf, chainListInput } = rules;
 
 export function portsOf(node: BmUiNode): BmPort[] {
-  switch (node.kind) {
-    case 'file':
-    case 'input':
-      return [{ id: FILE_OUT, direction: 'out', type: 'bytes' }];
-    // The Number and List inputs: a number, a list of their item type
-    case 'input.number':
-      return [{ id: FILE_OUT, direction: 'out', type: 'number' }];
-    case 'input.list':
-      return [{ id: FILE_OUT, direction: 'out', type: `list<${node.itemType}>` }];
-    // The Reroute: a wire's dot — its input in, any number of wires out
-    case 'reroute':
-      return [
-        { id: 'in', direction: 'in', type: 'any' },
-        { id: 'out', direction: 'out', type: 'any' },
-      ];
-    case 'opaque':
-      return [];
-    case 'chainInput':
-      return [{ id: 'out', direction: 'out', type: node.raw.valueType, label: node.raw.name }];
-    case 'chainOutput':
-      return [{ id: 'in', direction: 'in', type: node.raw.valueType, label: node.raw.name }];
-    case 'chain': {
-      const { inputs, outputs } = chainPorts(node.definition);
-      return [
-        ...inputs.map(p => ({
-          id: p.port,
-          direction: 'in' as const,
-          type: p.valueType,
-          label: chainText(node.definition, `ports.${p.port}.label`, p.name),
-          chainInput: true,
-        })),
-        ...promotedParams(node.definition).flatMap(p =>
-          p.param.port
-            ? [
-                {
-                  id: p.id,
-                  direction: 'in' as const,
-                  type: p.param.port.type,
-                  label: chainText(node.definition, `params.${p.id}.label`, p.name),
-                  param: true,
-                  chainInput: true,
-                },
-              ]
-            : []
-        ),
-        ...outputs.map(p => ({
-          id: p.port,
-          direction: 'out' as const,
-          type: p.valueType,
-          label: chainText(node.definition, `ports.${p.port}.label`, p.name),
-        })),
-      ];
-    }
-    case 'monitor.hex':
-    case 'monitor.text':
-      return [{ id: MONITOR_IN, direction: 'in', type: 'any' }];
-    // The Entropy view: bytes in (a text as its UTF-8 bytes)
-    case 'monitor.entropy':
-      return [{ id: MONITOR_IN, direction: 'in', type: 'bytes' }];
-    case 'monitor.tree':
-      // A record in; each pin a port out, by the pin's id
-      return [
-        { id: MONITOR_IN, direction: 'in', type: 'record' },
-        ...node.pins.map(p => ({ id: p.id, direction: 'out' as const, type: p.type })),
-      ];
-    case 'monitor.check': {
-      // Its letters (wired, or kept while a row uses them) and one empty port at the end; its two
-      // outputs
-      const next = nextLetter(node.inputs);
-      return [
-        ...[...node.inputs, ...(next ? [next] : [])].map(l => ({
-          id: l,
-          direction: 'in' as const,
-          type: 'any',
-        })),
-        { id: CHECK_PASSED, direction: 'out', type: 'bool' },
-        { id: CHECK_FAILURES, direction: 'out', type: 'number' },
-      ];
-    }
-    case 'op': {
-      const spec = specOf(node.op);
-      if (!spec) return [];
-      return [
-        ...spec.inputs.map(p => ({
-          id: p.id,
-          direction: 'in' as const,
-          type: p.type,
-          ...(p.accepts ? { accepts: p.accepts } : {}),
-          ...(p.items ? { items: p.items } : {}),
-        })),
-        ...spec.params
-          .filter(p => p.port)
-          .map(p => ({
-            id: p.id,
-            direction: 'in' as const,
-            type: p.port?.type ?? 'bytes',
-            param: true,
-          })),
-        // An internal output isn't a port: only the page's own nodes read it
-        ...spec.outputs
-          .filter(p => !p.internal)
-          .map(p => ({ id: p.id, direction: 'out' as const, type: p.type })),
-      ];
-    }
-  }
+  const ports = rules.portsOf(node);
+  if (node.kind !== 'chain') return ports;
+  return ports.map(p => ({
+    ...p,
+    label: chainText(
+      node.definition,
+      `${p.param ? 'params' : 'ports'}.${p.id}.label`,
+      p.label ?? p.id
+    ),
+  }));
 }
 
 /** The output used by an engine request with no explicit port. */
@@ -243,116 +135,10 @@ export function wiredPortsOf(key: string): ReadonlySet<string> {
 
 // ---- the types the sheet's wires carry ------------------------------------------------
 
-/** A node's flow of types: its op's typing (which ports run per item), and its outputs' types */
-export interface NodeFlow {
-  typing: Typing | null;
-  outputs: Record<string, string>;
-}
-
-type FlowSheet = Pick<BmSheet, 'nodes' | 'edges'>;
-const flowMemo = new WeakMap<
-  readonly BmUiNode[],
-  WeakMap<readonly Edge[], Map<string, NodeFlow>>
->();
-
-function memoOf(sheet: FlowSheet): Map<string, NodeFlow> {
-  let byEdges = flowMemo.get(sheet.nodes);
-  if (!byEdges) {
-    byEdges = new WeakMap();
-    flowMemo.set(sheet.nodes, byEdges);
-  }
-  let m = byEdges.get(sheet.edges);
-  if (!m) {
-    m = new Map();
-    byEdges.set(sheet.edges, m);
-  }
-  return m;
-}
-
-/**
- * The types a node's outputs give in this sheet: a list where its op runs per item (a list wired
- * into a single-value port), an output that follows an input (Split, Item at) or a parameter
- * (Query's Values), a bypassed pair's output its input's type. Memoised per sheet
- */
-export function flowOf(sheet: FlowSheet, nodeId: string, seen = new Set<string>()): NodeFlow {
-  const memo = memoOf(sheet);
-  const known = memo.get(nodeId);
-  if (known) return known;
-  const node = sheet.nodes.find(n => n.id === nodeId);
-  const fixed: NodeFlow = { typing: null, outputs: {} };
-  if (!node || seen.has(nodeId)) return fixed;
-  seen.add(nodeId);
-  for (const p of portsOf(node)) if (p.direction === 'out') fixed.outputs[p.id] = p.type;
-  // The Reroute: its output carries whatever feeds its input; with nothing on it, `any`
-  if (node.kind === 'reroute') {
-    const e = sheet.edges.find(x => x.to.node === nodeId && x.to.port === 'in');
-    fixed.outputs.out = e ? outputTypeOf(sheet, e.from, seen) : 'any';
-    memo.set(nodeId, fixed);
-    return fixed;
-  }
-  // A Tree view on a list: each pin is an item, of the list's item type
-  if (node.kind === 'monitor.tree') {
-    const e = sheet.edges.find(x => x.to.node === nodeId && x.to.port === MONITOR_IN);
-    const item = e ? itemOf(outputTypeOf(sheet, e.from, seen)) : null;
-    if (item) for (const p of node.pins) fixed.outputs[p.id] = item;
-  }
-  if (node.kind !== 'op') {
-    memo.set(nodeId, fixed);
-    return fixed;
-  }
-  const spec = specOf(node.op);
-  if (!spec) {
-    memo.set(nodeId, fixed);
-    return fixed;
-  }
-  const inputs: Record<string, string> = {};
-  for (const e of sheet.edges) {
-    if (e.to.node !== nodeId) continue;
-    const carried = outputTypeOf(sheet, e.from, seen);
-    // A wire's converter: its port gets the converted type
-    const op = converterOpFor(
-      carried,
-      portsOf(node).find(p => p.id === e.to.port && p.direction === 'in')?.type
-    );
-    inputs[e.to.port] = op ? convertedType(carried, op) : carried;
-  }
-  const t = typing(spec, inputs, node.params);
-  const flow: NodeFlow = { typing: t, outputs: t.ok ? { ...t.outputs } : fixed.outputs };
-  // Bypassed: the pair's output is what its input gets, a list or not
-  const pair = passingPair(node);
-  if (pair && inputs[pair.from] !== undefined) flow.outputs[pair.to] = inputs[pair.from];
-  memo.set(nodeId, flow);
-  return flow;
-}
-
-/** The type an output port gives in this sheet (`flowOf`) */
-export function outputTypeOf(sheet: FlowSheet, from: PortRef, seen?: Set<string>): string {
-  return flowOf(sheet, from.node, seen).outputs[from.port] ?? 'bytes';
-}
-
 /** The ports a node runs per item on; empty when it doesn't */
 export function liftedPorts(sheet: FlowSheet, nodeId: string): string[] {
   const t = flowOf(sheet, nodeId).typing;
   return t?.ok && t.lifted ? t.liftedPorts : [];
-}
-
-/**
- * The converter a wire needs now (converters.ts): Decode text for bytes into a `text`
- * port, Encode text for text into a `bytes` port (a list of either per item); null when the types
- * don't differ that way
- */
-export function neededConverter(sheet: FlowSheet, edge: BmEdge): ConverterOp | null {
-  const b = sheet.nodes.find(n => n.id === edge.to.node);
-  if (!b || !sheet.nodes.some(n => n.id === edge.from.node)) return null;
-  // A newer BinEye's converter: none this build runs
-  if (edge.converter?.raw) return null;
-  return converterOpFor(outputTypeOf(sheet, edge.from), portOf(b, edge.to.port)?.type);
-}
-
-/** A wire's converter with its parameters (the defaults under what it keeps), or null */
-export function converterOf(sheet: FlowSheet, edge: BmEdge): ActiveConverter | null {
-  const op = neededConverter(sheet, edge);
-  return op ? activeConverter(edge, op) : null;
 }
 
 /** The op of the converter an engine id names, when the sheet's wire still has one */
@@ -492,7 +278,7 @@ export function dropRefusal(sheet: BmSheet, from: PortRef, to: PortRef): DropRef
   if (from.node === to.node) return { kind: 'loop' };
   const carried = outputTypeOf(sheet, from);
   if (inp.chainInput && isList(carried) && !isList(inp.type))
-    return { kind: 'chainPerItem', port: inp.id };
+    return { kind: 'chainPerItem', port: inp.label ?? inp.id };
   if (!inputTakes(inp, carried)) {
     if (b.kind === 'monitor.tree') {
       return carried === 'bytes' || carried === 'text'
@@ -618,75 +404,17 @@ export function pinHasValue(tree: string, pin: string): boolean {
   return !!r && !r.error;
 }
 
-/** The saved wire that needs a run per item at a single-value chain port. */
-export function chainListInput(sheet: FlowSheet, node: BmUiNode): string | undefined {
-  if (node.kind !== 'chain') return undefined;
-  return portsOf(node).find(port => {
-    if (!port.chainInput || isList(port.type)) return false;
-    const e = edgeTo(sheet.edges, { node: node.id, port: port.id });
-    return e && isList(outputTypeOf(sheet, e.from));
-  })?.id;
-}
-
-/**
- * The first input of a node that has no value: a required input with no wire, or a wire from a
- * node that has none itself (a source without data: no file chosen, a link that's missing or
- * waits for approval; or a node missing an input). null when every input has a value. The engine
- * gives an unwired input an empty value, so "no input" (bitsmixer-nodes.md 4.4) is the sheet's
- * to tell.
- */
 export function missingInput(
   sheet: BmSheet,
   nodeId: string,
   seen = new Set<string>(),
   hasValue: (source: string | null) => boolean = s => sourceValue(s) !== null
 ): string | null {
-  if (seen.has(nodeId)) return null;
-  seen.add(nodeId);
-  const node = sheet.nodes.find(n => n.id === nodeId);
-  if (!node) return null;
-  if (node.kind === 'file' || node.kind === 'input' || node.kind === 'input.list')
-    return hasValue(node.source) ? null : FILE_OUT;
-  if (node.kind === 'input.number' || node.kind === 'chainInput') return null;
-  if (node.kind === 'chainOutput') return null;
-  // A Reroute has a value when its input does; with nothing on its input, what it
-  // feeds waits, as for an unplugged input
-  if (node.kind === 'reroute') {
-    const e = edgeTo(sheet.edges, { node: nodeId, port: 'in' });
-    if (!e) return 'in';
-    return missingInput(sheet, e.from.node, seen, hasValue) !== null ? 'in' : null;
-  }
-  if (node.kind === 'opaque' || chainListInput(sheet, node)) return FILE_OUT;
-  // The Check monitor's outputs always have a value: a row without one counts as not passed
-  if (node.kind === 'monitor.check') return null;
-  // Bypassed: only the input it passes on
-  const pair = passingPair(node);
-  const inputs =
-    node.kind === 'monitor.hex' ||
-    node.kind === 'monitor.text' ||
-    node.kind === 'monitor.tree' ||
-    node.kind === 'monitor.entropy'
-      ? [MONITOR_IN]
-      : node.kind === 'chain'
-        ? chainPorts(node.definition)
-            .inputs.filter(p => !p.default || edgeTo(sheet.edges, { node: nodeId, port: p.port }))
-            .map(p => p.port)
-        : pair
-          ? [pair.from]
-          : (specOf(node.op)?.inputs ?? []).filter(p => !p.optional).map(p => p.id);
-  for (const port of inputs) {
-    const edge = edgeTo(sheet.edges, { node: nodeId, port });
-    if (!edge) return port;
-    // From a bypassed node's other output (Query's count): no value, as an unwired input
-    const fromPair = passingPair(sheet.nodes.find(n => n.id === edge.from.node));
-    if (fromPair && edge.from.port !== fromPair.to) return port;
-    // A newer BinEye's converter on the wire: this build doesn't run it
-    if ((edge as BmEdge).converter?.raw) return port;
-    if (missingInput(sheet, edge.from.node, seen, hasValue) !== null) return port;
-    // A Tree monitor's pin with no value (not in this data, no data, a wrong kind, several
-    // matches): its wire stays and gives what an unwired input gives
-    const from = sheet.nodes.find(n => n.id === edge.from.node);
-    if (from?.kind === 'monitor.tree' && !pinHasValue(from.id, edge.from.port)) return port;
-  }
-  return null;
+  return rules.missingInput(sheet, nodeId, seen, hasValue, pinHasValue);
+}
+
+/** The label of the first saved chain port that refuses a per-item wire. */
+export function chainListInputLabel(sheet: FlowSheet, node: BmUiNode): string | undefined {
+  const id = chainListInput(sheet, node);
+  return id === undefined ? undefined : (portOf(node, id)?.label ?? id);
 }

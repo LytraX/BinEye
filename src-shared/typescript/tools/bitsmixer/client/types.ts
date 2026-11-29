@@ -39,9 +39,9 @@ export type BmInputValue =
   | { text: string; valueType?: 'bytes' | 'text' }
   // A Number input's value: its number value as hex, valueType number
   | { hex: string; valueType?: 'bytes' | 'text' | 'number' | 'bool' }
-  | { text: string; valueType: `list<${BmListItem}>` | 'number' };
+  | { text: string; valueType: 'number' };
 
-type BmListItem = 'bytes' | 'text' | 'number' | 'bool';
+export type BmListItem = 'bytes' | 'text' | 'number' | 'bool';
 export type BmChainValueType = BmListItem | 'record' | `list<${BmListItem}>`;
 
 /**
@@ -118,10 +118,11 @@ export interface BmChain {
         port: string;
         valueType: BmChainValueType;
         default?: BmInputValue;
+        defaultFrom?: string;
       }
   >;
   wires: BmWire[];
-  outputs: { port: string; from: string; valueType: BmChainValueType }[];
+  outputs: { port: string; from?: string; valueType: BmChainValueType }[];
   params: { id: string; targets: string[] }[];
   pair?: { from: string; to: string };
 }

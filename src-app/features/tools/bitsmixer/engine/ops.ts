@@ -12,7 +12,7 @@ import {
   type OpParam,
   type OpSpec,
 } from '@shared/tools/bitsmixer/op-spec';
-import type { BmErrorInfo, BmParam } from '@shared/tools/bitsmixer/client/types';
+import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import type { TranslationKey } from '@i18n';
 
 export type { OpSpec, OpParam };
@@ -77,29 +77,7 @@ export function opTitle(opId: string): string {
   return opText(opId, 'title');
 }
 
-/** The default value of each parameter: the spec's `default`, else the first value or zero */
-export function defaultParams(spec: OpSpec): Record<string, BmParam> {
-  const out: Record<string, BmParam> = {};
-  for (const p of spec.params) out[p.id] = defaultParam(p);
-  return out;
-}
-
-export function defaultParam(p: OpParam): BmParam {
-  if (p.default !== undefined) return p.default as BmParam;
-  switch (p.type) {
-    case 'enum':
-      return p.values?.[0] ?? '';
-    case 'bool':
-      return false;
-    case 'int':
-    case 'number':
-      return p.min ?? 0;
-    case 'bytes':
-      return { hex: '' };
-    default:
-      return '';
-  }
-}
+export { defaultParam, defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 
 /** The i18n key of an engine error: `<op id>.errors.<name>` or `engine.errors.<name>` */
 export function errorKey(key: string): TranslationKey {
@@ -138,7 +116,11 @@ export function repeatReason(spec: OpSpec): string | null {
  * An engine error in words, from its key and values (`BmError`'s, a status's). A value that names
  * a parameter or a port of the node's op (`{{name}}`: "key") reads as its label ("Key").
  */
-export function errorText(error: BmErrorInfo, opId?: string): string {
+export function errorText(
+  error: BmErrorInfo,
+  opId?: string,
+  decorate: (text: string) => string = text => text
+): string {
   const values: Record<string, string> = { ...error.values };
   const spec = opId ? specOf(opId) : undefined;
   // A document bypasses an op that can't be: why, from the op's types, not its node id
@@ -173,7 +155,7 @@ export function errorText(error: BmErrorInfo, opId?: string): string {
     }
   }
   const key = errorKey(error.key);
-  const text = i18n.exists(key) ? i18n.t(key, values) : error.key;
+  const text = decorate(i18n.exists(key) ? i18n.t(key, values) : error.key);
   // An item's error in a run per item, or a match's in Values: "Item 7 of 12: ..."
   if (values.item !== undefined && values.items !== undefined) {
     return i18n.t('tools.bitsmixer.list.itemError', {

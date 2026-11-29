@@ -49,6 +49,7 @@ inline constexpr ErrorId listOfRecords{"listOfRecords", true};
 inline constexpr ErrorId chainCycle{"chainCycle", true};
 inline constexpr ErrorId chainTooDeep{"chainTooDeep", true};
 inline constexpr ErrorId chainTooLarge{"chainTooLarge", true};
+inline constexpr ErrorId chainInvalid{"chainInvalid", true};
 inline constexpr ErrorId chainUnknown{"chainUnknown", true};
 inline constexpr ErrorId chainPerItem{"chainPerItem", true};
 inline constexpr ErrorId chainRepeat{"chainRepeat", true};
@@ -65,7 +66,7 @@ inline constexpr ErrorId all[] = {
     limitVisits,      listInvalid,    limitItems,        listLengths,      listOfLists,
     listOfRecords,    numberKind,     numberInvalid,     wiredFloat,       wiredRange,
     chainCycle,       chainTooDeep,   chainTooLarge,     chainUnknown,     chainPerItem,
-    chainRepeat,      chainBypass};
+    chainRepeat,      chainBypass,    chainInvalid};
 } // namespace engine_errors
 
 } // namespace bineye::bitsmixer

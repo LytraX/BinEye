@@ -18,11 +18,13 @@ export interface GraphSyncListener {
   synced(generation: number): void;
   /** An edit was refused (a bug in the sheet's checks): logged, the sheet goes on */
   refused?(edit: BmEdit, error: BmError): void;
+  loadRefused?(error: BmError): void;
   /** No engine here (`unavailable`): nothing is sent until `update` is called again */
   unavailable?(error: BmError): void;
 }
 
 export class GraphSync {
+  private failedLoad: BmGraph | null = null;
   private sent: BmGraph | null = null;
   private wanted: BmGraph = { nodes: {}, wires: [] };
   private running = false;
@@ -48,6 +50,7 @@ export class GraphSync {
    * the graph the engine has. Edits of the old one still waiting aren't sent
    */
   reload(graph: BmGraph): void {
+    this.failedLoad = null;
     this.reloadWanted = true;
     this.refusedOnce.clear();
     this.update(graph);
@@ -72,7 +75,23 @@ export class GraphSync {
         const target = this.wanted;
         if (!this.sent || this.reloadWanted) {
           this.reloadWanted = false;
-          const generation = await client.load(target);
+          if (this.failedLoad === target) return;
+          let generation: number;
+          try {
+            generation = await client.load(target);
+          } catch (error) {
+            this.reloadWanted = true;
+            if (
+              !(error instanceof BmError) ||
+              (error.code !== 'refused' && error.code !== 'bad-command')
+            )
+              throw error;
+            this.failedLoad = target;
+            if (this.wanted !== target) continue;
+            this.listener.loadRefused?.(error);
+            return;
+          }
+          this.failedLoad = null;
           this.sent = target;
           if (this.wanted === target) {
             this.listener.synced(generation);

@@ -32,21 +32,22 @@ export function rowsShown(
 export function hidingLocks(
   spec: Pick<OpSpec, 'id' | 'params'> & Partial<Pick<OpSpec, 'outputs'>>,
   wired: Wired,
-  wiredOutputs: Wired = new Set<string>()
+  wiredOutputs: Wired = new Set<string>(),
+  label: (field: string) => string = field => opText(spec.id, field)
 ): Map<string, string> {
   const labels = new Map<string, string[]>();
-  const add = (setting: string, label: string) => {
+  const add = (setting: string, text: string) => {
     const list = labels.get(setting) ?? [];
-    list.push(label);
+    list.push(text);
     labels.set(setting, list);
   };
   for (const p of spec.params) {
     if (!p.visibleWhen || !p.port || !wired.has(p.id)) continue;
-    add(p.visibleWhen.param, opText(spec.id, `params.${p.id}.label`));
+    add(p.visibleWhen.param, label(`params.${p.id}.label`));
   }
   for (const p of spec.outputs ?? []) {
     if (!p.visibleWhen || p.internal || !wiredOutputs.has(p.id)) continue;
-    add(p.visibleWhen.param, opText(spec.id, `ports.${p.id}.label`));
+    add(p.visibleWhen.param, label(`ports.${p.id}.label`));
   }
   return new Map([...labels].map(([k, v]) => [k, v.join(', ')]));
 }

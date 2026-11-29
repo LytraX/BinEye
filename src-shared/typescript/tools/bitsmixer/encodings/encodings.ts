@@ -119,7 +119,11 @@ class SegmentWriter {
   badBytes = 0;
   private all: string[] = [];
 
-  constructor(private readonly bytes: Uint8Array) {}
+  private readonly bytes: Uint8Array;
+
+  constructor(bytes: Uint8Array) {
+    this.bytes = bytes;
+  }
 
   /** A run of text at [start, end) */
   text(s: string, start: number): void {

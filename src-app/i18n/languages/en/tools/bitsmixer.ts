@@ -109,6 +109,7 @@ export default {
   },
   // A port's hover in words ( UI.md, "Ports"): its type, then wired or not
   ports: {
+    description: '{{name}}',
     // A type in a hover
     types: {
       bytes: 'bytes',
@@ -1162,6 +1163,7 @@ export default {
   },
   // The engine, when it can't run
   engineState: {
+    load: 'The sheet could not be loaded into the engine. {{message}}',
     unavailable: 'BitsMixer’s engine isn’t in this build of the app, so nothing runs',
     offline: 'BitsMixer needs to be opened once while online before it works offline',
     failing: 'The engine stopped twice in a row. Results come back once it runs again',
