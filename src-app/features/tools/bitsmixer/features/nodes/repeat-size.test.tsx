@@ -1,8 +1,12 @@
 import '@i18n';
 import { fireEvent, render } from '@testing-library/react';
-import { manifestRepeat, readRepeat, REPEAT_SIZE_LIMIT } from '@/bitsmixer/stores/repeat';
+import {
+  manifestRepeat,
+  readRepeat,
+  REPEAT_SIZE_LIMIT,
+} from '@shared/tools/bitsmixer/projection/repeat-form';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import type { OpNode } from '@/bitsmixer/stores/types';
+import type { OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { RepeatPopover } from './repeat-popover';
 import { doubleStep, formatSize, groupedBytes, parseSize } from './repeat-size';
 

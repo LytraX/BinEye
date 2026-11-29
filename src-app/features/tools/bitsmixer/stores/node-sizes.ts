@@ -1,5 +1,3 @@
-export * from '@shared/tools/bitsmixer/projection/sheet';
-
 /**
  * The Hex view's sizes, from its rows' layout (`hexLayout`, `hexWidth`) at the
  * widest character of its font (`HEX_CHAR_WIDTH`.23 px), offsets of up to 10 digits (1 TiB),

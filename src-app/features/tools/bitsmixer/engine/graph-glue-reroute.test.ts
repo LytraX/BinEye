@@ -3,7 +3,7 @@
  * exact graph the same sheet without them does, and the diff between the two has no edits.
  */
 import type { BmGraph, BmInputValue } from '@shared/tools/bitsmixer/client/types';
-import type { BmSheet } from '@/bitsmixer/stores/types';
+import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { diffGraphs, engineEndOf, projectGraph as project } from './graph-glue';
 
 const VALUES: Record<string, BmInputValue> = { s1: { file: 'f1' } };

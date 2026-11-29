@@ -25,7 +25,7 @@ import {
 } from './sheet-store';
 import { EMPTY_DRAFTS, useParamDrafts, type DraftsSnapshot } from './param-drafts';
 import { setSourceIdNamed, useSourceStore } from './source-store';
-import type { BmUiNode } from './types';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 
 /** A sheet of the document: its id, its name, and what it holds */
 export interface DocSheet extends LoadedSheet {

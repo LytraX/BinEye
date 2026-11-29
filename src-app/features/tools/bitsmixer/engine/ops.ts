@@ -5,17 +5,10 @@
  */
 import i18n from 'i18next';
 import { bitsmixerTexts, opSpecs } from 'virtual:bitsmixer-ops';
-import {
-  bypassPair,
-  isBypassPair,
-  repeatPair,
-  type OpParam,
-  type OpSpec,
-} from '@shared/tools/bitsmixer/op-spec';
+import { bypassPair, isBypassPair, repeatPair, type OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import type { TranslationKey } from '@i18n';
 
-export type { OpSpec, OpParam };
 export type OpCategory = OpSpec['category'];
 
 const SPECS = new Map(opSpecs.map(spec => [spec.id, spec]));
@@ -76,8 +69,6 @@ export function opText(opId: string, path: string, values?: Record<string, unkno
 export function opTitle(opId: string): string {
   return opText(opId, 'title');
 }
-
-export { defaultParam, defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 
 /** The i18n key of an engine error: `<op id>.errors.<name>` or `engine.errors.<name>` */
 export function errorKey(key: string): TranslationKey {

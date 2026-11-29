@@ -5,9 +5,9 @@
  */
 import { isBypassPair } from '@shared/tools/bitsmixer/op-spec';
 import { specOf } from '@/bitsmixer/engine/ops';
-import type { BmUiNode, OpNode } from './types';
-
+import type { BmUiNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { bypassRules } from '@shared/tools/bitsmixer/projection/bypass';
+
 export const { bypassOf, passingPair } = bypassRules(specOf);
 
 /** The node is an op that can be bypassed */

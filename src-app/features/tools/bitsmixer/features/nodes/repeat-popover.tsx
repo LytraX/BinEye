@@ -23,18 +23,17 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import { isBypassPair, repeatPair } from '@shared/tools/bitsmixer/op-spec';
 import { opText, opTitle, specOf } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { defaultRepeat, untilFailsOffered } from '@/bitsmixer/stores/repeat';
 import {
-  defaultRepeat,
   DEFAULT_REPEAT,
   REPEAT_DEFAULT_SIZE,
   REPEAT_MAX_LIMIT,
   REPEAT_SIZE_LIMIT,
   REPEAT_SIZE_MIN,
-  untilFailsOffered,
-} from '@/bitsmixer/stores/repeat';
+} from '@shared/tools/bitsmixer/projection/repeat-form';
 import { doubleStep, formatSize, groupedBytes, parseSize } from './repeat-size';
 import { useBypassNotice } from './bypass-toggle';
-import type { RepeatMode } from '@/bitsmixer/stores/types';
+import type { RepeatMode } from '@shared/tools/bitsmixer/projection/sheet';
 import styles from './repeat-popover.module.scss';
 
 /** The draft's change against the node's mode: what *Apply* would set, or null for none */

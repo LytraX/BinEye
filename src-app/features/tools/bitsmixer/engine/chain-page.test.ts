@@ -2,7 +2,8 @@ import type { BmChain, BmGraph } from '@shared/tools/bitsmixer/client/types';
 import { applyEdit, diffGraphs } from './graph-glue';
 import { i18n } from '@i18n';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
-import type { BmSheet } from '@/bitsmixer/stores/types';
+import { chainPortLabel } from '@/bitsmixer/stores/chain-interface';
+import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import {
   canConnect,
   chainListInputLabel,
@@ -218,4 +219,36 @@ it('connects the chain output, refuses a list at the scalar port by label, and u
   expect(chainListInputLabel({ ...sheet, edges: [{ from: list, to: input }] }, instance)).toBe(
     'PEM'
   );
+});
+
+it('uses the same localized input label in the port and its per-item refusal', () => {
+  const id = 'encode.proof.labels';
+  const chain = { ...instance, definition: { ...outerDoc, id } };
+  const port = { port: 'i1', name: 'PEM' };
+  i18n.addResource(
+    'en',
+    'translation',
+    'tools.bitsmixer.chains.encode.proof.labels.ports.i1.label',
+    'Localized input'
+  );
+  expect(chainPortLabel(chain.definition, port, 'en')).toBe('Localized input');
+  expect(chainPortLabel(chain.definition, { port: 'o1', name: 'Payload' }, 'en')).toBe('Payload');
+  const list = {
+    kind: 'input.list',
+    id: 'list',
+    itemType: 'bytes',
+    source: 'ls',
+    mark: 'dot',
+    group: 'none',
+    as: 'automatic',
+    x: 0,
+    y: 0,
+  } as const;
+  expect(
+    dropRefusal(
+      { nodes: [chain, list], edges: [] },
+      { node: list.id, port: 'out' },
+      { node: chain.id, port: 'i1' }
+    )
+  ).toEqual({ kind: 'chainPerItem', port: 'Localized input' });
 });

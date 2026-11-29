@@ -10,12 +10,8 @@ import { useEngineStore } from './engine-store';
 import { useSourceStore } from './source-store';
 import { flowOf, outputTypeOf, wiredSource } from './ports';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
-import {
-  listIndexOf,
-  listIndexPath,
-  pinPreview,
-  pinStatus,
-} from '@/bitsmixer/features/tree/pin-model';
+import { listIndexOf } from '@shared/tools/bitsmixer/projection/list-index';
+import { listIndexPath, pinPreview, pinStatus } from '@/bitsmixer/features/tree/pin-model';
 import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
 import { scalarLine } from '@/bitsmixer/features/nodes/scalar-value';
 

@@ -16,7 +16,7 @@
  * - **Editing:** + Add a check, a row's menu (Name, Duplicate, Move up and down, Turn off, Remove),
  *   a row dragged by its grip (its left edge, on hover; the drop place a line, Escape cancels), a
  *   double-click names a row, Up and Down between rows, Enter opens the row's *is*.
- * - **The engine:** nothing is evaluated here. Each row is hidden ops (stores/check.ts) whose
+ * - **The engine:** nothing is evaluated here. Each row is hidden ops (projection/check.ts) whose
  *   values are read for the words; the outputs are the summary's.
  */
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
@@ -77,18 +77,16 @@ import {
   type CheckTest,
   type NotChecked,
   type RowEnds,
-} from '@/bitsmixer/stores/check';
-import {
-  CHECK_MONITOR_MIN_SIZE,
-  type CheckMonitorNode as CheckMonitorModel,
-} from '@/bitsmixer/stores/types';
+} from '@shared/tools/bitsmixer/projection/check';
+import { CHECK_MONITOR_MIN_SIZE } from '../../stores/node-sizes';
+import { type CheckMonitorNode as CheckMonitorModel } from '@shared/tools/bitsmixer/projection/sheet';
 import { listSources } from '@/bitsmixer/features/lists/list-sources';
 import { QueryField } from '@/bitsmixer/features/query/query-field';
 import { RegexField } from '@/bitsmixer/features/nodes/regex-field';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { categoryColor, headerTextColor, nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
-import { portGlyph } from '@/bitsmixer/features/nodes/op-node';
+import { portGlyph } from '../nodes/node-ports';
 import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { ChoiceChip, type Choice } from './choice-chip';

@@ -4,7 +4,8 @@
  * number input's two's complement, and the base kept in the node's forms through a save.
  */
 import { createManifest, parseManifest, serializeManifest } from '@shared/format/bitsmixer';
-import { nodeFromDoc, nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
+import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
+import { nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
 import { specOf } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {

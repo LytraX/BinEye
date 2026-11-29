@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { formatSize, hexPairs } from '@/bitsmixer/utils/format';
-import type { RepeatMode } from '@/bitsmixer/stores/types';
+import type { RepeatMode } from '@shared/tools/bitsmixer/projection/sheet';
 import styles from './status.module.scss';
 
 /** The pass the node gives now: the chosen one, or the last */

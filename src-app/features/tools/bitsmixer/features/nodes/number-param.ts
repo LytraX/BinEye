@@ -15,8 +15,8 @@
  *   "The manifest").
  */
 import { intToHex, maskInt, readInt } from '@shared/format/common/int-value';
-import type { OpParam } from '@/bitsmixer/engine/ops';
-import type { NumberParamBase, ParamForm } from '@/bitsmixer/stores/types';
+import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
+import type { NumberParamBase, ParamForm } from '@shared/tools/bitsmixer/projection/sheet';
 
 /** The largest integer a JSON number holds exactly: 2^53 − 1 */
 export const MAX_EXACT = 2n ** 53n - 1n;

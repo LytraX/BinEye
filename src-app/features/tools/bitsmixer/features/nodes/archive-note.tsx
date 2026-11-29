@@ -1,14 +1,14 @@
 /**
  * List archive and Extract file on Detect (UI.md, "Detect's note"): the strip says
  * which format Detect found ("found: tar (ustar)"), from the hidden Archive format the page adds on
- * the same input (engine/graph-glue.ts, archiveDetectId: the ops' own rule, the same bytes). Its
+ * the same input (projection/hidden-ids.ts, archiveDetectId: the ops' own rule, the same bytes). Its
  * hover says how it was found. Nothing shows while it runs or when Detect fails: the node's own
  * error says why.
  */
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { archiveDetectId } from '@/bitsmixer/engine/graph-glue';
+import { archiveDetectId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import styles from './bm-node.module.scss';

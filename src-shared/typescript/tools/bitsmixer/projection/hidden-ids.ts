@@ -49,3 +49,70 @@ export interface PinDraft {
 export function textItemId(monitor: string): string {
   return `${monitor}~item`;
 }
+
+/** The engine's id of a List input's text (a sheet's ids never have a `~`) */
+export function listTextId(node: string): string {
+  return `${node}~text`;
+}
+
+/** The Entropy view's hidden Entropy op */
+export function entropyId(monitor: string): string {
+  return `${monitor}~entropy`;
+}
+
+/** The Entropy view's hidden Byte frequency op */
+export function frequencyId(monitor: string): string {
+  return `${monitor}~freq`;
+}
+
+/** List archive's and Extract file's hidden Archive format, on Detect */
+export function archiveDetectId(node: string): string {
+  return `${node}~archive`;
+}
+
+/** A Text view's Auto: its hidden Detect encoding */
+export function textDetectId(monitor: string): string {
+  return `${monitor}~autoDetect`;
+}
+
+/** Decode text on Detect reads the encoding and exposes its candidates as JSON. */
+export function detectId(decode: string): string {
+  return `${decode}~detect`;
+}
+
+export function detectJsonId(decode: string): string {
+  return `${decode}~detectJson`;
+}
+
+/**
+ * A record's JSON: the hidden Format JSON on the record a node's port gives (its
+ * engine end: an op's port, or a pin's hidden op)
+ */
+export function recordJsonId(node: string, port: string): string {
+  return `${node}~json~${port}`;
+}
+
+/** A record's hidden JSON */
+export function isRecordJsonNode(id: string): boolean {
+  return id.includes('~json~');
+}
+
+/** The engine's id of a text monitor's line index (a sheet's ids never have a `~`) */
+export function lineIndexId(monitor: string): string {
+  return `${monitor}~lines`;
+}
+
+/** A Tree monitor's pin's hidden op */
+export function isPinNode(id: string): boolean {
+  return id.includes('~pin~');
+}
+
+/** A node the page added to the engine's graph, not one of the sheet's */
+export function isHiddenNode(id: string): boolean {
+  return id.includes('~');
+}
+
+/** The op that produces an unwired chain input's list default. */
+export function listDefaultId(portNode: string): string {
+  return `${portNode}~listDefault`;
+}

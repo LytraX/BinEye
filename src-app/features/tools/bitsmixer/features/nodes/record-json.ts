@@ -1,7 +1,7 @@
 /**
  * A record's JSON (UI.md, "A record's preview and a Text view on a record"): the
  * start and the size of the hidden Format JSON the page puts on each record output
- * (engine/graph-glue.ts, `recordJsonId`). The strip's preview shows it, never the record's own
+ * (projection/hidden-ids.ts, `recordJsonId`). The strip's preview shows it, never the record's own
  * bytes, which are its input and then its index (Detect encoding's Candidates showed its input
  * followed by its members' block). XML and HTML have no single JSON form: there Format JSON
  * refuses, and the record is said in its own words instead.
@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { HEAD_BYTES, runtime } from '@/bitsmixer/engine/runtime';
-import { recordJsonId } from '@/bitsmixer/engine/graph-glue';
+import { recordJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 
 export type RecordJson =

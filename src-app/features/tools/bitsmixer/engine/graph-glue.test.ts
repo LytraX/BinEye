@@ -1,16 +1,13 @@
 import type { BmGraph, BmInputValue } from '@shared/tools/bitsmixer/client/types';
-import type { BmSheet } from '@/bitsmixer/stores/types';
+import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
+import { ARCHIVE_DETECT_OP, lineUnit } from '@shared/tools/bitsmixer/projection/graph';
+import { applyEdit, diffGraphs, projectGraph as project } from './graph-glue';
 import {
-  ARCHIVE_DETECT_OP,
-  applyEdit,
   archiveDetectId,
-  diffGraphs,
   isHiddenNode,
   lineIndexId,
-  lineUnit,
-  projectGraph as project,
   textDetectId,
-} from './graph-glue';
+} from '@shared/tools/bitsmixer/projection/hidden-ids';
 
 /** The sources' values, as the source store would give them */
 const VALUES: Record<string, BmInputValue> = {

@@ -1,6 +1,6 @@
 /**
  * A pin's path being typed (UI.md, "The path field"): one per Tree monitor at a time.
- * The engine's own parser checks it (the hidden op `<tree>~check`, engine/graph-glue.ts) while the
+ * The engine's own parser checks it (the hidden op `<tree>~check`, projection/hidden-ids.ts) while the
  * pin keeps its last good path; the check's answer is the field's.
  *
  * A copy from a pin (features/tree/copy.ts): a probe, one per Tree monitor while
@@ -12,7 +12,6 @@
 import { create } from 'zustand';
 
 import type { PinDraft, CopyProbe } from '@shared/tools/bitsmixer/projection/hidden-ids';
-export * from '@shared/tools/bitsmixer/projection/hidden-ids';
 
 interface PinDraftsState {
   drafts: Record<string, PinDraft>;

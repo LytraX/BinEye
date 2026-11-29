@@ -9,19 +9,14 @@
  */
 import i18n from 'i18next';
 import type { TranslationKey } from '@i18n';
-import { opText, opTitle, specOf, type OpSpec } from '@/bitsmixer/engine/ops';
+import { opText, opTitle, specOf } from '@/bitsmixer/engine/ops';
+import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { itemOf, listOf, typing } from '@shared/tools/bitsmixer/list-types';
-import {
-  converterOf,
-  flowOf,
-  outputTypeOf,
-  portsOf,
-  typesTaken,
-  type BmPort,
-} from '@/bitsmixer/stores/ports';
-import { convertedType, passesThrough } from '@/bitsmixer/stores/converters';
-import { CHECK_FAILURES, CHECK_PASSED } from '@/bitsmixer/stores/check';
-import { MONITOR_IN, type BmSheet, type BmUiNode } from '@/bitsmixer/stores/types';
+import { converterOf, flowOf, outputTypeOf, portsOf, typesTaken } from '@/bitsmixer/stores/ports';
+import { type BmPort } from '@shared/tools/bitsmixer/projection/ports';
+import { convertedType, passesThrough } from '@shared/tools/bitsmixer/projection/converters';
+import { CHECK_FAILURES, CHECK_PASSED } from '@shared/tools/bitsmixer/projection/check';
+import { MONITOR_IN, type BmSheet, type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { nodeTitle } from './node-look';
 
 const K = 'tools.bitsmixer.ports';

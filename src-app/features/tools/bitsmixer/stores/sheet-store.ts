@@ -18,11 +18,13 @@ import {
   PortRef,
 } from '@features/node-canvas/graph/edges';
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
-import { defaultParams, specOf } from '@/bitsmixer/engine/ops';
+import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
+import { specOf } from '@/bitsmixer/engine/ops';
 import { withParam } from './custom-alphabet';
-import { MAX_ROWS, tidyInputs, type CheckRow } from './check';
+import { MAX_ROWS, tidyInputs, type CheckRow } from '@shared/tools/bitsmixer/projection/check';
 import { canConnect, converterOf, neededConverter } from './ports';
-import { tidyConverters, withConverterParam } from './converters';
+import { tidyConverters } from '@shared/tools/bitsmixer/projection/converters';
+import { withConverterParam } from './converters';
 import { useSourceStore } from './source-store';
 import {
   BmSheet,
@@ -30,15 +32,22 @@ import {
   BytesForm,
   formOfBase,
   type NumberParamBase,
-  HEX_MONITOR_DEFAULT_SIZE,
   ENTROPY_BLOCK_DEFAULT,
   ENTROPY_BLOCK_MAX,
   ENTROPY_BLOCK_MIN,
+  type EntropyMode,
+  TEXT_AUTO,
+  type CheckMonitorNode,
+  type ListInputNode,
+  type NumberInputNode,
+  type RepeatMode,
+  type TreePin,
+} from '@shared/tools/bitsmixer/projection/sheet';
+import {
+  HEX_MONITOR_DEFAULT_SIZE,
   ENTROPY_MONITOR_DEFAULT_SIZE,
   ENTROPY_MONITOR_MIN_SIZE,
-  type EntropyMode,
   HEX_MONITOR_MIN_SIZE,
-  TEXT_AUTO,
   TEXT_MONITOR_DEFAULT_SIZE,
   TEXT_MONITOR_MIN_SIZE,
   TREE_MONITOR_DEFAULT_SIZE,
@@ -46,26 +55,21 @@ import {
   CHECK_MONITOR_DEFAULT_SIZE,
   CHECK_MONITOR_MIN_SIZE,
   INPUT_MIN_SIZE,
-  type CheckMonitorNode,
-  type ListInputNode,
-  type NumberInputNode,
-  type RepeatMode,
-  type TreePin,
-} from './types';
-import { DEFAULT_REPEAT } from './repeat';
-import { normalizeAngle } from '@features/node-canvas/geometry/ports';
+} from './node-sizes';
+import { DEFAULT_REPEAT } from '@shared/tools/bitsmixer/projection/repeat-form';
+import { normalizeAngle } from '@shared/format/common/junction';
 import {
   DEFAULT_JUNCTION_DIRECTIONS,
-  JUNCTION_SIZE,
   type JunctionDirections,
-} from '@features/node-canvas/nodes/junction';
+} from '@shared/format/common/junction';
+import { JUNCTION_SIZE } from '@features/node-canvas/nodes/junction';
 import { dissolveNodeEdges } from '@features/node-canvas/graph/junction';
 import {
   portKey as canvasPortKey,
   socketsOf,
   type EdgeSockets,
 } from '@features/node-canvas/graph/edges';
-import type { BmEdge, RerouteNode } from './types';
+import type { BmEdge, RerouteNode } from '@shared/tools/bitsmixer/projection/sheet';
 
 export interface Viewport {
   x: number;

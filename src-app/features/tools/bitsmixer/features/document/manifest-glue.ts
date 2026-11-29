@@ -20,22 +20,18 @@ import type {
 } from '@shared/format/bitsmixer/schema';
 import type { BmChain } from '@shared/tools/bitsmixer/client/types';
 import { projectDefinition } from '@shared/tools/bitsmixer/projection';
-import {
-  documentSheetReader,
-  nodeFromDoc,
-} from '@shared/tools/bitsmixer/projection/document-sheet';
+import { documentSheetReader } from '@shared/tools/bitsmixer/projection/document-sheet';
 import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
-import { ENTROPY_BLOCK_DEFAULT } from '@/bitsmixer/stores/types';
+import { ENTROPY_BLOCK_DEFAULT } from '@shared/tools/bitsmixer/projection/sheet';
 import { chainsOf, type ChainRead } from '@shared/format/bitsmixer/chains';
 import type { DocSheet } from '@/bitsmixer/stores/sheets-store';
-import type { BmEdge, BmUiNode } from '@/bitsmixer/stores/types';
+import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { converterOf } from '@/bitsmixer/stores/ports';
-import { passesThrough } from '@/bitsmixer/stores/converters';
+import { passesThrough } from '@shared/tools/bitsmixer/projection/converters';
 import { specOf } from '@/bitsmixer/engine/ops';
-import { manifestRepeat } from '@/bitsmixer/stores/repeat';
-import { CHECK_VERSION } from '@/bitsmixer/stores/check';
+import { manifestRepeat } from '@shared/tools/bitsmixer/projection/repeat-form';
+import { CHECK_VERSION } from '@shared/tools/bitsmixer/projection/check';
 
-export { nodeFromDoc };
 export const sheetFromDoc = documentSheetReader(specOf);
 
 /** The sheet's node as the manifest's */

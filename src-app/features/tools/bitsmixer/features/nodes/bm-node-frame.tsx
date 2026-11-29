@@ -17,9 +17,9 @@ import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { NodeProps } from '@features/node-canvas/nodes/types';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
-import type { BmUiNode } from '@/bitsmixer/stores/types';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { wiredPortsKey, wiredPortsOf, wiredTwinsKey } from '@/bitsmixer/stores/ports';
+import { wiredPortsKey, wiredPortsOf } from '@/bitsmixer/stores/ports';
 import { nodePortHover } from './port-hover';
 import { NodeStatus, ProgressBar } from './status/node-status';
 import { SourceStatus } from './status/source-status';
@@ -99,10 +99,13 @@ export function BmNodeFrame({
   // Its ports' strength: full where a wire is, faded where none is, read from the edges
   // here for every node kind (UI.md "Ports")
   const wiredKey = useSheetStore(s => wiredPortsKey(s.edges, node.id));
-  const wiredPorts = useMemo(() => wiredPortsOf(wiredKey), [wiredKey]);
+  const wiredPorts = useMemo(() => wiredPortsOf(wiredKey).ports, [wiredKey]);
   // Every port has a twin socket (UI.md "Twin sockets"); a twin with a wire always shows
-  const twinsKey = useSheetStore(s => wiredTwinsKey(s.edges, node.id));
-  const twinSockets = useMemo(() => ({ wired: wiredPortsOf(twinsKey), titleRef }), [twinsKey]);
+  const twinsKey = useSheetStore(s => wiredPortsKey(s.edges, node.id, 'twin'));
+  const twinSockets = useMemo(
+    () => ({ wired: wiredPortsOf(twinsKey).ports, titleRef }),
+    [twinsKey]
+  );
   // A port's hover, in words from the sheet when the pointer reaches it, then the port's own
   const { t } = useTranslation();
   const portHover = useCallback(

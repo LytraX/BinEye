@@ -30,7 +30,7 @@ function linkReadFailed(nodeId: string): void {
   sources.patch(node.source, { state: 'changed', value: null, now: undefined });
 }
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
-import type { BmSheet } from '@/bitsmixer/stores/types';
+import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { firstOutputPort, converterOf, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
 import { engineClient, isEngineOffline } from './engine-client';
 import { GraphSync } from './graph-sync';
@@ -41,11 +41,21 @@ import {
   isHiddenNode,
   isPinNode,
   isRecordJsonNode,
-  projectGraph,
-} from './graph-glue';
-import { converterId, converterReceiver, isConverterNode } from '@/bitsmixer/stores/converters';
-import { isCheckStripNode, ROW_ROLES, rowNodeId, summaryId } from '@/bitsmixer/stores/check';
-import { pinNodeId, textItemId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+} from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { projectGraph } from './graph-glue';
+import {
+  converterId,
+  converterReceiver,
+  isConverterNode,
+} from '@shared/tools/bitsmixer/projection/converters';
+import {
+  isCheckStripNode,
+  ROW_ROLES,
+  rowNodeId,
+  summaryId,
+} from '@shared/tools/bitsmixer/projection/check';
+import { pinNodeId, textItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { valueKeys } from './value-keys';
 import { errorText } from './ops';
 import { reportStartFailure } from '@ui/start-loader/start-status';
@@ -182,7 +192,7 @@ class Runtime {
       useEngineStore.getState().prune(kept);
       changed();
     });
-    // A pin's path being typed: the engine checks it (graph-glue.ts, `~check`); a copy's probe
+    // A pin's path being typed: the engine checks it (projection/hidden-ids.ts, `~check`); a copy's probe
     let drafts = usePinDrafts.getState().drafts;
     let probes = usePinDrafts.getState().probes;
     let queries = usePinDrafts.getState().queries;

@@ -20,7 +20,7 @@ import { TRAILER_SCATTERED, type RecordTrailer } from '@shared/tools/bitsmixer/r
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { opText } from '@/bitsmixer/engine/ops';
 import { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
-import { MONITOR_IN, type BmSheet } from '@/bitsmixer/stores/types';
+import { MONITOR_IN, type BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 
 /** A record an op built about its input, not a parser's index of a text */
 export function isBuiltRecord(trailer: RecordTrailer | null | undefined): boolean {

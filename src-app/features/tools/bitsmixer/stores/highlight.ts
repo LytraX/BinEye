@@ -13,8 +13,8 @@
  */
 import { create } from 'zustand';
 import { parserOpIds } from '@/bitsmixer/engine/ops';
-import type { BmSheet } from './types';
-import { MONITOR_IN } from './types';
+import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
+import { MONITOR_IN } from '@shared/tools/bitsmixer/projection/sheet';
 
 /** The ops whose output record shares its input record's offsets (a query's matches) */
 const SHARING_OPS = new Set(['parse.record.query']);

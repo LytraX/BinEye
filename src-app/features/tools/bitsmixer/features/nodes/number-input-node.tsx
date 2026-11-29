@@ -3,7 +3,7 @@
  * the calculator's way, in the calculator's own field (Words' CompactNumberInput): an integer with
  * its width chip, its sign chip and its base chip (decimal or hex; 0x, 0b and 0o typed are read
  * too), or a float (a 64-bit one). Its value is made from the node's text, width and reading
- * (stores/number-input.ts) and given on its port as a `number`; nothing but those is saved.
+ * (projection/number-input.ts) and given on its port as a `number`; nothing but those is saved.
  */
 import React, { memo, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,11 +21,14 @@ import {
   INPUT_BITS,
   isFloatText,
   type InputBits,
-} from '@/bitsmixer/stores/number-input';
-import { FILE_OUT, type NumberInputNode as NumberInputModel } from '@/bitsmixer/stores/types';
+} from '@shared/tools/bitsmixer/projection/number-input';
+import {
+  FILE_OUT,
+  type NumberInputNode as NumberInputModel,
+} from '@shared/tools/bitsmixer/projection/sheet';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor } from './node-look';
-import { glyphOf } from './op-node';
+import { glyphOf } from './node-ports';
 import { ResultStrip } from './result-strip';
 import styles from './bm-node.module.scss';
 

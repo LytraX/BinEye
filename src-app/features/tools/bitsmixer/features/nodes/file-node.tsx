@@ -17,11 +17,11 @@ import type { DesktopBindings } from '@shared/host/bindings';
 import { openFileInto, type PickedFile } from '@/bitsmixer/engine/files';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { SourceStatus, useSourceReason } from './status/source-status';
-import { FILE_OUT, type FileNode as FileNodeModel } from '@/bitsmixer/stores/types';
+import { FILE_OUT, type FileNode as FileNodeModel } from '@shared/tools/bitsmixer/projection/sheet';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor } from './node-look';
-import { glyphOf } from './op-node';
+import { glyphOf } from './node-ports';
 import { ResultStrip } from './result-strip';
 import styles from './bm-node.module.scss';
 

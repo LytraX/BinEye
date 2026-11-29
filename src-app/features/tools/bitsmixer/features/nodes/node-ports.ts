@@ -8,8 +8,14 @@ import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { hidingLocks, rowsShown } from '@/bitsmixer/stores/param-rows';
-import { converterOf, flowOf, outputTypeOf } from '@/bitsmixer/stores/ports';
-import { convertedType, passesThrough } from '@/bitsmixer/stores/converters';
+import {
+  converterOf,
+  flowOf,
+  outputTypeOf,
+  wiredPortsKey,
+  wiredPortsOf,
+} from '@/bitsmixer/stores/ports';
+import { convertedType, passesThrough } from '@shared/tools/bitsmixer/projection/converters';
 
 /**
  * A value type's glyph in its port's dot (4.1): `bytes` a filled square, `text` a hollow one (a ring
@@ -38,17 +44,9 @@ export function portGlyph(type: string, wholeList = false, items?: readonly stri
   return { glyph: glyphOf(type), stacked: itemOf(type) !== null };
 }
 
-/** The wired parameters' sources: `param → node`, as a stable string for the selector */
-function wiredParams(edges: ReturnType<typeof useSheetStore.getState>['edges'], nodeId: string) {
-  return edges
-    .filter(e => e.to.node === nodeId)
-    .map(e => `${e.to.port}=${e.from.node}`)
-    .sort()
-    .join('|');
-}
-
 export function useNodePortWiring(nodeId: string) {
-  const wiredKey = useSheetStore(s => wiredParams(s.edges, nodeId));
+  const wiredKey = useSheetStore(s => wiredPortsKey(s.edges, nodeId, 'either'));
+  const { inputs: wired, outputs: wiredOuts } = useMemo(() => wiredPortsOf(wiredKey), [wiredKey]);
   // The types its wires carry and its outputs give in this sheet: a list's glyph is
   // stacked; a list where it runs per item
   const typesKey = useSheetStore(s => {
@@ -62,7 +60,10 @@ export function useNodePortWiring(nodeId: string) {
         return `${e.to.port}=${conv && !passesThrough(conv) ? convertedType(carried, conv.op) : carried}`;
       })
       .sort();
-    const outs = Object.entries(flow.outputs).map(([k, v]) => `${k}=${v}`);
+    const node = s.nodes.find(n => n.id === nodeId);
+    const outs = Object.entries(
+      node?.kind === 'opaque' ? (node.chainOutputs ?? {}) : flow.outputs
+    ).map(([k, v]) => `${k}=${v}`);
     return `${ins.join(',')}|${outs.join(',')}`;
   });
   const types = useMemo(() => {
@@ -71,15 +72,6 @@ export function useNodePortWiring(nodeId: string) {
       new Map(x ? x.split(',').map(p => p.split('=') as [string, string]) : []);
     return { ins: parse(ins), outs: parse(outs) };
   }, [typesKey]);
-  const wired = useMemo(
-    () => new Map(wiredKey ? wiredKey.split('|').map(p => p.split('=') as [string, string]) : []),
-    [wiredKey]
-  );
-
-  const wiredOutsKey = useSheetStore(s =>
-    [...new Set(s.edges.filter(e => e.from.node === nodeId).map(e => e.from.port))].sort().join('|')
-  );
-  const wiredOuts = useMemo(() => new Set(wiredOutsKey.split('|')), [wiredOutsKey]);
   return { wired, wiredOuts, types };
 }
 

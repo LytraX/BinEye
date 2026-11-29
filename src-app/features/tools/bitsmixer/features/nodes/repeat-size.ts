@@ -12,7 +12,11 @@
  * - **A step** doubles or halves (a big step: 1024 times), since a byte means nothing here.
  */
 import type { StepTo } from '@ui/controls/number-field/number-field';
-import { SIZE_UNITS, type SizeForm, type SizeUnit } from '@/bitsmixer/stores/repeat';
+import {
+  SIZE_UNITS,
+  type SizeForm,
+  type SizeUnit,
+} from '@shared/tools/bitsmixer/projection/repeat-form';
 
 /** Each unit's bytes */
 const UNIT_BYTES: Record<SizeUnit, number> = {

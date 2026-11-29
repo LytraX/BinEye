@@ -11,7 +11,7 @@ import { WINDOW_BYTES } from '@/bitsmixer/features/hex/hex-windows';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import type { BmUiNode } from '@/bitsmixer/stores/types';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { SETTLE_MS, useCornerResize, useSettled } from './use-corner-resize';
 import { HexMonitorNode } from './hex-monitor-node';
 

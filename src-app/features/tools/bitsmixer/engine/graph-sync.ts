@@ -18,6 +18,7 @@ export interface GraphSyncListener {
   synced(generation: number): void;
   /** An edit was refused (a bug in the sheet's checks): logged, the sheet goes on */
   refused?(edit: BmEdit, error: BmError): void;
+  /** The current sheet failed to load and waits for a change or a reload. */
   loadRefused?(error: BmError): void;
   /** No engine here (`unavailable`): nothing is sent until `update` is called again */
   unavailable?(error: BmError): void;
@@ -74,8 +75,8 @@ export class GraphSync {
         if (this.disposed) return;
         const target = this.wanted;
         if (!this.sent || this.reloadWanted) {
-          this.reloadWanted = false;
           if (this.failedLoad === target) return;
+          this.reloadWanted = false;
           let generation: number;
           try {
             generation = await client.load(target);

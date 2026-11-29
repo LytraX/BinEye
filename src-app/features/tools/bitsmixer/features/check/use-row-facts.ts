@@ -13,7 +13,12 @@ import { readNumber } from '@shared/tools/bitsmixer/number-value';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { readListInfo, readListItem, ITEM_PREVIEW } from '@/bitsmixer/features/lists/use-list';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
-import { rowNodeId, typedBytesHex, type CheckRow, type RowEnds } from '@/bitsmixer/stores/check';
+import {
+  rowNodeId,
+  typedBytesHex,
+  type CheckRow,
+  type RowEnds,
+} from '@shared/tools/bitsmixer/projection/check';
 import type { ReadValue, RowFacts } from './check-words';
 
 /** How many bytes of a bools list a window reads while looking for the decisive item */

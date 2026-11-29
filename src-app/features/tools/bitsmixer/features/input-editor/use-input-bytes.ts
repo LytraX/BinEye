@@ -30,9 +30,8 @@ import { useHexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
 import { ROW_BYTES, WINDOW_BYTES } from '@/bitsmixer/features/hex/hex-windows';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { emptyInlineSource, useSourceStore } from '@/bitsmixer/stores/source-store';
+import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import {
-  bytesToHex,
-  inlineBytes,
   inlineRef,
   loadedFrom,
   patchOfRef,

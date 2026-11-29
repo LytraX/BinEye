@@ -15,7 +15,8 @@
 import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { ListStepper } from '@/bitsmixer/features/lists/list-stepper';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
-import { textItemId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { textItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuArrowDownToLine, LuArrowUpToLine, LuCopy, LuCheck, LuLocateFixed } from 'react-icons/lu';
@@ -31,7 +32,8 @@ import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/p
 import type { TranslationKey } from '@i18n';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { engineEndOf, recordJsonId } from '@/bitsmixer/engine/graph-glue';
+import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
+import { recordJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
 import { EncodingPicker } from '@/bitsmixer/features/encoding-picker/encoding-picker';
 import { HEX_FONT } from '@/bitsmixer/features/hex/hex-render';
@@ -60,9 +62,9 @@ import {
 import {
   MONITOR_IN,
   TEXT_AUTO,
-  TEXT_MONITOR_MIN_SIZE,
   type TextMonitorNode as TextMonitorModel,
-} from '@/bitsmixer/stores/types';
+} from '@shared/tools/bitsmixer/projection/sheet';
+import { TEXT_MONITOR_MIN_SIZE } from '../../stores/node-sizes';
 import {
   autoEncodingId,
   useAutoEncoding,
@@ -73,7 +75,8 @@ import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor, headerTextColor, nodeTitle } from './node-look';
 import { useEncodingReady } from '@/bitsmixer/features/encoding-picker/use-encoding-ready';
 import { MonitorIcon } from './monitor-icon';
-import { QUERY_OP, useRecordFacts } from './record-facts';
+import { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
+import { useRecordFacts } from './record-facts';
 import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
 import { useRecordJson } from './record-json';
 import { ScalarCopy, ScalarInView } from './scalar-value';
@@ -142,7 +145,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   });
   const isRecord = sourceKind !== 'value';
   // A record shows its JSON as text: the hidden Format JSON on its engine end
-  // (engine/graph-glue.ts, recordJsonId); where that refuses (an XML or HTML tree), what the record
+  // (projection/hidden-ids.ts, recordJsonId); where that refuses (an XML or HTML tree), what the record
   // is, in words
   const engineEnd = useSheetStore(s => {
     if (!edge || !isRecord) return null;

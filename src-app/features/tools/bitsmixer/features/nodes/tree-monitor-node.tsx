@@ -53,12 +53,12 @@ import { nodeAt, type TreeRow } from '@/bitsmixer/features/tree/tree-rows';
 import { keyChoice } from '@/bitsmixer/features/tree/pin-key';
 import {
   lastArrayStep,
-  listIndexOf,
   listIndexPath,
   pinName,
   pinPaths,
   typeOfKind,
 } from '@/bitsmixer/features/tree/pin-model';
+import { listIndexOf } from '@shared/tools/bitsmixer/projection/list-index';
 import { PIN_DRAG } from '@/bitsmixer/features/tree/pin-drag';
 import { PinsSection } from '@/bitsmixer/features/tree/pins-section';
 import {
@@ -76,9 +76,10 @@ import { useQueryCounts } from '@/bitsmixer/features/query/use-query-count';
 import { deepestPath } from '@/bitsmixer/features/tree/locate';
 import { matchKey, recordSources, useHighlight } from '@/bitsmixer/stores/highlight';
 import pinStyles from '@/bitsmixer/features/tree/pins.module.scss';
-import { pinNodeId, queryProbeId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { pinNodeId, queryProbeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import cc from 'classcat';
-import { portGlyph } from './op-node';
+import { portGlyph } from './node-ports';
 import { keyOf, TreeView } from '@/bitsmixer/features/tree/tree-view';
 import { useOpenTree } from '@/bitsmixer/features/tree/use-open-tree';
 import { useRecord, type RecordEnd, type RecordView } from '@/bitsmixer/features/tree/use-record';
@@ -88,10 +89,10 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { firstOutputPort, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
 import {
   MONITOR_IN,
-  TREE_MONITOR_MIN_SIZE,
   type PinType,
   type TreeMonitorNode as TreeMonitorModel,
-} from '@/bitsmixer/stores/types';
+} from '@shared/tools/bitsmixer/projection/sheet';
+import { TREE_MONITOR_MIN_SIZE } from '../../stores/node-sizes';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor, headerTextColor, nodeTitle } from './node-look';

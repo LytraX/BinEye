@@ -1,11 +1,11 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { JunctionDot } from '@features/node-canvas/nodes/junction-node';
-import { DEFAULT_JUNCTION_DIRECTIONS } from '@features/node-canvas/nodes/junction';
+import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
 import { themeColor } from '@shared/theme/theme';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { wiredPortsKey, wiredPortsOf } from '@/bitsmixer/stores/ports';
-import type { RerouteNode } from '@/bitsmixer/stores/types';
+import type { RerouteNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { nodePortHover } from './port-hover';
 
 const NODE_BACKGROUND = themeColor('tools.bitsmixer.nodes.background');
@@ -33,7 +33,7 @@ export function RerouteNodeView({ node, onClick, ...rest }: RerouteNodeViewProps
   const { t } = useTranslation();
   // Which of its two sockets has a wire (faded without one, as every port is)
   const wiredKey = useSheetStore(s => wiredPortsKey(s.edges, node.id));
-  const wiredPorts = useMemo(() => wiredPortsOf(wiredKey), [wiredKey]);
+  const wiredPorts = useMemo(() => wiredPortsOf(wiredKey).ports, [wiredKey]);
   const selected = useSheetStore(s => s.selected.includes(node.id));
 
   return (

@@ -18,10 +18,11 @@ import { JUNCTION_IN, JUNCTION_OUT } from '@features/node-canvas/nodes/junction'
 import { howTaken, takesListWhole } from '@shared/tools/bitsmixer/list-types';
 import { opText, specOf } from '@/bitsmixer/engine/ops';
 import { Glyph, type Entry } from '@/bitsmixer/features/picker/picker';
-import { converterOpFor, DECODE_TEXT } from '@/bitsmixer/stores/converters';
-import { inputTakes, insertingConverters, type BmPort } from '@/bitsmixer/stores/ports';
+import { converterOpFor, DECODE_TEXT } from '@shared/tools/bitsmixer/projection/converters';
+import { inputTakes, insertingConverters } from '@/bitsmixer/stores/ports';
+import { type BmPort } from '@shared/tools/bitsmixer/projection/ports';
 import type { NewNode } from '@/bitsmixer/stores/sheet-store';
-import { FILE_OUT, MONITOR_IN } from '@/bitsmixer/stores/types';
+import { FILE_OUT, MONITOR_IN } from '@shared/tools/bitsmixer/projection/sheet';
 
 /** One offer, with what the sheet does when it's chosen */
 export interface DropCandidate {

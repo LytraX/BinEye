@@ -41,7 +41,7 @@ import {
 import { useSheetStore, type NewNode } from '@/bitsmixer/stores/sheet-store';
 import { PICKER_WIDTH, useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { categoryColor } from '@/bitsmixer/features/nodes/node-look';
-import { portGlyph } from '@/bitsmixer/features/nodes/op-node';
+import { portGlyph } from '../nodes/node-ports';
 import {
   checkOutputName,
   kindSignature,
@@ -49,7 +49,7 @@ import {
   type SignaturePort,
 } from '@/bitsmixer/features/nodes/port-hover';
 import { PortShape } from '@features/node-canvas/ui/connection-dot';
-import { CHECK_FAILURES, CHECK_PASSED } from '@/bitsmixer/stores/check';
+import { CHECK_FAILURES, CHECK_PASSED } from '@shared/tools/bitsmixer/projection/check';
 import { isMonitorKind, MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
 import { estimatedSize, freeSpot } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
 import {

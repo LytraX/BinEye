@@ -12,7 +12,7 @@
 import React, { memo, useLayoutEffect, useRef, useState } from 'react';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import { themeColor } from '@shared/theme/theme';
-import type { EntropyMode } from '@/bitsmixer/stores/types';
+import type { EntropyMode } from '@shared/tools/bitsmixer/projection/sheet';
 import { blockAt, columnsOf } from './entropy-model';
 
 /** The plot's margins: the axis labels' room */

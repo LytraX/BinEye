@@ -6,7 +6,7 @@ import { useSheetStore } from './sheet-store';
 import { useEngineStore } from './engine-store';
 import { useSourceStore } from './source-store';
 import { useBmSettings } from './bm-settings';
-import { converterOf, wiredPortsKey, wiredPortsOf, wiredTwinsKey } from './ports';
+import { converterOf, wiredPortsKey, wiredPortsOf } from './ports';
 
 beforeEach(() => {
   useBmSettings.getState().setSheetSetting('insertConverters', true);
@@ -21,7 +21,8 @@ const wire = (from: string, fromPort: string, to: string, toPort: string) =>
   expect(
     useSheetStore.getState().connect({ node: from, port: fromPort }, { node: to, port: toPort })
   ).toBe(true);
-const wiredOf = (node: string) => wiredPortsOf(wiredPortsKey(useSheetStore.getState().edges, node));
+const wiredOf = (node: string) =>
+  wiredPortsOf(wiredPortsKey(useSheetStore.getState().edges, node)).ports;
 
 describe('the wired ports', () => {
   it('an edge in, an edge out, a parameter’s edge; nothing else', () => {
@@ -76,8 +77,16 @@ describe('the wired ports', () => {
     const xor = add({ kind: 'op', op: 'bits.logic.xor' });
     wire(a, 'out', xor, 'key');
     wire(a, 'out', xor, 'in');
-    expect(wiredPortsKey(useSheetStore.getState().edges, xor)).toBe('in,key');
-    expect(wiredPortsOf('').size).toBe(0);
+    const edges = useSheetStore.getState().edges;
+    const key = wiredPortsKey(edges, xor);
+    expect(key).toBe(wiredPortsKey([...edges].reverse(), xor));
+    expect(wiredPortsOf(key).inputs).toEqual(
+      new Map([
+        ['in', a],
+        ['key', a],
+      ])
+    );
+    expect(wiredPortsOf('')).toEqual({ inputs: new Map(), outputs: new Set(), ports: new Set() });
   });
 });
 
@@ -91,11 +100,11 @@ describe('each socket its own wires', () => {
     const edges = () => useSheetStore.getState().edges;
     expect(wiredPortsKey(edges(), f)).toBe('');
     expect(wiredPortsKey(edges(), op)).toBe('');
-    expect(wiredTwinsKey(edges(), f)).toBe('out');
-    expect(wiredTwinsKey(edges(), op)).toBe('in');
+    expect([...wiredPortsOf(wiredPortsKey(edges(), f, 'twin')).ports]).toEqual(['out']);
+    expect([...wiredPortsOf(wiredPortsKey(edges(), op, 'twin')).ports]).toEqual(['in']);
     // the same output feeding a side wire too: both its sockets have one
     useSheetStore.getState().connect({ node: f, port: 'out' }, { node: hex, port: 'in' });
-    expect(wiredPortsKey(edges(), f)).toBe('out');
-    expect(wiredTwinsKey(edges(), f)).toBe('out');
+    expect([...wiredPortsOf(wiredPortsKey(edges(), f)).outputs]).toEqual(['out']);
+    expect([...wiredPortsOf(wiredPortsKey(edges(), f, 'twin')).ports]).toEqual(['out']);
   });
 });

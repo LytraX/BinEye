@@ -63,13 +63,8 @@ import {
   type DocSheet,
 } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
-import {
-  bytesToHex,
-  inlineBytes,
-  lookOf,
-  patchOfRef,
-  refWithPatch,
-} from '@/bitsmixer/features/input-editor/input-value';
+import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+import { lookOf, patchOfRef, refWithPatch } from '@/bitsmixer/features/input-editor/input-value';
 import {
   PATCH_MAX_BYTES,
   patchByteCount,

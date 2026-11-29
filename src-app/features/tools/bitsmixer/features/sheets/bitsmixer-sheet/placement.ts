@@ -5,14 +5,14 @@
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import { findFreePosition } from '@features/node-canvas/placement/placement';
 import { JUNCTION_SIZE } from '@features/node-canvas/nodes/junction';
-import type { BmUiNode } from '@/bitsmixer/stores/types';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import {
   HEX_MONITOR_DEFAULT_SIZE,
   TEXT_MONITOR_DEFAULT_SIZE,
   TREE_MONITOR_DEFAULT_SIZE,
   ENTROPY_MONITOR_DEFAULT_SIZE,
   CHECK_MONITOR_DEFAULT_SIZE,
-} from '@/bitsmixer/stores/types';
+} from '../../../stores/node-sizes';
 import type { NewNode } from '@/bitsmixer/stores/sheet-store';
 
 /** A node's size before it is measured */

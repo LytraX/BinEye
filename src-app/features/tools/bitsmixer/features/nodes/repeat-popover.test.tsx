@@ -1,9 +1,10 @@
 import '@i18n';
 import { act, fireEvent, render } from '@testing-library/react';
 import { specOf } from '@/bitsmixer/engine/ops';
-import { defaultRepeat, DEFAULT_REPEAT, untilFailsOffered } from '@/bitsmixer/stores/repeat';
+import { defaultRepeat, untilFailsOffered } from '@/bitsmixer/stores/repeat';
+import { DEFAULT_REPEAT } from '@shared/tools/bitsmixer/projection/repeat-form';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import type { OpNode } from '@/bitsmixer/stores/types';
+import type { OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { draftChange, RepeatPopover } from './repeat-popover';
 
 // The Repeat popover is a draft. Opening it, and choosing in it, change nothing:

@@ -6,6 +6,14 @@ import { portRules, type OpLookup } from './ports';
 import { engineRepeat } from './repeat-form';
 import { MONITOR_IN, TEXT_AUTO, type BmEdge, type BmSheet, type TreeMonitorNode } from './sheet';
 import {
+  archiveDetectId,
+  detectId,
+  detectJsonId,
+  entropyId,
+  frequencyId,
+  lineIndexId,
+  recordJsonId,
+  textDetectId,
   checkNodeId,
   completeNodeId,
   copyNodeId,
@@ -19,14 +27,7 @@ import { numberInputHex } from './number-input';
 import { listIndexOf } from './list-index';
 import { checkGraph, checkOutputEnd, isCheckQuery, type CheckGraph } from './check';
 import { converterId, passesThrough } from './converters';
-
-/** The List input's items: the internal op that reads its lines */
-export const LIST_LINES_OP = 'list.make.lines';
-
-/** The engine's id of a List input's text (a sheet's ids never have a `~`) */
-export function listTextId(node: string): string {
-  return `${node}~text`;
-}
+import { addListProducer, LIST_LINES_OP } from './list-producer';
 
 /** Item at: a Text view's item of a list, a pin on a list's row */
 export const ITEM_AT_OP = 'list.shape.item-at';
@@ -35,67 +36,12 @@ export const ITEM_AT_OP = 'list.shape.item-at';
 export const ENTROPY_OP = 'analyse.bytes.entropy';
 export const FREQUENCY_OP = 'analyse.bytes.frequency';
 
-/** The Entropy view's hidden Entropy op */
-export function entropyId(monitor: string): string {
-  return `${monitor}~entropy`;
-}
-
-/** The Entropy view's hidden Byte frequency op */
-export function frequencyId(monitor: string): string {
-  return `${monitor}~freq`;
-}
-
 const DECODE_OP = 'text.encoding.decode';
 const DETECT_OP = 'text.encoding.detect';
 const FORMAT_JSON_OP = 'parse.json.format';
 
-/** List archive's and Extract file's hidden Archive format, on Detect */
-export function archiveDetectId(node: string): string {
-  return `${node}~archive`;
-}
 export const ARCHIVE_DETECT_OP = 'compress.archive.detect';
 const ARCHIVE_OPS = new Set(['compress.archive.list', 'compress.archive.extract']);
-
-/** A Text view's Auto: its hidden Detect encoding */
-export function textDetectId(monitor: string): string {
-  return `${monitor}~autoDetect`;
-}
-
-/** Decode text on Detect reads the encoding and exposes its candidates as JSON. */
-export function detectId(decode: string): string {
-  return `${decode}~detect`;
-}
-export function detectJsonId(decode: string): string {
-  return `${decode}~detectJson`;
-}
-
-/**
- * A record's JSON: the hidden Format JSON on the record a node's port gives (its
- * engine end: an op's port, or a pin's hidden op)
- */
-export function recordJsonId(node: string, port: string): string {
-  return `${node}~json~${port}`;
-}
-
-/** A record's hidden JSON */
-export function isRecordJsonNode(id: string): boolean {
-  return id.includes('~json~');
-}
-
-/** The engine's id of a text monitor's line index (a sheet's ids never have a `~`) */
-export function lineIndexId(monitor: string): string {
-  return `${monitor}~lines`;
-}
-
-/** A Tree monitor's pin's hidden op */
-export function isPinNode(id: string): boolean {
-  return id.includes('~pin~');
-}
-
-/** A node the page added to the engine's graph, not one of the sheet's */
-export function isHiddenNode(id: string): boolean {
-  return id.includes('~');
-}
 
 /** What a newline is for the line index, in an encoding */
 export function lineUnit(encoding: string): string {
@@ -207,15 +153,13 @@ export function graphProjection(specOf: OpLookup) {
       if (n.kind !== 'input.list') continue;
       const value = valueOf(n.source);
       if (!value) continue;
-      const spec = specOf(LIST_LINES_OP);
-      nodes[listTextId(n.id)] = { type: 'input', value: { ...value, valueType: 'text' } };
-      nodes[n.id] = {
-        type: 'op',
-        op: LIST_LINES_OP,
-        ...(spec ? { opVersion: spec.version } : {}),
+      addListProducer(nodes, wires, {
+        owner: n.id,
+        producer: n.id,
+        value,
         params: { itemType: n.itemType, mark: n.mark, group: n.group, as: n.as },
-      };
-      wires.push({ from: `${listTextId(n.id)}.out`, to: `${n.id}.in` });
+        version: specOf(LIST_LINES_OP)?.version,
+      });
     }
     // Where a sheet's output port is in the engine: its node's, or a pin's hidden op (null while
     // it isn't in the graph)

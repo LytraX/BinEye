@@ -14,9 +14,14 @@ import { specOf } from '@/bitsmixer/engine/ops';
 import { howTaken, isList, itemOf, type Typing } from '@shared/tools/bitsmixer/list-types';
 import { sourceValue } from './source-store';
 import { useEngineStore } from './engine-store';
-import { pinNodeId } from './pin-drafts';
-import { CHECK_PASSED, summaryId } from './check';
-import { BmSheet, BmUiNode, MONITOR_IN, type BmEdge } from './types';
+import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { CHECK_PASSED, summaryId } from '@shared/tools/bitsmixer/projection/check';
+import {
+  BmSheet,
+  BmUiNode,
+  MONITOR_IN,
+  type BmEdge,
+} from '@shared/tools/bitsmixer/projection/sheet';
 import {
   convertedType,
   converterId,
@@ -24,14 +29,12 @@ import {
   converterReceiver,
   DECODE_TEXT,
   passesThrough,
-  type ConverterOp,
-} from './converters';
+} from '@shared/tools/bitsmixer/projection/converters';
+import { type ConverterOp } from '@shared/tools/bitsmixer/projection/sheet';
 import { useBmSettings } from './bm-settings';
-
-import { chainPorts, chainText } from './chain-interface';
-
+import { chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
+import { chainPortLabel } from './chain-interface';
 import { portRules, type BmPort, type FlowSheet } from '@shared/tools/bitsmixer/projection/ports';
-export type { BmPort, NodeFlow } from '@shared/tools/bitsmixer/projection/ports';
 
 const rules = portRules(specOf);
 export const { flowOf, outputTypeOf, neededConverter, converterOf, chainListInput } = rules;
@@ -41,11 +44,7 @@ export function portsOf(node: BmUiNode): BmPort[] {
   if (node.kind !== 'chain') return ports;
   return ports.map(p => ({
     ...p,
-    label: chainText(
-      node.definition,
-      `${p.param ? 'params' : 'ports'}.${p.id}.label`,
-      p.label ?? p.id
-    ),
+    label: chainPortLabel(node.definition, { port: p.id, name: p.label ?? p.id, param: p.param }),
   }));
 }
 
@@ -112,38 +111,33 @@ export function typesTaken(inp: Pick<BmPort, 'type' | 'accepts'>): string[] {
   ];
 }
 
-/**
- * The ports of a node that have a wire: an input or a parameter with a wire in, an
- * output with at least one wire out; a wire with a converter on it is a wire at both
- * ends. A Check letter kept for its rows has none. Each socket says its own wires: a port whose
- * wires all use its twin socket (`wiredTwinsKey`) has none on its side socket. The ids sorted and
- * joined by `,`, so a selector can return it as a stable string (`wiredPortsOf` reads it back)
- */
-export function wiredPortsKey(edges: readonly BmEdge[], nodeId: string): string {
-  const ids = new Set<string>();
+type WireSocket = 'side' | 'twin' | 'either';
+
+/** A stable selector key for the inputs, their sources, and the outputs wired on a socket. */
+export function wiredPortsKey(
+  edges: readonly BmEdge[],
+  nodeId: string,
+  socket: WireSocket = 'side'
+): string {
+  const inputs: [string, string][] = [];
+  const outputs = new Set<string>();
+  const matches = (twin?: boolean) => socket === 'either' || (socket === 'twin') === !!twin;
   for (const e of edges) {
-    if (e.to.node === nodeId && !e.toTwin) ids.add(e.to.port);
-    if (e.from.node === nodeId && !e.fromTwin) ids.add(e.from.port);
+    if (e.to.node === nodeId && matches(e.toTwin)) inputs.push([e.to.port, e.from.node]);
+    if (e.from.node === nodeId && matches(e.fromTwin)) outputs.add(e.from.port);
   }
-  return [...ids].sort().join(',');
+  if (!inputs.length && !outputs.size) return '';
+  return JSON.stringify([inputs.sort(([a], [b]) => a.localeCompare(b)), [...outputs].sort()]);
 }
 
-/**
- * The ports of a node whose twin socket has a wire, as a stable string (`wiredPortsOf` reads it
- * back)
- */
-export function wiredTwinsKey(edges: readonly BmEdge[], nodeId: string): string {
-  const ids = new Set<string>();
-  for (const e of edges) {
-    if (e.toTwin && e.to.node === nodeId) ids.add(e.to.port);
-    if (e.fromTwin && e.from.node === nodeId) ids.add(e.from.port);
-  }
-  return [...ids].sort().join(',');
-}
-
-/** The wired ports `wiredPortsKey` gave, as a set */
-export function wiredPortsOf(key: string): ReadonlySet<string> {
-  return new Set(key ? key.split(',') : []);
+/** Recovers the directions and the combined set of ports from their selector key. */
+export function wiredPortsOf(key: string) {
+  const [ins, outs] = key
+    ? (JSON.parse(key) as [[string, string][], string[]])
+    : ([[], []] as const);
+  const inputs = new Map(ins);
+  const outputs = new Set(outs);
+  return { inputs, outputs, ports: new Set([...inputs.keys(), ...outputs]) };
 }
 
 // ---- the types the sheet's wires carry ------------------------------------------------

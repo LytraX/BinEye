@@ -11,10 +11,11 @@ import { LuChevronDown, LuChevronUp } from 'react-icons/lu';
 import { UnknownNode } from '@features/node-canvas/nodes/unknown-node';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
-import { opText, opTitle, specOf, type OpSpec } from '@/bitsmixer/engine/ops';
+import { opText, opTitle, specOf } from '@/bitsmixer/engine/ops';
+import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
-import type { OpNode as OpNodeModel } from '@/bitsmixer/stores/types';
+import type { OpNode as OpNodeModel } from '@shared/tools/bitsmixer/projection/sheet';
 import { usePortHead, useWiredSource } from './use-wired-source';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
@@ -49,8 +50,6 @@ const LINE = themeColor('tools.bitsmixer.nodes.line');
 
 /** The op node's narrowest width */
 export const OP_NODE_MIN_WIDTH = 300;
-
-export { glyphOf, portGlyph } from './node-ports';
 
 /** A type's words on a row: "text", or a list's "list of texts" */
 export function typeWords(t: (k: string, v?: Record<string, unknown>) => string, type: string) {

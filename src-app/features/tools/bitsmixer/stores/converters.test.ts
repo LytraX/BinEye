@@ -10,11 +10,15 @@ import { useEngineStore } from './engine-store';
 import { useSourceStore } from './source-store';
 import { useBmSettings } from './bm-settings';
 import { converterOf, dropRefusal, outputTypeOf, wiredSource } from './ports';
-import { converterId, DECODE_TEXT, ENCODE_TEXT } from './converters';
+import {
+  converterId,
+  DECODE_TEXT,
+  ENCODE_TEXT,
+} from '@shared/tools/bitsmixer/projection/converters';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { turnIntoNode } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { fromManifest, toManifest } from '@/bitsmixer/features/document/manifest-glue';
-import type { BmSheet } from './types';
+import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 
 const FIX = 'text.encoding.fix-mojibake';
 const B64 = 'encode.base64.decode';

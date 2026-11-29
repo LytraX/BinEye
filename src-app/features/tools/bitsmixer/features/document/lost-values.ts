@@ -10,7 +10,8 @@
  * keep the rest of the document from being saved. It says so on the node (input-field.tsx).
  */
 import i18n from 'i18next';
-import type { BmUiNode } from '@/bitsmixer/stores/types';
+import { chainTitle } from '@/bitsmixer/stores/chain-interface';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { chainSourcesNamed, type ChainRead } from '@shared/format/bitsmixer/chains';
 
 /** A node that reads a source, and the source it names */
@@ -60,7 +61,7 @@ export function lostChainValues(chains: ChainRead): LostValue[] {
     const held = new Set(chain.sources.map(source => source.id));
     return chainSourcesNamed(chain.sheet.nodes)
       .filter(node => !held.has(node.source))
-      .map(node => ({ sheet: chain.card.name, ...node }));
+      .map(node => ({ sheet: chainTitle(chain), ...node }));
   });
 }
 

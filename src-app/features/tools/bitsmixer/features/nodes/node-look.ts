@@ -2,7 +2,7 @@
 import i18n from 'i18next';
 import { themeColor } from '@shared/theme/theme';
 import { opTitle, specOf, type OpCategory } from '@/bitsmixer/engine/ops';
-import type { BmUiNode } from '@/bitsmixer/stores/types';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 

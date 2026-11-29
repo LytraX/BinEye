@@ -4,7 +4,7 @@
  */
 import '@i18n';
 import { fireEvent, render } from '@testing-library/react';
-import type { CheckRow } from '@/bitsmixer/stores/check';
+import type { CheckRow } from '@shared/tools/bitsmixer/projection/check';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { CheckRowView, dropPlace, letterPorts } from './check-monitor-node';
 

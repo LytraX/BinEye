@@ -1,9 +1,10 @@
 import { memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuComponent } from 'react-icons/lu';
-import type { ChainNode as ChainNodeModel } from '@/bitsmixer/stores/types';
+import type { ChainNode as ChainNodeModel } from '@shared/tools/bitsmixer/projection/sheet';
+import { chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
 import {
-  chainPorts,
+  chainPortLabel,
   chainText,
   chainTitle,
   promotedParams,
@@ -45,7 +46,13 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
   const label = useCallback(
     (field: string) => {
       const promotion = promotions.find(p => field === `params.${p.id}.label`);
-      return chainText(definition, field, promotion?.name ?? field, language);
+      return promotion
+        ? chainPortLabel(
+            definition,
+            { port: promotion.id, name: promotion.name, param: true },
+            language
+          )
+        : chainText(definition, field, field, language);
     },
     [definition, promotions, language]
   );
@@ -61,25 +68,18 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
   );
   const anchorRefs = usePortAnchors(anchorIds);
   const connectionDefinitions = useMemo(() => {
-    const description = (field: string, name: string) =>
+    const description = (port: { port: string; name: string; param?: boolean }) =>
       portDescription(
         chainText(
           definition,
-          `${field}.tooltip`,
-          chainText(definition, `${field}.label`, name, language),
+          `${port.param ? 'params' : 'ports'}.${port.port}.tooltip`,
+          chainPortLabel(definition, port, language),
           language
         )
       );
     return [
       ...inputs.map(p =>
-        nodePoint(
-          p.port,
-          'receiver',
-          0.5,
-          p.valueType,
-          types.ins.get(p.port),
-          description(`ports.${p.port}`, p.name)
-        )
+        nodePoint(p.port, 'receiver', 0.5, p.valueType, types.ins.get(p.port), description(p))
       ),
       ...visible.flatMap(p =>
         p.param.port
@@ -90,20 +90,13 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
                 0.5,
                 p.param.port.type,
                 types.ins.get(p.id),
-                description(`params.${p.id}`, p.name)
+                description({ port: p.id, name: p.name, param: true })
               ),
             ]
           : []
       ),
       ...outputs.map(p =>
-        nodePoint(
-          p.port,
-          'transmitter',
-          0.5,
-          p.valueType,
-          types.outs.get(p.port),
-          description(`ports.${p.port}`, p.name)
-        )
+        nodePoint(p.port, 'transmitter', 0.5, p.valueType, types.outs.get(p.port), description(p))
       ),
     ];
   }, [definition, inputs, outputs, visible, types, language]);
@@ -129,9 +122,7 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
               className={styles.inputRow}
               data-node-canvas-port-row
             >
-              <span className={styles.inputLabel}>
-                {chainText(definition, `ports.${p.port}.label`, p.name)}
-              </span>
+              <span className={styles.inputLabel}>{chainPortLabel(definition, p)}</span>
               <span className={styles.inputType}>
                 <InputType nodeId={node.id} port={p.port} type={p.valueType} />
               </span>
@@ -145,7 +136,7 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
               opId={p.op}
               param={p.param}
               paramId={p.id}
-              label={chainText(definition, `params.${p.id}.label`, p.name)}
+              label={chainPortLabel(definition, { port: p.id, name: p.name, param: true })}
               value={params[p.id]}
               form={node.forms?.[p.id]}
               wiredFrom={wired.get(p.id) ?? null}
@@ -161,7 +152,7 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
           nodeId={node.id}
           port={p.port}
           firstPortId={outputs[0].port}
-          label={chainText(definition, `ports.${p.port}.label`, p.name)}
+          label={chainPortLabel(definition, p)}
           type={p.valueType}
         />
       ))}

@@ -19,7 +19,8 @@ import { themeColor } from '@shared/theme/theme';
 import { ContextMenu } from '@ui/menu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { TranslationKey } from '@i18n';
-import { errorText, opText, opTitle, specOf, type OpSpec } from '@/bitsmixer/engine/ops';
+import { errorText, opText, opTitle, specOf } from '@/bitsmixer/engine/ops';
+import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { engineHost, webMultiThreaded } from '@/bitsmixer/engine/engine-client';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { inRun, useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
@@ -30,7 +31,11 @@ import { chainErrorText, chainPath } from '@/bitsmixer/engine/chain-path';
 import { chainListInputLabel, liftedPorts, missingInput } from '@/bitsmixer/stores/ports';
 import { useCheckResults } from '@/bitsmixer/stores/check-results';
 import { passingPair } from '@/bitsmixer/stores/bypass';
-import { REPEAT_MAX_LIMIT, REPEAT_SIZE_LIMIT, repeating } from '@/bitsmixer/stores/repeat';
+import {
+  REPEAT_MAX_LIMIT,
+  REPEAT_SIZE_LIMIT,
+} from '@shared/tools/bitsmixer/projection/repeat-form';
+import { repeating } from '@/bitsmixer/stores/repeat';
 import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import { alphabetName } from '@shared/tools/bitsmixer/alphabet';
 import { formatSize } from '@/bitsmixer/utils/format';

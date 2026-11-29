@@ -19,7 +19,7 @@ import {
   type RecordItem,
 } from '@shared/tools/bitsmixer/record/record';
 import type { StripResult } from '@/bitsmixer/stores/engine-store';
-import type { PinType } from '@/bitsmixer/stores/types';
+import type { PinType } from '@shared/tools/bitsmixer/projection/sheet';
 
 export type PinState =
   | 'value'
@@ -38,8 +38,6 @@ export interface PinStatus {
    * index) */
   text?: string;
 }
-
-export { listIndexOf } from '@shared/tools/bitsmixer/projection/list-index';
 
 /** A list pin's path for the item at `index` */
 export function listIndexPath(index: number): string {

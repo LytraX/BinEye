@@ -1,6 +1,6 @@
 /**
  * The text monitor's line numbers (UI.md, "The text monitor's line index"): the newlines in each
- * 64 KiB block, counted by the engine (the hidden op `<monitor>~lines`, engine/graph-glue.ts) and
+ * 64 KiB block, counted by the engine (the hidden op `<monitor>~lines`, projection/hidden-ids.ts) and
  * read here as 4 bytes a block, never the value itself. Asked in order from block 0, 1024 blocks
  * (64 MiB of the value) a request, up to the blocks `wanted`; a new value starts again. Until a
  * block's count before it is known, its lines show byte offsets instead (`before` is null).
@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmRequest } from '@shared/tools/bitsmixer/client/types';
-import { lineIndexId } from '@/bitsmixer/engine/graph-glue';
+import { lineIndexId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { runtime } from '@/bitsmixer/engine/runtime';
 
 /** Blocks one request counts: 1024 blocks of 64 KiB, 64 MiB of the value */

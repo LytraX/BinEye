@@ -2,7 +2,8 @@
 export function numberConstantText(value: string, form: string): string {
   const text = value.replace(/^[ \t\n\r\v\f\u00a0\u202f]+|[ \t\n\r\v\f\u00a0\u202f]+$/g, '');
   const prefix = form === 'hex' ? '0x' : form === 'bin' ? '0b' : form === 'oct' ? '0o' : '';
-  return prefix && !/^[+-]?0[xbo]/i.test(text) ? text.replace(/^([+-]?)/, `$1${prefix}`) : text;
+  const hasPrefix = text.replace(/^[+-]/, '').toLowerCase().startsWith(prefix);
+  return hasPrefix ? text : text.replace(/^([+-]?)/, `$1${prefix}`);
 }
 
 export function numberConstantFits(value: string, form: string): boolean {

@@ -6,7 +6,8 @@
  * The states the page reaches are marked; the others are here so their features slot in (a
  * glyph, a priority, a line), and nothing gives them yet.
  */
-import { converterReceiver } from '@/bitsmixer/stores/converters';
+import { chainPerItemError } from '@/bitsmixer/stores/chain-interface';
+import { converterReceiver } from '@shared/tools/bitsmixer/projection/converters';
 import type {
   BmErrorInfo,
   BmNodeStatus,
@@ -216,7 +217,7 @@ export function statusStates(f: StatusFacts): StatusState[] {
   // error that came from upstream is that node's to show; a converter's on a wire into this node
   // is this node's too: the chip belongs to its wire
   const error = f.chainListInput
-    ? { key: 'engine.errors.chainPerItem', values: { port: f.chainListInput }, node: f.nodeId }
+    ? chainPerItemError(f.chainListInput, f.nodeId)
     : s?.state === 'error'
       ? s.error
       : f.result?.error;

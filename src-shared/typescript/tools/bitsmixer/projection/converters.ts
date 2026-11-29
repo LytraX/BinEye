@@ -25,8 +25,6 @@ import { defaultParams } from './op-defaults';
 import type { OpLookup } from './ports';
 import type { BmEdge, ConverterOp } from './sheet';
 
-export type { BmEdge, ConverterOp, WireConverter } from './sheet';
-
 export const DECODE_TEXT = 'text.encoding.decode';
 export const ENCODE_TEXT = 'text.encoding.encode';
 

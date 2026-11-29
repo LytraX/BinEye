@@ -5,7 +5,7 @@
  */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { archiveDetectId } from '@/bitsmixer/engine/graph-glue';
+import { archiveDetectId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { ARCHIVE_FOUND } from '@/bitsmixer/features/nodes/archive-note';
 import { useRecordJson } from '@/bitsmixer/features/nodes/record-json';
 import { usePortHead } from '@/bitsmixer/features/nodes/use-wired-source';

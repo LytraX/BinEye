@@ -7,25 +7,23 @@ import { createManifest, parseManifest } from '@shared/format/bitsmixer';
 import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import { repeatReason, specOf } from '@/bitsmixer/engine/ops';
 import { applyEdit, diffGraphs, projectGraph as project } from '@/bitsmixer/engine/graph-glue';
-import { fromManifest, nodeFromDoc, nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
+import { fromManifest, nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
+import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
 import {
   iconState,
   offersRaise,
   offersRepeatOff,
   statusStates,
 } from '@/bitsmixer/features/nodes/status/status-model';
-import {
-  brokenRepeat,
-  canRepeat,
-  DEFAULT_REPEAT,
-  noRepeatOf,
-  passNote,
-  readRepeat,
-  repeatApply,
-  repeating,
-} from './repeat';
+import { brokenRepeat, canRepeat, noRepeatOf, passNote, repeatApply, repeating } from './repeat';
+import { DEFAULT_REPEAT, readRepeat } from '@shared/tools/bitsmixer/projection/repeat-form';
 import { useSheetStore } from './sheet-store';
-import type { BmSheet, BmUiNode, OpNode, RepeatMode } from './types';
+import type {
+  BmSheet,
+  BmUiNode,
+  OpNode,
+  RepeatMode,
+} from '@shared/tools/bitsmixer/projection/sheet';
 
 const B64 = 'encode.base64.decode';
 const QUERY = 'parse.record.query';

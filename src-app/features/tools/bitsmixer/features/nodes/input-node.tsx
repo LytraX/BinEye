@@ -21,19 +21,19 @@ import { openFileInto, type PickedFile } from '@/bitsmixer/engine/files';
 import { documents } from '@/bitsmixer/features/document/document';
 import { InputField } from '@/bitsmixer/features/input-editor/input-field';
 import { adoptedSources } from '@/bitsmixer/features/input-editor/use-input-bytes';
-import { hexToBytes, inlineRef, lookOf } from '@/bitsmixer/features/input-editor/input-value';
+import { hexToBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+import { inlineRef, lookOf } from '@/bitsmixer/features/input-editor/input-value';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import {
   FILE_OUT,
-  INPUT_DEFAULT_SIZE,
-  INPUT_MIN_SIZE,
   type BytesForm,
   type InputNode as InputNodeModel,
-} from '@/bitsmixer/stores/types';
+} from '@shared/tools/bitsmixer/projection/sheet';
+import { INPUT_DEFAULT_SIZE, INPUT_MIN_SIZE } from '../../stores/node-sizes';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor } from './node-look';
-import { glyphOf } from './op-node';
+import { glyphOf } from './node-ports';
 import { ResultStrip } from './result-strip';
 import { SourceStatus } from './status/source-status';
 import { useCornerResize } from './use-corner-resize';

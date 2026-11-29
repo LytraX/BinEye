@@ -18,10 +18,10 @@ import { useTranslation } from 'react-i18next';
 import { CompactNumberInput } from '@ui/controls/compact-number/compact-number-input';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
-import type { OpParam } from '@/bitsmixer/engine/ops';
+import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { TextProblem } from '@ui/controls/compact-number/compact-number-input/types';
-import type { NumberParamBase, ParamForm } from '@/bitsmixer/stores/types';
+import type { NumberParamBase, ParamForm } from '@shared/tools/bitsmixer/projection/sheet';
 import { baseOf, commit, fromCommitted, isSigned, rangeOf, storedToBigInt } from './number-param';
 import styles from './bm-node.module.scss';
 

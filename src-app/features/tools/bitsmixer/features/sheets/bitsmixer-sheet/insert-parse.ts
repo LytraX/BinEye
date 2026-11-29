@@ -29,7 +29,7 @@ import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { MONITOR_IN, type BmEdge, type BmSheet } from '@/bitsmixer/stores/types';
+import { MONITOR_IN, type BmEdge, type BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { converterOf } from '@/bitsmixer/stores/ports';
 import { estimatedSize } from './placement';
 

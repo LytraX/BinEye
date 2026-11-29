@@ -10,7 +10,7 @@
  *   least and greatest entropy, so a spike in one block of thousands isn't lost.
  */
 import { LIST_TRAILER } from '@shared/tools/bitsmixer/list-value';
-import { ENTROPY_BLOCK_MAX, ENTROPY_BLOCK_MIN } from '@/bitsmixer/stores/types';
+import { ENTROPY_BLOCK_MAX, ENTROPY_BLOCK_MIN } from '@shared/tools/bitsmixer/projection/sheet';
 
 /** A number item of Per block: its head and a binary64 */
 export const ENTROPY_ITEM = 12;

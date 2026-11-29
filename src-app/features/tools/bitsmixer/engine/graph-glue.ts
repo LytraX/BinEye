@@ -8,34 +8,13 @@ import type {
 } from '@shared/tools/bitsmixer/client/types';
 import type { Edge } from '@features/node-canvas/graph/edges';
 import { graphProjection } from '@shared/tools/bitsmixer/projection/graph';
-import type { BmSheet } from '@/bitsmixer/stores/types';
-import { usePinDrafts, type PinDraft, type CopyProbe } from '@/bitsmixer/stores/pin-drafts';
+import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
+import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { type PinDraft, type CopyProbe } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { sourceValue } from '@/bitsmixer/stores/source-store';
-import type { CheckGraph } from '@/bitsmixer/stores/check';
+import type { CheckGraph } from '@shared/tools/bitsmixer/projection/check';
 import { pinHasValue } from '@/bitsmixer/stores/ports';
 import { specOf } from './ops';
-
-export {
-  ARCHIVE_DETECT_OP,
-  ENTROPY_OP,
-  FREQUENCY_OP,
-  ITEM_AT_OP,
-  LIST_LINES_OP,
-  archiveDetectId,
-  detectId,
-  detectJsonId,
-  entropyId,
-  frequencyId,
-  isHiddenNode,
-  isPinNode,
-  isRecordJsonNode,
-  lineIndexId,
-  lineUnit,
-  listTextId,
-  recordJsonId,
-  textDetectId,
-} from '@shared/tools/bitsmixer/projection/graph';
-export { checkNodeId, pinNodeId } from '@/bitsmixer/stores/pin-drafts';
 
 const projection = graphProjection(specOf);
 export const engineEndOf = projection.engineEndOf;

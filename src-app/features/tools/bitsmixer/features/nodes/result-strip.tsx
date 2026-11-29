@@ -5,8 +5,9 @@
  * strip dimmed, 4.5), cancelled (with Run), an error here or upstream. A repeating node's strip
  * says which pass it shows when it isn't the last ("pass 2 of 3").
  */
+import { chainPerItemError } from '@/bitsmixer/stores/chain-interface';
 import { chainErrorText } from '@/bitsmixer/engine/chain-path';
-import { converterReceiver } from '@/bitsmixer/stores/converters';
+import { converterReceiver } from '@shared/tools/bitsmixer/projection/converters';
 import React, { forwardRef, memo } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
@@ -168,7 +169,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
     const node = s.nodes.find(n => n.id === nodeId);
     if (node?.kind !== 'chain' || unwired) return null;
     const port = chainListInputLabel(s, node);
-    if (port) return errorText({ key: 'engine.errors.chainPerItem', values: { port } });
+    if (port) return errorText(chainPerItemError(port));
     if (!error || errorKind(error.key) === 'noInput') return null;
     if (error.node && error.node !== nodeId && !error.node.startsWith(nodeId + '/')) return null;
     return chainErrorText(s, nodeId, error, status?.innerOp);

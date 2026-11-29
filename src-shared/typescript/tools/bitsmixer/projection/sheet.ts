@@ -240,7 +240,7 @@ export interface TreeMonitorNode {
  * The Check monitor ( UI.md, "The Check monitor"): checks on the values wired into it,
  * each row green or red, and two outputs, *passed* and *failures*. Its inputs are letters (`a`,
  * `b`, ...), one more empty port at the end; a letter stays while a row uses it, wired or not. The
- * rows are `stores/check.ts`'s; their results are never saved
+ * rows are `check.ts`'s; their results are never saved
  */
 export interface CheckMonitorNode {
   id: string;
@@ -283,6 +283,7 @@ export interface OpaqueNode {
   y: number;
   kind: 'opaque';
   raw: OpaqueNodeDoc;
+  chainOutputs?: Record<string, string>;
   chainNotice?: ChainNotice;
 }
 

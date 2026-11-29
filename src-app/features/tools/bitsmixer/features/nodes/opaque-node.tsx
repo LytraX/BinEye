@@ -12,7 +12,7 @@ import type { TranslationKey } from '@i18n';
 import { ChainMark } from './chain-node';
 import { chainColor } from './node-look';
 import styles from './bm-node.module.scss';
-import type { OpaqueNode } from '@/bitsmixer/stores/types';
+import type { OpaqueNode } from '@shared/tools/bitsmixer/projection/sheet';
 
 function OpaqueChain(props: BmNodeProps<OpaqueNode>) {
   const { node } = props;
@@ -26,15 +26,12 @@ function OpaqueChain(props: BmNodeProps<OpaqueNode>) {
           direction,
           (i + 1) / (ids.length + 1),
           undefined,
-          types.ins.get(id),
+          (direction === 'receiver' ? types.ins : types.outs).get(id),
           portDescription(id),
           false
         )
       );
-    return [
-      ...points([...wired.keys()], 'receiver'),
-      ...points([...wiredOuts].filter(Boolean), 'transmitter'),
-    ];
+    return [...points([...wired.keys()], 'receiver'), ...points([...wiredOuts], 'transmitter')];
   }, [wired, wiredOuts, types]);
   const notice = node.chainNotice;
   const id = typeof node.raw.chain === 'string' ? node.raw.chain : node.raw.type;

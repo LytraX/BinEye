@@ -11,7 +11,7 @@ import { useBmSettings } from './bm-settings';
 import { useEngineStore } from './engine-store';
 import { useSheetStore } from './sheet-store';
 import { useSourceStore } from './source-store';
-import { wiredTwinsKey } from './ports';
+import { wiredPortsKey, wiredPortsOf } from './ports';
 
 const B64 = 'encode.base64.decode'; // bytes → bytes
 
@@ -41,13 +41,13 @@ describe('twin sockets on a wire', () => {
     s.connect({ node: f, port: 'out' }, { node: op, port: 'in' }, { fromTwin: true, toTwin: true });
     expect(edges()).toHaveLength(1);
     expect(edges()[0]).toMatchObject({ fromTwin: true, toTwin: true });
-    expect(wiredTwinsKey(edges(), op)).toBe('in');
-    expect(wiredTwinsKey(edges(), f)).toBe('out');
+    expect([...wiredPortsOf(wiredPortsKey(edges(), op, 'twin')).ports]).toEqual(['in']);
+    expect([...wiredPortsOf(wiredPortsKey(edges(), f, 'twin')).ports]).toEqual(['out']);
     // a second source on the side socket replaces it: an input takes one wire
     const g = add({ kind: 'file' });
     s.connect({ node: g, port: 'out' }, { node: op, port: 'in' });
     expect(edges()).toEqual([{ from: { node: g, port: 'out' }, to: { node: op, port: 'in' } }]);
-    expect(wiredTwinsKey(edges(), op)).toBe('');
+    expect(wiredPortsKey(edges(), op, 'twin')).toBe('');
   });
 
   it('keeps each end’s socket through a reroute made in the wire and deleted again', () => {

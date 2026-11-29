@@ -1,4 +1,3 @@
-import { isPairedHex, listConstantFits, numberConstantFits } from './chain-constants';
 /**
  * BitsMixer's document: the manifest (`manifest.json` in a `*.bitsmixer.bineye` container), its
  * reading schema and its types. Spec: docs/en/architecture/bitsmixer/DOCUMENT.md.
@@ -25,6 +24,7 @@ import { isPairedHex, listConstantFits, numberConstantFits } from './chain-const
  *
  * Plain TypeScript and zod/mini: no app imports, so the hosts and the tests share it.
  */
+import { isPairedHex, listConstantFits, numberConstantFits } from './chain-constants';
 import {
   array,
   boolean,
@@ -167,8 +167,6 @@ function constantFits(
       );
   }
 }
-
-export { isPairedHex } from './chain-constants';
 
 export const ChainInputNodeSchema = looseObject({
   ...PortNode,

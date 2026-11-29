@@ -26,17 +26,12 @@ import { Popover } from '@ui/popover/popover';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { errorText } from '@/bitsmixer/engine/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
-import { pinNodeId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import type { PinType, TreePin } from '@/bitsmixer/stores/types';
-import {
-  listIndexOf,
-  numberText,
-  numberWidth,
-  pinPreview,
-  pinStatus,
-  type PinStatus,
-} from './pin-model';
+import type { PinType, TreePin } from '@shared/tools/bitsmixer/projection/sheet';
+import { listIndexOf } from '@shared/tools/bitsmixer/projection/list-index';
+import { numberText, numberWidth, pinPreview, pinStatus, type PinStatus } from './pin-model';
 import { boolShown } from '@/bitsmixer/utils/value-text';
 import { isList } from '@shared/tools/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
@@ -57,6 +52,7 @@ import { CopyMenu, type CopyMenuAt } from './copy-menu';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { addQuery } from '@/bitsmixer/features/query/add-query';
+import { PIN_DRAG } from './pin-drag';
 import styles from './pins.module.scss';
 
 export const PIN_ROW_HEIGHT = 28;
@@ -88,10 +84,6 @@ const TYPES: readonly PinType[] = [
   'list<bool>',
   'list<bytes>',
 ];
-
-import { PIN_DRAG } from './pin-drag';
-
-export { PIN_DRAG };
 
 function StatusGlyph({ status }: { status: PinStatus }) {
   const { t } = useTranslation();

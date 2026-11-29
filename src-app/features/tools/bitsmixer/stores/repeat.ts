@@ -12,9 +12,8 @@ import {
 } from '@shared/tools/bitsmixer/op-spec';
 import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import { specOf } from '@/bitsmixer/engine/ops';
-import type { BmUiNode, OpNode, RepeatMode } from './types';
+import type { BmUiNode, OpNode, RepeatMode } from '@shared/tools/bitsmixer/projection/sheet';
 
-export * from '@shared/tools/bitsmixer/projection/repeat-form';
 import { DEFAULT_REPEAT } from '@shared/tools/bitsmixer/projection/repeat-form';
 
 /**

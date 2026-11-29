@@ -5,12 +5,13 @@
 import { createManifest, parseManifest } from '@shared/format/bitsmixer';
 import { specOf } from '@/bitsmixer/engine/ops';
 import { applyEdit, diffGraphs, projectGraph as project } from '@/bitsmixer/engine/graph-glue';
-import { fromManifest, nodeFromDoc, nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
+import { fromManifest, nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
+import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
 import { offersTurnOn, statusStates } from '@/bitsmixer/features/nodes/status/status-model';
 import { bypassOf, bypassToggle, brokenBypass, canBypass, passingPair } from './bypass';
 import { missingInput } from './ports';
 import { useSheetStore } from './sheet-store';
-import type { BmSheet, BmUiNode, OpNode } from './types';
+import type { BmSheet, BmUiNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 
 const XOR = 'bits.logic.xor';
 const QUERY = 'parse.record.query';

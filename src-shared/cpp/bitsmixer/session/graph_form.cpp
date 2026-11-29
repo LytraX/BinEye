@@ -83,17 +83,19 @@ Node readNode(const std::string& id, const json& n, const InputResolver& inputs,
         node.port = str(n, "port");
         node.valueType = readType(n, "valueType");
         if (n.contains("default") && !n["default"].is_null()) {
-            if (node.valueType.list || node.valueType.base == ValueType::Record)
-                throw FormError("chainInput " + id + ": expected a scalar default");
+            const auto invalid = [&] {
+                graphError(engine_errors::chainDefaultInvalid,
+                           {{"port", node.port}, {"type", typeName(node.valueType)}});
+            };
+            if (node.valueType.list || node.valueType.base == ValueType::Record) invalid();
             const json& value = n["default"];
-            if (!value.is_object()) throw FormError("a chainInput's default must be an object");
+            if (!value.is_object()) invalid();
             try {
                 node.value = inputs(value);
-            } catch (const FormError& e) {
-                throw FormError("chainInput " + id + ": " + e.what());
+            } catch (const FormError&) {
+                invalid();
             }
-            if (!node.value || node.value->type != node.valueType)
-                throw FormError("chainInput " + id + ": its default must match its valueType");
+            if (!node.value || node.value->type != node.valueType) invalid();
         }
         if (n.contains("defaultFrom")) {
             if (!node.valueType.list || node.value)

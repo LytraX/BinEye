@@ -4,6 +4,7 @@
  * The engine measures the positions (`engine/node-canvas-engine.ts`); validity (which ports may
  * connect) is each tool's own.
  */
+import { normalizeAngle } from '@shared/format/common/junction';
 import type { TranslationKey } from '@i18n';
 import type { AnchorPositioning } from './anchor-positioning';
 
@@ -15,9 +16,6 @@ export interface Point {
 
 /** A transmitter sends (an output), a receiver takes one line (an input) */
 export type PortType = 'transmitter' | 'receiver';
-
-export { normalizeAngle } from '@shared/format/common/junction';
-import { normalizeAngle } from '@shared/format/common/junction';
 
 export function angleNormal(angle: number): Point {
   switch (normalizeAngle(angle)) {

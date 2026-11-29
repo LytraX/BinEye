@@ -1,5 +1,5 @@
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { TEXT_AUTO } from '@/bitsmixer/stores/types';
+import { TEXT_AUTO } from '@shared/tools/bitsmixer/projection/sheet';
 import { autoEncodingId, autoFrom } from './use-auto-encoding';
 
 describe("a Text view's Auto", () => {

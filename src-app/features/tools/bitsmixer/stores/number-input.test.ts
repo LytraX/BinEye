@@ -5,7 +5,7 @@ import {
   integerText,
   isFloatText,
   numberInputHex,
-} from './number-input';
+} from '@shared/tools/bitsmixer/projection/number-input';
 
 // The Number input's value, as the engine reads it (ENGINE.md, "The number value")
 

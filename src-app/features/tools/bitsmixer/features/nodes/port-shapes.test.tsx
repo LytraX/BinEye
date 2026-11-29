@@ -15,8 +15,9 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
-import type { BmUiNode } from '@/bitsmixer/stores/types';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { OpNode } from './op-node';
+import { OpaqueFrame } from './opaque-node';
 import { FileNode } from './file-node';
 import { InputNode } from './input-node';
 import { NumberInputNode } from './number-input-node';
@@ -88,6 +89,7 @@ const COMPONENT: Record<
   React.ComponentType<{ node: BmUiNode } & Record<string, unknown>>
 > = {
   op: OpNode as never,
+  opaque: OpaqueFrame as never,
   file: FileNode as never,
   input: InputNode as never,
   'input.number': NumberInputNode as never,
@@ -292,4 +294,29 @@ describe('every node kind’s ports', () => {
       /^b: any value in\. Not wired: its checks wait until something is wired here again\./
     );
   });
+});
+
+it('draws an opaque chain?s wired transmitters with their saved output types', () => {
+  const text = add({ kind: 'monitor.text' });
+  const hex = add({ kind: 'monitor.hex' });
+  const state = useSheetStore.getState();
+  const opaque = {
+    id: 'opaque',
+    kind: 'opaque',
+    raw: { type: 'chain', id: 'opaque', x: 0, y: 0 },
+    x: 0,
+    y: 0,
+    chainOutputs: { o1: 'bool', o2: 'list<text>', o3: 'bytes' },
+  } as const;
+  useSheetStore.setState({
+    nodes: [opaque, ...state.nodes],
+    edges: [
+      { from: { node: opaque.id, port: 'o1' }, to: { node: text, port: 'in' } },
+      { from: { node: opaque.id, port: 'o2' }, to: { node: hex, port: 'in' } },
+    ],
+  });
+  const port = ports();
+  expect(port('opaque.o1')).toMatchObject({ glyph: 'diamond', list: false, wired: true });
+  expect(port('opaque.o2')).toMatchObject({ glyph: 'hollowSquare', list: true, wired: true });
+  expect(() => port('opaque.o3')).toThrow('no port opaque.o3');
 });

@@ -4,7 +4,8 @@
  */
 import type { BmGraph, BmInputValue, BmNode } from '@shared/tools/bitsmixer/client/types';
 import { diffGraphs, projectGraph as project, checkGraphsOf } from '@/bitsmixer/engine/graph-glue';
-import { nodeFromDoc, nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
+import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
+import { nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
 import {
   MAX_ROWS,
   caseFold,
@@ -17,9 +18,9 @@ import {
   whyNotChecked,
   type CheckRow,
   type CheckTest,
-} from './check';
+} from '@shared/tools/bitsmixer/projection/check';
 import { useSheetStore } from './sheet-store';
-import type { BmSheet, CheckMonitorNode } from './types';
+import type { BmSheet, CheckMonitorNode } from '@shared/tools/bitsmixer/projection/sheet';
 
 const VALUES: Record<string, BmInputValue> = { s1: { file: 'f1' }, s2: { file: 'f2' } };
 const valueOf = (id: string | null) => (id ? (VALUES[id] ?? null) : null);

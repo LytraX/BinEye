@@ -25,19 +25,14 @@ import {
 } from '@shared/format/bitsmixer/schema';
 import type { PatchPiece } from './patched-bytes';
 
+import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+
 export type InputMode = 'hex' | 'text';
 
 export interface InputLook {
   mode: InputMode;
   encoding: EncodingId;
 }
-
-import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
-export {
-  bytesToHex,
-  hexToBytes,
-  inlineBytes,
-} from '@shared/tools/bitsmixer/projection/inline-data';
 
 interface DataRef {
   kind?: unknown;

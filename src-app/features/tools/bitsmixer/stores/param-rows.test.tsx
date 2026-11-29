@@ -2,11 +2,12 @@ import '@i18n';
 import { createRef } from 'react';
 import { render } from '@testing-library/react';
 import { createManifest, parseManifest } from '@shared/format/bitsmixer';
-import { opText, specOf, type OpSpec } from '@/bitsmixer/engine/ops';
+import { opText, specOf } from '@/bitsmixer/engine/ops';
+import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { fromManifest } from '@/bitsmixer/features/document/manifest-glue';
 import { ParamRow } from '@/bitsmixer/features/nodes/param-row';
 import { hidingLocks, rowsShown } from './param-rows';
-import type { OpNode } from './types';
+import type { OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 
 // A row hidden by `visibleWhen` hides its port; a wired parameter's row is never
 // hidden, and the setting that would hide it is locked; a sheet saved with a wire on a hidden row

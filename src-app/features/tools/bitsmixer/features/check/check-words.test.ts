@@ -1,6 +1,6 @@
 /** The Check monitor's words (design section 5): what a failing row says */
 import { i18n } from '@i18n';
-import type { CheckRow } from '@/bitsmixer/stores/check';
+import type { CheckRow } from '@shared/tools/bitsmixer/projection/check';
 import { failureWords, hexWords, operandWords, textWords, valueWords, type T } from './check-words';
 
 /** The app's own texts, its plurals and interpolation */

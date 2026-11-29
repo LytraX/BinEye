@@ -27,8 +27,8 @@ import {
   DECODE_TEXT,
   passesThrough,
   type ActiveConverter,
-} from '@/bitsmixer/stores/converters';
-import type { BmEdge } from '@/bitsmixer/stores/types';
+} from '@shared/tools/bitsmixer/projection/converters';
+import type { BmEdge } from '@shared/tools/bitsmixer/projection/sheet';
 import { ParamRow } from '@/bitsmixer/features/nodes/param-row';
 import { turnIntoNode } from './insert-parse';
 import styles from './bitsmixer-sheet.module.scss';

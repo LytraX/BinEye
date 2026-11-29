@@ -1,7 +1,7 @@
 /**
  * A Text view's Auto (UI.md, "The Text view's Auto"): the encoding the engine's Detect
  * encoding names for the bytes shown, read from the hidden op the page adds on them
- * (engine/graph-glue.ts, `textDetectId`: the same code as the Detect encoding op and Decode text's
+ * (projection/hidden-ids.ts, `textDetectId`: the same code as the Detect encoding op and Decode text's
  * Detect, on the first 64 KiB only). Its Encoding and its internal Found are read, again whenever
  * the value changes (its key); scrolling asks nothing. Never its Candidates: that record shares the
  * whole input, and reading it would read all of a 1 GiB file.
@@ -18,7 +18,7 @@
 import { useEffect, useState } from 'react';
 import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
-import { textDetectId } from '@/bitsmixer/engine/graph-glue';
+import { textDetectId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';

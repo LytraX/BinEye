@@ -13,14 +13,14 @@ import {
   TRAILER_SCATTERED,
   TRAILER_SIZE,
 } from '@shared/tools/bitsmixer/record/record';
-import { recordJsonId } from '@/bitsmixer/engine/graph-glue';
+import { recordJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { registerOpTexts } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { outputTypeOf } from '@/bitsmixer/stores/ports';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
-import type { BmUiNode } from '@/bitsmixer/stores/types';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { recordChipText, recordLineText } from '@/bitsmixer/features/nodes/record-in-view';
 import { recordFactsOf } from '@/bitsmixer/features/nodes/record-facts';
 import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node';

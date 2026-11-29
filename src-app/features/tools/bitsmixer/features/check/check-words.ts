@@ -3,7 +3,7 @@
  * found, in our words ("4.95 is not > 5", "starts with 89 50 4E 46, not 89 50 4E 47", "differ at
  * byte 0x1F4: 3A, not 3B"). Pure: the node gives it the values it read from the row's hidden ops.
  */
-import type { CheckOperand, CheckRow, CheckTest } from '@/bitsmixer/stores/check';
+import type { CheckOperand, CheckRow, CheckTest } from '@shared/tools/bitsmixer/projection/check';
 import { boolShown, numberValueShown } from '@/bitsmixer/utils/value-text';
 
 export type T = (key: string, values?: Record<string, unknown>) => string;

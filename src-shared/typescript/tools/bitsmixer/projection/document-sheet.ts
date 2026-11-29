@@ -1,5 +1,6 @@
 import {
   ChainNodeSchema,
+  ChainOutputNodeSchema,
   isKnownNodeDoc,
   type ConvertedEdgeDoc,
   type NodeDoc,
@@ -104,6 +105,18 @@ const REPLACED_OPS: Readonly<Record<string, { op: string; params: Record<string,
   'cipher.aes.cbc-decrypt': { op: 'cipher.aes.decrypt', params: { mode: 'cbc' } },
 };
 
+/** An opaque definition can still describe its output sockets. */
+function opaqueOutputTypes(raw: unknown): Record<string, string> | undefined {
+  const nodes = (raw as { sheet?: { nodes?: unknown } } | null)?.sheet?.nodes;
+  if (!Array.isArray(nodes)) return undefined;
+  return Object.fromEntries(
+    nodes.flatMap(node => {
+      const port = ChainOutputNodeSchema.safeParse(node);
+      return port.success ? [[port.data.port, port.data.valueType]] : [];
+    })
+  );
+}
+
 /** A manifest node as the sheet's */
 export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
   const raw = n as Record<string, unknown>;
@@ -132,6 +145,7 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
       kind: 'opaque',
       raw: n,
       ...(result?.reason ? { chainNotice: result.reason } : {}),
+      ...(entry ? { chainOutputs: opaqueOutputTypes(entry.raw) } : {}),
     };
   }
   if (n.type === 'source' && !raw.source)

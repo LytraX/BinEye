@@ -3,6 +3,7 @@
  * fits: "This takes bytes or text; this wire carries a record", "Tree view takes
  * parsed data: drop here to add Parse JSON between them". It sits over the canvas, by the port.
  */
+import { chainPerItemError } from '@/bitsmixer/stores/chain-interface';
 import { useLayoutEffect, useRef } from 'react';
 import cc from 'classcat';
 import i18n from 'i18next';
@@ -31,7 +32,7 @@ export function dropHintText(t: T, refusal: DropRefusal, target: string): string
   const base = 'tools.bitsmixer.sheet.drop';
   switch (refusal.kind) {
     case 'chainPerItem':
-      return errorText({ key: 'engine.errors.chainPerItem', values: { port: refusal.port } });
+      return errorText(chainPerItemError(refusal.port));
     case 'parseJson':
       return t(`${base}.parseJson`, { target });
     case 'tree':

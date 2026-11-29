@@ -18,7 +18,7 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import { findFreeNear } from '@features/node-canvas/placement/placement';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { MONITOR_IN, type BmUiNode } from '@/bitsmixer/stores/types';
+import { MONITOR_IN, type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { NewNode } from '@/bitsmixer/stores/sheet-store';
 import { estimatedSize } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
 import { formatSize } from '@/bitsmixer/utils/format';

@@ -4,10 +4,11 @@ import type { ChainRead } from '../../../format/bitsmixer/chains';
 import type { BmChain, BmInputValue } from '../client/types';
 import { itemOf } from '../list-types';
 import { documentSheetReader } from './document-sheet';
-import { graphProjection, LIST_LINES_OP, listTextId } from './graph';
+import { graphProjection } from './graph';
+import { listDefaultId } from './hidden-ids';
+import { addListProducer, LIST_LINES_OP } from './list-producer';
 import { bytesToHex, inlineBytes } from './inline-data';
 import type { OpLookup } from './ports';
-export type { OpLookup } from './ports';
 
 /** The form for a scalar default. List defaults are projected as a producer in the body. */
 export function inputDefault(node: ChainInputNodeDoc): BmInputValue | undefined {
@@ -77,21 +78,13 @@ export function projectDefinition(
     };
     const item = itemOf(raw.valueType);
     if (item && raw.default) {
-      const textId = listTextId(id);
-      const listId = `${id}~lines`;
-      const spec = specOf(LIST_LINES_OP);
-      nodes[textId] = {
-        type: 'input',
+      boundary.defaultFrom = addListProducer(nodes, wires, {
+        owner: id,
+        producer: listDefaultId(id),
         value: { text: String(raw.default.value), valueType: 'text' },
-      };
-      nodes[listId] = {
-        type: 'op',
-        op: LIST_LINES_OP,
-        ...(spec ? { opVersion: spec.version } : {}),
         params: { itemType: item },
-      };
-      wires.push({ from: `${textId}.out`, to: `${listId}.in` });
-      boundary.defaultFrom = `${listId}.out`;
+        version: specOf(LIST_LINES_OP)?.version,
+      });
     }
     nodes[id] = boundary;
   }

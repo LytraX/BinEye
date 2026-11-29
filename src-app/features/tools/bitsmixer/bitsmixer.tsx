@@ -12,7 +12,7 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { prefetchEngine } from '@/bitsmixer/engine/engine-client';
 import { documents } from '@/bitsmixer/features/document/document';
 import { listenForOpenRequests } from '@/bitsmixer/features/document/open';
-import { Surface } from '@/bitsmixer/features/surface';
+import { Surface } from '@/bitsmixer/features/surface/surface';
 import { markLoad } from '@utils/load-marks';
 import { installE2eHandle } from './e2e-handle';
 

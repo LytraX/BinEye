@@ -7,7 +7,8 @@
  * saved value, locked; nothing is removed.
  */
 import { paramShown } from '@shared/tools/bitsmixer/op-spec';
-import { opText, type OpSpec } from '@/bitsmixer/engine/ops';
+import { opText } from '@/bitsmixer/engine/ops';
+import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 
 /** A wired parameter's port: by its id (the map op-node.tsx keeps, or any set of ids) */
 interface Wired {

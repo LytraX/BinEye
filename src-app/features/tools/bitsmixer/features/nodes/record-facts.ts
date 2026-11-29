@@ -24,8 +24,6 @@ import {
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 
-/** The op whose record is a list of matches */
-export { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
 const PRIORITY = 10;
 
 export interface RecordFacts {

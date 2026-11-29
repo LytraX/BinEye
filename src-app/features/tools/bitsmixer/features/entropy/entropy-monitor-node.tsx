@@ -2,7 +2,7 @@
  * The Entropy view ( bitsmixer-nodes.md 2.5; UI.md, "The Entropy view"): a monitor on
  * bytes, a graph of the entropy of each block of the value wired into it, or of its byte
  * frequency. Its numbers are the engine's Entropy and Byte frequency ops, run behind it as the
- * Check monitor runs its hidden ops (`<id>~entropy`, `<id>~freq`, engine/graph-glue.ts), read as
+ * Check monitor runs its hidden ops (`<id>~entropy`, `<id>~freq`, projection/hidden-ids.ts), read as
  * they stream (use-entropy-data.ts).
  *
  * The bar: the mode (a segmented control), Block size (a chip that opens the edit popper, as the
@@ -19,17 +19,18 @@ import { Segmented } from '@ui/controls/segmented/segmented';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText } from '@/bitsmixer/engine/ops';
-import { engineEndOf, entropyId, frequencyId } from '@/bitsmixer/engine/graph-glue';
+import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
+import { entropyId, frequencyId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { missingInput } from '@/bitsmixer/stores/ports';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
+import { ENTROPY_MONITOR_MIN_SIZE } from '../../stores/node-sizes';
 import {
-  ENTROPY_MONITOR_MIN_SIZE,
   MONITOR_IN,
   type EntropyMode,
   type EntropyMonitorNode as EntropyMonitorModel,
-} from '@/bitsmixer/stores/types';
+} from '@shared/tools/bitsmixer/projection/sheet';
 import { formatSize, hexOffset } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { categoryColor, headerTextColor, nodeTitle } from '@/bitsmixer/features/nodes/node-look';

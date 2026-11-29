@@ -9,7 +9,6 @@ import {
   InlineDataSchema,
   OpaqueNodeSchema,
   isBuiltInChainId,
-  isPairedHex,
   nodeSchemaOf,
   type ChainDoc,
   type ChainInputNodeDoc,
@@ -18,6 +17,7 @@ import {
   type ManifestDoc,
   type NodeDoc,
 } from './schema';
+import { isPairedHex } from './chain-constants';
 import { sha256 } from './sha256';
 
 export const CHAIN_MAX_DEPTH = 16;

@@ -10,7 +10,7 @@ import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { recordSources, useHighlight } from '@/bitsmixer/stores/highlight';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import type { BmSheet } from '@/bitsmixer/stores/types';
+import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 
 /** The ops whose list shares its input as its payload: its items' offsets are the input's */
 const SPLITTING_OPS = new Set(['list.split.split', 'list.split.chunk']);

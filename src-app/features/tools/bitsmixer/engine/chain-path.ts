@@ -1,5 +1,5 @@
 import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
-import type { BmSheet } from '@/bitsmixer/stores/types';
+import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import { errorText, opTitle } from './ops';
 

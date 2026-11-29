@@ -31,7 +31,6 @@ import {
 import type { HexWindows } from './use-hex-windows';
 import styles from './hex-view.module.scss';
 
-export { ROW_HEIGHT, HEADER_HEIGHT, type DrawnRow };
 export const SCROLLBAR_WIDTH = 10;
 
 /** The canvas keeps the rows it drew last, for the e2e checks (`bmRows`) */

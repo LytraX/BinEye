@@ -400,7 +400,12 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
                 }
                 t.check(refused, "session " + mode + ": a malformed sheet is refused with words");
             }
-            const std::pair<const char*, const char*> badDefinitions[] = {
+            struct BadDefinition {
+                const char* form;
+                const char* detail;
+                const char* expectedType = nullptr;
+            };
+            const BadDefinition badDefinitions[] = {
                 {R"({"nodes":{"i":{"type":"chainInput","port":"i1","valueType":"list<record>"}}})",
                  "list<T>"},
                 {R"({"wires":[]})", "nodes"},
@@ -408,13 +413,13 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
                 {R"({"nodes":{},"outputs":[{"port":"o1","from":"a"}]})", "node.port"},
                 {R"({"nodes":{"i":{"type":"chainInput","port":"i1","valueType":"number",
                     "default":{"text":"letters","valueType":"number"}}}})",
-                 "invalid number"},
+                 "invalid number", "number"},
                 {R"({"nodes":{"i":{"type":"chainInput","port":"i1","valueType":"bool",
                     "default":{"hex":"02","valueType":"bool"}}}})",
-                 "a bool input"},
+                 "invalid bool", "bool"},
             };
             uint64_t invalidRequest = 100;
-            for (const auto& [bad, detail] : badDefinitions) {
+            for (const auto& [bad, detail, expectedType] : badDefinitions) {
                 json body = json::parse(R"({
                     "nodes": {
                         "broken":{"type":"chain","chain":"bad"},
@@ -427,12 +432,21 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
                 s.request(++invalidRequest, q, 0);
                 bool answered = waitFor(s, invalidRequest, c, 5000);
                 const auto& errors = c.status.errorValues;
-                const auto found = std::find_if(errors.begin(), errors.end(), [&](const auto& v) {
-                    return v.name == "detail" && v.value.find(detail) != std::string::npos;
-                });
-                t.check(answered && c.outcome == Ticket::Outcome::Error &&
-                            c.status.errorKey == "engine.errors.chainInvalid" &&
-                            found != errors.end(),
+                const auto hasValue = [&](const char* name, const char* value) {
+                    return std::any_of(errors.begin(), errors.end(), [&](const auto& v) {
+                        return v.name == name && v.value == value;
+                    });
+                };
+                const auto hasDetail =
+                    std::any_of(errors.begin(), errors.end(), [&](const auto& v) {
+                        return v.name == "detail" && v.value.find(detail) != std::string::npos;
+                    });
+                const bool correctError =
+                    expectedType ? c.status.errorKey == "engine.errors.chainDefaultInvalid" &&
+                                       errors.size() == 2 && hasValue("port", "i1") &&
+                                       hasValue("type", expectedType)
+                                 : c.status.errorKey == "engine.errors.chainInvalid" && hasDetail;
+                t.check(answered && c.outcome == Ticket::Outcome::Error && correctError,
                         "session " + mode + ": an invalid definition reports " + detail);
                 q.node = "other";
                 q.length = 64;

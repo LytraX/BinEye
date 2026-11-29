@@ -281,7 +281,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "engine.errors.chainInvalid",
+        "error": "engine.errors.chainDefaultInvalid",
         "errorNode": "badNumber"
       }
     },
@@ -292,7 +292,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "engine.errors.chainInvalid",
+        "error": "engine.errors.chainDefaultInvalid",
         "errorNode": "nested"
       }
     },
@@ -303,7 +303,7 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "engine.errors.chainInvalid",
+        "error": "engine.errors.chainDefaultInvalid",
         "errorNode": "badBool"
       }
     },

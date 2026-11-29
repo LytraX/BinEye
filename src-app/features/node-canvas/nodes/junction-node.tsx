@@ -3,17 +3,11 @@ import { useTranslation } from '@i18n';
 import { ContextMenu } from '@ui/menu';
 import { NodeShell } from './node-shell';
 import { BaseNode } from './base-node';
-import {
-  JUNCTION_SIZE,
-  JUNCTION_MIN_SEPARATION,
-  junctionPortDefs,
-  snapJunctionAngle,
-  type JunctionDirections,
-  type JunctionPort,
-} from './junction';
+import { JUNCTION_SIZE, junctionPortDefs, snapJunctionAngle, type JunctionPort } from './junction';
+import { JUNCTION_MIN_SEPARATION, type JunctionDirections } from '@shared/format/common/junction';
 import { junctionMenuItems, type JunctionMenuActions } from './junction-menu';
 import type { CanvasNode } from './types';
-import { normalizeAngle } from '../geometry/ports';
+import { normalizeAngle } from '@shared/format/common/junction';
 import styles from './junction-node.module.scss';
 
 export interface JunctionDotProps {

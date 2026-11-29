@@ -42,16 +42,17 @@ import {
 } from '@/bitsmixer/stores/ports';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
+import { HEX_MONITOR_MIN_SIZE } from '../../stores/node-sizes';
 import {
-  HEX_MONITOR_MIN_SIZE,
   MONITOR_IN,
   type HexMonitorNode as HexMonitorModel,
-} from '@/bitsmixer/stores/types';
+} from '@shared/tools/bitsmixer/projection/sheet';
 import { formatSize, hexOffset, offsetDigits } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor, headerTextColor, nodeTitle } from './node-look';
 import { MonitorIcon } from './monitor-icon';
-import { QUERY_OP, useRecordFacts } from './record-facts';
+import { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
+import { useRecordFacts } from './record-facts';
 import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
 import { ScalarCopy, ScalarInView } from './scalar-value';
 import { useCornerResize, useSettled } from './use-corner-resize';

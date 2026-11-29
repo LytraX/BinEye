@@ -9,7 +9,8 @@ import { useEffect, useState } from 'react';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
-import { checkNodeId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { checkNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 
 export type PathCheck =
   | { state: 'idle' }

@@ -49,6 +49,7 @@ inline constexpr ErrorId listOfRecords{"listOfRecords", true};
 inline constexpr ErrorId chainCycle{"chainCycle", true};
 inline constexpr ErrorId chainTooDeep{"chainTooDeep", true};
 inline constexpr ErrorId chainTooLarge{"chainTooLarge", true};
+inline constexpr ErrorId chainDefaultInvalid{"chainDefaultInvalid", true};
 inline constexpr ErrorId chainInvalid{"chainInvalid", true};
 inline constexpr ErrorId chainUnknown{"chainUnknown", true};
 inline constexpr ErrorId chainPerItem{"chainPerItem", true};
@@ -57,16 +58,16 @@ inline constexpr ErrorId chainBypass{"chainBypass", true};
 
 // Every engine error, for the check that each has its text
 inline constexpr ErrorId all[] = {
-    limitMemory,      limitSpill,     limitSpillOff,     limitOutput,      limitInput,
-    outOfMemory,      ioError,        cancelled,         constraintLen,    constraintMultipleOf,
-    paramUnknown,     paramType,      paramValue,        paramRange,       inputMissing,
-    limitTime,        graphCycle,     graphTypeMismatch, graphUnknownNode, graphDuplicateNode,
-    graphUnknownPort, graphPortTaken, bypassNoPair,      bypassChip,       bypassNoValue,
-    opUnknown,        limitUnknown,   repeatNoPair,      repeatChip,       repeatNeverFails,
-    limitVisits,      listInvalid,    limitItems,        listLengths,      listOfLists,
-    listOfRecords,    numberKind,     numberInvalid,     wiredFloat,       wiredRange,
-    chainCycle,       chainTooDeep,   chainTooLarge,     chainUnknown,     chainPerItem,
-    chainRepeat,      chainBypass,    chainInvalid};
+    limitMemory,      limitSpill,     limitSpillOff,     limitOutput,        limitInput,
+    outOfMemory,      ioError,        cancelled,         constraintLen,      constraintMultipleOf,
+    paramUnknown,     paramType,      paramValue,        paramRange,         inputMissing,
+    limitTime,        graphCycle,     graphTypeMismatch, graphUnknownNode,   graphDuplicateNode,
+    graphUnknownPort, graphPortTaken, bypassNoPair,      bypassChip,         bypassNoValue,
+    opUnknown,        limitUnknown,   repeatNoPair,      repeatChip,         repeatNeverFails,
+    limitVisits,      listInvalid,    limitItems,        listLengths,        listOfLists,
+    listOfRecords,    numberKind,     numberInvalid,     wiredFloat,         wiredRange,
+    chainCycle,       chainTooDeep,   chainTooLarge,     chainUnknown,       chainPerItem,
+    chainRepeat,      chainBypass,    chainInvalid,      chainDefaultInvalid};
 } // namespace engine_errors
 
 } // namespace bineye::bitsmixer

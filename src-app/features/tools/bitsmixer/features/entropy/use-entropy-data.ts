@@ -1,6 +1,6 @@
 /**
  * The Entropy view's numbers (UI.md, "The Entropy view"), read from its hidden ops
- * (engine/graph-glue.ts: `<id>~entropy`, `<id>~freq`), never computed here:
+ * (projection/hidden-ids.ts: `<id>~entropy`, `<id>~freq`), never computed here:
  * - **Per block**, as it streams: windows of Entropy's `blocks` output, 8,192 blocks (96 KiB) a
  *   request, in order from the first, so a 2 GiB file draws as the op goes; then the whole value's
  *   `entropy`, once Per block is whole;
@@ -12,7 +12,7 @@ import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { LIST_TRAILER, itemRange, readListTrailer } from '@shared/tools/bitsmixer/list-value';
 import { readNumber } from '@shared/tools/bitsmixer/number-value';
-import { entropyId, frequencyId } from '@/bitsmixer/engine/graph-glue';
+import { entropyId, frequencyId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { ENTROPY_ITEM, itemsOfSize, readEntropies } from './entropy-model';
 

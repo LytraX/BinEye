@@ -10,7 +10,7 @@
  * - **Copy path:** the footer's normalized path, or the pin's own.
  *
  * A pin's item is found by the engine: a hidden `parse.path.bytes` op with the pin's path
- * (`<tree>~copy`, engine/graph-glue.ts) gives the item's own bytes, and is taken away after.
+ * (`<tree>~copy`, projection/hidden-ids.ts) gives the item's own bytes, and is taken away after.
  */
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import {
@@ -22,7 +22,8 @@ import {
   type RecordItem,
 } from '@shared/tools/bitsmixer/record/record';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { copyNodeId, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { copyNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 
 /** The most a copy reads from the engine (the text monitor's) */
 export const COPY_MAX = 16 * 1024 * 1024;

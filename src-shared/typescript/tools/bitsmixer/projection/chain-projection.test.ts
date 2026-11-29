@@ -1,15 +1,10 @@
-import { hashChain, readChains } from '@shared/format/bitsmixer/chains';
-import { createManifest } from '@shared/format/bitsmixer/new-document';
-import {
-  ChainInputNodeSchema,
-  type ChainDoc,
-  type SheetDoc,
-} from '@shared/format/bitsmixer/schema';
-import { inputDefault, projectDefinition } from '@shared/tools/bitsmixer/projection';
-import { fromManifest } from '@/bitsmixer/features/document/manifest-glue';
-import { projectGraph } from './graph-glue';
-import { specOf } from './ops';
+import { opSpecs } from 'virtual:bitsmixer-ops';
+import { readChains } from '../../../format/bitsmixer/chains';
+import { ChainInputNodeSchema, type ChainDoc } from '../../../format/bitsmixer/schema';
+import { inputDefault, projectDefinition } from './index';
+import { lineIndexId, listDefaultId, listTextId } from './hidden-ids';
 
+const specs = new Map(opSpecs.map(spec => [spec.id, spec]));
 const xy = { x: 0, y: 0 };
 const hash = 'sha256:' + '0'.repeat(64);
 const wire = (from: string, to: string, out = 'out', input = 'in') => ({
@@ -45,15 +40,6 @@ const passThrough = (valueType: string, fallback: { form: string; value: unknown
   sources: [],
   view: { zoom: 1, pan: xy },
 });
-const instance = (id: string, d: Pick<ChainDoc, 'id' | 'hash'>) => ({
-  id,
-  type: 'chain' as const,
-  chain: d.id,
-  hash: d.hash,
-  params: {},
-  ...xy,
-});
-
 it('projects typed scalar forms through the corresponding input readers', () => {
   const node = (type: string, form: string, value: unknown) =>
     ChainInputNodeSchema.parse({
@@ -70,6 +56,15 @@ it('projects typed scalar forms through the corresponding input readers', () => 
     text: '-0x2A',
     valueType: 'number',
   });
+  expect(inputDefault(node('number', 'hex', '0b1'))).toEqual({
+    text: '0x0b1',
+    valueType: 'number',
+  });
+  expect(inputDefault(node('number', 'hex', '0bad'))).toEqual({
+    text: '0x0bad',
+    valueType: 'number',
+  });
+  expect(() => node('number', 'hex', '0o7')).toThrow();
   expect(inputDefault(node('number', 'number', '1.0e+30'))).toEqual({
     text: '1.0e+30',
     valueType: 'number',
@@ -145,19 +140,19 @@ it('projects list defaults, explicit sources, reroutes, converters, normalized r
     wire('trim', 'monitor'),
     wire('list', 'tree')
   );
-  const result = projectDefinition(d, readChains([]), specOf);
+  const result = projectDefinition(d, readChains([]), id => specs.get(id));
   expect(result.nodes.in).toEqual({
     type: 'chainInput',
     port: 'i1',
     valueType: 'list<number>',
-    defaultFrom: 'in~lines.out',
+    defaultFrom: listDefaultId('in') + '.out',
   });
-  expect(result.nodes['in~lines']).toMatchObject({
+  expect(result.nodes[listDefaultId('in')]).toMatchObject({
     type: 'op',
     op: 'list.make.lines',
     params: { itemType: 'number' },
   });
-  expect(result.nodes['in~text']).toEqual({
+  expect(result.nodes[listTextId('in')]).toEqual({
     type: 'input',
     value: { text: '0x2a\r\n-2', valueType: 'text' },
   });
@@ -169,7 +164,7 @@ it('projects list defaults, explicit sources, reroutes, converters, normalized r
     op: 'list.make.lines',
     params: { itemType: 'text', as: 'automatic' },
   });
-  expect(result.nodes['monitor~lines']).toMatchObject({ op: 'text.lines.index' });
+  expect(result.nodes[lineIndexId('monitor')]).toMatchObject({ op: 'text.lines.index' });
   expect(result.nodes['tree~pin~pin']).toMatchObject({
     op: 'list.shape.item-at',
     params: { index: 0 },
@@ -187,7 +182,8 @@ it('projects list defaults, explicit sources, reroutes, converters, normalized r
     expect.arrayContaining([
       { from: 'data.out', to: 'trim~conv~in.in' },
       { from: 'trim~conv~in.out', to: 'trim.in' },
-      { from: 'in~text.out', to: 'in~lines.in' },
+      { from: listTextId('in') + '.out', to: listDefaultId('in') + '.in' },
+      { from: listTextId('list') + '.out', to: 'list.in' },
     ])
   );
   expect(result.outputs).toEqual([
@@ -195,78 +191,4 @@ it('projects list defaults, explicit sources, reroutes, converters, normalized r
     { port: 'o2', valueType: 'bytes' },
   ]);
   expect(result.params).toEqual([{ id: 'p1', targets: ['slice.start'] }]);
-});
-
-const malformed = [
-  ['number', { form: 'number', value: 'not a number' }],
-  ['list<number>', { form: 'list', value: '2\nno' }],
-  ['list<bool>', { form: 'list', value: 'true\nmaybe' }],
-  ['list<bytes>', { form: 'list', value: '00\nF' }],
-] as const;
-
-function sheet(id: string, nodes: SheetDoc['nodes']): SheetDoc {
-  return { id, displayName: id, pan: xy, zoom: 1, nodes, edges: [] };
-}
-
-it.each(malformed)(
-  'opens a sheet with an invalid %s default and keeps independent nodes in the graph',
-  (type, fallback) => {
-    const bad = passThrough(type, fallback);
-    const unrelated = {
-      id: 'reverse',
-      type: 'op' as const,
-      op: 'bytes.order.reverse',
-      opVersion: 1,
-      params: {},
-      ...xy,
-    };
-    const { sheets } = fromManifest({
-      ...createManifest(),
-      sheets: [sheet('test', [instance('bad', bad), unrelated])],
-      chains: [bad],
-    });
-    expect(sheets[0].nodes[0]).toMatchObject({
-      kind: 'opaque',
-      chainNotice: {
-        values: { detail: expect.stringContaining('default must match the port type') },
-      },
-    });
-    const graph = projectGraph(sheets[0]);
-    expect(graph.chains).toBeUndefined();
-    expect(graph.nodes).toEqual({
-      reverse: expect.objectContaining({ type: 'op', op: unrelated.op }),
-    });
-  }
-);
-
-it('sends only versions reached by the shown sheet, including nested uses, with a malformed old version present', () => {
-  const child = passThrough('bytes', { form: 'text', value: 'current' }) as unknown as ChainDoc;
-  child.hash = hashChain(child);
-  const old = { ...passThrough('number', malformed[0][1]), hash: 'sha256:' + 'a'.repeat(64) };
-  const unrelated = passThrough('bytes', { form: 'text', value: 'other' }) as unknown as ChainDoc;
-  unrelated.id = 'ch-' + '2'.repeat(32);
-  unrelated.hash = hashChain(unrelated);
-  const parent = {
-    ...child,
-    id: 'ch-' + '3'.repeat(32),
-    sheet: {
-      ...child.sheet,
-      nodes: [...child.sheet.nodes, instance('nested', child)],
-      edges: [wire('nested', 'out', 'o1')],
-    },
-  };
-  parent.hash = hashChain(parent);
-  const { sheets } = fromManifest({
-    ...createManifest(),
-    sheets: [
-      sheet('first', [instance('used', parent)]),
-      sheet('second', [instance('other', unrelated)]),
-    ],
-    chains: [old, parent, child, unrelated],
-  });
-  expect(Object.keys(sheets[0].chains?.graph ?? {})).toHaveLength(3);
-  expect(Object.keys(projectGraph(sheets[0]).chains ?? {}).sort()).toEqual(
-    [parent.hash, child.hash].sort()
-  );
-  expect(Object.keys(projectGraph(sheets[1]).chains ?? {})).toEqual([unrelated.hash]);
 });

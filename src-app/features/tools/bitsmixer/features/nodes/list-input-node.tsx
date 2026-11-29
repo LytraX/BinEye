@@ -17,24 +17,24 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
 import { opText } from '@/bitsmixer/engine/ops';
-import { LIST_LINES_OP } from '@/bitsmixer/engine/graph-glue';
+import { LIST_LINES_OP } from '@shared/tools/bitsmixer/projection/list-producer';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { emptyInlineSource, useSourceStore } from '@/bitsmixer/stores/source-store';
 import {
   FILE_OUT,
-  INPUT_DEFAULT_SIZE,
   type ListAs,
   type ListGroup,
   type ListInputNode as ListInputModel,
   type ListItemType,
   type ListMark,
-} from '@/bitsmixer/stores/types';
+} from '@shared/tools/bitsmixer/projection/sheet';
+import { INPUT_DEFAULT_SIZE } from '../../stores/node-sizes';
 import { setTyped } from './input-node';
 import { useSourceReason } from './status/source-status';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { categoryColor } from './node-look';
-import { portGlyph } from './op-node';
+import { portGlyph } from './node-ports';
 import { ResultStrip } from './result-strip';
 import styles from './bm-node.module.scss';
 

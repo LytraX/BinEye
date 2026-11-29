@@ -5,7 +5,7 @@ import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { parserOpIds, specOf } from '@/bitsmixer/engine/ops';
 import { isDefaultText, queryShown, resetQuery } from './query-field';
 import { recordSources, matchKey } from '@/bitsmixer/stores/highlight';
-import type { BmSheet } from '@/bitsmixer/stores/types';
+import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { countOf } from './use-query-count';
 import { queryTarget, treeSource } from './add-query';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
