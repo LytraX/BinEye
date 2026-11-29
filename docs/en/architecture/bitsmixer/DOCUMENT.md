@@ -281,8 +281,11 @@ the op's (below).
   { "id": "n7", "type": "numberInput", "x": 20, "y": 40, "text": "200", "bits": 8, "signed": false }
   ```
 
-  - `text`: an integer in decimal by its reading (`-1`, `255`), or a float as JavaScript writes it
-    shortest, a whole one with `.0` (`0.1`, `2.0`, `1e+300`), so it reads back to the same float;
+  - `text`: an integer, or a float as JavaScript writes it shortest, a whole one with `.0` (`0.1`,
+    `2.0`, `1e+300`), so it reads back to the same float. The node writes an integer in decimal by
+    its reading (`-1`, `255`); a reader takes every integer form a number constant takes (decimal,
+    `0x`, `0b`, `0o`, a sign, `+`: `0x1F`, `-0o7`) as an integer, its sign apart from its digits.
+    Only a text that isn't such an integer is a float;
   - `bits`: 8, 16, 32, 64, 128, 256, 512 or 1024 (an integer's width; a float's is 64 whatever it
     says); `signed`: the integer's reading;
   - **an older reader** (before 133) doesn't know `numberInput`: an opaque frame, kept and written

@@ -544,8 +544,9 @@ applies it in `stores/chain-actions.ts`. Every change of a definition goes throu
 Undo isn't built (5.6).
 
 **Collapse selection into a chain** (the node menu with several selected, Ctrl+G; in VS Code the
-extension's keybinding, Ctrl+G or Cmd+G while a BitsMixer editor is active, sends the page its
-`collapse` command, and elsewhere Ctrl+G stays *Go to Line*):
+extension's keybinding, Ctrl+G or Cmd+G while a BitsMixer editor has the focus (not the sidebar, a
+panel, the quick input or a text box), sends the page its `collapse` command, and elsewhere Ctrl+G
+stays *Go to Line*):
 - the selected nodes move into a new definition at their places; File nodes stay outside, and so do
   a definition's own Chain inputs and outputs;
 - one Chain input per outside port wired in (one source into three selected inputs is one Chain
@@ -588,6 +589,13 @@ same places). It never changes a value:
   Number input's only integer form, at the narrowest width that holds it, signed when negative; a
   float with its zero's sign), a List input. A bool default has no node to hold it: Expand is
   refused in words until it's wired;
+- each conversion is one node: the instance's own chip one node for all its receivers, a Chain
+  output's inner chip one node for all the receivers of the instance's port, and a conversion made
+  a node runs only there, never also as a receiver's chip;
+- a converter this build can't run (a newer BinEye's) stays on the new wire as it is when it's its
+  path's one conversion; otherwise Expand is refused in words, naming the wire's receiver;
+- inside a definition, a parameter it shows that targets the instance's own parameter targets what
+  that one targets, under their new ids: the row stays, and its instances keep their values;
 - the nodes Expand makes (default holders, conversion nodes) go to the free place nearest the Chain
   input's or output's. One level; the version stays while something uses it (a chain's latest
   stays anyway).
@@ -600,15 +608,17 @@ label, `promote-menu.tsx`):
 - *Use ‹Key› of the chain* on a row that takes a value the same way as the parameter's first
   target: the same spec type, control and port, the same choices in the same order, the same `min`,
   `max`, alphabet and constraint (one value goes to every target). Joining sets the row's inner
-  value (and form) to the first target's in the same edit, so an instance that sets no value gives
-  every target that one;
+  value (and form) to the first target's effective one (its stored value, else its spec's
+  default) in the same edit, so an instance that sets no value gives every target that one;
 - *Stop showing on the chain*: the row leaves it; the last row gone, the parameter goes, and with it
   the instances' values (`params`, `forms`) and wires on it, on every sheet;
 - a shown row has the chain mark after its label, its hover naming the chain's parameter. Opened
-  from an instance, the row shows the value the engine uses there, read-only: the instance's own,
-  else the default (the first target's inner value), or "Wired on the chain" when the instance's
-  port is wired; the mark's hover says it's set on the chain. Opened on its own, the row shows and
-  edits the inner value;
+  from an instance, the row shows the value the engine uses there, read-only: the instance's own
+  (and its form), else each target's own inner value (and form), or "Wired on the chain" when the
+  instance's port is wired; the rows and outputs that value turns on follow it (a GCM set on the
+  instance shows GCM's rows over an inner CBC). Every control is read-only there, a Regex field and
+  its templates and Query's expression too; the mark's hover says it's set on the chain. Opened on
+  its own, the row shows and edits the inner value;
 - a wire into a shown parameter's port, made inside, is refused in words by the edit step
   (`chainRefusal`, so every path into a version gets it): "Key is shown on the chain: stop showing
   it first, or wire the chain's Key", the bar's line flashing, nothing changed;
@@ -631,10 +641,13 @@ label, `promote-menu.tsx`):
   header shows the change at once, the document is marked. The pair is in the hash: a new version;
 - a built-in chain's are shown, every control greyed; Escape (outside a field) closes them and
   leaves the level shown; a press outside closes them too, the field being typed in confirmed first
-  (its blur). They take the focus when they open (the first field) and give it back to the `⋯`
-  when they close.
+  (its blur); a text its check refuses (an empty name) keeps them open, red, with its problem, as
+  Enter does. They take the focus when they open (the first field; a built-in chain's popover
+  itself) and give it back to the `⋯` when they close. A handle moves its row with ↑ and ↓, or with
+  Alt, never with Ctrl, Shift or Meta. The popover is at most as wide as its menu surface.
 - A refused edit inside a definition puts the sheet store back as it was before it: nodes, wires,
-  selection, z order, the id counter.
+  selection, z order, the id counter. Typing not yet committed is committed on its own first, on the
+  sheet as it was, so a refused change never takes it with it.
 - An instance's title renames its chain in place too (its menu's *Rename*, F2): the card's name. A
   built-in chain's is refused in words.
 - A card, pair or promotion edit starts from the version as committed (what was typed committed
@@ -2357,7 +2370,9 @@ says what each does. Their hovers say a character is a code point and that no lo
   picker's *Inputs*): one number typed the calculator's way, in the calculator's own field (Words'
   `CompactNumberInput`): *Kind* Integer or Float (a segmented control); an integer with its width
   chip (8 to 1024 bits; typing adapts it), its sign chip (a toggle) and its base chip (10 or 16;
-  `0x`, `0b`, `0o` typed are read too); a float as a 64-bit one. The node keeps the number as text,
+  `0x`, `0b`, `0o` typed are read too); a float as a 64-bit one. A stored text in any integer form a
+  number constant takes (`0x1F`, `-0x1F`, `+5`, `0b101`, `-0o7`) is an integer, its sign read apart
+  from its digits; only a text that isn't one is a float. The node keeps the number as text,
   its width and its reading (`stores/number-input.ts` makes the engine's value; DOCUMENT.md). Its
   strip shows the value as a number's strip does.
 - **The List input** (`features/nodes/list-input-node.tsx`, kind `input.list`): *Items* (a select:
