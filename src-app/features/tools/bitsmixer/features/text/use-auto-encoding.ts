@@ -21,7 +21,7 @@ import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { textDetectId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
-import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { isVersionViewKey, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { pageStateKey } from '@/bitsmixer/stores/open-chain';
 
 export type AutoEncoding =
@@ -101,14 +101,23 @@ export function useAutoEncoding(monitor: string, on: boolean): AutoEncoding {
     };
   }, [id, key, on]);
 
-  // The line index counts in the encoding read; inside an instance, under the view's path
+  // The line index counts in the encoding read. Inside a definition it's the version's, kept for
+  // the session while the level isn't shown (the engine's definition stays as it is), and kept
+  // while detecting again (the same bytes detect the same)
   const stateKey = pageStateKey(monitor);
+  const versions = isVersionViewKey(stateKey);
   useEffect(() => {
+    if (versions && on && auto.state === 'pending') return;
     usePinDrafts
       .getState()
       .setDetected(stateKey, on && auto.state !== 'pending' ? autoEncodingId(auto) : null);
-  }, [stateKey, on, auto]);
-  useEffect(() => () => usePinDrafts.getState().setDetected(stateKey, null), [stateKey]);
+  }, [stateKey, versions, on, auto]);
+  useEffect(
+    () => () => {
+      if (!versions) usePinDrafts.getState().setDetected(stateKey, null);
+    },
+    [stateKey, versions]
+  );
 
   return auto;
 }

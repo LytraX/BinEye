@@ -143,7 +143,7 @@ export function BmNodeFrame({
       {/* A right-click on the header opens the node's menu (contents: no box of its own) */}
       <div
         ref={headerRef}
-        className={styles.headerHit}
+        className={cc([styles.headerHit, corner && styles.headerHitCorner])}
         data-bm-node-header={node.id}
         onDoubleClick={
           onHeaderDoubleClick

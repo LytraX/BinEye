@@ -32,7 +32,7 @@ export function ChainMark() {
 
 /**
  * The corner button on an instance's header, on hover: opens its definition. Beside the header's
- * More button, so it never covers the title's status icon
+ * Delete button, in room the title keeps clear, so it covers neither the title nor its status icon
  */
 function OpenCorner({ nodeId }: { nodeId: string }) {
   const { t } = useTranslation();

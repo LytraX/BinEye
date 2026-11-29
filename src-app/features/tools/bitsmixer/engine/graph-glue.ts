@@ -10,7 +10,7 @@ import type { Edge } from '@features/node-canvas/graph/edges';
 import { graphProjection } from '@shared/tools/bitsmixer/projection/graph';
 import type { BmEdge, BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { converterId, passesThrough } from '@shared/tools/bitsmixer/projection/converters';
-import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { usePinDrafts, type VersionView } from '@/bitsmixer/stores/pin-drafts';
 import { type PinDraft, type CopyProbe } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { sourceValue } from '@/bitsmixer/stores/source-store';
 import type { CheckGraph } from '@shared/tools/bitsmixer/projection/check';
@@ -63,9 +63,22 @@ export function projectGraph(
  */
 export function projectAlone(
   sheet: BmSheet,
-  valueOf?: (source: string | null) => BmInputValue | null
+  valueOf?: (source: string | null) => BmInputValue | null,
+  /** The definition's own view (its Text views' items and encodings, a copy's probe), by node id */
+  view: Partial<VersionView> = {}
 ): BmGraph {
-  const graph = projectGraph(sheet, valueOf);
+  const drafts = usePinDrafts.getState();
+  const graph = projectGraph(
+    sheet,
+    valueOf,
+    drafts.drafts,
+    view.probes ?? {},
+    drafts.queries,
+    drafts.completes,
+    view.steps ?? {},
+    undefined,
+    view.detected ?? {}
+  );
   const nodes = { ...graph.nodes };
   let wires = [...(graph.wires ?? [])];
   for (const n of sheet.nodes) {

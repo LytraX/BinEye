@@ -5,7 +5,7 @@ import type { BmChain, BmInputValue } from '../client/types';
 import { itemOf } from '../list-types';
 import { documentSheetReader } from './document-sheet';
 import { graphProjection } from './graph';
-import { listDefaultId } from './hidden-ids';
+import { listDefaultId, type CopyProbe } from './hidden-ids';
 import { addListProducer, LIST_LINES_OP } from './list-producer';
 import { bytesToHex, inlineBytes } from './inline-data';
 import type { OpLookup } from './ports';
@@ -35,14 +35,21 @@ export function inputDefault(node: ChainInputNodeDoc): BmInputValue | undefined 
  * the document's ChainRead and supply the op catalogue used by the engine under test.
  * The result is a single definition keyed by its hash by the caller. It contains no other
  * definitions. Load any referenced versions alongside it in the graph's chains map. `view` gives
- * the hidden ops of a Text view shown inside it (an instance opened) what a sheet's would have.
+ * the hidden ops of a Text view or a copy inside it what a sheet's would have.
  */
 export function projectDefinition(
   definition: ChainDoc,
   chains: ChainRead,
   specOf: OpLookup,
-  /** A Text view's page state inside the definition, by its node id: its list item, its encoding */
-  view: { steps?: Record<string, number>; detected?: Record<string, string> } = {}
+  /**
+   * The definition's view, by its node ids: a Text view's list item and encoding, a Tree monitor's
+   * copy probe
+   */
+  view: {
+    steps?: Record<string, number>;
+    detected?: Record<string, string>;
+    probes?: Record<string, CopyProbe>;
+  } = {}
 ): BmChain {
   const readSheet = documentSheetReader(specOf);
   const { projectGraph } = graphProjection(specOf);

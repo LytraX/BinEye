@@ -7,8 +7,14 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
-import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
-import { engineScope, goTo, openInstance, pageStateKey } from '@/bitsmixer/stores/open-chain';
+import { usePinDrafts, versionViewKey } from '@/bitsmixer/stores/pin-drafts';
+import {
+  engineScope,
+  goTo,
+  openAlone,
+  openInstance,
+  pageStateKey,
+} from '@/bitsmixer/stores/open-chain';
 import { runtime, scopeGraph } from './runtime';
 
 /** The engine client's status calls, each answered when the test says */
@@ -110,7 +116,22 @@ const text = {
   encoding: 'auto',
   ...xy(),
 };
-const inner = definition(1, [rev, text], [edge('c1', 'rev'), edge('rev', 'c2'), edge('rev', 'tv')]);
+const tree = {
+  id: 'tr',
+  type: 'monitor' as const,
+  monitorType: 'tree',
+  kindVersion: 1,
+  width: 300,
+  height: 200,
+  pins: [],
+  ...xy(),
+};
+const json = { id: 'js', type: 'op' as const, op: 'parse.json.parse', params: {}, ...xy() };
+const inner = definition(
+  1,
+  [rev, text, json, tree],
+  [edge('c1', 'rev'), edge('rev', 'c2'), edge('rev', 'tv'), edge('rev', 'js'), edge('js', 'tr')]
+);
 const outer = definition(
   2,
   [instance(inner, 'part')],
@@ -129,8 +150,8 @@ beforeAll(async () => {
         displayName: 'Sheet 1',
         zoom: 1,
         pan: xy(),
-        nodes: [instance(outer, 'n5'), { ...rev, id: 'rev' }],
-        edges: [],
+        nodes: [instance(outer, 'n5'), { ...rev, id: 'rev' }, json, tree],
+        edges: [edge('rev', 'js'), edge('js', 'tr')],
       },
     ],
     chains: [outer, inner],
@@ -142,6 +163,10 @@ beforeAll(async () => {
   runtime.start();
   for (let i = 0; i < 20; i++) await Promise.resolve();
 });
+
+/** The inner chain's version as the document holds it (the reader repairs a fixture's hash) */
+const innerHash = () =>
+  (useChainsStore.getState().versions.find(v => v.id === inner.id) as ChainDoc).hash;
 
 const ticks = async () => {
   for (let i = 0; i < 20; i++) await Promise.resolve();
@@ -155,20 +180,69 @@ afterEach(async () => {
   }
 });
 
-it('projects a Text view inside an instance with its own page state, by its path', () => {
+it('projects a Text view inside an instance with its version’s page state', () => {
   goTo(0);
   openInstance('n5');
   openInstance('part');
-  expect(pageStateKey('tv')).toBe('n5/part/tv');
+  expect(pageStateKey('tv')).toBe(versionViewKey(innerHash(), 'tv'));
   // Auto's encoding found for the view inside the instance: its line index is in the engine's form
   usePinDrafts.getState().setDetected(pageStateKey('tv'), 'utf-8');
   const graph = scopeGraph(engineScope());
-  const shown = graph.chains?.[useSheetStore.getState().nodes.length ? inner.hash : ''];
-  expect(Object.keys(shown?.nodes ?? {})).toContain('tv~lines');
+  expect(Object.keys(graph.chains?.[innerHash()]?.nodes ?? {})).toContain('tv~lines');
   // A tab node of the same id shares none of it
   expect(usePinDrafts.getState().detected.tv).toBeUndefined();
   usePinDrafts.getState().setDetected(pageStateKey('tv'), null);
   goTo(0);
+});
+
+it('projects a copy’s probe inside an instance, never on a tab Tree of the same id', async () => {
+  goTo(0);
+  openInstance('n5');
+  openInstance('part');
+  usePinDrafts.getState().setProbe(pageStateKey('tr'), { path: '$.a', first: false, seq: 1 });
+  const graph = scopeGraph(engineScope());
+  expect(graph.chains?.[innerHash()]?.nodes['tr~copy']).toMatchObject({ op: 'parse.path.bytes' });
+  expect(graph.nodes['tr~copy']).toBeUndefined();
+  // What the copy waits for: the probe in the engine's nodes the shown sheet names
+  await ticks();
+  expect(runtime.engineParams('tr~copy')).toMatchObject({ path: '$.a' });
+  usePinDrafts.getState().setProbe(pageStateKey('tr'), null);
+  goTo(0);
+});
+
+it('keeps a version’s view when its level is left: no reload, the tab’s statuses asked', async () => {
+  goTo(0);
+  openInstance('n5');
+  openInstance('part');
+  await ticks();
+  usePinDrafts.getState().setStep(pageStateKey('tv'), 2);
+  usePinDrafts.getState().setDetected(pageStateKey('tv'), 'utf-8');
+  await ticks();
+  for (const c of statusCalls.splice(0)) c.answer({});
+  await ticks();
+  const loads = jest.spyOn(mockClient, 'load');
+  goTo(0);
+  await ticks();
+  // The tab's graph holds the version as the engine has it: the view's ops are still there
+  const graph = scopeGraph(engineScope());
+  expect(Object.keys(graph.chains?.[innerHash()]?.nodes ?? {})).toContain('tv~lines');
+  expect(loads).not.toHaveBeenCalled();
+  expect(statusCalls.some(c => c.nodes === undefined)).toBe(true);
+  loads.mockRestore();
+  usePinDrafts.getState().setDetected(versionViewKey(innerHash(), 'tv'), null);
+});
+
+it('keeps a definition opened on its own apart from a tab node of the same id', () => {
+  goTo(0);
+  openAlone({ id: inner.id, hash: innerHash() });
+  expect(pageStateKey('tv')).toBe(versionViewKey(innerHash(), 'tv'));
+  usePinDrafts.getState().setDetected(pageStateKey('tv'), 'utf-16le');
+  const graph = scopeGraph(engineScope());
+  expect(graph.nodes['tv~lines']).toBeDefined();
+  goTo(0);
+  // The tab's own Tree and node ids see nothing of it
+  expect(usePinDrafts.getState().detected.tv).toBeUndefined();
+  usePinDrafts.getState().setDetected(versionViewKey(innerHash(), 'tv'), null);
 });
 
 it('asks for the tab statuses once when an instance is left', async () => {

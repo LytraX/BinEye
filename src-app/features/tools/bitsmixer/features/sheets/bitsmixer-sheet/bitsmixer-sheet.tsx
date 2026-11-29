@@ -270,15 +270,30 @@ function popupOpen(): boolean {
   ].some(e => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden');
 }
 
+/** What a click focuses that's no field: a button, a link, a menu's item */
+const BUTTONS = 'button, [role="button"], a, [role="menuitem"]';
+
 /**
  * The focus is on a control or inside a node (a button, a link, a field's frame left by Escape):
- * Enter and Escape are that control's, never the sheet's
+ * Enter is that control's, never the sheet's
  */
 function onControl(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
   return !!target.closest(
-    'button, [role="button"], a, [role="menuitem"], [data-node-canvas-node], [data-bm-picker-list-wrap], [data-bm-sheet-tabs]'
+    `${BUTTONS}, [data-node-canvas-node], [data-bm-picker-list-wrap], [data-bm-sheet-tabs]`
   );
+}
+
+/**
+ * The focus is in a field (typed into, or its frame left by Escape inside a node): Escape and F2
+ * are the field's. A button, a link or a node itself never keeps them: a click there leaves
+ * Escape going up and F2 renaming
+ */
+function inField(target: EventTarget | null): boolean {
+  if (isTyping(target)) return true;
+  if (!(target instanceof Element) || target.closest(BUTTONS)) return false;
+  const node = target.closest('[data-node-canvas-node]');
+  return !!node && node !== target;
 }
 
 /** Typing in a field: the sheet's own keys leave it alone */
@@ -314,9 +329,9 @@ function useSelectionKeys() {
         // An open popover or menu takes Escape itself
       } else if (e.key === 'Escape' && store.selected.length > 0) {
         store.clearSelection();
-      } else if (e.key === 'Escape' && isOpen() && !onControl(e.target)) {
-        // Inside a chain's definition: up one level. A field left by Escape keeps the focus, so
-        // the next Escape there is the field's, never the level's
+      } else if (e.key === 'Escape' && isOpen() && !inField(e.target)) {
+        // Inside a chain's definition: up one level, a button focused or not. A field left by
+        // Escape keeps the focus, so the next Escape there is the field's, never the level's
         e.preventDefault();
         up();
       } else if (
@@ -334,7 +349,7 @@ function useSelectionKeys() {
           e.preventDefault();
           openInstance(node.id);
         }
-      } else if (e.key === 'F2' && !popupOpen() && !onControl(e.target)) {
+      } else if (e.key === 'F2' && !popupOpen() && !inField(e.target)) {
         // A selected Chain input's or output's name, renamed in place
         const node = onlySelected(store);
         if (node?.kind === 'chainInput' || node?.kind === 'chainOutput') {

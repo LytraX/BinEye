@@ -8,6 +8,11 @@
  *
  * A row menu's queries: while it's open, a hidden Query op per entry,
  * `<tree>~query~<k>`, for the count it shows.
+ *
+ * A Text view's item and encoding and a copy's probe are keyed by the node's id on a tab, and by
+ * `~<hash>/<id>` inside a chain's definition (`versionViewKey`): the engine computes one definition
+ * per version, so that view is the version's, shared by all its instances, and never a tab node's
+ * of the same id.
  */
 import { create } from 'zustand';
 
@@ -93,3 +98,62 @@ export const usePinDrafts = create<PinDraftsState>(set => ({
     });
   },
 }));
+
+/** A node's page state inside a version's definition: the version's, whatever level shows it */
+export function versionViewKey(hash: string, node: string): string {
+  return `~${hash}/${node}`;
+}
+
+export function isVersionViewKey(key: string): boolean {
+  return key.startsWith('~');
+}
+
+export interface VersionView {
+  steps: Record<string, number>;
+  detected: Record<string, string>;
+  probes: Record<string, CopyProbe>;
+}
+
+/** Each version's view that has any, by hash, its keys the definition's own node ids */
+export function versionViews(
+  state: Pick<PinDraftsState, 'steps' | 'detected' | 'probes'> = usePinDrafts.getState()
+): Map<string, VersionView> {
+  const views = new Map<string, VersionView>();
+  const take = <K extends keyof VersionView>(field: K) => {
+    for (const [key, value] of Object.entries(state[field])) {
+      if (!isVersionViewKey(key)) continue;
+      const slash = key.indexOf('/');
+      if (slash < 0) continue;
+      const hash = key.slice(1, slash);
+      let view = views.get(hash);
+      if (!view) views.set(hash, (view = { steps: {}, detected: {}, probes: {} }));
+      (view[field] as Record<string, unknown>)[key.slice(slash + 1)] = value;
+    }
+  };
+  take('steps');
+  take('detected');
+  take('probes');
+  return views;
+}
+
+/** A version's view goes with it to the version an edit made of it */
+export function moveVersionViews(moves: readonly { from: string; to: string }[]): void {
+  const renames = moves.filter(m => m.from !== m.to);
+  if (!renames.length) return;
+  usePinDrafts.setState(s => {
+    const move = <T>(all: Record<string, T>): Record<string, T> => {
+      let out: Record<string, T> | null = null;
+      for (const { from, to } of renames) {
+        const prefix = versionViewKey(from, '');
+        for (const [key, value] of Object.entries(out ?? all)) {
+          if (!key.startsWith(prefix)) continue;
+          out ??= { ...all };
+          delete out[key];
+          out[versionViewKey(to, key.slice(prefix.length))] = value;
+        }
+      }
+      return out ?? all;
+    };
+    return { steps: move(s.steps), detected: move(s.detected), probes: move(s.probes) };
+  });
+}

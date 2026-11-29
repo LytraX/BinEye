@@ -50,7 +50,8 @@ import {
   useOpenChain,
   type EngineScope,
 } from '@/bitsmixer/stores/open-chain';
-import { useChainsStore, versionOf } from '@/bitsmixer/stores/chains';
+import { useChainsStore } from '@/bitsmixer/stores/chains';
+import { versionViews } from '@/bitsmixer/stores/pin-drafts';
 import { projectDefinition } from '@shared/tools/bitsmixer/projection';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
 import { specOf } from './ops';
@@ -115,28 +116,30 @@ export function downstreamOf(sheet: BmSheet, id: string): string[] {
   return out;
 }
 
-/** The graph the engine computes for a scope: the tab's, or a definition on its own */
+/**
+ * The graph the engine computes for a scope: the tab's, or a definition on its own. Each version
+ * with a view of its own (a Text view's item or encoding, a copy's probe, kept by `versionViewKey`)
+ * is projected with it, whatever level is shown: the engine computes one definition per version,
+ * so the view is the same inside every instance, and leaving a level changes nothing the engine has
+ */
 export function scopeGraph(scope: EngineScope): BmGraph {
-  const graph = scope.alone ? projectAlone(scope.sheet) : projectGraph(scope.sheet);
-  const inner = scope.inner && versionOf(scope.inner);
-  if (!scope.prefix || !inner || !graph.chains?.[inner.hash]) return graph;
-  // The version shown inside an instance: its Text views' page state is under the path, so its
-  // hidden ops (a list's item, Auto's line index) are as a sheet's would be
-  const { steps, detected } = usePinDrafts.getState();
-  const own = <T>(all: Record<string, T>) =>
-    Object.fromEntries(
-      Object.entries(all).flatMap(([k, v]) =>
-        k.startsWith(scope.prefix) && !k.slice(scope.prefix.length).includes('/')
-          ? [[k.slice(scope.prefix.length), v]]
-          : []
-      )
-    ) as Record<string, T>;
+  const views = versionViews();
+  const graph = scope.alone
+    ? projectAlone(scope.sheet, undefined, (scope.base && views.get(scope.base.hash)) || {})
+    : projectGraph(scope.sheet);
+  if (!graph.chains || !views.size) return graph;
   const chains = useChainsStore.getState();
-  const chain = projectDefinition(inner, chainReadOf(chains.versions, chains.unreadable), specOf, {
-    steps: own(steps),
-    detected: own(detected),
-  });
-  return { ...graph, chains: { ...graph.chains, [inner.hash]: chain } };
+  let read: ReturnType<typeof chainReadOf> | null = null;
+  let projected: BmGraph['chains'] | null = null;
+  for (const [hash, view] of views) {
+    if (!graph.chains[hash]) continue;
+    const version = chains.versions.find(v => v.hash === hash);
+    if (!version) continue;
+    read ??= chainReadOf(chains.versions, chains.unreadable);
+    projected ??= { ...graph.chains };
+    projected[hash] = projectDefinition(version, read, specOf, view);
+  }
+  return projected ? { ...graph, chains: projected } : graph;
 }
 
 /** The nodes and wires of a graph the shown sheet's ids name: the graph's, or the shown version's */
@@ -199,6 +202,7 @@ class Runtime {
     alone: false,
     prefix: '',
     inner: null,
+    base: null,
   };
   /** The shown sheet's inner nodes' statuses are asked while one is under way, again after */
   private innerStatusBusy = false;

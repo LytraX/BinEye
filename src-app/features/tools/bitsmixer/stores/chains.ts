@@ -20,6 +20,7 @@ import {
   chainReadOf,
   versionKey,
   type ChainBase,
+  type ChainMove,
   type ChainRef,
   type ChainVersions,
 } from '@shared/tools/bitsmixer/chain-edit';
@@ -33,11 +34,13 @@ export interface ChainsState extends ChainVersions {
   /** An edit was made: the manifest's `chains` are the store's from now on */
   edited: boolean;
   /**
-   * The versions an edit of this session replaced (by `versionKey`): what nothing uses of them
-   * goes, though no history names them (an edit records its base, never the steps between)
+   * The versions a later version of their id replaced in this session (by `versionKey`), and that
+   * no edit made again since: what nothing uses of them goes, though no history names them (an
+   * edit records its base, never the steps between)
    */
   superseded: ReadonlySet<string>;
-  supersede(keys: Iterable<string>): void;
+  /** A commit's moves: each `from` a later version replaced is superseded, each `to` is current */
+  supersede(moves: readonly ChainMove[]): void;
   /** Bumped by every change of the versions (what reads the catalogue listens to it) */
   revision: number;
 
@@ -89,8 +92,12 @@ export const useChainsStore = create<ChainsState>()((set, get) => ({
     });
   },
 
-  supersede(keys) {
-    set({ superseded: new Set([...get().superseded, ...keys]) });
+  supersede(moves) {
+    const superseded = new Set(get().superseded);
+    for (const m of moves) if (m.to.hash !== m.from.hash) superseded.add(versionKey(m.from));
+    // A version made again (an edit back to its hash) is current, whatever replaced it before
+    for (const m of moves) superseded.delete(versionKey(m.to));
+    set({ superseded });
   },
 
   keepOnly(kept) {

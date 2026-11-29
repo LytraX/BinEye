@@ -20,28 +20,17 @@ import type { TranslationKey } from '@i18n';
 import { useEditPopper } from '@ui/edit-popper';
 import Button from '@mui/joy/Button';
 import IconButton from '@mui/joy/IconButton';
-import { CompactNumberInput } from '@ui/controls/compact-number/compact-number-input';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import type { BitIntResolution } from '@shared/domain/blocks';
 import { listConstantFits } from '@shared/format/bitsmixer/chain-constants';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import { constantFits, type ChainInputNodeDoc } from '@shared/format/bitsmixer/schema';
 import type { ChainBoundaryNode } from '@shared/tools/bitsmixer/projection/sheet';
-import {
-  floatPattern,
-  floatText,
-  integerPattern,
-  integerText,
-  INPUT_BITS,
-  isFloatText,
-  type InputBits,
-} from '@shared/tools/bitsmixer/projection/number-input';
 import { bytesToHex, hexToBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { canConnect } from '@/bitsmixer/stores/ports';
 import { dropScratch, scratchSource, useOpenChain } from '@/bitsmixer/stores/open-chain';
-import { useRenameRequest } from '@/bitsmixer/stores/rename-request';
+import { useRenameAsked } from '@/bitsmixer/stores/rename-request';
 import { ListLinesField } from '@/bitsmixer/features/lists/list-lines-field';
 import { InputField } from '@/bitsmixer/features/input-editor/input-field';
 import { lookOf } from '@/bitsmixer/features/input-editor/input-value';
@@ -52,6 +41,7 @@ import { chainColor } from './node-look';
 import { portGlyph } from './node-ports';
 import { ChainMark } from './chain-node';
 import { ResultStrip } from './result-strip';
+import { NumberConstant } from './chain-number-constant';
 import styles from './bm-node.module.scss';
 
 const WIDTH = 280;
@@ -243,90 +233,6 @@ function ListConstant({
   );
 }
 
-/** The narrowest width the Number input offers that holds an integer, signed or not */
-function bitsFor(value: bigint, signed: boolean): InputBits {
-  for (const bits of INPUT_BITS) {
-    const b = BigInt(bits);
-    const fits = signed
-      ? value >= -(1n << (b - 1n)) && value < 1n << (b - 1n)
-      : value >= 0n && value < 1n << b;
-    if (fits) return bits;
-  }
-  return INPUT_BITS[INPUT_BITS.length - 1];
-}
-
-/**
- * A number in Words' number input, as the Number input node has it: an integer of any width up to
- * 1024 bits, signed or not (its chips), or a float once it has a fraction
- */
-function NumberConstant({
-  value,
-  onCommit,
-}: {
-  value: Constant;
-  onCommit: (value: Constant) => void;
-}) {
-  const text = String(value.value).trim();
-  const refused = useOpenChain(s => s.flash);
-  const [base, setBase] = useState(value.form === 'hex' ? 16 : 10);
-  const whole = /^[+-]?(0x[\da-f]+|0b[01]+|0o[0-7]+|\d+)$/i.test(text);
-  const integer = whole ? BigInt(text.replace(/^\+/, '')) : 0n;
-  const [signed, setSigned] = useState(integer < 0n);
-  const [bits, setBits] = useState<InputBits>(() => bitsFor(integer, integer < 0n));
-  // A value from elsewhere wider than the width chosen: the width follows it
-  const shownBits = Math.max(bits, bitsFor(integer, signed)) as InputBits;
-  if (isFloatText(text)) {
-    return (
-      <CompactNumberInput
-        key={refused}
-        type="float"
-        base={10}
-        intValue={floatPattern(text)}
-        bits={64}
-        showBits={false}
-        showBase
-        fixedWidth={FIELD_WIDTH}
-        noWrap
-        onChange={pattern => onCommit({ form: 'number', value: floatText(pattern) })}
-      />
-    );
-  }
-  return (
-    <CompactNumberInput
-      key={refused}
-      type="integer"
-      base={base}
-      intValue={integerPattern({ text: integer.toString(), bits: shownBits })}
-      bits={shownBits as BitIntResolution}
-      signed={signed}
-      showBase
-      fixedWidth={FIELD_WIDTH}
-      noWrap
-      onBaseChange={setBase}
-      onSignChange={next => {
-        setSigned(next);
-        onCommit({
-          form: 'number',
-          value: integerText(
-            integerPattern({ text: integer.toString(), bits: shownBits }),
-            shownBits,
-            next
-          ),
-        });
-      }}
-      onChange={(pattern, meta) => {
-        const width = (
-          meta && INPUT_BITS.includes(meta.bits as InputBits) ? meta.bits : shownBits
-        ) as InputBits;
-        const sign = meta?.signed ?? signed;
-        setBits(width);
-        setSigned(sign);
-        onCommit({ form: 'number', value: integerText(pattern, width, sign) });
-      }}
-    />
-  );
-}
-
 function ConstantRow({
   node,
   field,
@@ -389,7 +295,7 @@ function ConstantRow({
           {type === 'bytes' || type === 'text' ? (
             <BytesConstant nodeId={node.id} type={type} value={value} onCommit={commit} />
           ) : type === 'number' ? (
-            <NumberConstant value={value} onCommit={commit} />
+            <NumberConstant value={value} width={FIELD_WIDTH} onCommit={commit} />
           ) : type === 'bool' ? (
             <Segmented
               options={[
@@ -466,12 +372,7 @@ function ChainPortNodeComponent(props: BmNodeProps<ChainBoundaryNode>) {
     });
   }, [node.id, node.raw.name, openEditPopper, closeEditPopper]);
   // Its menu's Rename, F2 on the sheet
-  const asked = useRenameRequest(s => (s.node === node.id ? s.count : 0));
-  useEffect(() => {
-    if (asked) rename();
-    // Only a new request opens it
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [asked]);
+  useRenameAsked(node.id, rename);
   const kind = t(
     input ? 'tools.bitsmixer.chainEdit.port.input' : 'tools.bitsmixer.chainEdit.port.output'
   );

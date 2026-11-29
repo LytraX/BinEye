@@ -78,6 +78,7 @@ import {
   commitPendingTyping,
   isOpen,
   isScopedSource,
+  onChainViewChanged,
   onChainsChanged,
 } from '@/bitsmixer/stores/open-chain';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
@@ -412,6 +413,8 @@ export class Documents {
     onInputFlush(commitPendingTyping);
     // A chain's copy made for an instance changes sheets the sheet store doesn't show
     onChainsChanged(() => this.changed());
+    // A pan or a zoom inside a definition: kept with it, a view change as on a tab
+    onChainViewChanged(() => this.viewChanged());
     let refs = useSourceStore.getState().sources;
     useSourceStore.subscribe(s => {
       if (s.sources === refs) return;
@@ -521,6 +524,16 @@ export class Documents {
     if (this.retired) return;
     if (this.loading || this.reopenSession || this.hostOff || this.host === 'vscode') return;
     useDocStore.getState().set({ viewChanged: true });
+  }
+
+  /**
+   * Whether leaving now would lose changes: what an editor waits to commit is committed first (a
+   * sheet's Input, a constant typed in a chain's definition), then a change not written yet counts
+   * as one written. What the prompts before New and Open ask
+   */
+  unsavedChanges(): boolean {
+    flushInputs();
+    return useDocStore.getState().dirty || this.timer !== null;
   }
 
   /** Writes what's waiting now (the tests, and before a Save) */
@@ -1384,7 +1397,8 @@ export class Documents {
   /** New: an empty, untitled document (the toolbar asked first when there were changes) */
   newDocument(): Promise<void> {
     return this.run(async () => {
-      if (this.timer) await this.persistNow();
+      // What's typed and waiting goes in first, as every other way out of the document does
+      await this.persistNow();
       await this.dropReopen(true);
       await this.leaveWork(true);
       await this.reset(createManifest());

@@ -25,7 +25,7 @@ export function useConfirmLeave(): () => Promise<boolean> {
   const { t } = useTranslation();
   return () => {
     const d = useDocStore.getState();
-    if (!d.dirty) return Promise.resolve(true);
+    if (!documents.unsavedChanges()) return Promise.resolve(true);
     return new Promise<boolean>(resolve => {
       openDialog({
         title: t('tools.bitsmixer.document.discardTitle'),

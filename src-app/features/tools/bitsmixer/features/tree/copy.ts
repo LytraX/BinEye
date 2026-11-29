@@ -24,6 +24,7 @@ import {
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { copyNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { pageStateKey } from '@/bitsmixer/stores/open-chain';
 
 /** The most a copy reads from the engine (the text monitor's) */
 export const COPY_MAX = 16 * 1024 * 1024;
@@ -118,7 +119,9 @@ export async function pinItemBytes(
   timeoutMs = 10000
 ): Promise<PinBytes> {
   const seq = ++probeSeq;
-  usePinDrafts.getState().setProbe(tree, { path, first, seq });
+  // Inside a definition, the probe is its version's (the engine's node under the instance's path)
+  const key = pageStateKey(tree);
+  usePinDrafts.getState().setProbe(key, { path, first, seq });
   const until = Date.now() + timeoutMs;
   try {
     const client = await runtime.ensureClient();
@@ -144,8 +147,8 @@ export async function pinItemBytes(
       }
     }
   } finally {
-    if (usePinDrafts.getState().probes[tree]?.seq === seq) {
-      usePinDrafts.getState().setProbe(tree, null);
+    if (usePinDrafts.getState().probes[key]?.seq === seq) {
+      usePinDrafts.getState().setProbe(key, null);
     }
   }
 }

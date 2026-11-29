@@ -1,18 +1,21 @@
 import '@i18n';
-import { chainHistory, chainsOf, hashChain } from '@shared/format/bitsmixer/chains';
+import { chainHistory, chainsForWrite, chainsOf, hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc, ManifestDoc } from '@shared/format/bitsmixer/schema';
 import { fromManifest } from '@/bitsmixer/features/document/manifest-glue';
 import { useSheetStore } from './sheet-store';
 import { allSheets, useSheetsStore } from './sheets-store';
-import { useChainsStore } from './chains';
+import { chainsForManifest, useChainsStore } from './chains';
 import { useDocStore } from './doc-store';
 import { wireSource } from '@/bitsmixer/engine/graph-glue';
 import { useSourceStore } from './source-store';
 import { unsetSourceEverywhere } from './sheets-store';
+import * as chainEdit from '@shared/tools/bitsmixer/chain-edit';
+import { usePinDrafts, versionViewKey } from './pin-drafts';
 import {
   chainInputEnd,
   commitPendingTyping,
   copyOffered,
+  onChainViewChanged,
   onChainsChanged,
   setWireSource,
   settle,
@@ -22,6 +25,9 @@ import {
   openInstance,
   openPath,
   copyHere,
+  isScopedSource,
+  scratchSource,
+  dropScratch,
   useOpenChain,
   usesOf,
 } from './open-chain';
@@ -265,6 +271,24 @@ describe('Use a copy here', () => {
       expect(nodes.find(n => n.id === id)?.definition?.hash).toBe(tag.hash);
   });
 
+  it('puts everything back when the outer definition refuses the copy', async () => {
+    expect(openPath('n5/part')).toBe(true);
+    const versions = useChainsStore.getState().versions;
+    const { levels, above } = useOpenChain.getState();
+    const refusal = { key: 'tools.bitsmixer.chainEdit.refused.depth' as const, values: {} };
+    const spy = jest.spyOn(chainEdit, 'commitRefusal').mockReturnValueOnce(refusal);
+    copyHere();
+    spy.mockRestore();
+    expect(useChainsStore.getState().versions.map(v => `${v.id} ${v.hash}`)).toEqual(
+      versions.map(v => `${v.id} ${v.hash}`)
+    );
+    expect(useOpenChain.getState().levels).toEqual(levels);
+    expect(useOpenChain.getState().above).toEqual(above);
+    expect(useOpenChain.getState().refusal).toEqual(refusal);
+    // The refused action's task over: the next test's refusals are actions of their own
+    await new Promise(r => setTimeout(r, 0));
+  });
+
   it('makes a built-in chain the document’s, its history starting with the built-in hash', () => {
     openInstance('n6');
     copyHere();
@@ -353,7 +377,7 @@ describe('ports and New chain', () => {
   });
 });
 
-describe('fix: what a commit tells and keeps', () => {
+describe('what a commit tells and keeps', () => {
   it('commits a typed constant when the document reads it, and tells the document', () => {
     openInstance('n10');
     const id = useSheetStore.getState().addNode({ kind: 'input' }, xy());
@@ -383,6 +407,47 @@ describe('fix: what a commit tells and keeps', () => {
     expect(version.sources.map(s => (s as { value: string }).value)).toContain('414243');
     expect(told).toHaveBeenCalled();
     off();
+  });
+
+  it('keeps a pan inside a document chain with it, as a view change only', () => {
+    openInstance('n10');
+    const told = jest.fn();
+    const viewed = jest.fn();
+    const offTold = onChainsChanged(told);
+    const offViewed = onChainViewChanged(viewed);
+    useSheetStore.getState().setViewport({ x: 40, y: 50, zoom: 1.5 });
+    goTo(0);
+    expect(told).not.toHaveBeenCalled();
+    expect(viewed).toHaveBeenCalled();
+    const version = useChainsStore.getState().versions.find(v => v.hash === tag.hash) as ChainDoc;
+    expect(version.view).toMatchObject({ zoom: 1.5, pan: { x: 40, y: 50 } });
+    // With a real edit, the view goes with it
+    openInstance('n10');
+    useSheetStore.getState().moveNode('rev', 12, 34);
+    expect(told).toHaveBeenCalled();
+    offTold();
+    offViewed();
+  });
+
+  it('never shows the document a definition’s own source going as its own', () => {
+    openInstance('n10');
+    useSheetStore.getState().addNode({ kind: 'input' }, xy());
+    const field = scratchSource();
+    useSourceStore.getState().put(field, {
+      ref: { id: field, kind: 'data', kindVersion: 1, mode: 'inline', form: 'text', value: 'x' },
+      state: 'ready',
+      value: { hex: '78' },
+      size: 1,
+    });
+    const unscoped: string[] = [];
+    const off = useSourceStore.subscribe((now, before) => {
+      for (const id of Object.keys(before.sources))
+        if (!now.sources[id] && !isScopedSource(id)) unscoped.push(id);
+    });
+    dropScratch(field);
+    goTo(0);
+    off();
+    expect(unscoped).toEqual([]);
   });
 
   it('keeps a version only an unreadable entry names', () => {
@@ -423,7 +488,7 @@ describe('fix: what a commit tells and keeps', () => {
   });
 });
 
-describe('fix: built-in chains', () => {
+describe('built-in chains', () => {
   it('keeps a built-in chain view free and uncommitted, one flash per action', async () => {
     // A refusal of an earlier test's task is over
     await new Promise(r => setTimeout(r, 0));
@@ -477,7 +542,7 @@ describe('fix: built-in chains', () => {
   });
 });
 
-describe('fix: levels', () => {
+describe('leaving and reading levels', () => {
   it('never computes the definition as the tab while a level is left', () => {
     openInstance('n10');
     useSheetStore.getState().addNode({ kind: 'input' }, xy());
@@ -568,7 +633,7 @@ describe('fix: levels', () => {
   });
 });
 
-describe('fix: versions between two edits', () => {
+describe('versions between two edits', () => {
   it('drops a version an edit of the session replaced, though no history names it', () => {
     openInstance('n10');
     useSheetStore.getState().setParam('rev', 'unit', 2);
@@ -585,5 +650,65 @@ describe('fix: versions between two edits', () => {
     // The final version's history is the base: the version between never entered it
     const version = useChainsStore.getState().versions.find(v => v.hash === final) as ChainDoc;
     expect(version.history).toEqual([tag.hash, ...tag.history]);
+  });
+
+  /** The chains the document would write now, with no sheet naming any */
+  const written = () =>
+    (
+      chainsForWrite({
+        sheets: [],
+        chains: chainsForManifest(undefined),
+      } as unknown as ManifestDoc) ?? []
+    ).map(c => c as ChainDoc);
+
+  it('keeps a New chain edited and edited back, though nothing uses it', () => {
+    newChain();
+    const made = useOpenChain.getState().levels[0].chain;
+    useSheetStore.getState().moveNode('c2', 500, 80);
+    const id = useSheetStore.getState().addNode({ kind: 'op', op: 'bytes.order.reverse' }, xy());
+    expect(useOpenChain.getState().levels[0].chain.hash).not.toBe(made.hash);
+    useSheetStore.getState().removeNode(id);
+    // Back at the first version's hash: it's made again, and it's the chain's latest
+    expect(useOpenChain.getState().levels[0].chain.hash).toBe(made.hash);
+    goTo(0);
+    settle();
+    const kept = useChainsStore.getState().versions.filter(v => v.id === made.id);
+    expect(kept.map(v => v.hash)).toEqual([made.hash]);
+    expect(
+      written()
+        .filter(c => c.id === made.id)
+        .map(c => c.hash)
+    ).toEqual([made.hash]);
+  });
+
+  it('keeps a chain edited back through an instance when its last instance goes', () => {
+    openInstance('n10');
+    useSheetStore.getState().setParam('rev', 'unit', 2);
+    expect(useOpenChain.getState().levels[0].chain.hash).not.toBe(tag.hash);
+    useSheetStore.getState().setParam('rev', 'unit', 1);
+    expect(useOpenChain.getState().levels[0].chain.hash).toBe(tag.hash);
+    goTo(0);
+    for (const id of ['n10', 'n11', 'n12']) useSheetStore.getState().removeNode(id);
+    useSheetsStore.getState().close('sheet-2');
+    settle();
+    const hashes = (versions: readonly ChainDoc[]) =>
+      versions
+        .filter(v => v.id === tag.id)
+        .map(v => v.hash)
+        .sort();
+    expect(hashes(useChainsStore.getState().versions)).toEqual([tag.hash, tagOther.hash].sort());
+    expect(hashes(written())).toEqual([tag.hash, tagOther.hash].sort());
+  });
+});
+
+describe('a version’s view', () => {
+  it('goes with the version an edit makes of it', () => {
+    openInstance('n10');
+    usePinDrafts.getState().setStep(versionViewKey(tag.hash, 'tv'), 3);
+    useSheetStore.getState().setParam('rev', 'unit', 2);
+    const now = useOpenChain.getState().levels[0].chain.hash;
+    expect(usePinDrafts.getState().steps[versionViewKey(now, 'tv')]).toBe(3);
+    expect(usePinDrafts.getState().steps[versionViewKey(tag.hash, 'tv')]).toBeUndefined();
+    usePinDrafts.getState().setStep(versionViewKey(now, 'tv'), 0);
   });
 });

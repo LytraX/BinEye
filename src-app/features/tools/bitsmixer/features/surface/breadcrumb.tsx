@@ -8,10 +8,10 @@
  * - "Built in: read-only", with *Use a copy here*, or, inside another built-in chain, "Copy the
  *   outer chain first";
  * - "On its own: test values", with its hint on hover;
- * - an edit the definition can't take, in words, beside the level's line. Its line flashes once
- *   when a refusal comes, never when the bar is drawn again.
+ * - an edit the definition can't take, in words, beside the level's line. Each refusal flashes
+ *   its line once, when it comes; the bar drawn again never flashes.
  */
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
 import { LuChevronRight, LuComponent, LuLock, LuInfo, LuTriangleAlert } from 'react-icons/lu';
@@ -26,28 +26,38 @@ import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import { chainColor } from '@/bitsmixer/features/nodes/node-look';
 import styles from './breadcrumb.module.scss';
 
-/** How long after a refusal the line flashes when drawn: a refusal now, never a later mount */
-const FLASH_MS = 700;
+/** A line's flash, from its start: once, for one refusal */
+function playFlash(el: HTMLElement): void {
+  el.classList.remove(styles.flash);
+  void el.offsetWidth;
+  el.classList.add(styles.flash);
+  el.setAttribute('data-bm-flashing', '');
+  el.addEventListener(
+    'animationend',
+    () => {
+      el.classList.remove(styles.flash);
+      el.removeAttribute('data-bm-flashing');
+    },
+    { once: true }
+  );
+}
 
 function Note({
   tone,
-  flashing,
-  flashKey,
+  lineRef,
   children,
 }: {
   tone: 'info' | 'locked' | 'refused';
-  flashing: boolean;
-  flashKey: number;
+  /** The line a refusal flashes */
+  lineRef?: React.Ref<HTMLSpanElement>;
   children: React.ReactNode;
 }) {
   const Icon = tone === 'refused' ? LuTriangleAlert : tone === 'locked' ? LuLock : LuInfo;
   return (
-    // A new key on each refusal: its flash runs once more
     <span
-      key={flashKey}
-      className={cc([styles.note, flashing && styles.flash, tone === 'refused' && styles.refused])}
+      ref={lineRef}
+      className={cc([styles.note, tone === 'refused' && styles.refused])}
       data-bm-breadcrumb-note={tone}
-      data-bm-flashing={flashing ? '' : undefined}
     >
       <Icon className={styles.noteIcon} aria-hidden />
       <span className={styles.noteText}>{children}</span>
@@ -128,14 +138,21 @@ export function BreadcrumbBar() {
   const levels = useOpenChain(s => s.levels);
   const refusal = useOpenChain(s => s.refusal);
   const flash = useOpenChain(s => s.flash);
-  const flashAt = useOpenChain(s => s.flashAt);
   useChainsStore(s => s.revision);
+  // Each refusal flashes its line once, when it comes: the refusal's words, else the level's line.
+  // The bar drawn again (a level left and opened, a slow render) flashes nothing
+  const lineRef = useRef<HTMLSpanElement>(null);
+  const flashed = useRef(flash);
+  useEffect(() => {
+    if (flash === flashed.current) return;
+    flashed.current = flash;
+    if (lineRef.current) playFlash(lineRef.current);
+  }, [flash]);
   const level = levels[levels.length - 1];
   if (!level) return null;
   const builtIn = isBuiltInChainId(level.chain.id);
   const uses = level.instance ? usesOf(level.chain) : 0;
   const offered = copyOffered();
-  const flashing = flash > 0 && performance.now() - flashAt < FLASH_MS;
   const copy = offered ? (
     <Button
       size="sm"
@@ -157,7 +174,7 @@ export function BreadcrumbBar() {
   if (builtIn) {
     line = (
       <>
-        <Note tone="locked" flashing={flashing && !refusal} flashKey={flash}>
+        <Note tone="locked" lineRef={refusal ? undefined : lineRef}>
           {t('tools.bitsmixer.chainEdit.builtIn')}
         </Note>
         {copy}
@@ -166,9 +183,7 @@ export function BreadcrumbBar() {
   } else if (uses > 1) {
     line = (
       <>
-        <Note tone="info" flashing={false} flashKey={0}>
-          {t('tools.bitsmixer.chainEdit.used', { count: uses })}
-        </Note>
+        <Note tone="info">{t('tools.bitsmixer.chainEdit.used', { count: uses })}</Note>
         {copy}
       </>
     );
@@ -176,7 +191,7 @@ export function BreadcrumbBar() {
   return (
     <div className={styles.bar} data-bm-breadcrumb-bar>
       {refusal && (
-        <Note tone="refused" flashing={flashing} flashKey={flash}>
+        <Note tone="refused" lineRef={lineRef}>
           {t(refusal.key as TranslationKey, refusal.values)}
         </Note>
       )}

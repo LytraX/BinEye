@@ -819,6 +819,22 @@
   display: contents;
 }
 
+// A header with a corner button: the title keeps clear of it on both sides (it stays centred), so
+// the button covers no text, whatever the title's length
+.headerHitCorner > div {
+  padding-left: 52px;
+  padding-right: 52px;
+}
+
+// Its title cut letter by letter, leaving room for the chain mark and the status icon beside it
+.headerHitCorner .headerTitle {
+  max-width: calc(100% - 44px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
 .headerTitle {
   display: inline-block;
 }
@@ -986,7 +1002,8 @@
   --IconButton-size: 20px;
   position: absolute;
   top: 50%;
-  left: 28px;
+  // Beside Delete, in the room the title keeps clear (`.headerHitCorner`)
+  right: 28px;
   transform: translateY(-50%);
   min-width: 20px;
   min-height: 20px;
