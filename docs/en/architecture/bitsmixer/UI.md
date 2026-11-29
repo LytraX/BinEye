@@ -725,9 +725,9 @@ drags are new wires and get here (task 160 fix 1):
 
 - **from an output**: the popover lists what could take what the wire carries. The line under the
   search says it ("The wire carries bytes"); each row is the node's title with the quiet word for
-  the input the wire would land in ("into Key") right after it, and the node's picker signature
-  at the row's right, in a glyph column of its own that lines up down the list (the pinned
-  Reroute's mark shares the column).
+  the input the wire would land in ("into Key") right after it, at the row's left, and the node's
+  picker signature at the row's right, in a glyph column of its own, packed to its end, so the
+  marks end flush down the list (the pinned Reroute's mark shares the column).
 - **from an input with nothing on it**: the input drags too, drawing the wire backwards from
   itself; the popover lists what could feed that port ("The port wants a number", rows say
   "from Output"), and the choice's output is wired into it.
@@ -738,8 +738,12 @@ that release to the ordinary connection drop (`to: null` with the `pickedUp` por
 existing rule ends the wire.
 
 BitsMixer's candidates (`features/sheets/bitsmixer-sheet/drop-add.tsx`) are the picker's own
-entries, filtered and ordered by the port rules the sheet actually uses (`inputTakes`,
-`howTaken`): an input that takes what's carried **as it is** first, then one that takes it **per
+entries, every one it lists, with each entry's ports taken from the node it would make
+(`newNodeOf`, the sheet store's, which `addNode` adds) through the sheet's own `portsOf`: no table
+of their own, so a new kind, and a chain's entry with its interface's ports, needs nothing more. A
+Chain input or output (inside a definition) fits any value type a wire carries, as its first wire
+gives it its type. They're filtered and ordered by the port rules the sheet actually uses
+(`inputTakes`, `howTaken`): an input that takes what's carried **as it is** first, then one that takes it **per
 item** (a list's items into a lifted port), then the ones that only stretch to it — a converter
 chip or an `any` port. A bytes input takes a text wire (its bytes) as an exact match, as always;
 a text input takes a bytes wire only behind its *Decode text* chip, and lands lowest for it. An
@@ -753,7 +757,8 @@ moved so its landing port — the one the wire connects to — sits exactly on t
 be wired after all, the node is removed again; the sheet is never left half-wired.
 
 Jest: `features/sheets/bitsmixer-sheet/drop-add.test.tsx` (the candidate rules in both directions,
-the chip-only offers lowest, the pinned Reroute, the bare-list rule).
+the chip-only offers lowest, the pinned Reroute, the bare-list rule, Chain input and output inside a
+definition, and every picker entry reaching Quick add for a wire that fits it).
 
 ## Twin sockets (task 165)
 
