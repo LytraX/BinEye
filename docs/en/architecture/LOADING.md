@@ -19,7 +19,7 @@ Nothing sends them anywhere.
 | `bm-chunk`, `bm-ops` | BitsMixer's chunk evaluated, its op table and texts registered |
 | `engine-start` | the engine asked for: the desktop's process, the web's worker |
 | `wasm-fetched` | the web: the engine's `.wasm` in the page |
-| `engine-ready` | the engine answered its hello (the web's worker adds its own steps as the detail) |
+| `engine-ready` | the engine answered its hello (the web's worker adds its own steps as the detail); on the desktop, after a page's reload, the host's engine already running (`__bmInfo`), its start time the host's last |
 | `doc-restore`, `doc-restored` | BitsMixer's session document restored (its working copy opened) |
 | `tool-painted` | the tool's first frame with its document (Words, BitsMixer, or the index when it stays) |
 | `input-ready` | the first idle moment after it: the page takes input |

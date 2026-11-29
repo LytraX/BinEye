@@ -579,8 +579,12 @@ Wires use stable port ids such as `i1` and `o1` on the instance.
 - Promoted parameters have `id`, `name` and `targets: [{ node, param }]`. The instance's
   `params` and `forms` use those ids. An instance can also carry `bypass`, `repeat` and `limits`.
 - Each definition has its own inline `data` sources. A sheet or another definition can use the
-  same source id independently. On write, the format follows references from every sheet
-  through nested instances and drops unreferenced readable versions. Repeated references
+  same source id independently. On write, the format keeps what the sheets reference through
+  nested instances, what unreadable entries reference, and **each chain's latest versions even
+  when nothing uses them** (a *New chain* is saved): among one id's readable versions, a version
+  whose hash is in no other version's `history` of that id. Two that diverged are both kept. Older
+  versions nothing uses are dropped, at the write and from what the page holds (one rule,
+  `keptChainEntries`, for both). Repeated references
   share one saved entry for the same id and hash. A copy under another chain id keeps its own
   card and lineage, even when its canonical content has the same hash.
 

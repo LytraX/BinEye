@@ -408,16 +408,24 @@ definition as it edits a tab.
   (`setOpenHooks`).
 - A tab switch, the tab row's first part, or another document leaves every level.
 
-**The breadcrumb** (`features/surface/breadcrumb.tsx`) takes the tab row's place, at its height
-(`SheetTabs`' `replaceTabs`):
-- `Sheet 1 › Strip PEM and decode › Base64 part`: each part goes back to its level, and Escape
-  outside a field goes up one (`useSelectionKeys`);
-- the document's other sheets stay after it in their tabs' look: a click shows one;
-- its bar on the right says what an edit does here:
+**The breadcrumb** (`features/surface/breadcrumb.tsx`) leads the tab row, at its height
+(`SheetTabs`' `lead`, its bar the row's `trail`):
+- `Sheet 1 › Strip PEM and decode › Base64 part`: each part goes back to its level;
+- the document's other sheets stay the row's tabs, none of them active: a click shows one;
+- its bar at the row's right end says what an edit does here:
   - "Used 3 times in this document: edits change every use", with *Use a copy here*;
-  - "Built in: read-only", with *Use a copy here*;
+  - "Built in: read-only", with *Use a copy here*. Inside another built-in chain, the bar says
+    "Copy the outer chain first" with no button (a copy there would change the built-in chain);
   - "On its own: test values", with a hint;
-  - a refused edit's words, in amber.
+  - a refused edit's words, in amber, beside the level's line and its button. The line flashes
+    once when a refusal comes (one flash per refused action), never when the bar is drawn again.
+
+**Keys** (`useSelectionKeys`):
+- **Escape:** an open popover or menu takes it first. Otherwise it clears a selection first, then
+  goes up one level. A field left by Escape keeps the focus, and Escape there is the field's.
+- **Enter** on a selected chain instance opens it, unless the focus is on a button, a link, a
+  menu or inside a node.
+- **F2** on a selected Chain input or output renames it, as its menu's *Rename* does.
 
 **An edit.**
 - Each real change of the sheet shown, its viewport, or one of the definition's own values
@@ -426,13 +434,26 @@ definition as it edits a tab.
     `sheetToDoc`);
   - it is checked (`chainRefusal`, 1.4);
   - it goes through `commitDefinition` in `src-shared/typescript/tools/bitsmixer/chain-edit.ts`.
-- Typed values commit once typing pauses (500 ms), never per keystroke.
-- A refused edit puts the sheet and the definition's values back as they were committed. The
-  bar says why.
-- A new version moves every instance of the old one, on every sheet and inside every held level.
-  A definition that holds it gets a new version the same way.
-- Versions nothing names leave the store (`chains.ts`). The graph diff then sends `setChain`,
-  `setNodeChain` and `dropChain`.
+- **When typed values commit:**
+  - an Input or List input inside a definition: once typing pauses (500 ms), never per
+    keystroke; and at once when the document reads its sheets (a working-copy write, Save, a
+    level left, another document), through the document's input flush (`commitPendingTyping`);
+  - a Chain input's *Default* and *Test value*: bytes, text and lists when their field is left;
+    a number at the number input's own commit (Enter, or the field left); a bool at its click.
+- **The document hears of every commit** (`onChainsChanged`); while a definition is shown it
+  doesn't take the sheet store's changes as its own (a built-in chain's view and a refused edit
+  change nothing of it), nor a definition's own sources.
+- **A refused edit** puts the sheet and the definition's values back as they were committed, and
+  each field shows what the definition holds again. The bar says why.
+- **A new version** moves every instance of the old one, on every sheet and inside every held
+  level. A definition that holds it gets a new version the same way, built from its newest version
+  until none names an old one (a chain held both directly and through another ends on the final
+  versions of both). Every new version of a commit is checked: a holder pushed past 16 deep
+  refuses the edit, and no built-in chain's version ever changes (`commitRefusal`).
+- **What's kept** is the format's rule (DOCUMENT.md, `keptChainEntries`): what the sheets and
+  unreadable entries name, each chain's latest versions, what those hold. The rest leaves the
+  store whenever what the sheets use changes (a node removed, a tab closed, a level left;
+  `settle`), so the graph diff sends `dropChain` for what the engine had.
 - A port removed drops the instances' wires on it, named in the toolbar's message.
 
 **What the engine computes** (`engineScope`):
@@ -441,17 +462,25 @@ definition as it edits a tab.
     window a monitor asks (the client `ensureClient` returns is scoped), statuses (`status` by
     path), cancel (`cancelNode` by path).
   - A Chain input has no engine node inside an instance: it reads what feeds the instance's port
-    (`chainInputEnd`).
+    (`chainInputEnd`), its wire's converter when one runs (`<instance>~conv~<port>`).
   - Value keys are the instance's, by path (`windowValueKey`).
+  - A Text view inside keeps its page state (a list's item, Auto's encoding) under its path
+    (`pageStateKey`), and the version shown is projected with it, so its line index and its item
+    are as on a sheet.
+  - Leaving an instance asks the tab's statuses once; a level changed while inner statuses are
+    asked asks again for the new one; a cancel is cleared by an edit upstream of the same level's
+    node, never a tab node of the same id.
 - **On its own:** the definition's graph (`projectAlone`). A Chain input gives its test value,
   else its default, else nothing.
-- Draft-only hidden ops (a pin path being typed, a Query's completion) are the page's graph's.
-  Inside an instance, those few aids don't run.
+- Only a pin path being typed and a Query's completion stay the page's graph's: inside an
+  instance, those two aids don't run.
 
 **Read-only.**
-- A built-in chain's definition refuses every change: the sheet store's edit guard.
+- A built-in chain's definition refuses what its hash covers: the sheet store's edit guard, by
+  action name. Its view is free for the session and never committed (no version, the document not
+  marked): pan, zoom, a monitor's size, a Text view's encoding, Entropy's view, *Advanced*.
 - A drag that moves is refused at its start, a click still selects. A wire's drag is refused too.
-- Each refusal flashes the bar's line once.
+- Each refused action flashes the bar's line once, however many changes it tried.
 - *Use a copy here* (`copyHere`, `copyChain`):
   - the instance gets a copy under a new `ch-` id, its name with " (copy)", its history
     `[the old hash, ...its history]`;
@@ -461,14 +490,15 @@ definition as it edits a tab.
 
 **The Chain input and Chain output nodes** (`features/nodes/chain-port-node.tsx`):
 - the Input node's frame in the chains' colour (`tools.bitsmixer.chain.c1`);
-- the port's name is the title, renamed by a double-click;
+- the port's name is the title, renamed by a double-click on it, its menu's *Rename* (More, or a
+  right-click on the header), or F2 on it selected;
 - a type chip (`ChoiceChip`, no `any`). The first wire made to the node sets its type (the sheet
   store's `connect`); a type changed by the chip drops the wires and values that don't fit;
 - a Chain input folds *Default and test value*, each in its type's editor:
   - the Input node's field (bytes, text);
-  - Words' number input;
+  - Words' number input, at the Number input's widths (up to 1024 bits, signed or not, its chips);
   - a segmented control (bool);
-  - lines (lists).
+  - the List input's lines field (`ListLinesField`), the refused line marked.
 - A value that doesn't fit (`constantFits`) is said on its field and isn't committed.
 - A new port takes the next id never given in the chain (`lastPorts`, DOCUMENT.md) and the end of
   the order.
