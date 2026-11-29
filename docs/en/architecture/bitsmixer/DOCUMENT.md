@@ -601,6 +601,20 @@ hash is in the document history. Otherwise both have changed. A hash mismatch on
 recomputes the hash, records the old hash at the front of `history`, updates readable
 references, and supplies the notice “Its definition was changed outside BinEye.”
 
+**History of an edit** (task 172). An edit in a document records the chain's **base**, never the
+steps between: the version the document had when it was opened, or when it last came from a source
+(*Use a copy here*; an update, *Revert* and *Add to library* later). Each new version's `history` is
+`[base, ...base.history]`, deduplicated, the last 64. A definition that holds the edited version gets
+a new version by the same rule. So any number of edits leave the source's hash in the history, and a
+document saved and opened again has its saved version as the base. A change of layout only (a node
+moved, reroutes, twin sockets, the viewport, a port's name) keeps the version's hash and history.
+*Use a copy here* gives the copy a new `ch-` id, its name with " (copy)", and the history
+`[copied hash, ...its history]`.
+
+**`lastPorts`** (optional, `{ "i": 3, "o": 1 }`): the highest input and output port numbers the
+chain has given, so a port removed is never given again (`i1`, `i2`, … never reused). Layout: kept
+with the definition, outside the hash. Without it, the next port is past the ports there are.
+
 **Unreadable definitions.** The format retains the entry as read and supplies an opaque
 instance with its wires and a reason. An opaque reference retains its recorded target if
 that dependency's hash is repaired for readable uses. The rest of the document opens.

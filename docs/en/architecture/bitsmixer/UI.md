@@ -382,6 +382,102 @@ node body show the document reader's reason. The frame of a readable outside edi
 changed-definition status. A saved list wired into a single-value chain socket stays on the
 page with the engine's per-item refusal.
 
+### A chain's definition opened (task 172)
+
+bitsmixer-chains.md 1.6 and 5.3. `stores/open-chain.ts` holds the levels; the canvas edits a
+definition as it edits a tab.
+
+**Open.**
+- From an instance:
+  - a double-click on its header;
+  - the corner button on hover;
+  - Enter on a selected one;
+  - *Open* in its menu.
+- *Open at that node*, on an inner error's line in the status popover, opens the error's path
+  (`chainErrorTarget`) and selects the node.
+- On its own:
+  - *New chain* (the picker's footer, until the picker's Chains group);
+  - *Open on its own* in the instance's menu (until the picker lists chains).
+
+**The levels.**
+- The sheet store holds the level shown, so the canvas, the picker and each node's own edits are
+  the sheet's.
+- The levels above are held (`above`): `above[0]` is the tab's sheet, `above[k]` the definition
+  shown before level k.
+- While a level is open, `sheets-store.ts` writes and reads the tab's sheet from `above[0]`
+  (`setOpenHooks`).
+- A tab switch, the tab row's first part, or another document leaves every level.
+
+**The breadcrumb** (`features/surface/breadcrumb.tsx`) takes the tab row's place, at its height
+(`SheetTabs`' `replaceTabs`):
+- `Sheet 1 › Strip PEM and decode › Base64 part`: each part goes back to its level, and Escape
+  outside a field goes up one (`useSelectionKeys`);
+- the document's other sheets stay after it in their tabs' look: a click shows one;
+- its bar on the right says what an edit does here:
+  - "Used 3 times in this document: edits change every use", with *Use a copy here*;
+  - "Built in: read-only", with *Use a copy here*;
+  - "On its own: test values", with a hint;
+  - a refused edit's words, in amber.
+
+**An edit.**
+- Each real change of the sheet shown, its viewport, or one of the definition's own values
+  commits:
+  - the definition's body is built from the sheet (`chain-sheet.ts`, the manifest glue's
+    `sheetToDoc`);
+  - it is checked (`chainRefusal`, 1.4);
+  - it goes through `commitDefinition` in `src-shared/typescript/tools/bitsmixer/chain-edit.ts`.
+- Typed values commit once typing pauses (500 ms), never per keystroke.
+- A refused edit puts the sheet and the definition's values back as they were committed. The
+  bar says why.
+- A new version moves every instance of the old one, on every sheet and inside every held level.
+  A definition that holds it gets a new version the same way.
+- Versions nothing names leave the store (`chains.ts`). The graph diff then sends `setChain`,
+  `setNodeChain` and `dropChain`.
+- A port removed drops the instances' wires on it, named in the toolbar's message.
+
+**What the engine computes** (`engineScope`):
+- **From an instance:** the tab's graph, unchanged by opening.
+  - The runtime reads each shown node under the instance's path (`n5/n3/` + id): strips, every
+    window a monitor asks (the client `ensureClient` returns is scoped), statuses (`status` by
+    path), cancel (`cancelNode` by path).
+  - A Chain input has no engine node inside an instance: it reads what feeds the instance's port
+    (`chainInputEnd`).
+  - Value keys are the instance's, by path (`windowValueKey`).
+- **On its own:** the definition's graph (`projectAlone`). A Chain input gives its test value,
+  else its default, else nothing.
+- Draft-only hidden ops (a pin path being typed, a Query's completion) are the page's graph's.
+  Inside an instance, those few aids don't run.
+
+**Read-only.**
+- A built-in chain's definition refuses every change: the sheet store's edit guard.
+- A drag that moves is refused at its start, a click still selects. A wire's drag is refused too.
+- Each refusal flashes the bar's line once.
+- *Use a copy here* (`copyHere`, `copyChain`):
+  - the instance gets a copy under a new `ch-` id, its name with " (copy)", its history
+    `[the old hash, ...its history]`;
+  - the copy is its own base;
+  - the other instances keep the old version;
+  - an instance inside a definition gives that definition a new version.
+
+**The Chain input and Chain output nodes** (`features/nodes/chain-port-node.tsx`):
+- the Input node's frame in the chains' colour (`tools.bitsmixer.chain.c1`);
+- the port's name is the title, renamed by a double-click;
+- a type chip (`ChoiceChip`, no `any`). The first wire made to the node sets its type (the sheet
+  store's `connect`); a type changed by the chip drops the wires and values that don't fit;
+- a Chain input folds *Default and test value*, each in its type's editor:
+  - the Input node's field (bytes, text);
+  - Words' number input;
+  - a segmented control (bool);
+  - lines (lists).
+- A value that doesn't fit (`constantFits`) is said on its field and isn't committed.
+- A new port takes the next id never given in the chain (`lastPorts`, DOCUMENT.md) and the end of
+  the order.
+- The picker offers *Chain input* and *Chain output* under the inputs inside a definition, and
+  leaves File out.
+
+An op row shows the spec's default for a parameter a definition doesn't save (the built-in
+fixtures save only the ones they set).
+
 ## The runtime
 
 `runtime.ts`, one per app, started by the tool's first mount:
