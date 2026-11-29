@@ -6032,6 +6032,17 @@ unchanged branch is a hit). Every edit expands the whole graph again; it's cheap
 Expanding is a fifth of a load: the rest is keying 10,000 nodes, as a sheet without chains costs.
 A definition is read and checked once, however many instances use it.
 
+### Typed Chain input defaults
+
+The session resolves a Chain input default using the port's declared type. The default can be
+bytes or text, a number, a bool, or a list of bytes, text, numbers or bools. Bool uses one byte,
+`00` or `01`. A list default sends its item type as `valueType` and its lines as `text`. The
+resolver uses the number reader for number items and writes the engine's list value through
+`list::Builder`. A record input requires a wire.
+
+The session tests load and request pass-through graphs for all eight supported default types.
+The same resolver and assertions run in native and WebAssembly sessions.
+
 ### The scenarios
 
 `graphs/chain-*.json` (the values from `graph-oracle.mjs`'s `chains`; the two largest written by

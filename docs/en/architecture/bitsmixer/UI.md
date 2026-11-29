@@ -358,6 +358,30 @@ rest going. Moving a node changes nothing the engine has, so it sends nothing.
 The client keeps the graph and every edit for its replay; over a long session that list grows
 (see the task report's follow-ups).
 
+### Chain instances
+
+A readable chain instance uses the op frame. Its input and output sockets use the definition's
+port ids. The port nodes' order and names supply the row order and labels. A promoted parameter
+uses its first target's control and texts and writes the instance's value under the promotion
+id. When all targets have compatible parameter ports, the same socket can wire the promotion
+to every target.
+
+The manifest glue projects all readable versions into the active sheet's graph under
+`chains[hash]`. It uses the same wire, converter, and monitor projection as an ordinary sheet.
+Chain inputs become typed boundary sources, and outputs point to the engine endpoints that
+feed them. A tab load carries the document's definitions. The graph diff installs added
+definitions, changes instance versions, reconnects retained wires, and drops old definitions.
+
+Result strips and downstream windows address the instance and its port. Inner requests use a
+path such as `n5/n2`, with a window key derived from the instance, path and port. An inner
+error uses the same path to name the chain and inner op in the status popover. Progress follows
+the running inner op. Cancel sends `cancelNode` for the instance and stops downstream reads.
+
+An unreadable definition keeps its saved sockets and wires on the canvas. The status and the
+node body show the document reader's reason. The frame of a readable outside edit shows a
+changed-definition status. A saved list wired into a single-value chain socket stays on the
+page with the engine's per-item refusal.
+
 ## The runtime
 
 `runtime.ts`, one per app, started by the tool's first mount:
