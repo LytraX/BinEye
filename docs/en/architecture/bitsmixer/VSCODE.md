@@ -193,24 +193,44 @@ HOST.md, "The chain library").
 
 - **The page asks** with `{ op: 'library', call }`, `call` one of the store's operations, checked
   by the extension (`parseLibraryOp`); the reply is `{ reply }`, that operation's own reply.
-- **A write**: a temp file beside the file (`<name>.<random>.tmp`), `fsync`ed, renamed over it.
+- **A write** is `files.ts`'s `writeAtomically`, as a Save's: a temp file beside the file, written
+  in full, `fsync`ed, renamed over it (`renameOver`, retried while Windows refuses it for a moment).
+  A move to or from *Removed* is a `renameOver` too.
 - **The lock**: every VS Code window has its own extension host, so the lock is a file,
   `<library>/.lock`, made with `open(path, 'wx')` and removed at the end; it holds its holder's
   process id and a random token, and only that holder removes it. A lock file older than 10 s is a
-  dead holder's (a write holds it for milliseconds) and is taken over; a waiter gives up after
-  30 s (`busy`).
+  dead holder's and is taken over; a waiter gives up after 30 s (`busy`). Two things keep a live
+  holder's lock from being taken:
+  - **a heartbeat**: the holder touches the file every 2 s while it holds it, so a live lock never
+    gets 10 s old, however long its write;
+  - **a takeover by rename**: a taker moves the stale file aside (of two takers, only one can), then
+    checks it moved the very file it saw stale (its inode and mtime, `stat` with `bigint`); a file
+    replaced or touched in between goes back in its place.
+
+  A holder that stalls past 10 s anyway (a machine suspended mid-write) can lose the lock: it checks
+  it still holds it before it commits (`stillHeld`, the store's fence), and writes nothing
+  otherwise. Windows refuses a lock file whose last name is going ("delete pending": `EPERM`,
+  `EACCES`, `EBUSY`) for a moment; that counts as held, and the taker tries again.
 - **The news**: after a change the extension tells every BitsMixer editor of its window at once
   (`library` event); another window reads the library again when it's focused (`focus`).
 - **A test build's pause**: an extension built with `BM_LIBRARY_TEST_HOOKS=1` (esbuild's `define`;
-  never a shipped build) stops a write of a text holding "(test pause)" halfway through its temp
-  file for `BINEYE_BM_LIBRARY_WRITE_DELAY_MS`, so a window can be killed while it holds the lock.
+  never a shipped build) gives a write of a text holding "(test pause)" a pause between its temp
+  file and its rename (`writeAtomically`'s `beforeRename`), for `BINEYE_BM_LIBRARY_WRITE_DELAY_MS`,
+  so a window can be killed while it holds the lock. A shipped write has no seam.
+- **The probe** (`window.__bmLibrary`, the proofs' handle) is in a build made with
+  `vite build --mode vscode-library-probe` only (`tools/bitsmixer/library/probe-mode.ts`): a
+  production build has none of it, whatever the environment or a `.env` file says.
 
 Proven (task 171, Insiders, a scratch VSIX and profile): two editors of one window, a write in one
 seen in the other at once; another window told when it was focused; a stale write answered
 `changed`; two writes of one chain at once, one `changed`; two chains at once, both; remove and
 restore; a third window's extension host killed while it held the lock: the old file intact, its
 temp file left, another window's write waited 9.4 s and went on once the lock file was 10.08 s
-old, and the next open removed the temp file.
+old, and the next open removed the temp file. Fix 1: scenario 7 answered `changed`; a window paused
+15 s while it held the lock kept it (the lock file was never older than 1.18 s), and another
+window's write went on only after it (15.1 s); a holder's extension host killed while it held the
+lock: taken over 9.87 s later. The same races against 171's code: the stale write passed, two
+takers were inside at once in 5 of 20 rounds, and a holder past 10 s had a second writer join it.
 
 ## Links (bitsmixer-sources.md 6, 7)
 

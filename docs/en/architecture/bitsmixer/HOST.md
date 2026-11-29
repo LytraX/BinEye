@@ -21,6 +21,8 @@ src-bin/bitsmixer/
   Links.*           paths: refused kinds, network paths, real paths; the approvals file
   WorkCopies.*      the working copies' names by owner (the id and the file), old names moved
   Library.*         the chain library: its files, the lock, the revision check, Removed
+src-bin/infrastructure/
+  AtomicFile.*      a file written whole (a temp file renamed over it): the app's storage, the library
   Bindings.*        the page's bindings and events
   Routes.h          one route per webview:
   RouteWebView2.cpp   the SharedBuffer (E)
@@ -276,39 +278,54 @@ library/
 ```
 
 - **A file** is `{ "tool": "bitsmixer-library", "version": 1, "revision", "chain", "uses" }`
-  (`format/bitsmixer/library.ts`). The host reads only its header (the tool, the version, the
-  revision, the chain's id); the page reads the definitions through the format's checks before it
-  writes, and lists a file that fails them as unreadable, with its words.
-- **A write** names the revision it read (`expect`, null for a new chain), and its text is the next
-  revision of the same chain. Under the lock the host reads the file again: another revision, a
-  file gone or one there already is `changed`, with the current text; a file that can't be read
-  (or holds another chain) is `unreadable`, and is never overwritten. Then the text is written
-  whole: a temp file beside it (`<name>.<pid>-<n>.tmp`), flushed (`FlushFileBuffers`, `fsync`),
-  renamed over the old one (`MoveFileExW` with `MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH`;
-  `rename` and the folder's `fsync`).
-- **The lock** is held while a write, a remove, a restore or the open's sweep checks and renames:
-  Windows opens `.lock` sharing nothing, so another window's open fails until the handle closes;
-  POSIX takes an exclusive `flock` on it. Both go with the process: a window killed holding it
-  never leaves the library locked. A writer waits up to 30 s (`busy` after that), polling every
+  (`format/bitsmixer/library.ts`). `revision` is a token each write makes afresh (`r-` and 32
+  random hex digits), never a counter, so a chain removed and added again never brings an old one
+  back. The host reads only a file's header; the page reads the definitions through the format's
+  checks before it writes, and lists a file that fails them as unreadable, with its words.
+- **One rule set:** the header (one JSON value as `JSON.parse` reads it, this tool, version 1,
+  `uses`, a revision token, a chain id), the ids and a removed file's time are written in
+  TypeScript and in C++, and both run the same cases, `format/bitsmixer/library-cases.json`
+  (Jest, and `bm-library-tests`). json-c accepts more than JSON (`NaN`, single quotes), so the host
+  checks the grammar itself before json-c reads the text.
+- **A write** names the token it read (`expect`, null: the chain must not exist), and its text has
+  a token of its own. Under the lock the host reads the file again: another token, a file gone or
+  one there already is `changed`, with the current text; a file that can't be read (or holds
+  another chain) is `unreadable`, and is never overwritten. Then the text is written whole by
+  `AtomicFile` (the app's storage file uses it too): a temp file beside it
+  (`<name>.<pid>-<n>.tmp`), flushed (`FlushFileBuffers`, `fsync`), renamed over the old one
+  (`MoveFileExW` with `MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH`, retried while a reader
+  holds it; `rename` and the folder's `fsync`).
+- **The lock** is held while a write, a remove, a restore, a delete or the open's sweep checks and
+  renames: Windows opens `.lock` sharing nothing, so another window's open fails until the handle
+  closes; POSIX takes an exclusive `flock` on it. Both go with the process: a window killed holding
+  it never leaves the library locked. A writer waits up to 30 s (`busy` after that), polling every
   20 ms, on a thread of its own, never the UI thread.
+- **The threads:** each operation's thread is counted. `shutdown()` ends their lock waits at once
+  (`cancelled`) and waits for them, and a reply reaches the page only while the window is alive
+  (`Bindings`, `alive`, checked again on the UI thread), so none answers a webview that's gone.
 - **Removed** moves the file to `removed/<id>.<time>.json` (UTC to the millisecond, no colons),
-  under the same revision check; **Restore** moves it back while no file of that id is there
-  (`exists` otherwise, with that file); the page deletes the ones past 30 days at the library's
-  first open in a page.
+  under the same check; **Restore** moves it back while no file of that id is there (`exists`
+  otherwise, with that file). **A removed file is deleted only when its time is 30 days old by the
+  host's own clock** (`young` before), whoever asks; the page asks at the library's first open.
 - **Open** removes the temp files a writer killed mid-write left: under the lock nobody is in the
   middle of one.
 - **The other windows** are other processes with no news between them: a page reads the library
   again when its window is focused or shown, and before every write (`desktop-library.ts`).
-- **A test build's pause:** CMake's `BM_LIBRARY_TEST_HOOKS=ON` (off by default, never in a shipped
-  build) makes a write stop halfway through its temp file for `BINEYE_BM_LIBRARY_WRITE_DELAY_MS`,
-  so a window can be killed there. `bm-library-tests` (built on request) checks the lock, the whole
-  write, the revisions, two writers and Removed.
+- **A test build's pause:** CMake's `BM_LIBRARY_TEST_HOOKS=ON` (off by default) passes `AtomicFile` a
+  pause between the temp file and its rename (`BINEYE_BM_LIBRARY_WRITE_DELAY_MS`), so a window can
+  be killed while it holds the lock; a shipped write has no seam. It can't reach a release: a
+  Release configure with it on stops (CMake), a Release compile stops (`#error` with `NDEBUG`), and
+  `build:release` configures with it off. `bm-library-tests` (built on request) checks the shared
+  cases, the lock and its cancel, the whole write, the tokens, scenario 7, two writers and Removed.
 
 Proven (task 171): two windows of a scratch build on one scratch `APPDATA`; a write in one, seen in
-the other when it was focused; a stale write answered `changed` with revision 2; two writes of one
-chain at once, one `changed`; two chains at once, both written; remove and restore; a third window
-killed halfway through a write left its 717-byte temp file and the old file intact, a write of
-another window waited 1.08 s for the lock and went on, and the next open removed the temp file.
+the other when it was focused; a stale write answered `changed`; two writes of one chain at once,
+one `changed`; two chains at once, both written; remove and restore; a third window killed halfway
+through a write left its temp file and the old file intact, and the next open removed the temp
+file. Fix 1, the same build's successor: scenario 7 (read, removed and added again elsewhere, then
+the stale write) answered `changed` with the new chain's token; a window closed while its write
+waited on another window's lock exited cleanly (code 0) in 392 ms, and the other window's write
+went on.
 
 ## The protocol (version 2)
 
