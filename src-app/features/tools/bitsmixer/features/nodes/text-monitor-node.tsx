@@ -29,7 +29,7 @@ import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
-import { errorText, specOf } from '@/bitsmixer/engine/ops';
+import { errorText } from '@/bitsmixer/engine/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { engineEndOf, recordJsonId } from '@/bitsmixer/engine/graph-glue';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
@@ -49,7 +49,13 @@ import { useLineIndex } from '@/bitsmixer/features/text/use-line-index';
 import { useSteadyText } from '@/bitsmixer/utils/use-steady-text';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { missingInput, outputTypeOf, portOf, wiredPort } from '@/bitsmixer/stores/ports';
+import {
+  firstOutputPort,
+  missingInput,
+  outputTypeOf,
+  portOf,
+  wiredPort,
+} from '@/bitsmixer/stores/ports';
 import {
   MONITOR_IN,
   TEXT_AUTO,
@@ -144,7 +150,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   const recordMode = isRecord && !jsonText;
   const endFirstPort = useSheetStore(s => {
     const n = endNode ? s.nodes.find(x => x.id === endNode) : undefined;
-    return n?.kind === 'op' ? specOf(n.op)?.outputs[0]?.id : undefined;
+    return firstOutputPort(n);
   });
   // A number or a bool, or a list's item of one: its value in one line, not the
   // bytes of its internal form
@@ -196,7 +202,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     const end = engineEndOf(s, edge.from);
     if (!end) return undefined;
     const n = s.nodes.find(x => x.id === end.node);
-    const first = n?.kind === 'op' ? specOf(n.op)?.outputs[0]?.id : undefined;
+    const first = firstOutputPort(n);
     return end.port !== first ? end.port : undefined;
   });
   const listFacts = useListFacts(

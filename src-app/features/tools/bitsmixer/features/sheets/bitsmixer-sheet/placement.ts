@@ -19,6 +19,9 @@ import type { NewNode } from '@/bitsmixer/stores/sheet-store';
 export function estimatedSize(node: BmUiNode | NewNode): { width: number; height: number } {
   switch (node.kind) {
     case 'op':
+    case 'chain':
+    case 'chainInput':
+    case 'chainOutput':
       return { width: 300, height: 170 };
     case 'file':
       return { width: 300, height: 130 };

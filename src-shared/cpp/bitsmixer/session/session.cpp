@@ -1,6 +1,7 @@
 #include "session.h"
 
 #include "engine/errors.h"
+#include "engine/list.h"
 #include "core/number.h"
 
 #include <algorithm>
@@ -34,6 +35,54 @@ std::vector<uint8_t> hexValue(const std::string& s) {
         b.push_back(static_cast<uint8_t>(d(s[i]) << 4 | d(s[i + 1])));
     }
     return b;
+}
+
+// A compact list is stored as lines, like a List input with its default number options.
+std::shared_ptr<const InputValue> listInput(Store& store, ValueType item, const json& v) {
+    if (!v.contains("text") || !v["text"].is_string() || v.contains("file") ||
+        v.contains("entry") || v.contains("patch"))
+        throw FormError("a list input is typed, as lines of text");
+    const auto& text = v["text"].get_ref<const std::string&>();
+    ChunkSink out(store);
+    list::Builder list(store, out, item);
+    size_t at = 0;
+    while (at < text.size()) {
+        size_t end = text.find_first_of("\r\n", at);
+        if (end == std::string::npos) end = text.size();
+        std::string_view line(text.data() + at, end - at);
+        const auto offset = out.written();
+        switch (item) {
+        case ValueType::Bytes: {
+            std::string digits;
+            for (char c : line)
+                if (c != ' ' && c != '\t') digits += c;
+            const auto b = hexValue(digits);
+            out.write(b.data(), b.size());
+            break;
+        }
+        case ValueType::Text:
+            out.write(reinterpret_cast<const uint8_t*>(line.data()), line.size());
+            break;
+        case ValueType::Number: {
+            auto r = number::fromText(line, {});
+            if (!r.why.empty()) throw FormError("invalid number in a list input (" + r.why + ")");
+            out.write(r.value.data(), r.value.size());
+            break;
+        }
+        case ValueType::Bool:
+            if (line != "true" && line != "false")
+                throw FormError("a bool list item is true or false");
+            out.put(line == "true" ? 1 : 0);
+            break;
+        default:
+            throw FormError("invalid list item type");
+        }
+        list.add(offset, out.written() - offset);
+        at = end + 1;
+        if (end < text.size() && text[end] == '\r' && at < text.size() && text[at] == '\n') ++at;
+    }
+    list.finish();
+    return InputValue::ofRope(out.finish(), VType::listOf(item));
 }
 
 } // namespace
@@ -99,12 +148,23 @@ std::shared_ptr<const InputValue> Session::resolveInput(const json& v) {
         } else if (t == "number") {
             // The Number input: its value as the page wrote it, checked below
             type = ValueType::Number;
+        } else if (t == "bool") {
+            type = ValueType::Bool;
+        } else if (t == "list<bytes>") {
+            return listInput(*store_, ValueType::Bytes, v);
+        } else if (t == "list<text>") {
+            return listInput(*store_, ValueType::Text, v);
+        } else if (t == "list<number>") {
+            return listInput(*store_, ValueType::Number, v);
+        } else if (t == "list<bool>") {
+            return listInput(*store_, ValueType::Bool, v);
         } else if (t != "bytes") {
-            throw FormError("an input's valueType is bytes, text or number");
+            throw FormError("unsupported input valueType");
         }
     }
-    if (type == ValueType::Number && (v.contains("file") || v.contains("entry")))
-        throw FormError("a number input is typed, as hex");
+    if ((type == ValueType::Number || type == ValueType::Bool) &&
+        (v.contains("file") || v.contains("entry")))
+        throw FormError("a scalar input must be inline");
     if (v.contains("file") || v.contains("entry")) {
         std::string identity;
         auto base = baseSource(v, identity);
@@ -121,7 +181,13 @@ std::shared_ptr<const InputValue> Session::resolveInput(const json& v) {
     std::vector<uint8_t> bytes;
     if (v.contains("text") && v["text"].is_string()) {
         auto s = v["text"].get<std::string>();
-        bytes.assign(s.begin(), s.end());
+        if (type == ValueType::Number) {
+            auto r = number::fromText(s, {});
+            if (!r.why.empty()) throw FormError("invalid number input (" + r.why + ")");
+            bytes = std::move(r.value);
+        } else {
+            bytes.assign(s.begin(), s.end());
+        }
     } else if (v.contains("hex") && v["hex"].is_string()) {
         bytes = hexValue(v["hex"].get<std::string>());
     } else {
@@ -133,6 +199,8 @@ std::shared_ptr<const InputValue> Session::resolveInput(const json& v) {
         number::ReadResult r = number::read(bytes);
         if (!r.why.empty()) throw FormError("an input number isn't a number value (" + r.why + ")");
     }
+    if (type == ValueType::Bool && (bytes.size() != 1 || bytes[0] > 1))
+        throw FormError("a bool input is one byte, 00 or 01");
     return InputValue::bytes(*store_, bytes.data(), bytes.size(), type);
 }
 

@@ -253,6 +253,7 @@ export default {
     fewerOptions: 'Fewer options',
     // A node's menu: its More button and a right-click on its header
     menu: {
+      chainNextBuild: 'Comes with the next build',
       label: 'Node menu',
       bypass: 'Bypass',
       turnOn: 'Turn on',

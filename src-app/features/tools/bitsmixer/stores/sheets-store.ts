@@ -39,8 +39,9 @@ export interface SheetTab {
 }
 
 /** A sheet not shown, as it was left */
-export interface HeldSheet extends Required<ShownSheet> {
+export interface HeldSheet extends Required<Omit<ShownSheet, 'chains'>> {
   drafts: DraftsSnapshot;
+  chains?: ShownSheet['chains'];
 }
 
 export interface SheetsState {
@@ -85,6 +86,7 @@ export function nextSheetId(tabs: readonly SheetTab[]): string {
 
 function heldOf(sheet: LoadedSheet, drafts: DraftsSnapshot = EMPTY_DRAFTS): HeldSheet {
   return {
+    chains: sheet.chains,
     nodes: sheet.nodes,
     edges: sheet.edges,
     viewport: sheet.viewport,
@@ -99,6 +101,7 @@ function heldOf(sheet: LoadedSheet, drafts: DraftsSnapshot = EMPTY_DRAFTS): Held
 function heldActive(): HeldSheet {
   const s = useSheetStore.getState();
   return {
+    chains: s.chains,
     nodes: s.nodes,
     edges: s.edges,
     viewport: s.viewport,
@@ -148,6 +151,7 @@ export const useSheetsStore = create<SheetsState>()((set, get) => ({
     const { tabs } = get();
     const id = nextSheetId(tabs);
     const sheet: HeldSheet = heldOf({
+      chains: useSheetStore.getState().chains,
       nodes: [],
       edges: [],
       viewport: EMPTY_VIEWPORT,

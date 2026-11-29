@@ -46,6 +46,7 @@ export function StatusGlyph({
   colors: { error: string; warning: string };
 }) {
   switch (kind) {
+    case 'chainOpaque':
     case 'inputError':
     case 'sourceError':
       return <Warning color={colors.error} />;
@@ -130,6 +131,7 @@ export function StatusGlyph({
           <path d="M6 1.3 L10.2 2.9 V6 C10.2 8.5 8.4 10 6 10.8 C3.6 10 1.8 8.5 1.8 6 V2.9 Z" />
         </Svg>
       );
+    case 'chainChanged':
     case 'stale':
       return (
         <Svg>

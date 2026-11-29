@@ -27,6 +27,7 @@
  *   nodes in, parameters and inputs, wires in. Pure, so the order is tested.
  */
 import type {
+  BmChain,
   BmEdit,
   BmGraph,
   BmInputValue,
@@ -35,7 +36,8 @@ import type {
 } from '@shared/tools/bitsmixer/client/types';
 import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
 import { specOf } from './ops';
-import { flowOf, outputTypeOf } from '@/bitsmixer/stores/ports';
+import { chainPorts } from '@/bitsmixer/stores/chain-interface';
+import { chainListInput, flowOf, outputTypeOf } from '@/bitsmixer/stores/ports';
 import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { passingPair } from '@/bitsmixer/stores/bypass';
 import { engineRepeat } from '@/bitsmixer/stores/repeat';
@@ -98,7 +100,8 @@ export function projectGraph(
   /** Filled with each Check monitor's hidden graph, when given */
   checks?: Map<string, CheckGraph>,
   /** The encodings the Text views' Auto found, for their line index */
-  detected: Record<string, string> = usePinDrafts.getState().detected
+  detected: Record<string, string> = usePinDrafts.getState().detected,
+  outputs?: BmChain['outputs']
 ): BmGraph {
   const nodes: Record<string, BmNode> = {};
   for (const n of sheet.nodes) {
@@ -112,6 +115,19 @@ export function projectGraph(
         ...(n.bypass ? { bypass: true } : {}),
         ...(n.repeat ? { repeat: engineRepeat(n.repeat) } : {}),
       };
+    } else if (n.kind === 'chain') {
+      if (chainListInput(sheet, n) && !outputs) continue;
+      nodes[n.id] = {
+        type: 'chain',
+        chain: n.definition.hash,
+        ...(n.raw.bypass ? { bypass: true } : {}),
+        ...(n.repeat ? { repeat: engineRepeat(n.repeat) } : {}),
+        params: { ...n.params },
+        ...(n.raw.limits ? { limits: n.raw.limits } : {}),
+      };
+    } else if (n.kind === 'chainInput') {
+      // A boundary is a source for wire projection. The definition supplies its typed default.
+      nodes[n.id] = { type: 'input', value: { hex: '' } };
     } else if (n.kind === 'file' || n.kind === 'input') {
       const value = valueOf(n.source);
       if (value) nodes[n.id] = { type: 'input', value };
@@ -289,6 +305,8 @@ export function projectGraph(
   for (const [id, d] of Object.entries(drafts)) if (isCheckQuery(id)) pathCheck(id, d);
   for (const e of sheet.edges) {
     if (!endOf(e.from) || !nodes[e.to.node]) continue;
+    const receiver = sheet.nodes.find(n => n.id === e.to.node);
+    if (outputs && receiver && chainListInput(sheet, receiver) === e.to.port) continue;
     // A newer BinEye's converter: not this build's to run, so what it feeds waits as for
     // an unplugged input
     if (e.converter?.raw) continue;
@@ -387,10 +405,14 @@ export function projectGraph(
     return id;
   };
   for (const n of sheet.nodes) {
-    if (n.kind !== 'op') continue;
-    const spec = specOf(n.op);
-    for (const p of spec?.outputs ?? []) {
-      if (p.internal || p.type !== 'record' || p.id === 'comments') continue;
+    const ports =
+      n.kind === 'op'
+        ? (specOf(n.op)?.outputs ?? []).filter(p => !p.internal && p.id !== 'comments')
+        : n.kind === 'chain'
+          ? chainPorts(n.definition).outputs.map(p => ({ id: p.port, type: p.valueType }))
+          : [];
+    for (const p of ports) {
+      if (p.type !== 'record') continue;
       if (outputTypeOf(sheet, { node: n.id, port: p.id }) !== 'record') continue;
       const from = endOf({ node: n.id, port: p.id });
       if (from) recordJson(from);
@@ -478,7 +500,23 @@ export function projectGraph(
     wires.push({ from, to: `${id}.in` });
   }
   wires.sort((a, b) => (a.to < b.to ? -1 : a.to > b.to ? 1 : 0));
-  return { nodes, wires };
+  if (outputs) {
+    const ordered = sheet.nodes
+      .filter(n => n.kind === 'chainOutput')
+      .sort((a, b) => a.raw.order - b.raw.order);
+    for (const n of ordered) {
+      const edge = sheet.edges.find(e => e.to.node === n.id && e.to.port === 'in');
+      const from = edge && !edge.converter?.raw ? intoEnd(edge) : null;
+      const unavailable = `${n.id}~unwired`;
+      if (!from) nodes[unavailable] = { type: 'op', op: 'chain.output.unavailable' };
+      outputs.push({
+        port: n.raw.port,
+        from: from ?? `${unavailable}.out`,
+        valueType: n.raw.valueType,
+      });
+    }
+  }
+  return { nodes, wires, ...(sheet.chains ? { chains: sheet.chains.graph } : {}) };
 }
 
 /** The Entropy view's ops */
@@ -632,6 +670,8 @@ function sameJson(a: unknown, b: unknown): boolean {
 function replaced(a: BmNode, b: BmNode): boolean {
   if (a.type !== b.type) return true;
   if (a.type === 'op' && b.type === 'op') return a.op !== b.op || a.opVersion !== b.opVersion;
+  if (a.type === 'chain' && b.type === 'chain')
+    return a.bypass !== b.bypass || !sameJson(a.repeat, b.repeat);
   return false;
 }
 
@@ -640,10 +680,12 @@ export function diffGraphs(prev: BmGraph, next: BmGraph): BmEdit[] {
   const prevWires = new Map((prev.wires ?? []).map(w => [w.to, w]));
   const nextWires = new Map((next.wires ?? []).map(w => [w.to, w]));
   const gone = new Set<string>();
+  const updated = new Set<string>();
   const added = new Set<string>();
   for (const [id, a] of Object.entries(prev.nodes)) {
     const b = next.nodes[id];
     if (!b || replaced(a, b)) gone.add(id);
+    else if (a.type === 'chain' && b.type === 'chain' && a.chain !== b.chain) updated.add(id);
   }
   for (const id of Object.keys(next.nodes)) {
     if (!prev.nodes[id] || gone.has(id)) added.add(id);
@@ -659,20 +701,31 @@ export function diffGraphs(prev: BmGraph, next: BmGraph): BmEdit[] {
   };
 
   const edits: BmEdit[] = [];
+  for (const [hash, chain] of Object.entries(next.chains ?? {})) {
+    if (!sameJson(chain, prev.chains?.[hash])) edits.push({ setChain: { hash, chain } });
+  }
+  const usesUpdated = (w: BmWire) => updated.has(nodeOf(w.from)) || updated.has(nodeOf(w.to));
   // Wires out: removed, changed, or on a node that goes (removing the node would take them, but
   // an explicit disconnect keeps the order plain)
   for (const [to, w] of prevWires) {
     const n = nextWires.get(to);
-    if (touches(w)) continue;
+    if (touches(w) || usesUpdated(w)) continue;
     if (!n || n.from !== w.from) edits.push({ disconnect: { to } });
   }
   for (const id of gone) edits.push({ removeNode: id });
   for (const id of added) edits.push({ addNode: { id, ...next.nodes[id] } });
+  for (const id of updated) {
+    const node = next.nodes[id];
+    if (node.type === 'chain') {
+      // Reconnect after every version change, so adjacent instances can both change port types.
+      edits.push({ setNodeChain: { node: id, chain: node.chain, wires: [] } });
+    }
+  }
   // Parameters and inputs of the nodes that stay
   for (const [id, b] of Object.entries(next.nodes)) {
     const a = prev.nodes[id];
     if (!a || added.has(id)) continue;
-    if (a.type === 'op' && b.type === 'op') {
+    if ((a.type === 'op' && b.type === 'op') || (a.type === 'chain' && b.type === 'chain')) {
       const ap = a.params ?? {};
       const bp = b.params ?? {};
       for (const [param, value] of Object.entries(bp)) {
@@ -681,8 +734,21 @@ export function diffGraphs(prev: BmGraph, next: BmGraph): BmEdit[] {
         }
       }
       for (const param of Object.keys(ap)) {
-        if (!(param in bp)) edits.push({ resetParam: { node: id, param } });
+        if (param in bp) continue;
+        if (
+          updated.has(id) &&
+          b.type === 'chain' &&
+          !next.chains?.[b.chain]?.params.some(p => p.id === param)
+        )
+          continue;
+        edits.push({ resetParam: { node: id, param } });
       }
+      if (a.type === 'chain' && b.type === 'chain') {
+        if (!sameJson(a.limits, b.limits))
+          edits.push({ setLimits: { node: id, limits: b.limits ?? {} } });
+        continue;
+      }
+      if (a.type !== 'op' || b.type !== 'op') continue;
       if ((a.bypass ?? false) !== (b.bypass ?? false)) {
         edits.push({ setBypass: { node: id, bypass: b.bypass ?? false } });
       }
@@ -701,6 +767,7 @@ export function diffGraphs(prev: BmGraph, next: BmGraph): BmEdit[] {
       !p ||
       p.from !== w.from ||
       touches(p) ||
+      usesUpdated(w) ||
       added.has(nodeOf(w.from)) ||
       added.has(nodeOf(to))
     ) {
@@ -733,6 +800,9 @@ export function diffGraphs(prev: BmGraph, next: BmGraph): BmEdit[] {
   for (const w of connects) {
     if (!next.nodes[nodeOf(w.from)]) edits.push({ connect: { from: w.from, to: w.to } });
   }
+  for (const hash of Object.keys(prev.chains ?? {})) {
+    if (!next.chains?.[hash]) edits.push({ dropChain: hash });
+  }
   return edits;
 }
 
@@ -740,7 +810,27 @@ export function diffGraphs(prev: BmGraph, next: BmGraph): BmEdit[] {
 export function applyEdit(graph: BmGraph, edit: BmEdit): BmGraph {
   const nodes = { ...graph.nodes };
   let wires = [...(graph.wires ?? [])];
-  if ('disconnect' in edit) wires = wires.filter(w => w.to !== edit.disconnect.to);
+  const chains = { ...graph.chains };
+  if ('setChain' in edit) chains[edit.setChain.hash] = edit.setChain.chain;
+  else if ('dropChain' in edit) delete chains[edit.dropChain];
+  else if ('setNodeChain' in edit) {
+    const { node, chain, wires: kept } = edit.setNodeChain;
+    const n = nodes[node];
+    if (n?.type === 'chain') {
+      const valid = new Set(chains[chain]?.params.map(p => p.id));
+      const params = Object.fromEntries(Object.entries(n.params).filter(([p]) => valid.has(p)));
+      nodes[node] = { ...n, chain, params };
+      wires = wires.filter(w => !w.from.startsWith(node + '.') && !w.to.startsWith(node + '.'));
+      wires.push(...kept);
+    }
+  } else if ('setLimits' in edit) {
+    const { node, limits } = edit.setLimits;
+    const n = nodes[node];
+    if (n && n.type !== 'input') {
+      const { limits: _limits, ...rest } = n;
+      nodes[node] = Object.keys(limits).length ? { ...rest, limits } : rest;
+    }
+  } else if ('disconnect' in edit) wires = wires.filter(w => w.to !== edit.disconnect.to);
   else if ('connect' in edit) {
     wires = wires.filter(w => w.to !== edit.connect.to);
     wires.push({ from: edit.connect.from, to: edit.connect.to });
@@ -754,7 +844,7 @@ export function applyEdit(graph: BmGraph, edit: BmEdit): BmGraph {
     nodes[id] = node as BmNode;
   } else if ('setParam' in edit) {
     const n = nodes[edit.setParam.node];
-    if (n?.type === 'op') {
+    if (n?.type === 'op' || n?.type === 'chain') {
       nodes[edit.setParam.node] = {
         ...n,
         params: { ...n.params, [edit.setParam.param]: edit.setParam.value },
@@ -762,7 +852,7 @@ export function applyEdit(graph: BmGraph, edit: BmEdit): BmGraph {
     }
   } else if ('resetParam' in edit) {
     const n = nodes[edit.resetParam.node];
-    if (n?.type === 'op') {
+    if (n?.type === 'op' || n?.type === 'chain') {
       const params = { ...n.params };
       delete params[edit.resetParam.param];
       nodes[edit.resetParam.node] = { ...n, params };
@@ -787,5 +877,5 @@ export function applyEdit(graph: BmGraph, edit: BmEdit): BmGraph {
     if (n?.type === 'input') nodes[edit.setInput.node] = { ...n, value: edit.setInput.value };
   }
   wires.sort((a, b) => (a.to < b.to ? -1 : a.to > b.to ? 1 : 0));
-  return { nodes, wires };
+  return { nodes, wires, ...(Object.keys(chains).length ? { chains } : {}) };
 }

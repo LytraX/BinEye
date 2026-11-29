@@ -215,6 +215,40 @@
           "light": "#fff"
         }
       },
+      "chain": {
+        "c1": {
+          "dark": "#c4b5fd",
+          "light": "#ddd6fe"
+        },
+        "c2": {
+          "dark": "#7dd3fc",
+          "light": "#bae6fd"
+        },
+        "c3": {
+          "dark": "#86efac",
+          "light": "#bbf7d0"
+        },
+        "c4": {
+          "dark": "#fde047",
+          "light": "#fef08a"
+        },
+        "c5": {
+          "dark": "#fdba74",
+          "light": "#fed7aa"
+        },
+        "c6": {
+          "dark": "#fda4af",
+          "light": "#fecdd3"
+        },
+        "c7": {
+          "dark": "#f0abfc",
+          "light": "#f5d0fe"
+        },
+        "c8": {
+          "dark": "#99f6e4",
+          "light": "#ccfbf1"
+        }
+      },
       "categories": {
         "encode": {
           "dark": "#34d399",

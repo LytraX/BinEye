@@ -107,6 +107,7 @@ export function portStateSentence(
 
 /** A port's name on its node, for a side with several ports and for a parameter */
 function portLabel(node: BmUiNode, port: BmPort): string | undefined {
+  if (port.label) return port.label;
   if (node.kind === 'op') {
     return opText(node.op, port.param ? `params.${port.id}.label` : `ports.${port.id}.label`);
   }
@@ -173,7 +174,7 @@ export function nodePortHover(
   if (!port) return undefined;
   const side = port.direction;
   const several = ports.filter(p => p.direction === side && !p.param).length > 1;
-  const label = port.param || several ? portLabel(node, port) : undefined;
+  const label = port.param || port.label || several ? portLabel(node, port) : undefined;
   const words: PortWords = { side, types: [], label, param: port.param };
   if (side === 'in') {
     const edge = sheet.edges.find(e => e.to.node === nodeId && e.to.port === portId);

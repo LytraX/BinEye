@@ -31,8 +31,7 @@ function linkReadFailed(nodeId: string): void {
 }
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import type { BmSheet } from '@/bitsmixer/stores/types';
-import { converterOf, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
-import { specOf } from './ops';
+import { firstOutputPort, converterOf, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
 import { engineClient, isEngineOffline } from './engine-client';
 import { GraphSync } from './graph-sync';
 import {
@@ -139,14 +138,15 @@ class Runtime {
         // Another sheet (a tab, an Open): the engine loads its graph, and what it said about the
         // nodes of the one before goes, as node ids repeat between sheets
         loads = state.loads;
-        last = { nodes: state.nodes, edges: state.edges };
+        last = currentSheet();
         lastGraph = projectGraph(last);
         this.forgetNodes();
         this.sync?.reload(lastGraph);
         return;
       }
-      if (state.nodes === last.nodes && state.edges === last.edges) return;
-      last = { nodes: state.nodes, edges: state.edges };
+      if (state.nodes === last.nodes && state.edges === last.edges && state.chains === last.chains)
+        return;
+      last = currentSheet();
       // A pin's hidden op keeps its result while its pin is there
       const kept = new Set(state.nodes.map(n => n.id));
       for (const n of state.nodes) {
@@ -362,10 +362,12 @@ class Runtime {
     this.strips.get(id)?.cancel();
     clearTimeout(this.retryTimers.get(id));
     const node = sheetNow.nodes.find(n => n.id === id);
-    const first = node?.kind === 'op' ? specOf(node.op)?.outputs[0]?.id : 'out';
+    const chain = node?.kind === 'chain';
+    const first = node?.kind === 'op' || chain ? firstOutputPort(node) : 'out';
+    if (chain && !first) return;
     const format =
       !!node && !!first && outputTypeOf(sheetNow, { node: id, port: first }) === 'bytes';
-    const r = client.request(id, undefined, 0, STRIP_WINDOW, {
+    const r = client.request(id, chain ? first : undefined, 0, STRIP_WINDOW, {
       priority: STRIP_PRIORITY,
       ...(format ? { format: true } : {}),
     });
@@ -482,7 +484,14 @@ class Runtime {
     // Cancel ends the run on the page at once: nothing spins, even when the engine's answer never
     // comes (its worker terminated)
     useEngineStore.getState().endRuns(ids, 'cancelled');
-    for (const n of ids) this.strips.get(n)?.cancel();
+    for (const n of ids) {
+      this.strips.get(n)?.cancel();
+      if (this.sync?.engineGraph?.nodes[n]?.type === 'chain' || n.includes('/')) {
+        void this.client?.cancelNode(n).catch(error => {
+          console.warn('BitsMixer: could not cancel the chain requests', error);
+        });
+      }
+    }
   }
 
   /** Run after a cancel: this node and what waits on it */

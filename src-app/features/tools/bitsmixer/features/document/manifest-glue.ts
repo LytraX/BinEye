@@ -24,6 +24,14 @@ import type {
   TwinSocketsDoc,
 } from '@shared/format/bitsmixer/schema';
 import { isKnownNodeDoc } from '@shared/format/bitsmixer/schema';
+import {
+  ChainNodeSchema,
+  type ChainDoc,
+  type ChainInputNodeDoc,
+} from '@shared/format/bitsmixer/schema';
+import type { BmChain, BmInputValue } from '@shared/tools/bitsmixer/client/types';
+import { projectGraph } from '@/bitsmixer/engine/graph-glue';
+import { bytesToHex, inlineBytes } from '@/bitsmixer/features/input-editor/input-value';
 import { chainsOf, type ChainRead } from '@shared/format/bitsmixer/chains';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { DocSheet } from '@/bitsmixer/stores/sheets-store';
@@ -129,6 +137,21 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
   if (n.type === 'chain') {
     const result = chains?.instance(n);
     const entry = result?.entry;
+    if (entry && 'definition' in entry) {
+      const raw = ChainNodeSchema.parse(n);
+      return {
+        id: raw.id,
+        x: raw.x,
+        y: raw.y,
+        kind: 'chain',
+        raw,
+        definition: entry.definition,
+        repeat: readRepeat(raw.repeat),
+        params: raw.params as Record<string, BmParam>,
+        ...(raw.forms ? { forms: raw.forms as Record<string, ParamForm> } : {}),
+        ...(entry.changedOutside ? { chainNotice: entry.changedOutside } : {}),
+      };
+    }
     return {
       id: n.id,
       x: n.x,
@@ -136,11 +159,10 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
       kind: 'opaque',
       raw: n,
       ...(result?.reason ? { chainNotice: result.reason } : {}),
-      ...(entry && 'changedOutside' in entry && entry.changedOutside
-        ? { chainNotice: entry.changedOutside }
-        : {}),
     };
   }
+  if (n.type === 'source' && !raw.source)
+    return { id: n.id, x: n.x, y: n.y, kind: 'file', source: null };
   if (!isKnownNodeDoc(n)) {
     return { id: n.id, x: n.x, y: n.y, kind: 'opaque', raw: n };
   }
@@ -339,6 +361,19 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
 /** The sheet's node as the manifest's */
 export function nodeToDoc(n: BmUiNode): NodeDoc {
   switch (n.kind) {
+    case 'chain':
+      return {
+        ...n.raw,
+        x: n.x,
+        y: n.y,
+        chain: n.definition.id,
+        hash: n.definition.hash,
+        params: n.params,
+        ...(n.forms ? { forms: n.forms } : {}),
+      };
+    case 'chainInput':
+    case 'chainOutput':
+      return { ...n.raw, x: n.x, y: n.y };
     case 'opaque':
       return { ...n.raw, x: n.x, y: n.y };
     case 'op': {
@@ -612,8 +647,15 @@ function twinSocketsToDoc(edges: readonly BmEdge[]): TwinSocketsDoc[] {
 }
 
 /** A manifest sheet as the app's */
-export function sheetFromDoc(doc: SheetDoc, chains?: ChainRead): DocSheet {
-  const chainNodes = new Set(doc.nodes.filter(node => node.type === 'chain').map(node => node.id));
+export function sheetFromDoc(doc: SheetDoc, chains?: ChainRead, definition = false): DocSheet {
+  const nodes = doc.nodes.map(n => {
+    if (definition && (n.type === 'chainInput' || n.type === 'chainOutput'))
+      return { id: n.id, x: n.x, y: n.y, kind: n.type, raw: n } as BmUiNode;
+    return nodeFromDoc(n, chains);
+  });
+  const chainNodes = new Set(
+    nodes.filter(node => node.kind === 'opaque' && node.raw.type === 'chain').map(node => node.id)
+  );
   const rerouteNodes = new Set(
     doc.nodes.filter(node => node.type === 'reroute').map(node => node.id)
   );
@@ -641,12 +683,7 @@ export function sheetFromDoc(doc: SheetDoc, chains?: ChainRead): DocSheet {
   return {
     id: doc.id,
     displayName: doc.displayName,
-    // A source node saved without a source (an empty File node) reads as one again
-    nodes: doc.nodes.map(n =>
-      (n as Record<string, unknown>).type === 'source' && !(n as Record<string, unknown>).source
-        ? { id: n.id, x: n.x, y: n.y, kind: 'file' as const, source: null }
-        : nodeFromDoc(n, chains)
-    ),
+    nodes,
     edges: withTwinSockets(
       [
         ...doc.edges.map(e => ({
@@ -664,10 +701,93 @@ export function sheetFromDoc(doc: SheetDoc, chains?: ChainRead): DocSheet {
   };
 }
 
+function inputDefault(node: ChainInputNodeDoc): BmInputValue | undefined {
+  const data = node.default;
+  if (!data) return undefined;
+  if (data.form === 'bool') return { hex: data.value === true ? '01' : '00', valueType: 'bool' };
+  if (node.valueType === 'number') {
+    const value = String(data.value);
+    const prefix =
+      data.form === 'hex' ? '0x' : data.form === 'bin' ? '0b' : data.form === 'oct' ? '0o' : '';
+    const text =
+      prefix && !/^[+-]?0[xbo]/i.test(value) ? value.replace(/^([+-]?)/, `$1${prefix}`) : value;
+    return { text, valueType: 'number' };
+  }
+  if (data.form === 'hex') return { hex: String(data.value) };
+  return { text: String(data.value) };
+}
+
+export function projectDefinition(definition: ChainDoc, chains: ChainRead): BmChain {
+  const { x, y } = definition.view.pan;
+  const sheet = sheetFromDoc(
+    {
+      ...definition.sheet,
+      id: definition.id,
+      displayName: definition.card.name,
+      zoom: definition.view.zoom,
+      pan: { x, y },
+    } as SheetDoc,
+    chains,
+    true
+  );
+  const inline = new Map(definition.sources.map(source => [source.id, inlineBytes(source)]));
+  const outputs: BmChain['outputs'] = [];
+  const graph = projectGraph(
+    sheet,
+    id => {
+      const bytes = id ? inline.get(id) : null;
+      return bytes ? { hex: bytesToHex(bytes) } : null;
+    },
+    {},
+    {},
+    {},
+    {},
+    {},
+    undefined,
+    {},
+    outputs
+  );
+  const nodes: BmChain['nodes'] = { ...graph.nodes };
+  for (const node of definition.sheet.nodes) {
+    if (node.type !== 'chainInput') continue;
+    const input = node as ChainInputNodeDoc;
+    const value = inputDefault(input);
+    nodes[input.id] = {
+      type: 'chainInput',
+      port: input.port,
+      valueType: input.valueType,
+      ...(value ? { default: value } : {}),
+    };
+  }
+  return {
+    id: definition.id,
+    nodes,
+    wires: graph.wires ?? [],
+    outputs,
+    params: definition.params.map(p => ({
+      id: p.id,
+      targets: p.targets.map(t => `${t.node}.${t.param}`),
+    })),
+    ...(definition.pair ? { pair: definition.pair } : {}),
+  };
+}
+
 /** Every sheet, the one to show, and every source */
 export function fromManifest(m: ManifestDoc): ReadDocument {
   const chains = chainsOf(m.chains);
   const sheets = m.sheets.map(sheet => sheetFromDoc(sheet, chains));
+  const graph: Record<string, BmChain> = {};
+  const names: Record<string, string> = {};
+  for (const entry of chains.entries) {
+    if (!('definition' in entry)) continue;
+    const d = entry.definition;
+    graph[d.hash] = projectDefinition(d, chains);
+    names[d.hash] = d.card.name;
+  }
+  if (Object.keys(graph).length) {
+    const context = { graph, names };
+    for (const sheet of sheets) sheet.chains = context;
+  }
   if (sheets.length === 0) {
     sheets.push({
       id: 'sheet-1',

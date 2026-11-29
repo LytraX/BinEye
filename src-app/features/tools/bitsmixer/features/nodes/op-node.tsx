@@ -146,7 +146,7 @@ function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
  * An input row's type: the port's words ("text", "list of numbers"), or, with a list wired in, its
  * summary ("list · 12 numbers": the count, never bytes) as the list's strip says
  */
-function InputType({ nodeId, port, type }: { nodeId: string; port: string; type: string }) {
+export function InputType({ nodeId, port, type }: { nodeId: string; port: string; type: string }) {
   const { t } = useTranslation();
   const { source, result } = useWiredSource(nodeId, port);
   const wiredList = !!source && isList(source.type) && !!result && !result.error;

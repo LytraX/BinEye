@@ -3,6 +3,7 @@ import i18n from 'i18next';
 import { themeColor } from '@shared/theme/theme';
 import { opTitle, specOf, type OpCategory } from '@/bitsmixer/engine/ops';
 import type { BmUiNode } from '@/bitsmixer/stores/types';
+import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 
 /**
@@ -33,7 +34,15 @@ export function isMonitorNode(
   );
 }
 
+export function chainColor(card: { category?: OpCategory | null; colour?: string | null }): string {
+  if (card.category && !card.colour) return categoryColor(card.category);
+  const token = `tools.bitsmixer.chain.${card.colour ?? 'c1'}`;
+  return `light-dark(${themeColor(token, 'light')}, ${themeColor(token, 'dark')})`;
+}
+
 export function nodeAccent(node: BmUiNode): string {
+  if (node.kind === 'chain') return chainColor(node.definition.card);
+  if (node.kind === 'chainInput' || node.kind === 'chainOutput') return categoryColor('input');
   if (
     node.kind === 'file' ||
     node.kind === 'input' ||
@@ -59,6 +68,8 @@ export function nodeTitle(node: BmUiNode | undefined): string {
   if (node.kind === 'input') return i18n.t('tools.bitsmixer.nodes.input.title');
   if (node.kind === 'input.number') return i18n.t('tools.bitsmixer.nodes.numberInput.title');
   if (node.kind === 'input.list') return i18n.t('tools.bitsmixer.nodes.listInput.title');
+  if (node.kind === 'chain') return chainTitle(node.definition);
+  if (node.kind === 'chainInput' || node.kind === 'chainOutput') return node.raw.name;
   if (node.kind === 'opaque') return node.raw.type;
   if (node.kind === 'reroute') return i18n.t('tools.bitsmixer.nodes.reroute.title');
   if (node.kind === 'monitor.hex') return i18n.t('tools.bitsmixer.nodes.hex.title');

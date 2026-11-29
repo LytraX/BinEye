@@ -45,7 +45,7 @@ import { cssSelectorOf, htmlRowQueries } from '@/bitsmixer/features/query/html-q
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
-import { errorText, opTitle, specOf } from '@/bitsmixer/engine/ops';
+import { errorText, opTitle } from '@/bitsmixer/engine/ops';
 import { isBuiltRecord, madeByOp } from '@/bitsmixer/features/tree/record-origin';
 import { useBuiltFacts } from '@/bitsmixer/features/tree/use-record-origin';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
@@ -85,7 +85,7 @@ import { useRecord, type RecordEnd, type RecordView } from '@/bitsmixer/features
 import treeStyles from '@/bitsmixer/features/tree/tree-view.module.scss';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
+import { firstOutputPort, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
 import {
   MONITOR_IN,
   TREE_MONITOR_MIN_SIZE,
@@ -241,7 +241,7 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
   const listPort = useSheetStore(s => {
     if (!edge || !endNode) return undefined;
     const n = s.nodes.find(x => x.id === endNode);
-    const first = n?.kind === 'op' ? specOf(n.op)?.outputs[0]?.id : undefined;
+    const first = firstOutputPort(n);
     return endPort !== first ? endPort : undefined;
   });
   const listFacts = useListFacts(endNode ?? '', listPort, isListValue && active);

@@ -106,7 +106,7 @@ export function useHexWindows(
   // keep what was drawn of the same source as a stale layer until the new windows replace it. A
   // strip asked again for the same value (its size) changes nothing here. A new value is a new
   // key of the source node: an edit elsewhere keeps the windows
-  const valueKey = useValueKey(sourceNode);
+  const valueKey = useValueKey(sourceNode, slice?.port ?? port);
   useEffect(() => {
     const same = sourceNode !== null && lastSource.current === sourceNode;
     lastSource.current = sourceNode;
@@ -142,6 +142,7 @@ export function useHexWindows(
       setError(result?.error ?? null);
       return;
     }
+    if (port) return;
     setFound(f => {
       const size = f.size ?? result?.size ?? null;
       const extent = Math.max(f.extent, result ? (result.size ?? result.known) : 0);
@@ -150,15 +151,19 @@ export function useHexWindows(
     setError(result?.error ?? null);
     // slice?.key stands for the slice
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result, slice?.key]);
+  }, [result, slice?.key, port]);
 
   const size = found.size;
   const extent = found.size ?? found.extent;
   // While the size isn't known, the window after the known prefix is asked too, so the prefix grows
   // as the view comes near its end
   const plan = useMemo(
-    () => planWindows(view, size ?? (extent > 0 ? extent + WINDOW_BYTES : 0)),
-    [view, size, extent]
+    () =>
+      planWindows(
+        view,
+        size ?? (extent > 0 ? extent + WINDOW_BYTES : port && valueKey ? WINDOW_BYTES : 0)
+      ),
+    [view, size, extent, port, valueKey]
   );
   const planKey = `${plan.visible.join(',')}|${plan.around.join(',')}`;
 

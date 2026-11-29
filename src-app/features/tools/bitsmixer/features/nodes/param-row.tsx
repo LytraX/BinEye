@@ -43,6 +43,8 @@ interface ParamRowProps {
   nodeId: string;
   opId: string;
   param: OpParam;
+  paramId?: string;
+  label?: string;
   value: BmParam;
   form?: ParamForm;
   /** The node wired into the parameter's port, when it is */
@@ -231,13 +233,24 @@ function WiredText({ nodeId, port, label }: { nodeId: string; port: string; labe
 }
 
 const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function ParamRow(
-  { nodeId, opId, param, value, form: storedForm, wiredFrom, lockedBy = null, onSet },
+  {
+    nodeId,
+    opId,
+    param,
+    paramId = param.id,
+    label: labelOverride,
+    value,
+    form: storedForm,
+    wiredFrom,
+    lockedBy = null,
+    onSet,
+  },
   ref
 ) {
-  const label = opText(opId, `params.${param.id}.label`);
+  const label = labelOverride ?? opText(opId, `params.${param.id}.label`);
   const setParam = useCallback(
-    (v: BmParam) => (onSet ? onSet(v) : useSheetStore.getState().setParam(nodeId, param.id, v)),
-    [nodeId, param.id, onSet]
+    (v: BmParam) => (onSet ? onSet(v) : useSheetStore.getState().setParam(nodeId, paramId, v)),
+    [nodeId, paramId, onSet]
   );
   const hint = useCallback(() => opText(opId, `params.${param.id}.tooltip`), [opId, param.id]);
   const { t } = useTranslation();
@@ -247,9 +260,9 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
   const onDraft = useCallback(
     (problem: string | null, text: string | null) => {
       if (useSheetStore.getState().loads !== loads) return;
-      useParamDrafts.getState().setDraft(nodeId, param.id, problem, text);
+      useParamDrafts.getState().setDraft(nodeId, paramId, problem, text);
     },
-    [loads, nodeId, param.id]
+    [loads, nodeId, paramId]
   );
   const wired = wiredFrom !== null;
   // A setting that would hide a wired parameter's row can't be chosen
@@ -310,7 +323,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
       const max = Number(param.max ?? 64);
       // Wired, the wire's number, not the stepper's own
       control = wired ? (
-        <WiredNumber nodeId={nodeId} port={param.id} />
+        <WiredNumber nodeId={nodeId} port={paramId} />
       ) : (
         <span className={styles.stepper}>
           <span className={styles.range}>
@@ -330,7 +343,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
       const emptyKey = `tools.bitsmixer.ops.${opId}.params.${param.id}.empty`;
       const empty = i18n.exists(emptyKey) ? opText(opId, `params.${param.id}.empty`) : undefined;
       control = wired ? (
-        <WiredBytes nodeId={nodeId} port={param.id} label={label} constraint={param.constraint} />
+        <WiredBytes nodeId={nodeId} port={paramId} label={label} constraint={param.constraint} />
       ) : (
         <BytesField
           hex={hex}
@@ -339,7 +352,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
           label={label}
           {...(empty ? { placeholder: empty } : {})}
           onChange={h => setParam({ hex: h })}
-          onFormChange={f => useSheetStore.getState().setBytesForm(nodeId, param.id, f)}
+          onFormChange={f => useSheetStore.getState().setBytesForm(nodeId, paramId, f)}
         />
       );
       break;
@@ -350,9 +363,9 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
       // and To), a text port's as text (Extract file's Entry, Query's expression)
       control = wired ? (
         param.port?.type === 'number' ? (
-          <WiredNumber nodeId={nodeId} port={param.id} />
+          <WiredNumber nodeId={nodeId} port={paramId} />
         ) : (
-          <WiredText nodeId={nodeId} port={param.id} label={label} />
+          <WiredText nodeId={nodeId} port={paramId} label={label} />
         )
       ) : (
         <TextField
@@ -372,7 +385,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
           need={rule?.size}
           placeholder={rule ? t('controls.textField.characters', { count: rule.size }) : undefined}
           onDraft={onDraft}
-          initialDraft={useParamDrafts.getState().texts[nodeId]?.[param.id] ?? null}
+          initialDraft={useParamDrafts.getState().texts[nodeId]?.[paramId] ?? null}
           check={
             rule
               ? text => {
@@ -391,7 +404,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
         <RegexField
           nodeId={nodeId}
           opId={opId}
-          param={param.id}
+          param={paramId}
           value={typeof value === 'string' ? value : ''}
           label={label}
         />
@@ -415,14 +428,14 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
       break;
     case 'number':
       control = wired ? (
-        <WiredNumber nodeId={nodeId} port={param.id} bytes={param.unit === 'bytes'} />
+        <WiredNumber nodeId={nodeId} port={paramId} bytes={param.unit === 'bytes'} />
       ) : (
         <NumberParamField
           nodeId={nodeId}
-          param={param}
+          param={paramId === param.id ? param : { ...param, id: paramId }}
           value={value}
           form={storedForm}
-          locked={wired}
+          locked={off}
         />
       );
       break;
@@ -433,7 +446,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
 
   return (
     <div
-      data-bm-param={param.id}
+      data-bm-param={paramId}
       data-node-canvas-port-row={param.port ? '' : undefined}
       data-bm-locked={lockedBy !== null || undefined}
       className={

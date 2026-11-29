@@ -29,7 +29,7 @@ export function usePortHead(
   port: string | null,
   format = false
 ): WiredValue | null {
-  const valueKey = useValueKey(node);
+  const valueKey = useValueKey(node, port);
   const complete = useEngineStore(s => {
     const state = format && node ? s.status[node]?.state : undefined;
     return state === 'done' || state === 'cut';

@@ -6,7 +6,14 @@
  * coordinates (the node canvas's rule). The sources themselves are in `source-store.ts`.
  */
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
-import type { OpaqueNodeDoc } from '@shared/format/bitsmixer/schema';
+import type {
+  ChainDoc,
+  ChainNodeDoc,
+  ChainInputNodeDoc,
+  ChainOutputNodeDoc,
+  OpaqueNodeDoc,
+} from '@shared/format/bitsmixer/schema';
+import type { BmChain } from '@shared/tools/bitsmixer/client/types';
 import type { ChainNotice } from '@shared/format/bitsmixer/chains';
 import type { SocketEdge } from '@features/node-canvas/graph/edges';
 import type { JunctionDirections } from '@features/node-canvas/nodes/junction';
@@ -288,8 +295,33 @@ export interface RerouteNode extends JunctionDirections {
   extra?: Record<string, unknown>;
 }
 
+export interface ChainNode {
+  kind: 'chain';
+  id: string;
+  x: number;
+  y: number;
+  raw: ChainNodeDoc;
+  definition: ChainDoc;
+  repeat?: RepeatMode;
+  params: Record<string, BmParam>;
+  forms?: Record<string, ParamForm>;
+  chainNotice?: ChainNotice;
+}
+
+export type ChainBoundaryNode = { id: string; x: number; y: number } & (
+  | { kind: 'chainInput'; raw: ChainInputNodeDoc }
+  | { kind: 'chainOutput'; raw: ChainOutputNodeDoc }
+);
+
+export interface SheetChains {
+  graph: Record<string, BmChain>;
+  names: Record<string, string>;
+}
+
 export type BmUiNode =
   | OpNode
+  | ChainNode
+  | ChainBoundaryNode
   | FileNode
   | InputNode
   | NumberInputNode
@@ -326,6 +358,7 @@ export interface WireConverter {
 export type BmEdge = SocketEdge & { converter?: WireConverter };
 
 export interface BmSheet {
+  chains?: SheetChains;
   nodes: BmUiNode[];
   edges: BmEdge[];
 }

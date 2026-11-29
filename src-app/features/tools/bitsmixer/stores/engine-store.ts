@@ -5,6 +5,7 @@
  * status event re-renders only the nodes whose status changed: unchanged entries keep their
  * identity.
  */
+import { windowValueKey } from '@/bitsmixer/engine/value-keys';
 import { create } from 'zustand';
 import type { FormatDetection } from '@shared/format/detection/types';
 import type {
@@ -160,8 +161,11 @@ export function sameResult(a: StripResult | undefined, b: StripResult): boolean 
 }
 
 /** A node's value key (`EngineState.keys`): changes only when the node's value can */
-export function useValueKey(id: string | null | undefined): string | undefined {
-  return useEngineStore(s => (id ? s.keys[id] : undefined));
+export function useValueKey(
+  id: string | null | undefined,
+  port?: string | null
+): string | undefined {
+  return useEngineStore(s => (id ? windowValueKey(s.keys, id, port) : undefined));
 }
 
 export const useEngineStore = create<EngineState>()((set, get) => ({

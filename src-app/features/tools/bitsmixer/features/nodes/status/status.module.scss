@@ -37,6 +37,11 @@
 .ring {
   opacity: 0.75;
 
+  // Keep the ring's click target while hover replaces its progress glyph.
+  svg {
+    pointer-events: none;
+  }
+
   &:hover {
     opacity: 1;
   }

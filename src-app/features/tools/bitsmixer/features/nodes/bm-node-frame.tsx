@@ -123,6 +123,9 @@ export function BmNodeFrame({
           '--node-background-color': NODE_BACKGROUND,
           '--node-accent-color': bypassed ? BYPASSED_HEADER : accent,
           '--node-text-color': bypassed ? BYPASSED_TEXT : textColor,
+          ...(node.kind === 'chain' || (node.kind === 'opaque' && node.raw.type === 'chain')
+            ? { colorScheme: 'light dark' }
+            : {}),
           ...(width !== undefined ? { width: `${width}px` } : {}),
           ...(minWidth !== undefined ? { minWidth: `${minWidth}px` } : {}),
           ...(selected

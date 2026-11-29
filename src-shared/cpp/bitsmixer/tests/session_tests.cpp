@@ -2,6 +2,7 @@
 // and their completions, and malformed commands refused without harm (HOST.md, "Hostile input").
 #include "check.h"
 #include "graph_json.h"
+#include "engine/list.h"
 #include "session/session.h"
 
 #include <chrono>
@@ -56,6 +57,64 @@ json chainGraph() {
       },
       "wires": [ { "from": "in.out", "to": "b64.in" }, { "from": "b64.out", "to": "rev.in" } ]
     })");
+}
+
+void chainDefaults(Tally& t, Session& s, const std::string& mode) {
+    struct Scenario {
+        const char* type;
+        const char* form;
+        const char* value;
+        std::vector<std::string> expected;
+    };
+    const Scenario scenarios[] = {
+        {"bytes", "hex", "002aff", {std::string("\0\x2a\xff", 3)}},
+        {"text", "text", "hello", {"hello"}},
+        {"number", "text", "0x2a", {std::string("\0\0\x08\0\x2a", 5)}},
+        {"bool", "hex", "00", {std::string(1, '\0')}},
+        {"list<bytes>", "text", "00 2A\r\nFF", {std::string("\0\x2a", 2), "\xff"}},
+        {"list<text>", "text", "hello\r\n\rworld\n", {"hello", "", "world"}},
+        {"list<number>",
+         "text",
+         "42\n43",
+         {std::string("\0\0\x08\0\x2a", 5), std::string("\0\0\x08\0\x2b", 5)}},
+        {"list<bool>", "text", "true\nfalse", {"\x01", std::string(1, '\0')}},
+    };
+    uint64_t rid = 50;
+    for (const auto& scenario : scenarios) {
+        json g = json::parse(R"({
+          "chains": {"def": {"nodes": {"i": {"type":"chainInput", "port":"i1"}},
+                             "outputs": [{"port":"o1", "from":"i.out"}]}},
+          "nodes": {"instance": {"type":"chain", "chain":"def"}}
+        })");
+        auto& def = g["chains"]["def"];
+        def["nodes"]["i"]["valueType"] = scenario.type;
+        def["nodes"]["i"]["default"] = {{scenario.form, scenario.value}};
+        def["outputs"][0]["valueType"] = scenario.type;
+        const std::string name = "session " + mode + ": chain default " + scenario.type;
+        try {
+            s.command({{"cmd", "load"}, {"graph", g}});
+            Request request;
+            request.node = "instance";
+            request.port = "o1";
+            request.length = 4096;
+            s.request(++rid, request, 0);
+            Completion c;
+            if (!waitFor(s, rid, c, 5000) || c.outcome != Ticket::Outcome::Value) {
+                t.check(false, name + " produces a value");
+                continue;
+            }
+            if (std::string_view(scenario.type).substr(0, 5) != "list<") {
+                t.check(text(c.window) == scenario.expected[0], name);
+                continue;
+            }
+            list::Reader list(c.window);
+            std::vector<std::string> items;
+            for (uint64_t i = 0; i < list.count(); ++i) items.push_back(text(list.itemRope(i)));
+            t.check(items == scenario.expected, name);
+        } catch (const std::exception& e) {
+            t.check(false, name + ": " + e.what());
+        }
+    }
 }
 
 } // namespace
@@ -341,6 +400,7 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
                                           std::to_string(formRefused));
             s.removeFile("big2");
         }
+        chainDefaults(t, s, mode);
         s.setListener({});
     }
 }

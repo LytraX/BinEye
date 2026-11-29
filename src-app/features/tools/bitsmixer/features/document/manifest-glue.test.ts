@@ -142,7 +142,7 @@ describe('chain manifests', () => {
   it('keeps definitions, instances, converters and twin sockets through open and save', () => {
     const manifest = parsed(JSON.stringify(chainManifest()));
     const read = fromManifest(manifest);
-    expect(read.sheets[0].nodes[0]).toMatchObject({ kind: 'opaque', raw: { type: 'chain' } });
+    expect(read.sheets[0].nodes[0]).toMatchObject({ kind: 'chain', raw: { type: 'chain' } });
     expect(read.sheets[0].nodes[1]).toMatchObject({
       kind: 'opaque',
       chainNotice: { key: 'tools.bitsmixer.document.chain.newerVersion' },
@@ -159,7 +159,7 @@ describe('chain manifests', () => {
     const opened = parsed(JSON.stringify(manifest));
     const read = fromManifest(opened);
     expect(read.sheets[0].nodes[0]).toMatchObject({
-      kind: 'opaque',
+      kind: 'chain',
       chainNotice: { key: 'tools.bitsmixer.document.chain.outside' },
     });
     expect(read.sheets[0].nodes[0]).toHaveProperty(

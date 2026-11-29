@@ -38,7 +38,11 @@ export type BmInputValue =
     }
   | { text: string; valueType?: 'bytes' | 'text' }
   // A Number input's value: its number value as hex, valueType number
-  | { hex: string; valueType?: 'bytes' | 'text' | 'number' };
+  | { hex: string; valueType?: 'bytes' | 'text' | 'number' | 'bool' }
+  | { text: string; valueType: `list<${BmListItem}>` | 'number' };
+
+type BmListItem = 'bytes' | 'text' | 'number' | 'bool';
+export type BmChainValueType = BmListItem | 'record' | `list<${BmListItem}>`;
 
 /**
  * Repeat (ENGINE.md, "Repeat"): the op runs again on its own output. Each field is
@@ -94,7 +98,33 @@ export type BmNode =
       bypass?: boolean;
       repeat?: BmRepeat;
       limits?: BmLimits;
+    }
+  | {
+      type: 'chain';
+      chain: string;
+      params: Record<string, BmParam>;
+      limits?: BmLimits;
+      bypass?: boolean;
+      repeat?: BmRepeat;
     };
+
+export interface BmChain {
+  id: string;
+  nodes: Record<
+    string,
+    | BmNode
+    | {
+        type: 'chainInput';
+        port: string;
+        valueType: BmChainValueType;
+        default?: BmInputValue;
+      }
+  >;
+  wires: BmWire[];
+  outputs: { port: string; from: string; valueType: BmChainValueType }[];
+  params: { id: string; targets: string[] }[];
+  pair?: { from: string; to: string };
+}
 
 export interface BmWire {
   /** "node.port" */
@@ -108,6 +138,7 @@ export interface BmWire {
 export interface BmGraph {
   nodes: Record<string, BmNode>;
   wires?: BmWire[];
+  chains?: Record<string, BmChain>;
 }
 
 export type BmEdit =
@@ -120,7 +151,10 @@ export type BmEdit =
   | { setBypass: { node: string; bypass: boolean } }
   | { setLimits: { node: string; limits: BmLimits } }
   | { setInput: { node: string; value: BmInputValue } }
-  | { setRepeat: { node: string; repeat: BmRepeat | null } };
+  | { setRepeat: { node: string; repeat: BmRepeat | null } }
+  | { setChain: { hash: string; chain: BmChain } }
+  | { dropChain: string }
+  | { setNodeChain: { node: string; chain: string; wires: BmWire[] } };
 
 /** A node's state (bitsmixer-nodes.md 4.4, 4.5), as the engine names them */
 export type BmNodeState =
@@ -148,6 +182,8 @@ export interface BmNodeStatus {
   done?: number;
   total?: number;
   waitingOn?: string;
+  inner?: string;
+  innerOp?: string;
   error?: BmErrorInfo;
   cut?: { limit: string; value: string };
   /** A repeating node's passes */

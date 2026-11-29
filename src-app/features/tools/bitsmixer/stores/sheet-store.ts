@@ -435,7 +435,11 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   setParam(id, param, value) {
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
-        n.kind === 'op' ? { ...n, params: withParam(specOf(n.op), n.params, param, value) } : n
+        n.kind === 'op'
+          ? { ...n, params: withParam(specOf(n.op), n.params, param, value) }
+          : n.kind === 'chain' && n.definition.params.some(p => p.id === param)
+            ? { ...n, params: { ...n.params, [param]: value } }
+            : n
       ),
     }));
   },
@@ -586,7 +590,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   setBytesForm(id, param, form) {
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
-        n.kind === 'op' ? { ...n, forms: { ...n.forms, [param]: form } } : n
+        n.kind === 'op' || n.kind === 'chain' ? { ...n, forms: { ...n.forms, [param]: form } } : n
       ),
     }));
   },
@@ -594,7 +598,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   setNumberBase(id, param, base) {
     set(s => ({
       nodes: mapNode(s.nodes, id, n => {
-        if (n.kind !== 'op') return n;
+        if (n.kind !== 'op' && n.kind !== 'chain') return n;
         const forms = { ...n.forms };
         const form = formOfBase(base);
         if (form) forms[param] = form;
@@ -751,6 +755,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
     flushShownSheet();
     set({
       ...EMPTY,
+      chains: sheet.chains,
       nodes: sheet.nodes,
       edges: sheet.edges,
       viewport: sheet.viewport,
@@ -895,8 +900,8 @@ function dropUnread(source: string | null): void {
 
 /** The sheet's graph now (for handlers) */
 export function currentSheet(): BmSheet {
-  const { nodes, edges } = useSheetStore.getState();
-  return { nodes, edges };
+  const { nodes, edges, chains } = useSheetStore.getState();
+  return { nodes, edges, chains };
 }
 
 export function nodeById(id: string): BmUiNode | undefined {

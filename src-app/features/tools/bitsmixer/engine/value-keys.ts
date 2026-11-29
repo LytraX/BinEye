@@ -35,6 +35,20 @@ export function valueKeys(graph: BmGraph): Record<string, string> {
   }
   const keys: Record<string, string> = {};
   const visiting = new Set<string>();
+  const definitionKeys = new Map<string, string>();
+  const definitionKey = (id: string): string => {
+    const cached = definitionKeys.get(id);
+    if (cached !== undefined) return cached;
+    const definition = graph.chains?.[id];
+    if (!definition) return '-';
+    definitionKeys.set(id, 'loop');
+    const nested = Object.values(definition.nodes).flatMap(n =>
+      n.type === 'chain' ? [definitionKey(n.chain)] : []
+    );
+    const key = hash(JSON.stringify([definition, nested]));
+    definitionKeys.set(id, key);
+    return key;
+  };
   const keyOf = (id: string): string => {
     const known = keys[id];
     if (known !== undefined) return known;
@@ -55,10 +69,28 @@ export function valueKeys(graph: BmGraph): Record<string, string> {
       })
       .sort();
     visiting.delete(id);
-    const key = hash(JSON.stringify(node) + '\n' + wires.join('\n'));
+    const key = hash(
+      JSON.stringify(node) +
+        '\n' +
+        wires.join('\n') +
+        (node.type === 'chain' ? definitionKey(node.chain) : '')
+    );
     keys[id] = key;
     return key;
   };
   for (const id of Object.keys(graph.nodes)) keyOf(id);
   return keys;
+}
+
+/** A window may address a named port or an inner engine id under its instance. */
+export function windowValueKey(
+  keys: Record<string, string>,
+  node: string,
+  port?: string | null
+): string | undefined {
+  const slash = node.indexOf('/');
+  const root = slash < 0 ? node : node.slice(0, slash);
+  const key = keys[root];
+  if (key === undefined) return undefined;
+  return slash < 0 && !port ? key : hash(JSON.stringify([key, node, port]));
 }

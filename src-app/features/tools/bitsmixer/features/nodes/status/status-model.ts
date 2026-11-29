@@ -7,12 +7,21 @@
  * glyph, a priority, a line), and nothing gives them yet.
  */
 import { converterReceiver } from '@/bitsmixer/stores/converters';
-import type { BmNodeStatus, BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
+import type {
+  BmErrorInfo,
+  BmNodeStatus,
+  BmRepeatFacts,
+} from '@shared/tools/bitsmixer/client/types';
 import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { errorKind } from '@/bitsmixer/engine/ops';
 import type { StripResult } from '@/bitsmixer/stores/engine-store';
 
+import type { ChainNotice } from '@shared/format/bitsmixer/chains';
+import { chainErrorTarget } from '@/bitsmixer/engine/chain-path';
+
 export type StatusKind =
+  | 'chainOpaque'
+  | 'chainChanged'
   /** Reached: the node is working (the ring, with its progress) */
   | 'running'
   /** Reached: the node's own error, about its input or a parameter */
@@ -68,6 +77,7 @@ export type StatusKind =
 /** The icon shows the first that holds; the popover lists all of them in this order */
 export const STATUS_PRIORITY: readonly StatusKind[] = [
   'running',
+  'chainOpaque',
   'inputError',
   'checksFailed',
   'limitError',
@@ -80,6 +90,7 @@ export const STATUS_PRIORITY: readonly StatusKind[] = [
   'approval',
   'bypassed',
   'repeat',
+  'chainChanged',
   'spilling',
   'slower',
   'singleThreaded',
@@ -92,6 +103,8 @@ export const SPEED_NOTES: ReadonlySet<StatusKind> = new Set(['slower', 'singleTh
 
 export interface StatusFacts {
   nodeId: string;
+  chainNotice?: ChainNotice;
+  isChain?: boolean;
   status?: BmNodeStatus;
   result?: StripResult;
   spec?: OpSpec;
@@ -135,7 +148,10 @@ export interface StatusState {
   /** The input that has no value, for noInput */
   port?: string;
   /** The engine's error, for the error states and noInput */
-  error?: { key: string; values: Record<string, string> };
+  error?: BmErrorInfo;
+  inner?: string;
+  innerOp?: string;
+  notice?: ChainNotice;
   /** The limit and the value a cut output stopped at */
   cut?: { limit: string; value: string };
   /** Progress, for running: bytes done of the total (0: unknown) */
@@ -162,6 +178,11 @@ export interface StatusState {
 export function statusStates(f: StatusFacts): StatusState[] {
   const states: StatusState[] = [];
   const s = f.status;
+  if (f.chainNotice) {
+    if (f.chainNotice.key !== 'tools.bitsmixer.document.chain.outside')
+      return [{ kind: 'chainOpaque', notice: f.chainNotice }];
+    states.push({ kind: 'chainChanged', notice: f.chainNotice });
+  }
   // Bypassed: it doesn't run, so nothing about running holds (speed, desktop only)
   if (f.bypassed || s?.state === 'bypassed') {
     states.push({ kind: 'bypassed' });
@@ -181,6 +202,8 @@ export function statusStates(f: StatusFacts): StatusState[] {
     const lift = s.lift;
     states.push({
       kind: 'running',
+      inner: s.inner,
+      innerOp: s.innerOp,
       done: lift ? lift.done : (s.done ?? 0),
       total: lift ? lift.items : (s.total ?? 0),
       ...(lift ? { items: true } : {}),
@@ -196,12 +219,13 @@ export function statusStates(f: StatusFacts): StatusState[] {
     error &&
     (error.node === undefined ||
       error.node === f.nodeId ||
+      (f.isChain && chainErrorTarget(f.nodeId, error.node) !== null) ||
       converterReceiver(error.node)?.node === f.nodeId)
   ) {
     const kind = errorKind(error.key);
     if (kind === 'noInput') states.push({ kind: 'noInput', error });
-    else if (kind === 'limit') states.push({ kind: 'limitError', error });
-    else if (kind === 'input') states.push({ kind: 'inputError', error });
+    else if (kind === 'limit') states.push({ kind: 'limitError', error, innerOp: s?.innerOp });
+    else if (kind === 'input') states.push({ kind: 'inputError', error, innerOp: s?.innerOp });
     // Bypassed by a document without a pair: it doesn't run either, so no run's notes
     if (error.key === 'engine.errors.bypassNoPair') return states;
     // Repeated by a document without a pair: the same

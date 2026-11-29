@@ -128,6 +128,12 @@ export class BmClient {
     return { generation: Number(r.generation), nodes: r.nodes as Record<string, BmNodeStatus> };
   }
 
+  /** Cancel requests under an instance or an inner path. */
+  async cancelNode(node: string): Promise<void> {
+    await this.ready();
+    await this.command({ cmd: 'cancelNode', node });
+  }
+
   /** The engine's memory and spill numbers */
   async stats(): Promise<Record<string, unknown>> {
     await this.ready();

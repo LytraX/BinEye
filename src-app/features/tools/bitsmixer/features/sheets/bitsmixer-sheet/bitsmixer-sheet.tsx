@@ -34,6 +34,7 @@ import { FileNode } from '@/bitsmixer/features/nodes/file-node';
 import { NumberInputNode } from '@/bitsmixer/features/nodes/number-input-node';
 import { ListInputNode } from '@/bitsmixer/features/nodes/list-input-node';
 import { InputNode } from '@/bitsmixer/features/nodes/input-node';
+import { ChainNode } from '@/bitsmixer/features/nodes/chain-node';
 import { OpaqueFrame } from '@/bitsmixer/features/nodes/opaque-node';
 import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
 import { TextMonitorNode } from '@/bitsmixer/features/nodes/text-monitor-node';
@@ -466,6 +467,11 @@ export function BitsMixerSheet() {
         return <ListInputNode key={key} {...common} node={node} />;
       case 'reroute':
         return <RerouteNodeView key={key} {...common} node={node} />;
+      case 'chain':
+        return <ChainNode key={key} {...common} node={node} />;
+      case 'chainInput':
+      case 'chainOutput':
+        return null;
       case 'opaque':
         return <OpaqueFrame key={key} {...common} node={node} />;
       case 'monitor.hex':

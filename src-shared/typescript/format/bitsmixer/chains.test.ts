@@ -564,7 +564,8 @@ describe('chain read and write', () => {
       join(process.env.BINEYE_ARCHIVE_SCRATCH ?? tmpdir(), 'bitsmixer-codec-')
     );
     try {
-      const archive = join(scratch, 'codec.tar');
+      const archiveName = 'codec.tar';
+      const archive = join(scratch, archiveName);
       const format = 'src-shared/typescript/format';
       execFileSync('git', [
         'archive',
@@ -574,7 +575,7 @@ describe('chain read and write', () => {
         `${format}/bitsmixer`,
         `${format}/common`,
       ]);
-      execFileSync('tar', ['-xf', archive, '-C', scratch]);
+      execFileSync('tar', ['-xf', archiveName], { cwd: scratch });
       writeFileSync(join(scratch, 'package.json'), '{"type":"commonjs"}');
       for (const path of [
         'bitsmixer/parse',

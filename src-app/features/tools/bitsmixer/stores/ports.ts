@@ -32,7 +32,11 @@ import {
 } from './converters';
 import { useBmSettings } from './bm-settings';
 
+import { chainPorts, chainText, promotedParams } from './chain-interface';
+
 export interface BmPort {
+  label?: string;
+  chainInput?: boolean;
   id: string;
   direction: 'in' | 'out';
   /** The value type (`bytes`, `text`, ...); `any` for a monitor's input */
@@ -63,6 +67,42 @@ export function portsOf(node: BmUiNode): BmPort[] {
       ];
     case 'opaque':
       return [];
+    case 'chainInput':
+      return [{ id: 'out', direction: 'out', type: node.raw.valueType, label: node.raw.name }];
+    case 'chainOutput':
+      return [{ id: 'in', direction: 'in', type: node.raw.valueType, label: node.raw.name }];
+    case 'chain': {
+      const { inputs, outputs } = chainPorts(node.definition);
+      return [
+        ...inputs.map(p => ({
+          id: p.port,
+          direction: 'in' as const,
+          type: p.valueType,
+          label: chainText(node.definition, `ports.${p.port}.label`, p.name),
+          chainInput: true,
+        })),
+        ...promotedParams(node.definition).flatMap(p =>
+          p.param.port
+            ? [
+                {
+                  id: p.id,
+                  direction: 'in' as const,
+                  type: p.param.port.type,
+                  label: chainText(node.definition, `params.${p.id}.label`, p.name),
+                  param: true,
+                  chainInput: true,
+                },
+              ]
+            : []
+        ),
+        ...outputs.map(p => ({
+          id: p.port,
+          direction: 'out' as const,
+          type: p.valueType,
+          label: chainText(node.definition, `ports.${p.port}.label`, p.name),
+        })),
+      ];
+    }
     case 'monitor.hex':
     case 'monitor.text':
       return [{ id: MONITOR_IN, direction: 'in', type: 'any' }];
@@ -117,6 +157,13 @@ export function portsOf(node: BmUiNode): BmPort[] {
   }
 }
 
+/** The output used by an engine request with no explicit port. */
+export function firstOutputPort(node: BmUiNode | undefined): string | undefined {
+  if (node?.kind === 'chain') return chainPorts(node.definition).outputs[0]?.port;
+  if (node?.kind === 'op') return specOf(node.op)?.outputs[0]?.id;
+  return undefined;
+}
+
 export function portOf(node: BmUiNode, portId: string): BmPort | undefined {
   return portsOf(node).find(p => p.id === portId);
 }
@@ -129,6 +176,7 @@ export function portOf(node: BmUiNode, portId: string): BmPort | undefined {
  */
 export function inputTakes(inp: BmPort, type: string): boolean {
   if (inp.type === 'any') return true;
+  if (inp.chainInput && (isList(inp.type) || isList(type))) return inp.type === type;
   if (inp.type === 'record' && inp.id === MONITOR_IN && isList(type)) return true;
   return howTaken(inp, type) !== null;
 }
@@ -390,11 +438,13 @@ export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean 
       const node = sheet.nodes.find(n => n.id === t.node);
       const port = node && portOf(node, t.port);
       if (!port) return false;
+      if (port.chainInput && isList(carried)) return port.type === carried;
       if (insertingConverters() && converterOpFor(carried, port.type) === DECODE_TEXT) return true;
       return inputTakes(port, carried);
     });
   }
   if (carried === 'any') return true;
+  if (inp.chainInput && isList(carried) && inp.type !== carried) return false;
   // Bytes into a text port gets a Decode text chip, unless the setting is off
   const decoded = insertingConverters() && converterOpFor(carried, inp.type) === DECODE_TEXT;
   if (!decoded && !inputTakes(inp, carried)) return false;
@@ -413,6 +463,7 @@ export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean 
  * - `loop`: the wire would close a loop.
  */
 export type DropRefusal =
+  | { kind: 'chainPerItem'; port: string }
   | { kind: 'parseJson' }
   | { kind: 'tree'; carries: string }
   | { kind: 'decode' }
@@ -440,6 +491,8 @@ export function dropRefusal(sheet: BmSheet, from: PortRef, to: PortRef): DropRef
   if (!a || !b || !out || !inp || out.direction !== 'out' || inp.direction !== 'in') return null;
   if (from.node === to.node) return { kind: 'loop' };
   const carried = outputTypeOf(sheet, from);
+  if (inp.chainInput && isList(carried) && !isList(inp.type))
+    return { kind: 'chainPerItem', port: inp.id };
   if (!inputTakes(inp, carried)) {
     if (b.kind === 'monitor.tree') {
       return carried === 'bytes' || carried === 'text'
@@ -536,7 +589,7 @@ export function wiredSource(
       pin: null,
     };
   }
-  const first = from?.kind === 'op' ? specOf(from.op)?.outputs[0]?.id : edge.from.port;
+  const first = firstOutputPort(from);
   return {
     resultId: edge.from.node,
     port: edge.from.port,
@@ -565,6 +618,16 @@ export function pinHasValue(tree: string, pin: string): boolean {
   return !!r && !r.error;
 }
 
+/** The saved wire that needs a run per item at a single-value chain port. */
+export function chainListInput(sheet: FlowSheet, node: BmUiNode): string | undefined {
+  if (node.kind !== 'chain') return undefined;
+  return portsOf(node).find(port => {
+    if (!port.chainInput || isList(port.type)) return false;
+    const e = edgeTo(sheet.edges, { node: node.id, port: port.id });
+    return e && isList(outputTypeOf(sheet, e.from));
+  })?.id;
+}
+
 /**
  * The first input of a node that has no value: a required input with no wire, or a wire from a
  * node that has none itself (a source without data: no file chosen, a link that's missing or
@@ -584,7 +647,8 @@ export function missingInput(
   if (!node) return null;
   if (node.kind === 'file' || node.kind === 'input' || node.kind === 'input.list')
     return hasValue(node.source) ? null : FILE_OUT;
-  if (node.kind === 'input.number') return null;
+  if (node.kind === 'input.number' || node.kind === 'chainInput') return null;
+  if (node.kind === 'chainOutput') return null;
   // A Reroute has a value when its input does; with nothing on its input, what it
   // feeds waits, as for an unplugged input
   if (node.kind === 'reroute') {
@@ -592,7 +656,7 @@ export function missingInput(
     if (!e) return 'in';
     return missingInput(sheet, e.from.node, seen, hasValue) !== null ? 'in' : null;
   }
-  if (node.kind === 'opaque') return FILE_OUT;
+  if (node.kind === 'opaque' || chainListInput(sheet, node)) return FILE_OUT;
   // The Check monitor's outputs always have a value: a row without one counts as not passed
   if (node.kind === 'monitor.check') return null;
   // Bypassed: only the input it passes on
@@ -603,9 +667,13 @@ export function missingInput(
     node.kind === 'monitor.tree' ||
     node.kind === 'monitor.entropy'
       ? [MONITOR_IN]
-      : pair
-        ? [pair.from]
-        : (specOf(node.op)?.inputs ?? []).filter(p => !p.optional).map(p => p.id);
+      : node.kind === 'chain'
+        ? chainPorts(node.definition)
+            .inputs.filter(p => !p.default || edgeTo(sheet.edges, { node: nodeId, port: p.port }))
+            .map(p => p.port)
+        : pair
+          ? [pair.from]
+          : (specOf(node.op)?.inputs ?? []).filter(p => !p.optional).map(p => p.id);
   for (const port of inputs) {
     const edge = edgeTo(sheet.edges, { node: nodeId, port });
     if (!edge) return port;

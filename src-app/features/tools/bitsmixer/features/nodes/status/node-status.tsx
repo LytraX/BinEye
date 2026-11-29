@@ -25,8 +25,9 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { inRun, useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
 import { readNumber } from '@shared/tools/bitsmixer/number-value';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
-import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { liftedPorts, missingInput } from '@/bitsmixer/stores/ports';
+import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { chainErrorText, chainPath } from '@/bitsmixer/engine/chain-path';
+import { chainListInput, liftedPorts, missingInput } from '@/bitsmixer/stores/ports';
 import { useCheckResults } from '@/bitsmixer/stores/check-results';
 import { passingPair } from '@/bitsmixer/stores/bypass';
 import { REPEAT_MAX_LIMIT, REPEAT_SIZE_LIMIT, repeating } from '@/bitsmixer/stores/repeat';
@@ -154,8 +155,13 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   const spilledBytes = useEngineStore(s => s.spilledBytes);
   const hideSpeedNotes = useSheetStore(s => s.hideSpeedNotes);
   const missing = useSheetStore(s => missingInput(s, nodeId));
+  const chain = useSheetStore(s => {
+    const n = s.nodes.find(x => x.id === nodeId);
+    return n?.kind === 'chain' || (n?.kind === 'opaque' && n.raw.type === 'chain') ? n : null;
+  });
   const bypassed = useSheetStore(s => passingPair(s.nodes.find(n => n.id === nodeId)) !== null);
   const repeats = useSheetStore(s => repeating(s.nodes.find(n => n.id === nodeId)));
+  const listInput = useSheetStore(s => (chain ? chainListInput(s, chain) : undefined));
   const drafts = useParamDraftsOf(nodeId, spec);
   // A Check monitor's checks that didn't pass
   const failingChecks = useCheckResults(s => s.failing[nodeId]);
@@ -175,25 +181,40 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   );
   const states = useMemo(
     () =>
-      statusStates({
-        nodeId,
-        status: shownStatus,
-        result,
-        spec,
-        host: engineHost(),
-        multiThreaded: webMultiThreaded(),
-        spilledBytes,
-        hideSpeedNotes,
-        missingInput: missing,
-        drafts,
-        bypassed,
-        repeats,
-        failingChecks,
-        truncated,
-        weakKey,
-      }),
+      listInput
+        ? [
+            {
+              kind: 'inputError' as const,
+              error: {
+                key: 'engine.errors.chainPerItem',
+                values: { port: listInput },
+                node: nodeId,
+              },
+            },
+          ]
+        : statusStates({
+            nodeId,
+            isChain: !!chain,
+            chainNotice: chain?.chainNotice,
+            status: shownStatus,
+            result,
+            spec,
+            host: engineHost(),
+            multiThreaded: webMultiThreaded(),
+            spilledBytes,
+            hideSpeedNotes,
+            missingInput: missing,
+            drafts,
+            bypassed,
+            repeats,
+            failingChecks,
+            truncated,
+            weakKey,
+          }),
     [
       nodeId,
+      chain,
+      listInput,
       shownStatus,
       result,
       spec,
@@ -294,7 +315,12 @@ export function stateLine(
   elapsedMs: number
 ): string {
   switch (state.kind) {
+    case 'chainOpaque':
+    case 'chainChanged':
+      return state.notice ? t(state.notice.key, state.notice.values) : '';
     case 'running': {
+      const inner = chainPath(currentSheet(), nodeId, state.inner, state.innerOp);
+      if (inner) title = inner.titles.join(' › ');
       const done = state.done ?? 0;
       const total = state.total ?? 0;
       // A repeat: the pass under way, with that pass's progress
@@ -324,7 +350,7 @@ export function stateLine(
         : t('tools.bitsmixer.status.runningLeft', { ...values, time: timeText(t, left) });
     }
     case 'inputError':
-    case 'limitError':
+    case 'limitError': {
       if (state.cut?.limit === 'passes') {
         return t('tools.bitsmixer.repeat.limit', { max: Number(state.cut.value).toLocaleString() });
       }
@@ -337,7 +363,12 @@ export function stateLine(
           last: r?.last ?? '',
         });
       }
-      return state.error ? errorText({ ...state.error, node: nodeId }, opId) : '';
+      if (!state.error) return '';
+      const sheet = currentSheet();
+      return sheet.nodes.some(n => n.id === nodeId && n.kind === 'chain')
+        ? chainErrorText(sheet, nodeId, state.error, state.innerOp)
+        : errorText({ ...state.error, node: nodeId }, opId);
+    }
     case 'checksFailed':
       // A plural (checksFailed_one, _other): its base key isn't one of the typed keys
       return t('tools.bitsmixer.status.checksFailed' as never, {

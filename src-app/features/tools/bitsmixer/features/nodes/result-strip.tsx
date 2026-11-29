@@ -5,6 +5,7 @@
  * strip dimmed, 4.5), cancelled (with Run), an error here or upstream. A repeating node's strip
  * says which pass it shows when it isn't the last ("pass 2 of 3").
  */
+import { chainErrorText } from '@/bitsmixer/engine/chain-path';
 import { converterReceiver } from '@/bitsmixer/stores/converters';
 import React, { forwardRef, memo } from 'react';
 import cc from 'classcat';
@@ -13,7 +14,12 @@ import { errorKind, errorText, opTitle, specOf } from '@/bitsmixer/engine/ops';
 import { runtime, STRIP_BYTES } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { converterOpAt, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
+import {
+  converterOpAt,
+  chainListInput,
+  missingInput,
+  outputTypeOf,
+} from '@/bitsmixer/stores/ports';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { isList } from '@shared/tools/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
@@ -35,6 +41,8 @@ import styles from './bm-node.module.scss';
 interface ResultStripProps {
   nodeId: string;
   opId?: string;
+  firstPortId?: string;
+  label?: string;
   /** The output it shows: the first when absent (a list's, Query's Values: any) */
   port?: string;
   /** The node has nothing to give yet (a file node without its file) */
@@ -65,14 +73,14 @@ function textLine(head: Uint8Array, size: number | null, facts: RecordFacts | nu
 }
 
 const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(function ResultStrip(
-  { nodeId, opId, port, idleText, summary, type, note },
+  { nodeId, opId, firstPortId, label, port, idleText, summary, type, note },
   ref
 ) {
   const { t } = useTranslation();
   const result = useEngineStore(s => s.results[nodeId]);
   // A list: its count and first item, from its trailer. The output's type is the
   // sheet's (a list where the node runs per item)
-  const firstPort = opId ? specOf(opId)?.outputs[0]?.id : undefined;
+  const firstPort = firstPortId ?? (opId ? specOf(opId)?.outputs[0]?.id : undefined);
   const shownPort = port ?? firstPort;
   const listType = useSheetStore(s =>
     shownPort ? outputTypeOf(s, { node: nodeId, port: shownPort }) : 'bytes'
@@ -96,6 +104,15 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
     waitingOn ? nodeTitle(s.nodes.find(n => n.id === waitingOn)) : ''
   );
   const error = status?.state === 'error' ? status.error : result?.error;
+  const chainError = useSheetStore(s => {
+    const node = s.nodes.find(n => n.id === nodeId);
+    if (node?.kind !== 'chain') return null;
+    const port = chainListInput(s, node);
+    if (port) return errorText({ key: 'engine.errors.chainPerItem', values: { port } });
+    if (!error || errorKind(error.key) === 'noInput') return null;
+    if (error.node && error.node !== nodeId && !error.node.startsWith(nodeId + '/')) return null;
+    return chainErrorText(s, nodeId, error, status?.innerOp);
+  });
   const errorNodeTitle = useSheetStore(s => {
     if (!error?.node || error.node === nodeId) return '';
     // A wire's converter: its op, on the wire
@@ -135,7 +152,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   // Another output that isn't a list: its own first bytes and size, by its own window;
   // the strip's result is the node's first output's
   const portHead = usePortHead(
-    otherPort && !listOut && valueReady ? nodeId : null,
+    otherPort && !listOut && valueReady && !cancelled ? nodeId : null,
     otherPort && !listOut ? (port ?? null) : null,
     isBytes
   );
@@ -150,6 +167,12 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   let tone: string | undefined;
   if (idleText !== undefined) {
     content = <span className={styles.stripQuiet}>{idleText}</span>;
+  } else if (chainError) {
+    content = (
+      <span className={styles.stripError} title={chainError}>
+        {chainError}
+      </span>
+    );
   } else if (noInput && ownSource) {
     content = (
       <span className={styles.stripQuiet} data-bm-strip-no-value={ownAbsent ? 'absent' : 'reason'}>
@@ -304,6 +327,7 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   return (
     <div ref={ref} className={cc([styles.strip, tone])} data-node-canvas-port-row>
       {content}
+      {label && <span className={styles.chainOutputLabel}>{label}</span>}
       {waitingOn && (
         <span className={styles.stripWaitingText}>
           {t('tools.bitsmixer.strip.waiting', { node: waitingTitle })}

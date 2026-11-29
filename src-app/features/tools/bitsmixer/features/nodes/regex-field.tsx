@@ -246,7 +246,7 @@ export function RegexField({
 
 function storedParam(nodeId: string, param: string): unknown {
   const n = useSheetStore.getState().nodes.find(x => x.id === nodeId);
-  return n?.kind === 'op' ? n.params[param] : undefined;
+  return n?.kind === 'op' || n?.kind === 'chain' ? n.params[param] : undefined;
 }
 
 /** The templates' menu: a quiet button at the field's end, a popover above the canvas */

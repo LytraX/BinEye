@@ -18,7 +18,7 @@ import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
-import { errorText, specOf } from '@/bitsmixer/engine/ops';
+import { errorText } from '@/bitsmixer/engine/ops';
 import { HexView, rowsFor, SCROLLBAR_WIDTH } from '@/bitsmixer/features/hex/hex-view';
 import { fitHexLayout } from '@/bitsmixer/features/hex/hex-render';
 import {
@@ -32,7 +32,13 @@ import {
 import { useHexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { missingInput, outputTypeOf, portOf, wiredPort } from '@/bitsmixer/stores/ports';
+import {
+  firstOutputPort,
+  missingInput,
+  outputTypeOf,
+  portOf,
+  wiredPort,
+} from '@/bitsmixer/stores/ports';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
 import {
@@ -107,7 +113,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
     const end = engineEndOf(s, e.from);
     if (!end) return undefined;
     const n = s.nodes.find(x => x.id === end.node);
-    const first = n?.kind === 'op' ? specOf(n.op)?.outputs[0]?.id : undefined;
+    const first = firstOutputPort(n);
     return first && end.port !== first ? end.port : undefined;
   });
   const facts = useRecordFacts(
@@ -139,7 +145,7 @@ function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   const view = useMemo(() => bytesView(top, readRows * ROW_BYTES), [top, readRows]);
   const firstPort = useSheetStore(s => {
     const n = engineSource ? s.nodes.find(x => x.id === engineSource) : undefined;
-    return n?.kind === 'op' ? specOf(n.op)?.outputs[0]?.id : undefined;
+    return firstOutputPort(n);
   });
   const isListValue = listPort !== null;
   const listView = useListView(

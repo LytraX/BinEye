@@ -851,3 +851,20 @@
   overflow: visible;
   pointer-events: none;
 }
+
+.chainMark {
+  flex: 0 0 auto;
+  margin-inline-end: 3px;
+  opacity: 0.6;
+}
+
+.chainOutputLabel {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+
+.opaqueChainNote {
+  padding: 8px 12px;
+  max-width: 320px;
+  line-height: 1.4;
+}

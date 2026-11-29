@@ -58,9 +58,19 @@ export function NodeMenu({
   const { t } = useTranslation();
   const node = useSheetStore(s => s.nodes.find(n => n.id === nodeId));
   const selected = useSheetStore(s => s.selected);
-  if (!at || node?.kind !== 'op') return null;
+  if (!at || (node?.kind !== 'op' && node?.kind !== 'chain')) return null;
   const anchorEl =
     at.anchor instanceof HTMLElement ? at.anchor : (virtualAt(at.anchor) as unknown as HTMLElement);
+
+  if (node.kind === 'chain') {
+    const detail = t('tools.bitsmixer.nodes.menu.chainNextBuild');
+    return (
+      <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
+        <ContextMenu.Item label={t('tools.bitsmixer.nodes.menu.bypass')} disabled detail={detail} />
+        <ContextMenu.Item label={t('tools.bitsmixer.nodes.menu.repeat')} disabled detail={detail} />
+      </ContextMenu>
+    );
+  }
 
   // A node of a selection of several: the item is the selection's
   const many = selected.length > 1 && selected.includes(nodeId);
