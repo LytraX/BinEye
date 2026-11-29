@@ -6224,9 +6224,12 @@ never lists it.
    renamed, never an op's id or alias), `category`, `aliases` (search words), `since` (the first
    BinEye that ships it), `hash` and `history`. `node scripts/bitsmixer/hash-chains.mjs --write`
    records `hash` with the page's code (`format/bitsmixer/chains.ts`), and the hash of each nested
-   chain inside `definition.json`, inner chains first. It parses each definition with the
-   document's schema first: a malformed one is a `FAIL` line naming the folder, the file and the
-   field, and exit status 1. `history` starts empty; a later change of the definition puts the
+   chain inside `definition.json`, inner chains first: the folders are read together as a
+   document reads its entries (`chain-spec.ts`' `readBuiltInChains`), which rehashes each
+   definition after the chains inside it. Each definition is parsed with the document's schema
+   first. A folder that can't be hashed (a file that isn't JSON, no id, a folder with `op.json`
+   too, a malformed definition, a cycle, a chain inside it that can't be hashed) is one `FAIL` line
+   naming the folder and the file, and the exit status is 1. `history` starts empty; a later change of the definition puts the
    base's hash first in it (the version check, below).
 5. **`vectors/*.json`:** the op vectors' shape, with `source`: `in` by Chain input `port`, `params`
    by promoted id, `out` by Chain output `port`, or `error` with the inner op's key.
@@ -6251,7 +6254,9 @@ never lists it.
   changed in two pushes before a release has both hashes in its history. That costs history slots
   only: a document only ever holds a hash a release shipped. Both definitions, the base's and the
   tree's, are parsed with the document's schema before they're hashed: a malformed one is a `FAIL`
-  line naming the folder, the file and the field.
+  line naming the folder, the file and the field. The base's `chain.json` is read for its `hash`
+  alone, so a field `chain.json` gains later never refuses an older base. A folder `loadChains`
+  can't take is a `FAIL` line of its own, and the others still get their verdicts.
 - **The vectors** (the runner's vectors suite, `tests/chain_vectors.cpp`): `test-engine.mjs` reads
   the chain folders of `src-shared/ops/` and of the fixture with `loadChains`, reads them together
   as a document reads its entries, and makes each graph form with the page's own projection
@@ -6265,12 +6270,30 @@ never lists it.
   the error from every Chain output. The report's lines (`"op": "chain <id>"`) are compared native
   against WebAssembly by `compare-reports.mjs`. No chunk-boundary or fuzz target: those are the
   inner ops'.
-  - `--op <id>` runs that op's vectors and the vectors of every chain naming it (an op node or a
-    wire's converter), directly or through a chain inside it. `--chain <id>` runs one chain's.
-    Only the selected chains, and the chains inside them, are projected.
-- **One walker** finds the folders: `tools/bitsmixer/op-folders.ts` (`findOpDirs`,
-  `findChainDirs`, `loadChains`), which `lib/ops.mjs` loads through Node's type stripping and
-  Jest's ops module and the tests import.
+  - `--op <id>` runs that op's vectors and the vectors of every chain whose graph form, or a
+    nested chain's, has an op node of that id: the sheet's ops and the ones the projection adds (a
+    converter's, a List input's `list.make.lines`, a Tree pin's, a Check's, a renamed op's new id).
+    Every chain is projected to tell.
+  - `--chain <id>` runs that chain's vectors alone: `test-engine.mjs` passes the runner
+    `--plan-only` (the plan's chain vectors, no op vectors and no other suite's cases), and only
+    the chain and the chains inside it are projected. With `--op` too, the op's vectors run as
+    `--op` runs them, and the one chain's vectors.
+  - The plan is made only when the vectors suite runs (`test-engine.mjs` imports `chain-plan.mjs`
+    then): the projection needs the npm packages, which the other suites and the format corpus
+    don't.
+  - A folder no reader can take (a file that isn't JSON, no id, an id another root's folder has, a
+    folder with `op.json` too, a definition the reader refuses, a graph form that fails) is a run
+    with its problem: the runner says `FAIL <folder>: <file>: …` and counts it, whatever the
+    selection. An unknown `--chain` is one `FAIL` line and exit status 2, before the runner.
+  - A case gives a `list<T>` Chain input a `{ "list" }` value and a scalar one a single value;
+    the other way round is refused with words.
+  - `lib/chain-plan.test.ts` holds the selection, the clean failures and the engine workflow's
+    paths (every module the plan imports) in Jest.
+- **One walker** finds the folders for the JavaScript and TypeScript code:
+  `tools/bitsmixer/op-folders.ts` (`findOpDirs`, `findChainDirs`, `loadChains`), which
+  `lib/ops.mjs` loads through Node's type stripping and Jest's ops module, the tests and the Node
+  oracles import. The chain folders have no other. The C++ runner's op vectors and the Python
+  oracles, which can't load it, read the op folders on their own.
 - **The page** (`engine/builtin-chains.ts`): `import.meta.glob` over the folders' `chain.json` and
   `definition.json`, each chain as its document entry (`chain-entry.ts`: the definition with the
   id, hash, history and the card from `chain.json` and the English texts). The texts come from the
@@ -6290,7 +6313,9 @@ never lists it.
 
 The check, the loader, the version rule and the runner run on it; Jest refuses a broken copy of the
 nested pair for each of the check's rules. Each path of the conversion fails its chain's vectors
-when the projection drops it.
+when the projection drops it. `scripts/bitsmixer/chain-fixture-oracle.mjs` computes every case's
+expected value with Node's Buffer and crypto alone, outside the engine and the projection, and
+checks the vectors files against it.
 
 ## The checks, and how to run them locally
 
@@ -6300,11 +6325,11 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | Check | Command |
 | --- | --- |
 | Build the engine (natively) | `node scripts/bitsmixer/build-engine.mjs --build <dir> --vcpkg <vcpkg>` |
-| The vectors, chunk boundaries, determinism, sizes, seeks, budgets | `node scripts/bitsmixer/test-engine.mjs --build <dir> --report native.jsonl` (`--op <id>`: one op and the chains using it; `--chain <id>`: one built-in chain) |
+| The vectors, chunk boundaries, determinism, sizes, seeks, budgets | `node scripts/bitsmixer/test-engine.mjs --build <dir> --report native.jsonl` (`--op <id>`: one op and the chains whose graph forms run it; `--chain <id>`: one built-in chain alone) |
 | The same in WebAssembly | `build-engine.mjs --build <wasm dir> --wasm --emsdk <emsdk>`, then `test-engine.mjs --build <wasm dir> --report wasm.jsonl` |
 | Native and WebAssembly, byte for byte | `node scripts/bitsmixer/compare-reports.mjs native.jsonl wasm.jsonl` |
 | The spec, the texts, the vectors files | `npx jest src-shared/typescript/tools/bitsmixer` and `node scripts/bitsmixer/write-op-schema.mjs --check` |
-| The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes); Parse JSON's `python -I scripts/bitsmixer/json-oracle.py`, the pins' `python -I scripts/bitsmixer/pin-oracle.py`; Parse YAML's and Parse TOML's `python -I scripts/bitsmixer/yaml-oracle.py` and `python -I scripts/bitsmixer/toml-oracle.py` (`--report <report.jsonl>` checks the suites' lines, `--graphs` the graph scenarios); Parse XML's `python -I scripts/bitsmixer/xml-oracle.py` and `python -I scripts/bitsmixer/xml-suite.py --report <report.jsonl>`; XPath's `python -I scripts/bitsmixer/xpath-oracle.py` (`--report`, `--graphs`); Parse HTML's `python -I scripts/bitsmixer/html-records.py` (the made records and the texts both readers decode), CSS's `python -I scripts/bitsmixer/css-oracle.py` (`--report <report.jsonl>` checks the runner's `css` lines), the named references' files `python -I scripts/bitsmixer/gen-html-entities.py --check`; the conversions' `python -I scripts/bitsmixer/convert-oracle.py` (`--write` writes `graphs/convert.json` and the made vectors; `--report <report.jsonl>` reads the round trips' TOML with tomllib); the lists' `python -I scripts/bitsmixer/list-oracle.py`, `number-oracle.py` and `values-oracle.py` (`--write` writes their vectors and `graphs/values.json`; the check compares them as JSON values) |
+| The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes); the fixture chains' `node scripts/bitsmixer/chain-fixture-oracle.mjs`; Parse JSON's `python -I scripts/bitsmixer/json-oracle.py`, the pins' `python -I scripts/bitsmixer/pin-oracle.py`; Parse YAML's and Parse TOML's `python -I scripts/bitsmixer/yaml-oracle.py` and `python -I scripts/bitsmixer/toml-oracle.py` (`--report <report.jsonl>` checks the suites' lines, `--graphs` the graph scenarios); Parse XML's `python -I scripts/bitsmixer/xml-oracle.py` and `python -I scripts/bitsmixer/xml-suite.py --report <report.jsonl>`; XPath's `python -I scripts/bitsmixer/xpath-oracle.py` (`--report`, `--graphs`); Parse HTML's `python -I scripts/bitsmixer/html-records.py` (the made records and the texts both readers decode), CSS's `python -I scripts/bitsmixer/css-oracle.py` (`--report <report.jsonl>` checks the runner's `css` lines), the named references' files `python -I scripts/bitsmixer/gen-html-entities.py --check`; the conversions' `python -I scripts/bitsmixer/convert-oracle.py` (`--write` writes `graphs/convert.json` and the made vectors; `--report <report.jsonl>` reads the round trips' TOML with tomllib); the lists' `python -I scripts/bitsmixer/list-oracle.py`, `number-oracle.py` and `values-oracle.py` (`--write` writes their vectors and `graphs/values.json`; the check compares them as JSON values) |
 | The hashes', checksums', HMAC's and KDFs' vectors (task 136) | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
 | The hashes' speed (task 136, never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |
 | The ciphers' vectors (task 139) | `python -I scripts/bitsmixer/cipher-oracle.py` (checks every case of AES, ChaCha20 and ChaCha20-Poly1305 with its own AES, GCM, ChaCha20 and Poly1305; `--write` writes the made cases, `--standards <dir>` the standards' from their files) |
