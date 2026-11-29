@@ -146,6 +146,13 @@ abstract class DesktopTransport implements BmTransport {
     await docFile(this.win, { op: 'close', file });
   }
 
+  async runningEngine(): Promise<{ pid: number; startMs: number; starts: number } | null> {
+    const info = await this.win.__bmInfo();
+    const pid = Number(info.pid);
+    if (info.running !== true || !(pid > 0)) return null;
+    return { pid, startMs: Number(info.lastStartMs) || 0, starts: Number(info.starts) || 0 };
+  }
+
   dispose(): void {
     this.win.__bineyeBm = undefined;
   }

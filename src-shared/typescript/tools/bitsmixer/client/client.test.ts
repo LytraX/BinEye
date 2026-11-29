@@ -248,6 +248,30 @@ describe('BmClient', () => {
     expect(t.commands.map(x => x.cmd)).toEqual(['load', 'status']);
   });
 
+  it('takes an engine already running as its own after a reload, replaying for another', async () => {
+    const t = new FakeTransport();
+    const c = new BmClient(t);
+    const events: BmClientEvent[] = [];
+    c.on(e => events.push(e));
+    // A page reloaded: the host kept its engine, and says only that it runs
+    c.noteRunning({ pid: 7, startMs: 30, starts: 1 });
+    expect(events).toEqual([{ type: 'engine-started', pid: 7, startMs: 30, starts: 1 }]);
+    await c.load(GRAPH);
+    // The same engine says it started: nothing to send again
+    t.emit({ event: 'engine', state: 'started', pid: 7, startMs: 30, starts: 1 });
+    t.commands = [];
+    await c.status();
+    expect(t.commands.map(x => x.cmd)).toEqual(['status']);
+    // Another engine: this page's graph again
+    t.emit({ event: 'engine', state: 'started', pid: 8, startMs: 30, starts: 2 });
+    t.commands = [];
+    await c.status();
+    expect(t.commands.map(x => x.cmd)).toEqual(['load', 'status']);
+    // An engine already heard of isn't taken again
+    c.noteRunning({ pid: 9, startMs: 30, starts: 3 });
+    expect(events.filter(e => e.type === 'engine-started')).toHaveLength(3);
+  });
+
   it('marks a replay to do when a reply says the engine is gone', async () => {
     const t = new FakeTransport();
     const c = new BmClient(t);

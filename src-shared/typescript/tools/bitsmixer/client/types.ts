@@ -390,5 +390,11 @@ export interface BmTransport {
   openFile?(source: string | BmFileSource, options?: BmOpenOptions): Promise<BmFileRef>;
   /** Forgets a file the transport opened: the engine closes it */
   closeFile?(file: string): Promise<void>;
+  /**
+   * The engine already running when this page connects (a desktop host keeps its engine across a
+   * page's reload): its process id, how long its start took and the starts so far; null when none
+   * runs. A transport whose engine starts with its first command has none
+   */
+  runningEngine?(): Promise<{ pid: number; startMs: number; starts: number } | null>;
   dispose(): void;
 }

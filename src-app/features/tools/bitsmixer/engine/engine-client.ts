@@ -214,6 +214,14 @@ export function engineClient(): Promise<BmClient> {
             off();
           }
         });
+        // A host that kept its engine across this page's reload says it runs: the page's start
+        // ends as when it starts one
+        void t
+          .runningEngine?.()
+          .then(engine => {
+            if (engine) client.noteRunning(engine);
+          })
+          .catch(() => undefined);
         return client;
       },
       error => {

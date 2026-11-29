@@ -139,6 +139,18 @@ int main(int argc, char** argv) {
 
     // The first page of a run: nothing held yet, so no engine to end
     check(ok(docFile("{\"op\":\"page\"}")), "the first page's start");
+
+    // A page reloaded while its engine held no file: the engine stays, and the new page learns
+    // that it runs (its pid, as the page before had it), so its start can end as a started one's
+    command("{\"cmd\":\"status\"}");
+    long kept = enginePid();
+    check(kept > 0, "a command started the engine");
+    check(ok(docFile("{\"op\":\"page\"}")), "the reloaded page's start");
+    std::string info = host.info();
+    check(info.find("\"running\": true") != std::string::npos ||
+              info.find("\"running\":true") != std::string::npos,
+          "the reloaded page is told the engine runs: " + info);
+    check(enginePid() == kept, "the same engine, with its pid");
     std::string r = docFile(work + ",\"create\":true}");
     check(ok(r), "the working copy is created: " + r);
 

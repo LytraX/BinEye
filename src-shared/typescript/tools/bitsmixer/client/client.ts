@@ -367,6 +367,23 @@ export class BmClient {
     }
   }
 
+  /**
+   * An engine already running when this client connected (a page reloaded in a host that kept it):
+   * it's this client's engine, as if it had said it started. It holds no graph of this page's: the
+   * first load sends one, and a later engine of another pid needs this page's graph again, as any
+   * restart does. An engine this client already heard of is left as it is
+   */
+  noteRunning(engine: { pid: number; startMs: number; starts: number }): void {
+    if (this.enginePid) return;
+    this.enginePid = engine.pid;
+    this.emit({
+      type: 'engine-started',
+      pid: engine.pid,
+      startMs: engine.startMs,
+      starts: engine.starts,
+    });
+  }
+
   /** Sends the graph and its edits again to a new engine, once, before anything else */
   private ready(): Promise<void> {
     if (!this.needsReplay) return this.replaying ?? Promise.resolve();
