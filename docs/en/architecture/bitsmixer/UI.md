@@ -536,6 +536,84 @@ definition as it edits a tab.
 An op row shows the spec's default for a parameter a definition doesn't save (the built-in
 fixtures save only the ones they set).
 
+### Collapse, Expand, promoted parameters, the chain's properties
+
+bitsmixer-chains.md 1.2, 1.5, 1.6, 5.2, 5.3. The computation is `stores/collapse.ts` (pure); the page
+applies it in `stores/chain-actions.ts`. Every change of a definition goes through
+`commitDefinition`, a new chain's first version too (`from` null: its history empty, its own base).
+Undo isn't built (5.6).
+
+**Collapse selection into a chain** (the node menu with several selected, Ctrl+G):
+- the selected nodes move into a new definition at their places; File nodes stay outside, and so do
+  a definition's own Chain inputs and outputs;
+- one Chain input per outside port wired in (one source into three selected inputs is one Chain
+  input fanning out), typed as the wire, named after the source's port (its op's label, a chain's
+  port, a pin's name, else the node's title; a name taken on that side gets a number: "Input 2");
+  a wire into a parameter's port is a Chain input wired to that port inside;
+- one Chain output per selected port wired out, named after it;
+- a converter chip stays with its receiver: inside for a wire in, outside for a wire out; each end
+  keeps its socket;
+- the instance takes the selection's top left, its wires the crossing ones; it's selected, and its
+  title opens its rename at once (the new chain is "Chain N", the document's);
+- one edit: the new chain's version, then the sheet; the document is marked changed. Inside a
+  definition the instance is an edit of it (a new version by the history rule); refused there (16
+  deep), nothing changes and the new chain goes;
+- **refused in words** in the toolbar's message (and the bar's flash inside a definition), nothing
+  changed: a wire that leaves the selection and comes back through an outside node (both named), a
+  selection of only File nodes, monitors or reroutes, a node whose parameter the definition shows
+  on its chain, a wire of no type a port takes, and what 1.4 refuses (`chainRefusal`: a constant past
+  64 KiB, 1 MiB together, 16 deep, an effect).
+
+**Collapse all into a chain**: a tab's menu (a right-click on it): every node of that sheet but its
+File nodes.
+
+**Expand** (the instance's menu): its definition's nodes under new ids, the definition's top left on
+the instance's (Chain inputs and outputs left out of that measure, so Collapse then Expand gives the
+same places). Chain inputs dissolve as a reroute does, outputs the other way (the receiver's chip
+kept, else the one the value had on the way in); promoted values (and forms) are written into their
+targets, a wire into a promoted parameter into each target's port; an unwired Chain input with a
+default becomes the node that holds it: an Input (bytes, text: a text value through the Decode text
+chip the types give), a Number input (the narrowest width that holds it, signed when negative), a
+List input. A bool default has no node to hold it: Expand is refused in words until it's wired. One
+level; the version stays while something uses it (a chain's latest stays anyway).
+
+**Promoted parameters** (an inner op's parameter row inside a definition: a right-click on its
+label, `promote-menu.tsx`):
+- *Show on the chain*: a new promoted parameter, named as the row, its id `p<k>` never reused (the
+  counter `lastPorts.p`, layout); its default is the inner value. Greyed while the row's port is
+  wired inside (a shown parameter takes the instance's value);
+- *Use ‹Key› of the chain* on a row of the same spec type, control and port type;
+- *Stop showing on the chain*: the row leaves it; the last row gone, the parameter goes, and with it
+  the instances' values (`params`, `forms`) and wires on it, on every sheet;
+- a shown row has the chain mark after its label, its hover naming the chain's parameter;
+- each is an edit (a new version; every instance at the version follows). In a built-in chain the
+  items are greyed with "Built in: read-only".
+- On the instance the row is the op node's own `ParamRow` with its control, its port when every
+  target's parameter has one (a wire into it reaches each target's port: the engine routes it),
+  `visibleWhen` among the promoted ones.
+
+**The chain's properties** (the breadcrumb's last part's `⋯`, or a right-click on it: *Properties…*;
+`chain-properties.tsx`, in the app's menu surface by the part):
+- the card: name (1 to 64 characters), the description's line, a longer text, keywords (commas),
+  category (none or a built-in one), colour (the category's, or one of `c1`…`c8`, swatches);
+- the interface order: inputs, outputs and promoted parameters, each a list whose rows drag by
+  their handle;
+- the pair for bypass and repeat: an input and an output of one type, or none (one input and one
+  output of one type are inferred, and said so);
+- the card and the order are presentation (outside the hash): no new version, every instance's
+  header shows the change at once, the document is marked. The pair is in the hash: a new version;
+- a built-in chain's are shown, every control greyed; Escape (outside a field) closes them and
+  leaves the level shown.
+- An instance's title renames its chain in place too (its menu's *Rename*, F2): the card's name.
+- A card, pair or promotion edit starts from the version as committed (what was typed committed
+  first), never from a body rebuilt from the sheet.
+
+Jest: `stores/collapse.test.ts` (Collapse's ports, values unchanged by inlining every chain
+(`chain-test-utils.ts`), chips and sockets, the refusals, Collapse all; Expand's round trip on four
+graphs, promoted values, defaults into their nodes, the bool refusal, one level) and
+`stores/chain-actions.test.ts` (promotions, a wired one, Stop showing, `visibleWhen`, the id
+counter, the card, the order and the pair, Collapse and Expand through the stores).
+
 ## The runtime
 
 `runtime.ts`, one per app, started by the tool's first mount:
@@ -756,9 +834,19 @@ moved so its landing port — the one the wire connects to — sits exactly on t
 (`engine.placeNodeWithPortAt`, kept pending until the node's first measurement). If the wire can't
 be wired after all, the node is removed again; the sheet is never left half-wired.
 
+**From a right-click on the empty canvas** (its ground, between the wires; not a node, a wire, its
+chip, a port, the view bar or a notice), Quick add opens at the pointer with no wire: every entry the
+picker lists here, in the picker's order (`everyCandidate`), the same search. Inside a definition
+that includes *Chain input* and *Chain output* (and leaves File out, as the picker does). The chosen
+entry is added where the right-click was, as a picker entry dropped there is placed (its top left
+40 px left and 12 px up of the point). Escape or a click outside closes it. Inside a built-in chain
+the right-click opens nothing: the add is refused, the bar's line flashing. A right-click on a node,
+a wire or a port keeps what it does.
+
 Jest: `features/sheets/bitsmixer-sheet/drop-add.test.tsx` (the candidate rules in both directions,
 the chip-only offers lowest, the pinned Reroute, the bare-list rule, Chain input and output inside a
-definition, and every picker entry reaching Quick add for a wire that fits it).
+definition, every picker entry reaching Quick add for a wire that fits it, and every entry, in the
+picker's order, offered from a right-click on a sheet and inside a definition).
 
 ## Twin sockets (task 165)
 
@@ -3351,6 +3439,11 @@ be told apart at a glance: Hex view a grid of cells (`LuGrid3X3`), Text view lin
 the picker each is in place of the monitor's colour bar, in the monitors' outline colour, taking the
 bar's room so the titles stay aligned with the ops'; in the monitor's title bar it is in place of
 the eye, with the view-only words still on its hover. The inputs and the ops keep their bars.
+
+**A header's mark or icon sits on the title's centre line**, for every kind: the shared frame
+(`bm-node-frame.tsx`) wraps whatever comes before the title in one box (`.headerMark`), centred on
+the title text's centre line by one rule, whatever glyph is inside (a monitor's icon, the chain mark
+of an instance, a Chain input or a Chain output). No node sets an offset of its own.
 
 **The list scrolls inside the window** at every height (task 120 fix 1): the column's flex chain
 has `min-height: 0` down to the list (the sheet tabs' root, `ui/sheet-tabs`, didn't, and grew to the

@@ -576,8 +576,12 @@ Wires use stable port ids such as `i1` and `o1` on the instance.
   Byte values can use paired hex digits, bools use a JSON boolean, and list values use
   one item per line. Records take wires. `pair` is `null` or `{ from, to }` naming
   an input and an output of the same type.
-- Promoted parameters have `id`, `name` and `targets: [{ node, param }]`. The instance's
-  `params` and `forms` use those ids. An instance can also carry `bypass`, `repeat` and `limits`.
+- Promoted parameters have `id` (`p1`, `p2`, … never reused in the chain), `name`, an optional
+  `order` (their place among the instance's rows) and `targets: [{ node, param }]`, each target an
+  op's parameter of one spec type and control. The instance's `params` and `forms` use those ids;
+  its value wins over the inner one, which is the default. A parameter taken off the chain takes
+  the instances' values for it with it (and the wires on its port). An instance can also carry
+  `bypass`, `repeat` and `limits`.
 - Each definition has its own inline `data` sources. A sheet or another definition can use the
   same source id independently. On write, the format keeps what the sheets reference through
   nested instances, what unreadable entries reference, and **each chain's latest versions even
@@ -615,9 +619,16 @@ moved, reroutes, twin sockets, the viewport, a port's name) keeps the version's 
 *Use a copy here* gives the copy a new `ch-` id, its name with " (copy)", and the history
 `[copied hash, ...its history]`.
 
-**`lastPorts`** (optional, `{ "i": 3, "o": 1 }`): the highest input and output port numbers the
-chain has given, so a port removed is never given again (`i1`, `i2`, … never reused). Layout: kept
-with the definition, outside the hash. Without it, the next port is past the ports there are.
+**`lastPorts`** (optional, `{ "i": 3, "o": 1, "p": 2 }`): the highest input, output and promoted
+parameter numbers the chain has given, so a port or a promoted parameter removed is never given
+again (`i1`, `i2`, … `p1`, `p2`, … never reused). Layout: kept with the definition, outside the
+hash. Without it, the next is past the ones there are; `p` is left out while the chain has given
+none.
+
+**A new chain from a Collapse** is the document's (a `ch-` id, "Chain N"): its first version, its
+`history` empty, its own base. What changes the hash among the chain's properties: the card and the
+interface order (the ports' and promoted parameters' `order`) don't, so a name, a colour or a new
+order makes no version (the document is still changed); `pair` does.
 
 **Unreadable definitions.** The format retains the entry as read and supplies an opaque
 instance with its wires and a reason. An opaque reference retains its recorded target if
