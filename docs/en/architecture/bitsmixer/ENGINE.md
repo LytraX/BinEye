@@ -94,7 +94,7 @@ src-shared/
   yaml/test-suite/     the YAML test suite's cases with a JSON form, as data (SOURCE.md); yaml/
                        ryml-fails.json, the cases rapidyaml reads wrong, with the reasons
   toml/toml-test/      toml-test's files for TOML 1.0.0, as data (SOURCE.md)
-  ops-fixtures/chains/ the test fixture's two chains, in chain folders as src-shared/ops/ holds
+  ops-fixtures/chains/ the test fixture's chains, in chain folders as src-shared/ops/ holds
                        them: never shipped, read by the chains' tests and the runner
   typescript/tools/bitsmixer/  the zod schema of op.json, the texts module's builder, their tests;
                        encodings/, the page's codecs on the same table
@@ -6224,7 +6224,10 @@ never lists it.
    renamed, never an op's id or alias), `category`, `aliases` (search words), `since` (the first
    BinEye that ships it), `hash` and `history`. `node scripts/bitsmixer/hash-chains.mjs --write`
    records `hash` with the page's code (`format/bitsmixer/chains.ts`), and the hash of each nested
-   chain inside `definition.json`, inner chains first.
+   chain inside `definition.json`, inner chains first. It parses each definition with the
+   document's schema first: a malformed one is a `FAIL` line naming the folder, the file and the
+   field, and exit status 1. `history` starts empty; a later change of the definition puts the
+   base's hash first in it (the version check, below).
 5. **`vectors/*.json`:** the op vectors' shape, with `source`: `in` by Chain input `port`, `params`
    by promoted id, `out` by Chain output `port`, or `error` with the inner op's key.
 
@@ -6244,26 +6247,50 @@ never lists it.
   its `history` (and a new hash in `chain.json`), so a document holding the base's version is told
   "newer in BinEye". A new chain, or a change to the card, the texts or the layout (positions, the
   viewport, the ports' names and order), passes: its hash is the same. An inner op's bump needs
-  nothing more.
-- **The vectors** (the runner's vectors suite, `tests/chain_vectors.cpp`): each chain folder under
-  `--ops` and each `--chains` folder (`test-engine.mjs` passes the fixture's). The runner builds the
-  graph form from `definition.json` as the page's glue does (reroutes walked, a converter that
-  changes the bytes a hidden op, monitors left out), every folder's definition under its recorded
-  hash, and runs each case as one instance: on whole chunks, on slices of small pieces, and natively
-  on the thread pool, the same results each time. The report's lines (`"op": "chain <id>"`) are
-  compared native against WebAssembly by `compare-reports.mjs`. No chunk-boundary or fuzz target:
-  those are the inner ops'.
+  nothing more. The base is the commit before the push, as for an op's bump, so a definition
+  changed in two pushes before a release has both hashes in its history. That costs history slots
+  only: a document only ever holds a hash a release shipped. Both definitions, the base's and the
+  tree's, are parsed with the document's schema before they're hashed: a malformed one is a `FAIL`
+  line naming the folder, the file and the field.
+- **The vectors** (the runner's vectors suite, `tests/chain_vectors.cpp`): `test-engine.mjs` reads
+  the chain folders of `src-shared/ops/` and of the fixture with `loadChains`, reads them together
+  as a document reads its entries, and makes each graph form with the page's own projection
+  (`tools/bitsmixer/projection/`, `projectDefinition`; `lib/chain-plan.mjs`). It writes the forms
+  and the cases to one file for the runner (`--chain-plan`), which parses the forms with the
+  engine's own graph reader: the runner finds no folder and builds no form of its own, so it runs
+  what the page sends. What it can't run is only what the engine can't. Each case runs as one
+  instance: on whole chunks, on slices of small pieces, and natively on the thread pool, the same
+  results each time. Its outputs and errors are compared by the op vectors' code (`vectors.h`:
+  `sameOutput`, `errorMatches`, with an error's values and `<prefix>.*`). An error case expects
+  the error from every Chain output. The report's lines (`"op": "chain <id>"`) are compared native
+  against WebAssembly by `compare-reports.mjs`. No chunk-boundary or fuzz target: those are the
+  inner ops'.
+  - `--op <id>` runs that op's vectors and the vectors of every chain naming it (an op node or a
+    wire's converter), directly or through a chain inside it. `--chain <id>` runs one chain's.
+    Only the selected chains, and the chains inside them, are projected.
+- **One walker** finds the folders: `tools/bitsmixer/op-folders.ts` (`findOpDirs`,
+  `findChainDirs`, `loadChains`), which `lib/ops.mjs` loads through Node's type stripping and
+  Jest's ops module and the tests import.
 - **The page** (`engine/builtin-chains.ts`): `import.meta.glob` over the folders' `chain.json` and
   `definition.json`, each chain as its document entry (`chain-entry.ts`: the definition with the
   id, hash, history and the card from `chain.json` and the English texts). The texts come from the
   ops module, where the op texts' builder merged them under `tools.bitsmixer.chains.<id>`, so a
   chain's `texts.en.json` is bundled once. While no chain ships, both globs are empty.
 
-**The test fixture** (`src-shared/ops-fixtures/chains/`): `encode.fixture.reverse-hex` (Reverse,
-then upper-case Hex) inside `encode.fixture.xor-reverse-hex` (XOR with the promoted Key, through a
-reroute into the inner chain, and the XOR's bytes as a second output). The check, the loader, the
-version rule and the runner run on it; Jest refuses a broken copy of it for each of the check's
-rules.
+**The test fixture** (`src-shared/ops-fixtures/chains/`):
+
+- `encode.fixture.reverse-hex` (Reverse, then upper-case Hex) inside
+  `encode.fixture.xor-reverse-hex` (XOR with the promoted Key, through a reroute into the inner
+  chain, and the XOR's bytes as a second output);
+- `encode.fixture.conversion`: a converter chip (Encode text at UTF-16LE), a Number input wired to
+  Slice's start, a bypassed Reverse, a Hex encode repeated twice, a List input read by a Tree pin,
+  and a Check, each feeding a Chain output;
+- `encode.fixture.limited`: the reverse-hex chain inside, with the instance's `maxInput` limit, and
+  a vector expecting `limitInput` with its values.
+
+The check, the loader, the version rule and the runner run on it; Jest refuses a broken copy of the
+nested pair for each of the check's rules. Each path of the conversion fails its chain's vectors
+when the projection drops it.
 
 ## The checks, and how to run them locally
 
@@ -6273,7 +6300,7 @@ runs the same scripts on pull requests into `feature/bitsmixer`.
 | Check | Command |
 | --- | --- |
 | Build the engine (natively) | `node scripts/bitsmixer/build-engine.mjs --build <dir> --vcpkg <vcpkg>` |
-| The vectors, chunk boundaries, determinism, sizes, seeks, budgets | `node scripts/bitsmixer/test-engine.mjs --build <dir> --report native.jsonl` |
+| The vectors, chunk boundaries, determinism, sizes, seeks, budgets | `node scripts/bitsmixer/test-engine.mjs --build <dir> --report native.jsonl` (`--op <id>`: one op and the chains using it; `--chain <id>`: one built-in chain) |
 | The same in WebAssembly | `build-engine.mjs --build <wasm dir> --wasm --emsdk <emsdk>`, then `test-engine.mjs --build <wasm dir> --report wasm.jsonl` |
 | Native and WebAssembly, byte for byte | `node scripts/bitsmixer/compare-reports.mjs native.jsonl wasm.jsonl` |
 | The spec, the texts, the vectors files | `npx jest src-shared/typescript/tools/bitsmixer` and `node scripts/bitsmixer/write-op-schema.mjs --check` |
