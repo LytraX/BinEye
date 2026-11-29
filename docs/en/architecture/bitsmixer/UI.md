@@ -390,7 +390,8 @@ definition as it edits a tab.
 **Open.**
 - From an instance:
   - a double-click on its header;
-  - the corner button on hover;
+  - the corner button on hover, beside the header's Delete: an instance's header keeps its title
+    clear of it on both sides (the title cut letter by letter), so it covers no text or control;
   - Enter on a selected one;
   - *Open* in its menu.
 - *Open at that node*, on an inner error's line in the status popover, opens the error's path
@@ -417,15 +418,19 @@ definition as it edits a tab.
   - "Built in: read-only", with *Use a copy here*. Inside another built-in chain, the bar says
     "Copy the outer chain first" with no button (a copy there would change the built-in chain);
   - "On its own: test values", with a hint;
-  - a refused edit's words, in amber, beside the level's line and its button. The line flashes
-    once when a refusal comes (one flash per refused action), never when the bar is drawn again.
+  - a refused edit's words, in amber, beside the level's line and its button. Each refusal
+    flashes its line once when it comes (one flash per refused action), whatever the render's
+    timing; the bar drawn again (a level left and opened again) never flashes.
 
 **Keys** (`useSelectionKeys`):
 - **Escape:** an open popover or menu takes it first. Otherwise it clears a selection first, then
-  goes up one level. A field left by Escape keeps the focus, and Escape there is the field's.
+  goes up one level, a button focused or not. Only a field keeps it: one typed into, or one left
+  by Escape (it keeps the focus, and Escape there is the field's).
 - **Enter** on a selected chain instance opens it, unless the focus is on a button, a link, a
   menu or inside a node.
-- **F2** on a selected Chain input or output renames it, as its menu's *Rename* does.
+- **F2** on a selected Chain input or output renames it, as its menu's *Rename* does; a focused
+  button doesn't stop it, a field or an open popover or menu does. Each request is handled once,
+  by the node drawn when it's made: a level opened again never opens a rename by itself.
 
 **An edit.**
 - Each real change of the sheet shown, its viewport, or one of the definition's own values
@@ -437,12 +442,20 @@ definition as it edits a tab.
 - **When typed values commit:**
   - an Input or List input inside a definition: once typing pauses (500 ms), never per
     keystroke; and at once when the document reads its sheets (a working-copy write, Save, a
-    level left, another document), through the document's input flush (`commitPendingTyping`);
+    level left, New, another document), through the document's input flush
+    (`commitPendingTyping`). Typing marks the document changed at once, as typing on a sheet does,
+    and the prompt before New and Open counts what's typed and not yet written;
   - a Chain input's *Default* and *Test value*: bytes, text and lists when their field is left;
     a number at the number input's own commit (Enter, or the field left); a bool at its click.
+  - A number is shown as the integer it is in every form the format takes (decimal, `0x`, `0b`,
+    `0o`, a sign), at its full width and in its prefix's base; only a real float takes the float
+    input. Its width and sign follow a value set elsewhere, never wrapping it. A commit that gives
+    the same number writes nothing; a new one is written in the base shown (`0x20`).
 - **The document hears of every commit** (`onChainsChanged`); while a definition is shown it
   doesn't take the sheet store's changes as its own (a built-in chain's view and a refused edit
-  change nothing of it), nor a definition's own sources.
+  change nothing of it), nor a definition's own sources, also while a level being left drops
+  them. A pan or a zoom alone is kept with the version, so the next write takes it, and is a view
+  change as on a tab (`onChainViewChanged`): Save offered, the document not marked.
 - **A refused edit** puts the sheet and the definition's values back as they were committed, and
   each field shows what the definition holds again. The bar says why.
 - **A new version** moves every instance of the old one, on every sheet and inside every held
@@ -464,14 +477,19 @@ definition as it edits a tab.
   - A Chain input has no engine node inside an instance: it reads what feeds the instance's port
     (`chainInputEnd`), its wire's converter when one runs (`<instance>~conv~<port>`).
   - Value keys are the instance's, by path (`windowValueKey`).
-  - A Text view inside keeps its page state (a list's item, Auto's encoding) under its path
-    (`pageStateKey`), and the version shown is projected with it, so its line index and its item
-    are as on a sheet.
+  - **A monitor's view inside a definition is its version's** (`pageStateKey`,
+    `versionViewKey`: `~<hash>/<id>`): a Text view's item and Auto's encoding, and a copy's probe
+    from a Tree's pin. The engine computes one definition per version, so every instance of it
+    shows the same item, and a tab node of the same id never shares it. It isn't an edit: no new
+    version, the document not marked. Every scope's graph projects each version with its view
+    (`scopeGraph`), so leaving the level changes nothing the engine has: no reload, and the tab's
+    statuses stay. The view is kept for the session (a level left keeps Auto's encoding), and an
+    edit's new version takes it over.
   - Leaving an instance asks the tab's statuses once; a level changed while inner statuses are
     asked asks again for the new one; a cancel is cleared by an edit upstream of the same level's
     node, never a tab node of the same id.
-- **On its own:** the definition's graph (`projectAlone`). A Chain input gives its test value,
-  else its default, else nothing.
+- **On its own:** the definition's graph (`projectAlone`), its monitors' view the version's as
+  above. A Chain input gives its test value, else its default, else nothing.
 - Only a pin path being typed and a Query's completion stay the page's graph's: inside an
   instance, those two aids don't run.
 
@@ -486,7 +504,8 @@ definition as it edits a tab.
     `[the old hash, ...its history]`;
   - the copy is its own base;
   - the other instances keep the old version;
-  - an instance inside a definition gives that definition a new version.
+  - an instance inside a definition gives that definition a new version; when that definition
+    refuses it, nothing changes (the copy, the levels and the instance as they were).
 
 **The Chain input and Chain output nodes** (`features/nodes/chain-port-node.tsx`):
 - the Input node's frame in the chains' colour (`tools.bitsmixer.chain.c1`);
