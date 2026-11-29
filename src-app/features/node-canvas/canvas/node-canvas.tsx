@@ -621,7 +621,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
       onContextMenu={e => e.preventDefault()}
     >
       {/* World layer: the engine writes its pan/zoom transform */}
-      <div ref={worldRef} className={styles.world}>
+      <div ref={worldRef} className={styles.world} data-node-canvas-world="">
         <svg className={styles.edges} data-node-canvas-edges="true">
           {edges.map(edge => {
             const { from, to } = edge;

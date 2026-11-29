@@ -1,0 +1,130 @@
+/**
+ * An inner parameter row's menu inside a chain's definition (bitsmixer-chains.md 1.2, 5.2): a
+ * right-click on the row's label. Its items:
+ * - *Show on the chain*: the row becomes a promoted parameter of the chain, named as the row, its
+ *   value at promotion the instances' default. Greyed while the row's port is wired here (a shown
+ *   parameter takes the instance's value);
+ * - *Use ‹Key› of the chain*: on a row of the same spec type and control as a shown one, it joins
+ *   that one (one value into several ops);
+ * - *Stop showing on the chain*: on a shown row; the instances' values for it go.
+ *
+ * Each is an edit of the definition (a new version, its instances following). Read-only in a
+ * built-in chain: the items are shown, greyed with the reason. A shown row has the chain mark after
+ * its label, its hover naming the chain's parameter.
+ */
+import { useTranslation } from 'react-i18next';
+import { LuComponent } from 'react-icons/lu';
+import { ContextMenu } from '@ui/menu';
+import { HoverHint } from '@ui/controls/hint-tooltip';
+import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
+import type { OpNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { useChainsStore, versionOf } from '@/bitsmixer/stores/chains';
+import {
+  joinable,
+  joinPromoted,
+  promotionOf,
+  showOnChain,
+  stopShowing,
+} from '@/bitsmixer/stores/chain-actions';
+import styles from './bm-node.module.scss';
+
+/** The definition shown, as the store holds it now (null on a tab) */
+export function useShownDefinition() {
+  const shown = useOpenChain(s => s.levels[s.levels.length - 1]?.chain ?? null);
+  // A new version of the shown chain re-renders what reads it
+  useChainsStore(s => s.revision);
+  return shown ? (versionOf(shown) ?? null) : null;
+}
+
+/** The chain mark after a shown row's label, its hover naming the chain's parameter */
+export function PromotedMark({ name }: { name: string }) {
+  const { t } = useTranslation();
+  return (
+    <span className={styles.promotedMark} data-bm-promoted={name}>
+      <LuComponent aria-hidden />
+      <HoverHint hint={() => t('tools.bitsmixer.promote.shown', { name })} placement="top" />
+    </span>
+  );
+}
+
+export function PromoteMenu({
+  node,
+  param,
+  label,
+  wired,
+  at,
+  onClose,
+}: {
+  node: OpNode;
+  param: string;
+  /** The row's label: a new promoted parameter's name */
+  label: string;
+  /** The row's port is wired here */
+  wired: boolean;
+  at: { x: number; y: number } | null;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const definition = useShownDefinition();
+  if (!at || !definition) return null;
+  const anchor = {
+    getBoundingClientRect: () =>
+      ({
+        x: at.x,
+        y: at.y,
+        left: at.x,
+        top: at.y,
+        right: at.x,
+        bottom: at.y,
+        width: 0,
+        height: 0,
+        toJSON: () => ({}),
+      }) as DOMRect,
+  } as unknown as HTMLElement;
+  const readOnly = isBuiltInChainId(definition.id);
+  const promoted = promotionOf(definition, node.id, param);
+  const others = promoted ? [] : joinable(definition, node, param);
+  const off = readOnly
+    ? t('tools.bitsmixer.promote.readOnly')
+    : wired
+      ? t('tools.bitsmixer.promote.wiredInside')
+      : null;
+  return (
+    <ContextMenu open anchorEl={anchor} placement="bottom-start" onClose={onClose}>
+      {promoted ? (
+        <ContextMenu.Item
+          label={t('tools.bitsmixer.promote.stop')}
+          disabled={readOnly}
+          {...(readOnly ? { detail: t('tools.bitsmixer.promote.readOnly') } : {})}
+          onAction={() => {
+            onClose();
+            stopShowing(node.id, param);
+          }}
+        />
+      ) : (
+        <ContextMenu.Item
+          label={t('tools.bitsmixer.promote.show')}
+          disabled={off !== null}
+          {...(off !== null ? { detail: off } : {})}
+          onAction={() => {
+            onClose();
+            showOnChain(node.id, param, label);
+          }}
+        />
+      )}
+      {others.map(p => (
+        <ContextMenu.Item
+          key={p.id}
+          label={t('tools.bitsmixer.promote.use', { name: p.name })}
+          disabled={off !== null}
+          {...(off !== null ? { detail: off } : {})}
+          onAction={() => {
+            onClose();
+            joinPromoted(p.id, node.id, param);
+          }}
+        />
+      ))}
+    </ContextMenu>
+  );
+}

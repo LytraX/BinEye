@@ -169,9 +169,21 @@ function putVersion(
  */
 export function commitDefinition(
   state: ChainVersions,
-  from: ChainRef,
+  from: ChainRef | null,
   body: ChainDoc
 ): ChainCommit {
+  // A new chain (Collapse): its first version, its own base, its history empty
+  if (!from) {
+    const version: ChainDoc = { ...body, hash: hashChain(body), history: [] };
+    if (state.versions.some(v => v.id === version.id))
+      throw new Error(`chain ${version.id} is in the document already`);
+    return {
+      state: { versions: [...state.versions, version], bases: { ...state.bases } },
+      version,
+      moves: [],
+      dropped: [],
+    };
+  }
   const current = state.versions.find(v => versionKey(v) === versionKey(from));
   if (!current) throw new Error(`no version ${versionKey(from)} in the document`);
   const versions = [...state.versions];
@@ -209,7 +221,8 @@ export function commitDefinition(
       const to = r && replaced.get(versionKey(r));
       if (!to) return n;
       removedAt.set(n.id, to.removed);
-      return { ...n, hash: to.to.hash };
+      const params = (n as { params?: Record<string, unknown> }).params;
+      return { ...n, hash: to.to.hash, params: withoutRemoved(params, to.removed) };
     });
     const gone = portWireGone(node => removedAt.get(node));
     const lost = [...holder.sheet.edges, ...(holder.sheet.convertedEdges ?? [])].filter(gone);
@@ -269,6 +282,18 @@ export function commitDefinition(
   };
 }
 
+/**
+ * An instance's own values without the promoted parameters its new version removed (*Stop showing
+ * on the chain*): the inner value stands again
+ */
+export function withoutRemoved<T extends Record<string, unknown> | undefined>(
+  params: T,
+  removed: ReadonlySet<string>
+): T {
+  if (!params || !Object.keys(params).some(k => removed.has(k))) return params;
+  return Object.fromEntries(Object.entries(params).filter(([k]) => !removed.has(k))) as T;
+}
+
 /** A new user chain id: `ch-` and 32 random hex digits */
 export function newChainId(random: (bytes: Uint8Array) => Uint8Array = fill): string {
   const bytes = random(new Uint8Array(16));
@@ -314,8 +339,21 @@ export function nextPortId(definition: ChainDoc, side: 'i' | 'o'): string {
   return `${side}${last + 1}`;
 }
 
+/**
+ * Promoted parameters' ids are never reused either (`p1`, `p2`, …): the next past every one it has
+ * had, its counter kept beside the ports' (`lastPorts.p`)
+ */
+export function nextParamId(definition: ChainDoc): string {
+  let last = lastPortOf(definition, 'p');
+  for (const p of definition.params) {
+    const m = /^p(\d+)$/.exec(p.id);
+    if (m) last = Math.max(last, Number(m[1]));
+  }
+  return `p${last + 1}`;
+}
+
 /** The highest port number a chain has given on a side (`lastPorts`, kept as layout) */
-export function lastPortOf(definition: ChainDoc, side: 'i' | 'o'): number {
+export function lastPortOf(definition: ChainDoc, side: 'i' | 'o' | 'p'): number {
   const lastPorts = (definition as { lastPorts?: unknown }).lastPorts as
     | Record<string, unknown>
     | undefined;
@@ -332,8 +370,12 @@ export function withLastPorts(definition: ChainDoc, before?: ChainDoc): ChainDoc
     );
   const i = highest('i');
   const o = highest('o');
-  if (i === 0 && o === 0) return definition;
-  return { ...definition, lastPorts: { i, o } };
+  const p = Math.max(
+    before ? Number(nextParamId(before).slice(1)) - 1 : 0,
+    Number(nextParamId(definition).slice(1)) - 1
+  );
+  if (i === 0 && o === 0 && p === 0) return definition;
+  return { ...definition, lastPorts: { i, o, ...(p ? { p } : {}) } };
 }
 
 /** Why an edit is refused, in the page's words */

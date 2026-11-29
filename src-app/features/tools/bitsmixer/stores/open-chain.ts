@@ -46,6 +46,7 @@ import {
   portWireGone,
   removedPorts,
   versionKey,
+  withoutRemoved,
   type ChainMove,
   type ChainRef,
   type ChainRefusal,
@@ -254,6 +255,10 @@ function localIdsOf(level: OpenLevel, definition: ChainDoc): Map<string, string>
 
 // ---- the instances ------------------------------------------------------------------------------
 
+/**
+ * Every instance of a moved version follows it. Its own values are only the promoted parameters
+ * the new version still has: a row taken off the chain drops its value, and the inner value stands
+ */
 function moveNodes(nodes: BmUiNode[], moved: Map<string, ChainDoc>): BmUiNode[] {
   let changed = false;
   const next = nodes.map(n => {
@@ -261,7 +266,22 @@ function moveNodes(nodes: BmUiNode[], moved: Map<string, ChainDoc>): BmUiNode[] 
     const to = moved.get(versionKey(n.definition));
     if (!to || to === n.definition) return n;
     changed = true;
-    return { ...n, definition: to, raw: { ...n.raw, chain: to.id, hash: to.hash } };
+    const removed = new Set(Object.keys(n.params).filter(id => !to.params.some(p => p.id === id)));
+    const params = withoutRemoved(n.params, removed);
+    const forms = withoutRemoved(n.forms, removed);
+    return {
+      ...n,
+      definition: to,
+      params,
+      ...(forms ? { forms } : {}),
+      raw: {
+        ...n.raw,
+        chain: to.id,
+        hash: to.hash,
+        params: withoutRemoved(n.raw.params, removed),
+        ...(n.raw.forms ? { forms: withoutRemoved(n.raw.forms, removed) } : {}),
+      },
+    };
   });
   return changed ? next : nodes;
 }
@@ -520,18 +540,64 @@ function commitShown(): void {
   const level = shownLevel();
   const definition = level && versionOf(level.chain);
   if (!level || !definition || isBuiltInChainId(level.chain.id)) return;
-  const sheet = useSheetStore.getState();
-  const sources = useSourceStore.getState().sources;
-  const localIds = localIdsOf(level, definition);
-  const refs = [...localIds.keys()].flatMap(id => (sources[id] ? [sources[id].ref] : []));
-  const body = definitionBody(definition, sheet, refs, localIds);
+  const body = shownBody(level, definition);
   // Nothing of the definition changed (a field's own flush, a selection): nothing to commit, and
   // nothing for the document to hear
   if (JSON.stringify(body) === JSON.stringify(definition)) {
     committed = snapshot();
     return;
   }
-  const viewOnly = onlyViewChanged();
+  commitBody(level, definition, body, onlyViewChanged());
+}
+
+/** The shown definition's body as the sheet store and its own values have it now */
+function shownBody(level: OpenLevel, definition: ChainDoc): ChainDoc {
+  const sheet = useSheetStore.getState();
+  const sources = useSourceStore.getState().sources;
+  const localIds = localIdsOf(level, definition);
+  const refs = [...localIds.keys()].flatMap(id => (sources[id] ? [sources[id].ref] : []));
+  return definitionBody(definition, sheet, refs, localIds);
+}
+
+/** The ids the shown definition's own sources have in it, by the source store's ids */
+export function shownLocalIds(): Map<string, string> {
+  const level = shownLevel();
+  const definition = level && versionOf(level.chain);
+  return level && definition ? localIdsOf(level, definition) : new Map();
+}
+
+/**
+ * A change of the shown definition that isn't the sheet's (a promoted parameter, the card, the
+ * pair): what was typed is committed first, then the version as committed, changed by `change`,
+ * goes through the same step as every edit (a sheet's own change commits as it's made, so the
+ * version is the sheet). Refused (the bar's line flashing) in a built-in chain. True when it
+ * stands
+ */
+export function editShown(change: (body: ChainDoc) => ChainDoc): boolean {
+  if (!shownLevel()) return false;
+  if (isBuiltInChainId((shownLevel() as OpenLevel).chain.id)) {
+    refuse();
+    return false;
+  }
+  commitPendingTyping();
+  const level = shownLevel();
+  const definition = level && versionOf(level.chain);
+  if (!level || !definition) return false;
+  const body = change(definition);
+  if (JSON.stringify(body) === JSON.stringify(definition)) {
+    committed = snapshot();
+    return true;
+  }
+  return commitBody(level, definition, body, false);
+}
+
+/** A body of the shown definition through the edit step: a new version, or refused */
+function commitBody(
+  level: OpenLevel,
+  definition: ChainDoc,
+  body: ChainDoc,
+  viewOnly: boolean
+): boolean {
   const chains = useChainsStore.getState();
   const own = chainRefusal(body, chains.versions, { isEffectOp });
   const commit = own ? null : commitDefinition(chains, level.chain, body);
@@ -539,7 +605,7 @@ function commitShown(): void {
   if (refusal || !commit) {
     revert();
     refuse(refusal);
-    return;
+    return false;
   }
   const dropped = dropPortWires(definition, removedPorts(definition, commit.version));
   for (const d of commit.dropped) {
@@ -565,6 +631,64 @@ function commitShown(): void {
   if (useOpenChain.getState().refusal) useOpenChain.setState({ refusal: null });
   if (viewOnly) for (const fn of [...viewListeners]) fn();
   else chainsChanged();
+  return true;
+}
+
+/**
+ * A version's presentation changed from outside its sheet (its name renamed in an instance's
+ * title): the same step as every edit; the same hash, so no new version, and every instance shows
+ * it at once. The document is changed. Refused for a built-in chain
+ */
+export function editVersion(ref: ChainRef, change: (version: ChainDoc) => ChainDoc): boolean {
+  const level = shownLevel();
+  if (level && versionKey(level.chain) === versionKey(ref)) return editShown(change);
+  const version = versionOf(ref);
+  if (!version) return false;
+  if (isBuiltInChainId(ref.id)) {
+    refuse();
+    return false;
+  }
+  const body = change(version);
+  if (JSON.stringify(body) === JSON.stringify(version)) return true;
+  const chains = useChainsStore.getState();
+  const own = chainRefusal(body, chains.versions, { isEffectOp });
+  const commit = own ? null : commitDefinition(chains, ref, body);
+  const refusal = own ?? (commit && commitRefusal(commit, chains.unreadable, { isEffectOp }));
+  if (refusal || !commit) {
+    refuse(refusal);
+    return false;
+  }
+  chains.setVersions(commit.state);
+  chains.supersede(commit.moves);
+  applyMoves(commit.moves);
+  settle();
+  chainsChanged();
+  return true;
+}
+
+/** The document hears of a change of its chains no sheet-store change carries (a Collapse) */
+export function tellChainsChanged(): void {
+  chainsChanged();
+}
+
+/**
+ * The shown definition committed now, after this module's caller changed the sheet store
+ * quietly: false when it was refused (the sheet is back as it was)
+ */
+export function commitShownNow(): boolean {
+  const before = reverts;
+  commitShown();
+  return reverts === before;
+}
+
+/** The version shown, when a definition is */
+export function shownChain(): ChainRef | null {
+  return shownLevel()?.chain ?? null;
+}
+
+/** Changes the stores without this module taking them for an edit of the shown definition */
+export function applyQuietly<T>(fn: () => T): T {
+  return quietly(fn);
 }
 
 /**

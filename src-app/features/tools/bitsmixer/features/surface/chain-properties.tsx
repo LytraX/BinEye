@@ -1,0 +1,432 @@
+/**
+ * The chain's properties (bitsmixer-chains.md 1.5, 5.3): the breadcrumb's last part's menu,
+ * *Properties…*, opens them in the app's popover, by the part. They hold:
+ * - **the card:** the name (required, up to 64 characters), the description's line and its longer
+ *   text, the keywords, the category (none, or a built-in one), the colour (the category's, or one
+ *   of the eight theme colours, never a free one). Outside the hash: no new version, but a change
+ *   of the document, and every instance's header shows it at once;
+ * - **the interface order:** the Chain inputs, the outputs and the promoted parameters, each a list
+ *   whose rows are dragged by their handle. Presentation, outside the hash;
+ * - **the pair for bypass and repeat:** which input passes to which output, of one type. Part of
+ *   the hash: a new version. With none set, one input and one output of one type are the pair.
+ *
+ * Read-only for a built-in chain: shown, every control greyed. Escape or a press outside closes it.
+ */
+import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import cc from 'classcat';
+import { LuGripVertical, LuCheck } from 'react-icons/lu';
+import { ContextMenu } from '@ui/menu';
+import { TextField } from '@ui/controls/text-field/text-field';
+import { HoverHint } from '@ui/controls/hint-tooltip';
+import { isBuiltInChainId, type ChainDoc } from '@shared/format/bitsmixer/schema';
+import { CATEGORIES } from '@shared/tools/bitsmixer/op-spec';
+import { chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
+import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
+import { categoryColor, chainColor } from '@/bitsmixer/features/nodes/node-look';
+import { useChainsStore, versionOf } from '@/bitsmixer/stores/chains';
+import { useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { setCard, setInterfaceOrder, setPair } from '@/bitsmixer/stores/chain-actions';
+import { chainPortLabel } from '@/bitsmixer/stores/chain-interface';
+import styles from './chain-properties.module.scss';
+
+const COLOURS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'] as const;
+
+type Card = ChainDoc['card'];
+
+/** One list of the interface, its rows dragged by their handle to a new place */
+function OrderList({
+  kind,
+  rows,
+  readOnly,
+}: {
+  kind: 'inputs' | 'outputs' | 'params';
+  rows: { id: string; label: string; detail?: string }[];
+  readOnly: boolean;
+}) {
+  const { t } = useTranslation();
+  const listRef = useRef<HTMLOListElement>(null);
+  const [drag, setDrag] = useState<{ id: string; to: number; dy: number } | null>(null);
+  if (!rows.length) {
+    return <div className={styles.none}>{t('tools.bitsmixer.properties.none')}</div>;
+  }
+  const start = (e: React.MouseEvent, id: string) => {
+    if (readOnly || e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const items = [...(listRef.current?.children ?? [])] as HTMLElement[];
+    const tops = items.map(el => el.getBoundingClientRect());
+    const from = rows.findIndex(r => r.id === id);
+    const y0 = e.clientY;
+    let to = from;
+    const move = (ev: MouseEvent) => {
+      const dy = ev.clientY - y0;
+      const centre = tops[from].top + tops[from].height / 2 + dy;
+      to = tops.findIndex(r => centre < r.bottom);
+      if (to < 0) to = tops.length - 1;
+      setDrag({ id, to, dy });
+    };
+    const end = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', end);
+      setDrag(null);
+      if (to === from) return;
+      const ids = rows.map(r => r.id).filter(x => x !== id);
+      ids.splice(to, 0, id);
+      setInterfaceOrder(kind, ids);
+    };
+    setDrag({ id, to: from, dy: 0 });
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', end);
+  };
+  // While dragging: the dragged row follows the pointer, the others make room where it would land
+  const from = drag ? rows.findIndex(r => r.id === drag.id) : -1;
+  const height = 28;
+  return (
+    <ol ref={listRef} className={styles.order} data-bm-order={kind}>
+      {rows.map((row, k) => {
+        let shift = 0;
+        if (drag && row.id === drag.id) shift = drag.dy;
+        else if (drag && from < drag.to && k > from && k <= drag.to) shift = -height;
+        else if (drag && from > drag.to && k < from && k >= drag.to) shift = height;
+        return (
+          <li
+            key={row.id}
+            className={cc([styles.orderRow, drag?.id === row.id && styles.dragging])}
+            style={shift ? { transform: `translateY(${shift}px)` } : undefined}
+            data-bm-order-row={row.id}
+          >
+            <span
+              className={cc([styles.handle, readOnly && styles.handleOff])}
+              aria-label={t('tools.bitsmixer.properties.drag')}
+              role="button"
+              tabIndex={-1}
+              data-bm-order-handle={row.id}
+              onMouseDown={e => start(e, row.id)}
+            >
+              <LuGripVertical aria-hidden />
+            </span>
+            <span className={styles.orderLabel}>{row.label}</span>
+            {row.detail && <span className={styles.orderDetail}>{row.detail}</span>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function ColourSwatches({
+  card,
+  readOnly,
+  onPick,
+}: {
+  card: Card;
+  readOnly: boolean;
+  onPick: (colour: Card['colour']) => void;
+}) {
+  const { t } = useTranslation();
+  const options: { value: Card['colour']; colour: string; hint: string }[] = [
+    card.category
+      ? {
+          value: null,
+          colour: categoryColor(card.category),
+          hint: t('tools.bitsmixer.properties.colourCategory'),
+        }
+      : null,
+    ...COLOURS.map((c, k) => ({
+      value: c,
+      colour: chainColor({ colour: c }),
+      hint:
+        k === 0 && !card.category
+          ? t('tools.bitsmixer.properties.colourChains')
+          : t('tools.bitsmixer.properties.colourN', { n: k + 1 }),
+    })),
+  ].filter((o): o is NonNullable<typeof o> => !!o);
+  // No category and no colour: the chains' own, the first
+  const current = card.colour ?? (card.category ? null : 'c1');
+  return (
+    <span className={styles.swatches} data-bm-colours>
+      {options.map(o => (
+        <button
+          key={o.value ?? 'category'}
+          type="button"
+          className={cc([styles.swatch, current === o.value && styles.swatchOn])}
+          style={{ '--swatch': o.colour } as React.CSSProperties}
+          disabled={readOnly}
+          aria-label={o.hint}
+          aria-pressed={current === o.value}
+          data-bm-colour={o.value ?? 'category'}
+          onClick={() => onPick(o.value)}
+        >
+          {current === o.value && <LuCheck aria-hidden />}
+          <HoverHint hint={() => o.hint} placement="top" />
+        </button>
+      ))}
+    </span>
+  );
+}
+
+export function ChainProperties({
+  anchorEl,
+  onClose,
+}: {
+  anchorEl: HTMLElement;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const box = useRef<HTMLDivElement>(null);
+  const shown = useOpenChain(s => s.levels[s.levels.length - 1]?.chain ?? null);
+  useChainsStore(s => s.revision);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing =
+        (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) &&
+        box.current?.contains(e.target);
+      // A chip's list open takes Escape itself
+      const list = [...document.querySelectorAll('[role="listbox"]')].some(
+        el => el.getClientRects().length > 0
+      );
+      if (e.key === 'Escape' && !typing && !list) {
+        // The popover's own Escape: the level shown stays
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as Element;
+      // A chip's own popover is rendered at the page's root
+      if (target.closest?.('[role="listbox"], [data-bm-popover-keep]')) return;
+      if (box.current && !box.current.contains(target)) onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('pointerdown', onDown, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('pointerdown', onDown, true);
+    };
+  }, [onClose]);
+  const version = shown ? versionOf(shown) : undefined;
+  if (!version || !shown) return null;
+  const readOnly = isBuiltInChainId(version.id);
+  const card = version.card;
+  const ref = { id: version.id, hash: version.hash };
+  const put = (patch: Partial<Card>) => {
+    const next: Card = { ...card, ...patch };
+    for (const key of Object.keys(next))
+      if (next[key] === undefined || next[key] === '') delete next[key];
+    setCard(ref, next);
+  };
+  const { inputs, outputs } = chainPorts(version);
+  const params = [...version.params].sort(
+    (a, b) => (a.order ?? version.params.indexOf(a)) - (b.order ?? version.params.indexOf(b))
+  );
+  const label = (p: { port: string; name: string }, param = false) =>
+    chainPortLabel(version, { ...p, param });
+  // The pairs: an input and an output of one type
+  const pairs = inputs.flatMap(i =>
+    outputs.filter(o => o.valueType === i.valueType).map(o => ({ from: i, to: o }))
+  );
+  const inferred = !version.pair && inputs.length === 1 && outputs.length === 1 && pairs.length;
+  const pairValue = version.pair ? `${version.pair.from}>${version.pair.to}` : 'none';
+  const stop = (e: React.MouseEvent) => e.stopPropagation();
+  return (
+    <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
+      <ContextMenu.Surface>
+        <div
+          ref={box}
+          className={styles.popover}
+          role="dialog"
+          aria-label={t('tools.bitsmixer.properties.title')}
+          data-bm-chain-properties={version.id}
+          onMouseDown={stop}
+        >
+          <div className={styles.title}>
+            {t('tools.bitsmixer.properties.title')}
+            {readOnly && (
+              <span className={styles.readOnly}>{t('tools.bitsmixer.properties.readOnly')}</span>
+            )}
+          </div>
+          <div className={styles.section}>{t('tools.bitsmixer.properties.card')}</div>
+          <div className={styles.row} data-bm-prop="name">
+            <span className={styles.label}>{t('tools.bitsmixer.properties.name')}</span>
+            <span className={styles.control}>
+              <TextField
+                value={card.name}
+                label={t('tools.bitsmixer.properties.name')}
+                disabled={readOnly}
+                lines={false}
+                check={v =>
+                  !v.trim()
+                    ? t('tools.bitsmixer.properties.nameNeeded')
+                    : [...v.trim()].length > 64
+                      ? t('tools.bitsmixer.properties.nameLong')
+                      : null
+                }
+                onChange={v => {
+                  const name = v.trim();
+                  if (name && [...name].length <= 64 && name !== card.name) put({ name });
+                }}
+              />
+            </span>
+          </div>
+          <div className={styles.row} data-bm-prop="description">
+            <span className={styles.label}>
+              {t('tools.bitsmixer.properties.description')}
+              <HoverHint hint={() => t('tools.bitsmixer.properties.descriptionHint')} />
+            </span>
+            <span className={styles.control}>
+              <TextField
+                value={card.description ?? ''}
+                label={t('tools.bitsmixer.properties.description')}
+                disabled={readOnly}
+                lines={false}
+                onChange={v => put({ description: v.replace(/\s*\n\s*/g, ' ') })}
+              />
+            </span>
+          </div>
+          <div className={styles.row} data-bm-prop="detail">
+            <span className={styles.label}>
+              {t('tools.bitsmixer.properties.detail')}
+              <HoverHint hint={() => t('tools.bitsmixer.properties.detailHint')} />
+            </span>
+            <span className={styles.control}>
+              <TextField
+                value={card.detail ?? ''}
+                label={t('tools.bitsmixer.properties.detail')}
+                disabled={readOnly}
+                lines
+                onChange={v => put({ detail: v })}
+              />
+            </span>
+          </div>
+          <div className={styles.row} data-bm-prop="keywords">
+            <span className={styles.label}>
+              {t('tools.bitsmixer.properties.keywords')}
+              <HoverHint hint={() => t('tools.bitsmixer.properties.keywordsHint')} />
+            </span>
+            <span className={styles.control}>
+              <TextField
+                value={(card.aliases ?? []).join(', ')}
+                label={t('tools.bitsmixer.properties.keywords')}
+                disabled={readOnly}
+                lines={false}
+                onChange={v => {
+                  const aliases = v
+                    .split(',')
+                    .map(x => x.trim())
+                    .filter(Boolean);
+                  put({ aliases: aliases.length ? aliases : undefined });
+                }}
+              />
+            </span>
+          </div>
+          <div className={styles.row} data-bm-prop="category">
+            <span className={styles.label}>{t('tools.bitsmixer.properties.category')}</span>
+            <span className={styles.control}>
+              <ChoiceChip
+                label={
+                  card.category
+                    ? t(`tools.bitsmixer.picker.categories.${card.category}`)
+                    : t('tools.bitsmixer.properties.noCategory')
+                }
+                choices={[
+                  { value: 'none', label: t('tools.bitsmixer.properties.noCategory') },
+                  ...CATEGORIES.map(c => ({
+                    value: c,
+                    label: t(`tools.bitsmixer.picker.categories.${c}`),
+                  })),
+                ]}
+                current={card.category ?? 'none'}
+                disabled={readOnly}
+                data="category"
+                onPick={v => {
+                  if (v === 'none') put({ category: undefined, colour: card.colour ?? undefined });
+                  // A category gives its colour, unless one of the eight is chosen
+                  else put({ category: v as Card['category'] });
+                }}
+              />
+            </span>
+          </div>
+          <div className={styles.row} data-bm-prop="colour">
+            <span className={styles.label}>{t('tools.bitsmixer.properties.colour')}</span>
+            <span className={styles.control}>
+              <ColourSwatches
+                card={card}
+                readOnly={readOnly}
+                onPick={colour => put({ colour: colour ?? undefined })}
+              />
+            </span>
+          </div>
+
+          <div className={styles.section}>
+            {t('tools.bitsmixer.properties.order')}
+            <HoverHint hint={() => t('tools.bitsmixer.properties.orderHint')} />
+          </div>
+          <div className={styles.group}>{t('tools.bitsmixer.properties.inputs')}</div>
+          <OrderList
+            kind="inputs"
+            readOnly={readOnly}
+            rows={inputs.map(p => ({ id: p.port, label: label(p), detail: p.valueType }))}
+          />
+          <div className={styles.group}>{t('tools.bitsmixer.properties.outputs')}</div>
+          <OrderList
+            kind="outputs"
+            readOnly={readOnly}
+            rows={outputs.map(p => ({ id: p.port, label: label(p), detail: p.valueType }))}
+          />
+          <div className={styles.group}>{t('tools.bitsmixer.properties.params')}</div>
+          <OrderList
+            kind="params"
+            readOnly={readOnly}
+            rows={params.map(p => ({ id: p.id, label: label({ port: p.id, name: p.name }, true) }))}
+          />
+
+          <div className={styles.section}>
+            {t('tools.bitsmixer.properties.pair')}
+            <HoverHint hint={() => t('tools.bitsmixer.properties.pairHint')} />
+          </div>
+          <div className={styles.row} data-bm-prop="pair">
+            <span className={styles.label}>
+              {inferred
+                ? t('tools.bitsmixer.properties.pairInferred', {
+                    from: label(pairs[0].from),
+                    to: label(pairs[0].to),
+                  })
+                : ''}
+            </span>
+            <span className={styles.control}>
+              <ChoiceChip
+                label={
+                  version.pair
+                    ? `${label(inputs.find(i => i.port === version.pair?.from) ?? { port: version.pair.from, name: version.pair.from })} → ${label(outputs.find(o => o.port === version.pair?.to) ?? { port: version.pair.to, name: version.pair.to })}`
+                    : t('tools.bitsmixer.properties.pairNone')
+                }
+                hint={t('tools.bitsmixer.properties.pairNewVersion')}
+                choices={[
+                  { value: 'none', label: t('tools.bitsmixer.properties.pairNone') },
+                  ...pairs.map(p => ({
+                    value: `${p.from.port}>${p.to.port}`,
+                    label: `${label(p.from)} → ${label(p.to)}`,
+                    detail: p.from.valueType,
+                  })),
+                ]}
+                current={pairValue}
+                disabled={readOnly}
+                data="pair"
+                onPick={v => {
+                  if (v === pairValue) return;
+                  if (v === 'none') setPair(null);
+                  else {
+                    const [from, to] = v.split('>');
+                    setPair({ from, to });
+                  }
+                }}
+              />
+            </span>
+          </div>
+        </div>
+      </ContextMenu.Surface>
+    </ContextMenu>
+  );
+}

@@ -9,6 +9,7 @@ import {
   nextPortId,
   keptVersions,
   commitRefusal,
+  nextParamId,
   versionKey,
   withLastPorts,
   type ChainVersions,
@@ -176,6 +177,49 @@ describe('commitDefinition', () => {
     expect(c.moves.map(m => versionKey(m.from))).toEqual([versionKey(v1), versionKey(h1)]);
     expect(c.state.versions).toContainEqual(v2);
     expect(c.state.versions).toContainEqual(h2);
+  });
+});
+
+describe('a new chain and promoted parameters', () => {
+  it('commits a new chain as its first version: its history empty, its own base', () => {
+    const existing = definition(1);
+    const body = { ...definition(2), hash: '', history: ['sha256:' + 'c'.repeat(64)] };
+    const c = commitDefinition({ versions: [existing], bases: {} }, null, body);
+    expect(c.version.hash).toBe(hashChain(body));
+    expect(c.version.history).toEqual([]);
+    expect(c.state.versions.map(v => v.id)).toEqual([existing.id, body.id]);
+    expect(c.state.bases).toEqual({});
+    expect(c.moves).toEqual([]);
+    // An id the document has already is never a new chain
+    expect(() => commitDefinition(c.state, null, body)).toThrow();
+  });
+
+  it('drops a holder’s instance values for the promoted parameters a new version removed', () => {
+    const shown = {
+      ...definition(2),
+      params: [{ id: 'p1', name: 'Unit', targets: [{ node: 'n1', param: 'unit' }] }],
+    };
+    const inner = { ...shown, hash: hashChain(shown) };
+    const outer0 = definition(1, [{ ...instanceOf(inner, 'n5'), params: { p1: 4 } }]);
+    const outer = { ...outer0, hash: hashChain(outer0) };
+    const c = commitDefinition({ versions: [inner, outer], bases: {} }, inner, {
+      ...inner,
+      params: [],
+    });
+    const nested = c.moves[1].to.sheet.nodes.find(n => n.id === 'n5') as { params: object };
+    expect(nested.params).toEqual({});
+  });
+
+  it('never reuses a promoted parameter id, its counter kept as layout', () => {
+    const d = {
+      ...definition(1),
+      params: [{ id: 'p2', name: 'Unit', targets: [{ node: 'n1', param: 'unit' }] }],
+    };
+    expect(nextParamId(d)).toBe('p3');
+    const counted = withLastPorts({ ...d, params: [] }, d);
+    expect((counted as { lastPorts?: unknown }).lastPorts).toEqual({ i: 1, o: 1, p: 2 });
+    expect(nextParamId(counted)).toBe('p3');
+    expect(hashChain(counted)).toBe(hashChain({ ...d, params: [] }));
   });
 });
 

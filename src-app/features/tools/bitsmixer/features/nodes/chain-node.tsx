@@ -4,6 +4,10 @@ import { LuComponent, LuSquareArrowOutUpRight } from 'react-icons/lu';
 import IconButton from '@mui/joy/IconButton';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { openInstance } from '@/bitsmixer/stores/open-chain';
+import { useEditPopper } from '@ui/edit-popper';
+import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
+import { renameChain } from '@/bitsmixer/stores/chain-actions';
+import { useRenameAsked } from '@/bitsmixer/stores/rename-request';
 import type { ChainNode as ChainNodeModel } from '@shared/tools/bitsmixer/projection/sheet';
 import { chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
 import {
@@ -60,8 +64,32 @@ function OpenCorner({ nodeId }: { nodeId: string }) {
 function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
   const { node } = props;
   const { definition } = node;
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
+  const { openEditPopper, closeEditPopper } = useEditPopper();
+  // The chain's name, renamed in place in the title (its menu's Rename, F2, a new Collapse's)
+  const rename = useCallback(() => {
+    if (isBuiltInChainId(definition.id)) return;
+    const title = document.querySelector(
+      `[data-bm-node-header="${node.id}"] [data-node-canvas-title]`
+    );
+    if (!(title instanceof HTMLElement)) return;
+    openEditPopper({
+      anchorEl: title,
+      defaultValue: definition.card.name,
+      onConfirm: value => {
+        const name = value.trim();
+        if (!name) return { valid: false, error: t('tools.bitsmixer.properties.nameNeeded') };
+        if ([...name].length > 64)
+          return { valid: false, error: t('tools.bitsmixer.properties.nameLong') };
+        if (name !== definition.card.name)
+          renameChain({ id: definition.id, hash: definition.hash }, name);
+        closeEditPopper();
+      },
+      onClose: () => closeEditPopper(),
+    });
+  }, [node.id, definition, openEditPopper, closeEditPopper, t]);
+  useRenameAsked(node.id, rename);
   const { inputs, outputs } = useMemo(() => chainPorts(definition), [definition]);
   const promotions = useMemo(() => promotedParams(definition), [definition]);
   const { wired, wiredOuts, types } = useNodePortWiring(node.id);

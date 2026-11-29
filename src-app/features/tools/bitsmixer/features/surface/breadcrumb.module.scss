@@ -162,3 +162,17 @@
   font-size: 0.8125rem;
   white-space: nowrap;
 }
+
+// The chain's menu, after the last part: quiet on the dark row until hovered
+.root .more {
+  --IconButton-size: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  margin-inline-start: 2px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 15px;
+  &:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+  }
+}

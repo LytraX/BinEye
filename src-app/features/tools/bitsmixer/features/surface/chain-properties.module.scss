@@ -1,0 +1,177 @@
+// The chain's properties (chain-properties.tsx): the menu surface's text, a grid of label and
+// control as the Repeat popover's, then the interface's lists and the pair
+.popover {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 12px 10px;
+  width: 400px;
+  max-height: min(78vh, 720px);
+  overflow-y: auto;
+  font-size: 13px;
+  color: var(--menu-text-primary);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--joy-palette-text-secondary);
+  letter-spacing: 0.02em;
+  padding-bottom: 2px;
+}
+
+.readOnly {
+  margin-inline-start: auto;
+  font-weight: 400;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.section {
+  position: relative;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--joy-palette-divider);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--joy-palette-text-secondary);
+}
+
+.group {
+  font-size: 11px;
+  color: var(--joy-palette-text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+}
+
+.label {
+  position: relative;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--joy-palette-text-secondary);
+}
+
+.control {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+  > * {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.swatch {
+  position: relative;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--swatch) 70%, #000);
+  border-radius: 50%;
+  background: var(--swatch);
+  color: rgba(0, 0, 0, 0.75);
+  font-size: 12px;
+  cursor: pointer;
+  &:hover:not(:disabled) {
+    outline: 1px solid var(--joy-palette-text-secondary);
+    outline-offset: 1px;
+  }
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+.swatchOn {
+  outline: 2px solid var(--joy-palette-primary-400);
+  outline-offset: 1px;
+}
+
+.none {
+  padding: 2px 0 2px 24px;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.order {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orderRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  box-sizing: border-box;
+  padding-inline-end: 4px;
+  border-radius: var(--joy-radius-sm);
+  transition: transform 0.12s ease;
+  &:hover {
+    background-color: var(--menu-bg-hover);
+  }
+}
+
+.dragging {
+  position: relative;
+  z-index: 1;
+  transition: none;
+  background-color: var(--menu-bg-hover);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 24px;
+  color: var(--joy-palette-text-tertiary);
+  cursor: grab;
+  .dragging & {
+    cursor: grabbing;
+  }
+}
+
+.handleOff {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.orderLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orderDetail {
+  flex: none;
+  font-size: 12px;
+  color: var(--joy-palette-text-tertiary);
+}

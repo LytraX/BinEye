@@ -9,6 +9,8 @@
  *   others. No shortcut: the popover's choices need it open anyway.
  * - *Reset expression* on a Query node: back to its default, the root of the record
  *   wired in; greyed while it's there.
+ * - *Collapse selection into a chain* (Ctrl+G) on a node of a selection of several, and *Expand* on
+ *   a chain's instance (bitsmixer-chains.md 1.6).
  */
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
@@ -21,6 +23,15 @@ import { resetQuery } from '@/bitsmixer/features/query/query-field';
 import { BYPASS_KEYS, toggleBypassOf } from './bypass-toggle';
 import { openAlone, openInstance } from '@/bitsmixer/stores/open-chain';
 import { requestRename } from '@/bitsmixer/stores/rename-request';
+import { collapse, expand } from '@/bitsmixer/stores/chain-actions';
+import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
+
+/** Collapse's keys: the selection's shortcut */
+export const COLLAPSE_KEYS = ['Ctrl', 'G'];
+
+export function isCollapseKey(e: KeyboardEvent): boolean {
+  return e.code === 'KeyG' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+}
 
 export interface NodeMenuAt {
   /** The More button, or a point (a right-click) */
@@ -81,6 +92,19 @@ export function NodeMenu({
   }
   if (node.kind !== 'op' && node.kind !== 'chain') return null;
 
+  // A node of a selection of several: the selection into one chain
+  const several = selected.length > 1 && selected.includes(nodeId);
+  const collapseItem = several ? (
+    <ContextMenu.Item
+      label={t('tools.bitsmixer.collapse.selection')}
+      keys={COLLAPSE_KEYS}
+      onAction={() => {
+        onClose();
+        collapse(selected);
+      }}
+    />
+  ) : null;
+
   if (node.kind === 'chain') {
     const detail = t('tools.bitsmixer.nodes.menu.chainNextBuild');
     return (
@@ -101,6 +125,27 @@ export function NodeMenu({
             openAlone({ id: node.definition.id, hash: node.definition.hash });
           }}
         />
+        <ContextMenu.Item
+          label={t('tools.bitsmixer.collapse.rename')}
+          keys={['F2']}
+          disabled={isBuiltInChainId(node.definition.id)}
+          {...(isBuiltInChainId(node.definition.id)
+            ? { detail: t('tools.bitsmixer.chainEdit.builtIn') }
+            : {})}
+          onAction={() => {
+            onClose();
+            requestRename(nodeId);
+          }}
+        />
+        <ContextMenu.Item
+          label={t('tools.bitsmixer.collapse.expand')}
+          detail={t('tools.bitsmixer.collapse.expandHint')}
+          onAction={() => {
+            onClose();
+            expand(nodeId);
+          }}
+        />
+        {collapseItem}
         <ContextMenu.Divider />
         <ContextMenu.Item label={t('tools.bitsmixer.nodes.menu.bypass')} disabled detail={detail} />
         <ContextMenu.Item label={t('tools.bitsmixer.nodes.menu.repeat')} disabled detail={detail} />
@@ -178,6 +223,8 @@ export function NodeMenu({
           onRepeat?.(repeat.ids, repeat.skipped);
         }}
       />
+      {several && <ContextMenu.Divider />}
+      {collapseItem}
       {/* No fragment: the menu gives each of its children its context */}
       {node.op === QUERY_OP && !many && <ContextMenu.Divider />}
       {node.op === QUERY_OP && !many && (

@@ -63,7 +63,7 @@ import {
 import { hoverType, kindSignature } from '@/bitsmixer/features/nodes/port-hover';
 import { RerouteNodeView } from '@/bitsmixer/features/nodes/reroute-node';
 import { useEntries, Glyph } from '@/bitsmixer/features/picker/picker';
-import { dropCandidates, type DropCandidate, type DropDrag } from './drop-add';
+import { dropCandidates, everyCandidate, type DropCandidate, type DropDrag } from './drop-add';
 import { insertParseJson, insertTextToNumber, parserFromEngine, parserNow } from './insert-parse';
 import { inField, isTyping, onControl } from './sheet-keys';
 import { DropHint } from './drop-hint';
@@ -75,6 +75,8 @@ import { ReopenNotice } from './reopen-notice';
 import { HostNotice } from './host-notice';
 import { BypassNotice } from './bypass-notice';
 import { isBypassKey, toggleBypassOf } from '@/bitsmixer/features/nodes/bypass-toggle';
+import { isCollapseKey } from '@/bitsmixer/features/nodes/node-menu';
+import { collapse } from '@/bitsmixer/stores/chain-actions';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
 import styles from './bitsmixer-sheet.module.scss';
@@ -273,7 +275,8 @@ function popupOpen(): boolean {
 
 /**
  * The selection's keys: Alt+B toggles bypass on the selected nodes, Alt+R turns the
- * selected reroutes a quarter, Escape clears the selection. Only while the sheet is
+ * selected reroutes a quarter, Ctrl+G collapses the selection into a chain, Escape clears the
+ * selection. Only while the sheet is
  * shown (mounted), and never while typing in a field
  */
 function useSelectionKeys() {
@@ -284,6 +287,12 @@ function useSelectionKeys() {
       if (isBypassKey(e)) {
         e.preventDefault();
         if (store.selected.length > 0) toggleBypassOf(store.selected);
+      } else if (isCollapseKey(e)) {
+        // Ctrl+G: the selection into one chain (the node menu's *Collapse selection into a chain*)
+        if (store.selected.length > 0 && !popupOpen()) {
+          e.preventDefault();
+          collapse(store.selected);
+        }
       } else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyR') {
         // Alt+R: the quarter turn (the menu's *Turn a quarter*); Alt is what the webview leaves
         const dots = store.selected.filter(
@@ -318,9 +327,9 @@ function useSelectionKeys() {
           openInstance(node.id);
         }
       } else if (e.key === 'F2' && !popupOpen() && !inField(e.target)) {
-        // A selected Chain input's or output's name, renamed in place
+        // A selected Chain input's or output's name, or an instance's chain's, renamed in place
         const node = onlySelected(store);
-        if (node?.kind === 'chainInput' || node?.kind === 'chainOutput') {
+        if (node?.kind === 'chainInput' || node?.kind === 'chainOutput' || node?.kind === 'chain') {
           e.preventDefault();
           requestRename(node.id);
         }
@@ -356,6 +365,22 @@ function selectOnMouseDown(e: React.MouseEvent<HTMLElement>) {
     if (isTyping(target) && store.selected.includes(nodeId)) return;
     store.select(nodeId, e.shiftKey || e.ctrlKey || e.metaKey);
   }
+}
+
+/**
+ * Whether a right-click is on the empty canvas: its ground, the world layer, or the wires' layer
+ * between wires; never a node, a wire, its chip or a port, nor the view bar, the minimap or a
+ * notice over the canvas
+ */
+function onEmptyCanvas(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  const container = target.closest('[data-node-canvas-container]');
+  if (!container) return false;
+  return (
+    target === container ||
+    target.matches('[data-node-canvas-edges]') ||
+    target.matches('[data-node-canvas-world]')
+  );
 }
 
 /** Whether a drag carries files */
@@ -502,6 +527,49 @@ export function BitsMixerSheet() {
     return choices;
   }, [dropAdd, pickerEntries, t]);
   const closeDropAdd = useCallback(() => setDropAdd(null), []);
+
+  // --- Quick add from a right-click on the empty canvas: every entry, added where it was ---
+  const [quickAdd, setQuickAdd] = useState<{
+    client: { x: number; y: number };
+    world: { x: number; y: number };
+  } | null>(null);
+  const quickChoices = useMemo(
+    () => (quickAdd ? everyCandidate(pickerEntries) : []),
+    [quickAdd, pickerEntries]
+  );
+  const handleContextMenu = useCallback(
+    (e: React.MouseEvent<HTMLElement>) => {
+      if (!onEmptyCanvas(e.target)) return;
+      e.preventDefault();
+      // A built-in chain's definition: an add is refused, the bar's line flashing
+      if (shownReadOnly()) {
+        refuse();
+        return;
+      }
+      setDropAdd(null);
+      setQuickAdd({
+        client: { x: e.clientX, y: e.clientY },
+        world: engine.screenToWorld(e.clientX, e.clientY),
+      });
+    },
+    [engine]
+  );
+  const closeQuickAdd = useCallback(() => setQuickAdd(null), []);
+  const handleQuickPick = useCallback(
+    (entry: DropEntry) => {
+      if (!quickAdd) return;
+      const cand = quickChoices.find(c => c.entry.key === entry.key);
+      setQuickAdd(null);
+      if (!cand) return;
+      // Where the right-click was, as a picker entry dropped there is placed
+      const size = estimatedSize(cand.node);
+      useSheetStore.getState().addNode(cand.node, {
+        x: Math.round(quickAdd.world.x - Math.min(40, size.width / 2)),
+        y: Math.round(quickAdd.world.y - 12),
+      });
+    },
+    [quickAdd, quickChoices]
+  );
   const handleDropPick = useCallback(
     (entry: DropEntry) => {
       if (!dropAdd) return;
@@ -607,6 +675,7 @@ export function BitsMixerSheet() {
       className={styles.root}
       data-bitsmixer-sheet
       onMouseDownCapture={selectOnMouseDown}
+      onContextMenu={handleContextMenu}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
@@ -661,6 +730,14 @@ export function BitsMixerSheet() {
         <DropHint />
         {dropping && <div className={styles.dropping}>{t('tools.bitsmixer.sheet.dropHere')}</div>}
       </NodeCanvas>
+      {quickAdd && (
+        <DropAddPopover
+          entries={quickChoices.map(c => c.entry)}
+          at={quickAdd.client}
+          onPick={handleQuickPick}
+          onCancel={closeQuickAdd}
+        />
+      )}
       {dropAdd && (
         <DropAddPopover
           carrying={dropAdd.carrying}

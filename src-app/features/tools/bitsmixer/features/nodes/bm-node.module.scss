@@ -712,7 +712,6 @@
   margin-right: 6px;
   font-size: 13px;
   opacity: 0.8;
-  vertical-align: -2px;
 }
 
 .monitorEmpty {
@@ -837,6 +836,21 @@
 
 .headerTitle {
   display: inline-block;
+}
+
+// The header's mark or icon before the title (a monitor's, the chain mark), for every kind: its
+// box centred on the title text's centre line, whatever the glyph inside
+.headerMark {
+  display: inline-flex;
+  align-items: center;
+  height: 1em;
+  vertical-align: -0.2em;
+  line-height: 0;
+
+  > * {
+    display: inline-flex;
+    align-items: center;
+  }
 }
 
 // A bypassed node: its rows dimmed, still readable and editable (a parameter changed
@@ -1023,4 +1037,16 @@
     opacity: 1;
     background: rgba(0, 0, 0, 0.14);
   }
+}
+
+// A parameter row shown on the chain (inside its definition): the chain mark after the label,
+// quiet, on the label's centre line
+.promotedMark {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-inline-start: 4px;
+  font-size: 0.75rem;
+  color: var(--joy-palette-text-tertiary);
 }

@@ -45,6 +45,8 @@ import { DetectedNote } from './detected-note';
 import { ArchiveNote } from './archive-note';
 
 const ARCHIVE_NOTE_OPS = new Set(['compress.archive.list', 'compress.archive.extract']);
+import { useShownDefinition } from './promote-menu';
+import { promotionOf } from '@/bitsmixer/stores/chain-actions';
 import styles from './bm-node.module.scss';
 
 const LINE = themeColor('tools.bitsmixer.nodes.line');
@@ -391,6 +393,8 @@ function OpBody({
   }, [spec, shownParams, wiredOuts]);
 
   const { locks, shownIds } = useVisiblePortRows(spec, shownParams, wired, wiredOuts);
+  // Inside a chain's definition: its rows can be shown on the chain (promote-menu.tsx)
+  const definition = useShownDefinition();
 
   const anchorIds = useMemo(
     () => [
@@ -462,6 +466,8 @@ function OpBody({
         form={node.forms?.[p.id]}
         wiredFrom={wired.get(p.id) ?? null}
         lockedBy={locks.get(p.id) ?? null}
+        promotable={definition ? node : undefined}
+        promotedAs={promotionOf(definition ?? undefined, node.id, p.id)?.name}
       />
     );
 

@@ -2,7 +2,8 @@
  * The breadcrumb (bitsmixer-chains.md 5.3): while a chain's definition is open, the sheet tabs'
  * row shows where it is, `Sheet 1 › Strip PEM and decode › Base64 part` (`BreadcrumbParts`, before
  * the document's other sheets, which stay its tabs), each part a button back to that level (Escape
- * outside a field goes up one, bitsmixer-sheet.tsx). Its bar at the row's right end
+ * outside a field goes up one, bitsmixer-sheet.tsx). The last part has the chain's menu (its `⋯`, or
+ * a right-click on it): *Properties…* (chain-properties.tsx). Its bar at the row's right end
  * (`BreadcrumbBar`) says what an edit does here:
  * - "Used 3 times in this document: edits change every use", with *Use a copy here*;
  * - "Built in: read-only", with *Use a copy here*, or, inside another built-in chain, "Copy the
@@ -11,11 +12,21 @@
  * - an edit the definition can't take, in words, beside the level's line. Each refusal flashes
  *   its line once, when it comes; the bar drawn again never flashes.
  */
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
-import { LuChevronRight, LuComponent, LuLock, LuInfo, LuTriangleAlert } from 'react-icons/lu';
+import {
+  LuChevronRight,
+  LuComponent,
+  LuEllipsis,
+  LuLock,
+  LuInfo,
+  LuTriangleAlert,
+} from 'react-icons/lu';
 import Button from '@mui/joy/Button';
+import IconButton from '@mui/joy/IconButton';
+import { ContextMenu } from '@ui/menu';
+import { ChainProperties } from './chain-properties';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { TranslationKey } from '@i18n';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
@@ -74,6 +85,10 @@ export function BreadcrumbParts() {
   // The names follow the versions
   useChainsStore(s => s.revision);
   const tabName = useSheetsStore(s => s.tabs.find(tab => tab.id === s.activeId)?.displayName ?? '');
+  // The chain's menu (by its `⋯` or a right-click on the last part), then its properties
+  const [menuAt, setMenuAt] = useState<HTMLElement | null>(null);
+  const [propertiesAt, setPropertiesAt] = useState<HTMLElement | null>(null);
+  const lastRef = useRef<HTMLLIElement>(null);
   if (!levels.length) return null;
   const parts = [
     { name: tabName, chain: false, colour: undefined as string | undefined },
@@ -96,7 +111,19 @@ export function BreadcrumbParts() {
         {parts.map((part, k) => {
           const last = k === parts.length - 1;
           return (
-            <li key={k} className={styles.partItem}>
+            <li
+              key={k}
+              ref={last ? lastRef : undefined}
+              className={styles.partItem}
+              onContextMenu={
+                last
+                  ? e => {
+                      e.preventDefault();
+                      setMenuAt(lastRef.current);
+                    }
+                  : undefined
+              }
+            >
               {k > 0 && <LuChevronRight className={styles.separator} aria-hidden />}
               <Button
                 size="sm"
@@ -124,10 +151,44 @@ export function BreadcrumbParts() {
                   />
                 )}
               </Button>
+              {last && (
+                <IconButton
+                  size="sm"
+                  variant="plain"
+                  color="neutral"
+                  className={styles.more}
+                  aria-label={t('tools.bitsmixer.properties.more')}
+                  data-bm-breadcrumb-more
+                  onClick={e => setMenuAt(e.currentTarget.parentElement)}
+                >
+                  <LuEllipsis aria-hidden />
+                  <HoverHint hint={() => t('tools.bitsmixer.properties.more')} placement="bottom" />
+                </IconButton>
+              )}
             </li>
           );
         })}
       </ol>
+      {menuAt && (
+        <ContextMenu
+          open
+          anchorEl={menuAt}
+          placement="bottom-start"
+          onClose={() => setMenuAt(null)}
+        >
+          <ContextMenu.Item
+            label={t('tools.bitsmixer.properties.open')}
+            onAction={() => {
+              const at = menuAt;
+              setMenuAt(null);
+              setPropertiesAt(at);
+            }}
+          />
+        </ContextMenu>
+      )}
+      {propertiesAt && (
+        <ChainProperties anchorEl={propertiesAt} onClose={() => setPropertiesAt(null)} />
+      )}
     </nav>
   );
 }

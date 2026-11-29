@@ -17,7 +17,7 @@ import { useEntries } from '@/bitsmixer/features/picker/picker';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { goTo, openInstance } from '@/bitsmixer/stores/open-chain';
-import { dropCandidates, firstOutput, type DropCandidate } from './drop-add';
+import { dropCandidates, everyCandidate, firstOutput, type DropCandidate } from './drop-add';
 
 void i18n;
 
@@ -270,6 +270,24 @@ describe('Quick add offers what the picker lists', () => {
       }
     }
     expect(missing).toEqual([]);
+  });
+
+  it.each([
+    ['on a sheet', false],
+    ['inside a definition', true],
+  ])('offers every picker entry %s from a right-click on the empty canvas', (_, inside) => {
+    if (inside) expect(openInstance('n1')).toBe(true);
+    const entries = pickerEntries();
+    const listed = entries.filter(e => !e.searchOnly).map(e => e.key);
+    const offered = everyCandidate(entries).map(c => c.entry.key);
+    // Every entry, in the picker's order, each made as the picker makes it
+    expect(offered).toEqual(listed);
+    for (const c of everyCandidate(entries))
+      expect(c.node).toBe(entries.find(e => e.key === c.entry.key)?.node);
+    const kinds = everyCandidate(entries).map(c => c.node.kind);
+    expect(kinds.includes('chainInput')).toBe(inside);
+    expect(kinds.includes('chainOutput')).toBe(inside);
+    expect(kinds.includes('file')).toBe(!inside);
   });
 });
 

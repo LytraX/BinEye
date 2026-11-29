@@ -190,3 +190,28 @@ export function dropCandidates(
   found.sort((a, b) => a.tier - b.tier || a.order - b.order);
   return found;
 }
+
+/**
+ * Quick add from a right-click on the empty canvas: no wire, so every picker entry the picker
+ * lists here (its own list: inside a definition, Chain input and Chain output, never File), in
+ * the picker's order. The popover's search finds among them as it does for a wire
+ */
+export function everyCandidate(pickerEntries: readonly Entry[]): DropCandidate[] {
+  return pickerEntries.flatMap(entry =>
+    // An operation's own entry joins its op only while the picker searches
+    entry.searchOnly
+      ? []
+      : [
+          {
+            entry: {
+              key: entry.key,
+              title: entry.title,
+              aliases: [...entry.aliases],
+              icon: signature(entry),
+            },
+            node: entry.node,
+            landing: '',
+          },
+        ]
+  );
+}

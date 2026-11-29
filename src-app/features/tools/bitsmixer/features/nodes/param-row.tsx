@@ -5,7 +5,7 @@
  * to the row), faded until wired; wired, the control shows the wired value, disabled.
  */
 import cc from 'classcat';
-import React, { forwardRef, memo, useCallback } from 'react';
+import React, { forwardRef, memo, useCallback, useState } from 'react';
 import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 import Select from '@mui/joy/Select';
@@ -26,7 +26,8 @@ import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { STRIP_BYTES } from '@/bitsmixer/engine/runtime';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import type { ParamForm } from '@shared/tools/bitsmixer/projection/sheet';
+import type { OpNode, ParamForm } from '@shared/tools/bitsmixer/projection/sheet';
+import { PromoteMenu, PromotedMark } from './promote-menu';
 import { EncodingPicker } from '@/bitsmixer/features/encoding-picker/encoding-picker';
 import { pinStatus } from '@/bitsmixer/features/tree/pin-model';
 import { NumberParamField } from './number-param-field';
@@ -60,6 +61,13 @@ interface ParamRowProps {
    * chip's popover; `nodeId` is then its engine id)
    */
   onSet?: (value: BmParam) => void;
+  /**
+   * The op node whose row this is, inside a chain's definition: a right-click on the label opens
+   * its promotion menu (promote-menu.tsx)
+   */
+  promotable?: OpNode;
+  /** The chain's parameter this row is shown on the chain as (its mark after the label) */
+  promotedAs?: string;
 }
 
 /** An enum value's text; a segment shows the part before its parenthesis, the rest is its hover */
@@ -245,9 +253,12 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
     wiredFrom,
     lockedBy = null,
     onSet,
+    promotable,
+    promotedAs,
   },
   ref
 ) {
+  const [promoteAt, setPromoteAt] = useState<{ x: number; y: number } | null>(null);
   const label = labelOverride ?? opText(opId, `params.${param.id}.label`);
   const setParam = useCallback(
     (v: BmParam) => (onSet ? onSet(v) : useSheetStore.getState().setParam(nodeId, paramId, v)),
@@ -460,10 +471,34 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
       }
     >
       {/* The port's anchor: the label's line, whatever the control beside it */}
-      <span ref={ref} className={styles.paramLabel} data-bm-param-label>
+      <span
+        ref={ref}
+        className={styles.paramLabel}
+        data-bm-param-label
+        onContextMenu={
+          promotable
+            ? e => {
+                e.preventDefault();
+                e.stopPropagation();
+                setPromoteAt({ x: e.clientX, y: e.clientY });
+              }
+            : undefined
+        }
+      >
         {label}
+        {promotedAs !== undefined && <PromotedMark name={promotedAs} />}
         <HoverHint hint={hint} placement="left" />
       </span>
+      {promotable && promoteAt && (
+        <PromoteMenu
+          node={promotable}
+          param={paramId}
+          label={label}
+          wired={wiredFrom !== null}
+          at={promoteAt}
+          onClose={() => setPromoteAt(null)}
+        />
+      )}
       {lockedBy !== null ? (
         <span className={cc([styles.control, styles.controlLocked])}>
           {control}

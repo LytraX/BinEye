@@ -32,6 +32,8 @@ export interface SheetTabsProps {
   /** A new name, trimmed, not empty, other than the old one */
   onRename: (id: string, displayName: string) => void;
   onAdd: () => void;
+  /** A right-click on a tab: the tool's menu for it (BitsMixer's *Collapse all into a chain*) */
+  onTabContextMenu?: (id: string, event: React.MouseEvent) => void;
   tabsRef?: React.RefObject<HTMLDivElement | null>;
   addButtonRef?: React.RefObject<HTMLDivElement | null>;
   scrollbarRef?: React.RefObject<FlexyScrollbarHandle | null>;
@@ -61,6 +63,7 @@ export function SheetTabs({
   onClose,
   onRename,
   onAdd,
+  onTabContextMenu,
   tabsRef,
   addButtonRef,
   scrollbarRef,
@@ -162,6 +165,14 @@ export function SheetTabs({
                   disableIndicator
                   value={index}
                   onDoubleClick={handleRename(sheetId, sheet.displayName)}
+                  onContextMenu={
+                    onTabContextMenu
+                      ? (event: React.MouseEvent) => {
+                          event.preventDefault();
+                          onTabContextMenu(sheetId, event);
+                        }
+                      : undefined
+                  }
                   data-sheet-tab={sheetId}
                   sx={{
                     '--ListItem-paddingLeft': '0.7rem',

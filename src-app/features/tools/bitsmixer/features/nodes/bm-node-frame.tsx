@@ -175,7 +175,7 @@ export function BmNodeFrame({
           onMorePress={menu ? e => setMenuAt({ anchor: e.currentTarget }) : undefined}
           moreMenuOpen={menuAt !== null}
         >
-          {icon}
+          {icon && <span className={styles.headerMark}>{icon}</span>}
           <span ref={titleRef} className={styles.headerTitle} data-node-canvas-title>
             {title}
           </span>

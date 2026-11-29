@@ -1542,6 +1542,75 @@ export default {
       builtIn: '{{name}} is built in: it can’t change here. Use a copy to change it',
     },
   },
+  // Collapse and Expand (bitsmixer-chains.md 1.6)
+  collapse: {
+    selection: 'Collapse selection into a chain',
+    all: 'Collapse all into a chain',
+    expand: 'Expand',
+    expandHint: 'The chain’s nodes in its place, its values unchanged',
+    // The new chain's name, renamed in place in the node's title
+    name: 'Chain {{n}}',
+    rename: 'Rename',
+    // Refused, nothing changed: said in the toolbar's message (and the bar inside a definition)
+    refused: {
+      nothing:
+        'Select an op, an input or a chain to collapse: File nodes, monitors and reroutes alone make no chain',
+      comesBack:
+        'A wire leaves the selection at {{left}} and comes back through {{back}}: select {{back}} too, or leave {{left}} out',
+      promoted:
+        '{{node}}’s {{param}} is shown on this chain: stop showing it on the chain first, or leave {{node}} out',
+      type: 'The wire from {{node}} carries no type a chain’s port takes',
+      boolDefault:
+        '{{port}} has a bool default and no wire, and no node holds a bool: wire it first, then expand',
+      notInstance: 'Only a chain’s instance expands',
+    },
+  },
+  // Promoted parameters (bitsmixer-chains.md 1.2): an inner parameter row's menu
+  promote: {
+    show: 'Show on the chain',
+    use: 'Use {{name}} of the chain',
+    stop: 'Stop showing on the chain',
+    shown: 'Shown on the chain as {{name}}',
+    wiredInside: 'Wired here: a shown parameter takes the instance’s value, so unwire it first',
+    readOnly: 'Built in: read-only',
+  },
+  // The chain's properties (bitsmixer-chains.md 1.5, 5.3): the breadcrumb's last part's menu
+  properties: {
+    open: 'Properties…',
+    more: 'The chain’s menu',
+    title: 'The chain’s properties',
+    card: 'Card',
+    name: 'Name',
+    nameNeeded: 'A chain needs a name',
+    nameLong: 'At most 64 characters',
+    description: 'Description',
+    descriptionHint: 'One line, for the op list and the hover',
+    detail: 'More',
+    detailHint: 'An optional longer text, the hover’s second paragraph',
+    keywords: 'Keywords',
+    keywordsHint: 'Extra search words, separated by commas',
+    category: 'Category',
+    noCategory: 'None',
+    colour: 'Colour',
+    colourCategory: 'The category’s',
+    colourChains: 'The chains’ own',
+    colourN: 'Colour {{n}}',
+    order: 'Interface order',
+    orderHint: 'Drag to reorder: the instance’s rows follow this order',
+    inputs: 'Inputs',
+    outputs: 'Outputs',
+    params: 'Parameters',
+    none: 'None',
+    pair: 'Bypass and repeat',
+    pairHint:
+      'Which input passes to which output when the chain is bypassed, and which output a repeat feeds back',
+    pairNone: 'No pair',
+    pairInferred: 'Inferred: {{from}} → {{to}}',
+    pairNewVersion: 'A new version: the pair is part of what the chain computes',
+    readOnly: 'Built in: read-only',
+    done: 'Done',
+    drag: 'Drag to reorder',
+  },
   // The sheet tabs
   sheets: {
     closeTitle: 'Close the sheet',
