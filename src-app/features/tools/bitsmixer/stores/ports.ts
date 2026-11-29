@@ -56,6 +56,19 @@ export function firstOutputPort(node: BmUiNode | undefined): string | undefined 
   return undefined;
 }
 
+/**
+ * A later chain output has its own source and diagnostics.
+ */
+export function isNamedChainOutput(
+  sheet: FlowSheet,
+  source: string | null,
+  port: string | undefined
+): boolean {
+  if (!source || !port) return false;
+  const node = sheet.nodes.find(n => n.id === source);
+  return node?.kind === 'chain' && firstOutputPort(node) !== port;
+}
+
 export function portOf(node: BmUiNode, portId: string): BmPort | undefined {
   return portsOf(node).find(p => p.id === portId);
 }

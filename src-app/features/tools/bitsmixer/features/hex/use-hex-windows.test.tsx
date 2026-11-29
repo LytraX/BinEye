@@ -1,3 +1,4 @@
+import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
@@ -41,4 +42,62 @@ it('updates the Hex view from the result and reads the named tag on AES encrypt'
     useEngineStore.getState().setResult('aes', { ...strip, size: null, state: 'error', error })
   );
   expect(result.current.error).toEqual(error);
+});
+
+it('reads a later chain output without inheriting the first output error', async () => {
+  const definition = {
+    id: 'ch-example',
+    hash: 'hash',
+    sheet: {
+      nodes: [
+        { type: 'chainOutput', port: 'o1', order: 0 },
+        { type: 'chainOutput', port: 'o2', order: 1 },
+      ],
+    },
+  } as unknown as ChainDoc;
+  useSheetStore.setState({
+    nodes: [
+      {
+        id: 'chain',
+        kind: 'chain',
+        definition,
+        x: 0,
+        y: 0,
+        params: {},
+        raw: {
+          id: 'chain',
+          type: 'chain',
+          chain: definition.id,
+          hash: definition.hash,
+          params: {},
+          x: 0,
+          y: 0,
+        },
+      },
+    ],
+  });
+  useEngineStore.getState().setKeys({ chain: 'projected' });
+  useEngineStore.getState().setResult('chain', {
+    ...strip,
+    size: null,
+    state: 'error',
+    error: { key: 'engine.errors.inputMissing', values: { name: 'o1' } },
+  });
+  const bytes = new Uint8Array([10, 11, 12]);
+  mockRequest.mockReturnValue({
+    result: Promise.resolve({ bytes, size: bytes.length }),
+    cancel: jest.fn(),
+  });
+
+  const { result } = renderHook(() => useHexWindows('chain', view, null, 'o2'));
+  await waitFor(() => expect(result.current.size).toBe(bytes.length));
+  expect(mockRequest).toHaveBeenCalledWith(
+    'chain',
+    'o2',
+    0,
+    expect.any(Number),
+    expect.any(Object)
+  );
+  expect(result.current.window(0)).toEqual(bytes);
+  expect(result.current.error).toBeNull();
 });

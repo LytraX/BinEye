@@ -19,6 +19,7 @@ import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { isNamedChainOutput } from '@/bitsmixer/stores/ports';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { MAX_OFFSET, planWindows, ShownWindows, WINDOW_BYTES, type HexView } from './hex-windows';
 
@@ -81,8 +82,8 @@ export function useHexWindows(
   port?: string
 ): HexWindows {
   // A chain's outputs can have independent sources. Its strip describes only the first one.
-  const namedChainOutput = useSheetStore(
-    s => !!port && s.nodes.some(node => node.id === sourceNode && node.kind === 'chain')
+  const namedChainOutput = useSheetStore(s =>
+    isNamedChainOutput(s, sourceNode, slice?.port ?? port)
   );
   const result = useEngineStore(s => (sourceNode ? s.results[sourceNode] : undefined));
   const cancelled = useEngineStore(s => (sourceNode ? s.cancelled[sourceNode] === true : false));
@@ -144,7 +145,7 @@ export function useHexWindows(
           ? f
           : { size: slice.length, extent: slice.length }
       );
-      setError(result?.error ?? null);
+      if (!namedChainOutput) setError(result?.error ?? null);
       return;
     }
     if (namedChainOutput) return;

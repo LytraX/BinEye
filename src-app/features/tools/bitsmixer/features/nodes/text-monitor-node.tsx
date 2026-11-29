@@ -51,6 +51,7 @@ import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   firstOutputPort,
+  isNamedChainOutput,
   missingInput,
   outputTypeOf,
   portOf,
@@ -124,7 +125,11 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   const engineSource = useSheetStore(s =>
     edge ? (engineEndOf(s, { node: edge.from.node, port: edge.from.port })?.node ?? null) : null
   );
-  const sourceResult = useEngineStore(s => (engineSource ? s.results[engineSource] : undefined));
+  const sourcePort = useSheetStore(s => wiredPort(s, { node: node.id, port: MONITOR_IN }));
+  const independentOutput = useSheetStore(s => isNamedChainOutput(s, engineSource, sourcePort));
+  const sourceResult = useEngineStore(s =>
+    engineSource && !independentOutput ? s.results[engineSource] : undefined
+  );
   const sourceCancelled = useEngineStore(s =>
     engineSource ? s.cancelled[engineSource] === true : false
   );
@@ -226,10 +231,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
       ? recordJsonId(endNode, endPort)
       : engineSource;
   // Another output than its node's first: its own port's windows
-  const wired = useSheetStore(s =>
-    isListValue ? undefined : wiredPort(s, { node: node.id, port: MONITOR_IN })
-  );
-  const shownPort = jsonText ? 'out' : wired;
+  const shownPort = jsonText ? 'out' : isListValue ? undefined : sourcePort;
   const windows = useHexWindows(
     active && !(isListValue && listInfo?.count === 0) ? shownSource : null,
     view,
@@ -470,7 +472,7 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   else if (windows.error) empty = errorText(windows.error);
   else if (isListValue && listFacts.state === 'error') empty = errorText(listFacts.error);
   else if (isListValue && listInfo?.count === 0) empty = t('tools.bitsmixer.list.noItems');
-  else if (!sourceResult && (recordMode || extent === 0))
+  else if (!sourceResult && (recordMode ? !facts : extent === 0 && size === null))
     empty = t('tools.bitsmixer.nodes.text.loading');
   else if (sourceResult?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
 
