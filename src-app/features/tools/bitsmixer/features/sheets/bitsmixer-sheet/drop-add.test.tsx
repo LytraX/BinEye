@@ -10,6 +10,13 @@ import { allOps, registerOpTexts } from '@/bitsmixer/engine/ops';
 import { opSignature } from '@/bitsmixer/features/nodes/port-hover';
 import type { Entry } from '@/bitsmixer/features/picker/picker';
 import type { NewNode } from '@/bitsmixer/stores/sheet-store';
+import { renderHook } from '@testing-library/react';
+import { hashChain } from '@shared/format/bitsmixer/chains';
+import type { ChainDoc } from '@shared/format/bitsmixer/schema';
+import { useEntries } from '@/bitsmixer/features/picker/picker';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useChainsStore } from '@/bitsmixer/stores/chains';
+import { goTo, openInstance } from '@/bitsmixer/stores/open-chain';
 import { dropCandidates, firstOutput, type DropCandidate } from './drop-add';
 
 void i18n;
@@ -112,6 +119,157 @@ describe('the drop-to-add candidates', () => {
     expect(b64?.entry.detail).toContain('in');
     expect(firstOutput({ kind: 'op', op: 'encode.base64.decode' })).toBe('out');
     expect(firstOutput({ kind: 'reroute' })).toBe('out');
+  });
+});
+
+/** A tab holding one instance of a chain with a Chain input and a Chain output, nothing else */
+function aTabWithAChain(): void {
+  const xy = { x: 0, y: 0 };
+  const d = {
+    id: `ch-${'c'.repeat(32)}`,
+    defVersion: 1,
+    hash: '',
+    history: [],
+    card: { name: 'Keyed' },
+    inputs: [{ port: 'i1', node: 'c1' }],
+    outputs: [{ port: 'o1', node: 'c2' }],
+    params: [],
+    pair: null,
+    sheet: {
+      nodes: [
+        {
+          id: 'c1',
+          type: 'chainInput',
+          port: 'i1',
+          name: 'In',
+          order: 0,
+          valueType: 'bytes',
+          ...xy,
+        },
+        {
+          id: 'c2',
+          type: 'chainOutput',
+          port: 'o1',
+          name: 'Out',
+          order: 0,
+          valueType: 'bytes',
+          ...xy,
+        },
+      ],
+      edges: [{ from: { node: 'c1', port: 'out' }, to: { node: 'c2', port: 'in' } }],
+    },
+    sources: [],
+    view: { zoom: 1, pan: xy },
+  } as unknown as ChainDoc;
+  const chain = { ...d, hash: hashChain(d) };
+  goTo(0);
+  useChainsStore.getState().setVersions({ versions: [chain], bases: {} });
+  useSheetStore.setState({
+    nodes: [
+      {
+        id: 'n1',
+        kind: 'chain' as const,
+        ...xy,
+        raw: { id: 'n1', type: 'chain', chain: chain.id, hash: chain.hash, params: {}, ...xy },
+        definition: chain,
+        params: {},
+      },
+    ],
+    edges: [],
+  });
+}
+
+/** The picker's own entries, as it lists them now */
+function pickerEntries() {
+  const { result, unmount } = renderHook(() => useEntries());
+  const entries = result.current;
+  unmount();
+  return entries;
+}
+/** An empty bytes input (XOR's Key) a drag was pulled from */
+const keyPort = { id: 'key', direction: 'in' as const, type: 'bytes', param: true };
+
+describe('Quick add offers what the picker lists', () => {
+  beforeEach(aTabWithAChain);
+  afterEach(() => goTo(0));
+
+  it('offers Chain input and Chain output inside a definition, both ways, found by "chain"', () => {
+    expect(openInstance('n1')).toBe(true);
+    const entries = pickerEntries();
+    const fromInput = dropCandidates(entries, { direction: 'input', port: keyPort }, tr);
+    expect(find(fromInput, 'chainInput')?.landing).toBe('out');
+    const fromOutput = dropCandidates(entries, { direction: 'output', carried: 'bytes' }, tr);
+    expect(find(fromOutput, 'chainOutput')?.landing).toBe('in');
+    // The popover's own search, as typed: "chain"
+    const onPick = jest.fn();
+    render(
+      <DropAddPopover
+        entries={fromInput.map(c => c.entry)}
+        at={{ x: 0, y: 0 }}
+        onPick={onPick}
+        onCancel={jest.fn()}
+      />
+    );
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'chain' } });
+    const rows = Array.from(
+      document.querySelectorAll('[data-drop-add-popover] [data-drop-add-row]')
+    ).map(r => r.textContent ?? '');
+    expect(rows.some(r => r.includes('Chain input'))).toBe(true);
+  });
+
+  it('fits a new Chain input or output to any value type its first wire carries', () => {
+    expect(openInstance('n1')).toBe(true);
+    const entries = pickerEntries();
+    for (const type of ['text', 'number', 'record', 'list<bytes>']) {
+      const port = { id: 'x', direction: 'in' as const, type };
+      expect(
+        find(dropCandidates(entries, { direction: 'input', port }, tr), 'chainInput')
+      ).toBeTruthy();
+      expect(
+        find(dropCandidates(entries, { direction: 'output', carried: type }, tr), 'chainOutput')
+      ).toBeTruthy();
+    }
+  });
+
+  it('offers no Chain input or output on a sheet', () => {
+    const entries = pickerEntries();
+    const c = [
+      ...dropCandidates(entries, { direction: 'input', port: keyPort }, tr),
+      ...dropCandidates(entries, { direction: 'output', carried: 'bytes' }, tr),
+    ];
+    expect(keys(c)).not.toContain('chainInput');
+    expect(keys(c)).not.toContain('chainOutput');
+  });
+
+  it.each([
+    ['on a sheet', false],
+    ['inside a definition', true],
+  ])('offers every picker entry %s for a wire that fits it', (_, inside) => {
+    if (inside) expect(openInstance('n1')).toBe(true);
+    const missing: string[] = [];
+    // The wire its first port's glyph stands for: a list glyph of no item type, a list of its items
+    const typeOf = (port: { type: string; items?: readonly string[] }) =>
+      port.type === 'list' ? `list<${port.items?.[0] ?? 'bytes'}>` : port.type;
+    for (const entry of pickerEntries()) {
+      if (entry.searchOnly || entry.node.kind === 'reroute') continue;
+      const input = entry.inputs[0];
+      const output = entry.outputs[0];
+      if (!input && !output) {
+        missing.push(`${entry.key} (no ports)`);
+        continue;
+      }
+      if (input) {
+        const carried = input.type === 'any' ? 'bytes' : typeOf(input);
+        const c = dropCandidates([entry], { direction: 'output', carried }, tr);
+        if (!find(c, entry.key)) missing.push(`${entry.key} from a ${carried} wire`);
+      }
+      if (output) {
+        const port = { id: 'x', direction: 'in' as const, type: 'any' };
+        const c = dropCandidates([entry], { direction: 'input', port }, tr);
+        if (!find(c, entry.key)) missing.push(`${entry.key} into an input`);
+      }
+    }
+    expect(missing).toEqual([]);
   });
 });
 

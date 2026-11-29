@@ -103,7 +103,9 @@
   padding-left: 12px;
 }
 
+// Positioned: a line's hover text is anchored over the line itself (HoverHint's contract)
 .note {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;

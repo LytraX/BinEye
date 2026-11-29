@@ -262,114 +262,21 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   addNode(node, at) {
     if (!editable('addNode')) return '';
     const id = `n${get().nextId}`;
-    let created: BmUiNode;
-    if (node.kind === 'op') {
-      const spec = specOf(node.op);
-      created = {
-        id,
-        x: at.x,
-        y: at.y,
-        kind: 'op',
-        op: node.op,
-        params: { ...(spec ? defaultParams(spec) : {}), ...(node.params ?? {}) },
-      };
-    } else if (node.kind === 'file') {
-      created = { id, x: at.x, y: at.y, kind: 'file', source: null };
-    } else if (node.kind === 'input') {
-      // Its bytes: an inline data source, empty, typed as hex
+    // An Input's or a List input's bytes: an inline data source, empty (an Input's typed as hex)
+    let source: string | null = null;
+    if (node.kind === 'input' || node.kind === 'input.list') {
       const sources = useSourceStore.getState();
-      const source = sources.newId();
+      source = sources.newId();
+      const form = node.kind === 'input' ? 'hex' : 'text';
       sources.put(source, {
-        ref: { id: source, kind: 'data', kindVersion: 1, mode: 'inline', form: 'hex', value: '' },
+        ref: { id: source, kind: 'data', kindVersion: 1, mode: 'inline', form, value: '' },
         state: 'ready',
         value: { hex: '' },
         size: 0,
       });
-      created = { id, x: at.x, y: at.y, kind: 'input', source };
-    } else if (node.kind === 'input.number') {
-      created = { id, x: at.x, y: at.y, kind: 'input.number', text: '0', bits: 8, signed: false };
-    } else if (node.kind === 'input.list') {
-      // Its items: an inline data source's text, empty, as an Input's
-      const sources = useSourceStore.getState();
-      const source = sources.newId();
-      sources.put(source, {
-        ref: {
-          id: source,
-          kind: 'data',
-          kindVersion: 1,
-          mode: 'inline',
-          form: 'text',
-          value: '',
-        },
-        state: 'ready',
-        value: { hex: '' },
-        size: 0,
-      });
-      created = {
-        id,
-        x: at.x,
-        y: at.y,
-        kind: 'input.list',
-        source,
-        itemType: 'text',
-        mark: 'dot',
-        group: 'none',
-        as: 'automatic',
-      };
-    } else if (node.kind === 'chainInput' || node.kind === 'chainOutput') {
-      const raw = newBoundary(node.kind, get().nodes);
-      if (!raw) return '';
-      created = {
-        id,
-        x: at.x,
-        y: at.y,
-        kind: node.kind,
-        raw: { ...raw, id, x: at.x, y: at.y },
-      } as BmUiNode;
-    } else if (node.kind === 'reroute') {
-      created = { id, x: at.x, y: at.y, kind: 'reroute', ...DEFAULT_JUNCTION_DIRECTIONS };
-    } else if (node.kind === 'monitor.text') {
-      created = {
-        id,
-        x: at.x,
-        y: at.y,
-        kind: 'monitor.text',
-        ...TEXT_MONITOR_DEFAULT_SIZE,
-        // A new view detects; a document's keeps the encoding it was saved with
-        encoding: TEXT_AUTO,
-      };
-    } else if (node.kind === 'monitor.tree') {
-      created = {
-        id,
-        x: at.x,
-        y: at.y,
-        kind: 'monitor.tree',
-        ...TREE_MONITOR_DEFAULT_SIZE,
-        pins: [],
-      };
-    } else if (node.kind === 'monitor.check') {
-      created = {
-        id,
-        x: at.x,
-        y: at.y,
-        kind: 'monitor.check',
-        ...CHECK_MONITOR_DEFAULT_SIZE,
-        inputs: [],
-        rows: [],
-      };
-    } else if (node.kind === 'monitor.entropy') {
-      created = {
-        id,
-        x: at.x,
-        y: at.y,
-        kind: 'monitor.entropy',
-        ...ENTROPY_MONITOR_DEFAULT_SIZE,
-        blockSize: ENTROPY_BLOCK_DEFAULT,
-        mode: 'entropy',
-      };
-    } else {
-      created = { id, x: at.x, y: at.y, kind: 'monitor.hex', ...HEX_MONITOR_DEFAULT_SIZE };
     }
+    const created = newNodeOf(node, { id, at, nodes: get().nodes, source });
+    if (!created) return '';
     set(s => ({
       nodes: [...s.nodes, created],
       zStack: [...s.zStack, id],
@@ -1037,6 +944,121 @@ function newBoundary(kind: 'chainInput' | 'chainOutput', nodes: readonly BmUiNod
 }
 
 /** What a chain's port may carry (bitsmixer-chains.md 1.1): no `any` */
+/**
+ * The node a picker entry makes, as the sheet holds it (no side effects): what `addNode` adds, and
+ * what Quick add asks the ports of (`portsOf`), so both see one node. `source`: an Input's or List
+ * input's, made by the caller. Null when it can't be made here (a Chain input or output with no
+ * definition shown)
+ */
+export function newNodeOf(
+  node: NewNode,
+  {
+    id,
+    at,
+    nodes,
+    source = null,
+  }: {
+    id: string;
+    at: { x: number; y: number };
+    nodes: readonly BmUiNode[];
+    source?: string | null;
+  }
+): BmUiNode | null {
+  let created: BmUiNode;
+  if (node.kind === 'op') {
+    const spec = specOf(node.op);
+    created = {
+      id,
+      x: at.x,
+      y: at.y,
+      kind: 'op',
+      op: node.op,
+      params: { ...(spec ? defaultParams(spec) : {}), ...(node.params ?? {}) },
+    };
+  } else if (node.kind === 'file') {
+    created = { id, x: at.x, y: at.y, kind: 'file', source: null };
+  } else if (node.kind === 'input') {
+    created = { id, x: at.x, y: at.y, kind: 'input', source: source ?? '' };
+  } else if (node.kind === 'input.number') {
+    created = { id, x: at.x, y: at.y, kind: 'input.number', text: '0', bits: 8, signed: false };
+  } else if (node.kind === 'input.list') {
+    created = {
+      id,
+      x: at.x,
+      y: at.y,
+      kind: 'input.list',
+      source: source ?? '',
+      itemType: 'text',
+      mark: 'dot',
+      group: 'none',
+      as: 'automatic',
+    };
+  } else if (node.kind === 'chainInput' || node.kind === 'chainOutput') {
+    const raw = newBoundary(node.kind, nodes);
+    if (!raw) return null;
+    created = {
+      id,
+      x: at.x,
+      y: at.y,
+      kind: node.kind,
+      raw: { ...raw, id, x: at.x, y: at.y },
+    } as BmUiNode;
+  } else if (node.kind === 'reroute') {
+    created = { id, x: at.x, y: at.y, kind: 'reroute', ...DEFAULT_JUNCTION_DIRECTIONS };
+  } else if (node.kind === 'monitor.text') {
+    created = {
+      id,
+      x: at.x,
+      y: at.y,
+      kind: 'monitor.text',
+      ...TEXT_MONITOR_DEFAULT_SIZE,
+      // A new view detects; a document's keeps the encoding it was saved with
+      encoding: TEXT_AUTO,
+    };
+  } else if (node.kind === 'monitor.tree') {
+    created = {
+      id,
+      x: at.x,
+      y: at.y,
+      kind: 'monitor.tree',
+      ...TREE_MONITOR_DEFAULT_SIZE,
+      pins: [],
+    };
+  } else if (node.kind === 'monitor.check') {
+    created = {
+      id,
+      x: at.x,
+      y: at.y,
+      kind: 'monitor.check',
+      ...CHECK_MONITOR_DEFAULT_SIZE,
+      inputs: [],
+      rows: [],
+    };
+  } else if (node.kind === 'monitor.entropy') {
+    created = {
+      id,
+      x: at.x,
+      y: at.y,
+      kind: 'monitor.entropy',
+      ...ENTROPY_MONITOR_DEFAULT_SIZE,
+      blockSize: ENTROPY_BLOCK_DEFAULT,
+      mode: 'entropy',
+    };
+  } else if (node.kind === 'monitor.hex') {
+    created = { id, x: at.x, y: at.y, kind: 'monitor.hex', ...HEX_MONITOR_DEFAULT_SIZE };
+  } else {
+    // Every kind a picker entry can make is made above: a new one fails to compile here
+    const unmade: never = node;
+    return unmade;
+  }
+  return created;
+}
+
+/** Whether a Chain input's or output's first wire can give it `type` (a port's value type) */
+export function firstWireTypes(type: string): boolean {
+  return PORT_TYPES.has(type);
+}
+
 const PORT_TYPES = new Set([
   'bytes',
   'text',

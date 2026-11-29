@@ -12,6 +12,7 @@ import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { listDefaultId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { missingInput } from '@/bitsmixer/stores/ports';
 import {
+  chainInputHasValue,
   chainInputSource,
   nodeOfEnginePath,
   engineScope,
@@ -438,6 +439,27 @@ describe('a Tree monitor and Auto inside an instance', () => {
     expect(usePinDrafts.getState().detected[versionViewKey(after, 'tv')]).toBe('utf-16le');
     expect(usePinDrafts.getState().detected[versionViewKey(before, 'tv')]).toBeUndefined();
     usePinDrafts.getState().setDetected(versionViewKey(after, 'tv'), null);
+    goTo(0);
+  });
+});
+
+describe('a Chain input of a definition opened on its own', () => {
+  it('has its test value, else its default, else no value', () => {
+    goTo(0);
+    const version = useChainsStore.getState().versions.find(v => v.id === defaults.id) as ChainDoc;
+    // c1: a default only; c3: a list default; c4: neither
+    expect(openAlone({ id: version.id, hash: version.hash })).toBe(true);
+    expect(chainInputHasValue('c1')).toBe(true);
+    expect(chainInputHasValue('c3')).toBe(true);
+    expect(chainInputHasValue('c4')).toBe(false);
+    const sheet = useSheetStore.getState();
+    expect(missingInput(sheet, 'c4')).not.toBeNull();
+    expect(missingInput(sheet, 'r4')).not.toBeNull();
+    expect(missingInput(sheet, 'r1')).toBeNull();
+    // A test value alone gives it one
+    useSheetStore.getState().setBoundary('c4', { test: { form: 'hex', value: '41' } } as never);
+    expect(chainInputHasValue('c4')).toBe(true);
+    expect(missingInput(useSheetStore.getState(), 'r4')).toBeNull();
     goTo(0);
   });
 });

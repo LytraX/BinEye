@@ -14,15 +14,18 @@
  */
 import React from 'react';
 import type { DropEntry } from '@features/node-canvas/picker/drop-add-popover';
-import { JUNCTION_IN, JUNCTION_OUT } from '@features/node-canvas/nodes/junction';
 import { howTaken, takesListWhole } from '@shared/tools/bitsmixer/list-types';
-import { opText, specOf } from '@/bitsmixer/engine/ops';
+import { opText } from '@/bitsmixer/engine/ops';
 import { Glyph, type Entry } from '@/bitsmixer/features/picker/picker';
 import { converterOpFor, DECODE_TEXT } from '@shared/tools/bitsmixer/projection/converters';
-import { inputTakes, insertingConverters } from '@/bitsmixer/stores/ports';
+import { inputTakes, insertingConverters, portsOf } from '@/bitsmixer/stores/ports';
 import { type BmPort } from '@shared/tools/bitsmixer/projection/ports';
-import type { NewNode } from '@/bitsmixer/stores/sheet-store';
-import { FILE_OUT, MONITOR_IN } from '@shared/tools/bitsmixer/projection/sheet';
+import {
+  firstWireTypes,
+  newNodeOf,
+  useSheetStore,
+  type NewNode,
+} from '@/bitsmixer/stores/sheet-store';
 
 /** One offer, with what the sheet does when it's chosen */
 export interface DropCandidate {
@@ -33,81 +36,34 @@ export interface DropCandidate {
   landing: string;
 }
 
-/** The inputs a picker entry's node has, as the port rules see them (views and sources fixed) */
-function entryInputs(node: NewNode): BmPort[] {
-  switch (node.kind) {
-    case 'reroute':
-      return [{ id: JUNCTION_IN, direction: 'in', type: 'any' }];
-    case 'op': {
-      const spec = specOf(node.op);
-      if (!spec) return [];
-      return [
-        ...spec.inputs.map(p => ({
-          id: p.id,
-          direction: 'in' as const,
-          type: p.type,
-          ...(p.accepts ? { accepts: p.accepts } : {}),
-          ...(p.items ? { items: p.items } : {}),
-        })),
-        ...spec.params
-          .filter(p => p.port)
-          .map(p => ({
-            id: p.id,
-            direction: 'in' as const,
-            type: p.port?.type ?? 'bytes',
-            param: true,
-          })),
-      ];
-    }
-    case 'monitor.hex':
-    case 'monitor.text':
-    case 'monitor.check':
-      // A view's port takes any value; a Check letter too (its first, `a`)
-      return [
-        { id: node.kind === 'monitor.check' ? 'a' : MONITOR_IN, direction: 'in', type: 'any' },
-      ];
-    case 'monitor.tree':
-      return [{ id: MONITOR_IN, direction: 'in', type: 'record' }];
-    case 'monitor.entropy':
-      return [{ id: MONITOR_IN, direction: 'in', type: 'bytes' }];
-    default:
-      return []; // the sources have no input
-  }
+/**
+ * The ports a picker entry's node has: the sheet's own ports of the node the entry makes
+ * (`newNodeOf`, `portsOf`), so every kind the picker lists is offered by the same rules, with no
+ * table of its own. None when the node can't be made here
+ */
+function entryPorts(node: NewNode, direction: 'in' | 'out'): BmPort[] {
+  const made = newNodeOf(node, {
+    id: ENTRY_ID,
+    at: { x: 0, y: 0 },
+    nodes: useSheetStore.getState().nodes,
+  });
+  return made ? portsOf(made).filter(p => p.direction === direction) : [];
 }
 
-/** The outputs a picker entry's node gives (unwired: the types its spec shows) */
-function entryOutputs(node: NewNode): BmPort[] {
-  switch (node.kind) {
-    case 'reroute':
-      return [{ id: JUNCTION_OUT, direction: 'out', type: 'any' }];
-    case 'file':
-    case 'input':
-      return [{ id: FILE_OUT, direction: 'out', type: 'bytes' }];
-    case 'input.number':
-      return [{ id: FILE_OUT, direction: 'out', type: 'number' }];
-    case 'input.list':
-      return [{ id: FILE_OUT, direction: 'out', type: 'list<text>' }];
-    case 'op': {
-      const spec = specOf(node.op);
-      if (!spec) return [];
-      return spec.outputs
-        .filter(p => !p.internal)
-        .map(p => ({ id: p.id, direction: 'out' as const, type: p.type }));
-    }
-    default:
-      return []; // the views have no output
-  }
-}
+/** A node id no sheet uses: the node an entry would make, only asked its ports */
+const ENTRY_ID = '~entry';
 
 /** The id of the output a new node's wire leaves from (its first one), or null when it has none */
 export function firstOutput(node: NewNode): string | null {
-  return entryOutputs(node)[0]?.id ?? null;
+  return entryPorts(node, 'out')[0]?.id ?? null;
 }
 
 /** How an input takes `carried`: as it is, per item, or only with a converter chip; null: not */
 function takeTier(port: BmPort, carried: string): 0 | 1 | 2 | null {
   // From a Reroute with nothing on its input: anything may be offered, as any wire may enter it
   if (carried === 'any') return 2;
+  // A new Chain output: its first wire gives it its type, so it takes the wire as it is
+  if (port.firstWire) return firstWireTypes(carried) ? 0 : null;
   if (port.type === 'any') return 2;
   const how = howTaken(port, carried);
   if (how === 'each') return 1;
@@ -118,9 +74,13 @@ function takeTier(port: BmPort, carried: string): 0 | 1 | 2 | null {
   return inputTakes(port, carried) ? 2 : null;
 }
 
-/** Whether an output's type can reach `port` (the same rule read from the other side) */
-function feedsTier(port: BmPort, outType: string): 0 | 1 | 2 | null {
-  return takeTier(port, outType);
+/**
+ * Whether an entry's output can reach `port` (the same rule read from the other side). A new Chain
+ * input's output takes the port's type from its first wire, so it gives what the port wants
+ */
+function feedsTier(port: BmPort, out: BmPort): 0 | 1 | 2 | null {
+  if (out.firstWire) return firstWireTypes(port.type) ? 0 : port.type === 'any' ? 2 : null;
+  return takeTier(port, out.type);
 }
 
 /** The landing port's label, in the op's own words where it has them */
@@ -134,7 +94,7 @@ function portLabel(node: NewNode, port: BmPort): string {
       return label;
     }
   }
-  return port.id;
+  return port.label ?? port.id;
 }
 
 /** The signature a candidate row shows: the entry's own glyphs ('s picker glyphs) */
@@ -177,7 +137,7 @@ export function dropCandidates(
     if (entry.node.kind === 'reroute') return; // added pinned below
     if (drag.direction === 'output') {
       let best: { port: BmPort; tier: 0 | 1 | 2 } | null = null;
-      for (const port of entryInputs(entry.node)) {
+      for (const port of entryPorts(entry.node, 'in')) {
         const tier = takeTier(port, drag.carried);
         if (tier !== null && (!best || tier < best.tier)) best = { port, tier };
       }
@@ -200,11 +160,11 @@ export function dropCandidates(
     } else {
       // read from the dragged port's side: which entries' outputs it takes, whole or per item
       let best: { port: BmPort; tier: 0 | 1 | 2 } | null = null;
-      for (const port of entryOutputs(entry.node)) {
+      for (const port of entryPorts(entry.node, 'out')) {
         // A spec's list output comes untyped (its items follow its input's): the drag port would
         // take it once the items show, so it stands at the last tier rather than being refused
         const tier =
-          feedsTier(drag.port, port.type) ??
+          feedsTier(drag.port, port) ??
           (port.type === 'list' && takesListWhole(drag.port) ? 2 : null);
         if (tier === null) continue;
         if (!best || tier < best.tier) best = { port, tier };

@@ -990,8 +990,9 @@ export function setWireSource(fn: typeof wireSource): void {
  * A Chain input of the definition shown, opened from an instance, as the engine reads it: the wire
  * into the instance's port on the sheet above (its converter when one runs; and above that, while
  * that's a Chain input too), else its default inside (the projection's `chainInputDefaultEnd`: a
- * list's producer, or the boundary holding a scalar), else nothing (`none`). Null when the shown
- * level isn't inside an instance, or the node isn't a Chain input
+ * list's producer, or the boundary holding a scalar), else nothing (`none`). On a definition
+ * opened on its own, `none` for a Chain input with neither a test value nor a default. Null
+ * otherwise: on a tab, a node that isn't a Chain input, or one that reads itself
  */
 export function chainInputSource(
   id: string
@@ -1023,10 +1024,23 @@ export function chainInputSource(
       level--;
       continue;
     }
+    // A Chain input of the definition opened on its own: its test value, else its default
+    if (from?.kind === 'chainInput' && !aloneValue(from.raw)) return { none: true };
     const path = levels.slice(base + 1, level).map(l => l.instance as string);
     return { end: { node: [...path, end.node].join('/'), port: end.port } };
   }
+  // The shown level is the definition opened on its own: a Chain input with neither value gives
+  // nothing (`projectAlone`), the others are their own engine nodes
+  if (base >= 0 && level === base) {
+    const boundary = nodes.find(n => n.id === node);
+    if (boundary?.kind === 'chainInput' && !aloneValue(boundary.raw)) return { none: true };
+  }
   return null;
+}
+
+/** A Chain input's value in a definition opened on its own: its test value, else its default */
+function aloneValue(raw: ChainInputNodeDoc): boolean {
+  return !!(raw.test ?? raw.default);
 }
 
 /** The engine's end a Chain input of the definition shown reads (`chainInputSource`), or null */
@@ -1036,8 +1050,9 @@ export function chainInputEnd(id: string): { node: string; port: string } | null
 }
 
 /**
- * Whether a node of the sheet shown has a value as a Chain input inside an instance: false when
- * its port is unwired and it has no default, so what it feeds says "no input" as on a sheet
+ * Whether a node of the sheet shown has a value as a Chain input: false inside an instance when
+ * its port is unwired and it has no default, and on a definition opened on its own when it has
+ * neither a test value nor a default, so it and what it feeds say "no input" as on a sheet
  */
 export function chainInputHasValue(id: string): boolean {
   const source = chainInputSource(id);

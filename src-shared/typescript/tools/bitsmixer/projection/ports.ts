@@ -29,6 +29,11 @@ export interface BmPort {
   accepts?: readonly string[];
   /** A list port's item types (its spec's `items`) */
   items?: readonly string[];
+  /**
+   * A Chain input's or output's port: the node's first wire gives it its type (the sheet store's
+   * `connect`), so one with no wire yet fits any value type
+   */
+  firstWire?: boolean;
 }
 
 /** A node's flow of types: its op's typing (which ports run per item), and its outputs' types */
@@ -65,9 +70,25 @@ export function portRules(specOf: OpLookup) {
       case 'opaque':
         return [];
       case 'chainInput':
-        return [{ id: 'out', direction: 'out', type: node.raw.valueType, label: node.raw.name }];
+        return [
+          {
+            id: 'out',
+            direction: 'out',
+            type: node.raw.valueType,
+            label: node.raw.name,
+            firstWire: true,
+          },
+        ];
       case 'chainOutput':
-        return [{ id: 'in', direction: 'in', type: node.raw.valueType, label: node.raw.name }];
+        return [
+          {
+            id: 'in',
+            direction: 'in',
+            type: node.raw.valueType,
+            label: node.raw.name,
+            firstWire: true,
+          },
+        ];
       case 'chain': {
         const { inputs, outputs } = chainPorts(node.definition);
         return [
