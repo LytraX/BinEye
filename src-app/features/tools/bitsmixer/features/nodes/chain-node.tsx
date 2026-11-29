@@ -1,6 +1,8 @@
 import { memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuComponent, LuSquareArrowOutUpRight } from 'react-icons/lu';
+import IconButton from '@mui/joy/IconButton';
+import { HoverHint } from '@ui/controls/hint-tooltip';
 import { openInstance } from '@/bitsmixer/stores/open-chain';
 import type { ChainNode as ChainNodeModel } from '@shared/tools/bitsmixer/projection/sheet';
 import { chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
@@ -28,16 +30,20 @@ export function ChainMark() {
   return <LuComponent className={styles.chainMark} aria-hidden />;
 }
 
-/** The corner button on an instance's header, on hover: opens its definition */
+/**
+ * The corner button on an instance's header, on hover: opens its definition. Beside the header's
+ * More button, so it never covers the title's status icon
+ */
 function OpenCorner({ nodeId }: { nodeId: string }) {
   const { t } = useTranslation();
   return (
-    <button
-      type="button"
+    <IconButton
+      size="sm"
+      variant="plain"
       className={styles.headerCorner}
-      title={t('tools.bitsmixer.chainEdit.open')}
       aria-label={t('tools.bitsmixer.chainEdit.open')}
       data-bm-chain-open={nodeId}
+      data-export="skip"
       // Not the header's drag
       onMouseDown={e => e.stopPropagation()}
       onClick={e => {
@@ -46,7 +52,8 @@ function OpenCorner({ nodeId }: { nodeId: string }) {
       }}
     >
       <LuSquareArrowOutUpRight aria-hidden />
-    </button>
+      <HoverHint hint={() => t('tools.bitsmixer.chainEdit.open')} placement="top" />
+    </IconButton>
   );
 }
 

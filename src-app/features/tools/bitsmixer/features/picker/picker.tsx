@@ -28,6 +28,8 @@ import {
   LuSearch,
   LuX,
 } from 'react-icons/lu';
+import Button from '@mui/joy/Button';
+import { HoverHint } from '@ui/controls/hint-tooltip';
 import { newChain, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { chainColor } from '@/bitsmixer/features/nodes/node-look';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
@@ -701,16 +703,18 @@ export function Picker() {
       </div>
       {/* New chain: an empty definition opened on its own */}
       <div className={styles.footer}>
-        <button
-          type="button"
+        <Button
+          size="sm"
+          variant="plain"
+          color="neutral"
           className={styles.footerButton}
-          title={t('tools.bitsmixer.chainEdit.newChainHint')}
+          startDecorator={<LuPlus aria-hidden />}
           data-bm-new-chain
           onClick={() => newChain()}
         >
-          <LuPlus aria-hidden />
           {t('tools.bitsmixer.chainEdit.newChain')}
-        </button>
+          <HoverHint hint={() => t('tools.bitsmixer.chainEdit.newChainHint')} placement="top" />
+        </Button>
       </div>
       <Splitter
         value={width}

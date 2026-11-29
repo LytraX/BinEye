@@ -74,7 +74,12 @@ import {
 import { isRealSheetChange, isRealTabsChange, sheetSnapshot } from './view-changes';
 import { fromManifest, toManifest } from './manifest-glue';
 import { chainsForManifest, useChainsStore } from '@/bitsmixer/stores/chains';
-import { isScopedSource, onChainsChanged } from '@/bitsmixer/stores/open-chain';
+import {
+  commitPendingTyping,
+  isOpen,
+  isScopedSource,
+  onChainsChanged,
+} from '@/bitsmixer/stores/open-chain';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
 import { LostValueError, lostChainValues, lostValues, sourcesNamed } from './lost-values';
 import { UNTITLED, useDocStore } from '@/bitsmixer/stores/doc-store';
@@ -383,6 +388,9 @@ export class Documents {
       const view = s.viewport !== viewport;
       sheet = next;
       viewport = s.viewport;
+      // A chain's definition shown: its commits say what changed (onChainsChanged), and a
+      // built-in chain's view or a refused edit changes nothing of the document's
+      if (isOpen()) return;
       if (real) this.changed();
       else if (view) this.viewChanged();
     });
@@ -400,6 +408,8 @@ export class Documents {
     });
     // A sheet left keeps its Input editors' waiting edits (they're its sources')
     onBeforeSwitch(flushInputs);
+    // A constant typed into an open chain's definition commits before anything reads it
+    onInputFlush(commitPendingTyping);
     // A chain's copy made for an instance changes sheets the sheet store doesn't show
     onChainsChanged(() => this.changed());
     let refs = useSourceStore.getState().sources;
@@ -410,6 +420,8 @@ export class Documents {
       // Only a reference's change is the document's; a state change isn't
       const ids = new Set([...Object.keys(before), ...Object.keys(refs)]);
       for (const id of ids) {
+        // An open definition's own constants are the definition's: its commit says so
+        if (isScopedSource(id)) continue;
         if (before[id]?.ref !== refs[id]?.ref) {
           this.changed();
           return;
@@ -513,6 +525,7 @@ export class Documents {
 
   /** Writes what's waiting now (the tests, and before a Save) */
   flush(): Promise<void> {
+    flushInputs();
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = null;
@@ -1379,6 +1392,8 @@ export class Documents {
   }
 
   private async persistNow(): Promise<void> {
+    // What waits to be committed goes in first: it marks the document, and this writes it
+    flushInputs();
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = null;

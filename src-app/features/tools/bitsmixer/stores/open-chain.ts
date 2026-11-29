@@ -7,16 +7,23 @@
  *   (`above`): `above[0]` is the tab's sheet, `above[k]` the definition shown before level k.
  * - **An edit commits** when the sheet store or one of the definition's own values changes: the
  *   definition's body goes through the shared edit step (`commitDefinition`, a new version when
- *   its hash changed), refused in words when 1.4 refuses it (the sheet goes back as it was). Every
- *   instance of the version, on every sheet and inside other definitions, moves to the new one.
+ *   its hash changed), refused in words when 1.4 refuses it or a holder would break it (the sheet
+ *   goes back as it was). Every instance of the version, on every sheet and inside other
+ *   definitions, moves to the new one, and the document hears of each commit.
  * - **What the engine computes:** from an instance, the tab's graph, its inner nodes read under
  *   the instance's path (`n5/n3`); on its own, the definition itself, its Chain inputs holding their
  *   test values (`engineScope`).
- * - **A built-in chain is read-only:** an edit is refused and the bar's line flashes once.
+ * - **A built-in chain is read-only:** what its hash covers is refused, the bar's line flashing once
+ *   per refused action; its view (pan, zoom, a monitor's size and look) is free for the session and
+ *   never committed.
+ * - **What's kept:** the versions the sheets and the definitions they use name, each chain's latest
+ *   versions, and the versions shown; the others leave the store whenever what the sheets use
+ *   changes (the format's `keptChainEntries`, as the write keeps them).
  *
  * A tab switch, or another document, leaves every level.
  */
 import { create } from 'zustand';
+import i18n from 'i18next';
 import type {
   ChainDoc,
   ChainInputNodeDoc,
@@ -27,21 +34,33 @@ import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { hashChain } from '@shared/format/bitsmixer/chains';
 import {
   chainReadOf,
+  chainRefOf,
   chainRefusal,
   commitDefinition,
+  commitRefusal,
   copyChain,
+  keptVersions,
   newChainId,
   nextPortId,
+  portWireGone,
   removedPorts,
   versionKey,
   type ChainMove,
   type ChainRef,
   type ChainRefusal,
+  type EdgeEnds,
 } from '@shared/tools/bitsmixer/chain-edit';
-import type { BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { BmEdge, BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { inlineBytes, bytesToHex } from '@shared/tools/bitsmixer/projection/inline-data';
 import { specOf } from '@/bitsmixer/engine/ops';
-import { flushShownSheet, setBoundaryMaker, setEditGuard, useSheetStore } from './sheet-store';
+import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
+import {
+  flushShownSheet,
+  setBoundaryMaker,
+  setEditGuard,
+  useSheetStore,
+  type SheetAction,
+} from './sheet-store';
 import {
   heldShown,
   runBeforeSwitch,
@@ -55,8 +74,6 @@ import { EMPTY_DRAFTS } from './param-drafts';
 import { catalogueOf, useChainsStore, versionOf } from './chains';
 import { definitionBody, definitionSheet } from './chain-sheet';
 import { useDocStore } from './doc-store';
-import i18n from 'i18next';
-import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { chainTitle } from './chain-interface';
 
 export interface OpenLevel {
@@ -72,9 +89,12 @@ export interface OpenChainState {
   levels: OpenLevel[];
   /** The sheets above the one shown: `above[0]` the tab's, `above[k]` the level before k */
   above: HeldSheet[];
-  /** The bar's words after a refused edit, and a count that makes its line flash */
+  /** The bar's words after a refused edit */
   refusal: ChainRefusal | null;
+  /** Counts the refused actions: each makes the bar's line flash once */
   flash: number;
+  /** When the last refusal came (`performance.now()`): only a refusal now flashes, never a mount */
+  flashAt: number;
 }
 
 export const useOpenChain = create<OpenChainState>()(() => ({
@@ -82,6 +102,7 @@ export const useOpenChain = create<OpenChainState>()(() => ({
   above: [],
   refusal: null,
   flash: 0,
+  flashAt: 0,
 }));
 
 /**
@@ -94,16 +115,19 @@ let committed: {
   sources: Record<string, SourceRuntime | undefined>;
 } | null = null;
 
+function isValueNode(n: BmUiNode): n is Extract<BmUiNode, { kind: 'input' | 'input.list' }> {
+  return n.kind === 'input' || n.kind === 'input.list';
+}
+
 /** The shown definition as it is now, for a refused edit to go back to */
 function snapshot(): NonNullable<typeof committed> {
   const { nodes, edges } = useSheetStore.getState();
   const all = useSourceStore.getState().sources;
   const sources: Record<string, SourceRuntime | undefined> = {};
-  for (const n of nodes)
-    if ((n.kind === 'input' || n.kind === 'input.list') && n.source)
-      sources[n.source] = all[n.source];
+  for (const n of nodes) if (isValueNode(n) && n.source) sources[n.source] = all[n.source];
   return { nodes, edges, sources };
 }
+
 /** Set while this module changes the stores itself: no commit of its own changes */
 let applying = 0;
 
@@ -133,9 +157,23 @@ export function shownReadOnly(): boolean {
   return !!level && isBuiltInChainId(level.chain.id);
 }
 
-/** A refused edit: the bar's words, its line flashing once */
+/** Set while a refused action's flash is under way: the rest of that action flashes nothing */
+let flashedNow = false;
+
+/**
+ * A refused edit: the bar's words, when there are any, and its line flashing once for the action
+ * (an action that tries several changes still flashes once)
+ */
 export function refuse(refusal: ChainRefusal | null = null): void {
-  useOpenChain.setState(s => ({ refusal, flash: s.flash + 1 }));
+  const flash = !flashedNow;
+  if (flash) {
+    flashedNow = true;
+    setTimeout(() => (flashedNow = false), 0);
+  }
+  useOpenChain.setState(s => ({
+    refusal: refusal ?? s.refusal,
+    ...(flash ? { flash: s.flash + 1, flashAt: performance.now() } : {}),
+  }));
 }
 
 // ---- the definition's own sources in the source store -----------------------------------------
@@ -163,10 +201,7 @@ export function isScopedSource(id: string): boolean {
   if (levels.some(l => [...l.sourceIds.values()].includes(id))) return true;
   // An Input added inside the definition shown
   return (
-    levels.length > 0 &&
-    useSheetStore
-      .getState()
-      .nodes.some(n => (n.kind === 'input' || n.kind === 'input.list') && n.source === id)
+    levels.length > 0 && useSheetStore.getState().nodes.some(n => isValueNode(n) && n.source === id)
   );
 }
 
@@ -191,8 +226,7 @@ function dropSources(level: OpenLevel, nodes: readonly BmUiNode[]): void {
   const store = useSourceStore.getState();
   const ids = new Set(level.sourceIds.values());
   // An Input added inside the definition: its source is the definition's too
-  for (const n of nodes)
-    if ((n.kind === 'input' || n.kind === 'input.list') && n.source) ids.add(n.source);
+  for (const n of nodes) if (isValueNode(n) && n.source) ids.add(n.source);
   for (const id of ids) if (store.sources[id]) store.remove(id);
 }
 
@@ -202,8 +236,7 @@ function localIdsOf(level: OpenLevel, definition: ChainDoc): Map<string, string>
   for (const [own, store] of level.sourceIds) local.set(store, own);
   const taken = new Set(definition.sources.map(s => s.id));
   for (const n of useSheetStore.getState().nodes) {
-    if ((n.kind !== 'input' && n.kind !== 'input.list') || !n.source || local.has(n.source))
-      continue;
+    if (!isValueNode(n) || !n.source || local.has(n.source)) continue;
     let id = n.source;
     for (let k = 2; taken.has(id); k++) id = `${n.source}-${k}`;
     taken.add(id);
@@ -259,7 +292,7 @@ function applyMoves(moves: readonly ChainMove[]): void {
 /** "Hex view ← DER, on Sheet 2": a wire by its two ends and where it was */
 function wireWords(
   nodes: readonly { id: string }[],
-  e: { from: { node: string; port: string }; to: { node: string; port: string } },
+  e: EdgeEnds,
   place: string,
   ports: ReadonlyMap<string, string> = new Map(),
   instances: ReadonlySet<string> = new Set()
@@ -276,8 +309,9 @@ function wireWords(
 }
 
 /**
- * The wires on a version's removed ports go from its instances on every sheet: the words for
- * each, for the toolbar's message
+ * The wires on a version's removed ports go from its instances on every sheet. Each tab's are
+ * worded for the toolbar's message; a held definition's go quietly (the commit's own `dropped`
+ * words them, once)
  */
 function dropPortWires(version: ChainDoc, removed: ReadonlySet<string>): string[] {
   if (!removed.size) return [];
@@ -292,19 +326,19 @@ function dropPortWires(version: ChainDoc, removed: ReadonlySet<string>): string[
     }),
     ...version.params.map(p => [p.id, p.name] as [string, string]),
   ]);
-  const drop = (sheet: { nodes: BmUiNode[]; edges: BmSheet['edges'] }, place: string) => {
+  const drop = (sheet: { nodes: BmUiNode[]; edges: BmEdge[] }, place: string | null) => {
     const ids = new Set(
       sheet.nodes.flatMap(n =>
         n.kind === 'chain' && versionKey(n.definition) === key ? [n.id] : []
       )
     );
     if (!ids.size) return sheet.edges;
-    const gone = (e: BmSheet['edges'][number]) =>
-      (ids.has(e.to.node) && removed.has(e.to.port)) ||
-      (ids.has(e.from.node) && removed.has(e.from.port));
-    for (const e of sheet.edges)
-      if (gone(e)) words.push(wireWords(sheet.nodes, e, place, ports, ids));
-    return sheet.edges.some(gone) ? sheet.edges.filter(e => !gone(e)) : sheet.edges;
+    const gone = portWireGone(node => (ids.has(node) ? removed : undefined));
+    const lost = sheet.edges.filter(gone);
+    if (!lost.length) return sheet.edges;
+    if (place !== null)
+      for (const e of lost) words.push(wireWords(sheet.nodes, e, place, ports, ids));
+    return sheet.edges.filter(e => !gone(e));
   };
   const tabs = useSheetsStore.getState().tabs;
   const tabName = (id: string) => tabs.find(t => t.id === id)?.displayName ?? id;
@@ -318,11 +352,7 @@ function dropPortWires(version: ChainDoc, removed: ReadonlySet<string>): string[
     useSheetsStore.setState({ held });
     const open = useOpenChain.getState();
     const above = open.above.map((h, k) => {
-      const place =
-        k === 0
-          ? tabName(sheets.activeId)
-          : chainTitle(versionOf(open.levels[k - 1].chain) ?? { id: '', card: { name: '' } });
-      const edges = drop(h, place);
+      const edges = drop(h, k === 0 ? tabName(sheets.activeId) : null);
       return edges === h.edges ? h : { ...h, edges };
     });
     useOpenChain.setState({ above });
@@ -330,37 +360,61 @@ function dropPortWires(version: ChainDoc, removed: ReadonlySet<string>): string[
   return words;
 }
 
-function allSheetNodes(): BmUiNode[][] {
+/** Every chain instance of every sheet: the shown one, the held tabs, the held levels */
+function sheetRoots(): ChainRef[] {
   const open = useOpenChain.getState();
-  return [
+  const roots: ChainRef[] = [];
+  for (const nodes of [
     useSheetStore.getState().nodes,
     ...Object.values(useSheetsStore.getState().held).map(h => h.nodes),
     ...open.above.map(h => h.nodes),
-  ];
+  ])
+    for (const n of nodes) if (n.kind === 'chain') roots.push(n.definition);
+  return roots;
 }
 
-/** The versions nothing names go; every sheet takes the catalogue of what's left */
-function settle(): void {
-  const roots: ChainRef[] = [];
-  for (const nodes of allSheetNodes())
-    for (const n of nodes) if (n.kind === 'chain') roots.push(n.definition);
-  useChainsStore.getState().prune(
-    roots,
-    useOpenChain.getState().levels.map(l => l.chain)
+/**
+ * What the document keeps stays, the rest goes (from the store, so from the engine); every sheet
+ * takes the catalogue of what's left when it changed
+ */
+export function settle(): void {
+  const chains = useChainsStore.getState();
+  const kept = keptVersions(
+    chains.versions,
+    chains.unreadable,
+    sheetRoots(),
+    useOpenChain.getState().levels.map(l => l.chain),
+    chains.superseded
   );
-  const chains = catalogueOf(useChainsStore.getState().versions);
+  if (kept.length !== chains.versions.length) chains.keepOnly(kept);
+  const catalogue = catalogueOf(useChainsStore.getState().versions);
   quietly(() => {
-    useSheetStore.setState({ chains });
+    if (useSheetStore.getState().chains !== catalogue)
+      useSheetStore.setState({ chains: catalogue });
     const sheets = useSheetsStore.getState();
-    const held: Record<string, HeldSheet> = {};
-    for (const [id, h] of Object.entries(sheets.held)) held[id] = { ...h, chains };
-    useSheetsStore.setState({ held });
-    useOpenChain.setState(s => ({ above: s.above.map(h => ({ ...h, chains })) }));
+    if (Object.values(sheets.held).some(h => h.chains !== catalogue)) {
+      const held: Record<string, HeldSheet> = {};
+      for (const [id, h] of Object.entries(sheets.held)) held[id] = { ...h, chains: catalogue };
+      useSheetsStore.setState({ held });
+    }
+    if (useOpenChain.getState().above.some(h => h.chains !== catalogue))
+      useOpenChain.setState(s => ({ above: s.above.map(h => ({ ...h, chains: catalogue })) }));
+  });
+}
+
+/** What the sheets use changed (a node gone, a tab closed): what nothing keeps goes, once per task */
+let settleQueued = false;
+function queueSettle(): void {
+  if (settleQueued) return;
+  settleQueued = true;
+  queueMicrotask(() => {
+    settleQueued = false;
+    settle();
   });
 }
 
 /**
- * How many instances of a version the document has: on its sheets, and in the other versions'
+ * How many instances of a version the document has: on its tabs, and in the other versions'
  * definitions
  */
 export function usesOf(ref: ChainRef): number {
@@ -376,8 +430,8 @@ export function usesOf(ref: ChainRef): number {
   for (const v of useChainsStore.getState().versions) {
     if (versionKey(v) === key) continue;
     for (const n of v.sheet.nodes) {
-      const r = n as { type?: string; chain?: string; hash?: string };
-      if (r.type === 'chain' && r.chain === ref.id && r.hash === ref.hash) count++;
+      const r = chainRefOf(n);
+      if (r && versionKey(r) === key) count++;
     }
   }
   return count;
@@ -385,48 +439,81 @@ export function usesOf(ref: ChainRef): number {
 
 // ---- commit -------------------------------------------------------------------------------------
 
-/** The shown definition as the sheet store has it now, committed: a new version, or refused */
+/** What the document hears after a change of its chains no sheet-store change carries */
+const chainListeners = new Set<() => void>();
+
+export function onChainsChanged(fn: () => void): () => void {
+  chainListeners.add(fn);
+  return () => {
+    chainListeners.delete(fn);
+  };
+}
+
+function chainsChanged(): void {
+  for (const fn of [...chainListeners]) fn();
+}
+
+/** The shown definition back as last committed: its nodes, wires and own values */
+function revert(): void {
+  if (!committed) return;
+  const back = committed;
+  quietly(() => {
+    const refused = useSheetStore.getState().nodes;
+    useSheetStore.setState({ nodes: back.nodes, edges: back.edges });
+    const store = useSourceStore.getState();
+    // A source only the refused edit named (a file loaded into a new one) goes
+    for (const n of refused)
+      if (isValueNode(n) && n.source && !(n.source in back.sources) && store.sources[n.source])
+        store.remove(n.source);
+    for (const [id, source] of Object.entries(back.sources))
+      if (source && store.sources[id] !== source) store.put(id, source);
+  });
+  reverts++;
+}
+
+/** Counts the reverts: a field shows what the definition holds again after one */
+let reverts = 0;
+export function revertCount(): number {
+  return reverts;
+}
+
+/**
+ * The shown definition as the sheet store has it now, committed: a new version, or refused. A
+ * built-in chain's definition never commits: its view is the session's
+ */
 function commitShown(): void {
   const level = shownLevel();
   const definition = level && versionOf(level.chain);
-  if (!level || !definition) return;
+  if (!level || !definition || isBuiltInChainId(level.chain.id)) return;
   const sheet = useSheetStore.getState();
   const sources = useSourceStore.getState().sources;
   const localIds = localIdsOf(level, definition);
   const refs = [...localIds.keys()].flatMap(id => (sources[id] ? [sources[id].ref] : []));
   const body = definitionBody(definition, sheet, refs, localIds);
-  const { versions, bases } = useChainsStore.getState();
-  const refusal = chainRefusal(body, versions, { isEffectOp });
-  if (refusal) {
-    if (committed) {
-      const back = committed;
-      quietly(() => {
-        const refused = useSheetStore.getState().nodes;
-        useSheetStore.setState({ nodes: back.nodes, edges: back.edges });
-        const store = useSourceStore.getState();
-        // A source only the refused edit named (a file loaded into a new one) goes
-        for (const n of refused)
-          if (
-            (n.kind === 'input' || n.kind === 'input.list') &&
-            n.source &&
-            !(n.source in back.sources) &&
-            store.sources[n.source]
-          )
-            store.remove(n.source);
-        for (const [id, source] of Object.entries(back.sources))
-          if (source && store.sources[id] !== source) store.put(id, source);
-      });
-    }
+  // Nothing of the definition changed (a field's own flush, a selection): nothing to commit, and
+  // nothing for the document to hear
+  if (JSON.stringify(body) === JSON.stringify(definition)) {
+    committed = snapshot();
+    return;
+  }
+  const chains = useChainsStore.getState();
+  const own = chainRefusal(body, chains.versions, { isEffectOp });
+  const commit = own ? null : commitDefinition(chains, level.chain, body);
+  const refusal = own ?? (commit && commitRefusal(commit, chains.unreadable, { isEffectOp }));
+  if (refusal || !commit) {
+    revert();
     refuse(refusal);
     return;
   }
-  const commit = commitDefinition({ versions, bases }, level.chain, body);
   const dropped = dropPortWires(definition, removedPorts(definition, commit.version));
   for (const d of commit.dropped) {
     const holder = commit.state.versions.find(v => versionKey(v) === versionKey(d.definition));
     if (holder) dropped.push(wireWords(holder.sheet.nodes, d, chainTitle(holder)));
   }
-  useChainsStore.getState().setVersions(commit.state);
+  chains.setVersions(commit.state);
+  chains.supersede(
+    commit.moves.filter(m => m.to.hash !== m.from.hash).map(m => versionKey(m.from))
+  );
   applyMoves(commit.moves);
   if (dropped.length) {
     useDocStore.getState().set({
@@ -442,16 +529,18 @@ function commitShown(): void {
   settle();
   committed = snapshot();
   if (useOpenChain.getState().refusal) useOpenChain.setState({ refusal: null });
+  chainsChanged();
 }
 
 /**
  * A typed constant commits once typing pauses, as a field's edit does: a version per keystroke would
- * only be hashed and sent to be dropped again
+ * only be hashed and sent to be dropped again. What reads the document first commits it
+ * (`commitPendingTyping`, the document's input flush)
  */
 const TYPING_COMMIT_MS = 500;
 let typingTimer: ReturnType<typeof setTimeout> | null = null;
 
-function commitTyping(): void {
+export function commitPendingTyping(): void {
   if (!typingTimer) return;
   clearTimeout(typingTimer);
   typingTimer = null;
@@ -460,7 +549,12 @@ function commitTyping(): void {
 
 // The sheet shown and the definition's own values: each real change is an edit of the definition
 useSheetStore.subscribe((s, prev) => {
-  if (applying || !isOpen() || s.loads !== prev.loads) return;
+  if (applying || s.loads !== prev.loads) return;
+  if (!isOpen()) {
+    // A tab's change of what it uses: unused versions go
+    if (s.nodes !== prev.nodes) queueSettle();
+    return;
+  }
   if (s.nodes === prev.nodes && s.edges === prev.edges && s.viewport === prev.viewport) return;
   if (typingTimer) {
     clearTimeout(typingTimer);
@@ -468,38 +562,47 @@ useSheetStore.subscribe((s, prev) => {
   }
   commitShown();
 });
+useSheetsStore.subscribe((s, prev) => {
+  if (!applying && (s.held !== prev.held || s.tabs !== prev.tabs)) queueSettle();
+});
 useSourceStore.subscribe((s, prev) => {
   if (applying || !isOpen() || s.sources === prev.sources) return;
   const level = shownLevel();
   if (!level) return;
-  const nodes = useSheetStore.getState().nodes;
   const own = new Set(level.sourceIds.values());
-  for (const n of nodes)
-    if ((n.kind === 'input' || n.kind === 'input.list') && n.source) own.add(n.source);
+  for (const n of useSheetStore.getState().nodes) if (isValueNode(n) && n.source) own.add(n.source);
   for (const id of own) {
-    if (s.sources[id]?.ref !== prev.sources[id]?.ref) {
-      // A built-in chain's constant typed into: the value goes back
-      if (shownReadOnly()) {
-        const before = prev.sources[id];
-        quietly(() => {
-          if (before) useSourceStore.getState().put(id, before);
-          else useSourceStore.getState().remove(id);
-        });
-        refuse();
-        return;
-      }
-      if (typingTimer) clearTimeout(typingTimer);
-      typingTimer = setTimeout(() => {
-        typingTimer = null;
-        commitShown();
-      }, TYPING_COMMIT_MS);
+    if (s.sources[id]?.ref === prev.sources[id]?.ref) continue;
+    // A built-in chain's constant typed into: the value goes back
+    if (shownReadOnly()) {
+      const before = prev.sources[id];
+      quietly(() => {
+        if (before) useSourceStore.getState().put(id, before);
+        else useSourceStore.getState().remove(id);
+      });
+      reverts++;
+      refuse();
       return;
     }
+    if (typingTimer) clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => {
+      typingTimer = null;
+      commitShown();
+    }, TYPING_COMMIT_MS);
+    return;
   }
 });
 
-setEditGuard(() => {
-  if (applying || !shownReadOnly()) return true;
+/** What a built-in chain's definition lets change: its view, never what its hash covers */
+const VIEW_ACTIONS: ReadonlySet<SheetAction> = new Set<SheetAction>([
+  'resizeNode',
+  'setMonitorEncoding',
+  'setEntropyView',
+  'setAdvanced',
+]);
+
+setEditGuard(action => {
+  if (applying || !shownReadOnly() || VIEW_ACTIONS.has(action)) return true;
   refuse();
   return false;
 });
@@ -541,7 +644,7 @@ setBoundaryMaker((kind, nodes) => {
 function pushLevel(chain: ChainRef, instance: string | null): boolean {
   runBeforeSwitch();
   flushShownSheet();
-  commitTyping();
+  commitPendingTyping();
   // A commit just made may have moved the version opened
   const moved = useSheetStore.getState().nodes.find(n => n.id === instance);
   const definition = versionOf(
@@ -551,8 +654,12 @@ function pushLevel(chain: ChainRef, instance: string | null): boolean {
   chain = { id: definition.id, hash: definition.hash };
   const held = heldShown();
   const sourceIds = quietly(() => putSources(definition));
-  const read = chainReadOf(useChainsStore.getState().versions);
-  const sheet = definitionSheet(definition, read, sourceIds);
+  const chains = useChainsStore.getState();
+  const sheet = definitionSheet(
+    definition,
+    chainReadOf(chains.versions, chains.unreadable),
+    sourceIds
+  );
   useOpenChain.setState(s => ({
     levels: [...s.levels, { chain, instance, sourceIds }],
     above: [...s.above, held],
@@ -584,18 +691,20 @@ function popLevel(): void {
   runBeforeSwitch();
   // The viewport waiting to be committed goes to the definition shown first, and what was typed
   flushShownSheet();
-  commitTyping();
+  commitPendingTyping();
   const nodes = useSheetStore.getState().nodes;
   useOpenChain.setState({
     levels: open.levels.slice(0, -1),
     above: open.above.slice(0, -1),
     refusal: null,
   });
-  quietly(() => {
-    dropSources(level, nodes);
-    showHeld(held);
-  });
+  // The level above is shown before the definition's own values go, so nothing in between
+  // computes the definition as if it were the level above
+  quietly(() => showHeld(held));
+  quietly(() => dropSources(level, nodes));
   committed = isOpen() ? snapshot() : null;
+  // A New chain left, a copy shown no more: what nothing keeps goes
+  settle();
 }
 
 /** Up one level (Escape outside a field) */
@@ -630,12 +739,26 @@ export function openAlone(chain: ChainRef): boolean {
 }
 
 /**
+ * Whether *Use a copy here* is offered on the level shown: the level holding it must be editable
+ * (a tab, or a document's chain). Inside a built-in chain, its outer chain is copied first
+ */
+export function copyOffered(): boolean {
+  const { levels } = useOpenChain.getState();
+  const level = levels[levels.length - 1];
+  if (!level) return false;
+  if (!level.instance) return true;
+  const outer = levels[levels.length - 2];
+  return !outer || !isBuiltInChainId(outer.chain.id);
+}
+
+/**
  * *Use a copy here*: the instance the shown level was opened from gets a copy of the chain under a
  * new id (its name with " (copy)", its lineage kept, its own base); the other instances keep the
  * old version, and editing goes on in the copy. A level opened on its own: the copy is shown in
- * its place
+ * its place. Never inside a built-in chain (`copyOffered`)
  */
 export function copyHere(): void {
+  if (!copyOffered()) return;
   const open = useOpenChain.getState();
   const depth = open.levels.length;
   const level = open.levels[depth - 1];
@@ -672,7 +795,15 @@ export function copyHere(): void {
       };
       const now = useChainsStore.getState();
       const commit = commitDefinition(now, outer.chain, body);
+      const refusal = commitRefusal(commit, now.unreadable, { isEffectOp });
+      if (refusal) {
+        refuse(refusal);
+        return;
+      }
       now.setVersions(commit.state);
+      now.supersede(
+        commit.moves.filter(m => m.to.hash !== m.from.hash).map(m => versionKey(m.from))
+      );
       applyMoves(commit.moves);
     }
   } else {
@@ -682,20 +813,7 @@ export function copyHere(): void {
     });
   }
   settle();
-  // The tab changed without the sheet store: the document hears of it
-  copied();
-}
-
-/** The document writes after a change no sheet store change carries (document.ts listens) */
-const copyListeners = new Set<() => void>();
-export function onChainsChanged(fn: () => void): () => void {
-  copyListeners.add(fn);
-  return () => {
-    copyListeners.delete(fn);
-  };
-}
-function copied(): void {
-  for (const fn of [...copyListeners]) fn();
+  chainsChanged();
 }
 
 /** The next "Chain N" no chain of the document is named */
@@ -708,7 +826,7 @@ function newChainName(): string {
 
 /**
  * *New chain*: an empty definition with one Chain input and one Chain output, opened on its own.
- * Nothing uses it yet: a version no instance names isn't written (2.2)
+ * It's the chain's latest version, so the document keeps it though nothing uses it yet (2.2)
  */
 export function newChain(): void {
   goTo(0);
@@ -755,6 +873,7 @@ export function newChain(): void {
   const chains = useChainsStore.getState();
   chains.setVersions({ versions: [...chains.versions, version], bases: chains.bases });
   openAlone({ id: version.id, hash: version.hash });
+  chainsChanged();
 }
 
 // ---- the engine's view --------------------------------------------------------------------------
@@ -770,17 +889,18 @@ export interface EngineScope {
   inner: ChainRef | null;
 }
 
+/** The deepest level opened on its own: the engine computes from it down (-1: from the tab) */
+function baseLevel(levels: readonly OpenLevel[]): number {
+  for (let k = levels.length - 1; k >= 0; k--) if (levels[k].instance === null) return k;
+  return -1;
+}
+
 export function engineScope(): EngineScope {
   const { levels, above } = useOpenChain.getState();
   const shown = useSheetStore.getState();
   const shownSheet: BmSheet = { nodes: shown.nodes, edges: shown.edges, chains: shown.chains };
   if (!levels.length) return { sheet: shownSheet, alone: false, prefix: '', inner: null };
-  let base = -1;
-  for (let k = levels.length - 1; k >= 0; k--)
-    if (levels[k].instance === null) {
-      base = k;
-      break;
-    }
+  const base = baseLevel(levels);
   const last = levels.length - 1;
   const held = base === last ? null : above[base + 1];
   const sheet: BmSheet = held
@@ -795,29 +915,36 @@ export function engineScope(): EngineScope {
   };
 }
 
-/** Where a wire's value comes from on a sheet, through its reroutes (graph-glue.ts's rule) */
-let endOf: (
-  sheet: BmSheet,
-  from: { node: string; port: string }
-) => { node: string; port: string } | null = (_sheet, from) => from;
+/**
+ * A shown node's own page state's key (a Text view's item, its Auto encoding): its engine path,
+ * so a node inside an instance never shares a tab node's state of the same id
+ */
+export function pageStateKey(id: string): string {
+  return engineScope().prefix + id;
+}
 
-export function setEngineEndOf(fn: typeof endOf): void {
-  endOf = fn;
+/**
+ * Where a wire's value comes from in the engine: its converter when one runs on it, else its start
+ * through its reroutes (graph-glue.ts's rules, given by the runtime)
+ */
+let wireSource: (sheet: BmSheet, edge: BmEdge) => { node: string; port: string } | null = (
+  _sheet,
+  edge
+) => edge.from;
+
+export function setWireSource(fn: typeof wireSource): void {
+  wireSource = fn;
 }
 
 /**
  * A Chain input of the definition shown, opened from an instance: the engine's end that feeds it,
- * the wire into the instance's port on the sheet above (and above that, while that's a Chain
- * input too). Null when no wire does (the port's default gives the value inside)
+ * the wire into the instance's port on the sheet above (its converter when one runs; and above
+ * that, while that's a Chain input too). Null when no wire does (the port's default gives the value
+ * inside)
  */
 export function chainInputEnd(id: string): { node: string; port: string } | null {
   const { levels, above } = useOpenChain.getState();
-  let base = -1;
-  for (let k = levels.length - 1; k >= 0; k--)
-    if (levels[k].instance === null) {
-      base = k;
-      break;
-    }
+  const base = baseLevel(levels);
   let level = levels.length - 1;
   let node = id;
   let nodes: readonly BmUiNode[] = useSheetStore.getState().nodes;
@@ -828,7 +955,7 @@ export function chainInputEnd(id: string): { node: string; port: string } | null
     const instance = levels[level].instance;
     const edge = sheet?.edges.find(e => e.to.node === instance && e.to.port === boundary.raw.port);
     if (!sheet || !edge) return null;
-    const end = endOf({ nodes: sheet.nodes, edges: sheet.edges, chains: sheet.chains }, edge.from);
+    const end = wireSource({ nodes: sheet.nodes, edges: sheet.edges, chains: sheet.chains }, edge);
     if (!end) return null;
     const from = sheet.nodes.find(n => n.id === end.node);
     if (from?.kind === 'chainInput' && level - 1 > base) {
@@ -843,8 +970,20 @@ export function chainInputEnd(id: string): { node: string; port: string } | null
   return null;
 }
 
+/**
+ * The active tab's sheet while a definition is shown over it, changed in place (Remove the link):
+ * the held tab, as `above[0]`
+ */
+function updateRoot(fn: (sheet: HeldSheet) => HeldSheet): void {
+  const open = useOpenChain.getState();
+  if (!open.above[0]) return;
+  const next = fn(open.above[0]);
+  if (next !== open.above[0]) useOpenChain.setState({ above: [next, ...open.above.slice(1)] });
+}
+
 setOpenHooks({
   root: () => (isOpen() ? (useOpenChain.getState().above[0] ?? null) : null),
+  updateRoot,
   leave: () => goTo(0),
   discard: () => {
     if (typingTimer) clearTimeout(typingTimer);

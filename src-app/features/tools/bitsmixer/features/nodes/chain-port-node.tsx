@@ -18,7 +18,12 @@ import cc from 'classcat';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
 import { useEditPopper } from '@ui/edit-popper';
+import Button from '@mui/joy/Button';
+import IconButton from '@mui/joy/IconButton';
 import { CompactNumberInput } from '@ui/controls/compact-number/compact-number-input';
+import { HoverHint } from '@ui/controls/hint-tooltip';
+import type { BitIntResolution } from '@shared/domain/blocks';
+import { listConstantFits } from '@shared/format/bitsmixer/chain-constants';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import { constantFits, type ChainInputNodeDoc } from '@shared/format/bitsmixer/schema';
 import type { ChainBoundaryNode } from '@shared/tools/bitsmixer/projection/sheet';
@@ -27,13 +32,17 @@ import {
   floatText,
   integerPattern,
   integerText,
+  INPUT_BITS,
   isFloatText,
+  type InputBits,
 } from '@shared/tools/bitsmixer/projection/number-input';
 import { bytesToHex, hexToBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { canConnect } from '@/bitsmixer/stores/ports';
-import { dropScratch, scratchSource } from '@/bitsmixer/stores/open-chain';
+import { dropScratch, scratchSource, useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { useRenameRequest } from '@/bitsmixer/stores/rename-request';
+import { ListLinesField } from '@/bitsmixer/features/lists/list-lines-field';
 import { InputField } from '@/bitsmixer/features/input-editor/input-field';
 import { lookOf } from '@/bitsmixer/features/input-editor/input-value';
 import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
@@ -114,7 +123,8 @@ function utf8(hex: string): string | null {
 
 /**
  * Bytes or text in the Input node's field: a source of its own while the node is drawn, read back
- * as the constant when the field is left
+ * as the constant when the field is left. After a refusal or a revert the field shows what the
+ * definition holds again
  */
 function BytesConstant({
   nodeId,
@@ -130,7 +140,9 @@ function BytesConstant({
   const { t } = useTranslation();
   const [id] = useState(scratchSource);
   const ref = useSourceStore(s => s.sources[id]?.ref);
-  // The field starts from the constant, and again whenever the constant changes elsewhere
+  const refused = useOpenChain(s => s.flash);
+  // The field starts from the constant, and again whenever the constant changes elsewhere or an
+  // edit is refused
   const shown = JSON.stringify(value);
   useEffect(() => {
     const hex =
@@ -146,7 +158,7 @@ function BytesConstant({
     });
     // `shown` stands for the value
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, shown]);
+  }, [id, shown, refused]);
   useEffect(() => () => dropScratch(id), [id]);
   const leave = () => {
     const s = useSourceStore.getState().sources[id];
@@ -169,44 +181,84 @@ function BytesConstant({
       }}
     >
       {ref && (
-        <InputField nodeId={nodeId} sourceId={id} width={FIELD_WIDTH} maxHeight={FIELD_HEIGHT} />
+        <InputField
+          key={refused}
+          nodeId={nodeId}
+          sourceId={id}
+          width={FIELD_WIDTH}
+          maxHeight={FIELD_HEIGHT}
+        />
       )}
     </div>
   );
 }
 
-/** A list's lines, as the List input takes them; committed when the field is left */
+/** The first line of a list's text that doesn't fit its item type, from 1; null when all do */
+function badLineOf(type: string, text: string): number | null {
+  const lines = text.split(/\r\n|\r|\n/);
+  for (let i = 0; i < lines.length; i++) {
+    if (i === lines.length - 1 && lines[i] === '') break;
+    if (!listConstantFits(type, lines[i])) return i + 1;
+  }
+  return null;
+}
+
+/**
+ * A list's lines in the List input's field, the refused line marked; committed when the field is
+ * left
+ */
 function ListConstant({
+  type,
   value,
   label,
   onCommit,
 }: {
+  type: string;
   value: Constant;
   label: string;
   onCommit: (value: Constant | null) => void;
 }) {
   const stored = String(value.value);
+  const refused = useOpenChain(s => s.flash);
   const [text, setText] = useState(stored);
-  useEffect(() => setText(stored), [stored]);
-  const lines = text.split(/\r\n|\r|\n/);
+  const [badLine, setBadLine] = useState<number | null>(null);
+  useEffect(() => {
+    setText(stored);
+    setBadLine(null);
+  }, [stored, refused]);
   return (
-    <div className={styles.listField}>
-      <textarea
-        className={styles.listFieldText}
-        value={text}
-        rows={Math.min(8, Math.max(2, lines.length))}
-        spellCheck={false}
-        aria-label={label}
-        onChange={e => setText(e.target.value)}
-        onBlur={() => {
-          if (text !== stored) onCommit({ form: 'list', value: text });
-        }}
-      />
-    </div>
+    <ListLinesField
+      value={text}
+      badLine={badLine}
+      label={label}
+      maxRows={8}
+      onChange={setText}
+      onBlur={() => {
+        if (text === stored) return;
+        const bad = badLineOf(type, text);
+        setBadLine(bad);
+        onCommit({ form: 'list', value: text });
+      }}
+    />
   );
 }
 
-/** A number in Words' number input: an integer, or a float once it has a fraction */
+/** The narrowest width the Number input offers that holds an integer, signed or not */
+function bitsFor(value: bigint, signed: boolean): InputBits {
+  for (const bits of INPUT_BITS) {
+    const b = BigInt(bits);
+    const fits = signed
+      ? value >= -(1n << (b - 1n)) && value < 1n << (b - 1n)
+      : value >= 0n && value < 1n << b;
+    if (fits) return bits;
+  }
+  return INPUT_BITS[INPUT_BITS.length - 1];
+}
+
+/**
+ * A number in Words' number input, as the Number input node has it: an integer of any width up to
+ * 1024 bits, signed or not (its chips), or a float once it has a fraction
+ */
 function NumberConstant({
   value,
   onCommit,
@@ -214,11 +266,19 @@ function NumberConstant({
   value: Constant;
   onCommit: (value: Constant) => void;
 }) {
-  const text = String(value.value);
+  const text = String(value.value).trim();
+  const refused = useOpenChain(s => s.flash);
   const [base, setBase] = useState(value.form === 'hex' ? 16 : 10);
+  const whole = /^[+-]?(0x[\da-f]+|0b[01]+|0o[0-7]+|\d+)$/i.test(text);
+  const integer = whole ? BigInt(text.replace(/^\+/, '')) : 0n;
+  const [signed, setSigned] = useState(integer < 0n);
+  const [bits, setBits] = useState<InputBits>(() => bitsFor(integer, integer < 0n));
+  // A value from elsewhere wider than the width chosen: the width follows it
+  const shownBits = Math.max(bits, bitsFor(integer, signed)) as InputBits;
   if (isFloatText(text)) {
     return (
       <CompactNumberInput
+        key={refused}
         type="float"
         base={10}
         intValue={floatPattern(text)}
@@ -231,23 +291,38 @@ function NumberConstant({
       />
     );
   }
-  const node = {
-    text: /^[+-]?\d+$/.test(text) ? text : BigInt(text).toString(),
-    bits: 64 as const,
-  };
   return (
     <CompactNumberInput
+      key={refused}
       type="integer"
       base={base}
-      intValue={integerPattern(node)}
-      bits={64}
-      signed
-      showBits={false}
+      intValue={integerPattern({ text: integer.toString(), bits: shownBits })}
+      bits={shownBits as BitIntResolution}
+      signed={signed}
       showBase
       fixedWidth={FIELD_WIDTH}
       noWrap
       onBaseChange={setBase}
-      onChange={pattern => onCommit({ form: 'number', value: integerText(pattern, 64, true) })}
+      onSignChange={next => {
+        setSigned(next);
+        onCommit({
+          form: 'number',
+          value: integerText(
+            integerPattern({ text: integer.toString(), bits: shownBits }),
+            shownBits,
+            next
+          ),
+        });
+      }}
+      onChange={(pattern, meta) => {
+        const width = (
+          meta && INPUT_BITS.includes(meta.bits as InputBits) ? meta.bits : shownBits
+        ) as InputBits;
+        const sign = meta?.signed ?? signed;
+        setBits(width);
+        setSigned(sign);
+        onCommit({ form: 'number', value: integerText(pattern, width, sign) });
+      }}
     />
   );
 }
@@ -264,6 +339,7 @@ function ConstantRow({
   const value = node.raw[field] ?? null;
   const [problem, setProblem] = useState<string | null>(null);
   const label = t(`tools.bitsmixer.chainEdit.port.${field}` as TranslationKey);
+  const clear = t('tools.bitsmixer.chainEdit.port.clear', { field: label });
   const commit = useCallback(
     (next: Constant | null, why: string | null = null) => {
       if (why) return setProblem(why);
@@ -282,25 +358,29 @@ function ConstantRow({
         <span className={styles.paramLabel}>{label}</span>
         <span className={styles.control}>
           {value === null ? (
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="plain"
+              color="neutral"
               className={styles.portSet}
               data-bm-chain-constant-set={field}
               onClick={() => commit(emptyConstant(type))}
             >
               {t('tools.bitsmixer.chainEdit.port.set')}
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
+            <IconButton
+              size="sm"
+              variant="plain"
+              color="neutral"
               className={styles.portClear}
-              title={t('tools.bitsmixer.chainEdit.port.clear', { field: label })}
-              aria-label={t('tools.bitsmixer.chainEdit.port.clear', { field: label })}
+              aria-label={clear}
               data-bm-chain-constant-clear={field}
               onClick={() => commit(null)}
             >
               <LuX aria-hidden />
-            </button>
+              <HoverHint hint={() => clear} placement="left" />
+            </IconButton>
           )}
         </span>
       </div>
@@ -321,7 +401,7 @@ function ConstantRow({
               onChange={v => commit({ form: 'bool', value: v === 'true' })}
             />
           ) : (
-            <ListConstant value={value} label={label} onCommit={commit} />
+            <ListConstant type={type} value={value} label={label} onCommit={commit} />
           )}
         </div>
       )}
@@ -369,10 +449,13 @@ function ChainPortNodeComponent(props: BmNodeProps<ChainBoundaryNode>) {
     ],
     [port, input, type]
   );
-  const rename = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const rename = useCallback(() => {
+    const title = document.querySelector(
+      `[data-bm-node-header="${node.id}"] [data-node-canvas-title]`
+    );
+    if (!(title instanceof HTMLElement)) return;
     openEditPopper({
-      anchorEl: e.currentTarget as HTMLElement,
+      anchorEl: title,
       defaultValue: node.raw.name,
       onConfirm: value => {
         const name = value.trim();
@@ -381,7 +464,14 @@ function ChainPortNodeComponent(props: BmNodeProps<ChainBoundaryNode>) {
       },
       onClose: () => closeEditPopper(),
     });
-  };
+  }, [node.id, node.raw.name, openEditPopper, closeEditPopper]);
+  // Its menu's Rename, F2 on the sheet
+  const asked = useRenameRequest(s => (s.node === node.id ? s.count : 0));
+  useEffect(() => {
+    if (asked) rename();
+    // Only a new request opens it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked]);
   const kind = t(
     input ? 'tools.bitsmixer.chainEdit.port.input' : 'tools.bitsmixer.chainEdit.port.output'
   );
@@ -395,7 +485,11 @@ function ChainPortNodeComponent(props: BmNodeProps<ChainBoundaryNode>) {
       width={WIDTH}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
-      onHeaderDoubleClick={rename}
+      onHeaderDoubleClick={e => {
+        e.stopPropagation();
+        rename();
+      }}
+      menu
     >
       <div className={styles.inputWrap} data-bm-chain-port={node.raw.port}>
         <div
@@ -419,8 +513,10 @@ function ChainPortNodeComponent(props: BmNodeProps<ChainBoundaryNode>) {
           </div>
           {input && type !== 'record' && (
             <>
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="plain"
+                color="neutral"
                 className={styles.portFold}
                 aria-expanded={open}
                 data-bm-chain-fold={node.id}
@@ -441,7 +537,7 @@ function ChainPortNodeComponent(props: BmNodeProps<ChainBoundaryNode>) {
                   className={cc([styles.portChevron, !open && styles.portChevronFolded])}
                   aria-hidden
                 />
-              </button>
+              </Button>
               {open && (
                 <>
                   <ConstantRow node={node} field="default" />

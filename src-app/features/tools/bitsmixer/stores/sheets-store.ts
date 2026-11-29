@@ -104,13 +104,20 @@ function heldOf(sheet: LoadedSheet, drafts: DraftsSnapshot = EMPTY_DRAFTS): Held
 interface OpenHooks {
   /** The active tab's sheet while a definition is shown over it, else null */
   root(): HeldSheet | null;
+  /** The active tab's sheet changed in place while a definition is shown over it */
+  updateRoot(fn: (sheet: HeldSheet) => HeldSheet): void;
   /** Back to the tab's sheet (a tab switch leaves the definition) */
   leave(): void;
   /** Another document: what was open is forgotten */
   discard(): void;
 }
 
-let openHooks: OpenHooks = { root: () => null, leave: () => undefined, discard: () => undefined };
+let openHooks: OpenHooks = {
+  root: () => null,
+  updateRoot: () => undefined,
+  leave: () => undefined,
+  discard: () => undefined,
+};
 
 export function setOpenHooks(hooks: OpenHooks): void {
   openHooks = hooks;
@@ -306,6 +313,17 @@ export function unsetSourceEverywhere(source: string): void {
     };
   }
   if (changed) useSheetsStore.setState({ held: next });
+  // A definition shown over the active tab: the tab's own File nodes, held under it
+  openHooks.updateRoot(h =>
+    h.nodes.some(n => n.kind === 'file' && n.source === source)
+      ? {
+          ...h,
+          nodes: h.nodes.map(n =>
+            n.kind === 'file' && n.source === source ? { ...n, source: null } : n
+          ),
+        }
+      : h
+  );
   const sheet = useSheetStore.getState();
   for (const n of sheet.nodes) {
     if (n.kind === 'file' && n.source === source) sheet.setSource(n.id, null);

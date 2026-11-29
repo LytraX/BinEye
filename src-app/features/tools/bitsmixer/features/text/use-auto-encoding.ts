@@ -22,6 +22,7 @@ import { textDetectId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { pageStateKey } from '@/bitsmixer/stores/open-chain';
 
 export type AutoEncoding =
   /** Not answered yet: nothing is laid out, so the view never shows one reading, then another */
@@ -100,13 +101,14 @@ export function useAutoEncoding(monitor: string, on: boolean): AutoEncoding {
     };
   }, [id, key, on]);
 
-  // The line index counts in the encoding read
+  // The line index counts in the encoding read; inside an instance, under the view's path
+  const stateKey = pageStateKey(monitor);
   useEffect(() => {
     usePinDrafts
       .getState()
-      .setDetected(monitor, on && auto.state !== 'pending' ? autoEncodingId(auto) : null);
-  }, [monitor, on, auto]);
-  useEffect(() => () => usePinDrafts.getState().setDetected(monitor, null), [monitor]);
+      .setDetected(stateKey, on && auto.state !== 'pending' ? autoEncodingId(auto) : null);
+  }, [stateKey, on, auto]);
+  useEffect(() => () => usePinDrafts.getState().setDetected(stateKey, null), [stateKey]);
 
   return auto;
 }

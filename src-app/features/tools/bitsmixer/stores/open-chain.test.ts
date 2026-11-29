@@ -6,7 +6,16 @@ import { useSheetStore } from './sheet-store';
 import { allSheets, useSheetsStore } from './sheets-store';
 import { useChainsStore } from './chains';
 import { useDocStore } from './doc-store';
+import { wireSource } from '@/bitsmixer/engine/graph-glue';
+import { useSourceStore } from './source-store';
+import { unsetSourceEverywhere } from './sheets-store';
 import {
+  chainInputEnd,
+  commitPendingTyping,
+  copyOffered,
+  onChainsChanged,
+  setWireSource,
+  settle,
   engineScope,
   goTo,
   newChain,
@@ -279,7 +288,8 @@ describe('refusals', () => {
     ).toBe(false);
     expect(useSheetStore.getState().addNode({ kind: 'monitor.hex' }, xy())).toBe('');
     expect(useSheetStore.getState().nodes).toBe(before);
-    expect(useOpenChain.getState().flash).toBe(flash + 4);
+    // The four refused actions came in one task: one flash
+    expect(useOpenChain.getState().flash).toBe(flash + 1);
     // Selecting still works
     useSheetStore.getState().select('rev', false);
     expect(useSheetStore.getState().selected).toEqual(['rev']);
@@ -340,5 +350,240 @@ describe('ports and New chain', () => {
     useSheetsStore.getState().select('sheet-2');
     expect(useOpenChain.getState().levels).toEqual([]);
     expect(useSheetStore.getState().nodes.map(n => n.id)).toEqual(['n20', 'hx2']);
+  });
+});
+
+describe('fix: what a commit tells and keeps', () => {
+  it('commits a typed constant when the document reads it, and tells the document', () => {
+    openInstance('n10');
+    const id = useSheetStore.getState().addNode({ kind: 'input' }, xy());
+    const source = (useSheetStore.getState().nodes.find(n => n.id === id) as { source: string })
+      .source;
+    const told = jest.fn();
+    const off = onChainsChanged(told);
+    useSourceStore.getState().put(source, {
+      ref: {
+        id: source,
+        kind: 'data',
+        kindVersion: 1,
+        mode: 'inline',
+        form: 'hex',
+        value: '414243',
+      },
+      state: 'ready',
+      value: { hex: '414243' },
+      size: 3,
+    });
+    // Typing waits for its pause; the document's read commits it at once
+    const before = useOpenChain.getState().levels[0].chain.hash;
+    commitPendingTyping();
+    const after = useOpenChain.getState().levels[0].chain.hash;
+    expect(after).not.toBe(before);
+    const version = useChainsStore.getState().versions.find(v => v.hash === after) as ChainDoc;
+    expect(version.sources.map(s => (s as { value: string }).value)).toContain('414243');
+    expect(told).toHaveBeenCalled();
+    off();
+  });
+
+  it('keeps a version only an unreadable entry names', () => {
+    // An older version of tag, named only by an unreadable entry
+    const older0 = {
+      ...tag,
+      sheet: { ...tag.sheet, nodes: [...tag.sheet.nodes, reverse('extra')] },
+    };
+    const older = { ...older0, hash: hashChain(older0) };
+    const latest = { ...tag, history: [older.hash] };
+    const unreadable = {
+      id: chainId(7),
+      defVersion: 99,
+      hash: 'x',
+      sheet: { nodes: [instance(older, 'u')] },
+    };
+    useChainsStore.setState({ versions: [older, latest], unreadable: [unreadable], bases: {} });
+    settle();
+    expect(useChainsStore.getState().versions.some(v => v.hash === older.hash)).toBe(true);
+    // With nothing naming it, the older version goes; the chain's latest stays
+    useChainsStore.setState({ unreadable: [] });
+    settle();
+    expect(useChainsStore.getState().versions.map(v => v.hash)).toEqual([latest.hash]);
+  });
+
+  it('drops older versions nothing uses when a tab stops using them, the latest kept', () => {
+    openInstance('n10');
+    useSheetStore.getState().setParam('rev', 'unit', 2);
+    const latest = useOpenChain.getState().levels[0].chain.hash;
+    goTo(0);
+    for (const id of ['n10', 'n11', 'n12', 'n13']) useSheetStore.getState().removeNode(id);
+    useSheetsStore.getState().close('sheet-2');
+    settle();
+    const tags = useChainsStore.getState().versions.filter(v => v.id === tag.id);
+    // The edited version names the old one in its history: the old one goes. tagOther is
+    // another latest version of the same id (they diverged): it stays
+    expect(tags.map(v => v.hash).sort()).toEqual([latest, tagOther.hash].sort());
+  });
+});
+
+describe('fix: built-in chains', () => {
+  it('keeps a built-in chain view free and uncommitted, one flash per action', async () => {
+    // A refusal of an earlier test's task is over
+    await new Promise(r => setTimeout(r, 0));
+    openInstance('n6');
+    const told = jest.fn();
+    const off = onChainsChanged(told);
+    const flash = useOpenChain.getState().flash;
+    useSheetStore.getState().setViewport({ x: 40, y: 50, zoom: 2 });
+    useSheetStore.getState().setAdvanced('rev', true);
+    expect(useSheetStore.getState().viewport.zoom).toBe(2);
+    expect(useChainsStore.getState().versions.find(v => v.id === builtIn.id)?.view.zoom).toBe(1);
+    expect(told).not.toHaveBeenCalled();
+    expect(useOpenChain.getState().flash).toBe(flash);
+    // One action trying several changes flashes once
+    useSheetStore.getState().moveNode('rev', 1, 1);
+    useSheetStore.getState().setParam('rev', 'unit', 2);
+    expect(useOpenChain.getState().flash).toBe(flash + 1);
+    off();
+  });
+
+  it('offers no copy of a chain held inside a built-in chain', () => {
+    // A built-in chain holding a document chain: the inner level copied would edit the built-in one
+    const holder0 = {
+      ...builtIn,
+      id: 'encode.fixture.holder',
+      sheet: { ...builtIn.sheet, nodes: [...builtIn.sheet.nodes, instance(tag, 'held')] },
+    } as ChainDoc;
+    const holder = { ...holder0, hash: hashChain(holder0) };
+    const chains = useChainsStore.getState();
+    chains.setVersions({ versions: [...chains.versions, holder], bases: {} });
+    useSheetStore.setState(s => ({
+      nodes: [
+        ...s.nodes,
+        {
+          id: 'nh',
+          kind: 'chain' as const,
+          x: 0,
+          y: 0,
+          raw: instance(holder, 'nh'),
+          definition: holder,
+          params: {},
+        },
+      ],
+    }));
+    expect(openPath('nh/held')).toBe(true);
+    expect(copyOffered()).toBe(false);
+    const versions = useChainsStore.getState().versions.length;
+    copyHere();
+    expect(useChainsStore.getState().versions.length).toBe(versions);
+    expect(useOpenChain.getState().levels[1].chain.id).toBe(tag.id);
+  });
+});
+
+describe('fix: levels', () => {
+  it('never computes the definition as the tab while a level is left', () => {
+    openInstance('n10');
+    useSheetStore.getState().addNode({ kind: 'input' }, xy());
+    const seen: string[][] = [];
+    const off = useSourceStore.subscribe(() => {
+      seen.push(engineScope().sheet.nodes.map(n => n.id));
+    });
+    goTo(0);
+    off();
+    expect(seen.length).toBeGreaterThan(0);
+    // Every look at the engine's sheet while leaving saw the tab's nodes
+    for (const ids of seen) expect(ids).toContain('n10');
+  });
+
+  it('clears the active tab File nodes on Remove the link while a definition is open', () => {
+    goTo(0);
+    const sources = useSourceStore.getState();
+    const source = sources.newId();
+    sources.put(source, {
+      ref: {
+        id: source,
+        kind: 'file',
+        kindVersion: 1,
+        mode: 'linked',
+        name: 'a',
+        fingerprint: { size: 1 },
+      },
+      state: 'ready',
+      value: { file: 'a' },
+      size: 1,
+    });
+    const file = useSheetStore.getState().addNode({ kind: 'file' }, xy());
+    useSheetStore.getState().setSource(file, source);
+    openInstance('n10');
+    unsetSourceEverywhere(source);
+    goTo(0);
+    expect(useSheetStore.getState().nodes.find(n => n.id === file)).toMatchObject({ source: null });
+  });
+
+  it('words a wire gone with a port once, though a held level holds it too', () => {
+    // Inside n5 › part: the part's output removed; the outer's wire part.o1 → c2 goes
+    expect(openPath('n5/part')).toBe(true);
+    useSheetStore.getState().removeNode('c2');
+    const message = useDocStore.getState().message?.text ?? '';
+    expect(message.match(/←/g)).toHaveLength(1);
+  });
+
+  it('reads a Chain input through its wire converter', () => {
+    setWireSource(wireSource);
+    goTo(0);
+    // A text Chain input fed by bytes: the wire's Decode text runs
+    const textIn = {
+      ...tag,
+      sheet: {
+        ...tag.sheet,
+        nodes: tag.sheet.nodes.map(n => (n.id === 'c1' ? { ...n, valueType: 'text' } : n)),
+      },
+    } as ChainDoc;
+    const textTag = { ...textIn, hash: hashChain(textIn) };
+    const chains = useChainsStore.getState();
+    chains.setVersions({ versions: [...chains.versions, textTag], bases: {} });
+    const sources = useSourceStore.getState();
+    const source = sources.newId();
+    sources.put(source, {
+      ref: { id: source, kind: 'data', kindVersion: 1, mode: 'inline', form: 'hex', value: '41' },
+      state: 'ready',
+      value: { hex: '41' },
+      size: 1,
+    });
+    useSheetStore.setState(s => ({
+      nodes: [
+        ...s.nodes,
+        { id: 'src', kind: 'input' as const, x: 0, y: 0, source },
+        {
+          id: 'nt',
+          kind: 'chain' as const,
+          x: 0,
+          y: 0,
+          raw: instance(textTag, 'nt'),
+          definition: textTag,
+          params: {},
+        },
+      ],
+      edges: [...s.edges, { from: { node: 'src', port: 'out' }, to: { node: 'nt', port: 'i1' } }],
+    }));
+    openInstance('nt');
+    expect(chainInputEnd('c1')).toEqual({ node: 'nt~conv~i1', port: 'out' });
+  });
+});
+
+describe('fix: versions between two edits', () => {
+  it('drops a version an edit of the session replaced, though no history names it', () => {
+    openInstance('n10');
+    useSheetStore.getState().setParam('rev', 'unit', 2);
+    const between = useOpenChain.getState().levels[0].chain.hash;
+    useSheetStore.getState().setParam('rev', 'unit', 3);
+    const final = useOpenChain.getState().levels[0].chain.hash;
+    goTo(0);
+    const tags = useChainsStore
+      .getState()
+      .versions.filter(v => v.id === tag.id)
+      .map(v => v.hash);
+    expect(tags).toContain(final);
+    expect(tags).not.toContain(between);
+    // The final version's history is the base: the version between never entered it
+    const version = useChainsStore.getState().versions.find(v => v.hash === final) as ChainDoc;
+    expect(version.history).toEqual([tag.hash, ...tag.history]);
   });
 });

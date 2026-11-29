@@ -26,6 +26,7 @@ import { createLibrary, getLibrary } from '@/bitsmixer/features/library';
 import { hashChain } from '@shared/format/bitsmixer';
 import { persistAnswerOf } from '@/bitsmixer/features/library/web-library';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 
 function wanted(): boolean {
@@ -73,5 +74,7 @@ export function installE2eHandle(): void {
     // A chain's definition opened, and the document's chain versions
     useOpenChain,
     useChainsStore,
+    // A page's own state of its views (a Text view's item and encoding)
+    usePinDrafts,
   };
 }

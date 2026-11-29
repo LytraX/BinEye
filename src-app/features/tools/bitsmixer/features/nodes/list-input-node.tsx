@@ -37,6 +37,7 @@ import { categoryColor } from './node-look';
 import { portGlyph } from './node-ports';
 import { ResultStrip } from './result-strip';
 import styles from './bm-node.module.scss';
+import { ListLinesField } from '@/bitsmixer/features/lists/list-lines-field';
 
 const ITEM_TYPES: readonly ListItemType[] = ['text', 'number', 'bool', 'bytes'];
 const MARKS: readonly ListMark[] = ['dot', 'comma'];
@@ -105,7 +106,6 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
     [type]
   );
 
-  const lines = text.split(/\r\n|\r|\n/);
   return (
     <BmNodeFrame
       {...props}
@@ -188,41 +188,23 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
               </div>
             </>
           )}
-          <div className={styles.listField}>
-            {/* The lines again under the field, the refused one marked: the textarea draws the
-                text, this only its mark (the same font and wrapping) */}
-            <div className={styles.listFieldMarks} aria-hidden>
-              {lines.map((line, i) => (
-                <div
-                  key={i}
-                  className={i + 1 === badLine ? styles.listFieldBad : undefined}
-                  data-bm-list-bad-line={i + 1 === badLine ? i + 1 : undefined}
-                >
-                  {line || ' '}
-                </div>
-              ))}
-            </div>
-            <textarea
-              className={styles.listFieldText}
-              value={text}
-              rows={Math.min(12, Math.max(3, lines.length))}
-              spellCheck={false}
-              placeholder={t('tools.bitsmixer.nodes.listInput.placeholder')}
-              aria-label={t('tools.bitsmixer.nodes.listInput.title')}
-              data-bm-list-field={node.id}
-              onFocus={() => (typing.current = true)}
-              onBlur={() => (typing.current = false)}
-              onChange={e => {
-                setText(e.target.value);
-                let source = node.source;
-                if (!useSourceStore.getState().sources[source]) {
-                  source = emptyInlineSource('text');
-                  useSheetStore.getState().setSource(node.id, source);
-                }
-                setTyped(source, hexOfText(e.target.value), 'text');
-              }}
-            />
-          </div>
+          <ListLinesField
+            value={text}
+            badLine={badLine}
+            label={t('tools.bitsmixer.nodes.listInput.title')}
+            data={{ 'data-bm-list-field': node.id }}
+            onFocus={() => (typing.current = true)}
+            onBlur={() => (typing.current = false)}
+            onChange={value => {
+              setText(value);
+              let source = node.source;
+              if (!useSourceStore.getState().sources[source]) {
+                source = emptyInlineSource('text');
+                useSheetStore.getState().setSource(node.id, source);
+              }
+              setTyped(source, hexOfText(value), 'text');
+            }}
+          />
         </div>
         {(absent || reason) && (
           <div className={styles.fileFailure} data-bm-list-reason={node.id}>

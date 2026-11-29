@@ -37,15 +37,14 @@ export interface SheetTabsProps {
   scrollbarRef?: React.RefObject<FlexyScrollbarHandle | null>;
   /** `data-*` attributes for the strip (the e2e checks find it) */
   data?: Record<`data-${string}`, string>;
-  /**
-   * Drawn in the strip in place of the tabs and the `+` (BitsMixer's breadcrumb while a chain's
-   * definition is open), in the same row, at the same height
-   */
-  replaceTabs?: React.ReactNode;
+  /** Before the tabs, in the same row (BitsMixer's breadcrumb while a chain's definition is open) */
+  lead?: React.ReactNode;
+  /** After the `+`, at the row's right end (the breadcrumb's bar) */
+  trail?: React.ReactNode;
   children?: React.ReactNode;
 }
 
-/** The row's height with a tab in it (a tab is 36 px with its border), for what replaces the tabs */
+/** The row's height with a tab in it (a tab is 36 px with its border), with no tab in it too */
 const TAB_ROW = 'calc(36px + 2 * 0.6 * var(--joy-spacing, 8px))';
 
 /** A tab's colour from a sheet's accent: the accent when active, at 0.3 when not */
@@ -66,7 +65,8 @@ export function SheetTabs({
   addButtonRef,
   scrollbarRef,
   data,
-  replaceTabs,
+  lead,
+  trail,
   children,
 }: SheetTabsProps) {
   const { openEditPopper, closeEditPopper } = useEditPopper();
@@ -127,18 +127,18 @@ export function SheetTabs({
         }}
         {...data}
       >
-        {replaceTabs && shown && (
-          <Box sx={{ display: 'flex', alignItems: 'center', px: 0.5, py: 0.6, minHeight: TAB_ROW }}>
-            {replaceTabs}
-          </Box>
-        )}
         <Box
           sx={{
-            display: shown && !replaceTabs ? 'flex' : 'none',
+            display: shown ? 'flex' : 'none',
             px: 0.5,
             py: 0.6,
+            // With a breadcrumb, the row keeps a tab's height when no tab is left in it
+            ...(lead || trail
+              ? { alignItems: 'center', minHeight: TAB_ROW, boxSizing: 'border-box' }
+              : {}),
           }}
         >
+          {lead}
           <TabList
             ref={listRef}
             disableUnderline
@@ -233,6 +233,7 @@ export function SheetTabs({
               </ListItemButton>
             </ListItem>
           </List>
+          {trail}
         </Box>
         <FlexyScrollbar
           ref={scrollbarRef}

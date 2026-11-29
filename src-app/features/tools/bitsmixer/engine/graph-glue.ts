@@ -8,12 +8,13 @@ import type {
 } from '@shared/tools/bitsmixer/client/types';
 import type { Edge } from '@features/node-canvas/graph/edges';
 import { graphProjection } from '@shared/tools/bitsmixer/projection/graph';
-import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
+import type { BmEdge, BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
+import { converterId, passesThrough } from '@shared/tools/bitsmixer/projection/converters';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { type PinDraft, type CopyProbe } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { sourceValue } from '@/bitsmixer/stores/source-store';
 import type { CheckGraph } from '@shared/tools/bitsmixer/projection/check';
-import { pinHasValue } from '@/bitsmixer/stores/ports';
+import { converterOf, pinHasValue } from '@/bitsmixer/stores/ports';
 import { specOf } from './ops';
 import { inputDefault } from '@shared/tools/bitsmixer/projection';
 import { addListProducer, LIST_LINES_OP } from '@shared/tools/bitsmixer/projection/list-producer';
@@ -21,6 +22,16 @@ import { itemOf } from '@shared/tools/bitsmixer/list-types';
 
 const projection = graphProjection(specOf);
 export const engineEndOf = projection.engineEndOf;
+
+/**
+ * Where a wire's value comes from in the engine: its converter when one runs on it (`<to>~conv~
+ * <port>`), else its start through its reroutes
+ */
+export function wireSource(sheet: BmSheet, edge: BmEdge): { node: string; port: string } | null {
+  const conv = converterOf(sheet, edge);
+  if (conv && !passesThrough(conv)) return { node: converterId(edge.to), port: 'out' };
+  return engineEndOf(sheet, edge.from);
+}
 
 export function projectGraph(
   sheet: BmSheet,
@@ -63,7 +74,8 @@ export function projectAlone(
     const item = itemOf(n.raw.valueType);
     const scalar = value ? inputDefault({ ...n.raw, default: value }) : undefined;
     if (item && value) {
-      wires = wires.filter(w => !w.from.startsWith(`${n.id}.`));
+      // The list's producer takes the Chain input's id, so every wire the projection made from
+      // it (through reroutes, converters, monitors' hidden ops) reads the list as it is
       addListProducer(nodes, wires, {
         owner: n.id,
         producer: n.id,
@@ -71,9 +83,6 @@ export function projectAlone(
         params: { itemType: item },
         version: specOf(LIST_LINES_OP)?.version,
       });
-      for (const e of sheet.edges)
-        if (e.from.node === n.id && nodes[e.to.node])
-          wires.push({ from: `${n.id}.out`, to: `${e.to.node}.${e.to.port}` });
     } else if (scalar) {
       nodes[n.id] = { type: 'input', value: scalar };
     } else {

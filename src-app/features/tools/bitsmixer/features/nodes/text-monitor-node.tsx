@@ -17,6 +17,7 @@ import { ListStepper } from '@/bitsmixer/features/lists/list-stepper';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { textItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { pageStateKey } from '@/bitsmixer/stores/open-chain';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuArrowDownToLine, LuArrowUpToLine, LuCopy, LuCheck, LuLocateFixed } from 'react-icons/lu';
@@ -219,14 +220,16 @@ function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
     isListValue && active && !!engineSource
   );
   const listInfo = listFacts.state === 'value' ? listFacts.facts.info : null;
-  const step = usePinDrafts(s => s.steps[node.id] ?? 0);
+  // Inside an instance, the view's item is the instance's (its path's), not a tab node's
+  const stateKey = pageStateKey(node.id);
+  const step = usePinDrafts(s => s.steps[stateKey] ?? 0);
   const listView = useMemo(
     () => ({
       info: listInfo,
       index: listInfo ? Math.min(step, Math.max(0, listInfo.count - 1)) : 0,
-      setIndex: (i: number) => usePinDrafts.getState().setStep(node.id, i),
+      setIndex: (i: number) => usePinDrafts.getState().setStep(stateKey, i),
     }),
-    [listInfo, step, node.id]
+    [listInfo, step, stateKey]
   );
   const shownSource = isListValue
     ? textItemId(node.id)

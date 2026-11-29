@@ -519,19 +519,35 @@ describe('chain read and write', () => {
     expect(again).toEqual(read.manifest);
   });
 
-  it('prunes unused versions, deduplicates uses, and keeps separately named copies of identical content', () => {
+  it('prunes unused older versions, keeps each chain’s latest, deduplicates uses, and keeps separately named copies of identical content', () => {
     const child = definition(2);
     const parent = nested(definition(1), child);
-    const unused = definition(3);
+    const older = definition(3);
+    // The chain's latest version names the older one in its history: unused, it stays; the
+    // older one goes
+    const latest = withHash({
+      ...definition(3),
+      card: { name: 'Example 3' },
+      history: [older.hash],
+      pair: null,
+      params: [],
+    });
     const copy = definition(4);
     const rawUnreadable = { id: id(5), hash: hash(5), defVersion: 2 };
     const m = manifest(
-      [parent, child, { ...child }, unused, copy, rawUnreadable],
+      [parent, child, { ...child }, older, latest, copy, rawUnreadable],
       instance(parent),
       instance(copy, 'copy'),
       instance(parent, 'another')
     );
-    expect(JSON.parse(serializeManifest(m)).chains).toEqual([parent, child, copy, rawUnreadable]);
+    expect(latest.hash).not.toBe(older.hash);
+    expect(JSON.parse(serializeManifest(m)).chains).toEqual([
+      parent,
+      child,
+      latest,
+      copy,
+      rawUnreadable,
+    ]);
     expect(child.hash).toBe(copy.hash);
   });
 

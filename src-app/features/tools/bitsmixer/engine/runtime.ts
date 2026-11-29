@@ -42,15 +42,18 @@ import {
   isPinNode,
   isRecordJsonNode,
 } from '@shared/tools/bitsmixer/projection/hidden-ids';
-import { engineEndOf, projectAlone, projectGraph } from './graph-glue';
+import { projectAlone, projectGraph, wireSource } from './graph-glue';
 import {
   chainInputEnd,
   engineScope,
-  setEngineEndOf,
+  setWireSource,
   useOpenChain,
   type EngineScope,
 } from '@/bitsmixer/stores/open-chain';
-import { useChainsStore } from '@/bitsmixer/stores/chains';
+import { useChainsStore, versionOf } from '@/bitsmixer/stores/chains';
+import { projectDefinition } from '@shared/tools/bitsmixer/projection';
+import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
+import { specOf } from './ops';
 import type { BmChain, BmGraph, BmNodeStatus } from '@shared/tools/bitsmixer/client/types';
 import {
   converterId,
@@ -113,15 +116,41 @@ export function downstreamOf(sheet: BmSheet, id: string): string[] {
 }
 
 /** The graph the engine computes for a scope: the tab's, or a definition on its own */
-function scopeGraph(scope: EngineScope): BmGraph {
-  return scope.alone ? projectAlone(scope.sheet) : projectGraph(scope.sheet);
+export function scopeGraph(scope: EngineScope): BmGraph {
+  const graph = scope.alone ? projectAlone(scope.sheet) : projectGraph(scope.sheet);
+  const inner = scope.inner && versionOf(scope.inner);
+  if (!scope.prefix || !inner || !graph.chains?.[inner.hash]) return graph;
+  // The version shown inside an instance: its Text views' page state is under the path, so its
+  // hidden ops (a list's item, Auto's line index) are as a sheet's would be
+  const { steps, detected } = usePinDrafts.getState();
+  const own = <T>(all: Record<string, T>) =>
+    Object.fromEntries(
+      Object.entries(all).flatMap(([k, v]) =>
+        k.startsWith(scope.prefix) && !k.slice(scope.prefix.length).includes('/')
+          ? [[k.slice(scope.prefix.length), v]]
+          : []
+      )
+    ) as Record<string, T>;
+  const chains = useChainsStore.getState();
+  const chain = projectDefinition(inner, chainReadOf(chains.versions, chains.unreadable), specOf, {
+    steps: own(steps),
+    detected: own(detected),
+  });
+  return { ...graph, chains: { ...graph.chains, [inner.hash]: chain } };
+}
+
+/** The nodes and wires of a graph the shown sheet's ids name: the graph's, or the shown version's */
+function shownPart(graph: BmGraph, scope: EngineScope): Pick<BmGraph, 'nodes' | 'wires'> {
+  if (!scope.prefix || !scope.inner) return graph;
+  const chain = graph.chains?.[scope.inner.hash];
+  return { nodes: (chain?.nodes ?? {}) as BmGraph['nodes'], wires: chain?.wires ?? [] };
 }
 
 /**
  * A client whose node ids are the shown sheet's: inside a definition opened from an instance,
  * each is the engine's under the instance's path (its prefix and the id)
  */
-setEngineEndOf(engineEndOf);
+setWireSource(wireSource);
 
 /**
  * A shown node's value in the engine: under the instance's path; a Chain input's is what feeds the
@@ -212,13 +241,18 @@ class Runtime {
     this.sync.update(lastGraph);
     // The graph follows the sheet and its sources' values (a file embedded, a link resolved)
     const changed = () => {
+      const prevScope = this.scope;
       this.scope = engineScope();
       const graph = scopeGraph(this.scope);
       // Moving a node changes nothing the engine has
       if (JSON.stringify(graph) !== JSON.stringify(lastGraph)) {
         const prevGraph = lastGraph;
         lastGraph = graph;
-        this.clearCancelledOfChanged(last, prevGraph, graph);
+        this.clearCancelledOfChanged(
+          last,
+          shownPart(prevGraph, prevScope),
+          shownPart(graph, this.scope)
+        );
         this.sync?.update(graph);
       } else if (this.scope.prefix) {
         // The engine's graph is the same, the shown sheet's nodes aren't (a node added inside)
@@ -239,6 +273,8 @@ class Runtime {
         // are read under the instance's path
         if (JSON.stringify(graph) === JSON.stringify(lastGraph)) {
           this.refreshAll();
+          // Back on the tab: its nodes' statuses, asked once (the events say only what changes)
+          if (!this.scope.prefix) void this.tabStatus();
           return;
         }
         lastGraph = graph;
@@ -350,10 +386,26 @@ class Runtime {
   }
 
   /** A change upstream of a cancelled node is a Run (4.5: typing upstream runs again) */
+  /** Every engine node's status of the graph, asked once */
+  private async tabStatus(): Promise<void> {
+    if (!this.client) return;
+    try {
+      const r = await this.client.status();
+      if (this.scope.prefix) return;
+      useEngineStore.getState().mergeStatus(r.nodes, r.generation);
+    } catch (error) {
+      console.warn('BitsMixer: the statuses failed', error);
+    }
+  }
+
+  /**
+   * A change upstream of a cancelled node is a Run: the shown sheet's nodes compared with
+   * themselves (inside an instance, the shown version's, which the cancelled ids name)
+   */
   private clearCancelledOfChanged(
     sheet: BmSheet,
-    prev: ReturnType<typeof projectGraph>,
-    next: ReturnType<typeof projectGraph>
+    prev: Pick<BmGraph, 'nodes' | 'wires'>,
+    next: Pick<BmGraph, 'nodes' | 'wires'>
   ): void {
     const cancelled = Object.keys(useEngineStore.getState().cancelled);
     if (cancelled.length === 0) return;
@@ -482,7 +534,11 @@ class Runtime {
         const ids = Object.keys(this.engineNodes() ?? {});
         if (!ids.length) break;
         const r = await this.client.status(ids.map(id => prefix + id));
-        if (this.scope.prefix !== prefix) break;
+        // Another level shown meanwhile: its nodes are asked for, not these
+        if (this.scope.prefix !== prefix) {
+          this.innerStatusAgain = !!this.scope.prefix;
+          continue;
+        }
         const nodes: Record<string, BmNodeStatus> = {};
         for (const id of ids) {
           const st = r.nodes[prefix + id];

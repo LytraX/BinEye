@@ -34,12 +34,15 @@ export function inputDefault(node: ChainInputNodeDoc): BmInputValue | undefined 
  * Projects a validated definition into the session's graph form. Resolve nested versions with
  * the document's ChainRead and supply the op catalogue used by the engine under test.
  * The result is a single definition keyed by its hash by the caller. It contains no other
- * definitions. Load any referenced versions alongside it in the graph's chains map.
+ * definitions. Load any referenced versions alongside it in the graph's chains map. `view` gives
+ * the hidden ops of a Text view shown inside it (an instance opened) what a sheet's would have.
  */
 export function projectDefinition(
   definition: ChainDoc,
   chains: ChainRead,
-  specOf: OpLookup
+  specOf: OpLookup,
+  /** A Text view's page state inside the definition, by its node id: its list item, its encoding */
+  view: { steps?: Record<string, number>; detected?: Record<string, string> } = {}
 ): BmChain {
   const readSheet = documentSheetReader(specOf);
   const { projectGraph } = graphProjection(specOf);
@@ -62,7 +65,7 @@ export function projectDefinition(
       const bytes = id ? inline.get(id) : null;
       return bytes ? { hex: bytesToHex(bytes) } : null;
     },
-    { outputs }
+    { outputs, ...view }
   );
   const nodes: BmChain['nodes'] = { ...graph.nodes };
   const wires = graph.wires ?? [];

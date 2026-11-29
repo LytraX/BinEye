@@ -260,7 +260,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   loads: 0,
 
   addNode(node, at) {
-    if (!editable()) return '';
+    if (!editable('addNode')) return '';
     const id = `n${get().nextId}`;
     let created: BmUiNode;
     if (node.kind === 'op') {
@@ -379,7 +379,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   removeNode(id) {
-    if (!editable()) return;
+    if (!editable('removeNode')) return;
     const gone = get().nodes.find(n => n.id === id);
     set(s => {
       // A Reroute is only a bend: deleting it dissolves it, its wires carry on
@@ -402,12 +402,12 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   moveNode(id, x, y) {
-    if (!editable()) return;
+    if (!editable('moveNode')) return;
     set(s => ({ nodes: mapNode(s.nodes, id, n => ({ ...n, x, y })) }));
   },
 
   resizeNode(id, width, height) {
-    if (!editable()) return;
+    if (!editable('resizeNode')) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
         n.kind === 'monitor.hex'
@@ -458,7 +458,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setParam(id, param, value) {
-    if (!editable()) return;
+    if (!editable('setParam')) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
         n.kind === 'op'
@@ -471,7 +471,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setConverterParam(to, param, value) {
-    if (!editable()) return;
+    if (!editable('setConverterParam')) return;
     set(s => {
       const edge = s.edges.find(e => e.to.node === to.node && e.to.port === to.port);
       const op = edge ? converterOf(s, edge)?.op : undefined;
@@ -483,7 +483,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setInputFields(id, fields) {
-    if (!editable()) return;
+    if (!editable('setInputFields')) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
         n.kind === 'input.number' || n.kind === 'input.list' ? ({ ...n, ...fields } as BmUiNode) : n
@@ -492,7 +492,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   addPin(tree, pin) {
-    if (!editable()) return '';
+    if (!editable('addPin')) return '';
     const node = get().nodes.find(n => n.id === tree);
     if (node?.kind !== 'monitor.tree') return '';
     const used = new Set(node.pins.map(p => p.id));
@@ -508,7 +508,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   updatePin(tree, pin, patch) {
-    if (!editable()) return;
+    if (!editable('updatePin')) return;
     set(s => ({
       nodes: mapNode(s.nodes, tree, n =>
         n.kind === 'monitor.tree'
@@ -519,7 +519,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   removePin(tree, pin) {
-    if (!editable()) return;
+    if (!editable('removePin')) return;
     set(s => ({
       nodes: mapNode(s.nodes, tree, n =>
         n.kind === 'monitor.tree' ? { ...n, pins: n.pins.filter(p => p.id !== pin) } : n
@@ -529,7 +529,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   addCheckRow(check, row, at) {
-    if (!editable()) return null;
+    if (!editable('addCheckRow')) return null;
     const node = get().nodes.find(n => n.id === check);
     if (node?.kind !== 'monitor.check' || node.rows.length >= MAX_ROWS) return null;
     const used = new Set(node.rows.map(r => r.id));
@@ -549,7 +549,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   updateCheckRow(check, row, patch) {
-    if (!editable()) return;
+    if (!editable('updateCheckRow')) return;
     set(s => ({
       nodes: tidyChecks(
         mapNode(s.nodes, check, n =>
@@ -563,7 +563,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   removeCheckRow(check, row) {
-    if (!editable()) return;
+    if (!editable('removeCheckRow')) return;
     set(s => ({
       nodes: tidyChecks(
         mapNode(s.nodes, check, n =>
@@ -575,7 +575,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   moveCheckRow(check, row, to) {
-    if (!editable()) return;
+    if (!editable('moveCheckRow')) return;
     set(s => ({
       nodes: mapNode(s.nodes, check, n => {
         if (n.kind !== 'monitor.check') return n;
@@ -590,7 +590,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   duplicateCheckRow(check, row) {
-    if (!editable()) return null;
+    if (!editable('duplicateCheckRow')) return null;
     const node = get().nodes.find(n => n.id === check);
     if (node?.kind !== 'monitor.check') return null;
     const at = node.rows.findIndex(r => r.id === row);
@@ -602,7 +602,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setEntropyView(id, change) {
-    if (!editable()) return;
+    if (!editable('setEntropyView')) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n => {
         if (n.kind !== 'monitor.entropy') return n;
@@ -619,7 +619,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setBoundary(id, patch) {
-    if (!editable()) return;
+    if (!editable('setBoundary')) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n => {
         if (n.kind !== 'chainInput' && n.kind !== 'chainOutput') return n;
@@ -631,14 +631,14 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setMonitorEncoding(id, encoding) {
-    if (!editable()) return;
+    if (!editable('setMonitorEncoding')) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n => (n.kind === 'monitor.text' ? { ...n, encoding } : n)),
     }));
   },
 
   setBytesForm(id, param, form) {
-    if (!editable()) return;
+    if (!editable('setBytesForm')) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
         n.kind === 'op' || n.kind === 'chain' ? { ...n, forms: { ...n.forms, [param]: form } } : n
@@ -647,7 +647,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setNumberBase(id, param, base) {
-    if (!editable()) return;
+    if (!editable('setNumberBase')) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n => {
         if (n.kind !== 'op' && n.kind !== 'chain') return n;
@@ -661,7 +661,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setAdvanced(id, shown) {
-    if (!editable()) return;
+    if (!editable('setAdvanced')) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n => (n.kind === 'op' ? { ...n, advanced: shown } : n)),
     }));
@@ -669,7 +669,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
 
   /** Turn both sockets of each reroute 90 degrees clockwise. */
   rotateReroutes(ids) {
-    if (!editable()) return;
+    if (!editable('rotateReroutes')) return;
     const change = new Set(ids);
     set(s => ({
       nodes: s.nodes.map(n =>
@@ -685,7 +685,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setRerouteDirections(id, directions) {
-    if (!editable()) return;
+    if (!editable('setRerouteDirections')) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n => (n.kind === 'reroute' ? { ...n, ...directions } : n)),
     }));
@@ -697,7 +697,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
    * shortcut and menu reach it at once
    */
   splitEdge(edgeKey: string, at: { x: number; y: number }): string | null {
-    if (!editable()) return null;
+    if (!editable('splitEdge')) return null;
     const edge = get().edges.find(e => canvasPortKey(e.to) === edgeKey);
     if (!edge) return null;
     const id = `n${get().nextId}`;
@@ -733,7 +733,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setBypass(ids, on) {
-    if (!editable()) return;
+    if (!editable('setBypass')) return;
     const change = new Set(ids);
     const nodes = get().nodes;
     // Nothing changes: the nodes stay the same array, so nothing marks the document
@@ -752,7 +752,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setRepeat(ids, mode) {
-    if (!editable()) return;
+    if (!editable('setRepeat')) return;
     const change = new Set(ids);
     const nodes = get().nodes;
     let changed = false;
@@ -790,7 +790,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setSource(id, source) {
-    if (!editable()) return;
+    if (!editable('setSource')) return;
     const before = get().nodes.find(n => n.id === id);
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
@@ -826,7 +826,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   connect(from, to, sockets) {
-    if (!editable()) return false;
+    if (!editable('connect')) return false;
     // A Chain input's or output's first wire gives it its type
     const typed = firstWireTyped(get(), from, to);
     const state = typed ? { ...get(), nodes: typed } : get();
@@ -839,7 +839,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   disconnect(to) {
-    if (!editable()) return;
+    if (!editable('disconnect')) return;
     set(s => {
       const edges = disconnectReceiver(s.edges, to);
       return { edges, nodes: tidyChecks(s.nodes, edges) };
@@ -980,15 +980,47 @@ export type BoundaryPatch = Partial<
  * Whether the sheet shown may change now: a built-in chain's definition opened is read-only, and
  * its edits are refused (open-chain.ts says so)
  */
-let editGuard: () => boolean = () => true;
+let editGuard: (action: SheetAction) => boolean = () => true;
 
-export function setEditGuard(fn: () => boolean): void {
+export function setEditGuard(fn: (action: SheetAction) => boolean): void {
   editGuard = fn;
 }
 
-function editable(): boolean {
-  return editGuard();
+function editable(action: SheetAction): boolean {
+  return editGuard(action);
 }
+
+/** The sheet store's actions that change the sheet, by name (the edit guard tells them apart) */
+export type SheetAction =
+  | 'addCheckRow'
+  | 'addNode'
+  | 'addPin'
+  | 'connect'
+  | 'disconnect'
+  | 'duplicateCheckRow'
+  | 'moveCheckRow'
+  | 'moveNode'
+  | 'removeCheckRow'
+  | 'removeNode'
+  | 'removePin'
+  | 'resizeNode'
+  | 'rotateReroutes'
+  | 'setAdvanced'
+  | 'setBoundary'
+  | 'setBypass'
+  | 'setBytesForm'
+  | 'setConverterParam'
+  | 'setEntropyView'
+  | 'setInputFields'
+  | 'setMonitorEncoding'
+  | 'setNumberBase'
+  | 'setParam'
+  | 'setRepeat'
+  | 'setRerouteDirections'
+  | 'setSource'
+  | 'splitEdge'
+  | 'updateCheckRow'
+  | 'updatePin';
 
 /** A new Chain input's or output's fields: its port id, name and order (open-chain.ts) */
 let boundaryMaker: (

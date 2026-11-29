@@ -14,7 +14,7 @@ import { SheetTabs, tabColor } from '@ui/sheet-tabs/sheet-tabs';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
-import { Breadcrumb } from './breadcrumb';
+import { BreadcrumbBar, BreadcrumbParts } from './breadcrumb';
 
 const ACCENT = themeColor('tools.bitsmixer.sheet.accent');
 
@@ -32,10 +32,15 @@ export function SheetStrip({ children }: { children?: React.ReactNode }) {
   const scrollbarRef = useRef<FlexyScrollbarHandle>(null);
   // A chain's definition open: the breadcrumb takes the tabs' place
   const open = useOpenChain(s => s.levels.length > 0);
-  const activeIndex = Math.max(
-    0,
-    tabs.findIndex(tab => tab.id === activeId)
-  );
+  // A chain's definition open: the breadcrumb leads the row, the other sheets stay its tabs, none
+  // of them active
+  const shown = open ? tabs.filter(tab => tab.id !== activeId) : tabs;
+  const activeIndex = open
+    ? -1
+    : Math.max(
+        0,
+        tabs.findIndex(tab => tab.id === activeId)
+      );
 
   const close = (id: string) => {
     const count = nodeCount(id);
@@ -60,14 +65,14 @@ export function SheetStrip({ children }: { children?: React.ReactNode }) {
 
   return (
     <SheetTabs
-      tabs={tabs.map((tab, index) => ({
+      tabs={shown.map((tab, index) => ({
         id: tab.id,
         displayName: tab.displayName,
         color: tabColor(ACCENT, index === activeIndex),
       }))}
       activeIndex={activeIndex}
       onSelect={index => {
-        const tab = tabs[index];
+        const tab = shown[index];
         if (tab) useSheetsStore.getState().select(tab.id);
       }}
       closable={tabs.length > 1}
@@ -80,7 +85,8 @@ export function SheetStrip({ children }: { children?: React.ReactNode }) {
       }}
       scrollbarRef={scrollbarRef}
       data={{ 'data-bm-sheet-tabs': '' }}
-      replaceTabs={open ? <Breadcrumb /> : undefined}
+      lead={open ? <BreadcrumbParts /> : undefined}
+      trail={open ? <BreadcrumbBar /> : undefined}
     >
       {children}
     </SheetTabs>

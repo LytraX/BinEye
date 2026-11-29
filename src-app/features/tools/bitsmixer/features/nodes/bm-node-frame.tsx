@@ -148,8 +148,10 @@ export function BmNodeFrame({
         onDoubleClick={
           onHeaderDoubleClick
             ? e => {
-                // Not on the header's own buttons (More, delete, the status icon)
-                if ((e.target as Element).closest('button')) return;
+                // Not on the header's own controls (More, Delete, the status icon, the corner
+                // button): each is a button, or kept out of an export as controls are
+                if ((e.target as Element).closest('button, [role="button"], [data-export="skip"]'))
+                  return;
                 onHeaderDoubleClick(e);
               }
             : undefined

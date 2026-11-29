@@ -6,8 +6,9 @@
  *   as read.
  * - **An edit** goes through the shared step (`commitDefinition`); the page then moves the
  *   instances (open-chain.ts) and every sheet takes the new catalogue (`catalogueOf`).
- * - **Unused versions** leave the store when nothing names them, so the engine drops them too;
- *   the write drops them as well (the format's `chainsForWrite`).
+ * - **What's kept** is the format's rule (`keptChainEntries`): what the sheets name, each chain's
+ *   latest versions, what those hold. The others leave the store (open-chain.ts `settle`), so the
+ *   engine drops them too, and the write drops them as well (`chainsForWrite`).
  */
 import { create } from 'zustand';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
@@ -17,7 +18,6 @@ import type { SheetChains } from '@shared/tools/bitsmixer/projection/sheet';
 import { projectDefinition } from '@shared/tools/bitsmixer/projection';
 import {
   chainReadOf,
-  unusedVersions,
   versionKey,
   type ChainBase,
   type ChainRef,
@@ -32,18 +32,30 @@ export interface ChainsState extends ChainVersions {
   unreadable: unknown[];
   /** An edit was made: the manifest's `chains` are the store's from now on */
   edited: boolean;
+  /**
+   * The versions an edit of this session replaced (by `versionKey`): what nothing uses of them
+   * goes, though no history names them (an edit records its base, never the steps between)
+   */
+  superseded: ReadonlySet<string>;
+  supersede(keys: Iterable<string>): void;
   /** Bumped by every change of the versions (what reads the catalogue listens to it) */
   revision: number;
 
   loadRead(read: ChainRead): void;
   /** The versions after an edit, a copy or a new chain */
   setVersions(state: ChainVersions): void;
-  /** Versions nothing names any more go (`roots`: every instance of every sheet) */
-  prune(roots: Iterable<ChainRef>, keep?: Iterable<ChainRef>): void;
+  /** Only these versions stay (what the document keeps: open-chain.ts `settle`) */
+  keepOnly(kept: readonly ChainDoc[]): void;
   reset(): void;
 }
 
-const EMPTY = { versions: [], bases: {}, unreadable: [], edited: false };
+const EMPTY = {
+  versions: [],
+  bases: {},
+  unreadable: [],
+  edited: false,
+  superseded: new Set<string>() as ReadonlySet<string>,
+};
 
 export const useChainsStore = create<ChainsState>()((set, get) => ({
   ...EMPTY,
@@ -58,7 +70,14 @@ export const useChainsStore = create<ChainsState>()((set, get) => ({
           versions.push(entry.definition);
       } else unreadable.push(entry.raw);
     }
-    set({ versions, bases: {}, unreadable, edited: false, revision: get().revision + 1 });
+    set({
+      versions,
+      bases: {},
+      unreadable,
+      edited: false,
+      superseded: new Set(),
+      revision: get().revision + 1,
+    });
   },
 
   setVersions({ versions, bases }) {
@@ -70,14 +89,16 @@ export const useChainsStore = create<ChainsState>()((set, get) => ({
     });
   },
 
-  prune(roots, keep = []) {
-    const gone = unusedVersions(get().versions, roots, keep);
-    if (!gone.length) return;
-    const drop = new Set(gone.map(versionKey));
+  supersede(keys) {
+    set({ superseded: new Set([...get().superseded, ...keys]) });
+  },
+
+  keepOnly(kept) {
+    const keys = new Set(kept.map(versionKey));
     const bases = { ...get().bases };
-    for (const key of drop) delete bases[key];
+    for (const key of Object.keys(bases)) if (!keys.has(key)) delete bases[key];
     set({
-      versions: get().versions.filter(v => !drop.has(versionKey(v))),
+      versions: get().versions.filter(v => keys.has(versionKey(v))),
       bases,
       edited: true,
       revision: get().revision + 1,
@@ -95,8 +116,19 @@ export function versionOf(ref: ChainRef): ChainDoc | undefined {
 
 const projected = new WeakMap<ChainDoc, BmChain>();
 
-/** Every version's engine form by hash, and its name: what every sheet resolves instances with */
+let lastCatalogue: { versions: readonly ChainDoc[]; catalogue: SheetChains | undefined } | null =
+  null;
+
 export function catalogueOf(versions: readonly ChainDoc[]): SheetChains | undefined {
+  // The same versions give the same catalogue object, so a sheet that has it sees no change
+  if (lastCatalogue?.versions === versions) return lastCatalogue.catalogue;
+  const catalogue = buildCatalogue(versions);
+  lastCatalogue = { versions, catalogue };
+  return catalogue;
+}
+
+/** Every version's engine form by hash, and its name: what every sheet resolves instances with */
+function buildCatalogue(versions: readonly ChainDoc[]): SheetChains | undefined {
   if (!versions.length) return undefined;
   const read = chainReadOf(versions);
   const graph: Record<string, BmChain> = {};

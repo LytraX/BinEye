@@ -20,6 +20,7 @@ import { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
 import { resetQuery } from '@/bitsmixer/features/query/query-field';
 import { BYPASS_KEYS, toggleBypassOf } from './bypass-toggle';
 import { openAlone, openInstance } from '@/bitsmixer/stores/open-chain';
+import { requestRename } from '@/bitsmixer/stores/rename-request';
 
 export interface NodeMenuAt {
   /** The More button, or a point (a right-click) */
@@ -59,9 +60,26 @@ export function NodeMenu({
   const { t } = useTranslation();
   const node = useSheetStore(s => s.nodes.find(n => n.id === nodeId));
   const selected = useSheetStore(s => s.selected);
-  if (!at || (node?.kind !== 'op' && node?.kind !== 'chain')) return null;
+  if (!at || !node) return null;
   const anchorEl =
     at.anchor instanceof HTMLElement ? at.anchor : (virtualAt(at.anchor) as unknown as HTMLElement);
+
+  // A Chain input or output: its port's name, renamed in place (F2 too)
+  if (node.kind === 'chainInput' || node.kind === 'chainOutput') {
+    return (
+      <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
+        <ContextMenu.Item
+          label={t('tools.bitsmixer.chainEdit.port.rename')}
+          keys={['F2']}
+          onAction={() => {
+            onClose();
+            requestRename(nodeId);
+          }}
+        />
+      </ContextMenu>
+    );
+  }
+  if (node.kind !== 'op' && node.kind !== 'chain') return null;
 
   if (node.kind === 'chain') {
     const detail = t('tools.bitsmixer.nodes.menu.chainNextBuild');

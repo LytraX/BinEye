@@ -45,6 +45,7 @@ import {
   useOpenChain,
 } from '@/bitsmixer/stores/open-chain';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
+import { requestRename } from '@/bitsmixer/stores/rename-request';
 import { OpaqueFrame } from '@/bitsmixer/features/nodes/opaque-node';
 import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
 import { TextMonitorNode } from '@/bitsmixer/features/nodes/text-monitor-node';
@@ -250,6 +251,36 @@ function refuseDrag(e: React.MouseEvent): void {
   window.addEventListener('mouseup', end);
 }
 
+/** The node selected alone, if one is */
+function onlySelected(store: ReturnType<typeof useSheetStore.getState>): BmUiNode | undefined {
+  const only = store.selected.length === 1 ? store.selected[0] : null;
+  return only ? store.nodes.find(n => n.id === only) : undefined;
+}
+
+/**
+ * A popover or a menu is open (a node's status, its menu, Repeat…, a chip's choices): it takes
+ * Enter and Escape for itself
+ */
+function popupOpen(): boolean {
+  // A closed select keeps its list mounted, hidden: only one shown counts
+  return [
+    ...document.querySelectorAll(
+      '[role="menu"], [role="dialog"], [role="listbox"], [data-bm-popover-keep]'
+    ),
+  ].some(e => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden');
+}
+
+/**
+ * The focus is on a control or inside a node (a button, a link, a field's frame left by Escape):
+ * Enter and Escape are that control's, never the sheet's
+ */
+function onControl(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  return !!target.closest(
+    'button, [role="button"], a, [role="menuitem"], [data-node-canvas-node], [data-bm-picker-list-wrap], [data-bm-sheet-tabs]'
+  );
+}
+
 /** Typing in a field: the sheet's own keys leave it alone */
 function isTyping(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -279,19 +310,36 @@ function useSelectionKeys() {
           e.preventDefault();
           store.rotateReroutes(dots);
         }
+      } else if (e.key === 'Escape' && popupOpen()) {
+        // An open popover or menu takes Escape itself
       } else if (e.key === 'Escape' && store.selected.length > 0) {
         store.clearSelection();
-      } else if (e.key === 'Escape' && isOpen()) {
-        // Inside a chain's definition: up one level
+      } else if (e.key === 'Escape' && isOpen() && !onControl(e.target)) {
+        // Inside a chain's definition: up one level. A field left by Escape keeps the focus, so
+        // the next Escape there is the field's, never the level's
         e.preventDefault();
         up();
-      } else if (e.key === 'Enter' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+      } else if (
+        e.key === 'Enter' &&
+        !e.altKey &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.shiftKey &&
+        !popupOpen() &&
+        !onControl(e.target)
+      ) {
         // A selected chain instance opens
-        const only = store.selected.length === 1 ? store.selected[0] : null;
-        const node = only ? store.nodes.find(n => n.id === only) : undefined;
+        const node = onlySelected(store);
         if (node?.kind === 'chain') {
           e.preventDefault();
           openInstance(node.id);
+        }
+      } else if (e.key === 'F2' && !popupOpen() && !onControl(e.target)) {
+        // A selected Chain input's or output's name, renamed in place
+        const node = onlySelected(store);
+        if (node?.kind === 'chainInput' || node?.kind === 'chainOutput') {
+          e.preventDefault();
+          requestRename(node.id);
         }
       }
     };

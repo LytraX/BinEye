@@ -541,17 +541,49 @@ export function resolveManifestChains(
   return { ...manifest, chains, sheets };
 }
 
-/** Keep reachable versions and unreadable entries whose contents must survive intact. */
-export function chainsForWrite(manifest: ManifestDoc): unknown[] | undefined {
-  if (!manifest.chains) return undefined;
-  const read = chainsOf(manifest.chains);
+/**
+ * Each chain's latest versions, from the bytes: among one id's readable versions, those whose hash
+ * is in no other version's `history` of that id. Two that diverged are both latest. `superseded`:
+ * versions a later edit replaced that the bytes can't tell (an edit records its base, never the
+ * steps between), which aren't latest
+ */
+export function latestVersions(
+  definitions: readonly ChainDoc[],
+  superseded: (d: ChainDoc) => boolean = () => false
+): ChainDoc[] {
+  return definitions.filter(
+    d =>
+      !superseded(d) &&
+      !definitions.some(o => o !== d && o.id === d.id && o.history.includes(d.hash))
+  );
+}
+
+/**
+ * What a document keeps of its chain entries, for the write and for what the page holds alike:
+ * - every version a sheet names (`refs`), and every version an unreadable entry names;
+ * - each chain's latest versions, even when nothing names them;
+ * - every version those hold, on any path;
+ * - every unreadable entry, as read.
+ * A reference to a hash repaired on read keeps the entry as recorded (`recorded`), so another reader
+ * can still resolve it; the others are kept as read now (`kept`).
+ */
+export function keptChainEntries(
+  read: ChainRead,
+  refs: readonly Ref[],
+  superseded?: (d: ChainDoc) => boolean
+): { kept: Set<ChainEntry>; recorded: Set<ChainEntry> } {
   const kept = new Set<ChainEntry>();
   const recorded = new Set<ChainEntry>();
-  const refs = manifest.sheets.flatMap(sheet => sheet.nodes.flatMap(node => refOf(node) ?? []));
+  const queue = [...refs];
+  const definitions: ChainDoc[] = [];
   for (const entry of read.entries) {
-    if ('reason' in entry) refs.push(...nestedRefs(entry.raw));
+    if ('reason' in entry) queue.push(...nestedRefs(entry.raw));
+    else definitions.push(entry.definition);
   }
-  for (const ref of refs) {
+  for (const d of latestVersions(definitions, superseded))
+    queue.push({ chain: d.id, hash: d.hash });
+  // The array's iterator reads its length at each step: what's pushed below is walked too
+  for (const ref of queue) {
     const entry = read.reference(ref);
     if (!entry || 'reason' in entry) continue;
     // An opaque reference keeps its recorded target so another reader can still resolve it.
@@ -559,8 +591,17 @@ export function chainsForWrite(manifest: ManifestDoc): unknown[] | undefined {
     const versions = needsRecorded ? recorded : kept;
     if (versions.has(entry)) continue;
     versions.add(entry);
-    refs.push(...nestedRefs(needsRecorded ? entry.raw : entry.definition));
+    queue.push(...nestedRefs(needsRecorded ? entry.raw : entry.definition));
   }
+  return { kept, recorded };
+}
+
+/** Keep reachable versions, each chain's latest, and unreadable entries as read */
+export function chainsForWrite(manifest: ManifestDoc): unknown[] | undefined {
+  if (!manifest.chains) return undefined;
+  const read = chainsOf(manifest.chains);
+  const refs = manifest.sheets.flatMap(sheet => sheet.nodes.flatMap(node => refOf(node) ?? []));
+  const { kept, recorded } = keptChainEntries(read, refs);
   return read.entries.flatMap(entry => {
     if ('reason' in entry) return [entry.raw];
     return [

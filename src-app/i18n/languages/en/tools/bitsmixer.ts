@@ -1489,6 +1489,8 @@ export default {
     breadcrumb: 'Where this is',
     backTo: 'Back to {{name}}',
     useCopy: 'Use a copy here',
+    // Inside a built-in chain: a copy of an inner chain would change the built-in one
+    copyOuterFirst: 'Copy the outer chain first',
     builtIn: 'Built in: read-only',
     used_one: 'Used {{count}} time in this document: edits change every use',
     used_other: 'Used {{count}} times in this document: edits change every use',
@@ -1518,6 +1520,7 @@ export default {
       clear: 'No {{field}}',
       false: 'false',
       true: 'true',
+      rename: 'Rename',
       notText: 'This isn’t UTF-8 text: a text port takes text',
       notFit: 'This doesn’t fit the port: it takes {{type}}',
     },
@@ -1536,6 +1539,7 @@ export default {
         'A loaded file can’t go in a chain: type the data in (up to 64 KiB), or wire it in through a Chain input',
       missing: '{{name}} uses a chain at a version this document doesn’t have',
       schema: 'The chain can’t take this: {{detail}}',
+      builtIn: '{{name}} is built in: it can’t change here. Use a copy to change it',
     },
   },
   // The sheet tabs

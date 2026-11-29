@@ -980,26 +980,21 @@
 }
 
 // A chain instance's corner button: its Open, in the header's text colour, shown while the node
-// is hovered or the button has the focus. Over the header's right end, left of its delete button,
-// so it takes no room: the title sits where an op's does
+// is hovered or the button has the focus. At the header's left, beside its More button, so it takes
+// no room in the title's line and never covers the status icon after the title
 .headerCorner {
+  --IconButton-size: 20px;
   position: absolute;
   top: 50%;
-  right: 30px;
+  left: 28px;
   transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
   padding: 0;
-  border: 0;
   border-radius: 4px;
-  background: none;
   color: var(--node-text-color);
   font-size: 13px;
   opacity: 0;
-  cursor: pointer;
   transition: opacity 0.12s;
 
   :global([data-node-canvas-node]:hover) &,

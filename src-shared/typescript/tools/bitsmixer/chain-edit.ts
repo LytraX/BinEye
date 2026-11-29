@@ -17,12 +17,14 @@
 import {
   CHAIN_HISTORY_LIMIT,
   ChainNodeSchema,
+  isBuiltInChainId,
   type ChainDoc,
   type ChainNodeDoc,
 } from '../../format/bitsmixer/schema';
 import {
   chainHistory,
   hashChain,
+  keptChainEntries,
   readChains,
   type ChainEntry,
   type ChainNotice,
@@ -80,15 +82,26 @@ export interface ChainCommit {
   moves: ChainMove[];
 }
 
-function refOfNode(node: unknown): ChainRef | undefined {
+/** The version a node names, when it's a chain instance */
+export function chainRefOf(node: unknown): ChainRef | undefined {
   const n = node as Partial<ChainNodeDoc> | null;
   if (n?.type === 'chain' && typeof n.chain === 'string' && typeof n.hash === 'string')
     return { id: n.chain, hash: n.hash };
 }
 
-interface EdgeEnds {
+export interface EdgeEnds {
   from: { node: string; port: string };
   to: { node: string; port: string };
+}
+
+/**
+ * Whether a wire goes with a removed port: it ends at a port of `removedOf(node)` on either side
+ * (an instance whose version lost ports)
+ */
+export function portWireGone(
+  removedOf: (node: string) => ReadonlySet<string> | undefined
+): (e: EdgeEnds) => boolean {
+  return e => !!removedOf(e.to.node)?.has(e.to.port) || !!removedOf(e.from.node)?.has(e.from.port);
 }
 
 /** Every port an instance of a version has: its inputs, its outputs, its promoted parameters */
@@ -106,53 +119,33 @@ export function removedPorts(before: ChainDoc, after: ChainDoc): Set<string> {
   return new Set([...portIdsOf(before)].filter(p => !now.has(p)));
 }
 
-function holds(definition: ChainDoc, ref: ChainRef): boolean {
-  return definition.sheet.nodes.some(n => {
-    const r = refOfNode(n);
-    return r?.id === ref.id && r.hash === ref.hash;
-  });
-}
-
 /** The base of a version: the one recorded for it, or the version itself */
 export function baseOf(state: ChainVersions, version: ChainDoc): ChainBase {
   return state.bases[versionKey(version)] ?? { hash: version.hash, history: version.history };
 }
 
 /**
- * A definition's new body committed: its version replaced, as a new version when the hash changed,
- * and every definition that holds it after it. `body` is the whole definition as edited; its
- * `hash` and `history` are ignored.
+ * One version's new body into the versions: the same version when its hash didn't change (its
+ * presentation as edited), else a new version whose history is its base's
  */
-export function commitDefinition(
-  state: ChainVersions,
-  from: ChainRef,
+function putVersion(
+  versions: ChainDoc[],
+  bases: Record<string, ChainBase>,
+  current: ChainDoc,
   body: ChainDoc
-): ChainCommit {
-  const current = state.versions.find(v => versionKey(v) === versionKey(from));
-  if (!current) throw new Error(`no version ${versionKey(from)} in the document`);
-  const ref = { id: from.id, hash: from.hash };
+): ChainDoc {
   const hash = hashChain(body);
-  const versions = [...state.versions];
-  const bases = { ...state.bases };
   const put = (version: ChainDoc) => {
     const at = versions.findIndex(v => versionKey(v) === versionKey(version));
     if (at >= 0) versions[at] = version;
     else versions.push(version);
   };
-
   if (hash === current.hash) {
-    // Layout only: the same version, its presentation as edited
     const version = { ...body, id: current.id, hash, history: current.history };
     put(version);
-    return {
-      state: { versions, bases },
-      version,
-      moves: [{ from: ref, to: version }],
-      dropped: [],
-    };
+    return version;
   }
-
-  const base = baseOf(state, current);
+  const base = baseOf({ versions, bases }, current);
   const existing = versions.find(v => v.id === current.id && v.hash === hash);
   const history =
     existing?.history ??
@@ -163,51 +156,117 @@ export function commitDefinition(
   put(version);
   // Back at the base itself, nothing is recorded: it's the base
   if (hash !== base.hash && !existing) bases[versionKey(version)] = base;
+  return version;
+}
 
-  let next: ChainVersions = { versions, bases };
-  const moves: ChainMove[] = [{ from: ref, to: version }];
-  const dropped: DroppedWire[] = [];
-  const removed = removedPorts(current, version);
-  // The definitions that hold the edited version: each a new version naming the new hash, its
-  // wires on a removed port gone
-  for (const outer of next.versions.filter(v => holds(v, from))) {
-    if (!next.versions.some(v => versionKey(v) === versionKey(outer))) continue;
-    const instances = new Set(
-      outer.sheet.nodes.flatMap(n => {
-        const r = refOfNode(n);
-        return r?.id === from.id && r.hash === from.hash ? [n.id] : [];
-      })
-    );
-    const gone = (e: EdgeEnds) =>
-      (instances.has(e.to.node) && removed.has(e.to.port)) ||
-      (instances.has(e.from.node) && removed.has(e.from.port));
-    const lost = [...outer.sheet.edges, ...(outer.sheet.convertedEdges ?? [])].filter(gone);
-    const nested = commitDefinition(next, outer, {
-      ...outer,
+/**
+ * A definition's new body committed: its version replaced, as a new version when the hash changed,
+ * then every definition that names a replaced version, rebuilt from its newest version until none
+ * names an old one. A chain held both directly and through another ends on the final versions of
+ * both. A version made and replaced again within the commit goes, and each version of the document
+ * before the commit has one move, to its final version. `body` is the whole definition as edited;
+ * its `hash` and `history` are ignored.
+ */
+export function commitDefinition(
+  state: ChainVersions,
+  from: ChainRef,
+  body: ChainDoc
+): ChainCommit {
+  const current = state.versions.find(v => versionKey(v) === versionKey(from));
+  if (!current) throw new Error(`no version ${versionKey(from)} in the document`);
+  const versions = [...state.versions];
+  const bases = { ...state.bases };
+  const edited = putVersion(versions, bases, current, body);
+  const start = { id: from.id, hash: from.hash };
+  if (edited.hash === current.hash)
+    return {
+      state: { versions, bases },
+      version: edited,
+      moves: [{ from: start, to: edited }],
+      dropped: [],
+    };
+
+  // Each replaced version by its key: the version that replaces it now, and the ports it lost
+  const replaced = new Map<string, { to: ChainDoc; removed: Set<string> }>([
+    [versionKey(current), { to: edited, removed: removedPorts(current, edited) }],
+  ]);
+  // The versions this commit made (a later step may replace one again)
+  const made = new Set<string>([versionKey(edited)]);
+  const lostWires: { definition: ChainDoc; wire: EdgeEnds }[] = [];
+  const namesReplaced = (v: ChainDoc) =>
+    v.sheet.nodes.some(n => {
+      const r = chainRefOf(n);
+      return !!r && replaced.has(versionKey(r));
+    });
+  // No version holds itself (the format refuses cycles), so each step replaces one version and
+  // the loop ends
+  for (;;) {
+    const holder = versions.find(v => !replaced.has(versionKey(v)) && namesReplaced(v));
+    if (!holder) break;
+    const removedAt = new Map<string, Set<string>>();
+    const nodes = holder.sheet.nodes.map(n => {
+      const r = chainRefOf(n);
+      const to = r && replaced.get(versionKey(r));
+      if (!to) return n;
+      removedAt.set(n.id, to.removed);
+      return { ...n, hash: to.to.hash };
+    });
+    const gone = portWireGone(node => removedAt.get(node));
+    const lost = [...holder.sheet.edges, ...(holder.sheet.convertedEdges ?? [])].filter(gone);
+    const next = putVersion(versions, bases, holder, {
+      ...holder,
       sheet: {
-        ...outer.sheet,
-        nodes: outer.sheet.nodes.map(n => (instances.has(n.id) ? { ...n, hash } : n)),
-        edges: outer.sheet.edges.filter(e => !gone(e)),
-        ...(outer.sheet.convertedEdges
-          ? { convertedEdges: outer.sheet.convertedEdges.filter(e => !gone(e)) }
+        ...holder.sheet,
+        nodes,
+        edges: holder.sheet.edges.filter(e => !gone(e)),
+        ...(holder.sheet.convertedEdges
+          ? { convertedEdges: holder.sheet.convertedEdges.filter(e => !gone(e)) }
           : {}),
-        ...(outer.sheet.twinSockets
-          ? { twinSockets: outer.sheet.twinSockets.filter(e => !gone(e)) }
+        ...(holder.sheet.twinSockets
+          ? { twinSockets: holder.sheet.twinSockets.filter(e => !gone(e)) }
           : {}),
       },
     });
-    next = nested.state;
-    moves.push(...nested.moves);
-    const outerNow = nested.version;
-    for (const e of lost)
-      dropped.push({
-        definition: { id: outerNow.id, hash: outerNow.hash },
-        from: { node: e.from.node, port: e.from.port },
-        to: { node: e.to.node, port: e.to.port },
-      });
-    dropped.push(...nested.dropped);
+    for (const wire of lost) lostWires.push({ definition: next, wire });
+    const key = versionKey(holder);
+    replaced.set(key, { to: next, removed: removedPorts(holder, next) });
+    // What led to the holder now leads to its newest version
+    for (const entry of replaced.values()) if (versionKey(entry.to) === key) entry.to = next;
+    if (made.has(key)) {
+      made.delete(key);
+      delete bases[key];
+      const at = versions.findIndex(v => versionKey(v) === key);
+      if (at >= 0) versions.splice(at, 1);
+    }
+    made.add(versionKey(next));
   }
-  return { state: next, version, moves, dropped };
+
+  const moves: ChainMove[] = [];
+  for (const before of state.versions) {
+    const entry = replaced.get(versionKey(before));
+    if (entry) moves.push({ from: { id: before.id, hash: before.hash }, to: entry.to });
+  }
+  // The edited version's move first
+  moves.sort(
+    (a, b) =>
+      Number(versionKey(b.from) === versionKey(start)) -
+      Number(versionKey(a.from) === versionKey(start))
+  );
+  const finalOf = (doc: ChainDoc) => replaced.get(versionKey(doc))?.to ?? doc;
+  const dropped: DroppedWire[] = lostWires.map(({ definition, wire }) => {
+    const at = finalOf(definition);
+    return {
+      definition: { id: at.id, hash: at.hash },
+      from: { node: wire.from.node, port: wire.from.port },
+      to: { node: wire.to.node, port: wire.to.port },
+    };
+  });
+  return {
+    state: { versions, bases },
+    version: replaced.get(versionKey(current))?.to ?? edited,
+    moves,
+    dropped,
+  };
 }
 
 /** A new user chain id: `ch-` and 32 random hex digits */
@@ -321,7 +380,7 @@ export function chainRefusal(
   // A nested instance of the chain itself, at any version, before the reader looks for that
   // version among the document's
   for (const node of candidate.sheet.nodes) {
-    const ref = refOfNode(node);
+    const ref = chainRefOf(node);
     if (ref?.id === candidate.id)
       return refusalOf({
         key: 'tools.bitsmixer.document.chain.cycle',
@@ -335,12 +394,47 @@ export function chainRefusal(
 }
 
 /**
- * The document's versions as the format's reader gives them, without reading them again: what
- * the projection resolves nested instances with
+ * Whether a commit may stand: every version it made reads as the format reads it (nesting past 16
+ * through any holder refused too), and no built-in chain's version changed. Null when it may
  */
-export function chainReadOf(versions: readonly ChainDoc[]): ChainRead {
-  const entries: ChainEntry[] = versions.map(definition => ({ raw: definition, definition }));
-  const byKey = new Map(entries.map(e => ['definition' in e ? versionKey(e.definition) : '', e]));
+export function commitRefusal(
+  commit: ChainCommit,
+  unreadable: readonly unknown[] = [],
+  options: ChainReadOptions = {}
+): ChainRefusal | null {
+  for (const move of commit.moves)
+    if (isBuiltInChainId(move.from.id) && move.to.hash !== move.from.hash)
+      return {
+        key: 'tools.bitsmixer.chainEdit.refused.builtIn',
+        values: { name: move.to.card.name },
+      };
+  const read = readChains([...commit.state.versions, ...unreadable], options);
+  for (const move of commit.moves) {
+    if (move.to.hash === move.from.hash) continue;
+    const at = commit.state.versions.findIndex(v => versionKey(v) === versionKey(move.to));
+    const entry = read.entries[at];
+    if (entry && 'reason' in entry) return refusalOf(entry.reason);
+  }
+  return null;
+}
+
+/** An unreadable entry, as the reader would give it: kept, named, never computed */
+const UNREADABLE: ChainNotice = { key: 'tools.bitsmixer.document.chain.schema', values: {} };
+
+/**
+ * The document's versions as the format's reader gives them, without reading them again: what
+ * the projection resolves nested instances with. Unreadable entries come as read
+ */
+export function chainReadOf(
+  versions: readonly ChainDoc[],
+  unreadable: readonly unknown[] = []
+): ChainRead {
+  const entries: ChainEntry[] = [
+    ...versions.map(definition => ({ raw: definition, definition })),
+    ...unreadable.map(raw => ({ raw, reason: UNREADABLE })),
+  ];
+  const byKey = new Map<string, ChainEntry>();
+  for (const e of entries) if ('definition' in e) byKey.set(versionKey(e.definition), e);
   const reference = (ref: { chain: string; hash: string }) =>
     byKey.get(versionKey({ id: ref.chain, hash: ref.hash }));
   return {
@@ -355,26 +449,23 @@ export function chainReadOf(versions: readonly ChainDoc[]): ChainRead {
   };
 }
 
-/** The versions nothing names (no instance on `roots`, nor in a version that's named) */
-export function unusedVersions(
+/**
+ * The versions a document keeps (the format's `keptChainEntries`): what `roots` name (every
+ * instance of every sheet), what unreadable entries name, each chain's latest versions, what those
+ * hold, and `keep` (the versions shown now). `superseded` (by `versionKey`): versions an edit of
+ * this session replaced, never latest though no history names them
+ */
+export function keptVersions(
   versions: readonly ChainDoc[],
+  unreadable: readonly unknown[],
   roots: Iterable<ChainRef>,
-  keep: Iterable<ChainRef> = []
+  keep: Iterable<ChainRef> = [],
+  superseded: ReadonlySet<string> = new Set()
 ): ChainDoc[] {
-  const byKey = new Map(versions.map(v => [versionKey(v), v]));
-  const used = new Set<string>();
-  const queue = [...roots, ...keep];
-  while (queue.length) {
-    const ref = queue.pop() as ChainRef;
-    const key = versionKey(ref);
-    if (used.has(key)) continue;
-    used.add(key);
-    const version = byKey.get(key);
-    if (!version) continue;
-    for (const n of version.sheet.nodes) {
-      const r = refOfNode(n);
-      if (r) queue.push(r);
-    }
-  }
-  return versions.filter(v => !used.has(versionKey(v)));
+  const read = chainReadOf(versions, unreadable);
+  const refs = [...roots, ...keep].map(r => ({ chain: r.id, hash: r.hash }));
+  const { kept, recorded } = keptChainEntries(read, refs, d => superseded.has(versionKey(d)));
+  return read.entries.flatMap(e =>
+    'definition' in e && (kept.has(e) || recorded.has(e)) ? [e.definition] : []
+  );
 }

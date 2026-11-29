@@ -7,7 +7,8 @@ import {
   copyChain,
   newChainId,
   nextPortId,
-  unusedVersions,
+  keptVersions,
+  commitRefusal,
   versionKey,
   withLastPorts,
   type ChainVersions,
@@ -321,14 +322,134 @@ describe('chainRefusal', () => {
   });
 });
 
-describe('unusedVersions', () => {
-  it('keeps what a sheet or a named version uses, and what is kept open', () => {
+describe('keptVersions', () => {
+  it('keeps what a sheet or a named version uses, each chain’s latest, and what is shown', () => {
     const inner = definition(2);
     const outer0 = definition(1, [instanceOf(inner, 'x')]);
     const outer = { ...outer0, hash: hashChain(outer0) };
     const loose = definition(3);
     const alone = definition(4);
-    const gone = unusedVersions([inner, outer, loose, alone], [outer], [alone]);
-    expect(gone).toEqual([loose]);
+    // An older version of `loose`: the latest names it in its history
+    const older = { ...edited(loose, 5), hash: hashChain(edited(loose, 5)) };
+    const latest = { ...loose, history: [older.hash] };
+    const kept = keptVersions([inner, outer, older, latest, alone], [], [outer], []);
+    expect(kept.map(v => versionKey(v)).sort()).toEqual(
+      [inner, outer, latest, alone].map(v => versionKey(v)).sort()
+    );
+  });
+
+  it('keeps two versions of one chain that diverged', () => {
+    const a = definition(1);
+    const b = { ...edited(a, 1), hash: hashChain(edited(a, 1)), history: [a.hash] };
+    const c = { ...edited(a, 2), hash: hashChain(edited(a, 2)), history: [a.hash] };
+    expect(keptVersions([a, b, c], [], []).map(versionKey).sort()).toEqual(
+      [b, c].map(versionKey).sort()
+    );
+  });
+
+  it('keeps a version an unreadable entry names, though no sheet does', () => {
+    const inner = definition(2);
+    const old = { ...edited(inner, 1), hash: hashChain(edited(inner, 1)) };
+    const latest = { ...inner, history: [old.hash] };
+    const broken = {
+      id: id(9),
+      defVersion: 99,
+      hash: 'x',
+      sheet: { nodes: [instanceOf(old, 'n')] },
+    };
+    expect(keptVersions([old, latest], [broken], []).map(versionKey).sort()).toEqual(
+      [old, latest].map(versionKey).sort()
+    );
+  });
+});
+
+describe('diamond nesting', () => {
+  // X inside A and inside B, and A inside B
+  const X = definition(1);
+  const A0 = definition(2, [instanceOf(X, 'a1')]);
+  const A = { ...A0, hash: hashChain(A0) };
+  const B0 = definition(3, [instanceOf(X, 'b1'), instanceOf(A, 'b2')]);
+  const B = { ...B0, hash: hashChain(B0) };
+
+  it.each([
+    ['X, A, B', [X, A, B]],
+    ['X, B, A', [X, B, A]],
+  ])('ends every holder on the final versions (%s)', (_order, versions) => {
+    const c = commitDefinition({ versions, bases: {} }, X, edited(X, 1));
+    const moved = new Map(c.moves.map(m => [versionKey(m.from), m.to]));
+    const Anow = moved.get(versionKey(A)) as ChainDoc;
+    const Bnow = moved.get(versionKey(B)) as ChainDoc;
+    expect(c.moves).toHaveLength(3);
+    expect(Anow.sheet.nodes.find(n => n.id === 'a1')).toMatchObject({ hash: c.version.hash });
+    expect(Bnow.sheet.nodes.find(n => n.id === 'b1')).toMatchObject({ hash: c.version.hash });
+    expect(Bnow.sheet.nodes.find(n => n.id === 'b2')).toMatchObject({ hash: Anow.hash });
+    // Only the final versions are new: no version made in between stays
+    expect(c.state.versions.map(versionKey).sort()).toEqual(
+      [X, A, B, c.version, Anow, Bnow].map(versionKey).sort()
+    );
+    expect(Bnow.history).toEqual([B.hash]);
+    expect(Bnow.hash).toBe(hashChain(Bnow));
+  });
+
+  it('ends a three-deep diamond on the final versions', () => {
+    // X in A, B and C; A in B and C; B in C
+    const B1 = definition(3, [instanceOf(X, 'b1'), instanceOf(A, 'b2')]);
+    const Bd = { ...B1, hash: hashChain(B1) };
+    const C1 = definition(4, [instanceOf(X, 'k1'), instanceOf(A, 'k2'), instanceOf(Bd, 'k3')]);
+    const C = { ...C1, hash: hashChain(C1) };
+    for (const versions of [
+      [C, Bd, A, X],
+      [X, A, Bd, C],
+      [Bd, X, C, A],
+    ]) {
+      const c = commitDefinition({ versions, bases: {} }, X, edited(X, 2));
+      const moved = new Map(c.moves.map(m => [versionKey(m.from), m.to]));
+      const [An, Bn, Cn] = [A, Bd, C].map(v => moved.get(versionKey(v)) as ChainDoc);
+      expect(c.moves).toHaveLength(4);
+      expect(Cn.sheet.nodes.find(n => n.id === 'k1')).toMatchObject({ hash: c.version.hash });
+      expect(Cn.sheet.nodes.find(n => n.id === 'k2')).toMatchObject({ hash: An.hash });
+      expect(Cn.sheet.nodes.find(n => n.id === 'k3')).toMatchObject({ hash: Bn.hash });
+      expect(Bn.sheet.nodes.find(n => n.id === 'b2')).toMatchObject({ hash: An.hash });
+      expect(c.state.versions).toHaveLength(8);
+    }
+  });
+});
+
+describe('commitRefusal', () => {
+  it('refuses a holder pushed past 16 deep by an inner edit', () => {
+    // A chain of 16: the innermost gains a nested chain, which makes the outermost 17 deep
+    const chain: ChainDoc[] = [definition(100)];
+    for (let k = 1; k < 16; k++) {
+      const d = definition(100 + k, [instanceOf(chain[k - 1], 'x')]);
+      chain.push({ ...d, hash: hashChain(d) });
+    }
+    const leaf = definition(300);
+    const inner = chain[0];
+    const body = {
+      ...inner,
+      sheet: { ...inner.sheet, nodes: [...inner.sheet.nodes, instanceOf(leaf, 'deep')] },
+    };
+    // The edited chain alone is fine
+    expect(chainRefusal(body, [...chain, leaf])).toBeNull();
+    const c = commitDefinition({ versions: [...chain, leaf], bases: {} }, inner, body);
+    expect(commitRefusal(c)?.key).toBe('tools.bitsmixer.chainEdit.refused.depth');
+  });
+
+  it('refuses any change to a built-in chain’s version, whatever the caller', () => {
+    const d = definition(1);
+    const builtIn = {
+      ...d,
+      id: 'encode.fixture.reverse',
+      card: { name: 'R', category: 'encode' as const, colour: null },
+    };
+    const b = { ...builtIn, hash: hashChain(builtIn) };
+    const c = commitDefinition({ versions: [b], bases: {} }, b, edited(b, 1));
+    expect(commitRefusal(c)?.key).toBe('tools.bitsmixer.chainEdit.refused.builtIn');
+    // Layout only is no change
+    const moved = commitDefinition({ versions: [b], bases: {} }, b, {
+      ...b,
+      view: { zoom: 2, pan: { x: 0, y: 0 } },
+    });
+    expect(commitRefusal(moved)).toBeNull();
   });
 });
