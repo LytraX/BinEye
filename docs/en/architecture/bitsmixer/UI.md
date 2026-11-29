@@ -543,7 +543,9 @@ applies it in `stores/chain-actions.ts`. Every change of a definition goes throu
 `commitDefinition`, a new chain's first version too (`from` null: its history empty, its own base).
 Undo isn't built (5.6).
 
-**Collapse selection into a chain** (the node menu with several selected, Ctrl+G):
+**Collapse selection into a chain** (the node menu with several selected, Ctrl+G; in VS Code the
+extension's keybinding, Ctrl+G or Cmd+G while a BitsMixer editor is active, sends the page its
+`collapse` command, and elsewhere Ctrl+G stays *Go to Line*):
 - the selected nodes move into a new definition at their places; File nodes stay outside, and so do
   a definition's own Chain inputs and outputs;
 - one Chain input per outside port wired in (one source into three selected inputs is one Chain
@@ -569,23 +571,47 @@ File nodes.
 
 **Expand** (the instance's menu): its definition's nodes under new ids, the definition's top left on
 the instance's (Chain inputs and outputs left out of that measure, so Collapse then Expand gives the
-same places). Chain inputs dissolve as a reroute does, outputs the other way (the receiver's chip
-kept, else the one the value had on the way in); promoted values (and forms) are written into their
-targets, a wire into a promoted parameter into each target's port; an unwired Chain input with a
-default becomes the node that holds it: an Input (bytes, text: a text value through the Decode text
-chip the types give), a Number input (the narrowest width that holds it, signed when negative), a
-List input. A bool default has no node to hold it: Expand is refused in words until it's wired. One
-level; the version stays while something uses it (a chain's latest stays anyway).
+same places). It never changes a value:
+- Chain inputs dissolve as a reroute does, outputs the other way; each wire keeps its own sockets (a
+  Chain input with one inner wire takes the outside wire's socket);
+- each dissolved path ran the chips its segments needed (the wire into the instance, the inner wire,
+  the wire out), in order. The wire that replaces it runs the chip its own two ends need: when that
+  is the path's only conversion, the chip carries the path's parameters; otherwise each conversion
+  is an ordinary Decode text or Encode text node on the path, with the same parameters (the
+  instance's own chip one node for all its receivers);
+- the definition's Inputs keep their sources whole (form, a text's encoding, view, name);
+- promoted values (and forms) are written into their targets, a wire into a promoted parameter into
+  each target's port;
+- an unwired Chain input with a default becomes the node that holds it: an Input (bytes; a text
+  default an Input holding the text, in the encoding its inner wires all encode it in without a BOM,
+  else as UTF-8 decoded back by a Decode text node), a Number input (an integer in decimal, the
+  Number input's only integer form, at the narrowest width that holds it, signed when negative; a
+  float with its zero's sign), a List input. A bool default has no node to hold it: Expand is
+  refused in words until it's wired;
+- the nodes Expand makes (default holders, conversion nodes) go to the free place nearest the Chain
+  input's or output's. One level; the version stays while something uses it (a chain's latest
+  stays anyway).
 
 **Promoted parameters** (an inner op's parameter row inside a definition: a right-click on its
 label, `promote-menu.tsx`):
 - *Show on the chain*: a new promoted parameter, named as the row, its id `p<k>` never reused (the
   counter `lastPorts.p`, layout); its default is the inner value. Greyed while the row's port is
   wired inside (a shown parameter takes the instance's value);
-- *Use ‹Key› of the chain* on a row of the same spec type, control and port type;
+- *Use ‹Key› of the chain* on a row that takes a value the same way as the parameter's first
+  target: the same spec type, control and port, the same choices in the same order, the same `min`,
+  `max`, alphabet and constraint (one value goes to every target). Joining sets the row's inner
+  value (and form) to the first target's in the same edit, so an instance that sets no value gives
+  every target that one;
 - *Stop showing on the chain*: the row leaves it; the last row gone, the parameter goes, and with it
   the instances' values (`params`, `forms`) and wires on it, on every sheet;
-- a shown row has the chain mark after its label, its hover naming the chain's parameter;
+- a shown row has the chain mark after its label, its hover naming the chain's parameter. Opened
+  from an instance, the row shows the value the engine uses there, read-only: the instance's own,
+  else the default (the first target's inner value), or "Wired on the chain" when the instance's
+  port is wired; the mark's hover says it's set on the chain. Opened on its own, the row shows and
+  edits the inner value;
+- a wire into a shown parameter's port, made inside, is refused in words by the edit step
+  (`chainRefusal`, so every path into a version gets it): "Key is shown on the chain: stop showing
+  it first, or wire the chain's Key", the bar's line flashing, nothing changed;
 - each is an edit (a new version; every instance at the version follows). In a built-in chain the
   items are greyed with "Built in: read-only".
 - On the instance the row is the op node's own `ParamRow` with its control, its port when every
@@ -597,22 +623,32 @@ label, `promote-menu.tsx`):
 - the card: name (1 to 64 characters), the description's line, a longer text, keywords (commas),
   category (none or a built-in one), colour (the category's, or one of `c1`…`c8`, swatches);
 - the interface order: inputs, outputs and promoted parameters, each a list whose rows drag by
-  their handle;
+  their handle, or move by ↑ and ↓ (Alt+↑ and Alt+↓ too) on the focused handle; one move is one
+  edit. The rows' types are in words (`typeWords`);
 - the pair for bypass and repeat: an input and an output of one type, or none (one input and one
   output of one type are inferred, and said so);
 - the card and the order are presentation (outside the hash): no new version, every instance's
   header shows the change at once, the document is marked. The pair is in the hash: a new version;
 - a built-in chain's are shown, every control greyed; Escape (outside a field) closes them and
-  leaves the level shown.
-- An instance's title renames its chain in place too (its menu's *Rename*, F2): the card's name.
+  leaves the level shown; a press outside closes them too, the field being typed in confirmed first
+  (its blur). They take the focus when they open (the first field) and give it back to the `⋯`
+  when they close.
+- A refused edit inside a definition puts the sheet store back as it was before it: nodes, wires,
+  selection, z order, the id counter.
+- An instance's title renames its chain in place too (its menu's *Rename*, F2): the card's name. A
+  built-in chain's is refused in words.
 - A card, pair or promotion edit starts from the version as committed (what was typed committed
   first), never from a body rebuilt from the sheet.
 
 Jest: `stores/collapse.test.ts` (Collapse's ports, values unchanged by inlining every chain
 (`chain-test-utils.ts`), chips and sockets, the refusals, Collapse all; Expand's round trip on four
-graphs, promoted values, defaults into their nodes, the bool refusal, one level) and
+graphs and mixed sockets, promoted values, defaults into their nodes, a text default's encoding,
+two conversions on one path, a pass-through's two chips, the bool refusal, one level) and
 `stores/chain-actions.test.ts` (promotions, a wired one, Stop showing, `visibleWhen`, the id
-counter, the card, the order and the pair, Collapse and Expand through the stores).
+counter, the join rule and the joined value, the wire into a shown port refused, a shown row inside
+an instance, the card, the order in one edit and the pair, Collapse and Expand through the stores,
+the sources kept whole, refused edits putting the sheet back). VS Code's keybinding:
+`src-vscode/src/bitsmixer/keybindings.test.ts`.
 
 ## The runtime
 
@@ -836,17 +872,19 @@ be wired after all, the node is removed again; the sheet is never left half-wire
 
 **From a right-click on the empty canvas** (its ground, between the wires; not a node, a wire, its
 chip, a port, the view bar or a notice), Quick add opens at the pointer with no wire: every entry the
-picker lists here, in the picker's order (`everyCandidate`), the same search. Inside a definition
-that includes *Chain input* and *Chain output* (and leaves File out, as the picker does). The chosen
-entry is added where the right-click was, as a picker entry dropped there is placed (its top left
-40 px left and 12 px up of the point). Escape or a click outside closes it. Inside a built-in chain
+picker lists here, in the picker's own order with no search (`pickerOrder`: its groups, inputs,
+wiring, monitors, then the categories, each in its order; `everyCandidate`), the same search. Inside
+a definition that includes *Chain input* and *Chain output* among the inputs (and leaves File out,
+as the picker does). The chosen entry is added where the right-click was, as a picker entry
+dropped there is placed (its top left `Math.min(40, width / 2)` px left and 12 px up of the
+point). Escape or a click outside closes it. Inside a built-in chain
 the right-click opens nothing: the add is refused, the bar's line flashing. A right-click on a node,
 a wire or a port keeps what it does.
 
 Jest: `features/sheets/bitsmixer-sheet/drop-add.test.tsx` (the candidate rules in both directions,
 the chip-only offers lowest, the pinned Reroute, the bare-list rule, Chain input and output inside a
 definition, every picker entry reaching Quick add for a wire that fits it, and every entry, in the
-picker's order, offered from a right-click on a sheet and inside a definition).
+picker's grouped order, offered from a right-click on a sheet and inside a definition).
 
 ## Twin sockets (task 165)
 

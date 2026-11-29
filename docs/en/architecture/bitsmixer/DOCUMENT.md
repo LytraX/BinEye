@@ -577,9 +577,13 @@ Wires use stable port ids such as `i1` and `o1` on the instance.
   one item per line. Records take wires. `pair` is `null` or `{ from, to }` naming
   an input and an output of the same type.
 - Promoted parameters have `id` (`p1`, `p2`, … never reused in the chain), `name`, an optional
-  `order` (their place among the instance's rows) and `targets: [{ node, param }]`, each target an
-  op's parameter of one spec type and control. The instance's `params` and `forms` use those ids;
-  its value wins over the inner one, which is the default. A parameter taken off the chain takes
+  `order` (their place among the instance's rows; a new one one more than the highest) and
+  `targets: [{ node, param }]`, each target an op's parameter that takes a value the same way as the
+  first: the same spec type, control and port, the same choices in the same order, the same range,
+  alphabet and constraint. The instance's `params` and `forms` use those ids; its value wins over
+  the inner one. The default is the first target's inner value; a target joined later takes that
+  value as its own inner value. No wire inside goes into a target's port: the edit step refuses
+  it, as the engine does. A parameter taken off the chain takes
   the instances' values for it with it (and the wires on its port). An instance can also carry
   `bypass`, `repeat` and `limits`.
 - Each definition has its own inline `data` sources. A sheet or another definition can use the
