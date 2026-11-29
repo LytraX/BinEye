@@ -68,6 +68,38 @@ struct OpVectors {
 // file named relative to `dir`; throws std::runtime_error on a malformed one
 VectorValue readVectorValue(const nlohmann::json& v, const std::string& dir);
 
+// A case's expected error: "error": "<key>", or { "key": "<key>", "values": { name: value } }
+struct ExpectedError {
+    std::string key;
+    std::optional<std::map<std::string, std::string>> values;
+};
+ExpectedError readExpectedError(const nlohmann::json& e);
+
+// An error against the expected one. "<prefix>.*" takes any key under the prefix (an op's own
+// errors, JSONTestSuite's n_ files) and its values; otherwise the key is the same and, when the
+// case gives values, so are they, all of them
+bool errorMatches(const std::string& wantKey,
+                  const std::optional<std::map<std::string, std::string>>& wantValues,
+                  const std::string& key, const std::map<std::string, std::string>& values);
+
+// `want` within `got` (a jsonSubset): an object's listed members, an array's items one for one, a
+// scalar equal
+bool holds(const nlohmann::json& got, const nlohmann::json& want);
+
+// A list output against an expected one, item by item: the layout is the op's
+bool sameList(const Rope& got, const VectorValue& want, std::string& detail);
+
+// A record output against an expected JSON value: written as minified JSON by the engine's own
+// writer, then compared as JSON values (numbers by value, members by name), or with `holds` for a
+// jsonSubset. `text`, when given, gets the record as written
+bool sameRecord(Store& st, const Rope& got, const VectorValue& want, std::string& detail,
+                std::vector<uint8_t>* text = nullptr);
+
+// An output against its expected value: its SHA-256, a list, a record, or its bytes. `detail` says
+// what it got when it differs
+bool sameOutput(Store& st, const Rope& got, const VectorValue& want, std::string& detail,
+                std::vector<uint8_t>* recordText = nullptr);
+
 // Every op folder's vectors under `opsDir`; throws std::runtime_error on a malformed file
 std::vector<OpVectors> loadVectors(const std::string& opsDir);
 

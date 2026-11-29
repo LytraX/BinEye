@@ -1,0 +1,8 @@
+{
+  "$schema": "../../../../ops/chain.schema.json",
+  "id": "encode.fixture.conversion",
+  "category": "encode",
+  "since": "4.3.0",
+  "hash": "sha256:bc8fab04bc77e84b976bd5f8824e869f86c638503dd1a6ed621c07acaded07ac",
+  "history": []
+}

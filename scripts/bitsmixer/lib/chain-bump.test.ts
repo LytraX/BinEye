@@ -43,26 +43,26 @@ const edit = (rel: string, change: (v: Json) => void) => {
   write(rel, v);
 };
 
-/** The rule's verdicts against the first commit, by chain id */
-function verdicts(): Record<string, { ok: boolean; line: string }> {
+/** The rule's verdicts against `base` (the first commit), by chain id */
+function verdicts(base = 'base'): Record<string, { ok: boolean; line: string }> {
   const script = `
     import path from 'node:path';
     import { loadChains } from ${href('ops.mjs')};
     import { chainBumps } from ${href('chain-bump.mjs')};
     const repo = ${JSON.stringify(repo)};
-    const got = chainBumps('base', loadChains(path.join(repo, 'src-shared/ops')), repo);
+    const got = chainBumps(${JSON.stringify(base)}, loadChains(path.join(repo, 'src-shared/ops')), repo);
     console.log(JSON.stringify(Object.fromEntries(got.map(v => [v.id, { ok: v.ok, line: v.line }]))));
   `;
   const r = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
     encoding: 'utf8',
   });
-  if (r.status !== 0) throw new Error(r.stderr);
+  if (r.status !== 0 || r.stderr) throw new Error(r.stderr);
   return JSON.parse(r.stdout);
 }
 
-/** The hash the inner chain's definition has now, by the page's code (hash-chains.mjs) */
-function hashNow(): string {
-  const r = spawnSync(
+/** hash-chains.mjs on the repository's chains: its status and what it printed */
+function hashChains() {
+  return spawnSync(
     process.execPath,
     [
       path.join(REPO, 'scripts/bitsmixer/hash-chains.mjs'),
@@ -71,6 +71,11 @@ function hashNow(): string {
     ],
     { encoding: 'utf8' }
   );
+}
+
+/** The hash the inner chain's definition has now, by the page's code (hash-chains.mjs) */
+function hashNow(): string {
+  const r = hashChains();
   const m = r.stdout.match(/fixture-reverse-hex: sha256:\w+ -> (sha256:\w+)/);
   if (!m) throw new Error(r.stdout + r.stderr);
   return m[1];
@@ -167,5 +172,40 @@ describe("the version check's chain rule", () => {
     // the same of it
     edit(`${OUTER}/definition.json`, d => (d.sheet.nodes[3].hash = now));
     expect(verdicts()[OUTER_ID].ok).toBe(false);
+  });
+  // A port id the document's schema refuses: "inputs.0.port: expected an input port id"
+  const malform = (d: Json) => (d.inputs[0].port = 'in');
+  const field = String.raw`inputs\.0\.port: expected an input port id`;
+
+  it('gives a FAIL line naming the folder and the field for a malformed base definition', () => {
+    edit(`${INNER}/definition.json`, malform);
+    git('commit', '-q', '-am', 'malformed');
+    git('tag', 'malformed');
+    git('checkout', '-q', 'base', '--', '.');
+    const v = verdicts('malformed');
+    expect(v[INNER_ID].ok).toBe(false);
+    expect(v[INNER_ID].line).toMatch(
+      new RegExp(String.raw`^${INNER_ID}: FAIL: ${INNER}: the base's definition\.json: ${field}$`)
+    );
+    // The chain beside it gets its own verdict
+    expect(v[OUTER_ID].ok).toBe(true);
+  });
+
+  it('gives a FAIL line for a malformed definition in the tree', () => {
+    edit(`${INNER}/definition.json`, malform);
+    expect(verdicts()[INNER_ID].line).toMatch(
+      new RegExp(String.raw`^${INNER_ID}: FAIL: ${INNER}: definition\.json: ${field}$`)
+    );
+  });
+
+  it('hash-chains.mjs: FAIL lines for the folder and the chains holding it, exit 1, no stack trace', () => {
+    edit(`${INNER}/definition.json`, malform);
+    const r = hashChains();
+    expect(r.status).toBe(1);
+    expect(r.stderr).toBe('');
+    expect(r.stdout).toMatch(
+      new RegExp(String.raw`/${INNER}: FAIL: definition\.json: ${field}$`, 'm')
+    );
+    expect(r.stdout).toContain(`/${OUTER}: FAIL: node n3 holds ${INNER_ID}, which can't be hashed`);
   });
 });

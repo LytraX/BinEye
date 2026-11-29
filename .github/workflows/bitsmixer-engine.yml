@@ -14,6 +14,16 @@ on:
     paths:
       - 'src-shared/cpp/**'
       - 'src-shared/ops/**'
+      # The test fixture's chains, and the page's code that makes the chains' graph forms
+      # (scripts/bitsmixer/lib/chain-plan.mjs): a change there changes what the chain vectors run
+      - 'src-shared/ops-fixtures/**'
+      - 'src-shared/typescript/tools/bitsmixer/projection/**'
+      - 'src-shared/typescript/tools/bitsmixer/chain-entry.ts'
+      - 'src-shared/typescript/tools/bitsmixer/chain-spec.ts'
+      - 'src-shared/typescript/tools/bitsmixer/op-folders.ts'
+      - 'src-shared/typescript/format/bitsmixer/chains.ts'
+      - 'src-shared/typescript/format/bitsmixer/schema.ts'
+      - 'scripts/bitsmixer/**'
       - 'vcpkg.json'
       - 'vcpkg-configuration.json'
       - '.github/workflows/bitsmixer-engine.yml'
@@ -24,6 +34,13 @@ on:
     paths:
       - 'src-shared/cpp/**'
       - 'src-shared/ops/**'
+      - 'src-shared/ops-fixtures/**'
+      - 'src-shared/typescript/tools/bitsmixer/projection/**'
+      - 'src-shared/typescript/tools/bitsmixer/chain-entry.ts'
+      - 'src-shared/typescript/tools/bitsmixer/chain-spec.ts'
+      - 'src-shared/typescript/tools/bitsmixer/op-folders.ts'
+      - 'src-shared/typescript/format/bitsmixer/chains.ts'
+      - 'src-shared/typescript/format/bitsmixer/schema.ts'
       - 'scripts/bitsmixer/**'
       - 'vcpkg.json'
       - 'vcpkg-configuration.json'
@@ -175,6 +192,11 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
+
+      # The chain vectors' graph forms come from the page's projection (test-engine.mjs), which
+      # needs the npm packages (zod)
+      - name: Install Node packages
+        run: npm ci
 
       - name: Install packages (Linux)
         if: matrix.os == 'linux'
@@ -350,6 +372,7 @@ jobs:
 
       - name: Install packages
         run: |
+          npm ci
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ninja-build
           "$CXX" --version

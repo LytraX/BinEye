@@ -28,10 +28,10 @@ struct Tally {
 void runCoreTests(Tally& t, const std::string& spillRoot);
 void runFormatTests(Tally& t);
 void runFormatCorpus(Tally& t, const std::string& manifest, bool timed);
-// The built-in chains' vectors (chain_vectors.cpp): every chain folder under each root, run as an
-// instance of its definition; its cases go to the report too
-void runChainVectors(const std::vector<std::string>& roots, const std::string& only,
-                     const std::string& spillRoot, std::ofstream* report, Tally& t);
+// The built-in chains' vectors (chain_vectors.cpp): each run of the plan test-engine.mjs writes,
+// an instance of its chain's graph form; its cases go to the report too
+void runChainVectors(const std::string& planFile, const std::string& spillRoot,
+                     std::ofstream* report, Tally& t);
 // The graph scenarios (graph_tests.cpp), and the trimmed OpenSSL's algorithms
 void runGraphScenarios(const std::string& opsDir, const std::string& only,
                        const std::string& spillRoot, std::ofstream* report, Tally& t);

@@ -1,0 +1,9 @@
+{
+  "title": "Reverse at most 4 bytes",
+  "description": "Reverse to hex with its input limited to 4 bytes: a test fixture, never shipped.",
+  "ports": {
+    "i1": { "label": "Bytes", "tooltip": "At most 4 bytes to reverse" },
+    "o1": { "label": "Hex", "tooltip": "The reversed bytes as upper-case hex digits" }
+  },
+  "params": {}
+}

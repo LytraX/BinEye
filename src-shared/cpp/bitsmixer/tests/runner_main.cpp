@@ -2,7 +2,7 @@
 //
 //   bm-engine-tests --ops <src-shared/ops> [--core] [--vectors] [--graphs] [--container]
 //                   [--concurrency [n]] [--html] [--convert] [--lift]
-//                   [--op <id>] [--report <file>] [--spill-root <dir>] [--chains <dir>]...
+//                   [--op <id>] [--report <file>] [--spill-root <dir>] [--chain-plan <file>]
 //
 // With none of --core, --vectors, --graphs, --container and --concurrency it runs the first four
 // (the concurrency tests are for the sanitizer builds, and take a scale: 1 by default). --html
@@ -23,8 +23,9 @@
 //   - seek: a seekable op's windows equal the same windows of the full output;
 //   - budget: a case with its own memory budget stays within it;
 //   and every op folder's roundtrips.json: random bytes of each size, there and back, unchanged;
-//   and every built-in chain's vectors (chain_vectors.cpp), its folders found under the ops folder
-//   and under each --chains folder (the test fixture's).
+//   and every built-in chain's vectors (chain_vectors.cpp), from the plan --chain-plan names:
+//   the chains' graph forms, made by the page's projection, and their cases (test-engine.mjs
+//   writes it).
 // --report writes one JSON line per case (its result as hashes, and each check), which
 // scripts/bitsmixer/compare-reports.mjs compares between the native and the WebAssembly runs.
 #include "check.h"
@@ -143,52 +144,6 @@ Outcome runWith(const CaseRun& cr, Store& store, const FeedPlan& feed,
     return o;
 }
 
-// A list output against an expected one, item by item: the layout is the op's
-bool sameList(const Rope& got, const VectorValue& want, std::string& detail) {
-    try {
-        list::Reader r(got);
-        if (r.itemType() != want.itemType) {
-            detail = "a list of " + std::string(valueTypeName(r.itemType()));
-            return false;
-        }
-        if (r.count() != want.items.size()) {
-            detail = std::to_string(r.count()) + " items, not " + std::to_string(want.items.size());
-            return false;
-        }
-        for (uint64_t k = 0; k < r.count(); ++k) {
-            auto b = r.itemBytes(k);
-            if (b != want.items[static_cast<size_t>(k)]) {
-                detail = "item " + std::to_string(k) + " is " + hexOf(b.data(), b.size());
-                return false;
-            }
-        }
-        return true;
-    } catch (const OpError& e) {
-        detail = std::string("not a list: ") + e.what();
-        return false;
-    }
-}
-
-// A record output against an expected JSON value: written as minified JSON by the
-// engine's own writer, then compared as JSON values: numbers by value, members by name
-// `want` within `got` (a jsonSubset): an object's listed members, an array's items one
-// for one, a scalar equal
-bool holds(const nlohmann::json& got, const nlohmann::json& want) {
-    if (want.is_object()) {
-        if (!got.is_object()) return false;
-        for (auto& [k, v] : want.items())
-            if (!got.contains(k) || !holds(got[k], v)) return false;
-        return true;
-    }
-    if (want.is_array()) {
-        if (!got.is_array() || got.size() != want.size()) return false;
-        for (size_t i = 0; i < want.size(); ++i)
-            if (!holds(got[i], want[i])) return false;
-        return true;
-    }
-    return got == want;
-}
-
 // BM_RECORD_DUMP: every record a case's op gives, written there as minified JSON, as
 // <FNV-1a 64 of the case's label, hex>.json, with the label in labels.txt (media-oracle.py
 // compares the records of files made by the systems' own encoders with their own readers)
@@ -208,34 +163,6 @@ void dumpRecord(const std::string& label, const std::vector<uint8_t>& text) {
     f.write(reinterpret_cast<const char*>(text.data()), static_cast<std::streamsize>(text.size()));
     std::ofstream l(std::string(dir) + "/labels.txt", std::ios::app);
     l << name << '\t' << label << '\n';
-}
-
-bool sameRecord(Store& st, const Rope& got, const VectorValue& want, std::string& detail,
-                const std::string& label = {}) {
-    try {
-        record::Reader r(got);
-        if (!r.valid()) {
-            detail = "not a record";
-            return false;
-        }
-        ChunkSink sink(st, UINT64_MAX);
-        record::FormatOptions o;
-        o.pretty = false;
-        record::FormatRun run(r, o);
-        while (!run.step(UINT64_MAX, sink)) {
-        }
-        std::vector<uint8_t> text = readRope(sink.finish());
-        if (!label.empty()) dumpRecord(label, text);
-        auto a = nlohmann::json::parse(text.begin(), text.end());
-        auto b = nlohmann::json::parse(want.json);
-        if (want.subset ? holds(a, b) : a == b) return true;
-        std::string s(text.begin(), text.end());
-        detail = "the record " + (s.size() > 600 ? s.substr(0, 600) + "..." : s);
-        return false;
-    } catch (const std::exception& e) {
-        detail = std::string("the record: ") + e.what();
-        return false;
-    }
 }
 
 StoreConfig storeConfig(uint64_t budget, size_t chunk, const std::string& spillRoot) {
@@ -310,12 +237,7 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
         bool ok = !first.crashed;
         std::string detail = first.describe();
         if (ok && !vc.errorKey.empty()) {
-            // "<op id>.errors.*": any of the op's own errors (JSONTestSuite's n_ files)
-            bool any =
-                vc.errorKey.size() > 2 && vc.errorKey.compare(vc.errorKey.size() - 2, 2, ".*") == 0;
-            ok = any ? first.errorKey.rfind(vc.errorKey.substr(0, vc.errorKey.size() - 1), 0) == 0
-                     : first.errorKey == vc.errorKey &&
-                           (!vc.errorValues || *vc.errorValues == first.errorValues);
+            ok = errorMatches(vc.errorKey, vc.errorValues, first.errorKey, first.errorValues);
         } else if (ok) {
             ok = first.errorKey.empty();
             for (auto& [port, want] : vc.outputs) {
@@ -325,14 +247,14 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
                     break;
                 }
                 const Rope& got = first.outputs[static_cast<size_t>(i)];
-                if (!want.sha256.empty())
+                if (!want.sha256.empty()) {
+                    // An output's own error stands for its hash
                     ok = first.sha[static_cast<size_t>(i)] == want.sha256;
-                else if (want.list)
-                    ok = sameList(got, want, detail);
-                else if (want.record)
-                    ok = sameRecord(store, got, want, detail, label + " / " + port);
-                else
-                    ok = readRope(got) == want.bytes;
+                    continue;
+                }
+                std::vector<uint8_t> text;
+                ok = sameOutput(store, got, want, detail, &text);
+                if (want.record && !text.empty()) dumpRecord(label + " / " + port, text);
             }
         }
         record("vector", ok, ok ? "" : "got " + detail);
@@ -617,7 +539,7 @@ int main(int argc, char** argv) {
     std::string opsDir, only, report, spillRoot, detectReport, detectFile, benchText, mojibakeFile;
     std::string benchHash, benchCipher, benchCompress, benchArchive, benchCheck, benchMedia;
     std::string benchFloats, formatCorpus;
-    std::vector<std::string> chainRoots; // --chains: more folders of chain folders
+    std::string chainPlan; // --chain-plan: the built-in chains' graph forms and cases
     bool timeFormats = false;
     uint64_t benchMib = 1024;
     bool core = false, vectors = false, graphs = false, container = false, htmlOnly = false,
@@ -630,8 +552,8 @@ int main(int argc, char** argv) {
             opsDir = next();
         else if (a == "--op")
             only = next();
-        else if (a == "--chains")
-            chainRoots.push_back(next());
+        else if (a == "--chain-plan")
+            chainPlan = next();
         else if (a == "--report")
             report = next();
         else if (a == "--spill-root")
@@ -816,8 +738,7 @@ int main(int argc, char** argv) {
             std::printf("vectors (%zu ops in the table)\n", opTable().size());
             runVectors(opsDir, only, spillRoot, out, t);
             std::printf("chains\n");
-            chainRoots.insert(chainRoots.begin(), opsDir);
-            runChainVectors(chainRoots, only, spillRoot, &out, t);
+            runChainVectors(chainPlan, spillRoot, &out, t);
             std::printf("fast hashes\n");
             runFastHashTests(t, only, &out);
             std::printf("round trips\n");

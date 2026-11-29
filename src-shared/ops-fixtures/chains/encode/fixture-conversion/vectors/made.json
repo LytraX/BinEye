@@ -1,0 +1,33 @@
+{
+  "source": "made: expected values from Node's Buffer (UTF-16LE, from the third byte, upper-case hex twice; the List input's second line; the text's UTF-8 size against 2), docs/local/tasks/170-bitsmixer-builtin-chains/fix1/fixture-oracle.mjs",
+  "cases": [
+    {
+      "name": "two letters: two bytes of UTF-16LE left, not longer than 2",
+      "in": { "i1": { "text": "AB" } },
+      "out": { "o1": { "text": "34323030" }, "o2": { "text": "second" }, "o3": { "hex": "00" } }
+    },
+    {
+      "name": "three letters: longer than 2",
+      "in": { "i1": { "text": "ABC" } },
+      "out": {
+        "o1": { "text": "3432303034333030" },
+        "o2": { "text": "second" },
+        "o3": { "hex": "01" }
+      }
+    },
+    {
+      "name": "nothing",
+      "in": { "i1": { "text": "" } },
+      "out": { "o1": { "text": "" }, "o2": { "text": "second" }, "o3": { "hex": "00" } }
+    },
+    {
+      "name": "Greek letters, two bytes each in UTF-16LE",
+      "in": { "i1": { "text": "Ωμέγα" } },
+      "out": {
+        "o1": { "text": "42433033414430334233303342313033" },
+        "o2": { "text": "second" },
+        "o3": { "hex": "01" }
+      }
+    }
+  ]
+}

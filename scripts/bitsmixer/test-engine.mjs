@@ -4,8 +4,16 @@
 // built-in chains' vectors (with the test fixture's chains).
 //
 //   node scripts/bitsmixer/test-engine.mjs --build <dir> [--report <file.jsonl>] [--op <id>]
-//        [--timeout <min>] [--suites core,vectors,graphs,container,concurrency] [--scale <n>]
-//        [--format-corpus <file.tsv> [--time-formats]]
+//        [--chain <id>] [--timeout <min>] [--suites core,vectors,graphs,container,concurrency]
+//        [--scale <n>] [--format-corpus <file.tsv> [--time-formats]]
+//
+// --op runs that op's vectors and the vectors of every built-in chain using it, directly or through
+// a chain inside it. --chain runs one chain's vectors: no op has a chain's id (the chain folders'
+// check refuses one), so the runner's op vectors select none.
+//
+// The chains' graph forms come from the page's own projection (lib/chain-plan.mjs): this script
+// writes them with the cases to a file the runner reads (--chain-plan), so the runner and the page
+// can't build different graphs from one definition.
 //
 // The suites: by default core, vectors, graphs (the graph scenarios and the evaluator's own
 // tests) and container (the document container). concurrency (the store and the evaluator from
@@ -17,6 +25,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { chainPlan } from './lib/chain-plan.mjs';
 import { OPS_DIR, REPO } from './lib/ops.mjs';
 import { log, parseArgs, run } from './lib/toolchain.mjs';
 
@@ -25,7 +34,7 @@ const CHAIN_FIXTURES = path.join(REPO, 'src-shared', 'ops-fixtures', 'chains');
 const a = parseArgs();
 if (!a.build) {
   console.error(
-    'usage: test-engine.mjs --build <dir> [--report <file>] [--op <id>] [--timeout <min>]'
+    'usage: test-engine.mjs --build <dir> [--report <file>] [--op <id>] [--chain <id>] [--timeout <min>]'
   );
   process.exit(2);
 }
@@ -43,9 +52,11 @@ const runnerPath = p => path.resolve(p).split(path.sep).join('/');
 const spill = fs.mkdtempSync(path.join(os.tmpdir(), 'bm-tests-'));
 // The test fixture's chains (src-shared/ops-fixtures/chains, never shipped) run beside the ops
 // folders' own, so the chain vectors' path is tested while no chain ships
-const args = ['--ops', runnerPath(OPS_DIR), '--chains', runnerPath(CHAIN_FIXTURES)];
+const planDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bm-chain-plan-'));
+const plan = path.join(planDir, 'chain-plan.json');
+const args = ['--ops', runnerPath(OPS_DIR), '--chain-plan', runnerPath(plan)];
 if (a.report) args.push('--report', runnerPath(a.report));
-if (a.op) args.push('--op', a.op);
+if (a.op || a.chain) args.push('--op', a.op ?? a.chain);
 if (a['format-corpus']) args.push('--format-corpus', runnerPath(a['format-corpus']));
 if (a['time-formats']) args.push('--time-formats');
 for (const s of (a.suites ?? '').split(',').filter(Boolean)) {
@@ -55,6 +66,12 @@ for (const s of (a.suites ?? '').split(',').filter(Boolean)) {
   if (s === 'concurrency') args.push(String(a.scale ?? 1));
 }
 try {
+  fs.writeFileSync(
+    plan,
+    JSON.stringify(
+      await chainPlan([OPS_DIR, CHAIN_FIXTURES], { op: a.op, chain: a.chain, toRunner: runnerPath })
+    )
+  );
   let status;
   if (fs.existsSync(js)) {
     log('WebAssembly runner, under Node');
@@ -82,4 +99,5 @@ try {
   process.exitCode = status ?? 1;
 } finally {
   fs.rmSync(spill, { recursive: true, force: true });
+  fs.rmSync(planDir, { recursive: true, force: true });
 }

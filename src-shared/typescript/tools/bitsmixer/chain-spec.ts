@@ -15,8 +15,9 @@
  */
 import { z } from 'zod';
 import { readChains, type ChainNotice } from '../../format/bitsmixer/chains';
+import { ChainSchema, type ChainDoc } from '../../format/bitsmixer/schema';
 import { builtInChainEntry } from './chain-entry';
-import { CATEGORIES, OP_ID } from './op-spec';
+import { CATEGORIES, OP_ID, type OpSpec } from './op-spec';
 
 const HASH = /^sha256:[0-9a-f]{64}$/;
 
@@ -32,7 +33,11 @@ export const chainFileSchema = z.strictObject({
   since: z.string().regex(/^\d+\.\d+\.\d+$/),
   /** This version's hash: SHA-256 of the definition's canonical form */
   hash: z.string().regex(HASH),
-  /** The shipped hashes before this one, newest first */
+  /**
+   * The base's hash at each change of the definition, newest first. The version check compares a
+   * push with the commit before it, so each pushed change adds one; a document only ever holds a
+   * hash a release shipped, so the others cost history slots only
+   */
   history: z.array(z.string().regex(HASH)).max(64),
 });
 
@@ -95,9 +100,52 @@ export interface OpCatalog {
   isEffect(op: string): boolean;
 }
 
-function issues(error: z.ZodError): string {
+/** The catalogue of a tree's ops from their specs (loadOps' in Node, the build's on the page) */
+export function opCatalog(
+  specs: readonly Pick<OpSpec, 'id' | 'aliases' | 'purity' | 'shape'>[]
+): OpCatalog {
+  const aliases = new Map<string, string>();
+  for (const spec of specs) for (const a of spec.aliases ?? []) aliases.set(a, spec.id);
+  const effects = new Set(
+    specs.filter(s => s.purity === 'effect' || s.shape === 'effect').map(s => s.id)
+  );
+  return { ids: new Set(specs.map(s => s.id)), aliases, isEffect: op => effects.has(op) };
+}
+
+/** A parse's first issue: its path and its message (zod's errors, the full and the mini one's) */
+function issues(error: {
+  issues: readonly { path: readonly PropertyKey[]; message: string }[];
+}): string {
   const first = error.issues[0];
   return first ? `${first.path.map(String).join('.') || '(root)'}: ${first.message}` : '';
+}
+
+/** The file of a folder that holds an entry's field: chain.json, texts.en.json or definition.json */
+function fileOf(field: unknown): string {
+  if (field === 'id' || field === 'hash' || field === 'history') return 'chain.json';
+  if (field === 'card') return 'texts.en.json';
+  return 'definition.json';
+}
+
+/**
+ * A folder's chain.json and definition.json as the document entry the page hashes, parsed with
+ * the document's schema (ChainSchema) first. A malformed file is a problem naming the file and
+ * the field, never a crash of what hashes it. The card is the id's alone: it isn't in the hash
+ */
+export function parseChainEntry(
+  chain: unknown,
+  definition: unknown
+): { entry: ChainDoc } | { problem: string } {
+  const c = chainFileSchema.safeParse(chain);
+  if (!c.success) return { problem: `chain.json: ${issues(c.error)}` };
+  const entry = builtInChainEntry(c.data, definition, {
+    title: c.data.id,
+    description: c.data.id,
+  });
+  const parsed = ChainSchema.safeParse(entry);
+  if (parsed.success) return { entry: parsed.data as ChainDoc };
+  const first = parsed.error.issues[0];
+  return { problem: `${fileOf(first?.path[0])}: ${issues(parsed.error)}` };
 }
 
 function noticeText(notice: ChainNotice): string {

@@ -1,7 +1,10 @@
 #include "vectors.h"
 
 #include "engine/list.h"
+#include "core/chunk_sink.h"
 #include "core/number.h"
+#include "record/format.h"
+#include "record/record.h"
 
 #include <nlohmann/json.hpp>
 #include <openssl/evp.h>
@@ -420,18 +423,9 @@ std::vector<OpVectors> loadVectors(const std::string& opsDir) {
                     for (auto& [k, v] : c["out"].items()) vc.outputs[k] = readValue(v, vdir);
                 }
                 if (c.contains("error")) {
-                    const json& e = c["error"];
-                    if (e.is_string()) {
-                        vc.errorKey = e.get<std::string>();
-                    } else {
-                        vc.errorKey = e.at("key").get<std::string>();
-                        std::map<std::string, std::string> values;
-                        const json given = e.value("values", json::object());
-                        for (auto& [k, v] : given.items()) {
-                            values[k] = v.get<std::string>();
-                        }
-                        vc.errorValues = values;
-                    }
+                    ExpectedError e = readExpectedError(c["error"]);
+                    vc.errorKey = std::move(e.key);
+                    vc.errorValues = std::move(e.values);
                 }
                 if (c.contains("back")) {
                     const json& b = c["back"];
@@ -490,6 +484,116 @@ std::vector<RoundTrip> loadRoundTrips(const std::string& opsDir) {
         }
     }
     return all;
+}
+
+ExpectedError readExpectedError(const json& e) {
+    ExpectedError out;
+    if (e.is_string()) {
+        out.key = e.get<std::string>();
+        return out;
+    }
+    out.key = e.at("key").get<std::string>();
+    if (e.contains("values")) {
+        std::map<std::string, std::string> values;
+        for (auto& [k, v] : e["values"].items()) values[k] = v.get<std::string>();
+        out.values = std::move(values);
+    }
+    return out;
+}
+
+bool errorMatches(const std::string& wantKey,
+                  const std::optional<std::map<std::string, std::string>>& wantValues,
+                  const std::string& key, const std::map<std::string, std::string>& values) {
+    if (wantKey.size() > 2 && wantKey.compare(wantKey.size() - 2, 2, ".*") == 0)
+        return key.rfind(wantKey.substr(0, wantKey.size() - 1), 0) == 0;
+    return key == wantKey && (!wantValues || *wantValues == values);
+}
+
+bool holds(const json& got, const json& want) {
+    if (want.is_object()) {
+        if (!got.is_object()) return false;
+        for (auto& [k, v] : want.items())
+            if (!got.contains(k) || !holds(got[k], v)) return false;
+        return true;
+    }
+    if (want.is_array()) {
+        if (!got.is_array() || got.size() != want.size()) return false;
+        for (size_t i = 0; i < want.size(); ++i)
+            if (!holds(got[i], want[i])) return false;
+        return true;
+    }
+    return got == want;
+}
+
+bool sameList(const Rope& got, const VectorValue& want, std::string& detail) {
+    try {
+        list::Reader r(got);
+        if (r.itemType() != want.itemType) {
+            detail = "a list of " + std::string(valueTypeName(r.itemType()));
+            return false;
+        }
+        if (r.count() != want.items.size()) {
+            detail = std::to_string(r.count()) + " items, not " + std::to_string(want.items.size());
+            return false;
+        }
+        for (uint64_t k = 0; k < r.count(); ++k) {
+            auto b = r.itemBytes(k);
+            if (b != want.items[static_cast<size_t>(k)]) {
+                detail = "item " + std::to_string(k) + " is " + hexOf(b.data(), b.size());
+                return false;
+            }
+        }
+        return true;
+    } catch (const std::exception& e) {
+        detail = std::string("not a list: ") + e.what();
+        return false;
+    }
+}
+
+bool sameRecord(Store& st, const Rope& got, const VectorValue& want, std::string& detail,
+                std::vector<uint8_t>* text) {
+    try {
+        record::Reader r(got);
+        if (!r.valid()) {
+            detail = "not a record";
+            return false;
+        }
+        ChunkSink sink(st, UINT64_MAX);
+        record::FormatOptions o;
+        o.pretty = false;
+        record::FormatRun run(r, o);
+        while (!run.step(UINT64_MAX, sink)) {
+        }
+        std::vector<uint8_t> written = readRope(sink.finish());
+        auto a = json::parse(written.begin(), written.end());
+        auto b = json::parse(want.json);
+        bool same = want.subset ? holds(a, b) : a == b;
+        if (!same) {
+            std::string s(written.begin(), written.end());
+            detail = "the record " + (s.size() > 600 ? s.substr(0, 600) + "..." : s);
+        }
+        if (text) *text = std::move(written);
+        return same;
+    } catch (const std::exception& e) {
+        detail = std::string("the record: ") + e.what();
+        return false;
+    }
+}
+
+bool sameOutput(Store& st, const Rope& got, const VectorValue& want, std::string& detail,
+                std::vector<uint8_t>* recordText) {
+    if (!want.sha256.empty()) {
+        std::string h = sha256Hex(got);
+        if (h != want.sha256) detail = "sha256 " + h;
+        return h == want.sha256;
+    }
+    if (want.list) return sameList(got, want, detail);
+    if (want.record) return sameRecord(st, got, want, detail, recordText);
+    std::vector<uint8_t> b = readRope(got);
+    if (b == want.bytes) return true;
+    detail =
+        b.size() <= 256 ? "hex " + hexOf(b.data(), b.size()) : std::to_string(b.size()) + " bytes";
+    return false;
 }
 
 std::string hexOf(const uint8_t* p, size_t n) {

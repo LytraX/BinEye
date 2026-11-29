@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readInt } from '../../../src-shared/typescript/format/common/int-value.ts';
+import * as opFolders from '../../../src-shared/typescript/tools/bitsmixer/op-folders.ts';
 
 export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 export const OPS_DIR = path.join(REPO, 'src-shared', 'ops');
@@ -25,27 +26,6 @@ function readJson(file) {
   }
 }
 
-/** Every folder under `opsDir` that holds an op.json, sorted by path */
-export function findOpDirs(opsDir = OPS_DIR) {
-  const found = [];
-  const walk = dir => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (!e.isDirectory()) continue;
-      const sub = path.join(dir, e.name);
-      if (fs.existsSync(path.join(sub, 'op.json'))) found.push(sub);
-      else walk(sub);
-    }
-  };
-  walk(opsDir);
-  return found.sort();
-}
-
-/**
- * The ops: { dir, rel, spec, texts, sources, vectors }. Throws on what would break the generated
- * code: a missing texts file, a duplicate id, an id whose category isn't its folder's, a folder
- * that's a chain's too (chain.json). A folder without op.json isn't an op: a chain's is read by
- * loadChains.
- */
 /**
  * An int parameter's default, min or max as a BigInt, by Words' readInt
  * (src-shared/typescript/format/common/int-value.ts): a safe JSON integer, or a decimal, 0x, 0b
@@ -58,6 +38,12 @@ export function intOfSpec(v, what) {
   return n;
 }
 
+/**
+ * The ops: { dir, rel, spec, texts, sources, vectors }. Throws on what would break the generated
+ * code: a missing texts file, a duplicate id, an id whose category isn't its folder's, a folder
+ * that's a chain's too (chain.json). A folder without op.json isn't an op: a chain's is read by
+ * loadChains.
+ */
 export function loadOps(opsDir = OPS_DIR, { exclude = [] } = {}) {
   const ops = [];
   const ids = new Map();
@@ -129,66 +115,12 @@ export function loadOps(opsDir = OPS_DIR, { exclude = [] } = {}) {
   return ops;
 }
 
-/** Every folder under `opsDir` that holds a chain.json (a built-in chain), sorted by path */
-export function findChainDirs(opsDir = OPS_DIR) {
-  const found = [];
-  const walk = dir => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (!e.isDirectory()) continue;
-      const sub = path.join(dir, e.name);
-      if (fs.existsSync(path.join(sub, 'chain.json'))) found.push(sub);
-      else if (!fs.existsSync(path.join(sub, 'op.json'))) walk(sub);
-    }
-  };
-  walk(opsDir);
-  return found.sort();
-}
-
-/**
- * The built-in chains (bitsmixer-chains.md 2.8): { dir, rel, chain, definition, texts, vectors }.
- * A chain folder has chain.json, definition.json and texts.en.json, and no op.json. Throws on
- * what would break what reads them: a folder with op.json too, a missing file, a duplicate id, an
- * id whose category isn't its folder's. The rest is the full check's
- * (src-shared/typescript/tools/bitsmixer/chain-spec.ts, run by Jest)
- */
-export function loadChains(opsDir = OPS_DIR) {
-  const chains = [];
-  const ids = new Map();
-  for (const dir of findChainDirs(opsDir)) {
-    const rel = path.relative(opsDir, dir).split(path.sep).join('/');
-    if (fs.existsSync(path.join(dir, 'op.json')))
-      throw new Error(`${rel}: has chain.json and op.json: a folder is a chain or an op`);
-    const chain = readJson(path.join(dir, 'chain.json'));
-    for (const f of ['definition.json', 'texts.en.json']) {
-      if (!fs.existsSync(path.join(dir, f))) throw new Error(`${rel}: ${f} is missing`);
-    }
-    if (typeof chain.id !== 'string') throw new Error(`${rel}: chain.json has no id`);
-    if (ids.has(chain.id))
-      throw new Error(`${rel}: the id ${chain.id} is also ${ids.get(chain.id)}'s`);
-    ids.set(chain.id, rel);
-    const category = rel.split('/')[0];
-    if (chain.id.split('.')[0] !== category || chain.category !== category) {
-      throw new Error(`${rel}: the id and the category must start with the folder ${category}`);
-    }
-    const vectorsDir = path.join(dir, 'vectors');
-    const vectors = fs.existsSync(vectorsDir)
-      ? fs
-          .readdirSync(vectorsDir)
-          .filter(f => f.endsWith('.json'))
-          .sort()
-          .map(f => path.join(vectorsDir, f))
-      : [];
-    chains.push({
-      dir,
-      rel,
-      chain,
-      definition: readJson(path.join(dir, 'definition.json')),
-      texts: readJson(path.join(dir, 'texts.en.json')),
-      vectors,
-    });
-  }
-  return chains;
-}
+/** Every folder under `opsDir` that holds an op.json, sorted by path (op-folders.ts) */
+export const findOpDirs = (opsDir = OPS_DIR) => opFolders.findOpDirs(opsDir);
+/** Every folder under `opsDir` that holds a chain.json, sorted by path (op-folders.ts) */
+export const findChainDirs = (opsDir = OPS_DIR) => opFolders.findChainDirs(opsDir);
+/** The built-in chains (bitsmixer-chains.md 2.8), by op-folders.ts's loadChains: the one walker */
+export const loadChains = (opsDir = OPS_DIR) => opFolders.loadChains(opsDir);
 
 /** The parameters several ops share (`shared-params.json` at the ops' root), by name */
 export const SHARED_PARAMS_FILE = 'shared-params.json';

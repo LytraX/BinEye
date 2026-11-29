@@ -9,24 +9,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import ts from 'typescript';
+import { findOpDirs, loadChains } from './op-folders';
 import { opFileSchema, opTextsSchema } from './op-spec';
 import { buildOpTexts, placeholders, renderOpTextsModule, type TextTree } from './op-texts';
 
 const OPS = path.resolve(__dirname, '../../../ops');
 
-function opDirs(dir = OPS): string[] {
-  const found: string[] = [];
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (!e.isDirectory()) continue;
-    const sub = path.join(dir, e.name);
-    if (fs.existsSync(path.join(sub, 'op.json'))) found.push(sub);
-    else found.push(...opDirs(sub));
-  }
-  return found;
-}
-
 const readJson = (file: string): unknown => JSON.parse(fs.readFileSync(file, 'utf8'));
-const ops = opDirs().map(dir => ({
+const ops = findOpDirs(OPS).map(dir => ({
   id: opFileSchema.parse(readJson(path.join(dir, 'op.json'))).id,
   texts: opTextsSchema.parse(readJson(path.join(dir, 'texts.en.json'))),
 }));
@@ -103,10 +93,9 @@ describe('the generated texts module', () => {
 
   it("holds a built-in chain's texts under chains.<id>, and no chains key while none ships", () => {
     expect('chains' in tree).toBe(false);
-    const fixtures = path.resolve(__dirname, '../../../ops-fixtures/chains/encode');
-    const chains = ['fixture-reverse-hex', 'fixture-xor-reverse-hex'].map(name => ({
-      id: (readJson(path.join(fixtures, name, 'chain.json')) as { id: string }).id,
-      texts: readJson(path.join(fixtures, name, 'texts.en.json')) as object,
+    const chains = loadChains(path.resolve(__dirname, '../../../ops-fixtures/chains')).map(c => ({
+      id: c.chain.id,
+      texts: c.texts as object,
     }));
     const withChains = load(renderOpTextsModule(buildOpTexts(ops, engine, chains)));
     expect(at(withChains, 'chains.encode.fixture.xor-reverse-hex.title')).toBe(

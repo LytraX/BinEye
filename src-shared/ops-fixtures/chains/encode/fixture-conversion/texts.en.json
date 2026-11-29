@@ -1,0 +1,11 @@
+{
+  "title": "Conversion paths",
+  "description": "A converter, a bypassed and a repeating op, a Number and a List input, and outputs from a Tree pin and a Check: a test fixture, never shipped.",
+  "ports": {
+    "i1": { "label": "Text", "tooltip": "The text to encode as UTF-16LE" },
+    "o1": { "label": "Hex", "tooltip": "From the third byte on, as hex, twice" },
+    "o2": { "label": "Second line", "tooltip": "The List input's second item" },
+    "o3": { "label": "Long", "tooltip": "Whether the text is longer than 2 bytes" }
+  },
+  "params": {}
+}

@@ -2,10 +2,10 @@
  * @jest-environment node
  *
  * The built-in chains' folders (bitsmixer-chains.md 2.8): every chain folder under src-shared/ops
- * passes the check, and so does the test fixture (src-shared/ops-fixtures/chains: two chains, one
- * inside the other, never shipped). Each of the check's refusals is shown on a broken copy of the
- * fixture. chain.schema.json agrees with the zod schema, and scripts/bitsmixer/lib/ops.mjs's
- * loadChains reads the same folders.
+ * passes the check, and so does the test fixture (src-shared/ops-fixtures/chains, never shipped).
+ * Each of the check's refusals is shown on a broken copy of the fixture's two nested chains.
+ * chain.schema.json agrees with the zod schema. The folders come from loadChains (op-folders.ts),
+ * the ops from lib/ops.mjs's loadOps, and lib/ops.mjs gives the same folders under plain Node.
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -19,10 +19,11 @@ import {
   chainSchemaJson,
   chainTextsSchema,
   checkBuiltInChains,
+  opCatalog,
   type ChainFolder,
-  type OpCatalog,
 } from './chain-spec';
 import { builtInChainEntries } from './chain-entry';
+import { loadChains } from './op-folders';
 
 const REPO = path.resolve(__dirname, '../../../..');
 const OPS = path.join(REPO, 'src-shared/ops');
@@ -31,69 +32,49 @@ const OUTER = 'encode/fixture-xor-reverse-hex';
 const INNER = 'encode/fixture-reverse-hex';
 
 const readJson = (file: string): unknown => JSON.parse(fs.readFileSync(file, 'utf8'));
-const readIf = (file: string): unknown => (fs.existsSync(file) ? readJson(file) : undefined);
 
-/** Every chain folder under `root`, as the check reads it */
+/** Every chain folder under `root` by loadChains (op-folders.ts), as the check reads it */
 function chainFolders(root: string): ChainFolder[] {
-  const found: ChainFolder[] = [];
-  const walk = (dir: string) => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (!e.isDirectory()) continue;
-      const sub = path.join(dir, e.name);
-      if (fs.existsSync(path.join(sub, 'chain.json'))) {
-        const vdir = path.join(sub, 'vectors');
-        found.push({
-          rel: path.relative(root, sub).split(path.sep).join('/'),
-          hasOp: fs.existsSync(path.join(sub, 'op.json')),
-          chain: readJson(path.join(sub, 'chain.json')),
-          definition: readIf(path.join(sub, 'definition.json')),
-          texts: readIf(path.join(sub, 'texts.en.json')),
-          vectors: fs.existsSync(vdir)
-            ? fs
-                .readdirSync(vdir)
-                .filter(f => f.endsWith('.json'))
-                .sort()
-                .map(file => ({ file, doc: readJson(path.join(vdir, file)) }))
-            : [],
-        });
-      } else if (!fs.existsSync(path.join(sub, 'op.json'))) walk(sub);
-    }
-  };
-  walk(root);
-  return found.sort((a, b) => a.rel.localeCompare(b.rel));
+  return loadChains(root).map(c => ({
+    rel: c.rel,
+    chain: c.chain,
+    definition: c.definition,
+    texts: c.texts,
+    vectors: c.vectors.map(file => ({ file: path.basename(file), doc: readJson(file) })),
+  }));
 }
 
-/** The ops of this tree, with their aliases, and which are effects */
-function opCatalog(): OpCatalog {
-  const ids = new Set<string>();
-  const aliases = new Map<string, string>();
-  const effects = new Set<string>();
-  const walk = (dir: string) => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (!e.isDirectory()) continue;
-      const sub = path.join(dir, e.name);
-      const file = path.join(sub, 'op.json');
-      if (!fs.existsSync(file)) {
-        walk(sub);
-        continue;
-      }
-      const spec = readJson(file) as {
-        id: string;
-        aliases?: string[];
-        purity?: string;
-        shape?: string;
-      };
-      ids.add(spec.id);
-      for (const a of spec.aliases ?? []) aliases.set(a, spec.id);
-      if (spec.purity === 'effect' || spec.shape === 'effect') effects.add(spec.id);
-    }
-  };
-  walk(OPS);
-  return { ids, aliases, isEffect: op => effects.has(op) };
+/** A function of lib/ops.mjs run by plain Node on `dir`, its result as JSON (or "ERROR <message>") */
+function opsMjs(what: string, dir: string, map: string) {
+  return spawnSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `import * as m from ${JSON.stringify(pathToFileURL(path.join(REPO, 'scripts/bitsmixer/lib/ops.mjs')).href)};
+       try { console.log(JSON.stringify(m.${what}(${JSON.stringify(dir)}).map(${map}))); }
+       catch (e) { console.log('ERROR ' + e.message); }`,
+    ],
+    { encoding: 'utf8' }
+  );
 }
 
-const ops = opCatalog();
-const fixture = chainFolders(FIXTURES);
+// The tree's ops as loadOps reads them
+const ops = opCatalog(
+  JSON.parse(
+    opsMjs(
+      'loadOps',
+      OPS,
+      'o => ({ id: o.spec.id, aliases: o.spec.aliases, purity: o.spec.purity, shape: o.spec.shape })'
+    ).stdout
+  ) as Parameters<typeof opCatalog>[0]
+);
+
+// Every fixture chain; the refusals are shown on the two that nest, the others cover the
+// conversion's paths in the runner (a converter, bypass, repeat, limits, Number and List inputs,
+// outputs from a Tree pin and a Check)
+const allFixtures = chainFolders(FIXTURES);
+const fixture = allFixtures.filter(f => f.rel === INNER || f.rel === OUTER);
 
 /** A deep copy of the fixture with one folder changed */
 function broken(rel: string, change: (f: ChainFolder) => void): ChainFolder[] {
@@ -135,7 +116,14 @@ describe('built-in chains', () => {
     expect(checkBuiltInChains(chainFolders(OPS), ops)).toEqual([]);
   });
 
-  it('has a fixture of two chains, one inside the other, with one promoted parameter', () => {
+  it('has a fixture of four chains that pass, two of them nested, one promoted parameter', () => {
+    expect(allFixtures.map(f => f.rel)).toEqual([
+      'encode/fixture-conversion',
+      'encode/fixture-limited',
+      INNER,
+      OUTER,
+    ]);
+    expect(checkBuiltInChains(allFixtures, ops)).toEqual([]);
     expect(fixture.map(f => f.rel)).toEqual([INNER, OUTER]);
     const outer = fixture[1];
     expect(node(outer, 'n3')).toMatchObject({
@@ -413,22 +401,10 @@ describe('built-in chains', () => {
   });
 
   describe("lib/ops.mjs's loadChains", () => {
-    const run = (dir: string, what = 'loadChains') =>
-      spawnSync(
-        process.execPath,
-        [
-          '--input-type=module',
-          '-e',
-          `import * as m from ${JSON.stringify(pathToFileURL(path.join(REPO, 'scripts/bitsmixer/lib/ops.mjs')).href)};
-           try { const r = m.${what}(${JSON.stringify(dir)});
-                 console.log(JSON.stringify(r.map(c => c.rel ?? c.spec.id))); }
-           catch (e) { console.log('ERROR ' + e.message); }`,
-        ],
-        { encoding: 'utf8' }
-      );
+    const run = (dir: string, what = 'loadChains') => opsMjs(what, dir, 'c => c.rel ?? c.spec.id');
 
     it('reads the fixture, and loadOps skips its folders', () => {
-      expect(JSON.parse(run(FIXTURES).stdout)).toEqual([INNER, OUTER]);
+      expect(JSON.parse(run(FIXTURES).stdout)).toEqual(allFixtures.map(f => f.rel));
       expect(JSON.parse(run(FIXTURES, 'loadOps').stdout)).toEqual([]);
       expect(JSON.parse(run(OPS).stdout)).toEqual(chainFolders(OPS).map(f => f.rel));
     });
