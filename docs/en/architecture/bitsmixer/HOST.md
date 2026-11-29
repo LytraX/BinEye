@@ -20,6 +20,7 @@ src-bin/bitsmixer/
   EngineHost.*      the host's engine: lazy start, replies, death and restart; documents and links
   Links.*           paths: refused kinds, network paths, real paths; the approvals file
   WorkCopies.*      the working copies' names by owner (the id and the file), old names moved
+  Library.*         the chain library: its files, the lock, the revision check, Removed
   Bindings.*        the page's bindings and events
   Routes.h          one route per webview:
   RouteWebView2.cpp   the SharedBuffer (E)
@@ -144,6 +145,7 @@ path only for what the user chose; the host checks every one.
 | `allow`, `linkCreated` | an approval (a network path for the session only); a link the user just made, approved with its real path |
 | `approvalsCopy` | the user's own Save As: the document's approvals to the file they saved it to (task 112 fix 1) |
 | `known` | whether the host knows a path (task 114 fix 1, for `__bmReveal`): a file picked, handed over or saved to this session, an allowed network link, or a link this document's approvals hold; else `not-approved` |
+| `library` | the chain library (task 171, below "The chain library"): `{ op: "library", action, ... }`, one of the operations of `tools/bitsmixer/library/store.ts`, answered `{ ok: true, reply }` with that operation's own reply (`changed` is an answer, not a refusal), on a thread of its own |
 
 Every link op (`resolve`, `allow`, `linkCreated`, `stat`, `approvalsCopy`) names the document's id
 and its file (`docPath`, empty for a document with no file): approvals belong to both (DOCUMENT.md,
@@ -254,10 +256,59 @@ documents" in red under the toolbar). A release embeds its own page, so the two 
     Input value's edits. An app built before it would refuse them, so it is "older" and is told to
     rebuild. The web and VS Code carry their engine with the page (the engine's stamp keeps it
     current), so only the desktop needs this.
+  - 4 (task 143): the working-copy ops take the document's file (`docPath`), and `workMove`.
+  - 5 (task 171): `__bmDocFile`'s `library`.
 
 Proven (task 114): the page of this change under a debug build of the commit before it (which has
 `__bmDocFile` but no version) said "older", turned the four buttons off, put nothing in the
 toolbar, and ran the AES chain; this change's own Release build matched (`bindings: 1`).
+
+### The chain library (task 171)
+
+The library of chains (bitsmixer-chains.md 2.6) is `<app data>/BinEye/bitsmixer/library/`, beside
+`work/` and `approvals.json`, so a test profile's `APPDATA` (`HOME`, `XDG_DATA_HOME`) holds it too:
+
+```
+library/
+  .lock                                   the library's lock file
+  chains/<chain id>.json                  one file per chain
+  removed/<chain id>.<time>.json          a removed chain, kept 30 days
+```
+
+- **A file** is `{ "tool": "bitsmixer-library", "version": 1, "revision", "chain", "uses" }`
+  (`format/bitsmixer/library.ts`). The host reads only its header (the tool, the version, the
+  revision, the chain's id); the page reads the definitions through the format's checks before it
+  writes, and lists a file that fails them as unreadable, with its words.
+- **A write** names the revision it read (`expect`, null for a new chain), and its text is the next
+  revision of the same chain. Under the lock the host reads the file again: another revision, a
+  file gone or one there already is `changed`, with the current text; a file that can't be read
+  (or holds another chain) is `unreadable`, and is never overwritten. Then the text is written
+  whole: a temp file beside it (`<name>.<pid>-<n>.tmp`), flushed (`FlushFileBuffers`, `fsync`),
+  renamed over the old one (`MoveFileExW` with `MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH`;
+  `rename` and the folder's `fsync`).
+- **The lock** is held while a write, a remove, a restore or the open's sweep checks and renames:
+  Windows opens `.lock` sharing nothing, so another window's open fails until the handle closes;
+  POSIX takes an exclusive `flock` on it. Both go with the process: a window killed holding it
+  never leaves the library locked. A writer waits up to 30 s (`busy` after that), polling every
+  20 ms, on a thread of its own, never the UI thread.
+- **Removed** moves the file to `removed/<id>.<time>.json` (UTC to the millisecond, no colons),
+  under the same revision check; **Restore** moves it back while no file of that id is there
+  (`exists` otherwise, with that file); the page deletes the ones past 30 days at the library's
+  first open in a page.
+- **Open** removes the temp files a writer killed mid-write left: under the lock nobody is in the
+  middle of one.
+- **The other windows** are other processes with no news between them: a page reads the library
+  again when its window is focused or shown, and before every write (`desktop-library.ts`).
+- **A test build's pause:** CMake's `BM_LIBRARY_TEST_HOOKS=ON` (off by default, never in a shipped
+  build) makes a write stop halfway through its temp file for `BINEYE_BM_LIBRARY_WRITE_DELAY_MS`,
+  so a window can be killed there. `bm-library-tests` (built on request) checks the lock, the whole
+  write, the revisions, two writers and Removed.
+
+Proven (task 171): two windows of a scratch build on one scratch `APPDATA`; a write in one, seen in
+the other when it was focused; a stale write answered `changed` with revision 2; two writes of one
+chain at once, one `changed`; two chains at once, both written; remove and restore; a third window
+killed halfway through a write left its 717-byte temp file and the old file intact, a write of
+another window waited 1.08 s for the lock and went on, and the next open removed the temp file.
 
 ## The protocol (version 2)
 

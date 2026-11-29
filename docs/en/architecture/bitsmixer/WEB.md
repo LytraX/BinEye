@@ -225,6 +225,33 @@ today, without the browser's reason.
   `engine.errors.outOfMemory` (the self-test fills the memory and checks it), and anything that
   aborts is a trap: the worker says `fatal` and the page starts another.
 
+## The chain library (task 171)
+
+The library of chains (bitsmixer-chains.md 2.6) is in the origin's private file system,
+`bitsmixer/library/` beside the working copies' `bitsmixer/docs/`: `chains/<chain id>.json`, one
+file per chain, and `removed/<chain id>.<time>.json`. The page reads and writes it itself
+(`features/library/web-library.ts`, over `tools/bitsmixer/library/store.ts`, the rules every host
+shares; HOST.md, "The chain library").
+
+- **A write** goes through `createWritable()`: Chromium writes a swap file beside the file and puts
+  it in the file's place when the stream closes, so a tab closed mid-write leaves the old file. A
+  swap file (`.crswap`) or temp file left over goes at the next library open, under the lock.
+- **The lock** is a Web Lock, `bm-library`, held around each write's check and write (and remove,
+  restore, the open's sweep), for every tab of the origin.
+- **The news**: a `BroadcastChannel`, `bm-library`, tells the other tabs at each change; each reads
+  the library again at once and says so (`onChange`, `elsewhere`).
+- **Persistent storage**: at a page's first write it asks the browser to keep the origin's storage
+  (`navigator.storage.persist()`), unless `persisted()` says it's kept already. Chrome Beta 159
+  answered `false` for `http://localhost` in a fresh profile (task 171): the browser decides by its
+  own measures (an installed app, the site's engagement), so the library's place says what clearing
+  site data does (spec 2.6), whatever the answer.
+- **Clearing site data** deletes the library with the working copies (spec 2.6).
+
+Proven (task 171, Chrome Beta 159, two tabs, an isolated profile): a write in one tab seen in the
+other 9.3 ms after it; a stale write answered `changed` with revision 2; two writes of one chain at
+once, one `changed`; two chains at once, both written; remove and restore, each seen in the other
+tab; a file of a newer version listed with its words and not written over.
+
 ## VS Code
 
 The webview can't load a worker from its resource origin (`vscode-resource` is another origin than

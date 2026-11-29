@@ -16,11 +16,13 @@ src-vscode/src/bitsmixer/
   files.ts                Node fs: files opened for the page, the atomic write, backup writes
   backups.ts              backup records and side files, the sweep
   links-host.ts           links: approvals in global storage, the rules' io, Restricted Mode
+  library-host.ts         the chain library in global storage: the folder, the lock file
   new-sheet.ts            New BitsMixer Sheet
   bm-log.ts               the "BinEye BitsMixer" output channel
 src-shared/typescript/tools/bitsmixer/
   vscode/protocol.ts      the messages, their version (BM_VSCODE_PROTOCOL) and checks
   links/rules.ts          section 7's rules in TypeScript (Links.cpp ported), with their tests
+  library/store.ts        the chain library's rules and operations (every host's)
 src-app/features/tools/bitsmixer/features/document/
   vscode-host.ts          the page's side: requests, asks, served files, copies into OPFS
   vscode-pick.ts          a file from the extension's dialog, a link's copy
@@ -50,16 +52,16 @@ src-app/features/tools/bitsmixer/features/document/
   room otherwise.
 - **Undo:** none yet on any host (UI.md), so Ctrl+Z does nothing in a sheet.
 
-## The messages (protocol 1)
+## The messages (protocol 2)
 
 `src-shared/typescript/tools/bitsmixer/vscode/protocol.ts`, beside Words' `tools/words/vscode/protocol.ts`,
 which doesn't change. Every message is a `{ type, ... }` object:
 
 | Kind | Shape | |
 | --- | --- | --- |
-| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }` | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `edit`, `pick`, `pickSave`, `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal` (task 114 fix 1) |
+| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }` | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `edit`, `pick`, `pickSave`, `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal` (task 114 fix 1), `library` (task 171) |
 | ask (extension → page) | `{ type: 'bmAsk', id, op, ... }`, answered by `{ type: 'bmAnswer', id, ok, ... }` | `save`, `saved`, `backup`, `revert`, `pull` (a piece of a file the page serves), `release` |
-| event (extension → page) | `{ type: 'bmEvent', event, ... }` | `trust`, `focus`, `sweep` |
+| event (extension → page) | `{ type: 'bmEvent', event, ... }` | `trust`, `focus`, `sweep`, `library` (task 171) |
 
 - **Hostile input:** each side checks every field before it acts. A malformed request or ask that
   has an id is answered with `bad-request` or `bad-ask`, so nothing waits forever for it. Tokens
@@ -180,6 +182,35 @@ for the user's Insiders), one file per OPFS file.
   disk with a 2 GiB link open beside a 16 MiB sheet; 16,849,077 bytes 3 s after that editor closed;
   the same after the last editor closed; 70,439 bytes once a new sheet opened. The engine's spill
   folders (`bm-spill-*`) are swept by each worker's start (WEB.md).
+
+## The chain library (task 171)
+
+The library of chains (bitsmixer-chains.md 2.6) is in the extension's global storage,
+`<globalStorage>/bitsmixer/library/` beside `approvals.json`: `chains/<chain id>.json`, one file
+per chain, and `removed/<chain id>.<time>.json`. The extension host reads and writes it with
+Node's `fs` (`library-host.ts`), by the rules every host shares (`tools/bitsmixer/library/store.ts`;
+HOST.md, "The chain library").
+
+- **The page asks** with `{ op: 'library', call }`, `call` one of the store's operations, checked
+  by the extension (`parseLibraryOp`); the reply is `{ reply }`, that operation's own reply.
+- **A write**: a temp file beside the file (`<name>.<random>.tmp`), `fsync`ed, renamed over it.
+- **The lock**: every VS Code window has its own extension host, so the lock is a file,
+  `<library>/.lock`, made with `open(path, 'wx')` and removed at the end; it holds its holder's
+  process id and a random token, and only that holder removes it. A lock file older than 10 s is a
+  dead holder's (a write holds it for milliseconds) and is taken over; a waiter gives up after
+  30 s (`busy`).
+- **The news**: after a change the extension tells every BitsMixer editor of its window at once
+  (`library` event); another window reads the library again when it's focused (`focus`).
+- **A test build's pause**: an extension built with `BM_LIBRARY_TEST_HOOKS=1` (esbuild's `define`;
+  never a shipped build) stops a write of a text holding "(test pause)" halfway through its temp
+  file for `BINEYE_BM_LIBRARY_WRITE_DELAY_MS`, so a window can be killed while it holds the lock.
+
+Proven (task 171, Insiders, a scratch VSIX and profile): two editors of one window, a write in one
+seen in the other at once; another window told when it was focused; a stale write answered
+`changed`; two writes of one chain at once, one `changed`; two chains at once, both; remove and
+restore; a third window's extension host killed while it held the lock: the old file intact, its
+temp file left, another window's write waited 9.4 s and went on once the lock file was 10.08 s
+old, and the next open removed the temp file.
 
 ## Links (bitsmixer-sources.md 6, 7)
 
