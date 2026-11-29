@@ -160,6 +160,8 @@ export interface SheetState extends BmSheet {
   setBytesForm(id: string, param: string, form: BytesForm): void;
   /** A Chain input's or Chain output's own fields: its name, type, default and test value */
   setBoundary(id: string, patch: BoundaryPatch): void;
+  /** Several Chain inputs' or outputs' fields at once: one change of the sheet */
+  setBoundaries(patches: Readonly<Record<string, BoundaryPatch>>): void;
   /** A text monitor's decoding (an encoding's id): what it shows, never the value */
   setMonitorEncoding(id: string, encoding: string): void;
   /** The Entropy view's Block size (clamped to 16 to 16 MiB) or mode */
@@ -526,10 +528,16 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
   },
 
   setBoundary(id, patch) {
+    get().setBoundaries({ [id]: patch });
+  },
+
+  setBoundaries(patches) {
     if (!editable('setBoundary')) return;
+    if (!get().nodes.some(n => patches[n.id])) return;
     set(s => ({
-      nodes: mapNode(s.nodes, id, n => {
-        if (n.kind !== 'chainInput' && n.kind !== 'chainOutput') return n;
+      nodes: s.nodes.map(n => {
+        const patch = patches[n.id];
+        if (!patch || (n.kind !== 'chainInput' && n.kind !== 'chainOutput')) return n;
         const raw = { ...n.raw, ...patch } as Record<string, unknown>;
         for (const [k, v] of Object.entries(patch)) if (v === undefined) delete raw[k];
         return { ...n, raw } as BmUiNode;

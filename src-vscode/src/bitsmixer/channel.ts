@@ -25,6 +25,13 @@ export class BmHostError extends Error {
   }
 }
 
+/** An event as the extension gives it: one of the events, without the message's type */
+export type BmEventBody = BmEventMessage extends infer M
+  ? M extends BmEventMessage
+    ? Omit<M, 'type'>
+    : never
+  : never;
+
 export type BmHandler = (req: BmRequestMessage) => Promise<Record<string, unknown>>;
 
 export class BmChannel {
@@ -114,7 +121,7 @@ export class BmChannel {
     return p;
   }
 
-  event(e: Omit<BmEventMessage, 'type'>): void {
+  event(e: BmEventBody): void {
     if (!this.closed && this.ready) this.post({ ...e, type: 'bmEvent' });
   }
 

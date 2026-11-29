@@ -1540,6 +1540,8 @@ export default {
       missing: '{{name}} uses a chain at a version this document doesn’t have',
       schema: 'The chain can’t take this: {{detail}}',
       builtIn: '{{name}} is built in: it can’t change here. Use a copy to change it',
+      promotedWired:
+        '{{param}} is shown on the chain: stop showing it first, or wire the chain’s {{param}}',
     },
   },
   // Collapse and Expand (bitsmixer-chains.md 1.6)
@@ -1571,6 +1573,10 @@ export default {
     use: 'Use {{name}} of the chain',
     stop: 'Stop showing on the chain',
     shown: 'Shown on the chain as {{name}}',
+    // Opened from an instance: the row shows the instance's value, read-only here
+    setOnChain:
+      'Set on the chain as {{name}}: this is the instance’s value. Change it on the instance',
+    wiredOnChain: 'Wired on the chain',
     wiredInside: 'Wired here: a shown parameter takes the instance’s value, so unwire it first',
     readOnly: 'Built in: read-only',
   },

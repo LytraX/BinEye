@@ -30,6 +30,8 @@ export interface BytesFieldProps {
    * `size` is its whole length when only its start is shown
    */
   wired?: { size: number | null } | null;
+  /** Shown, not edited: the value is set elsewhere */
+  disabled?: boolean;
   /** The field's name, for its accessible label */
   label: string;
   /** What it says while it's empty, instead of the usual "empty" */
@@ -53,13 +55,14 @@ export const BytesField: React.FC<BytesFieldProps> = ({
   form,
   constraint,
   wired = null,
+  disabled: readOnly = false,
   label,
   placeholder,
   onChange,
   onFormChange,
 }) => {
   const { t } = useTranslation();
-  const disabled = wired !== null;
+  const disabled = wired !== null || readOnly;
   const text = form === 'text' ? hexToText(hex) : groupHex(hex);
 
   const check = useCallback(

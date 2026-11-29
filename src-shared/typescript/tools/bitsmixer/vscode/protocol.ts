@@ -144,8 +144,14 @@ export type BmAnswerMessage =
   | ({ type: 'bmAnswer'; id: number; ok: true } & Record<string, unknown>)
   | { type: 'bmAnswer'; id: number; ok: false; error: BmErrorBody };
 
+/** A command of the page a host's key runs (VS Code's keybinding for Ctrl+G: Collapse) */
+export type BmPageCommand = 'collapse';
+const PAGE_COMMANDS: readonly string[] = ['collapse'] satisfies BmPageCommand[];
+
 export type BmEventMessage =
   | { type: 'bmEvent'; event: 'trust'; trusted: boolean }
+  /** A key of the host's for the page: the page runs the command as its own key would */
+  | { type: 'bmEvent'; event: 'command'; command: BmPageCommand }
   | { type: 'bmEvent'; event: 'focus' }
   /** Another BitsMixer editor closed: its private files are a leftover now (VSCODE.md, "OPFS") */
   | { type: 'bmEvent'; event: 'sweep' }
@@ -303,5 +309,7 @@ export function isBmAnswer(v: unknown): v is BmAnswerMessage {
 export function isBmEvent(v: unknown): v is BmEventMessage {
   if (!isObject(v) || v.type !== 'bmEvent') return false;
   if (v.event === 'trust') return typeof v.trusted === 'boolean';
+  if (v.event === 'command')
+    return typeof v.command === 'string' && PAGE_COMMANDS.includes(v.command);
   return v.event === 'focus' || v.event === 'sweep' || v.event === 'library';
 }

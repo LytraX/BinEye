@@ -77,6 +77,7 @@ import { BypassNotice } from './bypass-notice';
 import { isBypassKey, toggleBypassOf } from '@/bitsmixer/features/nodes/bypass-toggle';
 import { isCollapseKey } from '@/bitsmixer/features/nodes/node-menu';
 import { collapse } from '@/bitsmixer/stores/chain-actions';
+import { onPageCommand } from '@/bitsmixer/stores/page-commands';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
 import styles from './bitsmixer-sheet.module.scss';
@@ -273,13 +274,29 @@ function popupOpen(): boolean {
   ].some(e => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden');
 }
 
+/** Ctrl+G: the selection into one chain (the node menu's *Collapse selection into a chain*) */
+function collapseByKey(target: EventTarget | null): boolean {
+  const store = useSheetStore.getState();
+  if (isTyping(target) || store.selected.length === 0 || popupOpen()) return false;
+  collapse(store.selected);
+  return true;
+}
+
 /**
  * The selection's keys: Alt+B toggles bypass on the selected nodes, Alt+R turns the
  * selected reroutes a quarter, Ctrl+G collapses the selection into a chain, Escape clears the
  * selection. Only while the sheet is
- * shown (mounted), and never while typing in a field
+ * shown (mounted), and never while typing in a field. In VS Code, Ctrl+G is the extension's
+ * keybinding (Go to Line elsewhere): its command comes as the page's command, not as this key
  */
 function useSelectionKeys() {
+  useEffect(
+    () =>
+      onPageCommand(command => {
+        if (command === 'collapse') collapseByKey(document.activeElement);
+      }),
+    []
+  );
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || isTyping(e.target)) return;
@@ -288,11 +305,7 @@ function useSelectionKeys() {
         e.preventDefault();
         if (store.selected.length > 0) toggleBypassOf(store.selected);
       } else if (isCollapseKey(e)) {
-        // Ctrl+G: the selection into one chain (the node menu's *Collapse selection into a chain*)
-        if (store.selected.length > 0 && !popupOpen()) {
-          e.preventDefault();
-          collapse(store.selected);
-        }
+        if (!isVSCode && collapseByKey(e.target)) e.preventDefault();
       } else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyR') {
         // Alt+R: the quarter turn (the menu's *Turn a quarter*); Alt is what the webview leaves
         const dots = store.selected.filter(

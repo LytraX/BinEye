@@ -52,6 +52,7 @@ import type { BmAsk, BmInit } from '@shared/tools/bitsmixer/vscode/protocol';
 import { hostStorage } from '@utils/store/host-storage';
 import { BM_SESSION_KEY, readBmSession, type BmSessionRecord } from './session-record';
 import { isVSCode } from '@utils/system';
+import { runPageCommand } from '@/bitsmixer/stores/page-commands';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { specOf } from '@/bitsmixer/engine/ops';
 import { isEngineOffline } from '@/bitsmixer/engine/engine-client';
@@ -1980,6 +1981,7 @@ export class Documents {
           setTrusted(e.trusted);
           void resolveAll({ again: true });
         } else if (e.event === 'focus') void focusCheck();
+        else if (e.event === 'command') runPageCommand(e.command);
         else if (e.event === 'sweep') {
           // Another editor closed: its folder once its page and worker are gone
           setTimeout(() => void web.sweepEditors().catch(() => undefined), SWEEP_DELAY_MS);

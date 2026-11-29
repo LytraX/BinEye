@@ -62,6 +62,7 @@ import {
   setEditGuard,
   useSheetStore,
   type SheetAction,
+  type SheetState,
 } from './sheet-store';
 import {
   heldShown,
@@ -114,6 +115,25 @@ let committed: {
   edges: BmSheet['edges'];
   sources: Record<string, SourceRuntime | undefined>;
 } | null = null;
+
+/**
+ * The sheet store as it was before the first change not yet committed: a refused edit puts its
+ * nodes, wires, selection, z order and id counter back, so nothing names a node that isn't there
+ */
+let before: Pick<SheetState, 'nodes' | 'edges' | 'selected' | 'zStack' | 'nextId'> | null = null;
+
+/** Takes the sheet store's state before a change, unless an earlier uncommitted one did */
+function holdBefore(state: SheetState): void {
+  if (before) return;
+  const { nodes, edges, selected, zStack, nextId } = state;
+  before = { nodes, edges, selected, zStack, nextId };
+}
+
+/** The shown definition is committed as the stores hold it now */
+function markCommitted(): void {
+  committed = snapshot();
+  before = null;
+}
 
 function isValueNode(n: BmUiNode): n is Extract<BmUiNode, { kind: 'input' | 'input.list' }> {
   return n.kind === 'input' || n.kind === 'input.list';
@@ -495,13 +515,18 @@ export function onChainViewChanged(fn: () => void): () => void {
   };
 }
 
-/** The shown definition back as last committed: its nodes, wires and own values */
+/**
+ * The shown definition back as last committed: its nodes, wires and own values, and the sheet
+ * store's selection, z order and id counter as they were before the refused change
+ */
 function revert(): void {
   if (!committed) return;
   const back = committed;
+  const state = before ?? { nodes: back.nodes, edges: back.edges };
+  before = null;
   quietly(() => {
     const refused = useSheetStore.getState().nodes;
-    useSheetStore.setState({ nodes: back.nodes, edges: back.edges });
+    useSheetStore.setState(state);
     const store = useSourceStore.getState();
     // A source only the refused edit named (a file loaded into a new one) goes
     for (const n of refused)
@@ -539,12 +564,15 @@ function onlyViewChanged(): boolean {
 function commitShown(): void {
   const level = shownLevel();
   const definition = level && versionOf(level.chain);
-  if (!level || !definition || isBuiltInChainId(level.chain.id)) return;
+  if (!level || !definition || isBuiltInChainId(level.chain.id)) {
+    before = null;
+    return;
+  }
   const body = shownBody(level, definition);
   // Nothing of the definition changed (a field's own flush, a selection): nothing to commit, and
   // nothing for the document to hear
   if (JSON.stringify(body) === JSON.stringify(definition)) {
-    committed = snapshot();
+    markCommitted();
     return;
   }
   commitBody(level, definition, body, onlyViewChanged());
@@ -585,7 +613,31 @@ export function editShown(change: (body: ChainDoc) => ChainDoc): boolean {
   if (!level || !definition) return false;
   const body = change(definition);
   if (JSON.stringify(body) === JSON.stringify(definition)) {
-    committed = snapshot();
+    markCommitted();
+    return true;
+  }
+  return commitBody(level, definition, body, false);
+}
+
+/**
+ * A change of the shown sheet with one of what isn't the sheet's, as one edit: `sheet` changes the
+ * sheet store, then the definition as the sheet now has it, changed by `change`, goes through the
+ * edit step. Refused, the sheet is back as it was
+ */
+export function editShownWith(sheet: () => void, change: (body: ChainDoc) => ChainDoc): boolean {
+  if (!shownLevel()) return false;
+  if (isBuiltInChainId((shownLevel() as OpenLevel).chain.id)) {
+    refuse();
+    return false;
+  }
+  commitPendingTyping();
+  const level = shownLevel();
+  const definition = level && versionOf(level.chain);
+  if (!level || !definition) return false;
+  applyQuietly(sheet);
+  const body = change(shownBody(level, definition));
+  if (JSON.stringify(body) === JSON.stringify(definition)) {
+    markCommitted();
     return true;
   }
   return commitBody(level, definition, body, false);
@@ -627,7 +679,7 @@ function commitBody(
     });
   }
   settle();
-  committed = snapshot();
+  markCommitted();
   if (useOpenChain.getState().refusal) useOpenChain.setState({ refusal: null });
   if (viewOnly) for (const fn of [...viewListeners]) fn();
   else chainsChanged();
@@ -686,8 +738,12 @@ export function shownChain(): ChainRef | null {
   return shownLevel()?.chain ?? null;
 }
 
-/** Changes the stores without this module taking them for an edit of the shown definition */
+/**
+ * Changes the stores without this module taking them for an edit of the shown definition; the
+ * sheet store's state before is what a refusal of the commit that follows puts back
+ */
 export function applyQuietly<T>(fn: () => T): T {
+  holdBefore(useSheetStore.getState());
   return quietly(fn);
 }
 
@@ -715,6 +771,7 @@ useSheetStore.subscribe((s, prev) => {
     return;
   }
   if (s.nodes === prev.nodes && s.edges === prev.edges && s.viewport === prev.viewport) return;
+  holdBefore(prev);
   if (typingTimer) {
     clearTimeout(typingTimer);
     typingTimer = null;
@@ -836,7 +893,7 @@ function pushLevel(chain: ChainRef, instance: string | null): boolean {
       drafts: EMPTY_DRAFTS,
     } as HeldSheet)
   );
-  committed = snapshot();
+  markCommitted();
   return true;
 }
 
@@ -865,6 +922,7 @@ function popLevel(): void {
   quietly(() => showHeld(held));
   quietly(() => dropSources(level, nodes));
   committed = isOpen() ? snapshot() : null;
+  before = null;
   // A New chain left, a copy shown no more: what nothing keeps goes
   settle();
 }
@@ -1232,5 +1290,6 @@ setOpenHooks({
     });
     useOpenChain.setState({ levels: [], above: [], refusal: null });
     committed = null;
+    before = null;
   },
 });

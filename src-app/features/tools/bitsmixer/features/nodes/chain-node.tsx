@@ -6,7 +6,7 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import { openInstance } from '@/bitsmixer/stores/open-chain';
 import { useEditPopper } from '@ui/edit-popper';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
-import { renameChain } from '@/bitsmixer/stores/chain-actions';
+import { renameChain, sayRefused } from '@/bitsmixer/stores/chain-actions';
 import { useRenameAsked } from '@/bitsmixer/stores/rename-request';
 import type { ChainNode as ChainNodeModel } from '@shared/tools/bitsmixer/projection/sheet';
 import { chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
@@ -69,7 +69,11 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
   const { openEditPopper, closeEditPopper } = useEditPopper();
   // The chain's name, renamed in place in the title (its menu's Rename, F2, a new Collapse's)
   const rename = useCallback(() => {
-    if (isBuiltInChainId(definition.id)) return;
+    // A built-in chain's name is fixed: said in words, as its menu item says
+    if (isBuiltInChainId(definition.id)) {
+      sayRefused(t('tools.bitsmixer.chainEdit.refused.builtIn', { name: definition.card.name }));
+      return;
+    }
     const title = document.querySelector(
       `[data-bm-node-header="${node.id}"] [data-node-canvas-title]`
     );

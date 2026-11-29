@@ -9,7 +9,7 @@ import { chainsForManifest, useChainsStore, versionOf } from './chains';
 import { useDocStore } from './doc-store';
 import { useSourceStore } from './source-store';
 import { promotedParams } from './chain-interface';
-import { goTo, onChainsChanged, openInstance, useOpenChain } from './open-chain';
+import { goTo, onChainsChanged, openAlone, openInstance, useOpenChain } from './open-chain';
 import {
   collapse,
   collapseAll,
@@ -24,8 +24,18 @@ import {
   stopShowing,
 } from './chain-actions';
 import { project, readsOf } from './chain-test-utils';
+import * as chainEdit from '@shared/tools/bitsmixer/chain-edit';
+import type { OpNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { renderHook } from '@testing-library/react';
+import { useChainValues } from '@/bitsmixer/features/nodes/promote-menu';
 
 beforeAll(() => registerOpTexts());
+
+/** The sheet store's state a refusal must leave as it was */
+const sheetState = () => {
+  const { nodes, edges, selected, zStack, nextId } = useSheetStore.getState();
+  return { nodes, edges, selected, zStack, nextId };
+};
 
 const xy = (x = 0, y = 0) => ({ x, y });
 const edge = (from: string, to: string, port = 'out', receiver = 'in') => ({
@@ -399,5 +409,280 @@ describe('Collapse and Expand on the page', () => {
     expect(kinds.filter(k => k === 'file').length).toBe(2);
     expect(kinds.filter(k => k !== 'file')).toEqual(['chain']);
     expect(allSheets()[0].nodes.length).toBe(3);
+  });
+});
+
+describe('Expand’s sources and the version, refusals put back whole', () => {
+  /** Two Inputs on the tab, a UTF-16LE text and hex bytes with a view and a file name, joined */
+  function withInputs(): void {
+    const put = (id: string, ref: Record<string, unknown>, hex: string) =>
+      useSourceStore.getState().put(id, {
+        ref: { id, kind: 'data', kindVersion: 1, mode: 'inline', ...ref } as never,
+        state: 'ready',
+        value: { hex },
+        size: hex.length / 2,
+      });
+    put('src-u', { form: 'text', value: 'AB', encoding: 'utf-16le' }, '41004200');
+    put('src-h', { form: 'hex', value: 'cafe', view: 'text', name: 'two.bin' }, 'cafe');
+    useSheetStore.setState(s => ({
+      nodes: [
+        ...s.nodes,
+        { id: 'u', kind: 'input', source: 'src-u', ...xy(0, 900) },
+        { id: 'h', kind: 'input', source: 'src-h', ...xy(0, 1100) },
+        { id: 'cat', kind: 'op', op: 'bytes.join.concat', params: {}, ...xy(400, 900) } as OpNode,
+        { id: 'hc', kind: 'monitor.hex', width: 300, height: 100, ...xy(800, 900) } as never,
+      ],
+      edges: [
+        ...s.edges,
+        edge('u', 'cat', 'out', 'a'),
+        edge('h', 'cat', 'out', 'b'),
+        edge('cat', 'hc'),
+      ],
+      zStack: [...s.zStack, 'u', 'h', 'cat', 'hc'],
+    }));
+  }
+
+  it('expands each Input’s source whole: its encoding, form, view and name', () => {
+    withInputs();
+    const before = readsOf(useSheetStore.getState(), useChainsStore.getState().versions, ['hc']);
+    expect(before.hc[0]).toContain('in(41004200)');
+    expect(collapse(['u', 'h', 'cat'])).toBe(true);
+    const instance = useSheetStore.getState().selected[0];
+    expect(expand(instance)).toBe(true);
+    const after = useSheetStore.getState();
+    expect(readsOf(after, useChainsStore.getState().versions, ['hc'])).toEqual(before);
+    const refs = after.nodes.flatMap(n =>
+      n.kind === 'input' ? [useSourceStore.getState().sources[n.source]?.ref] : []
+    );
+    const without = (r: unknown) => {
+      const { id: _id, ...rest } = r as { id: string };
+      void _id;
+      return rest;
+    };
+    const inline = { kind: 'data', kindVersion: 1, mode: 'inline' };
+    expect(refs.map(without)).toEqual([
+      { ...inline, form: 'text', value: 'AB', encoding: 'utf-16le' },
+      { ...inline, form: 'hex', value: 'cafe', view: 'text', name: 'two.bin' },
+    ]);
+  });
+
+  it('keeps the version an expanded instance used in the chains store', () => {
+    expect(collapse(['rev', 'rev2'])).toBe(true);
+    const instance = instanceOf(useSheetStore.getState().selected[0]);
+    const key = chainEdit.versionKey(instance.definition);
+    expect(expand(instance.id)).toBe(true);
+    const versions = useChainsStore.getState().versions;
+    expect(versions.some(v => chainEdit.versionKey(v) === key)).toBe(true);
+  });
+
+  it('refuses a wire into a shown parameter’s port, in words, with no new version', async () => {
+    // An earlier refusal's flash is over
+    await new Promise(done => setTimeout(done, 0));
+    openInstance('n5');
+    showOnChain('x1', 'key', 'Key');
+    const v = shownVersion() as ChainDoc;
+    const flash = useOpenChain.getState().flash;
+    const state = sheetState();
+    useSheetStore.getState().connect({ node: 'c1', port: 'out' }, { node: 'x1', port: 'key' });
+    expect(shownVersion()).toBe(v);
+    expect(useOpenChain.getState().refusal).toEqual({
+      key: 'tools.bitsmixer.chainEdit.refused.promotedWired',
+      values: { param: 'Key' },
+    });
+    expect(useOpenChain.getState().flash).toBe(flash + 1);
+    expect(sheetState()).toEqual(state);
+    // The shared step refuses such a body on its own
+    const wired = {
+      ...v,
+      sheet: { ...v.sheet, edges: [...v.sheet.edges, edge('c1', 'x1', 'out', 'key')] },
+    };
+    expect(chainEdit.chainRefusal(wired, useChainsStore.getState().versions)).toMatchObject({
+      key: 'tools.bitsmixer.chainEdit.refused.promotedWired',
+    });
+  });
+
+  it('joins only a row that takes the value the same way', () => {
+    const doc = (first: string, firstOp: string) =>
+      ({
+        ...keyed(),
+        params: [{ id: 'p1', name: 'P', order: 0, targets: [{ node: 'a', param: first }] }],
+        sheet: { nodes: [{ id: 'a', type: 'op', op: firstOp, params: {}, ...xy() }], edges: [] },
+      }) as unknown as ChainDoc;
+    const node = (op: string) => ({ id: 'b', kind: 'op', op, params: {}, ...xy() }) as OpNode;
+    const ids = (d: ChainDoc, n: OpNode, param: string) => joinable(d, n, param).map(p => p.id);
+    // The same type and control, other choices: little and big against dec, hex, bin, oct
+    expect(ids(doc('order', 'bridge.number.read'), node('bridge.number.to-text'), 'base')).toEqual(
+      []
+    );
+    // Steppers over other ranges: 1 to 9 against 0 to 9
+    expect(
+      ids(doc('blockSize', 'compress.bzip2.compress'), node('compress.deflate.compress'), 'level')
+    ).toEqual([]);
+    // The same range: joined
+    expect(
+      ids(doc('preset', 'compress.xz.compress'), node('compress.deflate.compress'), 'level')
+    ).toEqual(['p1']);
+  });
+
+  it('gives a joined row the first target’s inner value, so every target computes with it', () => {
+    openInstance('n5');
+    showOnChain('x1', 'key', 'Key');
+    expect(joinPromoted('p1', 'x2', 'key')).toBe(true);
+    const v = shownVersion() as ChainDoc;
+    const x2 = v.sheet.nodes.find(n => n.id === 'x2') as { params: Record<string, unknown> };
+    expect(x2.params.key).toEqual({ hex: '01' });
+    // The sheet shown has it too: its next edit keeps it
+    const shownX2 = useSheetStore.getState().nodes.find(n => n.id === 'x2') as OpNode;
+    expect(shownX2.params.key).toEqual({ hex: '01' });
+    useSheetStore.getState().moveNode('b64', 1100, 140);
+    const moved = shownVersion()?.sheet.nodes.find(n => n.id === 'x2') as {
+      params: Record<string, unknown>;
+    };
+    expect(moved.params.key).toEqual({ hex: '01' });
+    goTo(0);
+    // The instance sets no value of its own: both XORs compute with 01
+    const graph = project(useSheetStore.getState(), useChainsStore.getState().versions);
+    const inner = graph.chains?.[v.hash]?.nodes.x2 as { params: Record<string, unknown> };
+    expect(inner.params.key).toEqual({ hex: '01' });
+    const reads = readsOf(useSheetStore.getState(), useChainsStore.getState().versions, ['hx']);
+    expect(reads.hx[0].match(/"key":\{"hex":"01"\}/g)).toHaveLength(2);
+  });
+
+  it('shows a shown row’s instance value opened from the instance, the inner value on its own', () => {
+    openInstance('n5');
+    showOnChain('x1', 'key', 'Key');
+    goTo(0);
+    useSheetStore.getState().setParam('n5', 'p1', { hex: 'aa' });
+    openInstance('n5');
+    const inside = renderHook(() => useChainValues('x1'));
+    expect(inside.result.current.get('key')).toEqual({ wired: false, value: { hex: 'aa' } });
+    inside.unmount();
+    goTo(0);
+    // Its port wired on the sheet: the wire gives the value
+    useSheetStore.getState().connect({ node: 'key', port: 'out' }, { node: 'n5', port: 'p1' });
+    openInstance('n5');
+    const wired = renderHook(() => useChainValues('x1'));
+    expect(wired.result.current.get('key')?.wired).toBe(true);
+    wired.unmount();
+    const ref = { id: (shownVersion() as ChainDoc).id, hash: (shownVersion() as ChainDoc).hash };
+    goTo(0);
+    expect(openAlone(ref)).toBe(true);
+    const alone = renderHook(() => useChainValues('x1'));
+    expect(alone.result.current.size).toBe(0);
+    alone.unmount();
+  });
+
+  it('orders a new parameter after the highest, past a gap a stopped one left', () => {
+    openInstance('n5');
+    showOnChain('x1', 'key', 'Key');
+    showOnChain('x2', 'key', 'Key 2');
+    stopShowing('x1', 'key');
+    showOnChain('b64', 'alphabet', 'Alphabet');
+    expect((shownVersion() as ChainDoc).params.map(p => p.order)).toEqual([1, 2]);
+  });
+
+  it('reorders the outputs in one commit and one notice', () => {
+    openInstance('n5');
+    useSheetStore.getState().addNode({ kind: 'chainOutput' }, xy(1200, 300));
+    useSheetStore.getState().addNode({ kind: 'chainOutput' }, xy(1200, 600));
+    const outs = useSheetStore.getState().nodes.filter(n => n.kind === 'chainOutput');
+    for (const o of outs.slice(1))
+      useSheetStore.getState().connect({ node: 'x1', port: 'out' }, { node: o.id, port: 'in' });
+    const ports = (shownVersion() as ChainDoc).outputs.map(o => o.port);
+    expect(ports).toHaveLength(3);
+    const told = jest.fn();
+    const off = onChainsChanged(told);
+    const hash = (shownVersion() as ChainDoc).hash;
+    expect(setInterfaceOrder('outputs', [...ports].reverse())).toBe(true);
+    off();
+    expect(told).toHaveBeenCalledTimes(1);
+    expect((shownVersion() as ChainDoc).outputs.map(o => o.port)).toEqual([...ports].reverse());
+    expect((shownVersion() as ChainDoc).hash).toBe(hash);
+  });
+
+  it('drops a removed parameter’s value and form from a nested instance', () => {
+    const inner = keyed();
+    const holder = {
+      ...keyed(),
+      id: chainId(9),
+      card: { name: 'Holder' },
+      sheet: {
+        nodes: [
+          {
+            id: 'k',
+            type: 'chain',
+            chain: inner.id,
+            hash: inner.hash,
+            params: { p1: { hex: '0f' } },
+            forms: { p1: 'text' },
+            ...xy(),
+          },
+        ],
+        edges: [],
+      },
+    } as unknown as ChainDoc;
+    const promoted = {
+      ...inner,
+      params: [{ id: 'p1', name: 'Key', order: 0, targets: [{ node: 'x1', param: 'key' }] }],
+    } as ChainDoc;
+    const withParam = { ...promoted, hash: hashChain(promoted) };
+    const held = {
+      ...holder,
+      sheet: {
+        ...holder.sheet,
+        nodes: [{ ...holder.sheet.nodes[0], hash: withParam.hash }],
+      },
+    } as ChainDoc;
+    const state = { versions: [withParam, { ...held, hash: hashChain(held) }], bases: {} };
+    const commit = chainEdit.commitDefinition(
+      state as never,
+      { id: withParam.id, hash: withParam.hash },
+      { ...withParam, params: [] }
+    );
+    // The holder's new version: it follows the version it holds
+    const moved = commit.moves.find(m => m.from.id === chainId(9))?.to as ChainDoc;
+    const node = moved.sheet.nodes[0] as { params: object; forms?: object };
+    expect(node.params).toEqual({});
+    expect(node.forms).toBeUndefined();
+  });
+
+  it('puts the sheet back whole after a refused Collapse inside a definition', () => {
+    // Fifteen wraps: the outermost chain is 16 deep
+    let id = 'n5';
+    for (let k = 0; k < 15; k++) {
+      expect(collapse([id])).toBe(true);
+      id = useSheetStore.getState().selected[0];
+    }
+    expect(openInstance(id)).toBe(true);
+    const nested = useSheetStore.getState().nodes.find(n => n.kind === 'chain') as { id: string };
+    useSheetStore.setState({ selected: [nested.id] });
+    const state = sheetState();
+    const v = shownVersion();
+    // A chain around the nested one would make the outer 17 deep
+    expect(collapse([nested.id])).toBe(false);
+    expect(shownVersion()).toBe(v);
+    expect(sheetState()).toEqual(state);
+  });
+
+  it('puts the sheet back whole after a refused Expand inside a definition', () => {
+    expect(collapse(['rev', 'rev2'])).toBe(true);
+    expect(collapse(useSheetStore.getState().selected)).toBe(true);
+    const outer = useSheetStore.getState().selected[0];
+    expect(openInstance(outer)).toBe(true);
+    const nested = useSheetStore.getState().nodes.find(n => n.kind === 'chain') as { id: string };
+    useSheetStore.setState({ selected: [nested.id] });
+    const state = sheetState();
+    const v = shownVersion();
+    // The edit step refuses the version the Expand makes
+    const spy = jest
+      .spyOn(chainEdit, 'chainRefusal')
+      .mockReturnValueOnce({ key: 'tools.bitsmixer.chainEdit.refused.depth', values: {} });
+    try {
+      expect(expand(nested.id)).toBe(false);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(shownVersion()).toBe(v);
+    expect(sheetState()).toEqual(state);
   });
 });

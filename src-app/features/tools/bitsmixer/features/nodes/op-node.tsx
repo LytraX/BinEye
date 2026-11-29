@@ -27,7 +27,7 @@ import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { nodePoint, usePortAnchors, useNodePortWiring, useVisiblePortRows } from './node-ports';
 import { paramShown } from '@shared/tools/bitsmixer/op-spec';
 import { missingInput } from '@/bitsmixer/stores/ports';
-import { isList, itemOf, takesListWhole } from '@shared/tools/bitsmixer/list-types';
+import { isList, takesListWhole } from '@shared/tools/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
 import { isScalar, numberValueShown } from '@/bitsmixer/utils/value-text';
@@ -43,23 +43,18 @@ import { RecordChip } from './record-in-view';
 import { COMMENTS_PORT, CommentsStrip } from './comments-strip';
 import { DetectedNote } from './detected-note';
 import { ArchiveNote } from './archive-note';
+import { typeWords } from './type-words';
 
-const ARCHIVE_NOTE_OPS = new Set(['compress.archive.list', 'compress.archive.extract']);
-import { useShownDefinition } from './promote-menu';
+import { useChainValues, useShownDefinition } from './promote-menu';
 import { promotionOf } from '@/bitsmixer/stores/chain-actions';
 import styles from './bm-node.module.scss';
+
+const ARCHIVE_NOTE_OPS = new Set(['compress.archive.list', 'compress.archive.extract']);
 
 const LINE = themeColor('tools.bitsmixer.nodes.line');
 
 /** The op node's narrowest width */
 export const OP_NODE_MIN_WIDTH = 300;
-
-/** A type's words on a row: "text", or a list's "list of texts" */
-export function typeWords(t: (k: string, v?: Record<string, unknown>) => string, type: string) {
-  const item = itemOf(type);
-  if (!item) return t(`tools.bitsmixer.types.${type}`);
-  return t('tools.bitsmixer.types.listOf', { items: t(`tools.bitsmixer.types.plural.${item}`) });
-}
 
 /**
  * What's wired into an input, on its row after the port's type (from the wire's source: a pin's is
@@ -395,6 +390,8 @@ function OpBody({
   const { locks, shownIds } = useVisiblePortRows(spec, shownParams, wired, wiredOuts);
   // Inside a chain's definition: its rows can be shown on the chain (promote-menu.tsx)
   const definition = useShownDefinition();
+  // Opened from an instance: a shown row's value is the instance's, set on the chain
+  const chainValues = useChainValues(node.id);
 
   const anchorIds = useMemo(
     () => [
@@ -462,12 +459,15 @@ function OpBody({
         nodeId={node.id}
         opId={spec.id}
         param={p}
-        value={shownParams[p.id]}
-        form={node.forms?.[p.id]}
+        value={chainValues.get(p.id)?.value ?? shownParams[p.id]}
+        form={chainValues.has(p.id) ? chainValues.get(p.id)?.form : node.forms?.[p.id]}
         wiredFrom={wired.get(p.id) ?? null}
         lockedBy={locks.get(p.id) ?? null}
         promotable={definition ? node : undefined}
         promotedAs={promotionOf(definition ?? undefined, node.id, p.id)?.name}
+        onChain={
+          chainValues.has(p.id) ? (chainValues.get(p.id)?.wired ? 'wired' : 'value') : undefined
+        }
       />
     );
 

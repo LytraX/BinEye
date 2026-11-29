@@ -38,11 +38,16 @@ export function activate(context: vscode.ExtensionContext) {
 
     // BitsMixer's editor for *.bitsmixer.bineye (docs/en/architecture/bitsmixer/VSCODE.md): a
     // binary custom editor; the only part of the extension that uses Node's fs
+    const bitsMixer = new BmEditorProvider(context);
     context.subscriptions.push(
-      vscode.window.registerCustomEditorProvider(BM_VIEW_TYPE, new BmEditorProvider(context), {
+      vscode.window.registerCustomEditorProvider(BM_VIEW_TYPE, bitsMixer, {
         webviewOptions: { retainContextWhenHidden: true },
         supportsMultipleEditorsPerDocument: false,
       }),
+      // Ctrl+G (Cmd+G) in a BitsMixer editor: Collapse; elsewhere it stays Go to Line
+      vscode.commands.registerCommand('bineye.bitsmixer.collapse', () =>
+        bitsMixer.pageCommand('collapse')
+      ),
       vscode.commands.registerCommand('bineye.bitsmixer.newSheet', async () => {
         try {
           await newBitsMixerSheet();

@@ -86,6 +86,11 @@ export type Group = OpCategory | 'inputs' | 'wiring' | 'monitors' | 'pinned';
 
 const GROUP_ORDER: readonly Group[] = ['inputs', 'wiring', 'monitors', ...CATEGORY_ORDER];
 
+/** The entries in the order the picker lists them with no search: its groups, each in its order */
+export function pickerOrder(entries: readonly Entry[]): Entry[] {
+  return pickerGroups<Entry, Group>(entries, '', GROUP_ORDER, []).flatMap(g => g.entries);
+}
+
 /** A drag must move this far before it's a drag, not a click */
 const DRAG_THRESHOLD = 4;
 

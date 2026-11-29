@@ -16,7 +16,7 @@ import React from 'react';
 import type { DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import { howTaken, takesListWhole } from '@shared/tools/bitsmixer/list-types';
 import { opText } from '@/bitsmixer/engine/ops';
-import { Glyph, type Entry } from '@/bitsmixer/features/picker/picker';
+import { Glyph, pickerOrder, type Entry } from '@/bitsmixer/features/picker/picker';
 import { converterOpFor, DECODE_TEXT } from '@shared/tools/bitsmixer/projection/converters';
 import { inputTakes, insertingConverters, portsOf } from '@/bitsmixer/stores/ports';
 import { type BmPort } from '@shared/tools/bitsmixer/projection/ports';
@@ -197,7 +197,7 @@ export function dropCandidates(
  * the picker's order. The popover's search finds among them as it does for a wire
  */
 export function everyCandidate(pickerEntries: readonly Entry[]): DropCandidate[] {
-  return pickerEntries.flatMap(entry =>
+  return pickerOrder(pickerEntries).flatMap(entry =>
     // An operation's own entry joins its op only while the picker searches
     entry.searchOnly
       ? []

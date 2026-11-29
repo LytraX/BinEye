@@ -221,8 +221,20 @@ export function commitDefinition(
       const to = r && replaced.get(versionKey(r));
       if (!to) return n;
       removedAt.set(n.id, to.removed);
-      const params = (n as { params?: Record<string, unknown> }).params;
-      return { ...n, hash: to.to.hash, params: withoutRemoved(params, to.removed) };
+      // A removed promoted parameter's value and its form both go; an instance without values
+      // keeps none
+      const own = n as { params?: Record<string, unknown>; forms?: Record<string, unknown> };
+      const params = withoutRemoved(own.params, to.removed);
+      const forms = withoutRemoved(own.forms, to.removed);
+      const { params: _p, forms: _f, ...rest } = own;
+      void _p;
+      void _f;
+      return {
+        ...rest,
+        hash: to.to.hash,
+        ...(params ? { params } : {}),
+        ...(forms && Object.keys(forms).length ? { forms } : {}),
+      } as typeof n;
     });
     const gone = portWireGone(node => removedAt.get(node));
     const lost = [...holder.sheet.edges, ...(holder.sheet.convertedEdges ?? [])].filter(gone);
@@ -409,7 +421,8 @@ function refusalOf(notice: ChainNotice): ChainRefusal {
 
 /**
  * Whether a definition's new body may be committed (1.4): no File node, no effect, no constant
- * past 64 KiB nor 1 MiB together, never itself on any path, at most 16 deep. `versions` are the
+ * past 64 KiB nor 1 MiB together, never itself on any path, at most 16 deep, no wire into a shown
+ * parameter's port. `versions` are the
  * document's, which its nested instances name; null when it may.
  */
 export function chainRefusal(
@@ -429,6 +442,15 @@ export function chainRefusal(
         values: { name: candidate.card.name, nested: candidate.card.name },
       });
   }
+  // A shown parameter takes the instance's value: nothing inside may wire its port
+  const wired = [...candidate.sheet.edges, ...(candidate.sheet.convertedEdges ?? [])];
+  for (const p of candidate.params)
+    for (const t of p.targets)
+      if (wired.some(e => e.to.node === t.node && e.to.port === t.param))
+        return {
+          key: 'tools.bitsmixer.chainEdit.refused.promotedWired',
+          values: { param: p.name },
+        };
   const read = readChains([...others, candidate], options);
   const entry = read.entries[read.entries.length - 1];
   if ('reason' in entry) return refusalOf(entry.reason);

@@ -6,7 +6,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { i18n } from '@i18n';
 import { DropAddPopover, type DropEntry } from '@features/node-canvas/picker/drop-add-popover';
-import { allOps, registerOpTexts } from '@/bitsmixer/engine/ops';
+import { allOps, CATEGORY_ORDER, registerOpTexts } from '@/bitsmixer/engine/ops';
 import { opSignature } from '@/bitsmixer/features/nodes/port-hover';
 import type { Entry } from '@/bitsmixer/features/picker/picker';
 import type { NewNode } from '@/bitsmixer/stores/sheet-store';
@@ -280,8 +280,25 @@ describe('Quick add offers what the picker lists', () => {
     const entries = pickerEntries();
     const listed = entries.filter(e => !e.searchOnly).map(e => e.key);
     const offered = everyCandidate(entries).map(c => c.entry.key);
-    // Every entry, in the picker's order, each made as the picker makes it
-    expect(offered).toEqual(listed);
+    // Every entry, each made as the picker makes it
+    expect([...offered].sort()).toEqual([...listed].sort());
+    // In the picker's grouped order: the inputs, wiring, monitors, then the categories in theirs,
+    // each group whole
+    const groupOf = new Map(entries.map(e => [e.key, e.group as string]));
+    const runs = offered
+      .map(k => groupOf.get(k) as string)
+      .filter((g, k, all) => k === 0 || all[k - 1] !== g);
+    const order = ['inputs', 'wiring', 'monitors', ...CATEGORY_ORDER];
+    expect(runs).toEqual(order.filter(g => runs.includes(g)));
+    // The inputs first: the Input, the Number and List inputs, a definition's ports among them
+    const first = everyCandidate(entries)
+      .slice(0, inside ? 5 : 4)
+      .map(c => c.node.kind);
+    expect(first).toEqual(
+      inside
+        ? ['input', 'input.number', 'input.list', 'chainInput', 'chainOutput']
+        : ['file', 'input', 'input.number', 'input.list']
+    );
     for (const c of everyCandidate(entries))
       expect(c.node).toBe(entries.find(e => e.key === c.entry.key)?.node);
     const kinds = everyCandidate(entries).map(c => c.node.kind);

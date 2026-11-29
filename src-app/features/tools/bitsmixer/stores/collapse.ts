@@ -25,12 +25,20 @@
  */
 import type { ChainDoc, ChainInputNodeDoc } from '@shared/format/bitsmixer/schema';
 import { numberConstantValue } from '@shared/format/bitsmixer/chain-constants';
+import type { BmParam } from '@shared/tools/bitsmixer/client/types';
+import {
+  convertedType,
+  converterOpFor,
+  DECODE_TEXT,
+  ENCODE_TEXT,
+} from '@shared/tools/bitsmixer/projection/converters';
 import type { FlowSheet } from '@shared/tools/bitsmixer/projection/ports';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import type {
   BmEdge,
   BmUiNode,
   ChainNode,
+  ConverterOp,
   ListItemType,
   NumberInputNode,
 } from '@shared/tools/bitsmixer/projection/sheet';
@@ -174,6 +182,8 @@ export function collapseSelection(
   env: CollapseEnv
 ): Collapsed | { refusal: CollapseRefusal } {
   const byId = new Map(sheet.nodes.map(n => [n.id, n]));
+  // The caller gives a free id: a taken one would make two nodes one
+  if (byId.has(env.instanceId)) throw new Error(`The instance's id ${env.instanceId} is taken`);
   const chosen = selection
     .map(id => byId.get(id))
     .filter((n): n is BmUiNode => !!n && !STAYS.has(n.kind));
@@ -284,8 +294,8 @@ export function collapseSelection(
     }
   }
 
-  // Where things go: the moved nodes keep their places; the Chain inputs left of their first
-  // receiver's column, the outputs right of the selection, in the order made
+  // Where things go: the moved nodes keep their places; the Chain inputs stacked a gap left of the
+  // selection's leftmost node, the outputs a gap right of its rightmost, in the order made
   const minX = Math.min(...chosen.map(n => n.x));
   const minY = Math.min(...chosen.map(n => n.y));
   const maxX = Math.max(...chosen.map(n => n.x));
@@ -345,18 +355,41 @@ export function collapseAllIds(sheet: CollapseSheet): string[] {
 
 // ---- Expand -------------------------------------------------------------------------------------
 
+/** A conversion a wire's chip runs: its op and every parameter */
+export interface Conversion {
+  op: ConverterOp;
+  params: Record<string, BmParam>;
+}
+
 export interface ExpandEnv {
   /** The next free node id on the sheet, each call a new one */
   newId(): string;
-  /** A new Input's or List input's source: inline text or hex, its id in the document */
-  newSource(form: 'text' | 'hex', value: string): string;
+  /**
+   * A new Input's or List input's source: inline text (in `encoding`, UTF-8 when absent) or hex,
+   * its id in the document
+   */
+  newSource(form: 'text' | 'hex', value: string, encoding?: string): string;
   /** A node's title, in words */
   nodeTitle(node: BmUiNode): string;
+  /** The type a node's output gives (through reroutes) */
+  outputTypeOf(sheet: FlowSheet, from: PortRef): string;
+  /** The type an input port of a node takes */
+  portTypeOf(node: BmUiNode, port: string): string | undefined;
+  /** The conversion a wire's chip runs in its sheet, or null when it has none */
+  converterOf(sheet: FlowSheet, edge: BmEdge): Conversion | null;
+  /** A converter's parameters by default (what a chip with nothing stored runs) */
+  converterDefaults(op: ConverterOp): Record<string, BmParam>;
+  /** An ordinary Decode text or Encode text node with these parameters */
+  conversionNode(id: string, c: Conversion, at: { x: number; y: number }): BmUiNode;
+  /** Whether a text can be held in an encoding, as an Input's text */
+  encodes(text: string, encoding: string): boolean;
+  /** The free place nearest a new node's own, among these nodes */
+  freePlace(node: BmUiNode, among: readonly BmUiNode[]): { x: number; y: number };
 }
 
 export interface Expanded {
   sheet: { nodes: BmUiNode[]; edges: BmEdge[] };
-  /** The new nodes' ids (the inner nodes and the default holders) */
+  /** The new nodes' ids (the inner nodes, the default holders, the conversion nodes) */
   added: string[];
 }
 
@@ -372,13 +405,20 @@ function widthOf(value: bigint): NumberInputNode['bits'] {
   return 1024;
 }
 
+/** A float as the Number input's text: always with a point or an exponent, its zero's sign kept */
+function floatText(value: number): string {
+  const s = Object.is(value, -0) ? '-0' : String(value);
+  return /^-?\d+$/.test(s) ? `${s}.0` : s;
+}
+
 /**
- * The node an unwired Chain input's default becomes, at its place: an Input (bytes, text), a
- * Number input, a List input. Null for a type no node holds (a bool)
+ * The node an unwired Chain input's default becomes, at its place, but for text: a bytes Input
+ * (hex or text), a Number input, a List input. Null for a type no node
+ * holds (a bool, a text: `expandInstance` makes the text's Input)
  */
 function defaultHolder(
   port: Extract<BmUiNode, { kind: 'chainInput' }>,
-  id: string,
+  id: () => string,
   at: { x: number; y: number },
   env: ExpandEnv
 ): BmUiNode | null {
@@ -389,7 +429,7 @@ function defaultHolder(
   if (item) {
     const source = env.newSource('text', String(d.value));
     return {
-      id,
+      id: id(),
       ...at,
       kind: 'input.list',
       source,
@@ -399,28 +439,27 @@ function defaultHolder(
       as: 'automatic',
     };
   }
-  if (type === 'bytes' || type === 'text') {
-    const form = type === 'bytes' && d.form === 'hex' ? 'hex' : 'text';
-    return { id, ...at, kind: 'input', source: env.newSource(form, String(d.value)) };
+  if (type === 'bytes') {
+    const form = d.form === 'hex' ? 'hex' : 'text';
+    return { id: id(), ...at, kind: 'input', source: env.newSource(form, String(d.value)) };
   }
   if (type === 'number') {
     const value = numberConstantValue(String(d.value), d.form);
     if (!value) return null;
-    if (!value.integer) {
-      const s = String(value.value);
+    if (!value.integer)
       return {
-        id,
+        id: id(),
         ...at,
         kind: 'input.number',
-        text: /^-?\d+$/.test(s) ? `${s}.0` : s,
+        text: floatText(value.value),
         bits: 64,
         signed: true,
       };
-    }
     return {
-      id,
+      id: id(),
       ...at,
       kind: 'input.number',
+      // The Number input reads an integer in decimal only: any other text is a float's
       text: value.value.toString(),
       bits: widthOf(value.value),
       signed: value.value < 0n,
@@ -439,8 +478,30 @@ function renamed(n: BmUiNode, id: string, dx: number, dy: number): BmUiNode {
 }
 
 /**
+ * Where a dissolved path's value starts: a port, the type it gives, and the conversions still to
+ * run on it before any receiver (a chip of the wire into the instance)
+ */
+interface Point {
+  from: PortRef;
+  type: string;
+  pending: Conversion[];
+  fromTwin?: true;
+  /** Where nodes made for the pending conversions go */
+  at: { x: number; y: number };
+}
+
+/** Gap between nodes made for a path's conversions */
+const CONVERSION_STEP = 240;
+
+/**
  * An instance expanded into its definition's nodes. `inner` is the definition's sheet as the canvas
- * holds it (chain-sheet.ts `definitionSheet`), its Inputs' sources already the document's
+ * holds it (chain-sheet.ts `definitionSheet`), its Inputs' sources already the document's.
+ *
+ * Every value stays as it was. Each dissolved path (the wire into the instance, the Chain input,
+ * the inner wire; or the inner wire, the Chain output, the wire out) ran the chips its segments
+ * needed, in order; the one wire that replaces it runs the chip its own two ends need. When that
+ * chip is the path's only conversion it carries the path's parameters; otherwise each conversion
+ * is an ordinary Decode text or Encode text node on the path, with the same parameters.
  */
 export function expandInstance(
   sheet: CollapseSheet,
@@ -474,6 +535,8 @@ export function expandInstance(
   const dy = instance.y - Math.min(...placed.map(n => n.y));
   const ids = new Map<string, string>();
   const added: string[] = [];
+  /** The nodes Expand makes besides the definition's: default holders, conversion nodes */
+  const made = new Set<string>();
   const promotedValues = new Map<string, Map<string, unknown>>();
   for (const p of definition.params) {
     const value = instance.params[p.id];
@@ -508,68 +571,245 @@ export function expandInstance(
     }
     nodes.push(made);
   }
-
-  // Where each Chain input's value comes from outside: the instance's wire, or its default's node
-  const sources = new Map<string, { from: PortRef; edge?: BmEdge } | null>();
-  for (const n of inner.nodes) {
-    if (n.kind !== 'chainInput') continue;
-    const wire = wiredInto.get(n.raw.port);
-    if (wire) {
-      sources.set(n.id, { from: wire.from, edge: wire });
-      continue;
-    }
-    const id = env.newId();
-    const holder = defaultHolder(n, id, { x: n.x + dx, y: n.y + dy }, env);
-    if (holder) {
-      nodes.push(holder);
-      added.push(id);
-      sources.set(n.id, { from: { node: id, port: 'out' } });
-    } else sources.set(n.id, null);
-  }
+  const byNewId = () => new Map(nodes.map(n => [n.id, n]));
+  const outerSheet = { nodes: sheet.nodes, edges: sheet.edges };
+  const innerSheet = { nodes: [...inner.nodes], edges: [...inner.edges] };
   const edges: BmEdge[] = sheet.edges.filter(
     e => e.to.node !== instanceId && e.from.node !== instanceId
   );
+
+  /** A conversion node at `at`, wired from `point`: the point is then the node's output */
+  const materialize = (point: Point) => {
+    for (const c of point.pending) {
+      const id = env.newId();
+      nodes.push(env.conversionNode(id, c, point.at));
+      added.push(id);
+      made.add(id);
+      edges.push({
+        from: { ...point.from },
+        to: { node: id, port: 'in' },
+        ...(point.fromTwin ? { fromTwin: true as const } : {}),
+      });
+      point.from = { node: id, port: 'out' };
+      point.type = convertedType(point.type, c.op);
+      point.fromTwin = undefined;
+      point.at = { x: point.at.x + CONVERSION_STEP, y: point.at.y };
+    }
+    point.pending = [];
+  };
+
+  /** A chip's stored parameters: those that aren't its defaults */
+  const stored = (c: Conversion) => {
+    const defaults = env.converterDefaults(c.op);
+    const params: Record<string, BmParam> = {};
+    for (const [k, v] of Object.entries(c.params))
+      if (JSON.stringify(v) !== JSON.stringify(defaults[k])) params[k] = v;
+    return Object.keys(params).length ? { converter: { op: c.op, params } } : {};
+  };
+
+  /**
+   * The value at `point`, through the receiver's own conversions `extra`, into `to`: a wire whose
+   * own chip runs the one conversion left, conversion nodes for the others
+   */
+  const connect = (
+    point: Point,
+    extra: Conversion[],
+    to: { to: PortRef; toTwin?: true; fromTwin?: boolean },
+    nodeAt: { x: number; y: number }
+  ) => {
+    const receiver = byNewId().get(to.to.node) ?? sheet.nodes.find(n => n.id === to.to.node);
+    const takes = receiver ? env.portTypeOf(receiver, to.to.port) : undefined;
+    const steps = [...point.pending, ...extra];
+    const fits = (from: string, c: Conversion | undefined) =>
+      converterOpFor(from, takes) === (c?.op ?? null);
+    let from = point.from;
+    // The wire's own socket when it has one of its own, else the point's
+    let fromTwin = to.fromTwin === undefined ? point.fromTwin : to.fromTwin || undefined;
+    let type = point.type;
+    if (steps.length > 1 || !fits(type, steps[0])) {
+      // The instance's own chip ran once for every receiver: one node for it, shared
+      if (point.pending.length) {
+        materialize(point);
+        from = point.from;
+        type = point.type;
+        fromTwin = undefined;
+      }
+      let at = nodeAt;
+      while (extra.length && (extra.length > 1 || !fits(type, extra[0]))) {
+        const c = extra[0];
+        extra = extra.slice(1);
+        const id = env.newId();
+        nodes.push(env.conversionNode(id, c, at));
+        added.push(id);
+        made.add(id);
+        edges.push({
+          from: { ...from },
+          to: { node: id, port: 'in' },
+          ...(fromTwin ? { fromTwin: true as const } : {}),
+        });
+        from = { node: id, port: 'out' };
+        type = convertedType(type, c.op);
+        fromTwin = undefined;
+        at = { x: at.x + CONVERSION_STEP, y: at.y };
+      }
+    }
+    const last = point.pending.length ? point.pending[0] : extra[0];
+    edges.push({
+      from: { ...from },
+      to: { ...to.to },
+      ...(fromTwin ? { fromTwin: true as const } : {}),
+      ...(to.toTwin ? { toTwin: true as const } : {}),
+      ...(last ? stored(last) : {}),
+    });
+  };
+
+  // Where each Chain input's value comes from outside: the instance's wire, or its default's node
+  const encodedDefaults = new Set<string>();
+  const points = new Map<string, Point | null>();
+  const fanOut = new Map<string, number>();
+  for (const e of inner.edges) fanOut.set(e.from.node, (fanOut.get(e.from.node) ?? 0) + 1);
+  for (const n of inner.nodes) {
+    if (n.kind !== 'chainInput') continue;
+    const at = { x: n.x + dx, y: n.y + dy };
+    const wire = wiredInto.get(n.raw.port);
+    if (wire) {
+      const chip = env.converterOf(outerSheet, wire);
+      points.set(n.id, {
+        from: wire.from,
+        type: env.outputTypeOf(outerSheet, wire.from),
+        pending: chip ? [chip] : [],
+        ...(wire.fromTwin ? { fromTwin: true as const } : {}),
+        at,
+      });
+      continue;
+    }
+    if (n.raw.valueType === 'text' && n.raw.default) {
+      points.set(n.id, textDefault(n, at));
+      continue;
+    }
+    const holder = defaultHolder(n, () => env.newId(), at, env);
+    if (holder) {
+      nodes.push(holder);
+      added.push(holder.id);
+      made.add(holder.id);
+      points.set(n.id, {
+        from: { node: holder.id, port: 'out' },
+        type: env.outputTypeOf({ nodes: [holder], edges: [] }, { node: holder.id, port: 'out' }),
+        pending: [],
+        at: { x: at.x + CONVERSION_STEP, y: at.y },
+      });
+    } else points.set(n.id, null);
+  }
+
+  /**
+   * A text default: an Input holding the text. When every inner wire from the Chain input encodes
+   * it the same way (Encode text into a bytes port, without a BOM, refusing what doesn't encode),
+   * the Input holds it in that encoding and the wires carry its bytes; otherwise the Input holds
+   * it as UTF-8 and its value is decoded back into the text first
+   */
+  function textDefault(n: Extract<BmUiNode, { kind: 'chainInput' }>, at: { x: number; y: number }) {
+    const value = n.raw.default?.value;
+    const text = typeof value === 'string' ? value : '';
+    const chips = inner.edges
+      .filter(e => e.from.node === n.id)
+      .map(e => env.converterOf(innerSheet, e));
+    const first = chips[0];
+    const encoding =
+      first?.op === ENCODE_TEXT &&
+      chips.every(c => JSON.stringify(c) === JSON.stringify(first)) &&
+      first.params.bom !== true &&
+      first.params.unencodable === 'error' &&
+      typeof first.params.encoding === 'string' &&
+      env.encodes(text, first.params.encoding)
+        ? first.params.encoding
+        : undefined;
+    const same = encoding !== undefined;
+    const id = env.newId();
+    nodes.push({ id, ...at, kind: 'input', source: env.newSource('text', text, encoding) });
+    added.push(id);
+    made.add(id);
+    const point: Point = {
+      from: { node: id, port: 'out' },
+      type: 'bytes',
+      pending: [],
+      at: { x: at.x + CONVERSION_STEP, y: at.y },
+    };
+    if (same) {
+      encodedDefaults.add(n.id);
+      return point;
+    }
+    // A leading U+FEFF is the text's own: the decode keeps it
+    const params: Record<string, BmParam> = { ...env.converterDefaults(DECODE_TEXT) };
+    if (text.startsWith('﻿')) params.bom = 'keep';
+    point.pending = [{ op: DECODE_TEXT, params }];
+    return point;
+  }
+
   const outputNodes = new Map(
     inner.nodes.flatMap(n => (n.kind === 'chainOutput' ? [[n.id, n.raw.port] as const] : []))
   );
   for (const e of inner.edges) {
     const fromNode = inner.nodes.find(n => n.id === e.from.node);
-    // The start: an inner node's port, or what the Chain input reads outside
-    let from: PortRef;
-    let fromTwin: true | undefined;
-    let outerIn: BmEdge | undefined;
-    if (fromNode?.kind === 'chainInput') {
-      const source = sources.get(fromNode.id);
-      if (!source) continue;
-      from = source.from;
-      outerIn = source.edge;
-      fromTwin = e.fromTwin ?? outerIn?.fromTwin;
-    } else {
-      const id = ids.get(e.from.node);
-      if (!id) continue;
-      from = { node: id, port: e.from.port };
-      fromTwin = e.fromTwin;
-    }
-    // The ends: an inner node's port, or every receiver of the Chain output outside
     const port = outputNodes.get(e.to.node);
-    const targets: { to: PortRef; toTwin?: true; outerOut?: BmEdge }[] =
-      port !== undefined
-        ? (outsOf.get(port) ?? []).map(o => ({ to: o.to, toTwin: o.toTwin, outerOut: o }))
-        : ids.has(e.to.node)
-          ? [{ to: { node: ids.get(e.to.node) as string, port: e.to.port }, toTwin: e.toTwin }]
-          : [];
-    for (const t of targets) {
-      const twin = t.outerOut ? t.outerOut.fromTwin : fromTwin;
-      // The chip: the receiver's own segment's (outside for an output's receiver), else the one
-      // the value had on the way in
-      const converter = t.outerOut?.converter ?? e.converter ?? outerIn?.converter;
-      edges.push({
-        from: { ...from },
-        to: { ...t.to },
-        ...(twin ? { fromTwin: true as const } : {}),
-        ...(t.toTwin ? { toTwin: true as const } : {}),
-        ...(converter ? { converter } : {}),
-      });
+    const innerChip = env.converterOf(innerSheet, e);
+    const fromInput = fromNode?.kind === 'chainInput';
+    // Inner node to inner node: the wire as it was
+    if (!fromInput && port === undefined) {
+      const from = ids.get(e.from.node);
+      const to = ids.get(e.to.node);
+      if (from && to)
+        edges.push({ ...e, from: { ...e.from, node: from }, to: { ...e.to, node: to } });
+      continue;
+    }
+    let point: Point;
+    if (fromInput) {
+      const p = points.get(e.from.node);
+      if (!p) continue;
+      point = p;
+    } else {
+      const from = ids.get(e.from.node);
+      if (!from) continue;
+      point = {
+        from: { node: from, port: e.from.port },
+        type: env.outputTypeOf(innerSheet, e.from),
+        pending: [],
+        at: { x: 0, y: 0 },
+      };
+    }
+    // An encoded text default's Input already holds the bytes the inner chip gave
+    const own = innerChip && !(fromInput && encodedDefaults.has(e.from.node)) ? [innerChip] : [];
+    // A wire from a Chain input that fans out keeps its own socket; a single one, the outside's
+    const fromTwin = fromInput && (fanOut.get(e.from.node) ?? 0) > 1 ? !!e.fromTwin : undefined;
+    if (port === undefined) {
+      const to = ids.get(e.to.node);
+      if (!to) continue;
+      const toNode = byNewId().get(to) as BmUiNode;
+      connect(
+        point,
+        own,
+        {
+          to: { node: to, port: e.to.port },
+          ...(e.toTwin ? { toTwin: true as const } : {}),
+          fromTwin,
+        },
+        { x: toNode.x - CONVERSION_STEP, y: toNode.y }
+      );
+      continue;
+    }
+    // Into a Chain output: every receiver of the instance's port, through its own chip
+    const out = inner.nodes.find(n => n.id === e.to.node) as BmUiNode;
+    for (const o of outsOf.get(port) ?? []) {
+      const chip = env.converterOf(outerSheet, o);
+      connect(
+        point,
+        [...own, ...(chip ? [chip] : [])],
+        {
+          to: { ...o.to },
+          ...(o.toTwin ? { toTwin: true as const } : {}),
+          fromTwin: fromInput ? fromTwin : !!o.fromTwin,
+        },
+        { x: out.x + dx, y: out.y + dy }
+      );
     }
   }
   // A wired promoted parameter: the wire into each target's port
@@ -587,6 +827,17 @@ export function expandInstance(
     }
   }
 
+  // The nodes Expand made, each at the free place nearest the one it was given
+  const settled = nodes.filter(n => !made.has(n.id));
+  const outside = sheet.nodes.filter(n => n.id !== instanceId);
+  for (let k = 0; k < nodes.length; k++) {
+    const n = nodes[k];
+    if (!made.has(n.id)) continue;
+    const to = env.freePlace(n, [...outside, ...settled]);
+    const moved = { ...n, ...to } as BmUiNode;
+    nodes[k] = moved;
+    settled.push(moved);
+  }
   const at = sheet.nodes.findIndex(n => n.id === instanceId);
   const out = sheet.nodes.filter(n => n.id !== instanceId);
   out.splice(at, 0, ...nodes);

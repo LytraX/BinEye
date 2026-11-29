@@ -24,7 +24,11 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import type { BmInit, BmRequestMessage } from '@shared/tools/bitsmixer/vscode/protocol';
+import type {
+  BmInit,
+  BmPageCommand,
+  BmRequestMessage,
+} from '@shared/tools/bitsmixer/vscode/protocol';
 import { getBinEyeContent, appRoot } from '../view';
 import { bmLog } from './bm-log';
 import { BmChannel, BmHostError } from './channel';
@@ -97,6 +101,8 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
 
   /** Folders whose side files were swept this session */
   private readonly swept = new Set<string>();
+  /** The document whose editor is the active one, for a command of the page's */
+  private active: BmDocument | null = null;
 
   constructor(private readonly context: vscode.ExtensionContext) {
     this.links = new LinksHost(context.globalStorageUri.fsPath);
@@ -122,6 +128,11 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       | { event: 'library' }
   ): void {
     for (const d of this.documents) d.editor?.channel.event(e);
+  }
+
+  /** A command of the page (a keybinding's), for the active BitsMixer editor */
+  pageCommand(command: BmPageCommand): void {
+    this.active?.editor?.channel.event({ event: 'command', command });
   }
 
   // ---- the document ------------------------------------------------------------------------------
@@ -159,10 +170,17 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     );
     document.editor = { channel, files };
     const sub = panel.webview.onDidReceiveMessage(m => channel.receive(m));
+    if (panel.active) this.active = document;
+    const view = panel.onDidChangeViewState(e => {
+      if (e.webviewPanel.active) this.active = document;
+      else if (this.active === document) this.active = null;
+    });
     let disposed = false;
     panel.onDidDispose(() => {
       disposed = true;
       sub.dispose();
+      view.dispose();
+      if (this.active === document) this.active = null;
       channel.dispose();
       void files.closeAll();
       if (document.editor?.channel === channel) document.editor = null;

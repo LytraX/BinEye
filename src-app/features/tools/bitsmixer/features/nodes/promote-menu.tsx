@@ -11,6 +11,10 @@
  * Each is an edit of the definition (a new version, its instances following). Read-only in a
  * built-in chain: the items are shown, greyed with the reason. A shown row has the chain mark after
  * its label, its hover naming the chain's parameter.
+ *
+ * Opened from an instance, a shown row shows the value the engine uses there: the instance's own
+ * value, or its wire into the parameter's port. It's read-only there: the value is set on the
+ * chain. Opened on its own, it shows and edits the inner value (the default).
  */
 import { useTranslation } from 'react-i18next';
 import { LuComponent } from 'react-icons/lu';
@@ -18,6 +22,9 @@ import { ContextMenu } from '@ui/menu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import type { OpNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { useMemo } from 'react';
+import type { BmParam } from '@shared/tools/bitsmixer/client/types';
+import type { ParamForm } from '@shared/tools/bitsmixer/projection/sheet';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useChainsStore, versionOf } from '@/bitsmixer/stores/chains';
 import {
@@ -32,18 +39,65 @@ import styles from './bm-node.module.scss';
 /** The definition shown, as the store holds it now (null on a tab) */
 export function useShownDefinition() {
   const shown = useOpenChain(s => s.levels[s.levels.length - 1]?.chain ?? null);
-  // A new version of the shown chain re-renders what reads it
-  useChainsStore(s => s.revision);
+  // A new version of the shown chain re-renders what reads it; on a tab nothing does
+  useChainsStore(s => (shown ? s.revision : 0));
   return shown ? (versionOf(shown) ?? null) : null;
 }
 
-/** The chain mark after a shown row's label, its hover naming the chain's parameter */
-export function PromotedMark({ name }: { name: string }) {
+/** A shown row's value where the definition is opened from an instance */
+export interface ChainValue {
+  /** The instance's own value; absent, the default (the inner value) */
+  value?: BmParam;
+  form?: ParamForm;
+  /** The instance's parameter port is wired: the wire's value is used */
+  wired: boolean;
+}
+
+/**
+ * The values the instance the shown definition is opened from gives a node's shown rows, by
+ * parameter id. Empty on a tab and in a definition opened on its own
+ */
+export function useChainValues(nodeId: string): ReadonlyMap<string, ChainValue> {
+  const definition = useShownDefinition();
+  const instanceId = useOpenChain(s => s.levels[s.levels.length - 1]?.instance ?? null);
+  const above = useOpenChain(s => s.above[s.above.length - 1] ?? null);
+  return useMemo(() => {
+    const map = new Map<string, ChainValue>();
+    if (!definition || !instanceId || !above) return map;
+    const instance = above.nodes.find(n => n.id === instanceId);
+    if (instance?.kind !== 'chain') return map;
+    for (const p of definition.params) {
+      const wired = above.edges.some(e => e.to.node === instanceId && e.to.port === p.id);
+      const value = instance.params[p.id];
+      const form = instance.forms?.[p.id];
+      for (const t of p.targets) {
+        if (t.node !== nodeId) continue;
+        map.set(t.param, {
+          wired,
+          ...(value !== undefined ? { value } : {}),
+          ...(form !== undefined ? { form } : {}),
+        });
+      }
+    }
+    return map;
+  }, [definition, instanceId, above, nodeId]);
+}
+
+/**
+ * The chain mark after a shown row's label, its hover naming the chain's parameter; `set`: the
+ * row shows the instance's value, set on the chain
+ */
+export function PromotedMark({ name, set = false }: { name: string; set?: boolean }) {
   const { t } = useTranslation();
   return (
     <span className={styles.promotedMark} data-bm-promoted={name}>
       <LuComponent aria-hidden />
-      <HoverHint hint={() => t('tools.bitsmixer.promote.shown', { name })} placement="top" />
+      <HoverHint
+        hint={() =>
+          t(set ? 'tools.bitsmixer.promote.setOnChain' : 'tools.bitsmixer.promote.shown', { name })
+        }
+        placement="top"
+      />
     </span>
   );
 }

@@ -68,6 +68,11 @@ interface ParamRowProps {
   promotable?: OpNode;
   /** The chain's parameter this row is shown on the chain as (its mark after the label) */
   promotedAs?: string;
+  /**
+   * Opened from an instance, a shown row's value is set on the chain: `value` is the instance's,
+   * read-only here; `wired`, the instance's port is wired and its wire gives the value
+   */
+  onChain?: 'value' | 'wired';
 }
 
 /** An enum value's text; a segment shows the part before its parenthesis, the rest is its hover */
@@ -255,6 +260,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
     onSet,
     promotable,
     promotedAs,
+    onChain,
   },
   ref
 ) {
@@ -278,7 +284,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
   );
   const wired = wiredFrom !== null;
   // A setting that would hide a wired parameter's row can't be chosen
-  const off = wired || lockedBy !== null;
+  const off = wired || lockedBy !== null || onChain !== undefined;
   const enumValue = typeof value === 'string' ? value : '';
 
   let control: React.ReactNode = null;
@@ -361,6 +367,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
           hex={hex}
           form={storedForm === 'text' ? 'text' : 'hex'}
           constraint={param.constraint?.len}
+          disabled={off}
           label={label}
           {...(empty ? { placeholder: empty } : {})}
           onChange={h => setParam({ hex: h })}
@@ -486,7 +493,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
         }
       >
         {label}
-        {promotedAs !== undefined && <PromotedMark name={promotedAs} />}
+        {promotedAs !== undefined && <PromotedMark name={promotedAs} set={onChain !== undefined} />}
         <HoverHint hint={hint} placement="left" />
       </span>
       {promotable && promoteAt && (
@@ -499,7 +506,13 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
           onClose={() => setPromoteAt(null)}
         />
       )}
-      {lockedBy !== null ? (
+      {onChain === 'wired' ? (
+        <span className={styles.control}>
+          <span className={styles.wiredState} data-bm-on-chain="wired">
+            {t('tools.bitsmixer.promote.wiredOnChain')}
+          </span>
+        </span>
+      ) : lockedBy !== null ? (
         <span className={cc([styles.control, styles.controlLocked])}>
           {control}
           <HoverHint hint={() => t('tools.bitsmixer.nodes.hidesWired', { params: lockedBy })} />

@@ -119,6 +119,20 @@
         "title": "Refresh Documents",
         "category": "BinEye",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "bineye.bitsmixer.collapse",
+        "title": "Collapse Selection into a Chain",
+        "category": "BinEye BitsMixer",
+        "enablement": "activeCustomEditorId == 'bineye.bitsmixer.editor'"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "bineye.bitsmixer.collapse",
+        "key": "ctrl+g",
+        "mac": "cmd+g",
+        "when": "activeCustomEditorId == 'bineye.bitsmixer.editor'"
       }
     ],
     "menus": {
@@ -163,6 +177,10 @@
         {
           "command": "bineye.refreshDocuments",
           "when": "false"
+        },
+        {
+          "command": "bineye.bitsmixer.collapse",
+          "when": "activeCustomEditorId == 'bineye.bitsmixer.editor'"
         }
       ]
     },

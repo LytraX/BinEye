@@ -1,15 +1,18 @@
 import '@i18n';
 import type { BmEdge, BmUiNode, ChainNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
-import type { ChainDoc } from '@shared/format/bitsmixer/schema';
+import type { ChainDoc, InlineDataDoc, SourceDoc } from '@shared/format/bitsmixer/schema';
+import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { opTitle } from '@/bitsmixer/engine/ops';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { readsOf } from './chain-test-utils';
+import { numberConstantValue } from '@shared/format/bitsmixer/chain-constants';
 import { definitionSheet } from './chain-sheet';
 import { newDefinition } from './chain-actions';
 import { newNodeOf } from './sheet-store';
 import { sourceValue, useSourceStore } from './source-store';
 import { outputTypeOf } from './ports';
+import { expandEnvOf } from './expand-env';
 import {
   collapseAllIds,
   collapseSelection,
@@ -24,16 +27,36 @@ function op(id: string, opId: string, x: number, y: number, params = {}): BmUiNo
   return newNodeOf({ kind: 'op', op: opId, params }, { id, at: { x, y }, nodes: [] }) as BmUiNode;
 }
 
-let sourceCount = 0;
-function input(id: string, x: number, y: number, text: string): BmUiNode {
-  const source = `src-t${++sourceCount}`;
-  const bytes = new TextEncoder().encode(text);
-  useSourceStore.getState().put(source, {
-    ref: { id: source, kind: 'data', kindVersion: 1, mode: 'inline', form: 'text', value: text },
+/** A source in the store, its bytes as the document reads them (its text in its encoding) */
+function putInline(id: string, fields: Partial<InlineDataDoc>): void {
+  const ref = {
+    id,
+    kind: 'data',
+    kindVersion: 1,
+    mode: 'inline',
+    form: 'text',
+    value: '',
+    ...fields,
+  } as InlineDataDoc;
+  const bytes = inlineBytes(ref) ?? new Uint8Array(0);
+  useSourceStore.getState().put(id, {
+    ref: ref as SourceDoc,
     state: 'ready',
-    value: { hex: [...bytes].map(b => b.toString(16).padStart(2, '0')).join('') },
+    value: { hex: bytesToHex(bytes) },
     size: bytes.length,
   });
+}
+
+let sourceCount = 0;
+function input(
+  id: string,
+  x: number,
+  y: number,
+  text: string,
+  fields: Partial<InlineDataDoc> = {}
+): BmUiNode {
+  const source = `src-t${++sourceCount}`;
+  putInline(source, { value: text, ...fields });
   return { id, x, y, kind: 'input', source };
 }
 
@@ -56,47 +79,159 @@ function wire(from: string, to: string, port = 'in', out = 'out', extra = {}): B
   return { from: { node: from, port: out }, to: { node: to, port }, ...extra };
 }
 
-const env = (sheet: CollapseSheet, id = 'n99') => ({
+const env = (sheet: CollapseSheet, id = 'n99', chain = chainId) => ({
   outputTypeOf,
   portLabel: (n: BmUiNode) => nodeTitle(n),
   nodeTitle,
   instanceId: id,
   define: (inner: { nodes: BmUiNode[]; edges: BmEdge[] }) =>
-    newDefinition(inner, 'Chain 1', useSourceStore.getState().sources, new Map(), chainId),
+    newDefinition(inner, 'Chain 1', useSourceStore.getState().sources, new Map(), chain),
   sheet,
 });
 const chainId = `ch-${'a'.repeat(32)}`;
 
-function collapsed(sheet: CollapseSheet, ids: string[]): Collapsed {
-  const r = collapseSelection(sheet, ids, env(sheet));
+function collapsed(
+  sheet: CollapseSheet,
+  ids: string[],
+  instanceId = 'n99',
+  chain = chainId
+): Collapsed {
+  const r = collapseSelection(sheet, ids, env(sheet, instanceId, chain));
   if ('refusal' in r) throw new Error(r.refusal.key);
   return r;
 }
 
 let nextId = 200;
-function expanded(sheet: CollapseSheet, id: string) {
+function expanded(sheet: CollapseSheet, id: string, versions: ChainDoc[] = []) {
   const node = sheet.nodes.find(n => n.id === id) as ChainNode;
-  const inner = definitionSheet(node.definition, chainReadOf([node.definition]), new Map());
-  const r = expandInstance(sheet, id, inner, {
-    newId: () => `n${nextId++}`,
-    newSource: (form, value) => {
-      const source = `src-e${nextId++}`;
-      const bytes =
-        form === 'hex'
-          ? value
-          : [...new TextEncoder().encode(value)].map(b => b.toString(16).padStart(2, '0')).join('');
-      useSourceStore.getState().put(source, {
-        ref: { id: source, kind: 'data', kindVersion: 1, mode: 'inline', form, value },
-        state: 'ready',
-        value: { hex: bytes },
-        size: bytes.length / 2,
-      });
-      return source;
-    },
-    nodeTitle,
-  });
+  const read = chainReadOf([node.definition, ...versions]);
+  const inner = definitionSheet(node.definition, read, new Map());
+  const r = expandInstance(
+    sheet,
+    id,
+    inner,
+    expandEnvOf(
+      () => `n${nextId++}`,
+      (form, value, encoding) => {
+        const source = `src-e${nextId++}`;
+        putInline(source, { form, value, ...(encoding ? { encoding } : {}) });
+        return source;
+      }
+    )
+  );
   if ('refusal' in r) throw new Error(r.refusal.key);
   return r;
+}
+
+/**
+ * The constants a recipe reads, a number as its value: a number constant's text (a Chain input's
+ * default) and a Number input's number value read the same way; other bytes as hex
+ */
+function numbersOf(recipe: string): string[] {
+  return [...recipe.matchAll(/in\(([0-9a-f]*)\)/g)].map(([, hex]) => {
+    const bytes = (hex.match(/../g) ?? []).map(b => parseInt(b, 16));
+    const text = new TextDecoder().decode(new Uint8Array(bytes));
+    const constant = /^[+-]?(0x[\da-f]+|0b[01]+|0o[0-7]+|\d+)$/i.test(text)
+      ? numberConstantValue(text, 'dec')
+      : null;
+    if (constant?.integer) return `int ${constant.value}`;
+    // The number value: kind, signed, width (two bytes), then the pattern, little-endian
+    if (bytes[0] === 0 && bytes.length === 4 + (bytes[2] | (bytes[3] << 8)) / 8) {
+      const pattern = bytes.slice(4).reduceRight((v, b) => (v << 8n) | BigInt(b), 0n);
+      const bits = bytes[2] | (bytes[3] << 8);
+      return `int ${bytes[1] ? BigInt.asIntN(bits, pattern) : pattern}`;
+    }
+    return hex;
+  });
+}
+
+const utf16 = { op: 'text.encoding.encode', params: { encoding: 'utf-16le' } };
+const latin1 = { op: 'text.encoding.decode', params: { encoding: 'iso-8859-1' } };
+
+/** A Chain input or output node of a definition's sheet */
+function boundary(
+  id: string,
+  kind: 'chainInput' | 'chainOutput',
+  x: number,
+  y: number,
+  raw: { port: string; valueType: string; order?: number; default?: unknown }
+): BmUiNode {
+  return {
+    id,
+    x,
+    y,
+    kind,
+    raw: { id, type: kind, x, y, name: raw.port, order: 0, ...raw },
+  } as unknown as BmUiNode;
+}
+
+/** A chain from its sheet, a document chain of its own */
+function chainOf(nodes: BmUiNode[], edges: BmEdge[]): ChainDoc {
+  return newDefinition(
+    { nodes, edges },
+    'P',
+    useSourceStore.getState().sources,
+    new Map(),
+    chainId
+  );
+}
+
+function instanceOf(definition: ChainDoc, id = 'n5'): ChainNode {
+  return {
+    kind: 'chain',
+    id,
+    x: 400,
+    y: 0,
+    raw: {
+      id,
+      type: 'chain',
+      x: 400,
+      y: 0,
+      chain: definition.id,
+      hash: definition.hash,
+      params: {},
+    },
+    definition,
+    params: {},
+  };
+}
+
+/**
+ * Recipes with what a conversion of a constant gives folded into the constant: Encode text of a
+ * UTF-8 text without a BOM is the text in that encoding, Decode text from UTF-8 (a BOM kept, or
+ * none there) is the text itself
+ */
+function folded(reads: Record<string, string[]>): Record<string, string[]> {
+  const conversion = /text\.encoding\.(encode|decode)(\{[^()]*\})\(in=in\(([0-9a-f]*)\)\)\.out/g;
+  const fold = (recipe: string): string => {
+    const next = recipe.replace(conversion, (all, kind: string, json: string, hex: string) => {
+      const params = JSON.parse(json) as Record<string, unknown>;
+      const bytes = new Uint8Array((hex.match(/../g) ?? []).map(b => parseInt(b, 16)));
+      let text: string;
+      try {
+        text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+      } catch {
+        return all;
+      }
+      if (kind === 'decode') {
+        const bom = text.startsWith('﻿');
+        return params.encoding === 'utf-8' && (!bom || params.bom === 'keep') ? `in(${hex})` : all;
+      }
+      if (params.bom === true || typeof params.encoding !== 'string') return all;
+      const out = inlineBytes({
+        id: 'x',
+        kind: 'data',
+        kindVersion: 1,
+        mode: 'inline',
+        form: 'text',
+        value: text,
+        encoding: params.encoding,
+      } as InlineDataDoc);
+      return out ? `in(${bytesToHex(out)})` : all;
+    });
+    return next === recipe ? recipe : fold(next);
+  };
+  return Object.fromEntries(Object.entries(reads).map(([k, v]) => [k, v.map(fold)]));
 }
 
 /** A sheet up to ids: nodes by place and kind, wires by their ends' places */
@@ -333,6 +468,25 @@ describe('Expand', () => {
         },
         ['a', 'b', 'c'],
       ],
+      [
+        'mixed sockets on a fan-out',
+        {
+          nodes: [
+            input('in', 0, 0, 'abc'),
+            op('a', 'bytes.order.reverse', 400, 0),
+            op('b', 'bytes.order.reverse', 400, 300),
+            hex('v1', 800, 0),
+            hex('v2', 800, 300),
+          ],
+          edges: [
+            wire('in', 'a', 'in', 'out', { fromTwin: true }),
+            wire('in', 'b'),
+            wire('a', 'v1'),
+            wire('b', 'v2'),
+          ],
+        },
+        ['a', 'b'],
+      ],
       ['a parameter port', sample(), ['xor', 'rev']],
       [
         'a converter',
@@ -502,12 +656,127 @@ describe('Expand', () => {
     );
     const after = readsOf(e.sheet, [], ['v1', 'v2']);
     expect(after.v1).toEqual(before.v1);
-    // The number: the default's value at its narrowest width, as the engine reads a constant
-    expect(after.v2[0].replace(/in\([0-9a-f]+\)/g, 'in')).toEqual(
-      before.v2[0].replace(/in\([0-9a-f]+\)/g, 'in')
-    );
+    // The number: the default's text as a constant, the Number input's value at its narrowest
+    // width; both the integer 2
+    expect(numbersOf(after.v2[0])).toEqual(numbersOf(before.v2[0]));
+    expect(numbersOf(after.v2[0])).toEqual(['cafe', 'int 2']);
     const number = e.sheet.nodes.find(n => n.kind === 'input.number');
     expect(number).toMatchObject({ text: '2', bits: 8, signed: false });
+  });
+
+  it('keeps a text default’s value: an Input holding it in the encoding its wires encode it in', () => {
+    const definition = chainOf(
+      [
+        boundary('c1', 'chainInput', 0, 0, {
+          port: 'i1',
+          valueType: 'text',
+          default: { form: 'text', value: 'héllo' },
+        }),
+        op('rev', 'bytes.order.reverse', 400, 0),
+        boundary('o1', 'chainOutput', 800, 0, { port: 'o1', valueType: 'bytes' }),
+      ],
+      [wire('c1', 'rev', 'in', 'out', { converter: utf16 }), wire('rev', 'o1')]
+    );
+    const sheet = {
+      nodes: [instanceOf(definition), hex('v', 900, 0)],
+      edges: [wire('n5', 'v', 'in', 'o1')],
+    };
+    const before = readsOf(sheet, [definition], ['v']);
+    const e = expanded(sheet, 'n5');
+    expect(folded(readsOf(e.sheet, [], ['v']))).toEqual(folded(before));
+    const held = e.sheet.nodes.find(n => n.kind === 'input') as Extract<
+      BmUiNode,
+      { kind: 'input' }
+    >;
+    const source = useSourceStore.getState().sources[held.source];
+    expect(source?.ref).toMatchObject({ form: 'text', value: 'héllo', encoding: 'utf-16le' });
+    expect(source?.value).toEqual({ hex: '6800e9006c006c006f00' });
+    // Its wire carries the bytes as they are
+    expect(e.sheet.edges.find(x => x.from.node === held.id)?.converter).toBeUndefined();
+  });
+
+  it('keeps a text default decoded back where its wires take it in more than one way', () => {
+    const definition = chainOf(
+      [
+        boundary('c1', 'chainInput', 0, 0, {
+          port: 'i1',
+          valueType: 'text',
+          default: { form: 'text', value: 'héllo' },
+        }),
+        op('rev', 'bytes.order.reverse', 400, 0),
+        op('up', 'text.case.change', 400, 300),
+        boundary('o1', 'chainOutput', 800, 0, { port: 'o1', valueType: 'bytes' }),
+        boundary('o2', 'chainOutput', 800, 300, { port: 'o2', valueType: 'text', order: 1 }),
+      ],
+      [
+        wire('c1', 'rev', 'in', 'out', { converter: utf16 }),
+        wire('c1', 'up'),
+        wire('rev', 'o1'),
+        wire('up', 'o2'),
+      ]
+    );
+    const sheet = {
+      nodes: [instanceOf(definition), hex('v1', 900, 0), hex('v2', 900, 300)],
+      edges: [wire('n5', 'v1', 'in', 'o1'), wire('n5', 'v2', 'in', 'o2')],
+    };
+    const before = readsOf(sheet, [definition], ['v1', 'v2']);
+    const e = expanded(sheet, 'n5');
+    expect(folded(readsOf(e.sheet, [], ['v1', 'v2']))).toEqual(folded(before));
+    // The Input holds the text as UTF-8, and one Decode text node gives the text back
+    const decode = e.sheet.nodes.filter(n => n.kind === 'op' && n.op === 'text.encoding.decode');
+    expect(decode).toHaveLength(1);
+  });
+
+  it('keeps two conversions on one path: Decode outside, Encode inside, as a node and a chip', () => {
+    const definition = chainOf(
+      [
+        boundary('c1', 'chainInput', 0, 0, { port: 'i1', valueType: 'text' }),
+        op('rev', 'bytes.order.reverse', 400, 0),
+        boundary('o1', 'chainOutput', 800, 0, { port: 'o1', valueType: 'bytes' }),
+      ],
+      [wire('c1', 'rev', 'in', 'out', { converter: utf16 }), wire('rev', 'o1')]
+    );
+    const sheet = {
+      nodes: [input('in', 0, 0, 'e9', { form: 'hex' }), instanceOf(definition), hex('v', 900, 0)],
+      edges: [wire('in', 'n5', 'i1', 'out', { converter: latin1 }), wire('n5', 'v', 'in', 'o1')],
+    };
+    const before = readsOf(sheet, [definition], ['v']);
+    expect(before.v[0]).toContain('iso-8859-1');
+    expect(before.v[0]).toContain('utf-16le');
+    const e = expanded(sheet, 'n5');
+    expect(readsOf(e.sheet, [], ['v'])).toEqual(before);
+    const decode = e.sheet.nodes.find(n => n.kind === 'op' && n.op === 'text.encoding.decode');
+    expect(decode).toMatchObject({ params: { encoding: 'iso-8859-1' } });
+    const into = e.sheet.edges.find(x => x.from.node === decode?.id);
+    expect(into?.converter).toEqual(utf16);
+  });
+
+  it('keeps the chips of both outside wires of a Chain input wired straight to a Chain output', () => {
+    const definition = chainOf(
+      [
+        boundary('c1', 'chainInput', 0, 0, { port: 'i1', valueType: 'text' }),
+        boundary('o1', 'chainOutput', 800, 0, { port: 'o1', valueType: 'text' }),
+      ],
+      [wire('c1', 'o1')]
+    );
+    const sheet = {
+      nodes: [
+        input('in', 0, 0, 'e9', { form: 'hex' }),
+        instanceOf(definition),
+        op('rev', 'bytes.order.reverse', 900, 0),
+        hex('v', 1300, 0),
+      ],
+      edges: [
+        wire('in', 'n5', 'i1', 'out', { converter: latin1 }),
+        wire('n5', 'rev', 'in', 'o1', { converter: utf16 }),
+        wire('rev', 'v'),
+      ],
+    };
+    const before = readsOf(sheet, [definition], ['v']);
+    expect(before.v[0]).toContain('iso-8859-1');
+    expect(before.v[0]).toContain('utf-16le');
+    const e = expanded(sheet, 'n5');
+    expect(readsOf(e.sheet, [], ['v'])).toEqual(before);
   });
 
   it('refuses an unwired bool default: no node holds a bool', () => {
@@ -555,11 +824,15 @@ describe('Expand', () => {
     };
     const sheet = { nodes: [instance], edges: [] };
     const inner = definitionSheet(definition, chainReadOf([definition]));
-    const r = expandInstance(sheet, 'n5', inner, {
-      newId: () => 'x',
-      newSource: () => 's',
-      nodeTitle,
-    });
+    const r = expandInstance(
+      sheet,
+      'n5',
+      inner,
+      expandEnvOf(
+        () => 'x',
+        () => 's'
+      )
+    );
     expect(r).toMatchObject({
       refusal: { key: 'tools.bitsmixer.collapse.refused.boolDefault', values: { port: 'Flag' } },
     });
@@ -567,7 +840,19 @@ describe('Expand', () => {
 
   it('expands one level: a nested instance stays an instance', () => {
     const inner = collapsed(sample(), ['rev']);
-    const outerSheet = collapsed({ ...inner.outer }, ['xor', 'n99']);
-    expect(outerSheet.inner.nodes.some(n => n.kind === 'chain')).toBe(true);
+    const outer = collapsed(inner.outer, ['xor', 'n99'], 'n98', `ch-${'b'.repeat(32)}`);
+    const sheet = outer.outer;
+    const before = readsOf(sheet, [inner.definition, outer.definition], ['view', 'view2']);
+    const e = expanded(sheet, 'n98', [inner.definition]);
+    const nested = e.sheet.nodes.filter((n): n is ChainNode => n.kind === 'chain');
+    expect(nested).toHaveLength(1);
+    expect(nested[0].definition.id).toBe(inner.definition.id);
+    expect(e.sheet.nodes.some(n => n.kind === 'op' && n.op === 'bits.logic.xor')).toBe(true);
+    expect(e.sheet.nodes.some(n => n.kind === 'op' && n.op === 'bytes.order.reverse')).toBe(false);
+    expect(readsOf(e.sheet, [inner.definition], ['view', 'view2'])).toEqual(before);
+  });
+
+  it('throws on a taken instance id: the caller gives a free one', () => {
+    expect(() => collapseSelection(sample(), ['xor'], env(sample(), 'rev'))).toThrow();
   });
 });

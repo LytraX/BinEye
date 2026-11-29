@@ -6,7 +6,7 @@
  */
 import i18n from 'i18next';
 import type { TranslationKey } from '@i18n';
-import type { ChainDoc, SourceDoc } from '@shared/format/bitsmixer/schema';
+import type { ChainDoc, InlineDataDoc, SourceDoc } from '@shared/format/bitsmixer/schema';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { hashChain } from '@shared/format/bitsmixer/chains';
 import {
@@ -20,6 +20,7 @@ import {
 import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { BmEdge, BmUiNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { opText, specOf } from '@/bitsmixer/engine/ops';
+import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { useSheetStore } from './sheet-store';
 import { useSheetsStore } from './sheets-store';
@@ -34,6 +35,7 @@ import {
   commitPendingTyping,
   commitShownNow,
   editShown,
+  editShownWith,
   editVersion,
   isOpen,
   refuse,
@@ -46,11 +48,12 @@ import {
 } from './open-chain';
 import { collapseAllIds, collapseSelection, expandInstance } from './collapse';
 import { requestRenameWhenDrawn } from './rename-request';
+import { expandEnvOf } from './expand-env';
 
 const isEffectOp = (op: string) => specOf(op)?.purity === 'effect';
 
 /** A refusal said in the toolbar's message, and on the bar's line inside a definition */
-function sayRefused(words: string): void {
+export function sayRefused(words: string): void {
   useDocStore.getState().set({ message: { kind: 'error', text: words } });
   if (isOpen()) refuse();
 }
@@ -225,14 +228,31 @@ function dropMovedSources(moved: readonly BmUiNode[]): void {
   }
 }
 
-/** A new source of the document (or of the definition shown): inline text or hex */
-function putSource(form: 'text' | 'hex', value: string): string {
+/** A source of the document (or of the definition shown), under a new id, as `ref` holds it */
+function putSourceRef(ref: Omit<InlineDataDoc, 'id'>): string {
   const store = useSourceStore.getState();
   const id = store.newId();
-  const ref = { id, kind: 'data', kindVersion: 1, mode: 'inline', form, value } as SourceDoc;
-  const bytes = inlineBytes(ref as never) ?? new Uint8Array(0);
-  store.put(id, { ref, state: 'ready', value: { hex: bytesToHex(bytes) }, size: bytes.length });
+  const own = { ...ref, id } as InlineDataDoc;
+  const bytes = inlineBytes(own) ?? new Uint8Array(0);
+  store.put(id, {
+    ref: own as SourceDoc,
+    state: 'ready',
+    value: { hex: bytesToHex(bytes) },
+    size: bytes.length,
+  });
   return id;
+}
+
+/** A new source: inline hex, or text in `encoding` (UTF-8 when absent) */
+function putSource(form: 'text' | 'hex', value: string, encoding?: string): string {
+  return putSourceRef({
+    kind: 'data',
+    kindVersion: 1,
+    mode: 'inline',
+    form,
+    value,
+    ...(encoding ? { encoding } : {}),
+  });
 }
 
 /**
@@ -251,13 +271,9 @@ export function expand(instanceId: string): boolean {
   const definition = node.definition;
   const made: string[] = [];
   const sourceIds = new Map<string, string>();
+  // Each source whole (its form, its text's encoding, its view), under a new id
   for (const source of definition.sources) {
-    const bytes = inlineBytes(source);
-    const form = source.form === 'text' ? 'text' : 'hex';
-    const id = putSource(
-      form,
-      form === 'text' ? String(source.value) : bytesToHex(bytes ?? new Uint8Array(0))
-    );
+    const id = putSourceRef(source);
     made.push(id);
     sourceIds.set(source.id, id);
   }
@@ -268,15 +284,19 @@ export function expand(instanceId: string): boolean {
     sourceIds
   );
   let nextId = store.nextId;
-  const result = expandInstance(store, instanceId, inner, {
-    newId: () => `n${nextId++}`,
-    newSource: (form, value) => {
-      const id = putSource(form, value);
-      made.push(id);
-      return id;
-    },
-    nodeTitle,
-  });
+  const result = expandInstance(
+    store,
+    instanceId,
+    inner,
+    expandEnvOf(
+      () => `n${nextId++}`,
+      (form, value, encoding) => {
+        const id = putSource(form, value, encoding);
+        made.push(id);
+        return id;
+      }
+    )
+  );
   if ('refusal' in result) {
     for (const id of made) useSourceStore.getState().remove(id);
     sayRefused(wordsOf(result.refusal));
@@ -314,8 +334,28 @@ export function promotionOf(
 }
 
 /**
+ * Whether two parameters take one value the same way: the same type, control and port, the same
+ * choices in the same order, the same range, alphabet and constraint. One value is given to every
+ * target, so each must read it as the first does
+ */
+function sameTaking(a: OpParam, b: OpParam): boolean {
+  const facets = (p: OpParam) =>
+    JSON.stringify([
+      p.type,
+      p.control,
+      p.port ?? null,
+      p.values ?? null,
+      p.min ?? null,
+      p.max ?? null,
+      p.alphabet ?? null,
+      p.constraint ?? null,
+    ]);
+  return facets(a) === facets(b);
+}
+
+/**
  * The promoted parameters a node's parameter could join (*Use ‹Key› of the chain*): those whose
- * first target's parameter has the same spec type and control, on another node
+ * first target's parameter takes a value the same way (`sameTaking`), on another node
  */
 export function joinable(definition: ChainDoc | undefined, node: OpNode, param: string) {
   const spec = specOf(node.op)?.params.find(p => p.id === param);
@@ -328,12 +368,7 @@ export function joinable(definition: ChainDoc | undefined, node: OpNode, param: 
       | undefined;
     if (target?.type !== 'op' || typeof target.op !== 'string') return false;
     const other = specOf(target.op)?.params.find(q => q.id === first.param);
-    return (
-      !!other &&
-      other.type === spec.type &&
-      other.control === spec.control &&
-      other.port?.type === spec.port?.type
-    );
+    return !!other && sameTaking(other, spec);
   });
 }
 
@@ -343,7 +378,16 @@ export function showOnChain(node: string, param: string, name: string): boolean 
     const id = nextParamId(body);
     return {
       ...body,
-      params: [...body.params, { id, name, order: body.params.length, targets: [{ node, param }] }],
+      // One more than the highest order: a parameter stopped showing may leave a gap
+      params: [
+        ...body.params,
+        {
+          id,
+          name,
+          order: Math.max(-1, ...body.params.map(p => p.order ?? -1)) + 1,
+          targets: [{ node, param }],
+        },
+      ],
       lastPorts: {
         ...((body as { lastPorts?: object }).lastPorts ?? {}),
         p: Number(id.slice(1)),
@@ -352,9 +396,37 @@ export function showOnChain(node: string, param: string, name: string): boolean 
   });
 }
 
-/** *Use ‹Key› of the chain*: the row joins a promoted parameter's targets */
+/**
+ * *Use ‹Key› of the chain*: the row joins a promoted parameter's targets, and in the same edit its
+ * inner value becomes the first target's: an instance that sets no value of its own gives every
+ * target that value (the parameter's default), so each computes with it
+ */
 export function joinPromoted(promoted: string, node: string, param: string): boolean {
-  return editShown(body => ({
+  const shown = shownChain();
+  const first = (shown && versionOf(shown))?.params.find(p => p.id === promoted)?.targets[0];
+  const takeFirst = () => {
+    if (!first) return;
+    useSheetStore.setState(s => {
+      const source = s.nodes.find(n => n.id === first.node);
+      if (source?.kind !== 'op') return {};
+      return {
+        nodes: s.nodes.map(n => {
+          if (n.id !== node || n.kind !== 'op') return n;
+          const params = { ...n.params };
+          if (first.param in source.params) params[param] = source.params[first.param];
+          else delete params[param];
+          const forms = { ...n.forms };
+          const form = source.forms?.[first.param];
+          if (form !== undefined) forms[param] = form;
+          else delete forms[param];
+          const { forms: _old, ...rest } = n;
+          void _old;
+          return { ...rest, params, ...(Object.keys(forms).length ? { forms } : {}) };
+        }),
+      };
+    });
+  };
+  return editShownWith(takeFirst, body => ({
     ...body,
     params: body.params.map(p =>
       p.id === promoted ? { ...p, targets: [...p.targets, { node, param }] } : p
@@ -416,11 +488,14 @@ export function setInterfaceOrder(
   }
   const store = useSheetStore.getState();
   const type = kind === 'inputs' ? 'chainInput' : 'chainOutput';
+  // Every moved row in one change of the sheet: one commit, one notice
+  const patches: Record<string, { order: number }> = {};
   for (const n of store.nodes) {
     if (n.kind !== type) continue;
     const order = ids.indexOf(n.raw.port);
-    if (order >= 0 && order !== n.raw.order) store.setBoundary(n.id, { order });
+    if (order >= 0 && order !== n.raw.order) patches[n.id] = { order };
   }
+  if (Object.keys(patches).length) store.setBoundaries(patches);
   return true;
 }
 

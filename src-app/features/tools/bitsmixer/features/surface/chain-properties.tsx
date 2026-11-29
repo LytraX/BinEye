@@ -6,11 +6,14 @@
  *   of the eight theme colours, never a free one). Outside the hash: no new version, but a change
  *   of the document, and every instance's header shows it at once;
  * - **the interface order:** the Chain inputs, the outputs and the promoted parameters, each a list
- *   whose rows are dragged by their handle. Presentation, outside the hash;
+ *   whose rows are dragged by their handle, or moved by ↑ and ↓ (Alt+↑ and Alt+↓ too) on the
+ *   focused handle. Presentation, outside the hash;
  * - **the pair for bypass and repeat:** which input passes to which output, of one type. Part of
  *   the hash: a new version. With none set, one input and one output of one type are the pair.
  *
- * Read-only for a built-in chain: shown, every control greyed. Escape or a press outside closes it.
+ * Read-only for a built-in chain: shown, every control greyed. Escape or a press outside closes it;
+ * a press outside first confirms the field being typed in, as a press outside any field does. It
+ * takes the focus when it opens (its first field) and gives it back when it closes.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +31,7 @@ import { useChainsStore, versionOf } from '@/bitsmixer/stores/chains';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { setCard, setInterfaceOrder, setPair } from '@/bitsmixer/stores/chain-actions';
 import { chainPortLabel } from '@/bitsmixer/stores/chain-interface';
+import { typeWords } from '@/bitsmixer/features/nodes/type-words';
 import styles from './chain-properties.module.scss';
 
 const COLOURS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'] as const;
@@ -79,6 +83,22 @@ function OrderList({
     window.addEventListener('mousemove', move);
     window.addEventListener('mouseup', end);
   };
+  /** ↑ or ↓ on a focused handle: its row one place up or down, the focus kept on its handle */
+  const onKey = (e: React.KeyboardEvent, id: string) => {
+    if (readOnly || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const from = rows.findIndex(r => r.id === id);
+    const to = from + (e.key === 'ArrowUp' ? -1 : 1);
+    if (to < 0 || to >= rows.length) return;
+    const ids = rows.map(r => r.id).filter(x => x !== id);
+    ids.splice(to, 0, id);
+    setInterfaceOrder(kind, ids);
+    const list = listRef.current;
+    requestAnimationFrame(() =>
+      list?.querySelector<HTMLElement>(`[data-bm-order-handle="${CSS.escape(id)}"]`)?.focus()
+    );
+  };
   // While dragging: the dragged row follows the pointer, the others make room where it would land
   const from = drag ? rows.findIndex(r => r.id === drag.id) : -1;
   const height = 28;
@@ -100,9 +120,11 @@ function OrderList({
               className={cc([styles.handle, readOnly && styles.handleOff])}
               aria-label={t('tools.bitsmixer.properties.drag')}
               role="button"
-              tabIndex={-1}
+              tabIndex={readOnly ? -1 : 0}
+              aria-disabled={readOnly || undefined}
               data-bm-order-handle={row.id}
               onMouseDown={e => start(e, row.id)}
+              onKeyDown={e => onKey(e, row.id)}
             >
               <LuGripVertical aria-hidden />
             </span>
@@ -168,9 +190,12 @@ function ColourSwatches({
 
 export function ChainProperties({
   anchorEl,
+  returnFocus = null,
   onClose,
 }: {
   anchorEl: HTMLElement;
+  /** What takes the focus back once closed (the control that opened it), else what had it */
+  returnFocus?: HTMLElement | null;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -197,7 +222,11 @@ export function ChainProperties({
       const target = e.target as Element;
       // A chip's own popover is rendered at the page's root
       if (target.closest?.('[role="listbox"], [data-bm-popover-keep]')) return;
-      if (box.current && !box.current.contains(target)) onClose();
+      if (!box.current || box.current.contains(target)) return;
+      // The field being typed in confirms on its blur: before the popover goes with it
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && box.current.contains(active)) active.blur();
+      onClose();
     };
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('pointerdown', onDown, true);
@@ -206,6 +235,18 @@ export function ChainProperties({
       window.removeEventListener('pointerdown', onDown, true);
     };
   }, [onClose]);
+  // The focus: on the first field once open, back where it was once closed
+  useEffect(() => {
+    const before = document.activeElement;
+    const frame = requestAnimationFrame(() =>
+      box.current?.querySelector<HTMLElement>('[role="button"][tabindex="0"], input')?.focus()
+    );
+    return () => {
+      cancelAnimationFrame(frame);
+      const back = returnFocus?.isConnected ? returnFocus : before;
+      if (back instanceof HTMLElement && back.isConnected) back.focus();
+    };
+  }, [returnFocus]);
   const version = shown ? versionOf(shown) : undefined;
   if (!version || !shown) return null;
   const readOnly = isBuiltInChainId(version.id);
@@ -367,13 +408,21 @@ export function ChainProperties({
           <OrderList
             kind="inputs"
             readOnly={readOnly}
-            rows={inputs.map(p => ({ id: p.port, label: label(p), detail: p.valueType }))}
+            rows={inputs.map(p => ({
+              id: p.port,
+              label: label(p),
+              detail: typeWords(t, p.valueType),
+            }))}
           />
           <div className={styles.group}>{t('tools.bitsmixer.properties.outputs')}</div>
           <OrderList
             kind="outputs"
             readOnly={readOnly}
-            rows={outputs.map(p => ({ id: p.port, label: label(p), detail: p.valueType }))}
+            rows={outputs.map(p => ({
+              id: p.port,
+              label: label(p),
+              detail: typeWords(t, p.valueType),
+            }))}
           />
           <div className={styles.group}>{t('tools.bitsmixer.properties.params')}</div>
           <OrderList
@@ -408,7 +457,7 @@ export function ChainProperties({
                   ...pairs.map(p => ({
                     value: `${p.from.port}>${p.to.port}`,
                     label: `${label(p.from)} → ${label(p.to)}`,
-                    detail: p.from.valueType,
+                    detail: typeWords(t, p.from.valueType),
                   })),
                 ]}
                 current={pairValue}

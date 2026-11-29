@@ -187,7 +187,11 @@ export function BreadcrumbParts() {
         </ContextMenu>
       )}
       {propertiesAt && (
-        <ChainProperties anchorEl={propertiesAt} onClose={() => setPropertiesAt(null)} />
+        <ChainProperties
+          anchorEl={propertiesAt}
+          returnFocus={propertiesAt.querySelector<HTMLElement>('[data-bm-breadcrumb-more]')}
+          onClose={() => setPropertiesAt(null)}
+        />
       )}
     </nav>
   );
