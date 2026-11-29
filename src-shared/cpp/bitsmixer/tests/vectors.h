@@ -4,6 +4,8 @@
 #include "engine/params.h"
 #include "core/rope.h"
 
+#include <nlohmann/json_fwd.hpp>
+
 #include <cstdint>
 #include <map>
 #include <optional>
@@ -61,6 +63,10 @@ struct OpVectors {
     std::string opId;
     std::vector<VectorCase> cases;
 };
+
+// A vectors value (text, hex, base64, file, generate, concat, list, json, jsonSubset, sha256), a
+// file named relative to `dir`; throws std::runtime_error on a malformed one
+VectorValue readVectorValue(const nlohmann::json& v, const std::string& dir);
 
 // Every op folder's vectors under `opsDir`; throws std::runtime_error on a malformed file
 std::vector<OpVectors> loadVectors(const std::string& opsDir);

@@ -2,7 +2,8 @@
  * @jest-environment node
  *
  * The generated TypeScript module of every op's texts: built from the real texts files, rendered,
- * compiled and run, it holds every op's texts at its id's path and the engine's error texts.
+ * compiled and run, it holds every op's texts at its id's path and the engine's error texts, and
+ * a built-in chain's (the test fixture's) under `chains`.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -98,5 +99,23 @@ describe('the generated texts module', () => {
         engine
       )
     ).toThrow('used twice');
+  });
+
+  it("holds a built-in chain's texts under chains.<id>, and no chains key while none ships", () => {
+    expect('chains' in tree).toBe(false);
+    const fixtures = path.resolve(__dirname, '../../../ops-fixtures/chains/encode');
+    const chains = ['fixture-reverse-hex', 'fixture-xor-reverse-hex'].map(name => ({
+      id: (readJson(path.join(fixtures, name, 'chain.json')) as { id: string }).id,
+      texts: readJson(path.join(fixtures, name, 'texts.en.json')) as object,
+    }));
+    const withChains = load(renderOpTextsModule(buildOpTexts(ops, engine, chains)));
+    expect(at(withChains, 'chains.encode.fixture.xor-reverse-hex.title')).toBe(
+      'Mask, reverse to hex'
+    );
+    expect(at(withChains, 'chains.encode.fixture.xor-reverse-hex.params.p1.label')).toBe('Key');
+    expect(at(withChains, 'chains.encode.fixture.reverse-hex.ports.o1.label')).toBe('Hex');
+    // The ops' and the engine's texts are as they were
+    expect(withChains.ops).toEqual(tree.ops);
+    expect(withChains.engine).toEqual(tree.engine);
   });
 });

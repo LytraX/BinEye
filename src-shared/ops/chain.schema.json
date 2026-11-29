@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bineye.lytrax.io/schemas/bitsmixer/chain.schema.json",
+  "title": "A BitsMixer built-in chain's identity (chain.json)",
+  "description": "Generated from src-shared/typescript/tools/bitsmixer/chain-spec.ts by scripts/bitsmixer/write-op-schema.mjs. Edit the zod schema, not this file.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*\\.[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$" },
+    "category": {
+      "type": "string",
+      "enum": [
+        "encode",
+        "text",
+        "bytes",
+        "bits",
+        "hash",
+        "cipher",
+        "kdf",
+        "pq",
+        "compress",
+        "analyse",
+        "extract",
+        "parse",
+        "bridge",
+        "generate",
+        "list",
+        "math"
+      ]
+    },
+    "aliases": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "since": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "history": {
+      "maxItems": 64,
+      "type": "array",
+      "items": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+    }
+  },
+  "required": ["id", "category", "since", "hash", "history"],
+  "additionalProperties": false
+}

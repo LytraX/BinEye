@@ -1,0 +1,27 @@
+{
+  "source": "made: expected values from Node's Buffer and crypto (reverse, upper-case hex), the generated input from scripts/bitsmixer/lib/generate.mjs",
+  "cases": [
+    {
+      "name": "two bytes",
+      "in": { "i1": { "text": "AB" } },
+      "out": { "o1": { "text": "4241" } }
+    },
+    {
+      "name": "three bytes as hex",
+      "in": { "i1": { "hex": "0a0b0c" } },
+      "out": { "o1": { "text": "0C0B0A" } }
+    },
+    {
+      "name": "nothing",
+      "in": { "i1": { "hex": "" } },
+      "out": { "o1": { "text": "" } }
+    },
+    {
+      "name": "70,000 random bytes, past a 64 KiB chunk",
+      "in": { "i1": { "generate": { "pattern": "random", "size": 70000, "seed": 7 } } },
+      "out": {
+        "o1": { "sha256": "c74fd5da8338c7c3cc877fd7b93d84bfa2750c3f9dffb1c8f63447acab35f0ef" }
+      }
+    }
+  ]
+}

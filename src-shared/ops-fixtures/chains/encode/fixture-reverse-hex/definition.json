@@ -1,0 +1,56 @@
+{
+  "defVersion": 1,
+  "inputs": [{ "port": "i1", "node": "c1" }],
+  "outputs": [{ "port": "o1", "node": "c2" }],
+  "params": [],
+  "pair": null,
+  "sheet": {
+    "nodes": [
+      {
+        "id": "c1",
+        "type": "chainInput",
+        "x": 0,
+        "y": 0,
+        "port": "i1",
+        "name": "Bytes",
+        "order": 0,
+        "valueType": "bytes"
+      },
+      {
+        "id": "rv",
+        "type": "op",
+        "x": 220,
+        "y": 0,
+        "op": "bytes.order.reverse",
+        "opVersion": 2,
+        "params": {}
+      },
+      {
+        "id": "hx",
+        "type": "op",
+        "x": 440,
+        "y": 0,
+        "op": "encode.hex.encode",
+        "opVersion": 1,
+        "params": { "letterCase": "upper" }
+      },
+      {
+        "id": "c2",
+        "type": "chainOutput",
+        "x": 660,
+        "y": 0,
+        "port": "o1",
+        "name": "Hex",
+        "order": 0,
+        "valueType": "bytes"
+      }
+    ],
+    "edges": [
+      { "from": { "node": "c1", "port": "out" }, "to": { "node": "rv", "port": "in" } },
+      { "from": { "node": "rv", "port": "out" }, "to": { "node": "hx", "port": "in" } },
+      { "from": { "node": "hx", "port": "out" }, "to": { "node": "c2", "port": "in" } }
+    ]
+  },
+  "sources": [],
+  "view": { "zoom": 1, "pan": { "x": 0, "y": 0 } }
+}

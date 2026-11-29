@@ -7,7 +7,10 @@ declare module 'virtual:bitsmixer-ops' {
 
   /** Every op's spec (src-shared/ops/<category>/<op>/op.json), sorted by id */
   export const opSpecs: OpSpec[];
-  /** Every op's texts and the engine's own, as one tree (`ops.<id>`, `engine.errors`) */
+  /**
+   * Every op's texts, the engine's own and the built-in chains', as one tree (`ops.<id>`,
+   * `engine.errors`, `chains.<id>` while a chain ships)
+   */
   export const bitsmixerTexts: TextTree;
 }
 

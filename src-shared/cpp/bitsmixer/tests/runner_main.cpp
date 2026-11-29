@@ -2,7 +2,7 @@
 //
 //   bm-engine-tests --ops <src-shared/ops> [--core] [--vectors] [--graphs] [--container]
 //                   [--concurrency [n]] [--html] [--convert] [--lift]
-//                   [--op <id>] [--report <file>] [--spill-root <dir>]
+//                   [--op <id>] [--report <file>] [--spill-root <dir>] [--chains <dir>]...
 //
 // With none of --core, --vectors, --graphs, --container and --concurrency it runs the first four
 // (the concurrency tests are for the sanitizer builds, and take a scale: 1 by default). --html
@@ -22,7 +22,9 @@
 //   - size: the output's size agrees with "outputSize";
 //   - seek: a seekable op's windows equal the same windows of the full output;
 //   - budget: a case with its own memory budget stays within it;
-//   and every op folder's roundtrips.json: random bytes of each size, there and back, unchanged.
+//   and every op folder's roundtrips.json: random bytes of each size, there and back, unchanged;
+//   and every built-in chain's vectors (chain_vectors.cpp), its folders found under the ops folder
+//   and under each --chains folder (the test fixture's).
 // --report writes one JSON line per case (its result as hashes, and each check), which
 // scripts/bitsmixer/compare-reports.mjs compares between the native and the WebAssembly runs.
 #include "check.h"
@@ -615,6 +617,7 @@ int main(int argc, char** argv) {
     std::string opsDir, only, report, spillRoot, detectReport, detectFile, benchText, mojibakeFile;
     std::string benchHash, benchCipher, benchCompress, benchArchive, benchCheck, benchMedia;
     std::string benchFloats, formatCorpus;
+    std::vector<std::string> chainRoots; // --chains: more folders of chain folders
     bool timeFormats = false;
     uint64_t benchMib = 1024;
     bool core = false, vectors = false, graphs = false, container = false, htmlOnly = false,
@@ -627,6 +630,8 @@ int main(int argc, char** argv) {
             opsDir = next();
         else if (a == "--op")
             only = next();
+        else if (a == "--chains")
+            chainRoots.push_back(next());
         else if (a == "--report")
             report = next();
         else if (a == "--spill-root")
@@ -810,6 +815,9 @@ int main(int argc, char** argv) {
             runConvertTests(t, opsDir, &out);
             std::printf("vectors (%zu ops in the table)\n", opTable().size());
             runVectors(opsDir, only, spillRoot, out, t);
+            std::printf("chains\n");
+            chainRoots.insert(chainRoots.begin(), opsDir);
+            runChainVectors(chainRoots, only, spillRoot, &out, t);
             std::printf("fast hashes\n");
             runFastHashTests(t, only, &out);
             std::printf("round trips\n");

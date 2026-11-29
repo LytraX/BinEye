@@ -18,11 +18,16 @@
 // bump when that port's version changes: vcpkg's baseline (vcpkg-configuration.json) or an
 // override (vcpkg.json's `overrides`). The versions are read from a vcpkg clone (--vcpkg or
 // VCPKG_ROOT), only when the baseline or the overrides changed.
+//
+// A built-in chain (bitsmixer-chains.md 2.8) has no version: its definition's hash names it. One
+// whose definition changed against the base must have the base's hash first in its `history`
+// (lib/chain-bump.mjs); a change to its card, texts or layout keeps the hash and needs nothing.
 import fs from 'node:fs';
 import path from 'node:path';
+import { chainBumps } from './lib/chain-bump.mjs';
 import { changedCode, git, isCommit, opFolder } from './lib/changes.mjs';
 import { casesOf } from './lib/generate.mjs';
-import { loadOps, REPO } from './lib/ops.mjs';
+import { loadChains, loadOps, REPO } from './lib/ops.mjs';
 import { parseArgs } from './lib/toolchain.mjs';
 import { spawnSync } from 'node:child_process';
 
@@ -139,5 +144,9 @@ for (const op of loadOps()) {
     );
     failures++;
   }
+}
+for (const verdict of chainBumps(a.base, loadChains())) {
+  console.log(verdict.line);
+  if (!verdict.ok) failures++;
 }
 process.exit(failures ? 1 : 0);

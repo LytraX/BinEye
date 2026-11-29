@@ -28,7 +28,7 @@ import {
   array,
   boolean,
   enum as zEnum,
-  infer as zInfer,
+  type infer as zInfer,
   int,
   literal,
   looseObject,

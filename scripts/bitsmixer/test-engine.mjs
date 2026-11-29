@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Runs the engine's test runner from a build (build-engine.mjs): the core's tests, every op's
-// vectors and the generic checks (chunk boundaries, determinism, sizes, seeks, budgets).
+// vectors and the generic checks (chunk boundaries, determinism, sizes, seeks, budgets), and the
+// built-in chains' vectors (with the test fixture's chains).
 //
 //   node scripts/bitsmixer/test-engine.mjs --build <dir> [--report <file.jsonl>] [--op <id>]
 //        [--timeout <min>] [--suites core,vectors,graphs,container,concurrency] [--scale <n>]
@@ -16,8 +17,10 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { OPS_DIR } from './lib/ops.mjs';
+import { OPS_DIR, REPO } from './lib/ops.mjs';
 import { log, parseArgs, run } from './lib/toolchain.mjs';
+
+const CHAIN_FIXTURES = path.join(REPO, 'src-shared', 'ops-fixtures', 'chains');
 
 const a = parseArgs();
 if (!a.build) {
@@ -38,7 +41,9 @@ const exe = path.join(
 // file system is Node's (NODERAWFS), which takes "C:/…". The native runner takes either.
 const runnerPath = p => path.resolve(p).split(path.sep).join('/');
 const spill = fs.mkdtempSync(path.join(os.tmpdir(), 'bm-tests-'));
-const args = ['--ops', runnerPath(OPS_DIR)];
+// The test fixture's chains (src-shared/ops-fixtures/chains, never shipped) run beside the ops
+// folders' own, so the chain vectors' path is tested while no chain ships
+const args = ['--ops', runnerPath(OPS_DIR), '--chains', runnerPath(CHAIN_FIXTURES)];
 if (a.report) args.push('--report', runnerPath(a.report));
 if (a.op) args.push('--op', a.op);
 if (a['format-corpus']) args.push('--format-corpus', runnerPath(a['format-corpus']));

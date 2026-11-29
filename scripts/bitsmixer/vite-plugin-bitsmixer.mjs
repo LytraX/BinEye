@@ -1,8 +1,9 @@
 // BitsMixer's part of the app's build (docs/en/architecture/bitsmixer/UI.md, "The build"): two
 // virtual modules the app imports.
 //
-// - `virtual:bitsmixer-ops`: every op's spec (op.json) and every text (texts.en.json and the
-//   engine's own texts, as one tree: op-texts.ts), read from src-shared/ops/ at build time. A new
+// - `virtual:bitsmixer-ops`: every op's spec (op.json) and every text (the ops' and the built-in
+//   chains' texts.en.json and the engine's own texts, as one tree: op-texts.ts), read from
+//   src-shared/ops/ at build time. A new
 //   op needs no UI code: its folder is enough. The dev server reads the folders again at the next
 //   page load when one is added or removed (lib/ops-watch.ts).
 // - `virtual:bitsmixer-engine`: the URLs of the engine's web worker (bundled by Vite from
@@ -28,7 +29,7 @@ import {
 import { watchEngine } from './lib/engine-watch.ts';
 import { watchOps } from './lib/ops-watch.ts';
 import { isPlainStylesheet, reachesBitsMixer } from './lib/hot-reload.ts';
-import { loadEngineTexts, loadOps, REPO } from './lib/ops.mjs';
+import { loadChains, loadEngineTexts, loadOps, REPO } from './lib/ops.mjs';
 import { buildOpTexts } from '../../src-shared/typescript/tools/bitsmixer/op-texts.ts';
 
 const OPS_ID = 'virtual:bitsmixer-ops';
@@ -54,13 +55,14 @@ export function engineBuild(env = process.env) {
   return fs.existsSync(glue) && fs.existsSync(wasm) ? { dir, glue, wasm } : null;
 }
 
-/** The ops module's source: the specs sorted by id, and the texts' tree */
+/** The ops module's source: the specs sorted by id, and the texts' tree (the chains' too) */
 export function opsModuleSource() {
   const ops = loadOps(OPS_DIR);
   const specs = ops.map(o => o.spec).sort((a, b) => a.id.localeCompare(b.id));
   const texts = buildOpTexts(
     ops.map(o => ({ id: o.spec.id, texts: o.texts })),
-    loadEngineTexts(OPS_DIR)
+    loadEngineTexts(OPS_DIR),
+    loadChains(OPS_DIR).map(c => ({ id: c.chain.id, texts: c.texts }))
   );
   return [
     `export const opSpecs = ${JSON.stringify(specs)};`,

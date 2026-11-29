@@ -1,0 +1,12 @@
+{
+  "title": "Mask, reverse to hex",
+  "description": "XOR with a key, then the masked bytes reversed as upper-case hex: a test fixture, never shipped.",
+  "ports": {
+    "i1": { "label": "Data", "tooltip": "The bytes to mask" },
+    "o1": { "label": "Hex", "tooltip": "The masked bytes reversed, as upper-case hex digits" },
+    "o2": { "label": "Masked", "tooltip": "The bytes XOR the key" }
+  },
+  "params": {
+    "p1": { "label": "Key", "tooltip": "At least one byte, repeated over the data from its start" }
+  }
+}

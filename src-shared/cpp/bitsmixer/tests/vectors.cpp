@@ -329,6 +329,10 @@ static VectorValue readValue(const json& v, const fs::path& dir) {
     return out;
 }
 
+VectorValue readVectorValue(const json& v, const std::string& dir) {
+    return readValue(v, fs::path(dir));
+}
+
 static RawParam readParam(const json& v) {
     if (v.is_boolean()) return RawParam::ofBool(v.get<bool>());
     if (v.is_number_integer()) return RawParam::ofInt(v.get<int64_t>());
