@@ -117,6 +117,22 @@ export type LibraryHeader =
   | { ok: true; revision: string; id: string }
   | { ok: false; reason: LibraryNotice; revision?: string };
 
+const STRICT_UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+
+/**
+ * A library file's bytes as its text: UTF-8 (RFC 8259 8.1), read strictly. Bytes that aren't UTF-8
+ * (a lone continuation byte, an overlong form, a surrogate) read as the empty text, which no check
+ * accepts; the desktop's host reads them the same way. A byte order mark stays a character, so the
+ * JSON check refuses it, as it refuses one in a text.
+ */
+export function libraryTextOf(bytes: Uint8Array): string {
+  try {
+    return STRICT_UTF8.decode(bytes);
+  } catch {
+    return '';
+  }
+}
+
 /**
  * The fields a host checks before a write, in this order (the desktop's `library::header` has the
  * same rules, and both run `library-cases.json`):

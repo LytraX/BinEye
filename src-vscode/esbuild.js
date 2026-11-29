@@ -2,6 +2,15 @@ const esbuild = require('esbuild');
 
 const production = process.argv.includes('--production');
 const watch = process.argv.includes('--watch');
+const testHooks = process.env.BM_LIBRARY_TEST_HOOKS === '1';
+
+// A shipped build never carries a test hook
+if (production && testHooks) {
+  console.error(
+    'esbuild: BM_LIBRARY_TEST_HOOKS is for test builds: a --production build refuses it'
+  );
+  process.exit(1);
+}
 
 async function main() {
   const options = {
@@ -12,9 +21,9 @@ async function main() {
     sourcesContent: false,
     platform: 'node',
     logLevel: 'warning',
-    // The chain library's test pause (library-host.ts): only a build made with
+    // The chain library's test pause (library-host.ts): only a test build made with
     // BM_LIBRARY_TEST_HOOKS=1, for its proofs; false elsewhere, so the minifier drops it
-    define: { BM_LIBRARY_TEST_HOOKS: process.env.BM_LIBRARY_TEST_HOOKS === '1' ? 'true' : 'false' },
+    define: { BM_LIBRARY_TEST_HOOKS: testHooks ? 'true' : 'false' },
     plugins: [
       /* add to the end of plugins array */
       esbuildProblemMatcherPlugin,

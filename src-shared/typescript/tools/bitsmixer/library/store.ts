@@ -17,8 +17,9 @@
  *   a move left in both folders (a host whose move is a copy and a delete, killed between them):
  *   the same revision token in both is one write's file twice, so the `chains/` copy stays and the
  *   `removed/` one goes. Under the lock no writer is in the middle of either.
- * - **Before committing** (the rename, the move), the store asks the lock whether it's still held:
- *   a lock that can be taken over (VS Code's lock file) may have been, after a long stall.
+ * - **As the last step before a file changes** (a write's rename, a move, a removal), the store
+ *   asks the lock whether it's still held: a lock that can be taken over (VS Code's lock file) may
+ *   have been, after a long stall, and then nothing is changed (`LibraryLockLost`).
  *
  * Plain TypeScript, no app imports: the page and the extension both bundle it.
  */
@@ -42,14 +43,24 @@ export type LibraryDir = typeof LIBRARY_CHAINS_DIR | typeof LIBRARY_REMOVED_DIR;
 export interface LibraryFolder {
   /** A file's text; null when there's none */
   read(dir: LibraryDir, name: string): Promise<string | null>;
-  /** Written whole: a temp file in the same folder, flushed, renamed over the old one */
-  write(dir: LibraryDir, name: string, text: string): Promise<void>;
+  /**
+   * Written whole: a temp file in the same folder, flushed, renamed over the old one. `commit`
+   * runs as the last step before the file changes (before the rename); a throw there changes
+   * nothing
+   */
+  write(dir: LibraryDir, name: string, text: string, commit?: () => Promise<void>): Promise<void>;
   /** The names in a folder (none when it isn't there yet) */
   list(dir: LibraryDir): Promise<string[]>;
   /** Removed; one that's gone already is fine */
   remove(dir: LibraryDir, name: string): Promise<void>;
-  /** Moved, to a name known to be free (checked under the lock) */
-  move(from: LibraryDir, fromName: string, to: LibraryDir, toName: string): Promise<void>;
+  /** Moved, to a name known to be free (checked under the lock); `commit` runs just before */
+  move(
+    from: LibraryDir,
+    fromName: string,
+    to: LibraryDir,
+    toName: string,
+    commit?: () => Promise<void>
+  ): Promise<void>;
   /** A name a write's temp file has: removed at open */
   isTemp(name: string): boolean;
 }
@@ -278,8 +289,7 @@ export class LibraryStore {
       if (revision === 'unreadable' && current !== null)
         return { ok: false, code: 'unreadable', current };
       if (revision !== expect) return { ok: false, code: 'changed', current };
-      await LibraryStore.fence(stillHeld);
-      await this.folder.write(LIBRARY_CHAINS_DIR, name, text);
+      await this.folder.write(LIBRARY_CHAINS_DIR, name, text, () => LibraryStore.fence(stillHeld));
       return { ok: true, revision: header.revision };
     });
   }
@@ -301,8 +311,9 @@ export class LibraryStore {
         return { ok: false, code: 'changed', current };
       if ((await this.folder.read(LIBRARY_REMOVED_DIR, to)) !== null)
         return invalid(`${to} is there already`);
-      await LibraryStore.fence(stillHeld);
-      await this.folder.move(LIBRARY_CHAINS_DIR, name, LIBRARY_REMOVED_DIR, to);
+      await this.folder.move(LIBRARY_CHAINS_DIR, name, LIBRARY_REMOVED_DIR, to, () =>
+        LibraryStore.fence(stillHeld)
+      );
       return { ok: true, name: to };
     });
   }
@@ -317,8 +328,9 @@ export class LibraryStore {
         return { ok: false, code: 'missing' };
       const current = await this.folder.read(LIBRARY_CHAINS_DIR, name);
       if (current !== null) return { ok: false, code: 'exists', current };
-      await LibraryStore.fence(stillHeld);
-      await this.folder.move(LIBRARY_REMOVED_DIR, removed, LIBRARY_CHAINS_DIR, name);
+      await this.folder.move(LIBRARY_REMOVED_DIR, removed, LIBRARY_CHAINS_DIR, name, () =>
+        LibraryStore.fence(stillHeld)
+      );
       return { ok: true, id: parsed.id };
     });
   }

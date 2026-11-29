@@ -271,6 +271,9 @@ if(BINEYE_ENGINE)
     target_compile_options(bineye_bm_engine PRIVATE /utf-8 /permissive-)
   endif()
   target_link_libraries(BinEye PRIVATE bineye_bm_engine)
+  # The chain library's JSON check (Library.cpp, bineye/record/json_check.h): a C++20 library
+  # linked privately, as the engine's entry point is
+  target_link_libraries(BinEye PRIVATE bineye_json_check)
 
   # The self-test page (BinEye --bm-selftest): the client and the script as ES modules, built by
   # Node's type stripping into the build folder and embedded; never in dist/, so never on the web
@@ -346,6 +349,7 @@ target_include_directories(BinEye PRIVATE
 add_executable(bm-links-tests EXCLUDE_FROM_ALL
   src-bin/bitsmixer/tests/links_tests.cpp
   src-bin/bitsmixer/Links.cpp
+  src-bin/infrastructure/AtomicFile.cpp
 )
 target_link_libraries(bm-links-tests PRIVATE json-c::json-c)
 
@@ -355,20 +359,25 @@ add_executable(bm-work-tests EXCLUDE_FROM_ALL
   src-bin/bitsmixer/tests/work_tests.cpp
   src-bin/bitsmixer/WorkCopies.cpp
   src-bin/bitsmixer/Links.cpp
+  src-bin/infrastructure/AtomicFile.cpp
 )
 target_link_libraries(bm-work-tests PRIVATE json-c::json-c)
 
 # BitsMixer's chain library: its lock (Windows' sharing mode, POSIX's flock), the whole write, the
-# revision check and Removed. Built only when asked for (`--target bm-library-tests`), never shipped
-add_executable(bm-library-tests EXCLUDE_FROM_ALL
-  src-bin/bitsmixer/tests/library_tests.cpp
-  src-bin/bitsmixer/Library.cpp
-  src-bin/infrastructure/AtomicFile.cpp
-)
-target_link_libraries(bm-library-tests PRIVATE json-c::json-c)
-# The rules the page's Jest runs too (format/bitsmixer/library.test.ts)
-target_compile_definitions(bm-library-tests PRIVATE
-  BM_LIBRARY_CASES="${CMAKE_SOURCE_DIR}/src-shared/typescript/format/bitsmixer/library-cases.json")
+# revision check and Removed. Built only when asked for (`--target bm-library-tests`), never shipped.
+# The file's JSON check is the engine's JSON reader (bineye/record/json_check.h), so it's built with
+# the engine
+if(BINEYE_ENGINE)
+  add_executable(bm-library-tests EXCLUDE_FROM_ALL
+    src-bin/bitsmixer/tests/library_tests.cpp
+    src-bin/bitsmixer/Library.cpp
+    src-bin/infrastructure/AtomicFile.cpp
+  )
+  target_link_libraries(bm-library-tests PRIVATE json-c::json-c bineye_json_check)
+  # The rules the page's Jest runs too (format/bitsmixer/library.test.ts)
+  target_compile_definitions(bm-library-tests PRIVATE
+    BM_LIBRARY_CASES="${CMAKE_SOURCE_DIR}/src-shared/typescript/format/bitsmixer/library-cases.json")
+endif()
 
 # A test build's pause between a chain library write's temp file and its rename
 # (BINEYE_BM_LIBRARY_WRITE_DELAY_MS), so a window can be killed while it holds the lock. Off by
@@ -382,7 +391,9 @@ if(BM_LIBRARY_TEST_HOOKS AND CMAKE_BUILD_TYPE MATCHES "^(Release|RelWithDebInfo|
 endif()
 if(BM_LIBRARY_TEST_HOOKS)
   target_compile_definitions(BinEye PRIVATE BM_LIBRARY_TEST_HOOKS)
-  target_compile_definitions(bm-library-tests PRIVATE BM_LIBRARY_TEST_HOOKS)
+  if(TARGET bm-library-tests)
+    target_compile_definitions(bm-library-tests PRIVATE BM_LIBRARY_TEST_HOOKS)
+  endif()
 endif()
 
 # A document's file open for writing has one writer: Windows' sharing mode, POSIX's
@@ -406,7 +417,7 @@ if(BINEYE_ENGINE)
     src-bin/bitsmixer/Process.cpp
   )
   target_include_directories(bm-page-tests PRIVATE ${CMAKE_SOURCE_DIR}/src-bin)
-  target_link_libraries(bm-page-tests PRIVATE bineye_bm_engine json-c::json-c)
+  target_link_libraries(bm-page-tests PRIVATE bineye_bm_engine bineye_json_check json-c::json-c)
 endif()
 
 if(NOT BUILD_PORTABLE)

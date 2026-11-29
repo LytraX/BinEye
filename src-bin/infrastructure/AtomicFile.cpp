@@ -1,9 +1,11 @@
 #include "AtomicFile.h"
 
 #include <algorithm>
-#include <atomic>
 #include <cerrno>
+#include <cstdint>
+#include <cstdio>
 #include <cstring>
+#include <random>
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -22,19 +24,26 @@ namespace fs = std::filesystem;
 
 namespace {
 
-std::atomic<unsigned> counter{0};
-
-// A name of this process's own: two threads, or two processes, never share a temp file
+// A name nobody else picks: the process id, and 48 random bits from a generator each thread seeds
+// from the system's random source. The create is exclusive besides: a name that's taken (a temp
+// file a killed process left, by chance with the same name) is another try with another name
 fs::path tempFor(const fs::path& target) {
 #ifdef _WIN32
     unsigned long pid = GetCurrentProcessId();
 #else
     unsigned long pid = static_cast<unsigned long>(getpid());
 #endif
+    thread_local std::mt19937_64 random{(static_cast<uint64_t>(std::random_device{}()) << 32) ^
+                                        std::random_device{}()};
+    char part[16];
+    std::snprintf(part, sizeof(part), "%012llx",
+                  static_cast<unsigned long long>(random() & 0xffffffffffffULL));
     fs::path temp = target;
-    temp += "." + std::to_string(pid) + "-" + std::to_string(++counter) + ".tmp";
+    temp += "." + std::to_string(pid) + "-" + part + ".tmp";
     return temp;
 }
+
+constexpr int kNameTries = 4;
 
 void fail(std::string* error, const std::string& what) {
     if (error) *error = what;
@@ -42,12 +51,21 @@ void fail(std::string* error, const std::string& what) {
 
 } // namespace
 
+bool isTemp(std::string_view name) {
+    return name.size() > 4 && name.substr(name.size() - 4) == ".tmp";
+}
+
 bool write(const fs::path& target, std::string_view bytes, std::string* error,
            const std::function<void()>& beforeReplace) {
-    const fs::path temp = tempFor(target);
 #ifdef _WIN32
-    HANDLE f = CreateFileW(temp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
-                           FILE_ATTRIBUTE_NORMAL, nullptr);
+    fs::path temp;
+    HANDLE f = INVALID_HANDLE_VALUE;
+    for (int attempt = 0; attempt < kNameTries && f == INVALID_HANDLE_VALUE; ++attempt) {
+        temp = tempFor(target);
+        f = CreateFileW(temp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL,
+                        nullptr);
+        if (f == INVALID_HANDLE_VALUE && GetLastError() != ERROR_FILE_EXISTS) break;
+    }
     if (f == INVALID_HANDLE_VALUE) {
         fail(error, "CreateFile failed (" + std::to_string(GetLastError()) + ")");
         return false;
@@ -83,7 +101,13 @@ bool write(const fs::path& target, std::string_view bytes, std::string* error,
     if (!ok) DeleteFileW(temp.c_str());
     return ok;
 #else
-    int fd = ::open(temp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0644);
+    fs::path temp;
+    int fd = -1;
+    for (int attempt = 0; attempt < kNameTries && fd < 0; ++attempt) {
+        temp = tempFor(target);
+        fd = ::open(temp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0644);
+        if (fd < 0 && errno != EEXIST) break;
+    }
     if (fd < 0) {
         fail(error, std::string("open: ") + std::strerror(errno));
         return false;
@@ -117,6 +141,23 @@ bool write(const fs::path& target, std::string_view bytes, std::string* error,
     }
     return true;
 #endif
+}
+
+size_t sweep(const fs::path& dir, std::string_view prefix, std::chrono::seconds minAge) {
+    size_t removed = 0;
+    std::error_code ec;
+    const auto now = fs::file_time_type::clock::now();
+    for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
+        const auto u8name = it->path().filename().u8string();
+        const std::string name(u8name.begin(), u8name.end());
+        if (!isTemp(name) || name.compare(0, prefix.size(), prefix) != 0) continue;
+        std::error_code e;
+        if (!it->is_regular_file(e) || e) continue;
+        const auto written = it->last_write_time(e);
+        if (e || now - written < minAge) continue;
+        if (fs::remove(it->path(), e)) ++removed;
+    }
+    return removed;
 }
 
 } // namespace AtomicFile

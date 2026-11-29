@@ -12,7 +12,6 @@
  * - **Restricted Mode** (`trusted` false): every link waits, and nothing is touched.
  */
 import { execFile } from 'node:child_process';
-import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
@@ -25,7 +24,7 @@ import {
   type LinkRefInput,
 } from '@shared/tools/bitsmixer/links/rules';
 import { BmHostError } from './channel';
-import { openFailure, OpenFiles } from './files';
+import { openFailure, OpenFiles, writeAtomically } from './files';
 
 export const platform: LinkPlatform = process.platform === 'win32' ? 'windows' : 'posix';
 
@@ -104,9 +103,8 @@ export class LinksHost {
 
   private async save(a: Approvals): Promise<void> {
     await fs.promises.mkdir(path.dirname(this.file), { recursive: true });
-    const tmp = `${this.file}.${crypto.randomBytes(4).toString('hex')}.tmp`;
-    await fs.promises.writeFile(tmp, JSON.stringify(a, null, 2));
-    await fs.promises.rename(tmp, this.file);
+    const bytes = Buffer.from(JSON.stringify(a, null, 2), 'utf8');
+    await writeAtomically(this.file, bytes.length, write => write(0, bytes));
   }
 
   /** The approvals' owner: the document's id and its file's real path, or an untitled one's URI */

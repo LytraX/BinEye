@@ -96,3 +96,15 @@ target_link_libraries(bineye_shared PRIVATE bm_libarchive)
 if(Threads_FOUND)
   target_link_libraries(bineye_shared PUBLIC Threads::Threads)
 endif()
+
+# One JSON text checked, for the desktop host's C++17 (record/json_check.h): a library of its own
+# that links the shared code privately, so the engine's C++20 and include folders stay inside it
+add_library(bineye_json_check STATIC EXCLUDE_FROM_ALL record/json_check.cpp)
+target_compile_features(bineye_json_check PRIVATE cxx_std_20)
+set_target_properties(bineye_json_check PROPERTIES CXX_EXTENSIONS OFF)
+target_compile_options(bineye_json_check PRIVATE ${BM_COMPILE_OPTIONS})
+if(WIN32)
+  target_compile_definitions(bineye_json_check PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN
+    _WIN32_WINNT=0x0A00)
+endif()
+target_link_libraries(bineye_json_check PRIVATE bineye_shared)

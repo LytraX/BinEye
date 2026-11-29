@@ -142,6 +142,20 @@ describe('a write and its revision token', () => {
     await expect(store.remove(id1, rev(1), stamp)).rejects.toBeInstanceOf(LibraryLockLost);
     expect(folder.files.get(`chains/${id1}.json`)).toBe(testFileText(1, 1));
   });
+
+  test('a lock lost after the checks and before the commit: nothing is written', async () => {
+    const { store, lock, folder } = setup();
+    await store.write(id1, testFileText(1, 1), null);
+    // The write's checks passed; the lock goes while its text is on its way to the disk
+    folder.pause = () => {
+      lock.lost = true;
+      return Promise.resolve();
+    };
+    await expect(store.write(id1, testFileText(1, 2), rev(1))).rejects.toBeInstanceOf(
+      LibraryLockLost
+    );
+    expect(folder.files.get(`chains/${id1}.json`)).toBe(testFileText(1, 1));
+  });
 });
 
 describe('every call checks its id', () => {

@@ -1,6 +1,7 @@
 #include "WorkCopies.h"
 
 #include "Links.h"
+#include "../infrastructure/AtomicFile.h"
 
 #include <json-c/json.h>
 
@@ -98,22 +99,9 @@ bool writeNote(const std::string& file, const Note& note) {
     json_object_object_add(o, "name", json_object_new_string(note.name.c_str()));
     if (!note.path.empty())
         json_object_object_add(o, "path", json_object_new_string(note.path.c_str()));
-    fs::path tmp = u8(file);
-    tmp += ".tmp";
-    bool ok;
-    {
-        std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
-        f << json_object_to_json_string_ext(o, JSON_C_TO_STRING_PLAIN);
-        ok = static_cast<bool>(f);
-    }
+    const std::string text = json_object_to_json_string_ext(o, JSON_C_TO_STRING_PLAIN);
     json_object_put(o);
-    std::error_code ec;
-    if (ok) fs::rename(tmp, u8(file), ec);
-    if (!ok || ec) {
-        fs::remove(tmp, ec);
-        return false;
-    }
-    return true;
+    return AtomicFile::write(u8(file), text);
 }
 
 std::string find(const std::string& dir, const std::string& docId, const std::string& docFile) {
@@ -142,6 +130,8 @@ std::vector<Adopted> adoptOld(const std::string& dir) {
     std::vector<Adopted> out;
     std::vector<fs::path> notes;
     std::error_code ec;
+    // The notes' temp files a window killed mid-write left
+    AtomicFile::sweep(u8(dir), "");
     for (fs::directory_iterator it(u8(dir), ec), end; !ec && it != end; it.increment(ec)) {
         const std::string f = u8s(it->path().filename());
         const std::string ext = kNoteExt;

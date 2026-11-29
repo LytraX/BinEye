@@ -95,7 +95,8 @@ export async function statFile(p: string): Promise<{ size: number; mtime: string
  * Writes `size` bytes into `target` safely: into a temp file in the target's folder, flushed,
  * then renamed over the target, so a crash or a failure leaves the target as it was. `fill`
  * writes the bytes through the `write` it's given, in order. `beforeRename` runs once the temp file
- * is whole and flushed, just before the rename (a test build's pause; nothing otherwise).
+ * is whole and flushed, just before the rename: a library write checks there that it still holds
+ * the library's lock (and a test build pauses there); a throw leaves the target as it was.
  */
 export async function writeAtomically(
   target: string,

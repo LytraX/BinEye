@@ -185,6 +185,12 @@ static std::optional<std::string> readStorage() {
     std::lock_guard<std::mutex> lock(fileMutex);
     fs::path path = filePath();
     std::string content;
+    // The temp files a window killed mid-write left, at this process's first read
+    static bool swept = false;
+    if (!swept) {
+        swept = true;
+        AtomicFile::sweep(path.parent_path(), path.filename().u8string() + ".");
+    }
 
     switch (readBytes(path, content)) {
     case ReadStatus::Missing:

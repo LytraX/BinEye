@@ -13,6 +13,7 @@
  * - **Persistent storage**: at this page's first write it asks the browser to keep the origin's
  *   storage (`navigator.storage.persist()`); `persistAnswerOf()` is what the browser said.
  */
+import { libraryTextOf } from '@shared/format/bitsmixer/library';
 import {
   LibraryStore,
   type LibraryDir,
@@ -30,7 +31,7 @@ type Dir = FileSystemDirectoryHandle & {
   keys(): AsyncIterable<string>;
 };
 interface Writable {
-  write(data: string): Promise<void>;
+  write(data: string | ArrayBuffer): Promise<void>;
   close(): Promise<void>;
   abort(): Promise<void>;
 }
@@ -55,29 +56,41 @@ function notFound(error: unknown): boolean {
   return (error as Error).name === 'NotFoundError';
 }
 
+/** Written whole by a swap file; `commit` runs just before the close puts it in the file's place */
+async function writeWhole(
+  dir: LibraryDir,
+  name: string,
+  data: string | ArrayBuffer,
+  commit?: () => Promise<void>
+): Promise<void> {
+  const d = (await libraryDir(dir, true)) as Dir;
+  const handle = (await d.getFileHandle(name, { create: true })) as MovableFile;
+  const w = await handle.createWritable({ keepExistingData: false });
+  try {
+    await w.write(data);
+    if (commit) await commit();
+    await w.close();
+  } catch (error) {
+    await w.abort().catch(() => undefined);
+    throw error;
+  }
+}
+
 /** The library's folders in the origin's private file system */
 export const opfsFolder: LibraryFolder = {
   async read(dir, name) {
     const d = await libraryDir(dir, false);
     if (!d) return null;
     try {
-      return await (await (await d.getFileHandle(name)).getFile()).text();
+      const file = await (await d.getFileHandle(name)).getFile();
+      return libraryTextOf(new Uint8Array(await file.arrayBuffer()));
     } catch (error) {
       if (notFound(error)) return null;
       throw error;
     }
   },
-  async write(dir, name, text) {
-    const d = (await libraryDir(dir, true)) as Dir;
-    const handle = (await d.getFileHandle(name, { create: true })) as MovableFile;
-    const w = await handle.createWritable({ keepExistingData: false });
-    try {
-      await w.write(text);
-      await w.close();
-    } catch (error) {
-      await w.abort().catch(() => undefined);
-      throw error;
-    }
+  write(dir, name, text, commit) {
+    return writeWhole(dir, name, text, commit);
   },
   async list(dir) {
     const d = await libraryDir(dir, false);
@@ -94,10 +107,11 @@ export const opfsFolder: LibraryFolder = {
       if (!notFound(error)) throw error;
     }
   },
-  async move(from, fromName, to, toName) {
+  async move(from, fromName, to, toName, commit) {
     const src = (await libraryDir(from, true)) as Dir;
     const dst = (await libraryDir(to, true)) as Dir;
     const handle = (await src.getFileHandle(fromName)) as MovableFile;
+    if (commit) await commit();
     if (handle.move) {
       await handle.move(dst, toName);
       return;
@@ -105,7 +119,7 @@ export const opfsFolder: LibraryFolder = {
     // No move() (an older browser): a copy, then the original removed. The store does this under
     // the lock; a tab closed between the two leaves one write's file in both folders, which the
     // next open puts right (store.ts, "Open")
-    await this.write(to, toName, await (await handle.getFile()).text());
+    await writeWhole(to, toName, await (await handle.getFile()).arrayBuffer());
     await src.removeEntry(fromName);
   },
   isTemp: name => name.endsWith('.crswap') || name.endsWith('.tmp'),

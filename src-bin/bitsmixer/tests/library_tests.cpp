@@ -1,7 +1,8 @@
 // The chain library (Library.h): the shared cases of library-cases.json (the same rules as the
 // page's TypeScript); the lock (Windows' sharing mode, POSIX's flock) refuses a second holder until
 // the first lets go, and its wait ends when the app closes; a write is whole (AtomicFile: a temp
-// file renamed over the old one, nothing left of a failed one); a write names the revision token it
+// file of a random name renamed over the old one, nothing left of a failed one, old leftovers
+// swept); a file that isn't UTF-8 reads as the empty text; a write names the revision token it
 // read, and two writers of one chain get one success and one "changed", as does a write after the
 // chain was removed and added again; a removed chain is deleted only after its 30 days; Removed and
 // Restore move the file. Two locks in one process are two open file descriptions, so they stand for
@@ -13,6 +14,7 @@
 
 #include <json-c/json.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -23,6 +25,15 @@
 #include <string>
 #include <thread>
 #include <vector>
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <unistd.h>
+#endif
 
 namespace fs = std::filesystem;
 namespace lib = bineye::bitsmixer::library;
@@ -154,7 +165,15 @@ static void sharedCases(const std::string& file) {
         json_object_object_get_ex(c, "ok", &okv);
         const bool want = json_object_get_boolean(okv);
         std::string revision, id;
-        const bool got = lib::header(str(c, "text"), revision, id);
+        // The file's bytes: the text's UTF-8, or bytes a text can't hold, in hex
+        std::string bytes = str(c, "text");
+        const std::string hex = str(c, "hex");
+        if (!hex.empty()) {
+            bytes.clear();
+            for (size_t k = 0; k + 1 < hex.size(); k += 2)
+                bytes.push_back(static_cast<char>(std::stoi(hex.substr(k, 2), nullptr, 16)));
+        }
+        const bool got = lib::header(bytes, revision, id);
         bool same = got == want;
         if (same && want) same = revision == str(c, "revision") && id == str(c, "id");
         ++n;
@@ -320,6 +339,52 @@ int main(int argc, char** argv) {
         std::printf("      (%s)\n", error.c_str());
     }
 
+    // ---- the temp file's name: random, so one a killed process left never blocks a write; the
+    // leftovers swept once they're old
+    {
+        const fs::path p = root / "named.json";
+        auto tempNow = [&] {
+            for (const auto& n : names(root))
+                if (n.rfind("named.json.", 0) == 0 && AtomicFile::isTemp(n)) return n;
+            return std::string();
+        };
+        std::string first, second;
+        check(AtomicFile::write(p, "1", nullptr, [&] { first = tempNow(); }) &&
+                  AtomicFile::write(p, "2", nullptr, [&] { second = tempNow(); }),
+              "two writes");
+        check(!first.empty() && !second.empty() && first != second,
+              "each write's temp file has a name of its own (" + first + ", " + second + ")");
+#ifdef _WIN32
+        const std::string pid = std::to_string(GetCurrentProcessId());
+#else
+        const std::string pid = std::to_string(getpid());
+#endif
+        // What a killed process with this id would have left under counter names
+        auto counterName = [&](int k) {
+            return "named.json." + pid + "-" + std::to_string(k) + ".tmp";
+        };
+        for (int k = 0; k < 4; ++k) put(root / counterName(k), "x");
+        check(AtomicFile::write(p, "3") && get(p) == "3", "a write beside them");
+        // Two left long ago, one being written now by another process, one of another target
+        put(root / "named.json.1-aaaaaaaaaaaa.tmp", "");
+        put(root / "named.json.2-bbbbbbbbbbbb.tmp", "");
+        put(root / "other.json.3-cccccccccccc.tmp", "");
+        const auto old = fs::file_time_type::clock::now() - std::chrono::hours(2);
+        fs::last_write_time(root / "named.json.1-aaaaaaaaaaaa.tmp", old, ec);
+        fs::last_write_time(root / "other.json.3-cccccccccccc.tmp", old, ec);
+        for (int k = 0; k < 4; ++k) fs::last_write_time(root / counterName(k), old, ec);
+        const size_t swept = AtomicFile::sweep(root, "named.json.");
+        std::vector<std::string> left;
+        for (const auto& n : names(root))
+            if (AtomicFile::isTemp(n)) left.push_back(n);
+        std::sort(left.begin(), left.end());
+        check(swept == 5 && left == std::vector<std::string>{"named.json.2-bbbbbbbbbbbb.tmp",
+                                                             "other.json.3-cccccccccccc.tmp"},
+              "a sweep removes the target's old temp files, keeps a young one and another's");
+        for (const auto& n : left) fs::remove(root / n, ec);
+        fs::remove(p, ec);
+    }
+
     // ---- a write and its revision token
     {
         Reply r = write(dir, kId1, fileText(kId1, 1, "first"), "");
@@ -443,6 +508,22 @@ int main(int argc, char** argv) {
         r = parse(lib::run(dir, request("deleteRemoved", "", nullptr, "-", "",
                                         kId2 + ".99999999T999999999Z.json")));
         check(!r.hostOk && r.code == "bad-command", "nor one whose time isn't a time");
+    }
+
+    // ---- a file that isn't UTF-8 reads as the empty text, as the page's hosts read it
+    {
+        // An overlong "/" (C0 AF)
+        put(chains / (kId2 + ".json"), std::string("{\"tool\":\"\xC0\xAF\"}"));
+        Reply r = parse(lib::run(dir, request("read", kId2)), "text");
+        check(r.ok && !r.textNull && r.text.empty(), "a read of a file that isn't UTF-8: \"\"");
+        r = parse(lib::run(dir, request("list")));
+        check(r.ok && r.raw.find("\"id\":\"" + kId2 + "\",\"text\":\"\"") != std::string::npos,
+              "a list holds it with the empty text");
+        const std::string text = fileText(kId2, 7);
+        r = write(dir, kId2, text, rev(6));
+        check(!r.ok && r.code == "unreadable" && r.text.empty(),
+              "a write over it: unreadable, never overwritten");
+        fs::remove(chains / (kId2 + ".json"), ec);
     }
 
     // ---- a writer killed mid-write: the old file, and its temp file gone at the next open

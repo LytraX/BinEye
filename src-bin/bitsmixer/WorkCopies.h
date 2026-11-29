@@ -43,10 +43,11 @@ struct Note {
 };
 bool readNote(const std::string& file, Note& note);
 
-// Writes a note atomically (a temp file, then a rename): { doc, name, path? }, path only when set
+// Writes a note whole (AtomicFile): { doc, name, path? }, path only when set
 bool writeNote(const std::string& file, const Note& note);
 
-// The old names moved to their file's: what was moved (names without extension)
+// The old names moved to their file's: what was moved (names without extension). The notes'
+// temp files killed writers left go too (AtomicFile::sweep)
 struct Adopted {
     std::string from, to;
     bool work = false; // a working copy moved with its note

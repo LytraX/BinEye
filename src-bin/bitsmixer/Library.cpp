@@ -1,6 +1,7 @@
 #include "Library.h"
 
 #include "../infrastructure/AtomicFile.h"
+#include "../../src-shared/cpp/bineye/record/json_check.h"
 
 #include <json-c/json.h>
 
@@ -28,7 +29,8 @@
 #include <unistd.h>
 #endif
 
-// The test pause stops a write halfway so a window can be killed there: never in a shipped build
+// The test pause holds a write between its whole temp file and its rename, so a window can be
+// killed while it holds the lock: never in a shipped build
 #if defined(BM_LIBRARY_TEST_HOOKS) && defined(NDEBUG)
 #error "BM_LIBRARY_TEST_HOOKS is for test builds: a Release build can't carry it"
 #endif
@@ -68,7 +70,7 @@ enum class Read { Ok, Missing, Failed };
 
 // The whole file. Windows shares it for deleting too, so another window's rename over it isn't
 // refused while it's read
-Read readFile(const fs::path& p, std::string& out) {
+Read readBytes(const fs::path& p, std::string& out) {
     out.clear();
 #ifdef _WIN32
     HANDLE f =
@@ -102,6 +104,15 @@ Read readFile(const fs::path& p, std::string& out) {
     ::close(fd);
     return Read::Ok;
 #endif
+}
+
+// A file's text: bytes that aren't UTF-8 read as the empty text, which no check accepts (the
+// page's hosts read them the same way, format/bitsmixer/library.ts's libraryTextOf), and which a
+// reply can carry
+Read readFile(const fs::path& p, std::string& out) {
+    const Read r = readBytes(p, out);
+    if (r == Read::Ok && !bineye::record::isUtf8(out)) out.clear();
+    return r;
 }
 
 std::vector<std::string> names(const fs::path& dir) {
@@ -176,117 +187,6 @@ int64_t daysFromCivil(int64_t y, unsigned m, unsigned d) {
 
 // The deepest nesting a file may have: deeper than any definition, and far below a stack's limit
 constexpr int kMaxDepth = 512;
-
-// RFC 8259's grammar, checked before json-c reads the text: json-c, even strict, takes NaN,
-// Infinity and single-quoted strings, which JSON.parse (the page's reader) refuses
-class StrictJson {
-public:
-    explicit StrictJson(const std::string& t) : t_(t) {}
-    bool whole() {
-        ws();
-        if (!value(0)) return false;
-        ws();
-        return i_ == t_.size();
-    }
-
-private:
-    const std::string& t_;
-    size_t i_ = 0;
-
-    bool at(char c) const { return i_ < t_.size() && t_[i_] == c; }
-    void ws() {
-        while (i_ < t_.size() &&
-               (t_[i_] == ' ' || t_[i_] == '\t' || t_[i_] == '\n' || t_[i_] == '\r'))
-            ++i_;
-    }
-    bool digits() {
-        const size_t from = i_;
-        while (i_ < t_.size() && t_[i_] >= '0' && t_[i_] <= '9') ++i_;
-        return i_ > from;
-    }
-    bool literal(const char* word) {
-        const size_t n = std::strlen(word);
-        if (t_.compare(i_, n, word) != 0) return false;
-        i_ += n;
-        return true;
-    }
-    bool string() {
-        if (!at('"')) return false;
-        ++i_;
-        while (i_ < t_.size()) {
-            const unsigned char c = static_cast<unsigned char>(t_[i_++]);
-            if (c == '"') return true;
-            if (c < 0x20) return false;
-            if (c != '\\') continue;
-            if (i_ >= t_.size()) return false;
-            const char e = t_[i_++];
-            if (e == 'u') {
-                for (int k = 0; k < 4; ++k, ++i_)
-                    if (i_ >= t_.size() || !std::isxdigit(static_cast<unsigned char>(t_[i_])))
-                        return false;
-            } else if (!std::strchr("\"\\/bfnrt", e) || e == 0) {
-                return false;
-            }
-        }
-        return false;
-    }
-    bool number() {
-        if (at('-')) ++i_;
-        if (at('0')) {
-            ++i_;
-        } else if (i_ < t_.size() && t_[i_] >= '1' && t_[i_] <= '9') {
-            digits();
-        } else {
-            return false;
-        }
-        if (at('.')) {
-            ++i_;
-            if (!digits()) return false;
-        }
-        if (at('e') || at('E')) {
-            ++i_;
-            if (at('+') || at('-')) ++i_;
-            if (!digits()) return false;
-        }
-        return true;
-    }
-    bool value(int depth) {
-        if (depth > kMaxDepth || i_ >= t_.size()) return false;
-        const char c = t_[i_];
-        if (c == '{' || c == '[') {
-            const char close = c == '{' ? '}' : ']';
-            ++i_;
-            ws();
-            if (at(close)) {
-                ++i_;
-                return true;
-            }
-            for (;;) {
-                if (c == '{') {
-                    if (!string()) return false;
-                    ws();
-                    if (!at(':')) return false;
-                    ++i_;
-                    ws();
-                }
-                if (!value(depth + 1)) return false;
-                ws();
-                if (at(close)) {
-                    ++i_;
-                    return true;
-                }
-                if (!at(',')) return false;
-                ++i_;
-                ws();
-            }
-        }
-        if (c == '"') return string();
-        if (c == 't') return literal("true");
-        if (c == 'f') return literal("false");
-        if (c == 'n') return literal("null");
-        return number();
-    }
-};
 
 // ---- the reply's JSON ----------------------------------------------------------------------
 
@@ -418,8 +318,9 @@ std::string removedIdOf(const std::string& name) {
 }
 
 bool header(const std::string& text, std::string& revision, std::string& id) {
-    // 1. one JSON value, by the grammar (a byte order mark isn't JSON's whitespace either)
-    if (!StrictJson(text).whole()) return false;
+    // 1. one JSON value in UTF-8, read by the engine's JSON reader as JSON.parse reads it (json-c,
+    // even strict, takes NaN, Infinity and single-quoted strings); json-c then reads the fields
+    if (!bineye::record::isStrictJson(text, kMaxDepth)) return false;
     json_tokener* tok = json_tokener_new_ex(kMaxDepth + 2);
     if (!tok) return false;
     json_tokener_set_flags(tok, JSON_TOKENER_STRICT);

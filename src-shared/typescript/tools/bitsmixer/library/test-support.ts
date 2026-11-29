@@ -78,8 +78,9 @@ export function memoryFolder(): LibraryFolder & {
     read(dir: LibraryDir, name: string) {
       return Promise.resolve(files.get(key(dir, name)) ?? null);
     },
-    async write(dir: LibraryDir, name: string, text: string) {
+    async write(dir: LibraryDir, name: string, text: string, commit?: () => Promise<void>) {
       if (folder.pause) await folder.pause();
+      if (commit) await commit();
       files.set(key(dir, name), text);
     },
     list(dir: LibraryDir) {
@@ -91,13 +92,19 @@ export function memoryFolder(): LibraryFolder & {
       files.delete(key(dir, name));
       return Promise.resolve();
     },
-    move(from: LibraryDir, fromName: string, to: LibraryDir, toName: string) {
+    async move(
+      from: LibraryDir,
+      fromName: string,
+      to: LibraryDir,
+      toName: string,
+      commit?: () => Promise<void>
+    ) {
+      if (commit) await commit();
       const text = files.get(key(from, fromName));
-      if (text === undefined) return Promise.reject(new Error(`${fromName} is gone`));
-      if (files.has(key(to, toName))) return Promise.reject(new Error(`${toName} is there`));
+      if (text === undefined) throw new Error(`${fromName} is gone`);
+      if (files.has(key(to, toName))) throw new Error(`${toName} is there`);
       files.set(key(to, toName), text);
       files.delete(key(from, fromName));
-      return Promise.resolve();
     },
     isTemp: (name: string) => name.endsWith('.tmp'),
   };

@@ -183,6 +183,8 @@ struct EngineHost::Impl {
     std::condition_variable libraryCv;
     int libraryOps = 0;
     std::atomic<bool> libraryStop{false};
+    // shutdown() runs once: main calls it, and so does the exit handler after it
+    std::atomic<bool> shutDown{false};
     bool workAdopted = false; // the old-named working copies moved to their files' (WorkCopies.h)
     bineye::bitsmixer::links::Approvals approvals; // links the user allowed or made (Links.h)
     std::set<std::string> networkAllowed; // network links allowed this session (never kept)
@@ -1696,6 +1698,8 @@ void EngineHost::protocolMismatchProbe(ReplyFn done) {
 
 void EngineHost::shutdown() {
     auto* d = impl_.get();
+    // A second call (the exit handler after main's) returns at once, before any wait
+    if (d->shutDown.exchange(true)) return;
     {
         // The chain library's operations: their lock waits end now (cancelled), and each answers
         // before the app goes on closing

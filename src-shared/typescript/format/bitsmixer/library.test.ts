@@ -16,6 +16,7 @@ import {
   libraryFileName,
   libraryFileText,
   libraryHeader,
+  libraryTextOf,
   libraryIdOfName,
   parseRemovedName,
   readLibraryFile,
@@ -215,7 +216,12 @@ describe('30 days', () => {
 // every case of library-cases.json
 describe('the shared cases', () => {
   test.each(cases.headers.map(c => [c.name, c] as const))('header: %s', (_name, c) => {
-    const h = libraryHeader(c.text);
+    // A text as a host reads it: its UTF-8 bytes, read strictly
+    const bytes =
+      'hex' in c && c.hex !== undefined
+        ? Uint8Array.from(c.hex.match(/../g) ?? [], h => parseInt(h, 16))
+        : new TextEncoder().encode(c.text);
+    const h = libraryHeader(libraryTextOf(bytes));
     expect(h.ok).toBe(c.ok);
     if (h.ok && c.ok)
       expect({ revision: h.revision, id: h.id }).toEqual({ revision: c.revision, id: c.id });

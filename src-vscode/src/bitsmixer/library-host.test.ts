@@ -10,6 +10,8 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { removedStamp } from '@shared/format/bitsmixer';
 import { rev, testChainId, testFileText } from '@shared/tools/bitsmixer/library/test-support';
+import { LibraryStore } from '@shared/tools/bitsmixer/library/store';
+import { BmHostError } from './channel';
 import {
   fileLock,
   LibraryHost,
@@ -17,6 +19,8 @@ import {
   LOCK_STALE_MS,
   LOCK_WAIT_MS,
   nodeFolder,
+  nodeLockFs,
+  type LockFs,
 } from './library-host';
 
 const id1 = testChainId(1);
@@ -212,11 +216,12 @@ describe('the lock file', () => {
     fs.writeFileSync(lockFile(), 'a window that was killed');
     const born = fs.statSync(lockFile()).mtimeMs;
     let now = born;
-    const waits: number[] = [];
+    const waits: { age: number; dead: boolean }[] = [];
     const lock = fileLock(lib(), {
       now: () => now,
       wait: ms => {
-        waits.push(now - born);
+        const dead = fs.existsSync(lockFile()) && fs.readFileSync(lockFile(), 'utf8').length > 0;
+        waits.push({ age: now - born, dead });
         now += ms * 20; // a second a try
         return Promise.resolve();
       },
@@ -227,11 +232,13 @@ describe('the lock file', () => {
       return Promise.resolve();
     });
     expect(ran).toBe(true);
-    // Every wait was before the lock file was 10 s old; the take over came after
-    expect(Math.max(...waits)).toBeLessThan(LOCK_STALE_MS);
+    // The dead lock was there at every wait before it was 10 s old, and removed after
+    expect(waits.filter(w => w.dead).every(w => w.age < LOCK_STALE_MS)).toBe(true);
+    expect(waits.filter(w => !w.dead).every(w => w.age >= LOCK_STALE_MS)).toBe(true);
+    expect(waits.some(w => !w.dead)).toBe(true);
     expect(now - born).toBeGreaterThanOrEqual(LOCK_STALE_MS);
     expect(fs.existsSync(lockFile())).toBe(false);
-    expect(fs.readdirSync(lib()).filter(n => n.endsWith('.stale'))).toEqual([]);
+    expect(fs.readdirSync(lib())).toEqual([]);
   });
 
   test('two takers at once over one dead lock: only one is ever inside', async () => {
@@ -299,5 +306,309 @@ describe('the lock file', () => {
     await expect(lock(() => Promise.resolve())).rejects.toMatchObject({ code: 'busy' });
     expect(fs.readFileSync(lockFile(), 'utf8')).toBe('alive');
     expect(LOCK_WAIT_MS).toBeGreaterThan(LOCK_STALE_MS);
+  });
+});
+
+type LockStep = keyof LockFs;
+
+/** Node's lock steps, with `after` run once each step is done (a test stops a taker there) */
+function steppedFs(after: (step: LockStep, file: string) => Promise<void> | void): LockFs {
+  const wrap =
+    <A extends unknown[], R>(step: LockStep, f: (file: string, ...rest: A) => Promise<R>) =>
+    async (file: string, ...rest: A): Promise<R> => {
+      const r = await f(file, ...rest);
+      await after(step, file);
+      return r;
+    };
+  return {
+    create: wrap('create', (file, text: string) => nodeLockFs.create(file, text)),
+    read: wrap('read', file => nodeLockFs.read(file)),
+    stat: wrap('stat', file => nodeLockFs.stat(file)),
+    touch: wrap('touch', file => nodeLockFs.touch(file)),
+    remove: wrap('remove', file => nodeLockFs.remove(file)),
+  };
+}
+
+function gate(): { opened: Promise<void>; open: () => void } {
+  let open!: () => void;
+  const opened = new Promise<void>(resolve => (open = resolve));
+  return { opened, open };
+}
+
+/** A lock file a killed window left, a minute old */
+function deadLock(): void {
+  fs.mkdirSync(lib(), { recursive: true });
+  fs.writeFileSync(lockFile(), 'a window that was killed');
+  const old = new Date(Date.now() - 60_000);
+  fs.utimesSync(lockFile(), old, old);
+}
+
+/** Who is inside the lock, how many at most at once, and who lost its lock while inside */
+function room() {
+  const r = {
+    inside: 0,
+    most: 0,
+    order: [] as string[],
+    lost: [] as string[],
+    async enter(name: string, stillHeld: () => Promise<boolean>, during?: () => Promise<void>) {
+      r.inside++;
+      r.most = Math.max(r.most, r.inside);
+      r.order.push(name);
+      if (during) await during();
+      if (!(await stillHeld())) r.lost.push(name);
+      r.inside--;
+    },
+  };
+  return r;
+}
+
+const takeoverFile = () => `${lockFile()}.takeover`;
+const fast = { wait: () => sleep(2) };
+
+describe('the takeover, step by step', () => {
+  test('A, B and C see one dead lock; A takes it over; B and C never remove A’s', async () => {
+    deadLock();
+    const r = room();
+    const seenByAll = gate();
+    const aInside = gate();
+    let seen = 0;
+    const firstStat = [true, true, true];
+    const taker = (i: number) =>
+      fileLock(lib(), {
+        ...fast,
+        fs: steppedFs(async (step, file) => {
+          if (step !== 'stat' || file !== lockFile() || !firstStat[i]) return;
+          firstStat[i] = false;
+          // All three have looked at the dead lock before any goes on; B and C go on only once A
+          // holds its own
+          if (++seen === 3) seenByAll.open();
+          await seenByAll.opened;
+          if (i > 0) await aInside.opened;
+        }),
+      })(stillHeld =>
+        r.enter('ABC'[i], stillHeld, async () => {
+          if (i === 0) {
+            aInside.open();
+            await sleep(150);
+          }
+        })
+      );
+    await Promise.all([0, 1, 2].map(taker));
+    expect(r.most).toBe(1);
+    expect(r.order[0]).toBe('A');
+    expect([...r.order].sort()).toEqual(['A', 'B', 'C']);
+    expect(r.lost).toEqual([]);
+    expect(fs.readdirSync(lib())).toEqual([]);
+  });
+
+  test('a taker stopped between its second look and its removal: nobody gets in meanwhile', async () => {
+    // Z holds the lock and stalls without a heartbeat until its lock is stale; T looks at it
+    // inside the takeover file and stops; Z ends and releases, and H comes, while T is stopped
+    const opts = { ...fast, staleMs: 200, refreshMs: 60_000 };
+    const r = room();
+    const zStale = gate();
+    const tStopped = gate();
+    const goOn = gate();
+    let tLooks = 0;
+    let zDone = false;
+    const z = fileLock(
+      lib(),
+      opts
+    )(async stillHeld => {
+      r.inside++;
+      r.most = Math.max(r.most, r.inside);
+      r.order.push('Z');
+      await sleep(300);
+      zStale.open();
+      await tStopped.opened;
+      r.inside--;
+      return stillHeld();
+    }).then(held => {
+      zDone = true;
+      return held;
+    });
+    await zStale.opened;
+    const t = fileLock(lib(), {
+      ...opts,
+      fs: steppedFs(async (step, file) => {
+        if (step === 'stat' && file === lockFile() && ++tLooks === 2) {
+          tStopped.open();
+          await goOn.opened;
+        }
+      }),
+    })(stillHeld => r.enter('T', stillHeld));
+    await tStopped.opened;
+    const h = fileLock(lib(), opts)(stillHeld => r.enter('H', stillHeld));
+    await sleep(200);
+    // Z's work is over and its release waits for the takeover file; H waits for the lock
+    expect(r.order).toEqual(['Z']);
+    expect(zDone).toBe(false);
+    expect(fs.existsSync(lockFile())).toBe(true);
+    goOn.open();
+    const [zHeld] = await Promise.all([z, t, h]);
+    // Z ended its work before T removed its lock: it still held it then
+    expect(zHeld).toBe(true);
+    expect(r.most).toBe(1);
+    expect(r.order.slice(1).sort()).toEqual(['H', 'T']);
+    expect(r.lost).toEqual([]);
+    expect(fs.readdirSync(lib())).toEqual([]);
+  });
+
+  test('a release while a taker is inside the takeover file: the lock goes, no orphan', async () => {
+    deadLock();
+    const r = room();
+    const aInside = gate();
+    const tStopped = gate();
+    const goOn = gate();
+    let tLooks = 0;
+    let aReleased = false;
+    const a = fileLock(
+      lib(),
+      fast
+    )(stillHeld =>
+      r.enter('A', stillHeld, async () => {
+        aInside.open();
+        await tStopped.opened;
+      })
+    ).then(() => {
+      aReleased = true;
+    });
+    const t = fileLock(lib(), {
+      ...fast,
+      fs: steppedFs(async (step, file) => {
+        if (step !== 'stat' || file !== lockFile()) return;
+        tLooks++;
+        // T saw the dead lock; it goes on once A holds a lock of its own
+        if (tLooks === 1) await aInside.opened;
+        // Inside the takeover file, T has looked at A's lock, and stops there
+        if (tLooks === 2) {
+          tStopped.open();
+          await goOn.opened;
+        }
+      }),
+    })(stillHeld => r.enter('T', stillHeld));
+    await tStopped.opened;
+    await sleep(150);
+    // A's work is over; its release waits for T to leave the takeover file
+    expect(aReleased).toBe(false);
+    expect(fs.existsSync(lockFile())).toBe(true);
+    expect(fs.existsSync(takeoverFile())).toBe(true);
+    goOn.open();
+    await Promise.all([a, t]);
+    expect(r.order).toEqual(['A', 'T']);
+    expect(r.most).toBe(1);
+    expect(r.lost).toEqual([]);
+    expect(fs.readdirSync(lib())).toEqual([]);
+  });
+
+  test('a taker that dies inside the takeover file: another gets in once that file is stale', async () => {
+    deadLock();
+    const r = room();
+    const opts = { ...fast, takeoverStaleMs: 300 };
+    const died = gate();
+    // D makes the takeover file and never comes back (a window killed there)
+    void fileLock(lib(), {
+      ...opts,
+      fs: steppedFs(async (step, file) => {
+        if (step === 'create' && file === takeoverFile()) {
+          died.open();
+          await new Promise<never>(() => undefined);
+        }
+      }),
+    })(stillHeld => r.enter('D', stillHeld));
+    await died.opened;
+    const t0 = Date.now();
+    await fileLock(lib(), opts)(stillHeld => r.enter('L', stillHeld));
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(250);
+    expect(r.order).toEqual(['L']);
+    expect(r.lost).toEqual([]);
+    expect(fs.readdirSync(lib())).toEqual([]);
+  });
+});
+
+describe('the acquire loop', () => {
+  test.each([
+    ['nothing to look at', () => Promise.resolve(null)],
+    ['a stale file that stays', () => Promise.resolve({ ino: 1n, mtimeNs: 0n })],
+  ])(
+    'a lock file being deleted (Windows refuses it for a moment; %s): every pass waits, then busy',
+    async (_what, stat) => {
+      let now = 0;
+      let creates = 0;
+      let waits = 0;
+      const refused = Object.assign(new Error('EPERM'), { code: 'EPERM' });
+      const lock = fileLock(lib(), {
+        now: () => now,
+        wait: ms => {
+          waits++;
+          now += ms;
+          return Promise.resolve();
+        },
+        fs: {
+          create: () => {
+            creates++;
+            return Promise.reject(refused);
+          },
+          read: () => Promise.resolve(null),
+          stat,
+          touch: () => Promise.resolve(),
+          remove: () => Promise.resolve(),
+        },
+      });
+      await expect(lock(() => Promise.resolve())).rejects.toMatchObject({ code: 'busy' });
+      // A wait between every two tries, of the lock or the takeover file, until the deadline
+      expect(waits).toBeGreaterThan(100);
+      expect(creates).toBeLessThanOrEqual(2 * waits + 2);
+      expect(now).toBeGreaterThanOrEqual(LOCK_WAIT_MS);
+      expect(now).toBeLessThan(LOCK_WAIT_MS + 1000);
+    }
+  );
+});
+
+describe('the fence at the commit', () => {
+  test('a lock lost after the temp file and before the rename: nothing written, busy', async () => {
+    const host = new LibraryHost(dir);
+    await host.store.write(id1, testFileText(1, 1), null);
+    const folder = nodeFolder(lib());
+    let tempSeen: string[] = [];
+    const stolen: typeof folder = {
+      ...folder,
+      write: (d, name, text, commit) =>
+        folder.write(d, name, text, async () => {
+          tempSeen = fs.readdirSync(path.join(lib(), 'chains')).filter(n => n.endsWith('.tmp'));
+          // Another window takes the lock over here
+          fs.writeFileSync(lockFile(), 'another window');
+          if (commit) await commit();
+        }),
+    };
+    const store = new LibraryStore(stolen, fileLock(lib()));
+    const e: unknown = await store.write(id1, testFileText(1, 2), rev(1)).catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(BmHostError);
+    expect(e).toMatchObject({ code: 'busy' });
+    expect(tempSeen).toHaveLength(1);
+    expect(fs.readFileSync(chainFile(id1), 'utf8')).toBe(testFileText(1, 1));
+    expect(fs.readdirSync(path.join(lib(), 'chains'))).toEqual([`${id1}.json`]);
+    // The other window's lock stays
+    expect(fs.readFileSync(lockFile(), 'utf8')).toBe('another window');
+  });
+
+  test('a lock lost before a move: the file stays, busy', async () => {
+    const host = new LibraryHost(dir);
+    await host.store.write(id1, testFileText(1, 1), null);
+    const folder = nodeFolder(lib());
+    const stolen: typeof folder = {
+      ...folder,
+      move: (from, fromName, to, toName, commit) =>
+        folder.move(from, fromName, to, toName, async () => {
+          fs.writeFileSync(lockFile(), 'another window');
+          if (commit) await commit();
+        }),
+    };
+    const store = new LibraryStore(stolen, fileLock(lib()));
+    await expect(
+      store.remove(id1, rev(1), removedStamp(Date.UTC(2026, 10, 29)))
+    ).rejects.toMatchObject({ code: 'busy' });
+    expect(fs.readFileSync(chainFile(id1), 'utf8')).toBe(testFileText(1, 1));
+    expect(fs.readdirSync(path.join(lib(), 'removed'))).toEqual([]);
   });
 });

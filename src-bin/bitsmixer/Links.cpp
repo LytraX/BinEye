@@ -1,5 +1,7 @@
 #include "Links.h"
 
+#include "../infrastructure/AtomicFile.h"
+
 #include <json-c/json.h>
 
 #include <algorithm>
@@ -263,6 +265,11 @@ void Approvals::load() {
     if (loaded_) return;
     loaded_ = true;
     byDoc_.clear();
+    // The temp files a window killed mid-save left, at this process's first look
+    if (!file_.empty()) {
+        const fs::path f = u8(file_);
+        AtomicFile::sweep(f.parent_path(), u8s(f.filename()) + ".");
+    }
     std::ifstream in(u8(file_), std::ios::binary);
     std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     json_object* o = text.empty() ? nullptr : json_tokener_parse(text.c_str());
@@ -289,14 +296,12 @@ void Approvals::save() {
     }
     std::error_code ec;
     fs::create_directories(u8(file_).parent_path(), ec);
-    fs::path tmp = u8(file_);
-    tmp += ".tmp";
-    {
-        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        out << json_object_to_json_string_ext(o, JSON_C_TO_STRING_PRETTY);
-    }
+    const std::string text = json_object_to_json_string_ext(o, JSON_C_TO_STRING_PRETTY);
     json_object_put(o);
-    fs::rename(tmp, u8(file_), ec);
+    // A failed save keeps the file as it was; the approvals stay for this session
+    std::string error;
+    if (!AtomicFile::write(u8(file_), text, &error))
+        std::fprintf(stderr, "[BitsMixer] Could not save the link approvals: %s\n", error.c_str());
 }
 
 bool Approvals::has(const std::string& doc, const std::string& key) {
