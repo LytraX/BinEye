@@ -22,7 +22,8 @@ import * as webStorage from '@/bitsmixer/features/document/web-storage';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
 import { useCheckResults } from '@/bitsmixer/stores/check-results';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
-import { getLibrary } from '@/bitsmixer/features/library';
+import { createLibrary, getLibrary } from '@/bitsmixer/features/library';
+import { hashChain } from '@shared/format/bitsmixer';
 import { persistAnswerOf } from '@/bitsmixer/features/library/web-library';
 
 function wanted(): boolean {
@@ -40,7 +41,9 @@ export function installE2eHandle(): void {
   if (import.meta.env.DEV || import.meta.env.VITE_BM_LIBRARY_PROBE === '1')
     (window as unknown as { __bmLibrary: unknown }).__bmLibrary = {
       get: getLibrary,
+      fresh: createLibrary,
       persistAnswerOf,
+      hashChain,
     };
   if (!wanted()) return;
   (window as unknown as { __bitsmixer: unknown }).__bitsmixer = {

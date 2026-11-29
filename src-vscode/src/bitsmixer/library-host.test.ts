@@ -39,6 +39,13 @@ describe('the folder', () => {
     expect(fs.existsSync(path.join(lib(), '.lock'))).toBe(false);
   });
 
+  test('a text of any characters is written as it is', async () => {
+    const folder = nodeFolder(lib());
+    const text = `{"name":"${'\u{1F600}αβγ'.repeat(50)}"}`;
+    await folder.write('chains', `${id1}.json`, text);
+    expect(fs.readFileSync(chainFile(id1), 'utf8')).toBe(text);
+  });
+
   test('a list before anything was written: empty, nothing made', async () => {
     const host = new LibraryHost(dir);
     expect(await host.store.list()).toEqual({ ok: true, chains: [] });

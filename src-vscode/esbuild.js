@@ -12,10 +12,13 @@ async function main() {
     sourcesContent: false,
     platform: 'node',
     logLevel: 'warning',
+    // The chain library's test pause (library-host.ts): only a build made with
+    // BM_LIBRARY_TEST_HOOKS=1, for its proofs; false elsewhere, so the minifier drops it
+    define: { BM_LIBRARY_TEST_HOOKS: process.env.BM_LIBRARY_TEST_HOOKS === '1' ? 'true' : 'false' },
     plugins: [
       /* add to the end of plugins array */
-      esbuildProblemMatcherPlugin
-    ]
+      esbuildProblemMatcherPlugin,
+    ],
   };
   const contexts = [
     // './bm-selftest.js' stays a require of its own file, loaded only by BitsMixer's self-test
@@ -23,15 +26,15 @@ async function main() {
       ...options,
       entryPoints: ['src/extension.ts'],
       outfile: 'out/extension.js',
-      external: ['vscode', './bm-selftest.js']
+      external: ['vscode', './bm-selftest.js'],
     }),
     // BitsMixer's self-test (test only; .vscodeignore leaves it out of the .vsix)
     await esbuild.context({
       ...options,
       entryPoints: ['src/bm-selftest.ts'],
       outfile: 'out/bm-selftest.js',
-      external: ['vscode']
-    })
+      external: ['vscode'],
+    }),
   ];
   for (const ctx of contexts) {
     if (watch) {
@@ -61,7 +64,7 @@ const esbuildProblemMatcherPlugin = {
       });
       console.log('[watch] build finished');
     });
-  }
+  },
 };
 
 main().catch(e => {

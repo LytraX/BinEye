@@ -13,13 +13,19 @@ export * from './library';
 
 let library: Library | null = null;
 
-export function getLibrary(): Library {
-  library ??= new Library(
+/** A library over this page's host, opened afresh at its first use */
+export function createLibrary(): Library {
+  return new Library(
     hasDesktopHost(globalThis)
       ? desktopLibraryBackend()
       : isVSCode
         ? vscodeLibraryBackend()
         : webLibraryBackend()
   );
+}
+
+/** This page's library */
+export function getLibrary(): Library {
+  library ??= createLibrary();
   return library;
 }

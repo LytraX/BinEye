@@ -33,6 +33,21 @@ function code(e: unknown): string | undefined {
 
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
+/** esbuild's define: true only in a test build (BM_LIBRARY_TEST_HOOKS=1), never a shipped one */
+declare const BM_LIBRARY_TEST_HOOKS: boolean | undefined;
+
+/**
+ * A test build's pause in the middle of a write (half the temp file written and flushed), so a
+ * window can be killed there: BINEYE_BM_LIBRARY_WRITE_DELAY_MS, for a text that holds
+ * "(test pause)" (the other windows' writes go on as usual)
+ */
+function testPause(text: string): Promise<void> {
+  if (typeof BM_LIBRARY_TEST_HOOKS === 'undefined' || !BM_LIBRARY_TEST_HOOKS)
+    return Promise.resolve();
+  const ms = Number(process.env.BINEYE_BM_LIBRARY_WRITE_DELAY_MS) || 0;
+  return ms > 0 && text.includes('(test pause)') ? sleep(ms) : Promise.resolve();
+}
+
 /** The library's folders on disk */
 export function nodeFolder(root: string): LibraryFolder {
   const dirOf = (dir: LibraryDir) => path.join(root, dir);
@@ -51,7 +66,13 @@ export function nodeFolder(root: string): LibraryFolder {
       const tmp = `${target}.${crypto.randomBytes(6).toString('hex')}.tmp`;
       const fh = await fs.promises.open(tmp, 'wx');
       try {
-        await fh.writeFile(text, 'utf8');
+        // Bytes, so the halves never cut a character in two
+        const bytes = Buffer.from(text, 'utf8');
+        const half = bytes.length >> 1;
+        await fh.write(bytes, 0, half);
+        await fh.sync();
+        await testPause(text);
+        await fh.write(bytes, half, bytes.length - half);
         await fh.sync();
       } finally {
         await fh.close();
