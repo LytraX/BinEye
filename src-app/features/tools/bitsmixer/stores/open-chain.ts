@@ -32,6 +32,7 @@ import type {
 } from '@shared/format/bitsmixer/schema';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { hashChain } from '@shared/format/bitsmixer/chains';
+import { chainInputDefaultEnd } from '@shared/tools/bitsmixer/projection';
 import {
   chainReadOf,
   chainRefOf,
@@ -986,12 +987,15 @@ export function setWireSource(fn: typeof wireSource): void {
 }
 
 /**
- * A Chain input of the definition shown, opened from an instance: the engine's end that feeds it,
- * the wire into the instance's port on the sheet above (its converter when one runs; and above
- * that, while that's a Chain input too). Null when no wire does (the port's default gives the value
- * inside)
+ * A Chain input of the definition shown, opened from an instance, as the engine reads it: the wire
+ * into the instance's port on the sheet above (its converter when one runs; and above that, while
+ * that's a Chain input too), else its default inside (the projection's `chainInputDefaultEnd`: a
+ * list's producer, or the boundary holding a scalar), else nothing (`none`). Null when the shown
+ * level isn't inside an instance, or the node isn't a Chain input
  */
-export function chainInputEnd(id: string): { node: string; port: string } | null {
+export function chainInputSource(
+  id: string
+): { end: { node: string; port: string } } | { none: true } | null {
   const { levels, above } = useOpenChain.getState();
   const base = baseLevel(levels);
   let level = levels.length - 1;
@@ -1001,11 +1005,17 @@ export function chainInputEnd(id: string): { node: string; port: string } | null
     const boundary = nodes.find(n => n.id === node);
     if (boundary?.kind !== 'chainInput') return null;
     const sheet = above[level];
+    if (!sheet) return null;
     const instance = levels[level].instance;
-    const edge = sheet?.edges.find(e => e.to.node === instance && e.to.port === boundary.raw.port);
-    if (!sheet || !edge) return null;
+    const edge = sheet.edges.find(e => e.to.node === instance && e.to.port === boundary.raw.port);
+    if (!edge) {
+      const own = chainInputDefaultEnd(boundary.raw, boundary.id);
+      if (!own) return { none: true };
+      const path = levels.slice(base + 1, level + 1).map(l => l.instance as string);
+      return { end: { node: [...path, own.node].join('/'), port: own.port } };
+    }
     const end = wireSource({ nodes: sheet.nodes, edges: sheet.edges, chains: sheet.chains }, edge);
-    if (!end) return null;
+    if (!end) return { none: true };
     const from = sheet.nodes.find(n => n.id === end.node);
     if (from?.kind === 'chainInput' && level - 1 > base) {
       node = from.id;
@@ -1014,9 +1024,47 @@ export function chainInputEnd(id: string): { node: string; port: string } | null
       continue;
     }
     const path = levels.slice(base + 1, level).map(l => l.instance as string);
-    return { node: [...path, end.node].join('/'), port: end.port };
+    return { end: { node: [...path, end.node].join('/'), port: end.port } };
   }
   return null;
+}
+
+/** The engine's end a Chain input of the definition shown reads (`chainInputSource`), or null */
+export function chainInputEnd(id: string): { node: string; port: string } | null {
+  const source = chainInputSource(id);
+  return source && 'end' in source ? source.end : null;
+}
+
+/**
+ * Whether a node of the sheet shown has a value as a Chain input inside an instance: false when
+ * its port is unwired and it has no default, so what it feeds says "no input" as on a sheet
+ */
+export function chainInputHasValue(id: string): boolean {
+  const source = chainInputSource(id);
+  return !source || 'end' in source;
+}
+
+/**
+ * The node an engine path names on the levels open: its node on the sheet that holds it, along the
+ * instances opened; an instance not opened names itself. Undefined when no level holds it
+ */
+export function nodeOfEnginePath(path: string): BmUiNode | undefined {
+  const { levels, above } = useOpenChain.getState();
+  const shown = useSheetStore.getState().nodes;
+  const last = levels.length - 1;
+  const base = baseLevel(levels);
+  const sheetAt = (k: number) => (k === last ? shown : above[k + 1]?.nodes);
+  let nodes = levels.length ? (base >= 0 ? sheetAt(base) : above[0]?.nodes) : shown;
+  let level = base;
+  const ids = path.split('/');
+  for (let k = 0; k < ids.length; k++) {
+    const node = nodes?.find(n => n.id === ids[k]);
+    if (!node || k === ids.length - 1) return node;
+    if (levels[level + 1]?.instance !== ids[k]) return node;
+    level++;
+    nodes = sheetAt(level);
+  }
+  return undefined;
 }
 
 /**

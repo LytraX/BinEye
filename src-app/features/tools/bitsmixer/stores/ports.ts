@@ -411,13 +411,23 @@ export function pinHasValue(tree: string, pin: string): boolean {
   return !!r && !r.error;
 }
 
+/**
+ * Whether a Chain input of the sheet shown has a value (open-chain.ts sets it: inside an instance,
+ * its port's wire or its default); on a tab every one has
+ */
+let boundaryHasValue: (node: string) => boolean = () => true;
+
+export function setBoundaryHasValue(fn: (node: string) => boolean): void {
+  boundaryHasValue = fn;
+}
+
 export function missingInput(
   sheet: BmSheet,
   nodeId: string,
   seen = new Set<string>(),
   hasValue: (source: string | null) => boolean = s => sourceValue(s) !== null
 ): string | null {
-  return rules.missingInput(sheet, nodeId, seen, hasValue, pinHasValue);
+  return rules.missingInput(sheet, nodeId, seen, hasValue, pinHasValue, boundaryHasValue);
 }
 
 /** The label of the first saved chain port that refuses a per-item wire. */

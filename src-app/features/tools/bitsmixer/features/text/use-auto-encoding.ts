@@ -107,11 +107,8 @@ export function useAutoEncoding(monitor: string, on: boolean): AutoEncoding {
   const stateKey = pageStateKey(monitor);
   const versions = isVersionViewKey(stateKey);
   useEffect(() => {
-    if (versions && on && auto.state === 'pending') return;
-    usePinDrafts
-      .getState()
-      .setDetected(stateKey, on && auto.state !== 'pending' ? autoEncodingId(auto) : null);
-  }, [stateKey, versions, on, auto]);
+    writeDetected(monitor, on, auto);
+  }, [monitor, stateKey, on, auto]);
   useEffect(
     () => () => {
       if (!versions) usePinDrafts.getState().setDetected(stateKey, null);
@@ -120,4 +117,16 @@ export function useAutoEncoding(monitor: string, on: boolean): AutoEncoding {
   );
 
   return auto;
+}
+
+/**
+ * The encoding Auto found, kept for the monitor's line index. Its key is read when it's written:
+ * an edit just made moved the view to the version that edit made, and the detection goes there
+ */
+export function writeDetected(monitor: string, on: boolean, auto: AutoEncoding): void {
+  const key = pageStateKey(monitor);
+  if (isVersionViewKey(key) && on && auto.state === 'pending') return;
+  usePinDrafts
+    .getState()
+    .setDetected(key, on && auto.state !== 'pending' ? autoEncodingId(auto) : null);
 }

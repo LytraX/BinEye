@@ -77,6 +77,7 @@ import { deepestPath } from '@/bitsmixer/features/tree/locate';
 import { matchKey, recordSources, useHighlight } from '@/bitsmixer/stores/highlight';
 import pinStyles from '@/bitsmixer/features/tree/pins.module.scss';
 import { pinNodeId, queryProbeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { pageStateKey } from '@/bitsmixer/stores/open-chain';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import cc from 'classcat';
 import { portGlyph } from './node-ports';
@@ -433,11 +434,13 @@ function TreeMonitorComponent(props: BmNodeProps<TreeMonitorModel>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [menu]);
   const queryKey = JSON.stringify(menuQueries.map(q => q.expression));
+  // Inside a definition they're the version's (its row counts are computed there); the key is
+  // read when they're written, so an edit just made has them on its new version
   useEffect(() => {
     const list = JSON.parse(queryKey) as string[];
-    usePinDrafts.getState().setQueries(node.id, list.length ? list : null);
+    usePinDrafts.getState().setQueries(pageStateKey(node.id), list.length ? list : null);
   }, [queryKey, node.id]);
-  useEffect(() => () => usePinDrafts.getState().setQueries(node.id, null), [node.id]);
+  useEffect(() => () => usePinDrafts.getState().dropQueries(node.id), [node.id]);
   const probeIds = useMemo(
     () => menuQueries.map((_, k) => queryProbeId(node.id, k)),
     [menuQueries, node.id]

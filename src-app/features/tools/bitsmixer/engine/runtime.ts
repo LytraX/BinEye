@@ -31,7 +31,13 @@ function linkReadFailed(nodeId: string): void {
 }
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
-import { firstOutputPort, converterOf, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
+import {
+  firstOutputPort,
+  converterOf,
+  missingInput,
+  outputTypeOf,
+  setBoundaryHasValue,
+} from '@/bitsmixer/stores/ports';
 import { engineClient, isEngineOffline } from './engine-client';
 import { GraphSync } from './graph-sync';
 import {
@@ -45,6 +51,7 @@ import {
 import { projectAlone, projectGraph, wireSource } from './graph-glue';
 import {
   chainInputEnd,
+  chainInputHasValue,
   engineScope,
   setWireSource,
   useOpenChain,
@@ -154,6 +161,24 @@ function shownPart(graph: BmGraph, scope: EngineScope): Pick<BmGraph, 'nodes' | 
  * each is the engine's under the instance's path (its prefix and the id)
  */
 setWireSource(wireSource);
+// What a Chain input feeds inside an instance says "no input" when its port has neither a wire
+// nor a default
+setBoundaryHasValue(chainInputHasValue);
+
+/**
+ * An engine node an error names, as the shown sheet names it: inside an instance, the id under the
+ * instance's path (`n5/rev` → `rev`; `n5/part/dec` → `part/dec`, the inner instance's); a node
+ * outside the path keeps its engine path behind a `/` (`/src`), never an id of the shown sheet
+ */
+export function shownErrorNode(prefix: string, node: string | undefined): string | undefined {
+  if (!prefix || node === undefined) return node;
+  return node.startsWith(prefix) ? node.slice(prefix.length) : '/' + node;
+}
+
+function shownStatus(prefix: string, st: BmNodeStatus): BmNodeStatus {
+  if (!prefix || !st.error?.node) return st;
+  return { ...st, error: { ...st.error, node: shownErrorNode(prefix, st.error.node) } };
+}
 
 /**
  * A shown node's value in the engine: under the instance's path; a Chain input's is what feeds the
@@ -546,7 +571,7 @@ class Runtime {
         const nodes: Record<string, BmNodeStatus> = {};
         for (const id of ids) {
           const st = r.nodes[prefix + id];
-          if (st) nodes[id] = st;
+          if (st) nodes[id] = shownStatus(prefix, st);
         }
         const before = useEngineStore.getState().status;
         useEngineStore.getState().mergeStatus(nodes, r.generation);
@@ -717,7 +742,7 @@ class Runtime {
           error: {
             key: error.key ?? 'engine.errors.ioError',
             values: error.values ?? {},
-            node: error.node,
+            node: shownErrorNode(this.scope.prefix, error.node),
           },
         });
         this.pinAnswered(id);

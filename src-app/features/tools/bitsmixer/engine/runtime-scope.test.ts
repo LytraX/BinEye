@@ -8,14 +8,21 @@ import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { usePinDrafts, versionViewKey } from '@/bitsmixer/stores/pin-drafts';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { listDefaultId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { missingInput } from '@/bitsmixer/stores/ports';
 import {
+  chainInputSource,
+  nodeOfEnginePath,
   engineScope,
   goTo,
   openAlone,
   openInstance,
   pageStateKey,
+  useOpenChain,
 } from '@/bitsmixer/stores/open-chain';
-import { runtime, scopeGraph } from './runtime';
+import { writeDetected } from '@/bitsmixer/features/text/use-auto-encoding';
+import { runtime, scopeGraph, shownErrorNode } from './runtime';
 
 /** The engine client's status calls, each answered when the test says */
 const statusCalls: { nodes?: string[]; answer: (s: Record<string, BmNodeStatus>) => void }[] = [];
@@ -138,6 +145,54 @@ const outer = definition(
   [edge('c1', 'part', 'out', 'i1'), edge('part', 'c2', 'o1')]
 );
 
+/**
+ * Chain inputs with each kind of default: `c1` text (a scalar), `c3` a list of texts, `c4` none;
+ * each into an inner node
+ */
+const defaults = (() => {
+  const d = definition(
+    3,
+    [
+      {
+        id: 'c3',
+        type: 'chainInput',
+        port: 'i2',
+        name: 'Lines',
+        order: 1,
+        valueType: 'list<text>',
+        default: { form: 'list', value: 'a\nb\n' },
+        ...xy(),
+      },
+      {
+        id: 'c4',
+        type: 'chainInput',
+        port: 'i3',
+        name: 'None',
+        order: 2,
+        valueType: 'bytes',
+        ...xy(),
+      },
+      { ...rev, id: 'r1' },
+      { ...rev, id: 'r4' },
+      { ...text, id: 't3' },
+    ] as ChainDoc['sheet']['nodes'],
+    [edge('c1', 'r1'), edge('r1', 'c2'), edge('c3', 't3'), edge('c4', 'r4')]
+  );
+  const body = {
+    ...d,
+    inputs: [...d.inputs, { port: 'i2', node: 'c3' }, { port: 'i3', node: 'c4' }],
+    sheet: {
+      ...d.sheet,
+      nodes: d.sheet.nodes.map(n =>
+        n.id === 'c1' ? { ...n, valueType: 'text', default: { form: 'text', value: 'hi' } } : n
+      ),
+    },
+  } as ChainDoc;
+  return { ...body, hash: hashChain(body) };
+})();
+/** A chain holding `defaults` with its ports unwired: two levels down */
+const holder = definition(4, [instance(defaults, 'dd')], []);
+
 beforeAll(async () => {
   const manifest = {
     tool: 'bitsmixer',
@@ -150,11 +205,18 @@ beforeAll(async () => {
         displayName: 'Sheet 1',
         zoom: 1,
         pan: xy(),
-        nodes: [instance(outer, 'n5'), { ...rev, id: 'rev' }, json, tree],
+        nodes: [
+          instance(outer, 'n5'),
+          { ...rev, id: 'rev' },
+          json,
+          tree,
+          instance(defaults, 'nd'),
+          instance(holder, 'nh'),
+        ],
         edges: [edge('rev', 'js'), edge('js', 'tr')],
       },
     ],
-    chains: [outer, inner],
+    chains: [outer, inner, defaults, holder],
   } as unknown as ManifestDoc;
   const read = fromManifest(manifest);
   useChainsStore.getState().loadRead(chainsOf(manifest.chains));
@@ -285,4 +347,97 @@ it('runs a cancelled inner node again after an edit upstream, never a tab node o
   expect(useEngineStore.getState().cancelled.rev).toBeUndefined();
   for (const c of statusCalls) c.answer({});
   goTo(0);
+});
+
+describe('an unwired Chain input inside an instance', () => {
+  // The document's versions: the reader may repair a fixture's hash
+  const holderOf = (id: string) =>
+    useChainsStore.getState().versions.find(v => v.id === id) as ChainDoc;
+  it.each([
+    ['one level', ['nd'], 'nd/'],
+    ['two levels', ['nh', 'dd'], 'nh/dd/'],
+  ])('reads its default, else nothing, %s down', (_, path, prefix) => {
+    goTo(0);
+    for (const id of path) expect(openInstance(id)).toBe(true);
+    expect(holderOf(holder.id)).toBeDefined();
+    // A scalar default: the boundary itself; a list default: its producer
+    expect(chainInputSource('c1')).toEqual({ end: { node: prefix + 'c1', port: 'out' } });
+    expect(chainInputSource('c3')).toEqual({
+      end: { node: prefix + listDefaultId('c3'), port: 'out' },
+    });
+    // Neither: nothing, and what it feeds says "no input"
+    expect(chainInputSource('c4')).toEqual({ none: true });
+    const sheet = useSheetStore.getState();
+    expect(missingInput(sheet, 'c4')).not.toBeNull();
+    expect(missingInput(sheet, 'r4')).not.toBeNull();
+    expect(missingInput(sheet, 'r1')).toBeNull();
+    expect(missingInput(sheet, 't3')).toBeNull();
+    goTo(0);
+    // On the tab, no level: nothing of it applies
+    expect(chainInputSource('c1')).toBeNull();
+  });
+
+  it('names an inner error by the shown node, and a node outside by its own title', async () => {
+    goTo(0);
+    openInstance('nd');
+    await ticks();
+    const reject = (node: string) => () => ({
+      result: Promise.reject(
+        new BmError('op-error', 'failed', { key: 'engine.errors.ioError', node })
+      ),
+      cancel: () => undefined,
+    });
+    const request = jest.spyOn(mockClient, 'request').mockImplementation(reject('nd/r1'));
+    runtime.refreshStrip('r1');
+    await ticks();
+    expect(useEngineStore.getState().results.r1?.error?.node).toBe('r1');
+    request.mockImplementation(reject('rev'));
+    runtime.refreshStrip('r1');
+    await ticks();
+    const outside = useEngineStore.getState().results.r1?.error?.node as string;
+    expect(outside).toBe('/rev');
+    // Named from the level that holds it: the tab's Reverse
+    expect(nodeOfEnginePath(outside.slice(1))?.id).toBe('rev');
+    expect(shownErrorNode('nd/', 'nd/r1')).toBe('r1');
+    request.mockRestore();
+    goTo(0);
+  });
+});
+
+describe('a Tree monitor and Auto inside an instance', () => {
+  it('projects a row menu’s queries in the version, never on a tab Tree of the same id', async () => {
+    goTo(0);
+    openInstance('n5');
+    openInstance('part');
+    usePinDrafts.getState().setQueries(pageStateKey('tr'), ['$.a']);
+    const graph = scopeGraph(engineScope());
+    expect(graph.chains?.[innerHash()]?.nodes['tr~query~0']).toMatchObject({
+      op: 'parse.record.query',
+      params: { expression: '$.a' },
+    });
+    expect(graph.nodes['tr~query~0']).toBeUndefined();
+    // The row's count: its op among the engine's nodes the shown sheet names
+    await ticks();
+    expect(runtime.engineParams('tr~query~0')).toMatchObject({ expression: '$.a' });
+    // The monitor gone: its queries go
+    usePinDrafts.getState().dropQueries('tr');
+    expect(usePinDrafts.getState().queries).toEqual({});
+    goTo(0);
+  });
+
+  it('puts a detection made right after an edit on the version the edit made', () => {
+    goTo(0);
+    openInstance('n5');
+    openInstance('part');
+    const before = useOpenChain.getState().levels[1].chain.hash;
+    useSheetStore.getState().setParam('rev', 'unit', 3);
+    const after = useOpenChain.getState().levels[1].chain.hash;
+    expect(after).not.toBe(before);
+    // No render in between: the key is read as it's written
+    writeDetected('tv', true, { state: 'detected', id: 'utf-16le' });
+    expect(usePinDrafts.getState().detected[versionViewKey(after, 'tv')]).toBe('utf-16le');
+    expect(usePinDrafts.getState().detected[versionViewKey(before, 'tv')]).toBeUndefined();
+    usePinDrafts.getState().setDetected(versionViewKey(after, 'tv'), null);
+    goTo(0);
+  });
 });

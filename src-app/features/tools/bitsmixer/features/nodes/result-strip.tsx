@@ -37,6 +37,7 @@ import { useRecordJson } from './record-json';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { HtmlErrorsNote } from './html-errors-note';
 import { OutputFormatBadge } from './output-format-badge';
+import { engineScope, nodeOfEnginePath } from '@/bitsmixer/stores/open-chain';
 import styles from './bm-node.module.scss';
 
 interface ResultStripProps {
@@ -181,7 +182,15 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
       const op = converterOpAt(s, error.node);
       return t('tools.bitsmixer.sheet.converter.upstream', { op: op ? opTitle(op) : '' });
     }
-    return nodeTitle(s.nodes.find(n => n.id === error.node));
+    const shown = s.nodes.find(n => n.id === error.node);
+    if (shown) return nodeTitle(shown);
+    // Inside an instance: a node outside it (`/` and its engine path), or inside an inner instance
+    // (`part/dec`), named from the level that holds it
+    const path = error.node.startsWith('/')
+      ? error.node.slice(1)
+      : engineScope().prefix + error.node;
+    const named = nodeOfEnginePath(path);
+    return named ? nodeTitle(named) : path;
   });
 
   let content: React.ReactNode;

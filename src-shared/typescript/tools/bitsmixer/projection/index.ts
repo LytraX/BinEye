@@ -31,6 +31,19 @@ export function inputDefault(node: ChainInputNodeDoc): BmInputValue | undefined 
 }
 
 /**
+ * Where an unwired Chain input's value comes from inside its definition, as the engine reads it:
+ * its list default's producer, else the boundary itself holding its scalar default, else nowhere
+ * (what it feeds gets no value)
+ */
+export function chainInputDefaultEnd(
+  node: ChainInputNodeDoc,
+  id: string
+): { node: string; port: string } | null {
+  if (itemOf(node.valueType) && node.default) return { node: listDefaultId(id), port: 'out' };
+  return inputDefault(node) ? { node: id, port: 'out' } : null;
+}
+
+/**
  * Projects a validated definition into the session's graph form. Resolve nested versions with
  * the document's ChainRead and supply the op catalogue used by the engine under test.
  * The result is a single definition keyed by its hash by the caller. It contains no other
@@ -43,12 +56,13 @@ export function projectDefinition(
   specOf: OpLookup,
   /**
    * The definition's view, by its node ids: a Text view's list item and encoding, a Tree monitor's
-   * copy probe
+   * copy probe and its row menu's queries
    */
   view: {
     steps?: Record<string, number>;
     detected?: Record<string, string>;
     probes?: Record<string, CopyProbe>;
+    queries?: Record<string, readonly string[]>;
   } = {}
 ): BmChain {
   const readSheet = documentSheetReader(specOf);
@@ -87,10 +101,11 @@ export function projectDefinition(
       ...(value ? { default: value } : {}),
     };
     const item = itemOf(raw.valueType);
-    if (item && raw.default) {
+    const end = chainInputDefaultEnd(raw, id);
+    if (item && raw.default && end && end.node !== id) {
       boundary.defaultFrom = addListProducer(nodes, wires, {
         owner: id,
-        producer: listDefaultId(id),
+        producer: end.node,
         value: { text: String(raw.default.value), valueType: 'text' },
         params: { itemType: item },
         version: specOf(LIST_LINES_OP)?.version,

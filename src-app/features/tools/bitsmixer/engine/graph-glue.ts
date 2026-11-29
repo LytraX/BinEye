@@ -64,7 +64,10 @@ export function projectGraph(
 export function projectAlone(
   sheet: BmSheet,
   valueOf?: (source: string | null) => BmInputValue | null,
-  /** The definition's own view (its Text views' items and encodings, a copy's probe), by node id */
+  /**
+   * The definition's own view, by node id: its Text views' items and encodings, a copy's probe, a
+   * row menu's queries
+   */
   view: Partial<VersionView> = {}
 ): BmGraph {
   const drafts = usePinDrafts.getState();
@@ -73,7 +76,7 @@ export function projectAlone(
     valueOf,
     drafts.drafts,
     view.probes ?? {},
-    drafts.queries,
+    view.queries ?? {},
     drafts.completes,
     view.steps ?? {},
     undefined,

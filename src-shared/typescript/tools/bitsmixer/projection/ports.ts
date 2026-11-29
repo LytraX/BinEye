@@ -279,7 +279,9 @@ export function portRules(specOf: OpLookup) {
     nodeId: string,
     seen = new Set<string>(),
     hasValue: (source: string | null) => boolean = () => true,
-    pinHasValue: (tree: string, pin: string) => boolean = () => true
+    pinHasValue: (tree: string, pin: string) => boolean = () => true,
+    /** A Chain input's value inside an instance (its port's wire, else its default) */
+    boundaryHasValue: (node: string) => boolean = () => true
   ): string | null {
     if (seen.has(nodeId)) return null;
     seen.add(nodeId);
@@ -287,14 +289,18 @@ export function portRules(specOf: OpLookup) {
     if (!node) return null;
     if (node.kind === 'file' || node.kind === 'input' || node.kind === 'input.list')
       return hasValue(node.source) ? null : FILE_OUT;
-    if (node.kind === 'input.number' || node.kind === 'chainInput') return null;
+    if (node.kind === 'input.number') return null;
+    if (node.kind === 'chainInput') return boundaryHasValue(node.id) ? null : FILE_OUT;
     if (node.kind === 'chainOutput') return null;
     // A Reroute has a value when its input does; with nothing on its input, what it
     // feeds waits, as for an unplugged input
     if (node.kind === 'reroute') {
       const e = edgeTo(sheet.edges, { node: nodeId, port: 'in' });
       if (!e) return 'in';
-      return missingInput(sheet, e.from.node, seen, hasValue, pinHasValue) !== null ? 'in' : null;
+      return missingInput(sheet, e.from.node, seen, hasValue, pinHasValue, boundaryHasValue) !==
+        null
+        ? 'in'
+        : null;
     }
     if (node.kind === 'opaque' || chainListInput(sheet, node)) return FILE_OUT;
     // The Check monitor's outputs always have a value: a row without one counts as not passed
@@ -322,7 +328,10 @@ export function portRules(specOf: OpLookup) {
       if (fromPair && edge.from.port !== fromPair.to) return port;
       // A newer BinEye's converter on the wire: this build doesn't run it
       if (edge.converter?.raw) return port;
-      if (missingInput(sheet, edge.from.node, seen, hasValue, pinHasValue) !== null) return port;
+      if (
+        missingInput(sheet, edge.from.node, seen, hasValue, pinHasValue, boundaryHasValue) !== null
+      )
+        return port;
       // A Tree monitor's pin with no value (not in this data, no data, a wrong kind, several
       // matches): its wire stays and gives what an unwired input gives
       const from = sheet.nodes.find(n => n.id === edge.from.node);

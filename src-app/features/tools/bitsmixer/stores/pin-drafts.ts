@@ -9,10 +9,11 @@
  * A row menu's queries: while it's open, a hidden Query op per entry,
  * `<tree>~query~<k>`, for the count it shows.
  *
- * A Text view's item and encoding and a copy's probe are keyed by the node's id on a tab, and by
- * `~<hash>/<id>` inside a chain's definition (`versionViewKey`): the engine computes one definition
- * per version, so that view is the version's, shared by all its instances, and never a tab node's
- * of the same id.
+ * A Text view's item and encoding, a copy's probe and a row menu's queries are keyed by the node's
+ * id on a tab, and by `~<hash>/<id>` inside a chain's definition (`versionViewKey`): the engine
+ * computes one definition per version, so that view is the version's, shared by all its
+ * instances, and never a tab node's of the same id. A pin path being typed and a Query's
+ * completion stay keyed by the node's id: inside an instance those two aids don't run.
  */
 import { create } from 'zustand';
 
@@ -26,6 +27,8 @@ interface PinDraftsState {
   /** The queries a Tree monitor's row menu shows, per monitor, while it's open */
   queries: Record<string, readonly string[]>;
   setQueries(tree: string, expressions: readonly string[] | null): void;
+  /** A Tree monitor gone: its queries go, on a tab and in the version shown (`~<hash>/<id>`) */
+  dropQueries(tree: string): void;
   /** A Query field's completion: the prefix's query, per Query node, while it completes */
   completes: Record<string, string>;
   setComplete(node: string, expression: string | null): void;
@@ -88,6 +91,17 @@ export const usePinDrafts = create<PinDraftsState>(set => ({
     });
   },
   queries: {},
+  dropQueries(tree) {
+    set(s => {
+      const gone = Object.keys(s.queries).filter(
+        k => k === tree || (isVersionViewKey(k) && k.endsWith('/' + tree))
+      );
+      if (!gone.length) return {};
+      const queries = { ...s.queries };
+      for (const k of gone) delete queries[k];
+      return { queries };
+    });
+  },
   setQueries(tree, expressions) {
     set(s => {
       if (!expressions && !s.queries[tree]) return {};
@@ -112,11 +126,12 @@ export interface VersionView {
   steps: Record<string, number>;
   detected: Record<string, string>;
   probes: Record<string, CopyProbe>;
+  queries: Record<string, readonly string[]>;
 }
 
 /** Each version's view that has any, by hash, its keys the definition's own node ids */
 export function versionViews(
-  state: Pick<PinDraftsState, 'steps' | 'detected' | 'probes'> = usePinDrafts.getState()
+  state: Pick<PinDraftsState, 'steps' | 'detected' | 'probes' | 'queries'> = usePinDrafts.getState()
 ): Map<string, VersionView> {
   const views = new Map<string, VersionView>();
   const take = <K extends keyof VersionView>(field: K) => {
@@ -126,13 +141,14 @@ export function versionViews(
       if (slash < 0) continue;
       const hash = key.slice(1, slash);
       let view = views.get(hash);
-      if (!view) views.set(hash, (view = { steps: {}, detected: {}, probes: {} }));
+      if (!view) views.set(hash, (view = { steps: {}, detected: {}, probes: {}, queries: {} }));
       (view[field] as Record<string, unknown>)[key.slice(slash + 1)] = value;
     }
   };
   take('steps');
   take('detected');
   take('probes');
+  take('queries');
   return views;
 }
 
@@ -154,6 +170,11 @@ export function moveVersionViews(moves: readonly { from: string; to: string }[])
       }
       return out ?? all;
     };
-    return { steps: move(s.steps), detected: move(s.detected), probes: move(s.probes) };
+    return {
+      steps: move(s.steps),
+      detected: move(s.detected),
+      probes: move(s.probes),
+      queries: move(s.queries),
+    };
   });
 }
