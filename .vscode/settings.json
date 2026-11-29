@@ -1,4 +1,29 @@
 {
+  "files.watcherExclude": {
+    "**/build/**": true,
+    "**/build-release/**": true,
+    "**/build-release-portable/**": true,
+    "**/build-arm64/**": true,
+    "**/node_modules/**": true,
+    "**/vcpkg_installed/**": true,
+    "**/src-tmp/**": true,
+    "**/docs/**": true,
+    "**/experiments/**": true,
+    "**/dist/**": true
+  },
+  "search.exclude": {
+    "**/build": true,
+    "**/build-release": true,
+    "**/build-release-portable": true,
+    "**/build-arm64": true,
+    "**/node_modules": true,
+    "**/vcpkg_installed": true,
+    "**/src-tmp": true,
+    "**/docs/local": true,
+    "**/experiments": true,
+    "**/dist": true
+  },
+  "search.followSymlinks": false,
   "editor.tabSize": 2,
   "editor.detectIndentation": false,
   "workbench.editor.labelFormat": "short",
@@ -19,7 +44,7 @@
     "typescript",
     "typescriptreact",
     "sass",
-    "css",
+    "css"
   ],
   "eslint.useFlatConfig": true,
   "eslint.options": {
