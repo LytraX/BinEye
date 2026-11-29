@@ -52,3 +52,17 @@ export function hidingLocks(
   }
   return new Map([...labels].map(([k, v]) => [k, v.join(', ')]));
 }
+
+/**
+ * The outputs a node draws: one with `visibleWhen` while its parameters give it, and always while
+ * it's wired; an internal one never
+ */
+export function outputsShownOf(
+  spec: OpSpec,
+  params: Record<string, unknown>,
+  wiredOuts: ReadonlySet<string>
+): OpSpec['outputs'] {
+  return spec.outputs.filter(
+    p => !p.internal && (!p.visibleWhen || wiredOuts.has(p.id) || paramShown(spec, p, params))
+  );
+}

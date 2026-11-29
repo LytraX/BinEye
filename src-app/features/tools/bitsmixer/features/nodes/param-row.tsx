@@ -426,6 +426,7 @@ const ParamRowComponent = forwardRef<HTMLSpanElement, ParamRowProps>(function Pa
           param={paramId}
           value={typeof value === 'string' ? value : ''}
           label={label}
+          disabled={off}
         />
       );
       break;

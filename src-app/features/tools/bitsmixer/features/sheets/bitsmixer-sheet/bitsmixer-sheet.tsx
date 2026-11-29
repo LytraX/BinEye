@@ -359,6 +359,15 @@ function useSelectionKeys() {
  * takes it away; a right-click keeps a selection the node is in, so its menu acts on the
  * selection; a click on the empty canvas clears. A pan with Space changes nothing
  */
+/**
+ * In VS Code, a press on the sheet gives the page the focus when it hasn't it: the canvas's own
+ * presses cancel the browser's focus move (no text selection while dragging), and the host's keys
+ * for the page (Ctrl+G) go to the editor that has the focus
+ */
+function takeFocus() {
+  if (isVSCode && !document.hasFocus()) window.focus();
+}
+
 function selectOnMouseDown(e: React.MouseEvent<HTMLElement>) {
   const target = e.target;
   // From a portal (a node's menu or popover), or off the canvas (the view bar): not a click here
@@ -687,7 +696,10 @@ export function BitsMixerSheet() {
     <div
       className={styles.root}
       data-bitsmixer-sheet
-      onMouseDownCapture={selectOnMouseDown}
+      onMouseDownCapture={e => {
+        takeFocus();
+        selectOnMouseDown(e);
+      }}
       onContextMenu={handleContextMenu}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}

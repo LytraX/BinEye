@@ -771,11 +771,17 @@ useSheetStore.subscribe((s, prev) => {
     return;
   }
   if (s.nodes === prev.nodes && s.edges === prev.edges && s.viewport === prev.viewport) return;
-  holdBefore(prev);
   if (typingTimer) {
-    clearTimeout(typingTimer);
-    typingTimer = null;
+    // What was typed commits on its own first, on the sheet as it was before this change: a
+    // refusal of the change then puts back the sheet, never the typing
+    const now = { nodes: s.nodes, edges: s.edges, viewport: s.viewport };
+    quietly(() =>
+      useSheetStore.setState({ nodes: prev.nodes, edges: prev.edges, viewport: prev.viewport })
+    );
+    commitPendingTyping();
+    quietly(() => useSheetStore.setState(now));
   }
+  holdBefore(prev);
   commitShown();
 });
 useSheetsStore.subscribe((s, prev) => {

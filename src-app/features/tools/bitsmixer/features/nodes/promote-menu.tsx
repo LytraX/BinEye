@@ -84,6 +84,27 @@ export function useChainValues(nodeId: string): ReadonlyMap<string, ChainValue> 
 }
 
 /**
+ * A node's values as the engine takes them where the definition is opened from an instance: a
+ * shown row's value and form are the instance's where it sets its own, else the inner ones
+ */
+export function withChainValues(
+  params: Record<string, BmParam>,
+  forms: Record<string, ParamForm> | undefined,
+  chainValues: ReadonlyMap<string, ChainValue>
+): { params: Record<string, BmParam>; forms: Record<string, ParamForm> | undefined } {
+  let nextParams = params;
+  let nextForms = forms;
+  for (const [id, v] of chainValues) {
+    if (v.value === undefined) continue;
+    nextParams = { ...nextParams, [id]: v.value };
+    const { [id]: _inner, ...rest } = nextForms ?? {};
+    void _inner;
+    nextForms = v.form !== undefined ? { ...rest, [id]: v.form } : rest;
+  }
+  return { params: nextParams, forms: nextForms };
+}
+
+/**
  * The chain mark after a shown row's label, its hover naming the chain's parameter; `set`: the
  * row shows the instance's value, set on the chain
  */

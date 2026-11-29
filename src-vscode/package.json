@@ -123,7 +123,7 @@
       {
         "command": "bineye.bitsmixer.collapse",
         "title": "Collapse Selection into a Chain",
-        "category": "BinEye BitsMixer",
+        "category": "BinEye",
         "enablement": "activeCustomEditorId == 'bineye.bitsmixer.editor'"
       }
     ],
@@ -132,7 +132,7 @@
         "command": "bineye.bitsmixer.collapse",
         "key": "ctrl+g",
         "mac": "cmd+g",
-        "when": "activeCustomEditorId == 'bineye.bitsmixer.editor'"
+        "when": "activeCustomEditorId == 'bineye.bitsmixer.editor' && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && !inQuickOpen && !inputFocus"
       }
     ],
     "menus": {

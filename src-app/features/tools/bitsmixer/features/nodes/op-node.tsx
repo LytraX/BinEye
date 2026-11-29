@@ -25,7 +25,6 @@ import { ParamRow } from './param-row';
 import { ResultStrip } from './result-strip';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { nodePoint, usePortAnchors, useNodePortWiring, useVisiblePortRows } from './node-ports';
-import { paramShown } from '@shared/tools/bitsmixer/op-spec';
 import { missingInput } from '@/bitsmixer/stores/ports';
 import { isList, takesListWhole } from '@shared/tools/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
@@ -45,7 +44,8 @@ import { DetectedNote } from './detected-note';
 import { ArchiveNote } from './archive-note';
 import { typeWords } from './type-words';
 
-import { useChainValues, useShownDefinition } from './promote-menu';
+import { useChainValues, useShownDefinition, withChainValues } from './promote-menu';
+import { outputsShownOf } from '@/bitsmixer/stores/param-rows';
 import { promotionOf } from '@/bitsmixer/stores/chain-actions';
 import styles from './bm-node.module.scss';
 
@@ -141,11 +141,14 @@ function QueryExpression({
   nodeId,
   value,
   wired,
+  readOnly,
   labelRef,
 }: {
   nodeId: string;
   value: BmParam | undefined;
   wired: boolean;
+  /** Shown on the chain and opened from an instance: the instance's value, set on the chain */
+  readOnly: boolean;
   labelRef: React.Ref<HTMLSpanElement>;
 }) {
   const { value: wiredValue } = useWiredSource(nodeId, 'expression');
@@ -162,6 +165,7 @@ function QueryExpression({
       wiredText={wiredText}
       active={active}
       labelRef={labelRef}
+      readOnly={readOnly}
     />
   );
 }
@@ -375,23 +379,22 @@ function OpBody({
 
   // The outputs drawn: one with visibleWhen while its parameter has the value (AES
   // encrypt's Tag, for GCM), and always while it's wired; an internal one never
-  // A definition may leave a parameter at its default unsaved (a built-in chain's): shown as it
-  const shownParams = useMemo(
-    () => ({ ...defaultParams(spec), ...node.params }),
-    [spec, node.params]
+  // A definition may leave a parameter at its default unsaved (a built-in chain's): shown as it.
+  // Opened from an instance, a shown row's value is the instance's own where it sets one: the
+  // rows, the outputs and the fields follow what the engine computes there
+  const chainValues = useChainValues(node.id);
+  const { params: shownParams, forms: shownForms } = useMemo(
+    () => withChainValues({ ...defaultParams(spec), ...node.params }, node.forms, chainValues),
+    [spec, node.params, node.forms, chainValues]
   );
-  const outputsShown = useMemo(() => {
-    return spec.outputs.filter(
-      p =>
-        !p.internal && (!p.visibleWhen || wiredOuts.has(p.id) || paramShown(spec, p, shownParams))
-    );
-  }, [spec, shownParams, wiredOuts]);
+  const outputsShown = useMemo(
+    () => outputsShownOf(spec, shownParams, wiredOuts),
+    [spec, shownParams, wiredOuts]
+  );
 
   const { locks, shownIds } = useVisiblePortRows(spec, shownParams, wired, wiredOuts);
   // Inside a chain's definition: its rows can be shown on the chain (promote-menu.tsx)
   const definition = useShownDefinition();
-  // Opened from an instance: a shown row's value is the instance's, set on the chain
-  const chainValues = useChainValues(node.id);
 
   const anchorIds = useMemo(
     () => [
@@ -449,6 +452,7 @@ function OpBody({
           nodeId={node.id}
           value={shownParams[p.id]}
           wired={wired.has(p.id)}
+          readOnly={chainValues.has(p.id)}
           labelRef={anchorRefs.get(p.id) as React.Ref<HTMLSpanElement>}
         />
       </div>
@@ -459,8 +463,8 @@ function OpBody({
         nodeId={node.id}
         opId={spec.id}
         param={p}
-        value={chainValues.get(p.id)?.value ?? shownParams[p.id]}
-        form={chainValues.has(p.id) ? chainValues.get(p.id)?.form : node.forms?.[p.id]}
+        value={shownParams[p.id]}
+        form={shownForms?.[p.id]}
         wiredFrom={wired.get(p.id) ?? null}
         lockedBy={locks.get(p.id) ?? null}
         promotable={definition ? node : undefined}

@@ -1,3 +1,4 @@
+/** A value type in words, as a row or a list shows it (the type's label, a list's item type) */
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 
 /** A type's words on a row: "text", or a list's "list of texts" */

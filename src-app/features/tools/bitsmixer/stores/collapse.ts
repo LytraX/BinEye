@@ -383,14 +383,19 @@ export interface ExpandEnv {
   conversionNode(id: string, c: Conversion, at: { x: number; y: number }): BmUiNode;
   /** Whether a text can be held in an encoding, as an Input's text */
   encodes(text: string, encoding: string): boolean;
-  /** The free place nearest a new node's own, among these nodes */
-  freePlace(node: BmUiNode, among: readonly BmUiNode[]): { x: number; y: number };
+  /**
+   * Places new nodes among these: each at the free place nearest its own, the ones placed before
+   * it taken too
+   */
+  placer(among: readonly BmUiNode[]): { place(node: BmUiNode): { x: number; y: number } };
 }
 
 export interface Expanded {
   sheet: { nodes: BmUiNode[]; edges: BmEdge[] };
   /** The new nodes' ids (the inner nodes, the default holders, the conversion nodes) */
   added: string[];
+  /** Each definition node's new id */
+  ids: ReadonlyMap<string, string>;
 }
 
 const isBoundary = (n: BmUiNode) => n.kind === 'chainInput' || n.kind === 'chainOutput';
@@ -488,6 +493,12 @@ interface Point {
   fromTwin?: true;
   /** Where nodes made for the pending conversions go */
   at: { x: number; y: number };
+  /** The point this one's value comes from (a Chain output's: the value wired into it) */
+  parent?: Point;
+  /** Its conversions are nodes now: `from` is the last one's output */
+  made?: boolean;
+  /** The converters on its way this build can't run (a newer BinEye's) */
+  unknown: NonNullable<BmEdge['converter']>[];
 }
 
 /** Gap between nodes made for a path's conversions */
@@ -578,8 +589,23 @@ export function expandInstance(
     e => e.to.node !== instanceId && e.from.node !== instanceId
   );
 
-  /** A conversion node at `at`, wired from `point`: the point is then the node's output */
+  /** The conversions still to run on a point's value: its source's, then its own */
+  const pendingOf = (p: Point): Conversion[] => [
+    ...(p.parent ? pendingOf(p.parent) : []),
+    ...p.pending,
+  ];
+  /** Where a point's value starts while nothing is made for it: its source's start */
+  const startOf = (p: Point): Point => (p.parent && !p.made ? startOf(p.parent) : p);
+
+  /** A point's conversions as nodes (its source's first, shared): the point is then their output */
   const materialize = (point: Point) => {
+    if (point.made) return;
+    if (point.parent) {
+      materialize(point.parent);
+      point.from = { ...point.parent.from };
+      point.type = point.parent.type;
+      point.fromTwin = point.parent.fromTwin;
+    }
     for (const c of point.pending) {
       const id = env.newId();
       nodes.push(env.conversionNode(id, c, point.at));
@@ -596,6 +622,7 @@ export function expandInstance(
       point.at = { x: point.at.x + CONVERSION_STEP, y: point.at.y };
     }
     point.pending = [];
+    point.made = true;
   };
 
   /** A chip's stored parameters: those that aren't its defaults */
@@ -608,58 +635,94 @@ export function expandInstance(
   };
 
   /**
-   * The value at `point`, through the receiver's own conversions `extra`, into `to`: a wire whose
-   * own chip runs the one conversion left, conversion nodes for the others
+   * One receiver of a dissolved path: the value at `point`, through the receiver's own
+   * conversions `extra`, into `to`. `unknown` are the path's converters this build can't run
    */
-  const connect = (
-    point: Point,
-    extra: Conversion[],
-    to: { to: PortRef; toTwin?: true; fromTwin?: boolean },
-    nodeAt: { x: number; y: number }
-  ) => {
-    const receiver = byNewId().get(to.to.node) ?? sheet.nodes.find(n => n.id === to.to.node);
-    const takes = receiver ? env.portTypeOf(receiver, to.to.port) : undefined;
-    const steps = [...point.pending, ...extra];
-    const fits = (from: string, c: Conversion | undefined) =>
-      converterOpFor(from, takes) === (c?.op ?? null);
-    let from = point.from;
-    // The wire's own socket when it has one of its own, else the point's
-    let fromTwin = to.fromTwin === undefined ? point.fromTwin : to.fromTwin || undefined;
-    let type = point.type;
-    if (steps.length > 1 || !fits(type, steps[0])) {
-      // The instance's own chip ran once for every receiver: one node for it, shared
-      if (point.pending.length) {
-        materialize(point);
-        from = point.from;
-        type = point.type;
-        fromTwin = undefined;
-      }
-      let at = nodeAt;
-      while (extra.length && (extra.length > 1 || !fits(type, extra[0]))) {
-        const c = extra[0];
-        extra = extra.slice(1);
-        const id = env.newId();
-        nodes.push(env.conversionNode(id, c, at));
-        added.push(id);
-        made.add(id);
-        edges.push({
-          from: { ...from },
-          to: { node: id, port: 'in' },
-          ...(fromTwin ? { fromTwin: true as const } : {}),
-        });
-        from = { node: id, port: 'out' };
-        type = convertedType(type, c.op);
-        fromTwin = undefined;
-        at = { x: at.x + CONVERSION_STEP, y: at.y };
-      }
+  interface Receiver {
+    point: Point;
+    extra: Conversion[];
+    to: { to: PortRef; toTwin?: true; fromTwin?: boolean };
+    nodeAt: { x: number; y: number };
+    unknown: BmEdge['converter'][];
+  }
+  const receivers: Receiver[] = [];
+  const takesOf = (r: Receiver) => {
+    const receiver = byNewId().get(r.to.to.node) ?? sheet.nodes.find(n => n.id === r.to.to.node);
+    return receiver ? env.portTypeOf(receiver, r.to.to.port) : undefined;
+  };
+  /** Whether the new wire's own chip runs exactly what the path ran */
+  const oneChip = (r: Receiver) => {
+    const steps = [...pendingOf(r.point), ...r.extra];
+    const start = startOf(r.point);
+    return steps.length <= 1 && converterOpFor(start.type, takesOf(r)) === (steps[0]?.op ?? null);
+  };
+
+  const connect = (r: Receiver) => {
+    let { extra } = r;
+    const point = r.point;
+    const unknown = r.unknown[0];
+    // From a node Expand made, its side socket; else the wire's own socket when it has one of its
+    // own, else the start's
+    const own = (p: Point) =>
+      made.has(p.from.node)
+        ? undefined
+        : r.to.fromTwin === undefined
+          ? p.fromTwin
+          : r.to.fromTwin || undefined;
+    if (unknown) {
+      // A converter of a newer BinEye, the path's only conversion: kept on the wire as it is
+      const start = startOf(point);
+      edges.push({
+        from: { ...start.from },
+        to: { ...r.to.to },
+        ...(own(start) ? { fromTwin: true as const } : {}),
+        ...(r.to.toTwin ? { toTwin: true as const } : {}),
+        converter: unknown,
+      });
+      return;
     }
-    const last = point.pending.length ? point.pending[0] : extra[0];
+    if (!point.made && oneChip(r)) {
+      const start = startOf(point);
+      const last = pendingOf(point)[0] ?? extra[0];
+      edges.push({
+        from: { ...start.from },
+        to: { ...r.to.to },
+        ...(own(start) ? { fromTwin: true as const } : {}),
+        ...(r.to.toTwin ? { toTwin: true as const } : {}),
+        ...(last ? stored(last) : {}),
+      });
+      return;
+    }
+    materialize(point);
+    let from = point.from;
+    let fromTwin = own(point);
+    let type = point.type;
+    const takes = takesOf(r);
+    const fits = (c: Conversion | undefined) => converterOpFor(type, takes) === (c?.op ?? null);
+    let at = r.nodeAt;
+    while (extra.length && (extra.length > 1 || !fits(extra[0]))) {
+      const c = extra[0];
+      extra = extra.slice(1);
+      const id = env.newId();
+      nodes.push(env.conversionNode(id, c, at));
+      added.push(id);
+      made.add(id);
+      edges.push({
+        from: { ...from },
+        to: { node: id, port: 'in' },
+        ...(fromTwin ? { fromTwin: true as const } : {}),
+      });
+      from = { node: id, port: 'out' };
+      type = convertedType(type, c.op);
+      fromTwin = undefined;
+      at = { x: at.x + CONVERSION_STEP, y: at.y };
+    }
     edges.push({
       from: { ...from },
-      to: { ...to.to },
+      to: { ...r.to.to },
       ...(fromTwin ? { fromTwin: true as const } : {}),
-      ...(to.toTwin ? { toTwin: true as const } : {}),
-      ...(last ? stored(last) : {}),
+      ...(r.to.toTwin ? { toTwin: true as const } : {}),
+      ...(extra[0] ? stored(extra[0]) : {}),
     });
   };
 
@@ -680,6 +743,7 @@ export function expandInstance(
         pending: chip ? [chip] : [],
         ...(wire.fromTwin ? { fromTwin: true as const } : {}),
         at,
+        unknown: wire.converter?.raw ? [wire.converter] : [],
       });
       continue;
     }
@@ -697,6 +761,7 @@ export function expandInstance(
         type: env.outputTypeOf({ nodes: [holder], edges: [] }, { node: holder.id, port: 'out' }),
         pending: [],
         at: { x: at.x + CONVERSION_STEP, y: at.y },
+        unknown: [],
       });
     } else points.set(n.id, null);
   }
@@ -733,6 +798,7 @@ export function expandInstance(
       type: 'bytes',
       pending: [],
       at: { x: at.x + CONVERSION_STEP, y: at.y },
+      unknown: [],
     };
     if (same) {
       encodedDefaults.add(n.id);
@@ -740,7 +806,7 @@ export function expandInstance(
     }
     // A leading U+FEFF is the text's own: the decode keeps it
     const params: Record<string, BmParam> = { ...env.converterDefaults(DECODE_TEXT) };
-    if (text.startsWith('﻿')) params.bom = 'keep';
+    if (text.startsWith('\uFEFF')) params.bom = 'keep';
     point.pending = [{ op: DECODE_TEXT, params }];
     return point;
   }
@@ -774,44 +840,77 @@ export function expandInstance(
         type: env.outputTypeOf(innerSheet, e.from),
         pending: [],
         at: { x: 0, y: 0 },
+        unknown: [],
       };
     }
     // An encoded text default's Input already holds the bytes the inner chip gave
     const own = innerChip && !(fromInput && encodedDefaults.has(e.from.node)) ? [innerChip] : [];
+    const innerUnknown = e.converter?.raw ? [e.converter] : [];
     // A wire from a Chain input that fans out keeps its own socket; a single one, the outside's
     const fromTwin = fromInput && (fanOut.get(e.from.node) ?? 0) > 1 ? !!e.fromTwin : undefined;
     if (port === undefined) {
       const to = ids.get(e.to.node);
       if (!to) continue;
       const toNode = byNewId().get(to) as BmUiNode;
-      connect(
+      receivers.push({
         point,
-        own,
-        {
+        extra: own,
+        to: {
           to: { node: to, port: e.to.port },
           ...(e.toTwin ? { toTwin: true as const } : {}),
           fromTwin,
         },
-        { x: toNode.x - CONVERSION_STEP, y: toNode.y }
-      );
+        nodeAt: { x: toNode.x - CONVERSION_STEP, y: toNode.y },
+        unknown: [...point.unknown, ...innerUnknown],
+      });
       continue;
     }
-    // Into a Chain output: every receiver of the instance's port, through its own chip
+    // Into a Chain output: its value once, the inner chip one node for every receiver of the
+    // instance's port, each receiver through its own chip
     const out = inner.nodes.find(n => n.id === e.to.node) as BmUiNode;
+    const at = { x: out.x + dx, y: out.y + dy };
+    const output: Point = {
+      parent: point,
+      from: { ...point.from },
+      type: point.type,
+      pending: own,
+      at,
+      unknown: [...point.unknown, ...innerUnknown],
+    };
     for (const o of outsOf.get(port) ?? []) {
       const chip = env.converterOf(outerSheet, o);
-      connect(
-        point,
-        [...own, ...(chip ? [chip] : [])],
-        {
+      receivers.push({
+        point: output,
+        extra: chip ? [chip] : [],
+        to: {
           to: { ...o.to },
           ...(o.toTwin ? { toTwin: true as const } : {}),
           fromTwin: fromInput ? fromTwin : !!o.fromTwin,
         },
-        { x: out.x + dx, y: out.y + dy }
-      );
+        nodeAt: { x: at.x + CONVERSION_STEP, y: at.y },
+        unknown: [...output.unknown, ...(o.converter?.raw ? [o.converter] : [])],
+      });
     }
   }
+
+  // A converter this build can't run stays only where it's the path's one conversion: then the new
+  // wire keeps it as it is; otherwise its parameters can't be carried, and Expand is refused
+  for (const r of receivers) {
+    if (!r.unknown.length) continue;
+    if (r.unknown.length > 1 || pendingOf(r.point).length || r.extra.length) {
+      const receiver = byNewId().get(r.to.to.node) ?? sheet.nodes.find(n => n.id === r.to.to.node);
+      return {
+        refusal: refusal('unknownConverter', {
+          to: receiver ? env.nodeTitle(receiver) : r.to.to.node,
+        }),
+      };
+    }
+  }
+  // Each conversion one node where any receiver needs it as one: decided before any wire is
+  // made, so no conversion runs both as a node and as a chip
+  for (const r of receivers) if (!r.unknown.length && !oneChip(r)) materialize(r.point);
+  for (const r of receivers) connect(r);
+
   // A wired promoted parameter: the wire into each target's port
   for (const p of definition.params) {
     const wire = wiredInto.get(p.id);
@@ -828,18 +927,16 @@ export function expandInstance(
   }
 
   // The nodes Expand made, each at the free place nearest the one it was given
-  const settled = nodes.filter(n => !made.has(n.id));
-  const outside = sheet.nodes.filter(n => n.id !== instanceId);
+  const placer = env.placer([
+    ...sheet.nodes.filter(n => n.id !== instanceId),
+    ...nodes.filter(n => !made.has(n.id)),
+  ]);
   for (let k = 0; k < nodes.length; k++) {
     const n = nodes[k];
-    if (!made.has(n.id)) continue;
-    const to = env.freePlace(n, [...outside, ...settled]);
-    const moved = { ...n, ...to } as BmUiNode;
-    nodes[k] = moved;
-    settled.push(moved);
+    if (made.has(n.id)) nodes[k] = { ...n, ...placer.place(n) } as BmUiNode;
   }
   const at = sheet.nodes.findIndex(n => n.id === instanceId);
   const out = sheet.nodes.filter(n => n.id !== instanceId);
   out.splice(at, 0, ...nodes);
-  return { sheet: { nodes: out, edges }, added };
+  return { sheet: { nodes: out, edges }, added, ids };
 }

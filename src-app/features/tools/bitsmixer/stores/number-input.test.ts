@@ -5,6 +5,7 @@ import {
   integerText,
   isFloatText,
   numberInputHex,
+  type InputBits,
 } from '@shared/tools/bitsmixer/projection/number-input';
 
 // The Number input's value, as the engine reads it (ENGINE.md, "The number value")
@@ -32,5 +33,40 @@ describe("the Number input's value", () => {
     expect(floatText(floatPattern('2'))).toBe('2.0');
     expect(floatText(floatPattern('0.1'))).toBe('0.1');
     expect(isFloatText(floatText(floatPattern('1e300')))).toBe(true);
+  });
+
+  it('reads every integer form a number constant takes as an integer, its sign apart', () => {
+    /** The engine's integer value: kind 0, the reading, the width, the pattern little-endian */
+    const integer = (value: bigint, bits: number, signed: boolean) => {
+      let p = BigInt.asUintN(bits, value);
+      const bytes = [0, signed ? 1 : 0, bits & 0xff, bits >> 8];
+      for (let i = 0; i < bits / 8; i++, p >>= 8n) bytes.push(Number(p & 0xffn));
+      return bytes.map(b => b.toString(16).padStart(2, '0')).join('');
+    };
+    const max1024 = (1n << 1024n) - 1n;
+    const cases: [string, InputBits, boolean, bigint][] = [
+      ['0x1F', 8, false, 31n],
+      ['-0x1F', 8, true, -31n],
+      ['+5', 8, false, 5n],
+      ['0b101', 8, false, 5n],
+      ['-0o7', 8, true, -7n],
+      [(1n << 64n).toString(), 128, false, 1n << 64n],
+      ['0x' + max1024.toString(16), 1024, false, max1024],
+    ];
+    for (const [text, bits, signed, value] of cases) {
+      expect([text, isFloatText(text)]).toEqual([text, false]);
+      expect([text, integerPattern({ text, bits })]).toEqual([text, BigInt.asUintN(bits, value)]);
+      expect([text, integerText(integerPattern({ text, bits }), bits, signed)]).toEqual([
+        text,
+        value.toString(),
+      ]);
+      expect([text, numberInputHex({ text, bits, signed })]).toEqual([
+        text,
+        integer(value, bits, signed),
+      ]);
+    }
+    // A real float stays a float
+    expect(isFloatText('1.5e3')).toBe(true);
+    expect(isFloatText('-0.0')).toBe(true);
   });
 });

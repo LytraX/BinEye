@@ -224,8 +224,9 @@ export const InputNodeSchema = looseObject({
 });
 
 /**
- * The Number input: one number as typed (`text`: decimal, 0x, 0b, 0o or a float), an
- * integer's width in bits (`bits`: 8 to 1024) and reading (`signed`). The value isn't saved: the
+ * The Number input: one number as typed (`text`: an integer, written in decimal and read in every
+ * form a number constant takes, decimal, 0x, 0b, 0o, a sign; or a float), an integer's width in
+ * bits (`bits`: 8 to 1024) and reading (`signed`). The value isn't saved: the
  * page makes it from these. An older build keeps the node as an opaque frame
  */
 export const NumberInputNodeSchema = looseObject({

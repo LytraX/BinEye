@@ -13,7 +13,7 @@ jest.mock('vscode', () => ({}), { virtual: true });
 
 interface Manifest {
   contributes: {
-    commands: { command: string; enablement?: string }[];
+    commands: { command: string; category?: string; enablement?: string }[];
     keybindings: { command: string; key: string; mac?: string; when?: string }[];
     menus: { commandPalette: { command: string; when?: string }[] };
   };
@@ -23,17 +23,21 @@ const manifest = JSON.parse(
   fs.readFileSync(path.join(__dirname, '../../package.json'), 'utf8')
 ) as Manifest;
 const inEditor = `activeCustomEditorId == '${BM_VIEW_TYPE}'`;
+// The focus in the editor itself: not in the sidebar, a panel, the quick input or a text box
+const focused = `${inEditor} && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && !inQuickOpen && !inputFocus`;
 
 describe('Ctrl+G in the BitsMixer editor', () => {
-  it('binds Ctrl+G (Cmd+G on macOS) to Collapse, only while a BitsMixer editor is active', () => {
+  it('binds Ctrl+G (Cmd+G on macOS) to Collapse, only while a BitsMixer editor has the focus', () => {
     const bindings = manifest.contributes.keybindings.filter(k => k.key === 'ctrl+g');
     expect(bindings).toEqual([
-      { command: 'bineye.bitsmixer.collapse', key: 'ctrl+g', mac: 'cmd+g', when: inEditor },
+      { command: 'bineye.bitsmixer.collapse', key: 'ctrl+g', mac: 'cmd+g', when: focused },
     ]);
     const command = manifest.contributes.commands.find(
       c => c.command === 'bineye.bitsmixer.collapse'
     );
     expect(command?.enablement).toBe(inEditor);
+    // Its category is every command's
+    expect(command?.category).toBe('BinEye');
     expect(manifest.contributes.menus.commandPalette).toContainEqual({
       command: 'bineye.bitsmixer.collapse',
       when: inEditor,

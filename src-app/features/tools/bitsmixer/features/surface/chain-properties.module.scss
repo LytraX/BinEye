@@ -5,10 +5,15 @@
   flex-direction: column;
   gap: 6px;
   padding: 6px 12px 10px;
-  // The menu (at most 400px) less its surface's 12px padding each side: the popover fits inside
-  // it, its own padding inside its width, so nothing meets the menu's edge
+  // At most as wide as the surface it's in (the menu's width less the surface's padding), its own
+  // padding inside its width: nothing meets the menu's edge, whatever the menu's sizes
   box-sizing: border-box;
-  width: 376px;
+  width: 400px;
+  max-width: 100%;
+  // Focused itself only to hold the focus (a built-in chain's): no ring of its own
+  &:focus {
+    outline: none;
+  }
   max-height: min(78vh, 720px);
   overflow-y: auto;
   font-size: 13px;

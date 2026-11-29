@@ -89,6 +89,7 @@ export function RegexField({
   value,
   label,
   bind,
+  disabled = false,
 }: {
   nodeId: string;
   opId: string;
@@ -96,6 +97,8 @@ export function RegexField({
   value: string;
   label: string;
   bind?: RegexBinding;
+  /** Shown, not edited: the pattern is set elsewhere; nothing commits, the templates are off */
+  disabled?: boolean;
 }) {
   const { t } = useTranslation();
   const [text, setText] = useState(value);
@@ -123,6 +126,7 @@ export function RegexField({
   const commit = (next: string) => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
+    if (disabled) return;
     if (bind) {
       if (next !== value) bind.commit(next);
       return;
@@ -144,6 +148,7 @@ export function RegexField({
   useLayoutEffect(syncScroll);
 
   const pick = (tp: RegexTemplate) => {
+    if (disabled) return;
     if (bind) {
       bind.flags(Object.fromEntries(REGEX_FLAGS.map(f => [f, !!tp.flags[f]])));
       setEdited(false);
@@ -197,6 +202,8 @@ export function RegexField({
             autoComplete="off"
             aria-label={label}
             aria-invalid={error !== null}
+            readOnly={disabled}
+            aria-disabled={disabled || undefined}
             placeholder={t('tools.bitsmixer.nodes.regex.placeholder')}
             data-bm-regex-input={nodeId}
             onMouseDown={e => e.stopPropagation()}
@@ -233,7 +240,7 @@ export function RegexField({
             onKeyUp={syncScroll}
           />
         </div>
-        <RegexTemplates onPick={pick} bytes={bytesIn} />
+        <RegexTemplates onPick={pick} bytes={bytesIn} disabled={disabled} />
       </EdgeFrame>
       {error && text === value && (
         <div className={styles.status} data-bm-regex-status>
@@ -253,9 +260,11 @@ function storedParam(nodeId: string, param: string): unknown {
 function RegexTemplates({
   onPick,
   bytes,
+  disabled = false,
 }: {
   onPick: (tp: RegexTemplate) => void;
   bytes: boolean;
+  disabled?: boolean;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -300,6 +309,7 @@ function RegexTemplates({
         className={cc([styles.templatesButton, open && styles.templatesButtonOpen])}
         aria-label={t('tools.bitsmixer.nodes.regex.templates.button')}
         aria-expanded={open}
+        disabled={disabled}
         data-bm-regex-templates-button
         onMouseDown={e => e.stopPropagation()}
         onClick={() => {

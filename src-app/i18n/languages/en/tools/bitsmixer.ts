@@ -1565,6 +1565,8 @@ export default {
       boolDefault:
         '{{port}} has a bool default and no wire, and no node holds a bool: wire it first, then expand',
       notInstance: 'Only a chain’s instance expands',
+      unknownConverter:
+        'The wire into {{to}} has a converter this BinEye can’t run, and the chain can’t be expanded without changing it: expand it in the BinEye that made it',
     },
   },
   // Promoted parameters (bitsmixer-chains.md 1.2): an inner parameter row's menu

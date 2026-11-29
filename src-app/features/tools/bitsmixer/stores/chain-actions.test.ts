@@ -2,7 +2,7 @@ import '@i18n';
 import { chainsOf, hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc, ManifestDoc } from '@shared/format/bitsmixer/schema';
 import { fromManifest } from '@/bitsmixer/features/document/manifest-glue';
-import { registerOpTexts } from '@/bitsmixer/engine/ops';
+import { registerOpTexts, specOf } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from './sheet-store';
 import { allSheets, useSheetsStore } from './sheets-store';
 import { chainsForManifest, useChainsStore, versionOf } from './chains';
@@ -26,8 +26,13 @@ import {
 import { project, readsOf } from './chain-test-utils';
 import * as chainEdit from '@shared/tools/bitsmixer/chain-edit';
 import type { OpNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { renderHook } from '@testing-library/react';
-import { useChainValues } from '@/bitsmixer/features/nodes/promote-menu';
+import { fireEvent, render, renderHook } from '@testing-library/react';
+import { createElement } from 'react';
+import { useChainValues, withChainValues } from '@/bitsmixer/features/nodes/promote-menu';
+import { ParamRow } from '@/bitsmixer/features/nodes/param-row';
+import { outputsShownOf, rowsShown } from './param-rows';
+import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
+import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 
 beforeAll(() => registerOpTexts());
 
@@ -151,6 +156,11 @@ function load(): void {
     ],
     chains: [k],
   } as unknown as ManifestDoc;
+  loadDoc(manifest);
+}
+
+/** A document's manifest into the stores, its tab shown */
+function loadDoc(manifest: ManifestDoc): void {
   const read = fromManifest(manifest);
   goTo(0);
   useSourceStore.getState().replaceAll(
@@ -684,5 +694,215 @@ describe('Expand’s sources and the version, refusals put back whole', () => {
     }
     expect(shownVersion()).toBe(v);
     expect(sheetState()).toEqual(state);
+  });
+});
+
+describe('shown rows inside an instance, joins and edits around them', () => {
+  it('draws a shown Regex row inside an instance read-only: nothing commits, no templates', () => {
+    const setParam = jest.spyOn(useSheetStore.getState(), 'setParam');
+    const spec = specOf('text.regex.find') as OpSpec;
+    const pattern = spec.params.find(p => p.id === 'pattern') as OpSpec['params'][number];
+    const view = render(
+      createElement(ParamRow, {
+        nodeId: 'rx',
+        opId: spec.id,
+        param: pattern,
+        value: 'a+',
+        wiredFrom: null,
+        promotedAs: 'Pattern',
+        onChain: 'value',
+      })
+    );
+    const field = view.container.querySelector('[data-bm-regex-input]') as HTMLInputElement;
+    expect(field.readOnly).toBe(true);
+    const templates = view.container.querySelector(
+      '[data-bm-regex-templates-button]'
+    ) as HTMLButtonElement;
+    expect(templates.disabled).toBe(true);
+    fireEvent.change(field, { target: { value: 'b+' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    fireEvent.blur(field);
+    expect(setParam).not.toHaveBeenCalled();
+    setParam.mockRestore();
+    view.unmount();
+  });
+
+  it('keeps a shown row’s inner form while the instance sets no value of its own', () => {
+    const inner = { n: 255, key: { hex: '6869' } };
+    const forms = { n: 'hex', key: 'text' } as const;
+    const none = new Map([
+      ['n', { wired: false }],
+      ['key', { wired: false }],
+    ]);
+    expect(withChainValues(inner, forms, none)).toEqual({ params: inner, forms });
+    // With its own value the instance's form comes too, and its absence is the default form
+    const own = new Map([
+      ['n', { wired: false, value: 16, form: 'hex' as const }],
+      ['key', { wired: false, value: { hex: '01' } }],
+    ]);
+    expect(withChainValues(inner, forms, own)).toEqual({
+      params: { n: 16, key: { hex: '01' } },
+      forms: { n: 'hex' },
+    });
+  });
+
+  it('shows the rows and outputs the instance’s value turns on (GCM over an inner CBC)', () => {
+    const aes = specOf('cipher.aes.encrypt') as OpSpec;
+    const inner = { ...defaultParams(aes), mode: 'cbc' };
+    const gcm = withChainValues(
+      inner,
+      undefined,
+      new Map([['mode', { wired: false, value: 'gcm' }]])
+    );
+    const none = new Set<string>();
+    expect(rowsShown(aes, gcm.params, none)).toEqual(
+      expect.arrayContaining(['nonce', 'aad', 'tagLength'])
+    );
+    expect(rowsShown(aes, gcm.params, none)).not.toContain('iv');
+    expect(outputsShownOf(aes, gcm.params, none).map(o => o.id)).toEqual(['out', 'tag']);
+    // Inside, CBC's
+    expect(outputsShownOf(aes, inner, none).map(o => o.id)).toEqual(['out']);
+  });
+
+  it('joins a row to a first target left at its default: both compute with that default', () => {
+    openInstance('n5');
+    const store = useSheetStore.getState();
+    const a = store.addNode({ kind: 'op', op: 'generate.list.range' }, xy(300, 500));
+    const b = store.addNode({ kind: 'op', op: 'generate.list.range' }, xy(700, 500));
+    // The first target's To left unstored, as a definition may leave a default
+    useSheetStore.setState(s => ({
+      nodes: s.nodes.map(n => {
+        if (n.id !== a || n.kind !== 'op') return n;
+        const { to: _to, ...params } = n.params;
+        void _to;
+        return { ...n, params };
+      }),
+    }));
+    expect(showOnChain(a, 'to', 'To')).toBe(true);
+    const p = (shownVersion() as ChainDoc).params[0].id;
+    expect(joinPromoted(p, b, 'from')).toBe(true);
+    const v = shownVersion() as ChainDoc;
+    const node = (id: string) =>
+      v.sheet.nodes.find(n => n.id === id) as { params: Record<string, unknown> };
+    const range = specOf('generate.list.range') as OpSpec;
+    expect(defaultParams(range).from).not.toEqual(defaultParams(range).to);
+    expect(node(b).params.from).toEqual(defaultParams(range).to);
+    const graph = project(useSheetStore.getState(), useChainsStore.getState().versions);
+    const shown = (id: string) => graph.nodes[id] as { params?: Record<string, unknown> };
+    expect({ ...defaultParams(range), ...shown(a).params }.to).toEqual(shown(b).params?.from);
+  });
+
+  it('keeps typing made just before a refused wire', () => {
+    openInstance('n5');
+    showOnChain('x1', 'key', 'Key');
+    const id = useSheetStore.getState().addNode({ kind: 'input' }, xy(0, 500));
+    const node = useSheetStore.getState().nodes.find(n => n.id === id) as { source: string };
+    const source = useSourceStore.getState().sources[node.source];
+    if (!source) throw new Error('the Input’s source');
+    // Typed: the commit waits for the pause
+    useSourceStore.getState().put(node.source, {
+      ...source,
+      ref: { ...source.ref, value: 'abcd' } as never,
+      value: { hex: 'abcd' },
+      size: 2,
+    });
+    useSheetStore.getState().connect({ node: 'c1', port: 'out' }, { node: 'x1', port: 'key' });
+    expect(useOpenChain.getState().refusal?.key).toBe(
+      'tools.bitsmixer.chainEdit.refused.promotedWired'
+    );
+    expect(useSheetStore.getState().edges.some(e => e.to.port === 'key')).toBe(false);
+    const v = shownVersion() as ChainDoc;
+    expect(v.sources.map(s => (s as { value: string }).value)).toContain('abcd');
+    expect(useSourceStore.getState().sources[node.source]?.ref).toMatchObject({ value: 'abcd' });
+  });
+
+  it('retargets a shown parameter that targets an expanded instance’s own parameter', () => {
+    // C shows XOR's key as p1; D holds an instance of C and shows that instance's p1 as P
+    const c = { ...keyed() };
+    const cBody = {
+      ...c,
+      params: [{ id: 'p1', name: 'Key', order: 0, targets: [{ node: 'x1', param: 'key' }] }],
+    } as ChainDoc;
+    const cv = { ...cBody, hash: hashChain(cBody) };
+    const dBody = {
+      ...keyed(),
+      id: chainId(8),
+      card: { name: 'Holder' },
+      inputs: [{ port: 'i1', node: 'c1' }],
+      outputs: [{ port: 'o1', node: 'c2' }],
+      params: [{ id: 'p1', name: 'P', order: 0, targets: [{ node: 'k', param: 'p1' }] }],
+      sheet: {
+        nodes: [
+          {
+            id: 'c1',
+            type: 'chainInput',
+            port: 'i1',
+            name: 'Data',
+            order: 0,
+            valueType: 'bytes',
+            ...xy(),
+          },
+          { id: 'k', type: 'chain', chain: cv.id, hash: cv.hash, params: {}, ...xy(300) },
+          {
+            id: 'c2',
+            type: 'chainOutput',
+            port: 'o1',
+            name: 'Out',
+            order: 0,
+            valueType: 'text',
+            ...xy(900),
+          },
+        ],
+        edges: [edge('c1', 'k', 'out', 'i1'), edge('k', 'c2', 'o1')],
+      },
+    } as unknown as ChainDoc;
+    const dv = { ...dBody, hash: hashChain(dBody) };
+    loadDoc({
+      tool: 'bitsmixer',
+      version: 1,
+      id: 'doc-' + '3'.repeat(32),
+      sources: [
+        { id: 'src-1', kind: 'data', kindVersion: 1, mode: 'inline', form: 'text', value: 'hi' },
+      ],
+      sheets: [
+        {
+          id: 'sheet-1',
+          displayName: 'Sheet 1',
+          zoom: 1,
+          pan: xy(),
+          nodes: [
+            { id: 'in', type: 'source', source: 'src-1', ...xy() },
+            {
+              id: 'd',
+              type: 'chain',
+              chain: dv.id,
+              hash: dv.hash,
+              params: { p1: { hex: 'aa' } },
+              ...xy(400),
+            },
+            { id: 'hx', type: 'monitor', monitorType: 'hex', width: 300, height: 100, ...xy(900) },
+          ],
+          edges: [edge('in', 'd', 'out', 'i1'), edge('d', 'hx', 'o1')],
+        },
+      ],
+      chains: [dv, cv],
+    } as unknown as ManifestDoc);
+    // A promoted target must be an op's parameter for the engine: before, D doesn't compute
+    const before = readsOf(useSheetStore.getState(), useChainsStore.getState().versions, ['hx']);
+    expect(before.hx[0]).not.toContain('"key":{"hex":"aa"}');
+    expect(openInstance('d')).toBe(true);
+    expect(expand('k')).toBe(true);
+    const v = shownVersion() as ChainDoc;
+    const xor = v.sheet.nodes.find(
+      n => (n as { op?: string }).op === 'bits.logic.xor' && n.id !== 'k'
+    ) as { id: string };
+    expect(v.params).toEqual([
+      { id: 'p1', name: 'P', order: 0, targets: [{ node: xor.id, param: 'key' }] },
+    ]);
+    goTo(0);
+    // The instance's P reaches the XOR it now targets
+    expect(instanceOf('d').params).toEqual({ p1: { hex: 'aa' } });
+    const after = readsOf(useSheetStore.getState(), useChainsStore.getState().versions, ['hx']);
+    expect(after.hx[0]).toContain('bits.logic.xor{"key":{"hex":"aa"}}');
   });
 });

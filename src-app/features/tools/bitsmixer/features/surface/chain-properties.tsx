@@ -12,10 +12,11 @@
  *   the hash: a new version. With none set, one input and one output of one type are the pair.
  *
  * Read-only for a built-in chain: shown, every control greyed. Escape or a press outside closes it;
- * a press outside first confirms the field being typed in, as a press outside any field does. It
+ * a press outside first confirms the field being typed in, as a press outside any field does, and
+ * a text its check refuses keeps them open, red, with its problem. It
  * takes the focus when it opens (its first field) and gives it back when it closes.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
 import { LuGripVertical, LuCheck } from 'react-icons/lu';
@@ -86,6 +87,8 @@ function OrderList({
   /** ↑ or ↓ on a focused handle: its row one place up or down, the focus kept on its handle */
   const onKey = (e: React.KeyboardEvent, id: string) => {
     if (readOnly || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    // ↑ and ↓, or with Alt: never with Ctrl, Shift or Meta, which other keys take
+    if (e.ctrlKey || e.shiftKey || e.metaKey) return;
     e.preventDefault();
     e.stopPropagation();
     const from = rows.findIndex(r => r.id === id);
@@ -202,6 +205,18 @@ export function ChainProperties({
   const box = useRef<HTMLDivElement>(null);
   const shown = useOpenChain(s => s.levels[s.levels.length - 1]?.chain ?? null);
   useChainsStore(s => s.revision);
+  /**
+   * A press outside: the field being typed in confirms on its blur, before the popover goes with
+   * it. A text its check refuses (an empty name) is kept, red, with its problem: the popover stays,
+   * as Enter leaves it, so nothing typed is lost without a word
+   */
+  const closeOutside = useCallback(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && box.current?.contains(active)) active.blur();
+    requestAnimationFrame(() => {
+      if (!box.current?.querySelector('[aria-invalid="true"]')) onClose();
+    });
+  }, [onClose]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing =
@@ -223,10 +238,7 @@ export function ChainProperties({
       // A chip's own popover is rendered at the page's root
       if (target.closest?.('[role="listbox"], [data-bm-popover-keep]')) return;
       if (!box.current || box.current.contains(target)) return;
-      // The field being typed in confirms on its blur: before the popover goes with it
-      const active = document.activeElement;
-      if (active instanceof HTMLElement && box.current.contains(active)) active.blur();
-      onClose();
+      closeOutside();
     };
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('pointerdown', onDown, true);
@@ -234,12 +246,16 @@ export function ChainProperties({
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('pointerdown', onDown, true);
     };
-  }, [onClose]);
+  }, [onClose, closeOutside]);
   // The focus: on the first field once open, back where it was once closed
   useEffect(() => {
     const before = document.activeElement;
+    // A built-in chain's controls take no focus: the popover itself does
     const frame = requestAnimationFrame(() =>
-      box.current?.querySelector<HTMLElement>('[role="button"][tabindex="0"], input')?.focus()
+      (
+        box.current?.querySelector<HTMLElement>('[role="button"][tabindex="0"], input') ??
+        box.current
+      )?.focus()
     );
     return () => {
       cancelAnimationFrame(frame);
@@ -259,9 +275,11 @@ export function ChainProperties({
     setCard(ref, next);
   };
   const { inputs, outputs } = chainPorts(version);
-  const params = [...version.params].sort(
-    (a, b) => (a.order ?? version.params.indexOf(a)) - (b.order ?? version.params.indexOf(b))
-  );
+  // An absent order is the parameter's place
+  const params = version.params
+    .map((p, i) => ({ p, order: p.order ?? i }))
+    .sort((a, b) => a.order - b.order)
+    .map(x => x.p);
   const label = (p: { port: string; name: string }, param = false) =>
     chainPortLabel(version, { ...p, param });
   // The pairs: an input and an output of one type
@@ -272,12 +290,13 @@ export function ChainProperties({
   const pairValue = version.pair ? `${version.pair.from}>${version.pair.to}` : 'none';
   const stop = (e: React.MouseEvent) => e.stopPropagation();
   return (
-    <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
+    <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={closeOutside}>
       <ContextMenu.Surface>
         <div
           ref={box}
           className={styles.popover}
           role="dialog"
+          tabIndex={-1}
           aria-label={t('tools.bitsmixer.properties.title')}
           data-bm-chain-properties={version.id}
           onMouseDown={stop}

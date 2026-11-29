@@ -20,6 +20,7 @@ import {
 import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { BmEdge, BmUiNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { opText, specOf } from '@/bitsmixer/engine/ops';
+import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { useSheetStore } from './sheet-store';
@@ -310,8 +311,31 @@ export function expand(instanceId: string): boolean {
     nextId,
   };
   if (isOpen()) {
-    applyQuietly(() => useSheetStore.setState(next));
-    if (!commitShownNow()) {
+    // A parameter the shown definition shows that targets the instance's own parameter targets
+    // what that one targets, under their new ids: the row stays, and the values written into
+    // those targets are the instance's
+    const shown = shownChain();
+    const version = shown ? versionOf(shown) : undefined;
+    const retarget = (targets: ChainDoc['params'][number]['targets']) =>
+      targets.flatMap(t => {
+        if (t.node !== instanceId) return [t];
+        const own = definition.params.find(p => p.id === t.param);
+        return (own?.targets ?? []).flatMap(o => {
+          const id = result.ids.get(o.node);
+          return id ? [{ node: id, param: o.param }] : [];
+        });
+      });
+    const ok = editShownWith(
+      () => useSheetStore.setState(next),
+      body => ({
+        ...body,
+        params: (version?.params ?? body.params).flatMap(p => {
+          const targets = retarget(p.targets);
+          return targets.length ? [{ ...p, targets }] : [];
+        }),
+      })
+    );
+    if (!ok) {
       for (const id of made) useSourceStore.getState().remove(id);
       return false;
     }
@@ -378,13 +402,14 @@ export function showOnChain(node: string, param: string, name: string): boolean 
     const id = nextParamId(body);
     return {
       ...body,
-      // One more than the highest order: a parameter stopped showing may leave a gap
+      // One more than the highest order, an absent one its place (as the properties sort them): a
+      // parameter stopped showing may leave a gap
       params: [
         ...body.params,
         {
           id,
           name,
-          order: Math.max(-1, ...body.params.map(p => p.order ?? -1)) + 1,
+          order: Math.max(-1, ...body.params.map((p, i) => p.order ?? i)) + 1,
           targets: [{ node, param }],
         },
       ],
@@ -412,8 +437,16 @@ export function joinPromoted(promoted: string, node: string, param: string): boo
       return {
         nodes: s.nodes.map(n => {
           if (n.id !== node || n.kind !== 'op') return n;
+          // The first target's value as it computes: the stored one, else its spec's default
+          const spec = specOf(source.op);
+          const value =
+            first.param in source.params
+              ? source.params[first.param]
+              : spec
+                ? defaultParams(spec)[first.param]
+                : undefined;
           const params = { ...n.params };
-          if (first.param in source.params) params[param] = source.params[first.param];
+          if (value !== undefined) params[param] = value;
           else delete params[param];
           const forms = { ...n.forms };
           const form = source.forms?.[first.param];

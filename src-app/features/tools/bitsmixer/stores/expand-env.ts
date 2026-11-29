@@ -42,12 +42,18 @@ export function expandEnvOf(
         { kind: 'op', op: c.op, params: { ...c.params } },
         { id, at, nodes: [] }
       ) as BmUiNode,
-    freePlace: (node, among) =>
-      findFreeNear(
-        sizeOf(node),
-        among.map(n => ({ x: n.x, y: n.y, ...sizeOf(n) })),
-        { x: node.x, y: node.y }
-      ),
+    placer: among => {
+      // The rectangles once; each placed node joins them
+      const rects = among.map(n => ({ x: n.x, y: n.y, ...sizeOf(n) }));
+      return {
+        place: node => {
+          const size = sizeOf(node);
+          const at = findFreeNear(size, rects, { x: node.x, y: node.y });
+          rects.push({ ...at, ...size });
+          return at;
+        },
+      };
+    },
     encodes: (text, encoding) =>
       inlineBytes({
         id: 'x',

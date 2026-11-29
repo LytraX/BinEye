@@ -1,26 +1,33 @@
 /**
  * The Number input's value (UI.md "The Number input"): the number the node keeps as text
- * (an integer in decimal by its reading, or a float as JavaScript writes it shortest, which reads
- * back to the same float) and the number value the engine gets (ENGINE.md, "The number value").
+ * (an integer, written in decimal by its reading and read in every form a number constant takes,
+ * or a float as JavaScript writes it shortest, which reads back to the same float) and the number value the engine gets (ENGINE.md, "The number value").
  * Pure, so it's tested.
  */
 import type { NumberInputNode } from './sheet';
+import { numberConstantValue } from '../../../format/bitsmixer/chain-constants';
 
 export type InputBits = NumberInputNode['bits'];
 export const INPUT_BITS: readonly InputBits[] = [8, 16, 32, 64, 128, 256, 512, 1024];
 
-/** Whether the node's text is a float's (anything but an integer in decimal) */
+/** The integer a text holds in any form a number constant takes, or null for a float's text */
+function integerOf(text: string): bigint | null {
+  const value = numberConstantValue(text.trim(), 'dec');
+  return value?.integer ? value.value : null;
+}
+
+/**
+ * Whether the node's text is a float's: anything but an integer in a form a number constant takes
+ * (decimal, `0x`, `0b`, `0o`, a sign, `+`). The node writes integers in decimal
+ */
 export function isFloatText(text: string): boolean {
-  return !/^-?\d+$/.test(text.trim());
+  return integerOf(text) === null;
 }
 
 /** An integer's pattern at the node's width: the text's value, wrapped (the field keeps it in range) */
 export function integerPattern(node: Pick<NumberInputNode, 'text' | 'bits'>): bigint {
-  try {
-    return BigInt.asUintN(node.bits, BigInt(node.text.trim()));
-  } catch {
-    return 0n;
-  }
+  const value = integerOf(node.text);
+  return value === null ? 0n : BigInt.asUintN(node.bits, value);
 }
 
 /** The integer a pattern stands for, by its reading, as the node's text */

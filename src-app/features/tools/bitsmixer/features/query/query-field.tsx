@@ -127,6 +127,8 @@ export interface QueryFieldProps {
    * it runs on, and how a text is put where it's kept. `nodeId` is then the row's hidden Query
    */
   bind?: QueryBinding;
+  /** Shown, not edited: the expression is set elsewhere; nothing commits, no examples */
+  readOnly?: boolean;
 }
 
 export interface QueryBinding {
@@ -143,9 +145,12 @@ export function QueryField({
   active,
   labelRef,
   bind,
+  readOnly = false,
 }: QueryFieldProps) {
   const { t } = useTranslation();
   const wired = wiredText !== null;
+  // Wired or set elsewhere: the field shows, and nothing it does commits
+  const locked = wired || readOnly;
   const [text, setText] = useState(param);
   const [focused, setFocused] = useState(false);
   // A text edit was made (typed, an example, a completion) since the field was last given
@@ -225,35 +230,35 @@ export function QueryField({
           : 'jsonpath';
     // An empty text is the default, never checked; a text without edits isn't
     // checked
-    if (edited && text !== value && !wired && !isDefaultText(text)) {
+    if (edited && text !== value && !locked && !isDefaultText(text)) {
       d.setDraft(nodeId, { pin: PARAM, text, language });
     } else if (d.drafts[nodeId]) d.setDraft(nodeId, null);
-  }, [text, value, nodeId, wired, format, edited]);
+  }, [text, value, nodeId, locked, format, edited]);
   useEffect(() => () => usePinDrafts.getState().setDraft(nodeId, null), [nodeId]);
 
   // An empty field is the default: the parameter '' a moment after the last key
   useEffect(() => {
-    if (wired || committedText(text, edited) !== '' || param === '') return;
+    if (locked || committedText(text, edited) !== '' || param === '') return;
     const timer = setTimeout(() => setExpression(''), COMMIT_MS);
     return () => clearTimeout(timer);
     // setExpression: the binding's own
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, edited, param, nodeId, wired]);
+  }, [text, edited, param, nodeId, locked]);
 
   // A valid text becomes the parameter a moment after the last key
   const validDraft = check.state === 'valid' && check.text === text && text !== value;
   useEffect(() => {
-    if (!edited || !validDraft) return;
+    if (locked || !edited || !validDraft) return;
     const timer = setTimeout(() => setExpression(text), COMMIT_MS);
     return () => clearTimeout(timer);
     // setExpression: the binding's own
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [validDraft, edited, text, nodeId]);
+  }, [validDraft, edited, text, nodeId, locked]);
 
   /** Enter or a blur: what an edit changed becomes the parameter now (nothing they didn't) */
   const commitNow = () => {
     const c = committedText(text, edited);
-    if (wired || c === null) return;
+    if (locked || c === null) return;
     if (c === '') {
       if (param !== '') setExpression('');
     } else if (validDraft) {
@@ -309,7 +314,7 @@ export function QueryField({
     nodeId,
     text,
     input: inputRef,
-    enabled: focused && !wired,
+    enabled: focused && !locked,
     xml: format === FORMAT.xml || format === FORMAT.html,
     // Per text: the language of the text just typed, not of the one before it
     css: format === FORMAT.html ? cssOnHtml : false,
@@ -370,12 +375,12 @@ export function QueryField({
           <HoverHint hint={() => t('tools.bitsmixer.nodes.query.hint')} placement="left" />
         </span>
         {countLine}
-        {!wired && <QueryExamples format={format} onPick={ex => setFromOutside(ex)} />}
+        {!locked && <QueryExamples format={format} onPick={ex => setFromOutside(ex)} />}
       </div>
       <EdgeFrame
         className={styles.frame}
         editing={focused}
-        hoverable={!wired}
+        hoverable={!locked}
         error={invalid}
         data-bm-query-frame
       >
@@ -397,7 +402,7 @@ export function QueryField({
             ref={inputRef}
             className={cc([styles.input, wired && styles.wired])}
             value={shown}
-            disabled={wired}
+            disabled={locked}
             spellCheck={false}
             autoComplete="off"
             aria-label={t('tools.bitsmixer.nodes.query.label')}
