@@ -424,12 +424,14 @@ definition as it edits a tab.
 
 **Keys** (`useSelectionKeys`):
 - **Escape:** an open popover or menu takes it first. Otherwise it clears a selection first, then
-  goes up one level, a button focused or not. Only a field keeps it: one typed into, or one left
-  by Escape (it keeps the focus, and Escape there is the field's).
+  goes up one level, a button focused or not. Only a field keeps it (one typed into, or one left
+  by Escape: it keeps the focus, and Escape there is the field's), and the controls with keys of
+  their own: a sheet tab, the picker's list (its Escape clears the search or closes it).
 - **Enter** on a selected chain instance opens it, unless the focus is on a button, a link, a
   menu or inside a node.
 - **F2** on a selected Chain input or output renames it, as its menu's *Rename* does; a focused
-  button doesn't stop it, a field or an open popover or menu does. Each request is handled once,
+  button doesn't stop it; a field, a sheet tab, the picker's list, or an open popover or menu
+  does. Each request is handled once,
   by the node drawn when it's made: a level opened again never opens a rename by itself.
 
 **An edit.**
@@ -474,12 +476,19 @@ definition as it edits a tab.
   - The runtime reads each shown node under the instance's path (`n5/n3/` + id): strips, every
     window a monitor asks (the client `ensureClient` returns is scoped), statuses (`status` by
     path), cancel (`cancelNode` by path).
-  - A Chain input has no engine node inside an instance: it reads what feeds the instance's port
-    (`chainInputEnd`), its wire's converter when one runs (`<instance>~conv~<port>`).
+  - A Chain input inside an instance reads what the engine reads (`chainInputSource`): what feeds
+    the instance's port, its wire's converter when one runs (`<instance>~conv~<port>`); with the
+    port unwired, its default inside (the projection's `chainInputDefaultEnd`: a list's producer
+    `n5/c3~listDefault`, or `n5/c1` holding a scalar); with neither, nothing is asked, and it and
+    what it feeds say "no input", as on a sheet.
+  - An error the engine names by its path is the shown node's (`n5/rev` → `rev`; an inner
+    instance's `part/dec` stays under `part`); a node outside the instance is named from the level
+    that holds it (`nodeOfEnginePath`), so "… failed" always names a node.
   - Value keys are the instance's, by path (`windowValueKey`).
   - **A monitor's view inside a definition is its version's** (`pageStateKey`,
-    `versionViewKey`: `~<hash>/<id>`): a Text view's item and Auto's encoding, and a copy's probe
-    from a Tree's pin. The engine computes one definition per version, so every instance of it
+    `versionViewKey`: `~<hash>/<id>`): a Text view's item and Auto's encoding, a copy's probe
+    from a Tree's pin, and a row menu's queries (its counts). Each is keyed when it's written, so
+    a value found right after an edit goes to the version the edit made. The engine computes one definition per version, so every instance of it
     shows the same item, and a tab node of the same id never shares it. It isn't an edit: no new
     version, the document not marked. Every scope's graph projects each version with its view
     (`scopeGraph`), so leaving the level changes nothing the engine has: no reload, and the tab's
@@ -490,8 +499,8 @@ definition as it edits a tab.
     node, never a tab node of the same id.
 - **On its own:** the definition's graph (`projectAlone`), its monitors' view the version's as
   above. A Chain input gives its test value, else its default, else nothing.
-- Only a pin path being typed and a Query's completion stay the page's graph's: inside an
-  instance, those two aids don't run.
+- Only a pin path being typed and a Query's completion stay keyed by the node's id, the page's
+  graph's: inside a definition, those two aids don't run.
 
 **Read-only.**
 - A built-in chain's definition refuses what its hash covers: the sheet store's edit guard, by
