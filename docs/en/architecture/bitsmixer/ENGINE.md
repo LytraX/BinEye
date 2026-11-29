@@ -80,9 +80,12 @@ src-shared/
                        decoders and threads (its README.md)
   ops/
     op.schema.json     the JSON Schema of op.json (generated: don't edit)
+    chain.schema.json  the JSON Schema of a built-in chain's chain.json (generated: don't edit)
     shared-params.json the parameters several ops share (Most output), by name
     engine.texts.en.json   the engine's own error texts
     <category>/<op>/   one folder per op: op.json, the C++ code, texts.en.json, vectors/
+    <category>/<chain>/  or one per built-in chain: chain.json, definition.json, texts.en.json,
+                       vectors/ ("How to add a built-in chain"); never both in one folder
     graphs/            the graph scenarios: graphs, edits, requests and what they must give
   encodings/           the text encodings: encodings.json (the list), data/ (the standards'
                        index and mapping files, SOURCES.md), vectors.json (both engines' codec
@@ -91,6 +94,8 @@ src-shared/
   yaml/test-suite/     the YAML test suite's cases with a JSON form, as data (SOURCE.md); yaml/
                        ryml-fails.json, the cases rapidyaml reads wrong, with the reasons
   toml/toml-test/      toml-test's files for TOML 1.0.0, as data (SOURCE.md)
+  ops-fixtures/chains/ the test fixture's two chains, in chain folders as src-shared/ops/ holds
+                       them: never shipped, read by the chains' tests and the runner
   typescript/tools/bitsmixer/  the zod schema of op.json, the texts module's builder, their tests;
                        encodings/, the page's codecs on the same table
 scripts/bitsmixer/     the generators and the check scripts
@@ -104,8 +109,9 @@ Generated code goes to the build folder, never into git:
 - **the op table** (`bm_ops_gen.h`, `bm_ops_table.cpp`, namespace `bineye::bitsmixer::ops`), made
   from every `op.json` and `texts.en.json` by `scripts/bitsmixer/gen-op-table.mjs`, which CMake
   runs at build time;
-- **the texts module**, one TypeScript object of every op's texts, made by
-  `scripts/bitsmixer/gen-op-texts.mjs`. The app's i18n will import it when the UI exists.
+- **the texts module**, one TypeScript object of every op's texts (and every built-in chain's, under
+  `chains.<id>`), made by `scripts/bitsmixer/gen-op-texts.mjs`. The page's ops module
+  (`virtual:bitsmixer-ops`) builds the same tree with the same code (`op-texts.ts`).
 
 One exception, the encoding tables ("Text encodings"): they're committed, because the page imports
 its table in every build and test (Vite, Jest, the VS Code bundle, Node scripts), and a check keeps
@@ -6179,6 +6185,69 @@ and `check-version-bump.mjs` holds every op with a library to it. When the store
 `paramsVersion` (that needs a migration). Comments don't count: a `.cpp` or `.h` whose code is the
 base's, comments aside, hasn't changed (the check compares their tokens, strings and raw strings
 whole, through `scripts/utils/comments.ts`), so a comment-only edit needs no bump.
+
+## How to add a built-in chain
+
+A built-in chain (bitsmixer-chains.md 2.8) is an op made from a sheet that BinEye ships. It has no
+code: the engine gets its definition through the graph form, as any chain's (3.7), and the op table
+never lists it.
+
+1. **A folder** `src-shared/ops/<category>/<name>/`, the category the id's first part, as an op's.
+   It holds `chain.json` and no `op.json`: `lib/ops.mjs`'s `loadOps` (and every generator on it)
+   skips a folder without `op.json`, `loadChains` reads the chain folders, and both refuse a folder
+   with the two.
+2. **`definition.json`:** the definition in the document's shape (DOCUMENT.md "Chains": `defVersion`,
+   `inputs`, `outputs`, `params`, `pair`, `sheet`, `sources`, `view`), without `id`, `hash`,
+   `history` or `card`. Export a chain from BinEye and trim it, or write it. A nested chain is
+   another built-in chain, named by its id and hash.
+3. **`texts.en.json`:** `title` (the card's name, up to 64 characters), `description`, an optional
+   `detail` (the hover's second paragraph), and a label and tooltip for each port (`ports`, by
+   `port`) and each promoted parameter (`params`, by id). The labels are the definition's `name`
+   fields, in English.
+4. **`chain.json`:** `"$schema": "../../chain.schema.json"`, `id` (op-style, never reused or
+   renamed, never an op's id or alias), `category`, `aliases` (search words), `since` (the first
+   BinEye that ships it), `hash` and `history`. `node scripts/bitsmixer/hash-chains.mjs --write`
+   records `hash` with the page's code (`format/bitsmixer/chains.ts`), and the hash of each nested
+   chain inside `definition.json`, inner chains first.
+5. **`vectors/*.json`:** the op vectors' shape, with `source`: `in` by Chain input `port`, `params`
+   by promoted id, `out` by Chain output `port`, or `error` with the inner op's key.
+
+**What reads it:**
+
+- **The check** (`chain-spec.ts`'s `checkBuiltInChains`, run by Jest's `chain-spec.test.ts` over
+  `src-shared/ops/`), each problem naming its folder: the id (op-style, its folder's category,
+  unique among chains, not an op's id or alias); the definition (the document's schema and 1.4: no
+  File node, constants within their limits, no effect, no cycle by id, nesting up to 16); its inner
+  ops and chains (in this tree; a nested chain by id and hash); the recorded `hash` (the
+  definition's, by the page's code); the texts (every port and promoted parameter, no other, the
+  English labels the definition's names); the vectors (there, with a source, naming only the chain's
+  ports and parameters). `chain.schema.json` is generated from the zod schema by
+  `write-op-schema.mjs`, beside `op.schema.json`.
+- **The version check** (`check-version-bump.mjs`, `lib/chain-bump.mjs`): a chain has no version
+  number. One whose definition's hash changed against the base must have the base's hash first in
+  its `history` (and a new hash in `chain.json`), so a document holding the base's version is told
+  "newer in BinEye". A new chain, or a change to the card, the texts or the layout (positions, the
+  viewport, the ports' names and order), passes: its hash is the same. An inner op's bump needs
+  nothing more.
+- **The vectors** (the runner's vectors suite, `tests/chain_vectors.cpp`): each chain folder under
+  `--ops` and each `--chains` folder (`test-engine.mjs` passes the fixture's). The runner builds the
+  graph form from `definition.json` as the page's glue does (reroutes walked, a converter that
+  changes the bytes a hidden op, monitors left out), every folder's definition under its recorded
+  hash, and runs each case as one instance: on whole chunks, on slices of small pieces, and natively
+  on the thread pool, the same results each time. The report's lines (`"op": "chain <id>"`) are
+  compared native against WebAssembly by `compare-reports.mjs`. No chunk-boundary or fuzz target:
+  those are the inner ops'.
+- **The page** (`engine/builtin-chains.ts`): `import.meta.glob` over the folders' `chain.json` and
+  `definition.json`, each chain as its document entry (`chain-entry.ts`: the definition with the
+  id, hash, history and the card from `chain.json` and the English texts). The texts come from the
+  ops module, where the op texts' builder merged them under `tools.bitsmixer.chains.<id>`, so a
+  chain's `texts.en.json` is bundled once. While no chain ships, both globs are empty.
+
+**The test fixture** (`src-shared/ops-fixtures/chains/`): `encode.fixture.reverse-hex` (Reverse,
+then upper-case Hex) inside `encode.fixture.xor-reverse-hex` (XOR with the promoted Key, through a
+reroute into the inner chain, and the XOR's bytes as a second output). The check, the loader, the
+version rule and the runner run on it; Jest refuses a broken copy of it for each of the check's
+rules.
 
 ## The checks, and how to run them locally
 

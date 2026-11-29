@@ -563,7 +563,10 @@ Wires use stable port ids such as `i1` and `o1` on the instance.
 ```
 
 - A user chain id is `ch-` and 32 lowercase hex digits. A built-in id has the same
-  `category.family.name` shape as an op id and its card supplies a category.
+  `category.family.name` shape as an op id and its card supplies a category. A built-in chain's
+  entry is its folder's `definition.json` with the id, hash and history of its `chain.json` and
+  the card from `chain.json` and its English texts, its colour `null` (its category's): ENGINE.md,
+  "How to add a built-in chain".
 - A definition has `id`, `defVersion` (1), `hash`, `history`, `card`, `inputs`, `outputs`,
   `params`, `pair`, `sheet`, `sources` and `view`. Its sheet holds `nodes`, `edges` and optional
   `convertedEdges` and `twinSockets`. The viewport is `view: { zoom, pan: { x, y } }`.
