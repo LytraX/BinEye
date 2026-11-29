@@ -1,5 +1,5 @@
 {
-  "source": "made: expected values from Node's Buffer and crypto (XOR with the key repeated from the start, reverse, upper-case hex), the generated input from scripts/bitsmixer/lib/generate.mjs",
+  "source": "made: expected values from Node's Buffer and crypto (XOR with the key repeated from the start, reverse, upper-case hex), the generated input from scripts/bitsmixer/lib/generate.mjs, computed and checked by scripts/bitsmixer/chain-fixture-oracle.mjs",
   "cases": [
     {
       "name": "two bytes, the key the inner XOR's own (5a)",

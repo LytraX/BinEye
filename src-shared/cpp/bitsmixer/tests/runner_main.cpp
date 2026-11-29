@@ -3,6 +3,7 @@
 //   bm-engine-tests --ops <src-shared/ops> [--core] [--vectors] [--graphs] [--container]
 //                   [--concurrency [n]] [--html] [--convert] [--lift]
 //                   [--op <id>] [--report <file>] [--spill-root <dir>] [--chain-plan <file>]
+//                   [--plan-only]
 //
 // With none of --core, --vectors, --graphs, --container and --concurrency it runs the first four
 // (the concurrency tests are for the sanitizer builds, and take a scale: 1 by default). --html
@@ -25,15 +26,12 @@
 //   and every op folder's roundtrips.json: random bytes of each size, there and back, unchanged;
 //   and every built-in chain's vectors (chain_vectors.cpp), from the plan --chain-plan names:
 //   the chains' graph forms, made by the page's projection, and their cases (test-engine.mjs
-//   writes it).
+//   writes it). --plan-only runs those alone: no op vectors and no other suite's cases.
 // --report writes one JSON line per case (its result as hashes, and each check), which
 // scripts/bitsmixer/compare-reports.mjs compares between the native and the WebAssembly runs.
 #include "check.h"
-#include "engine/list.h"
 #include "engine/run.h"
 #include "core/store.h"
-#include "record/format.h"
-#include "record/record.h"
 #include "vectors.h"
 
 #include <nlohmann/json.hpp>
@@ -540,6 +538,7 @@ int main(int argc, char** argv) {
     std::string benchHash, benchCipher, benchCompress, benchArchive, benchCheck, benchMedia;
     std::string benchFloats, formatCorpus;
     std::string chainPlan; // --chain-plan: the built-in chains' graph forms and cases
+    bool planOnly = false; // --plan-only: the plan's chain vectors and nothing else
     bool timeFormats = false;
     uint64_t benchMib = 1024;
     bool core = false, vectors = false, graphs = false, container = false, htmlOnly = false,
@@ -554,6 +553,8 @@ int main(int argc, char** argv) {
             only = next();
         else if (a == "--chain-plan")
             chainPlan = next();
+        else if (a == "--plan-only")
+            planOnly = true;
         else if (a == "--report")
             report = next();
         else if (a == "--spill-root")
@@ -699,6 +700,20 @@ int main(int argc, char** argv) {
         runHtmlTests(ht, opsDir, &hout);
         std::printf("%d passed, %d failed\n", ht.passed, ht.failed);
         return ht.failed ? 1 : 0;
+    }
+    if (planOnly) {
+        if (chainPlan.empty()) {
+            std::fprintf(stderr, "--plan-only needs --chain-plan <file>\n");
+            return 2;
+        }
+        if (spillRoot.empty()) spillRoot = plat::tempDir();
+        Tally t;
+        std::ofstream out;
+        if (!report.empty()) out.open(report, std::ios::binary);
+        std::printf("chains\n");
+        runChainVectors(chainPlan, spillRoot, &out, t);
+        std::printf("%d passed, %d failed\n", t.passed, t.failed);
+        return t.failed ? 1 : 0;
     }
     if (!core && !vectors && !graphs && !concurrency && !container)
         core = vectors = graphs = container = true;

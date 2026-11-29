@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { opSpecs as pageSpecs } from 'virtual:bitsmixer-ops';
+import { findOpDirs } from './op-folders';
 import {
   bypassPair,
   isBypassPair,
@@ -38,17 +39,6 @@ const formatIds = new Set(
   )
 );
 
-function opDirs(dir = OPS): string[] {
-  const found: string[] = [];
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (!e.isDirectory()) continue;
-    const sub = path.join(dir, e.name);
-    if (fs.existsSync(path.join(sub, 'op.json'))) found.push(sub);
-    else found.push(...opDirs(sub));
-  }
-  return found.sort();
-}
-
 const readJson = (file: string): unknown => JSON.parse(fs.readFileSync(file, 'utf8'));
 
 // The parameters several ops share, resolved before the spec is checked
@@ -61,7 +51,7 @@ interface Op {
   texts: OpTexts;
 }
 
-const ops: Op[] = opDirs().map(dir => ({
+const ops: Op[] = findOpDirs(OPS).map(dir => ({
   dir,
   rel: path.relative(OPS, dir).split(path.sep).join('/'),
   spec: opSpecSchema.parse(resolveSharedParams(readJson(path.join(dir, 'op.json')), shared)),

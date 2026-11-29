@@ -36,16 +36,6 @@ namespace {
 
 using json = nlohmann::json;
 
-json readFile(const std::string& p) {
-    std::ifstream in(p, std::ios::binary);
-    if (!in) throw std::runtime_error("cannot read " + p);
-    try {
-        return json::parse(in);
-    } catch (const std::exception& e) {
-        throw std::runtime_error(p + ": " + e.what());
-    }
-}
-
 // A vectors parameter as the graph form's: bytes ({ hex }, { text }, { base64 }) as { hex }
 json paramValue(const json& v, const std::string& dir) {
     if (!v.is_object()) return v;
@@ -77,7 +67,18 @@ std::vector<Case> loadCases(const json& run) {
             const json in = c.value("in", json::object());
             const json out = c.value("out", json::object());
             for (auto& [id, v] : params.items()) k.params[id] = paramValue(v, dir);
-            for (auto& [port, v] : in.items()) k.in[port] = readVectorValue(v, dir);
+            for (auto& [port, v] : in.items()) {
+                k.in[port] = readVectorValue(v, dir);
+                // A list Chain input takes a list value, a scalar one a scalar: the case says
+                // which it meant, never the runner
+                std::string type = run.at("inputs").value(port, std::string("bytes"));
+                bool listPort = parseType(type).list;
+                if (listPort != k.in[port].list)
+                    throw std::runtime_error(
+                        file + ": \"" + k.name + "\": " + port + " is a " + type +
+                        " Chain input, given " +
+                        (k.in[port].list ? "a list" : "a single value, not a { \"list\" }"));
+            }
             for (auto& [port, v] : out.items()) k.out[port] = readVectorValue(v, dir);
             if (c.contains("error")) k.error = readExpectedError(c["error"]);
             if (k.out.empty() == k.error.key.empty())
@@ -192,7 +193,7 @@ void runChainVectors(const std::string& planFile, const std::string& spillRoot,
     }
     json plan;
     try {
-        plan = readFile(planFile);
+        plan = readJson(planFile);
     } catch (const std::exception& e) {
         t.check(false, std::string("the chain plan: ") + e.what());
         return;

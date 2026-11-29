@@ -16,7 +16,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { casesOf, generate, random } from './lib/generate.mjs';
-import { loadSharedParams, OPS_DIR, REPO, resolveSharedParams } from './lib/ops.mjs';
+import { findOpDirs, loadSharedParams, OPS_DIR, REPO, resolveSharedParams } from './lib/ops.mjs';
 import { parseHexPaste } from '../../src-app/features/tools/bitsmixer/features/input-editor/paste.ts';
 
 const args = process.argv.slice(2);
@@ -194,14 +194,6 @@ function takeWired(spec, ins, params) {
 
 let checked = 0;
 let failures = 0;
-const walk = dir => {
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (!e.isDirectory()) continue;
-    const sub = path.join(dir, e.name);
-    if (fs.existsSync(path.join(sub, 'op.json'))) checkOp(sub);
-    else walk(sub);
-  }
-};
 
 function checkOp(dir) {
   const spec = resolveSharedParams(
@@ -278,6 +270,6 @@ function checkOp(dir) {
   }
 }
 
-walk(OPS_DIR);
+for (const dir of findOpDirs()) checkOp(dir);
 console.log(`op-oracle.mjs: ${checked} cases checked, ${failures} different`);
 process.exit(failures ? 1 : 0);

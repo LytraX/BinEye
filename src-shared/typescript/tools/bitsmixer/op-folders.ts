@@ -1,6 +1,9 @@
 /**
  * The op and chain folders under `src-shared/ops/` (or any folder laid out the same): the one
- * walker that the generators, the checks, Jest's ops module and the tests use.
+ * walker of the JavaScript and TypeScript code (the generators, the checks, Jest's ops module, the
+ * tests and the Node oracles). The chain folders have no other. Code that can't load this module
+ * reads the op folders on its own: the C++ runner's op vectors (vectors.cpp) and the Python
+ * oracles.
  *
  * - An op folder holds `op.json`.
  * - A built-in chain's folder holds `chain.json` (bitsmixer-chains.md 2.8).
@@ -11,14 +14,6 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-
-function readJson(file: string): unknown {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch (e) {
-    throw new Error(`${file}: ${(e as Error).message}`);
-  }
-}
 
 const has = (dir: string, file: string) => fs.existsSync(path.join(dir, file));
 
@@ -72,49 +67,69 @@ export interface LoadedChain {
  * The built-in chains under `opsDir`. A chain folder has chain.json, definition.json and
  * texts.en.json, and no op.json.
  *
- * Throws on what would break their readers:
+ * What would break their readers is a problem naming the folder and the file:
  * - a folder with op.json too;
- * - a missing file;
- * - a duplicate id;
+ * - a missing file, or one that isn't JSON;
+ * - chain.json without an id, or with another folder's;
  * - an id or a category that isn't its folder's.
  *
- * The rest is the full check's (chain-spec.ts, run by Jest).
+ * Given `problems`, a folder with one is left out and its problem added, so a reader can say each
+ * and go on with the rest; without it, the first problem is thrown. The rest is the full check's
+ * (chain-spec.ts, run by Jest).
  */
-export function loadChains(opsDir: string): LoadedChain[] {
+export function loadChains(opsDir: string, problems?: string[]): LoadedChain[] {
   const chains: LoadedChain[] = [];
   const ids = new Map<string, string>();
   for (const dir of findChainDirs(opsDir)) {
     const rel = path.relative(opsDir, dir).split(path.sep).join('/');
-    if (has(dir, 'op.json'))
-      throw new Error(`${rel}: has chain.json and op.json: a folder is a chain or an op`);
-    const chain = readJson(path.join(dir, 'chain.json')) as LoadedChain['chain'];
-    for (const f of ['definition.json', 'texts.en.json']) {
-      if (!has(dir, f)) throw new Error(`${rel}: ${f} is missing`);
+    const problem = readChain(dir, rel, ids);
+    if (typeof problem !== 'string') {
+      chains.push(problem);
+      continue;
     }
-    if (typeof chain?.id !== 'string') throw new Error(`${rel}: chain.json has no id`);
-    const other = ids.get(chain.id);
-    if (other) throw new Error(`${rel}: the id ${chain.id} is also ${other}'s`);
-    ids.set(chain.id, rel);
-    const category = rel.split('/')[0];
-    if (chain.id.split('.')[0] !== category || chain.category !== category) {
-      throw new Error(`${rel}: the id and the category must start with the folder ${category}`);
-    }
-    const vectorsDir = path.join(dir, 'vectors');
-    const vectors = fs.existsSync(vectorsDir)
-      ? fs
-          .readdirSync(vectorsDir)
-          .filter(f => f.endsWith('.json'))
-          .sort()
-          .map(f => path.join(vectorsDir, f))
-      : [];
-    chains.push({
-      dir,
-      rel,
-      chain,
-      definition: readJson(path.join(dir, 'definition.json')),
-      texts: readJson(path.join(dir, 'texts.en.json')),
-      vectors,
-    });
+    if (!problems) throw new Error(problem);
+    problems.push(problem);
   }
   return chains;
+}
+
+/** One chain folder, or its problem */
+function readChain(dir: string, rel: string, ids: Map<string, string>): LoadedChain | string {
+  if (has(dir, 'op.json'))
+    return `${rel}: has chain.json and op.json: a folder is a chain or an op`;
+  for (const f of ['definition.json', 'texts.en.json']) {
+    if (!has(dir, f)) return `${rel}: ${f} is missing`;
+  }
+  const files: Record<string, unknown> = {};
+  for (const f of ['chain.json', 'definition.json', 'texts.en.json']) {
+    try {
+      files[f] = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    } catch (e) {
+      return `${rel}: ${f} isn't JSON: ${(e as Error).message}`;
+    }
+  }
+  const chain = files['chain.json'] as LoadedChain['chain'];
+  if (typeof chain?.id !== 'string') return `${rel}: chain.json has no id`;
+  const other = ids.get(chain.id);
+  if (other) return `${rel}: chain.json's id ${chain.id} is also ${other}'s`;
+  ids.set(chain.id, rel);
+  const category = rel.split('/')[0];
+  if (chain.id.split('.')[0] !== category || chain.category !== category)
+    return `${rel}: chain.json's id and category must start with the folder ${category}`;
+  const vectorsDir = path.join(dir, 'vectors');
+  const vectors = fs.existsSync(vectorsDir)
+    ? fs
+        .readdirSync(vectorsDir)
+        .filter(f => f.endsWith('.json'))
+        .sort()
+        .map(f => path.join(vectorsDir, f))
+    : [];
+  return {
+    dir,
+    rel,
+    chain,
+    definition: files['definition.json'],
+    texts: files['texts.en.json'],
+    vectors,
+  };
 }

@@ -7,6 +7,7 @@
 #include <nlohmann/json_fwd.hpp>
 
 #include <cstdint>
+#include <filesystem>
 #include <map>
 #include <optional>
 #include <string>
@@ -63,6 +64,9 @@ struct OpVectors {
     std::string opId;
     std::vector<VectorCase> cases;
 };
+
+// A JSON file; throws std::runtime_error naming the file when it can't be read or isn't JSON
+nlohmann::json readJson(const std::filesystem::path& p);
 
 // A vectors value (text, hex, base64, file, generate, concat, list, json, jsonSubset, sha256), a
 // file named relative to `dir`; throws std::runtime_error on a malformed one

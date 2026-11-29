@@ -47,10 +47,9 @@ const edit = (rel: string, change: (v: Json) => void) => {
 function verdicts(base = 'base'): Record<string, { ok: boolean; line: string }> {
   const script = `
     import path from 'node:path';
-    import { loadChains } from ${href('ops.mjs')};
-    import { chainBumps } from ${href('chain-bump.mjs')};
+    import { chainVerdicts } from ${href('chain-bump.mjs')};
     const repo = ${JSON.stringify(repo)};
-    const got = chainBumps(${JSON.stringify(base)}, loadChains(path.join(repo, 'src-shared/ops')), repo);
+    const got = chainVerdicts(${JSON.stringify(base)}, path.join(repo, 'src-shared/ops'), repo);
     console.log(JSON.stringify(Object.fromEntries(got.map(v => [v.id, { ok: v.ok, line: v.line }]))));
   `;
   const r = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
@@ -206,6 +205,68 @@ describe("the version check's chain rule", () => {
     expect(r.stdout).toMatch(
       new RegExp(String.raw`/${INNER}: FAIL: definition\.json: ${field}$`, 'm')
     );
-    expect(r.stdout).toContain(`/${OUTER}: FAIL: node n3 holds ${INNER_ID}, which can't be hashed`);
+    // The chain holding it can't be resolved: one line, by the document reader's words
+    expect(r.stdout).toMatch(
+      new RegExp(
+        String.raw`/${OUTER}: FAIL: definition\.json is refused: nested \(nested Reverse to hex\)$`,
+        'm'
+      )
+    );
+  });
+
+  it("a file that isn't JSON: one FAIL line naming the folder and the file, from each reader", () => {
+    fs.writeFileSync(path.join(repo, INNER, 'definition.json'), '{ "defVersion": 1,');
+    const r = hashChains();
+    expect(r.status).toBe(1);
+    expect(r.stderr).toBe('');
+    const lines = r.stdout.split('\n').filter(l => l.includes(`/${INNER}: FAIL`));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/: FAIL: definition\.json isn't JSON: /);
+    // The version rule: the folder's line, and verdicts for the others
+    const v = verdicts();
+    expect(v[INNER]).toEqual({
+      ok: false,
+      line: expect.stringMatching(
+        new RegExp(String.raw`^${INNER}: FAIL: definition\.json isn't JSON: `)
+      ),
+    });
+    expect(v[OUTER_ID]).toBeDefined();
+  });
+
+  it('a cycle is one FAIL line per folder', () => {
+    // The inner chain holds the outer one, which holds it
+    const outer = read(`${OUTER}/chain.json`);
+    edit(`${INNER}/definition.json`, d => {
+      d.sheet.nodes.push({
+        id: 'cy',
+        type: 'chain',
+        x: 0,
+        y: 0,
+        chain: OUTER_ID,
+        hash: outer.hash,
+        params: {},
+      });
+    });
+    const r = hashChains();
+    expect(r.status).toBe(1);
+    expect(r.stderr).toBe('');
+    for (const folder of [INNER, OUTER])
+      expect(r.stdout.split('\n').filter(l => l.includes(`/${folder}: FAIL`))).toHaveLength(1);
+    expect(r.stdout).toMatch(/is refused: cycle/);
+  });
+
+  it("reads a base's chain.json for its hash only: a field it lacks or has more is no FAIL", () => {
+    // A base whose chain.json has a field this tree's schema doesn't know, and lacks since
+    edit(`${INNER}/chain.json`, c => {
+      c.later = true;
+      delete c.since;
+    });
+    git('commit', '-q', '-am', 'older');
+    git('tag', 'older');
+    git('checkout', '-q', 'base', '--', '.');
+    expect(verdicts('older')[INNER_ID]).toEqual({
+      ok: true,
+      line: `${INNER_ID}: unchanged definition (${read(`${INNER}/chain.json`).hash})`,
+    });
   });
 });

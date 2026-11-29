@@ -120,7 +120,7 @@ export const findOpDirs = (opsDir = OPS_DIR) => opFolders.findOpDirs(opsDir);
 /** Every folder under `opsDir` that holds a chain.json, sorted by path (op-folders.ts) */
 export const findChainDirs = (opsDir = OPS_DIR) => opFolders.findChainDirs(opsDir);
 /** The built-in chains (bitsmixer-chains.md 2.8), by op-folders.ts's loadChains: the one walker */
-export const loadChains = (opsDir = OPS_DIR) => opFolders.loadChains(opsDir);
+export const loadChains = (opsDir = OPS_DIR, problems) => opFolders.loadChains(opsDir, problems);
 
 /** The parameters several ops share (`shared-params.json` at the ops' root), by name */
 export const SHARED_PARAMS_FILE = 'shared-params.json';

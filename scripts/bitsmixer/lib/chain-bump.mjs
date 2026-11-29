@@ -15,7 +15,7 @@
 // holds a hash a release shipped.
 import path from 'node:path';
 import { git } from './changes.mjs';
-import { REPO } from './ops.mjs';
+import { loadChains, REPO } from './ops.mjs';
 import { importRepo } from './ts-hooks.mjs';
 
 const { hashChain } = await importRepo('src-shared/typescript/format/bitsmixer/chains.ts');
@@ -28,6 +28,25 @@ function json(text) {
   } catch (e) {
     return { problem: e.message };
   }
+}
+
+/**
+ * The verdicts of every chain folder under `opsDir` against `base`: a folder loadChains can't take
+ * (a file that isn't JSON, a missing id, a folder with op.json too) is a FAIL line naming it and
+ * its file, and the others get chainBumps' verdicts
+ */
+export function chainVerdicts(base, opsDir, repo = REPO) {
+  const problems = [];
+  const chains = loadChains(opsDir, problems);
+  const failed = problems.map(p => {
+    const cut = p.indexOf(': ');
+    const rel = path
+      .relative(repo, path.join(opsDir, p.slice(0, cut)))
+      .split(path.sep)
+      .join('/');
+    return { id: rel, ok: false, line: `${rel}: FAIL: ${p.slice(cut + 2)}` };
+  });
+  return [...failed, ...chainBumps(base, chains, repo)];
 }
 
 /**
@@ -47,7 +66,9 @@ export function chainBumps(base, chains, repo = REPO) {
     if ('problem' in baseChain) return fail(`the base's chain.json: ${baseChain.problem}`);
     const baseDef = json(wasDef.out);
     if ('problem' in baseDef) return fail(`the base's definition.json: ${baseDef.problem}`);
-    const wasRead = parseChainEntry(baseChain.value, baseDef.value);
+    // The base's chain.json for its hash alone: a field added to chain.json later never
+    // refuses an older base
+    const wasRead = parseChainEntry(baseChain.value, baseDef.value, { baseOf: id });
     if ('problem' in wasRead) return fail(`the base's ${wasRead.problem}`);
     const nowRead = parseChainEntry(c.chain, c.definition);
     if ('problem' in nowRead) return fail(nowRead.problem);

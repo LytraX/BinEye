@@ -14,9 +14,14 @@
  * No Node imports: the page's bundle uses the entry, the generators and Jest the check.
  */
 import { z } from 'zod';
-import { readChains, type ChainNotice } from '../../format/bitsmixer/chains';
+import {
+  readChains,
+  type ChainEntry,
+  type ChainNotice,
+  type ChainRead,
+} from '../../format/bitsmixer/chains';
 import { ChainSchema, type ChainDoc } from '../../format/bitsmixer/schema';
-import { builtInChainEntry } from './chain-entry';
+import { builtInChainEntry, type ChainIdentity } from './chain-entry';
 import { CATEGORIES, OP_ID, type OpSpec } from './op-spec';
 
 const HASH = /^sha256:[0-9a-f]{64}$/;
@@ -127,28 +132,95 @@ function fileOf(field: unknown): string {
   return 'definition.json';
 }
 
+const HASH_OF = (v: unknown) => (typeof v === 'string' && HASH.test(v) ? v : undefined);
+
 /**
  * A folder's chain.json and definition.json as the document entry the page hashes, parsed with
  * the document's schema (ChainSchema) first. A malformed file is a problem naming the file and
- * the field, never a crash of what hashes it. The card is the id's alone: it isn't in the hash
+ * the field, never a crash of what hashes it. The card is the id's alone: it isn't in the hash.
+ *
+ * `baseOf`: chain.json is a base's, read for its hash only (the id is the tree's), so a field
+ * chain.json gains later never refuses an older base
  */
 export function parseChainEntry(
   chain: unknown,
-  definition: unknown
+  definition: unknown,
+  { baseOf }: { baseOf?: string } = {}
 ): { entry: ChainDoc } | { problem: string } {
-  const c = chainFileSchema.safeParse(chain);
-  if (!c.success) return { problem: `chain.json: ${issues(c.error)}` };
-  const entry = builtInChainEntry(c.data, definition, {
-    title: c.data.id,
-    description: c.data.id,
+  let identity: ChainIdentity;
+  if (baseOf !== undefined) {
+    const hash = HASH_OF(fields(chain)?.hash);
+    if (!hash) return { problem: 'chain.json: hash: expected a sha256:<64 hex digits> hash' };
+    identity = { id: baseOf, category: 'chain', hash, history: [] };
+  } else {
+    const c = chainFileSchema.safeParse(chain);
+    if (!c.success) return { problem: `chain.json: ${issues(c.error)}` };
+    identity = c.data;
+  }
+  const entry = builtInChainEntry(identity, definition, {
+    title: identity.id,
+    description: identity.id,
   });
+  // The card isn't hashed: a base's category, unknown here, is left out
+  if (baseOf !== undefined) delete (entry.card as Fields).category;
   const parsed = ChainSchema.safeParse(entry);
   if (parsed.success) return { entry: parsed.data as ChainDoc };
   const first = parsed.error.issues[0];
   return { problem: `${fileOf(first?.path[0])}: ${issues(parsed.error)}` };
 }
 
-function noticeText(notice: ChainNotice): string {
+/** What a built-in chain folder holds, as loadChains gives it */
+export interface ChainFiles {
+  chain: unknown;
+  definition: unknown;
+  texts: unknown;
+}
+
+/**
+ * The folders read together as a document reads its entries (readChains): a nested instance is
+ * another folder by id and hash, and each definition is rehashed after the chains inside it.
+ * Each folder gives its resolved definition, or one problem naming the file. The reader resolves
+ * the nested instances (`read.instance`), so no caller walks them again
+ */
+export function readBuiltInChains(
+  folders: readonly ChainFiles[],
+  ops: Pick<OpCatalog, 'isEffect'>
+): { read: ChainRead; results: ({ definition: ChainDoc } | { problem: string })[] } {
+  const parsed = folders.map(f => parseChainEntry(f.chain, f.definition));
+  const entries = folders.map((f, k) => {
+    const texts = chainTextsSchema.safeParse(f.texts);
+    const p = parsed[k];
+    const id = 'entry' in p ? p.entry.id : String(fields(f.chain)?.id);
+    return builtInChainEntry(
+      f.chain as ChainIdentity,
+      f.definition,
+      texts.success ? texts.data : { title: id, description: id }
+    );
+  });
+  const read = readChains(entries, { isEffectOp: op => ops.isEffect(op) });
+  const results = read.entries.map((entry, k) => {
+    const p = parsed[k];
+    if ('problem' in p) return { problem: p.problem };
+    if ('reason' in entry)
+      return { problem: `definition.json is refused: ${noticeText(entry.reason)}` };
+    return { definition: entry.definition };
+  });
+  return { read, results };
+}
+
+/** The resolved entries a definition's chain nodes name, by node id */
+export function nestedChains(read: ChainRead, definition: ChainDoc): Map<string, ChainEntry> {
+  const out = new Map<string, ChainEntry>();
+  for (const node of definition.sheet.nodes) {
+    if (node.type !== 'chain') continue;
+    const { entry } = read.instance(node);
+    if (entry) out.set(String(node.id), entry);
+  }
+  return out;
+}
+
+/** A reader's notice in one line: its code and its values, the chain's name aside */
+export function noticeText(notice: ChainNotice): string {
   const code = notice.key.slice('tools.bitsmixer.document.chain.'.length);
   const { name: _name, ...values } = notice.values;
   const detail = Object.entries(values)

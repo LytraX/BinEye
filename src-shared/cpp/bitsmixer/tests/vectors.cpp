@@ -21,7 +21,7 @@ namespace bineye::bitsmixer::test {
 namespace fs = std::filesystem;
 using json = nlohmann::json;
 
-static json readJson(const fs::path& p) {
+json readJson(const fs::path& p) {
     std::ifstream f(p, std::ios::binary);
     if (!f) throw std::runtime_error("cannot read " + p.string());
     try {

@@ -24,10 +24,10 @@
 // (lib/chain-bump.mjs); a change to its card, texts or layout keeps the hash and needs nothing.
 import fs from 'node:fs';
 import path from 'node:path';
-import { chainBumps } from './lib/chain-bump.mjs';
+import { chainVerdicts } from './lib/chain-bump.mjs';
 import { changedCode, git, isCommit, opFolder } from './lib/changes.mjs';
 import { casesOf } from './lib/generate.mjs';
-import { loadChains, loadOps, REPO } from './lib/ops.mjs';
+import { loadOps, OPS_DIR, REPO } from './lib/ops.mjs';
 import { parseArgs } from './lib/toolchain.mjs';
 import { spawnSync } from 'node:child_process';
 
@@ -145,7 +145,9 @@ for (const op of loadOps()) {
     failures++;
   }
 }
-for (const verdict of chainBumps(a.base, loadChains())) {
+// A chain folder that can't be loaded is a FAIL line naming it and its file; the others still get
+// their verdicts
+for (const verdict of chainVerdicts(a.base, OPS_DIR)) {
   console.log(verdict.line);
   if (!verdict.ok) failures++;
 }

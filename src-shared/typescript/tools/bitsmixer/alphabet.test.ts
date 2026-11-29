@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { NAMED_ALPHABETS, alphabetName, alphabetProblem, namedAlphabet } from './alphabet';
+import { findOpDirs } from './op-folders';
 import type { OpSpec } from './op-spec';
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -118,10 +119,9 @@ describe('the standard alphabets', () => {
   });
 
   it('every op’s choice has letters for each value but Custom', () => {
-    const OPS = path.resolve(__dirname, '../../../ops/encode');
-    for (const d of fs.readdirSync(OPS)) {
-      const file = path.join(OPS, d, 'op.json');
-      if (!fs.existsSync(file)) continue;
+    for (const dir of findOpDirs(path.resolve(__dirname, '../../../ops/encode'))) {
+      const d = path.basename(dir);
+      const file = path.join(dir, 'op.json');
       const s = JSON.parse(fs.readFileSync(file, 'utf8')) as OpSpec;
       const custom = s.params.find(p => p.alphabet);
       if (!custom?.alphabet) continue;

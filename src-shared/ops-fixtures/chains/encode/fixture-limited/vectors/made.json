@@ -1,5 +1,5 @@
 {
-  "source": "made: expected values from Node's Buffer (reverse, upper-case hex), and the engine's limitInput for an input past the instance's maxInput of 4, docs/local/tasks/170-bitsmixer-builtin-chains/fix1/fixture-oracle.mjs",
+  "source": "made: expected values from Node's Buffer (reverse, upper-case hex), and the engine's limitInput for an input past the instance's maxInput of 4, computed and checked by scripts/bitsmixer/chain-fixture-oracle.mjs",
   "cases": [
     {
       "name": "two bytes",
