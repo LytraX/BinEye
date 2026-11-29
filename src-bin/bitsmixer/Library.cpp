@@ -1,16 +1,16 @@
 #include "Library.h"
 
+#include "../infrastructure/AtomicFile.h"
+
 #include <json-c/json.h>
 
 #include <algorithm>
-#include <atomic>
+#include <cctype>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <regex>
 #include <thread>
 #include <vector>
@@ -26,6 +26,11 @@
 #include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#endif
+
+// The test pause stops a write halfway so a window can be killed there: never in a shipped build
+#if defined(BM_LIBRARY_TEST_HOOKS) && defined(NDEBUG)
+#error "BM_LIBRARY_TEST_HOOKS is for test builds: a Release build can't carry it"
 #endif
 
 namespace bineye::bitsmixer::library {
@@ -52,30 +57,11 @@ bool endsWith(const std::string& s, const char* tail) {
     return s.size() >= n && s.compare(s.size() - n, n, tail) == 0;
 }
 
-// A chain the library can hold: a user's chain id, which is a plain file name
-bool idOk(const std::string& id) {
-    static const std::regex re("^ch-[0-9a-f]{32}$");
-    return std::regex_match(id, re);
-}
-
-// A removed file's time: UTC to the millisecond, no colons
-bool stampOk(const std::string& stamp) {
-    static const std::regex re("^[0-9]{8}T[0-9]{9}Z$");
-    return std::regex_match(stamp, re);
-}
-
-// A removed file's name: its chain's id; "" when it isn't one
-std::string removedId(const std::string& name) {
-    static const std::regex re("^(ch-[0-9a-f]{32})\\.([0-9]{8}T[0-9]{9}Z)\\.json$");
-    std::smatch m;
-    return std::regex_match(name, m, re) ? m[1].str() : std::string();
-}
-
 // A chain's file name: its id; "" for anything else (a temp file, a stray)
-std::string chainId(const std::string& name) {
+std::string chainIdOfName(const std::string& name) {
     if (!endsWith(name, ".json")) return {};
     std::string id = name.substr(0, name.size() - 5);
-    return idOk(id) ? id : std::string();
+    return isLibraryId(id) ? id : std::string();
 }
 
 enum class Read { Ok, Missing, Failed };
@@ -150,31 +136,157 @@ bool moveFile(const fs::path& from, const fs::path& to, std::string& error) {
 #endif
 }
 
+// What runs between a write's temp file and its rename: nothing, but in a test build
+std::function<void()> beforeReplace(const std::atomic<bool>* cancel) {
 #ifdef BM_LIBRARY_TEST_HOOKS
-// A test build's pause in the middle of a write (half the temp file written and flushed), so a
-// window can be killed there: BINEYE_BM_LIBRARY_WRITE_DELAY_MS
-void testPause() {
+    // A test build's pause (BINEYE_BM_LIBRARY_WRITE_DELAY_MS), so a window can be killed while it
+    // holds the lock with a whole temp file not yet renamed. It ends early when the app closes
     const char* v = std::getenv("BINEYE_BM_LIBRARY_WRITE_DELAY_MS");
-    int ms = v ? std::atoi(v) : 0;
-    if (ms > 0) {
+    const int ms = v ? std::atoi(v) : 0;
+    if (ms <= 0) return {};
+    return [ms, cancel] {
         std::fprintf(stderr, "bitsmixer: library write paused for %d ms (test build)\n", ms);
-        std::this_thread::sleep_for(std::chrono::milliseconds(ms));
+        const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
+        while (std::chrono::steady_clock::now() < until && !(cancel && cancel->load()))
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    };
+#else
+    (void)cancel;
+    return {};
+#endif
+}
+
+int64_t systemNowMs() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::system_clock::now().time_since_epoch())
+        .count();
+}
+
+// Days since 1970-01-01 of a civil date (proleptic Gregorian)
+int64_t daysFromCivil(int64_t y, unsigned m, unsigned d) {
+    y -= m <= 2;
+    const int64_t era = (y >= 0 ? y : y - 399) / 400;
+    const unsigned yoe = static_cast<unsigned>(y - era * 400);
+    const unsigned doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+    const unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    return era * 146097 + static_cast<int64_t>(doe) - 719468;
+}
+
+// ---- JSON as JSON.parse reads it -------------------------------------------------------------
+
+// The deepest nesting a file may have: deeper than any definition, and far below a stack's limit
+constexpr int kMaxDepth = 512;
+
+// RFC 8259's grammar, checked before json-c reads the text: json-c, even strict, takes NaN,
+// Infinity and single-quoted strings, which JSON.parse (the page's reader) refuses
+class StrictJson {
+public:
+    explicit StrictJson(const std::string& t) : t_(t) {}
+    bool whole() {
+        ws();
+        if (!value(0)) return false;
+        ws();
+        return i_ == t_.size();
     }
-}
-#else
-void testPause() {}
-#endif
 
-std::atomic<unsigned> tempCounter{0};
+private:
+    const std::string& t_;
+    size_t i_ = 0;
 
-std::string tempSuffix() {
-#ifdef _WIN32
-    unsigned long pid = GetCurrentProcessId();
-#else
-    unsigned long pid = static_cast<unsigned long>(getpid());
-#endif
-    return "." + std::to_string(pid) + "-" + std::to_string(++tempCounter) + ".tmp";
-}
+    bool at(char c) const { return i_ < t_.size() && t_[i_] == c; }
+    void ws() {
+        while (i_ < t_.size() &&
+               (t_[i_] == ' ' || t_[i_] == '\t' || t_[i_] == '\n' || t_[i_] == '\r'))
+            ++i_;
+    }
+    bool digits() {
+        const size_t from = i_;
+        while (i_ < t_.size() && t_[i_] >= '0' && t_[i_] <= '9') ++i_;
+        return i_ > from;
+    }
+    bool literal(const char* word) {
+        const size_t n = std::strlen(word);
+        if (t_.compare(i_, n, word) != 0) return false;
+        i_ += n;
+        return true;
+    }
+    bool string() {
+        if (!at('"')) return false;
+        ++i_;
+        while (i_ < t_.size()) {
+            const unsigned char c = static_cast<unsigned char>(t_[i_++]);
+            if (c == '"') return true;
+            if (c < 0x20) return false;
+            if (c != '\\') continue;
+            if (i_ >= t_.size()) return false;
+            const char e = t_[i_++];
+            if (e == 'u') {
+                for (int k = 0; k < 4; ++k, ++i_)
+                    if (i_ >= t_.size() || !std::isxdigit(static_cast<unsigned char>(t_[i_])))
+                        return false;
+            } else if (!std::strchr("\"\\/bfnrt", e) || e == 0) {
+                return false;
+            }
+        }
+        return false;
+    }
+    bool number() {
+        if (at('-')) ++i_;
+        if (at('0')) {
+            ++i_;
+        } else if (i_ < t_.size() && t_[i_] >= '1' && t_[i_] <= '9') {
+            digits();
+        } else {
+            return false;
+        }
+        if (at('.')) {
+            ++i_;
+            if (!digits()) return false;
+        }
+        if (at('e') || at('E')) {
+            ++i_;
+            if (at('+') || at('-')) ++i_;
+            if (!digits()) return false;
+        }
+        return true;
+    }
+    bool value(int depth) {
+        if (depth > kMaxDepth || i_ >= t_.size()) return false;
+        const char c = t_[i_];
+        if (c == '{' || c == '[') {
+            const char close = c == '{' ? '}' : ']';
+            ++i_;
+            ws();
+            if (at(close)) {
+                ++i_;
+                return true;
+            }
+            for (;;) {
+                if (c == '{') {
+                    if (!string()) return false;
+                    ws();
+                    if (!at(':')) return false;
+                    ++i_;
+                    ws();
+                }
+                if (!value(depth + 1)) return false;
+                ws();
+                if (at(close)) {
+                    ++i_;
+                    return true;
+                }
+                if (!at(',')) return false;
+                ++i_;
+                ws();
+            }
+        }
+        if (c == '"') return string();
+        if (c == 't') return literal("true");
+        if (c == 'f') return literal("false");
+        if (c == 'n') return literal("null");
+        return number();
+    }
+};
 
 // ---- the reply's JSON ----------------------------------------------------------------------
 
@@ -208,6 +320,11 @@ std::string failure(const char* code, const std::string& message) {
     return dump(o);
 }
 
+// The lock refused: the app is closing, or another window held it too long
+std::string lockFailure(const Lock& lock) {
+    return failure(lock.cancelled() ? "cancelled" : "busy", lock.error());
+}
+
 json_object* answer(bool ok) {
     json_object* r = json_object_new_object();
     json_object_object_add(r, "ok", json_object_new_boolean(ok));
@@ -229,37 +346,128 @@ json_object* invalid(const std::string& message) {
     return r;
 }
 
-std::string field(json_object* o, const char* k, bool* had = nullptr) {
+bool stringField(json_object* o, const char* k, std::string& out) {
     json_object* v = nullptr;
-    if (!json_object_object_get_ex(o, k, &v) || json_object_get_type(v) != json_type_string)
-        return {};
-    if (had) *had = true;
-    return std::string(json_object_get_string(v),
-                       static_cast<size_t>(json_object_get_string_len(v)));
+    if (!o || !json_object_object_get_ex(o, k, &v) || json_object_get_type(v) != json_type_string)
+        return false;
+    out.assign(json_object_get_string(v), static_cast<size_t>(json_object_get_string_len(v)));
+    return true;
 }
 
-// `expect`: a revision (>= 1), or null (0 here); false when it's neither
-bool expectOf(json_object* o, int64_t& expect) {
+std::string field(json_object* o, const char* k) {
+    std::string s;
+    stringField(o, k, s);
+    return s;
+}
+
+// `expect`: a revision token, or null ("" here); false when it's neither
+bool expectOf(json_object* o, std::string& expect) {
     json_object* v = nullptr;
     if (!json_object_object_get_ex(o, "expect", &v)) return false;
-    if (v == nullptr) {
-        expect = 0;
-        return true;
-    }
-    if (json_object_get_type(v) != json_type_int) return false;
-    expect = json_object_get_int64(v);
-    return expect >= 1 && expect <= (int64_t(1) << 53);
+    expect.clear();
+    if (v == nullptr) return true;
+    return stringField(o, "expect", expect) && isRevision(expect);
 }
 
 } // namespace
 
+// ---- the rules (format/bitsmixer/library.ts's; library-cases.json) ----------------------------
+
+bool isRevision(const std::string& s) {
+    static const std::regex re("^r-[0-9a-f]{32}$");
+    return s.size() == 34 && std::regex_match(s, re);
+}
+
+bool isLibraryId(const std::string& s) {
+    static const std::regex re("^ch-[0-9a-f]{32}$");
+    return s.size() == 35 && std::regex_match(s, re);
+}
+
+bool isChainId(const std::string& s) {
+    // An op's id (op-spec.ts's OP_ID): category, family, name
+    static const std::regex op("^[a-z][a-z0-9]*\\.[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$");
+    return isLibraryId(s) || (s.find('\n') == std::string::npos && std::regex_match(s, op));
+}
+
+bool stampTime(const std::string& stamp, int64_t& ms) {
+    static const std::regex re(
+        "^([0-9]{4})([0-9]{2})([0-9]{2})T([0-9]{2})([0-9]{2})([0-9]{2})"
+        "([0-9]{3})Z$");
+    std::smatch m;
+    if (stamp.size() != 19 || !std::regex_match(stamp, m, re)) return false;
+    const int y = std::stoi(m[1]), mo = std::stoi(m[2]), d = std::stoi(m[3]);
+    const int h = std::stoi(m[4]), mi = std::stoi(m[5]), s = std::stoi(m[6]);
+    const int milli = std::stoi(m[7]);
+    if (y < 1970 || mo < 1 || mo > 12 || d < 1 || h > 23 || mi > 59 || s > 59) return false;
+    const bool leap = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
+    static const int days[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (d > days[mo - 1] + (mo == 2 && leap ? 1 : 0)) return false;
+    ms = ((daysFromCivil(y, static_cast<unsigned>(mo), static_cast<unsigned>(d)) * 24 + h) * 60 +
+          mi) *
+             60000LL +
+         s * 1000LL + milli;
+    return true;
+}
+
+std::string removedIdOf(const std::string& name) {
+    static const std::regex re("^(ch-[0-9a-f]{32})\\.([^.]+)\\.json$");
+    std::smatch m;
+    int64_t ms = 0;
+    if (!std::regex_match(name, m, re) || !stampTime(m[2].str(), ms)) return {};
+    return m[1].str();
+}
+
+bool header(const std::string& text, std::string& revision, std::string& id) {
+    // 1. one JSON value, by the grammar (a byte order mark isn't JSON's whitespace either)
+    if (!StrictJson(text).whole()) return false;
+    json_tokener* tok = json_tokener_new_ex(kMaxDepth + 2);
+    if (!tok) return false;
+    json_tokener_set_flags(tok, JSON_TOKENER_STRICT);
+    json_object* o = json_tokener_parse_ex(tok, text.c_str(), static_cast<int>(text.size()));
+    bool ok =
+        o && json_tokener_get_error(tok) == json_tokener_success &&
+        text.find_first_not_of(" \t\r\n", json_tokener_get_parse_end(tok)) == std::string::npos &&
+        json_object_get_type(o) == json_type_object;
+    json_tokener_free(tok);
+    json_object *v = nullptr, *chain = nullptr, *uses = nullptr;
+    // 2. this tool
+    ok = ok && field(o, "tool") == kTool;
+    // 3. version 1, as a number (1.0 too)
+    ok = ok && json_object_object_get_ex(o, "version", &v) &&
+         ((json_object_get_type(v) == json_type_int && json_object_get_int64(v) == 1) ||
+          (json_object_get_type(v) == json_type_double && json_object_get_double(v) == 1.0));
+    // 4. uses, and the chain an object
+    ok = ok && json_object_object_get_ex(o, "uses", &uses) &&
+         json_object_get_type(uses) == json_type_array;
+    ok = ok && json_object_object_get_ex(o, "chain", &chain) &&
+         json_object_get_type(chain) == json_type_object;
+    // 5. a revision token
+    ok = ok && stringField(o, "revision", revision) && isRevision(revision);
+    // 6. a chain id
+    ok = ok && stringField(chain, "id", id) && isChainId(id);
+    if (o) json_object_put(o);
+    return ok;
+}
+
 // ---- the lock --------------------------------------------------------------------------------
 
-Lock::Lock(const std::string& dir, int waitMs) {
+Lock::Lock(const std::string& dir, int waitMs, const std::atomic<bool>* cancel) {
     std::error_code ec;
     fs::create_directories(u8(dir), ec);
     const fs::path p = u8(dir) / ".lock";
     const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(waitMs);
+    auto giveUp = [&]() {
+        if (cancel && cancel->load()) {
+            cancelled_ = true;
+            error_ = "the app is closing";
+            return true;
+        }
+        if (std::chrono::steady_clock::now() >= until) {
+            error_ = "the chain library is locked by another window";
+            return true;
+        }
+        return false;
+    };
 #ifdef _WIN32
     for (;;) {
         // No sharing: a second open of it, in any process, fails until this handle is closed
@@ -274,10 +482,7 @@ Lock::Lock(const std::string& dir, int waitMs) {
             error_ = "the library's lock: CreateFile failed (" + std::to_string(e) + ")";
             return;
         }
-        if (std::chrono::steady_clock::now() >= until) {
-            error_ = "the chain library is locked by another window";
-            return;
-        }
+        if (giveUp()) return;
         Sleep(20);
     }
 #else
@@ -298,8 +503,7 @@ Lock::Lock(const std::string& dir, int waitMs) {
             ::close(fd);
             return;
         }
-        if (std::chrono::steady_clock::now() >= until) {
-            error_ = "the chain library is locked by another window";
+        if (giveUp()) {
             ::close(fd);
             return;
         }
@@ -318,121 +522,10 @@ Lock::~Lock() {
 #endif
 }
 
-// ---- the file --------------------------------------------------------------------------------
-
-bool header(const std::string& text, int64_t& revision, std::string& id) {
-    json_tokener* tok = json_tokener_new();
-    if (!tok) return false;
-    json_object* o = json_tokener_parse_ex(tok, text.c_str(), static_cast<int>(text.size()));
-    bool ok =
-        o && json_tokener_get_error(tok) == json_tokener_success &&
-        text.find_first_not_of(" \t\r\n", json_tokener_get_parse_end(tok)) == std::string::npos &&
-        json_object_get_type(o) == json_type_object;
-    json_tokener_free(tok);
-    json_object *v = nullptr, *chain = nullptr, *uses = nullptr;
-    ok = ok && field(o, "tool") == kTool;
-    ok = ok && json_object_object_get_ex(o, "version", &v) &&
-         json_object_get_type(v) == json_type_int && json_object_get_int64(v) == 1;
-    ok = ok && json_object_object_get_ex(o, "revision", &v) &&
-         json_object_get_type(v) == json_type_int && json_object_get_int64(v) >= 1;
-    if (ok) revision = json_object_get_int64(v);
-    ok = ok && json_object_object_get_ex(o, "uses", &uses) &&
-         json_object_get_type(uses) == json_type_array;
-    ok = ok && json_object_object_get_ex(o, "chain", &chain) &&
-         json_object_get_type(chain) == json_type_object;
-    bool hadId = false;
-    if (ok) id = field(chain, "id", &hadId);
-    ok = ok && hadId;
-    if (o) json_object_put(o);
-    return ok;
-}
-
-bool writeWhole(const std::string& file, const std::string& bytes, std::string& error) {
-    const fs::path target = u8(file);
-    fs::path temp = target;
-    temp += tempSuffix();
-    const size_t half = bytes.size() / 2;
-#ifdef _WIN32
-    HANDLE f = CreateFileW(temp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
-                           FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (f == INVALID_HANDLE_VALUE) {
-        error = "CreateFile failed (" + std::to_string(GetLastError()) + ")";
-        return false;
-    }
-    auto put = [&](size_t from, size_t to) {
-        while (from < to) {
-            DWORD chunk = static_cast<DWORD>(std::min<size_t>(to - from, 1 << 20)), done = 0;
-            if (!WriteFile(f, bytes.data() + from, chunk, &done, nullptr) || done == 0)
-                return false;
-            from += done;
-        }
-        return true;
-    };
-    bool ok = put(0, half) && FlushFileBuffers(f);
-    if (ok) testPause();
-    ok = ok && put(half, bytes.size()) && FlushFileBuffers(f);
-    if (!ok) error = "WriteFile failed (" + std::to_string(GetLastError()) + ")";
-    CloseHandle(f);
-    if (ok) {
-        // A reader that doesn't share deleting (an editor, a virus scanner) makes the replace fail
-        // for a moment
-        ok = false;
-        for (int attempt = 0; attempt < 10 && !ok; ++attempt) {
-            if (MoveFileExW(temp.c_str(), target.c_str(),
-                            MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-                ok = true;
-                break;
-            }
-            DWORD e = GetLastError();
-            error = "MoveFileEx failed (" + std::to_string(e) + ")";
-            if (e != ERROR_ACCESS_DENIED && e != ERROR_SHARING_VIOLATION) break;
-            Sleep(20);
-        }
-    }
-    if (!ok) DeleteFileW(temp.c_str());
-    return ok;
-#else
-    int fd = ::open(temp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0644);
-    if (fd < 0) {
-        error = std::string("open: ") + std::strerror(errno);
-        return false;
-    }
-    auto put = [&](size_t from, size_t to) {
-        while (from < to) {
-            ssize_t n = ::write(fd, bytes.data() + from, to - from);
-            if (n < 0 && errno == EINTR) continue;
-            if (n <= 0) return false;
-            from += static_cast<size_t>(n);
-        }
-        return true;
-    };
-    bool ok = put(0, half) && ::fsync(fd) == 0;
-    if (ok) testPause();
-    ok = ok && put(half, bytes.size()) && ::fsync(fd) == 0;
-    if (!ok) error = std::string("write: ") + std::strerror(errno);
-    ::close(fd);
-    // rename() replaces the target at once: a reader has the old file or the new one
-    if (ok && ::rename(temp.c_str(), target.c_str()) != 0) {
-        error = std::string("rename: ") + std::strerror(errno);
-        ok = false;
-    }
-    if (!ok) {
-        ::unlink(temp.c_str());
-        return false;
-    }
-    // The rename itself on the disk: the folder flushed
-    int dfd = ::open(target.parent_path().c_str(), O_RDONLY | O_CLOEXEC);
-    if (dfd >= 0) {
-        ::fsync(dfd);
-        ::close(dfd);
-    }
-    return true;
-#endif
-}
-
 // ---- the operations --------------------------------------------------------------------------
 
-std::string run(const std::string& dir, const std::string& requestJson) {
+std::string run(const std::string& dir, const std::string& requestJson,
+                const std::atomic<bool>* cancel, int64_t nowMs) {
     if (dir.empty()) return failure("unavailable", "this host has no library folder");
     json_object* in = json_tokener_parse(requestJson.c_str());
     if (!in || json_object_get_type(in) != json_type_object) {
@@ -448,29 +541,38 @@ std::string run(const std::string& dir, const std::string& requestJson) {
     const fs::path chains = root / kChains, removed = root / kRemoved;
     std::error_code ec;
     auto chainPath = [&](const std::string& id) { return chains / u8(id + ".json"); };
-    // The file's text, and whether there is one; nullopt-like `failed` when it can't be read
+    // The file's text, and whether there is one; false when it can't be read
     auto current = [&](const fs::path& p, std::string& text, bool& there) {
         Read r = readFile(p, text);
         there = r == Read::Ok;
         return r != Read::Failed;
     };
+    // The current file's token for a write's check: "" with `readable` false when it can't be
+    // read, or holds another chain than its name's
+    auto tokenOf = [&](const std::string& text, const std::string& id, bool& readable) {
+        std::string revision, textId;
+        readable = header(text, revision, textId) && textId == id;
+        return readable ? revision : std::string();
+    };
 
     if (action == "open") {
-        Lock lock(dir);
-        if (!lock.held()) return failure("busy", lock.error());
+        Lock lock(dir, kLockWaitMs, cancel);
+        if (!lock.held()) return lockFailure(lock);
         int swept = 0;
         for (const fs::path& d : {chains, removed})
             for (const std::string& n : names(d))
                 if (endsWith(n, ".tmp") && fs::remove(d / u8(n), ec)) ++swept;
         json_object* r = answer(true);
         json_object_object_add(r, "swept", json_object_new_int(swept));
+        // A move here is a rename: a chain is never left in both folders, so nothing to repair
+        json_object_object_add(r, "repaired", json_object_new_int(0));
         return wrap(r);
     }
     if (action == "list" || action == "listRemoved") {
         const bool live = action == "list";
         json_object* arr = json_object_new_array();
         for (const std::string& n : names(live ? chains : removed)) {
-            const std::string id = live ? chainId(n) : removedId(n);
+            const std::string id = live ? chainIdOfName(n) : removedIdOf(n);
             if (id.empty()) continue;
             std::string text;
             if (readFile((live ? chains : removed) / u8(n), text) != Read::Ok) continue;
@@ -485,7 +587,7 @@ std::string run(const std::string& dir, const std::string& requestJson) {
     }
     if (action == "read") {
         const std::string id = field(in, "id");
-        if (!idOk(id)) return failure("bad-command", "a library read names a chain id");
+        if (!isLibraryId(id)) return failure("bad-command", "a library read names a chain id");
         std::string text;
         bool there = false;
         if (!current(chainPath(id), text, there))
@@ -496,53 +598,47 @@ std::string run(const std::string& dir, const std::string& requestJson) {
     }
     if (action == "write") {
         const std::string id = field(in, "id");
-        bool hadText = false;
-        const std::string text = field(in, "text", &hadText);
-        int64_t expect = 0;
-        if (!idOk(id) || !hadText || !expectOf(in, expect))
+        std::string text, expect;
+        if (!isLibraryId(id) || !stringField(in, "text", text) || !expectOf(in, expect))
             return failure("bad-command", "a library write is { id, text, expect }");
-        int64_t revision = 0;
-        std::string textId;
-        if (!header(text, revision, textId) || textId != id || revision != expect + 1)
-            return wrap(invalid("a write of " + id + " at revision " + std::to_string(expect) +
-                                " makes revision " + std::to_string(expect + 1) + " of it"));
+        std::string revision, textId;
+        if (!header(text, revision, textId) || textId != id)
+            return wrap(invalid("the text isn't a library file of " + id));
+        if (revision == expect) return wrap(invalid("a write makes a revision token of its own"));
         fs::create_directories(chains, ec);
-        Lock lock(dir);
-        if (!lock.held()) return failure("busy", lock.error());
+        Lock lock(dir, kLockWaitMs, cancel);
+        if (!lock.held()) return lockFailure(lock);
         std::string now;
-        bool there = false;
+        bool there = false, readable = false;
         if (!current(chainPath(id), now, there))
             return failure("io", "the chain's file can't be read");
-        int64_t nowRevision = 0;
-        std::string nowId;
+        const std::string token = there ? tokenOf(now, id, readable) : std::string();
         // A file that isn't a library file, or holds another chain, is never written over
-        if (there && (!header(now, nowRevision, nowId) || nowId != id))
-            return wrap(refusal("unreadable", "current", &now));
-        if ((there ? nowRevision : 0) != expect)
-            return wrap(refusal("changed", "current", &now, !there));
+        if (there && !readable) return wrap(refusal("unreadable", "current", &now));
+        if (token != expect) return wrap(refusal("changed", "current", &now, !there));
         std::string error;
-        if (!writeWhole(u8s(chainPath(id)), text, error)) return failure("io", error);
+        if (!AtomicFile::write(chainPath(id), text, &error, beforeReplace(cancel)))
+            return failure("io", error);
         json_object* r = answer(true);
-        json_object_object_add(r, "revision", json_object_new_int64(revision));
+        json_object_object_add(r, "revision", str(revision));
         return wrap(r);
     }
     if (action == "remove") {
         const std::string id = field(in, "id"), stamp = field(in, "stamp");
-        int64_t expect = 0;
-        if (!idOk(id) || !stampOk(stamp) || !expectOf(in, expect))
+        std::string expect;
+        int64_t ms = 0;
+        if (!isLibraryId(id) || !stampTime(stamp, ms) || !expectOf(in, expect))
             return failure("bad-command", "a library remove is { id, expect, stamp }");
         const std::string to = id + "." + stamp + ".json";
-        Lock lock(dir);
-        if (!lock.held()) return failure("busy", lock.error());
+        Lock lock(dir, kLockWaitMs, cancel);
+        if (!lock.held()) return lockFailure(lock);
         std::string now;
-        bool there = false;
+        bool there = false, readable = false;
         if (!current(chainPath(id), now, there))
             return failure("io", "the chain's file can't be read");
-        int64_t nowRevision = 0;
-        std::string nowId;
-        const bool readable = there && header(now, nowRevision, nowId) && nowId == id;
+        const std::string token = there ? tokenOf(now, id, readable) : std::string();
         // A file that can't be read is removed with no revision (null)
-        if (!there || (readable ? nowRevision != expect : expect != 0))
+        if (!there || (readable ? token != expect : !expect.empty()))
             return wrap(refusal("changed", "current", &now, !there));
         if (fs::exists(removed / u8(to), ec)) return wrap(invalid(to + " is there already"));
         fs::create_directories(removed, ec);
@@ -554,10 +650,17 @@ std::string run(const std::string& dir, const std::string& requestJson) {
     }
     if (action == "restore" || action == "deleteRemoved") {
         const std::string name = field(in, "name");
-        const std::string id = removedId(name);
+        const std::string id = removedIdOf(name);
         if (id.empty()) return failure("bad-command", "a removed chain's file name");
-        Lock lock(dir);
-        if (!lock.held()) return failure("busy", lock.error());
+        if (action == "deleteRemoved") {
+            // Its 30 days by this host's own clock, whoever asks
+            int64_t at = 0;
+            stampTime(name.substr(id.size() + 1, 19), at);
+            if ((nowMs < 0 ? systemNowMs() : nowMs) - at < kRemovedMs)
+                return wrap(refusal("young"));
+        }
+        Lock lock(dir, kLockWaitMs, cancel);
+        if (!lock.held()) return lockFailure(lock);
         if (action == "deleteRemoved") {
             fs::remove(removed / u8(name), ec);
             if (ec) return failure("io", ec.message());

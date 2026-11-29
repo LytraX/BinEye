@@ -208,11 +208,19 @@ void registerBindings(webview::webview& w, const Options& options) {
         },
         nullptr);
 
+    // A reply can come from another thread (the chain library's operations) after the window has
+    // started to go: it reaches the page only while `alive`, checked again on the UI thread, as the
+    // events are (detach() clears it before the host's shutdown() waits for those threads)
     w.bind(
         "__bmDocFile",
-        [wp](const std::string& id, const std::string& req, void*) {
+        [wp, alive](const std::string& id, const std::string& req, void*) {
             bineye::bitsmixer::host::EngineHost::instance().docFile(
-                firstArg(req), [wp, id](const std::string& reply) { wp->resolve(id, 0, reply); });
+                firstArg(req), [wp, id, alive](const std::string& reply) {
+                    if (!alive->load()) return;
+                    wp->dispatch([wp, id, reply, alive] {
+                        if (alive->load()) wp->resolve(id, 0, reply);
+                    });
+                });
         },
         nullptr);
 

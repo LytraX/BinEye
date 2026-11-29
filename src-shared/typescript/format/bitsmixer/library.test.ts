@@ -1,9 +1,17 @@
 /** @jest-environment node */
 import en from '../../../../src-app/i18n/languages/en/tools/bitsmixer';
-import { testChain, testChainId, testFileText } from '../../tools/bitsmixer/library/test-support';
+import {
+  rev,
+  testChain,
+  testChainId,
+  testFileText,
+} from '../../tools/bitsmixer/library/test-support';
+import cases from './library-cases.json';
 import {
   isLibraryChainId,
   isRemovedExpired,
+  isRevision,
+  newRevision,
   LIBRARY_REMOVED_MS,
   libraryFileName,
   libraryFileText,
@@ -32,15 +40,15 @@ function words(key: string): string | undefined {
 }
 
 describe('the library file', () => {
-  test('a file written is read back whole, with its revision', () => {
+  test('a file written is read back whole, with its revision token', () => {
     const chain = testChain(1, 'Strip PEM');
     const inner = testChain(2, 'Inner');
-    const text = libraryFileText({ revision: 7, chain, uses: [inner] });
+    const text = libraryFileText({ revision: rev(7), chain, uses: [inner] });
     const o = JSON.parse(text) as Record<string, unknown>;
     expect(Object.keys(o)).toEqual(['tool', 'version', 'revision', 'chain', 'uses']);
-    expect(o).toMatchObject({ tool: 'bitsmixer-library', version: 1, revision: 7 });
+    expect(o).toMatchObject({ tool: 'bitsmixer-library', version: 1, revision: rev(7) });
     const r = readLibraryFile(text, id1);
-    expect(r).toMatchObject({ ok: true, revision: 7, id: id1 });
+    expect(r).toMatchObject({ ok: true, revision: rev(7), id: id1 });
     if (!r.ok) throw new Error('unreadable');
     expect(r.chain.hash).toBe(chain.hash);
     expect(r.chain.card.name).toBe('Strip PEM');
@@ -49,7 +57,13 @@ describe('the library file', () => {
   });
 
   test('the header: what a host checks before a write', () => {
-    expect(libraryHeader(testFileText(1, 3))).toEqual({ ok: true, revision: 3, id: id1 });
+    expect(libraryHeader(testFileText(1, 3))).toEqual({ ok: true, revision: rev(3), id: id1 });
+  });
+
+  test('a new revision token is a token, and never the same twice', () => {
+    const made = new Set(Array.from({ length: 1000 }, () => newRevision()));
+    expect(made.size).toBe(1000);
+    for (const r of made) expect(isRevision(r)).toBe(true);
   });
 
   const unreadable: [string, string, string][] = [
@@ -60,8 +74,8 @@ describe('the library file', () => {
     ['version 0', withFields(testFileText(1, 2), o => (o.version = 0)), 'schema'],
     ['no uses', withFields(testFileText(1, 2), o => delete o.uses), 'schema'],
     ['no revision', withFields(testFileText(1, 2), o => delete o.revision), 'revision'],
-    ['revision 0', withFields(testFileText(1, 2), o => (o.revision = 0)), 'revision'],
-    ['a fractional revision', withFields(testFileText(1, 2), o => (o.revision = 1.5)), 'revision'],
+    ['a number for a revision', withFields(testFileText(1, 2), o => (o.revision = 2)), 'revision'],
+    ['a short token', withFields(testFileText(1, 2), o => (o.revision = 'r-12')), 'revision'],
     ['a chain without an id', withFields(testFileText(1, 2), o => (o.chain = {})), 'id'],
   ];
   test.each(unreadable)('%s is unreadable, with words', (_what, text, code) => {
@@ -75,7 +89,7 @@ describe('the library file', () => {
 
   test("a newer version's revision is still read (a write over it is refused as unreadable)", () => {
     const r = libraryHeader(withFields(testFileText(1, 4), o => (o.version = 2)));
-    expect(r).toMatchObject({ ok: false, revision: 4 });
+    expect(r).toMatchObject({ ok: false, revision: rev(4) });
   });
 
   test('a file named for another chain is unreadable', () => {
@@ -103,7 +117,7 @@ describe('the library file', () => {
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.reason.key).toMatch(/^tools\.bitsmixer\.document\.chain\./);
-    expect(r.revision).toBe(1);
+    expect(r.revision).toBe(rev(1));
   });
 
   test('a nested chain missing from uses makes the file unreadable', () => {
@@ -118,14 +132,14 @@ describe('the library file', () => {
       hash: inner.hash,
       params: {},
     } as never);
-    const text = libraryFileText({ revision: 1, chain: outer, uses: [] });
+    const text = libraryFileText({ revision: rev(1), chain: outer, uses: [] });
     expect(readLibraryFile(text)).toMatchObject({
       ok: false,
       reason: { key: 'tools.bitsmixer.document.chain.missing' },
     });
-    expect(readLibraryFile(libraryFileText({ revision: 1, chain: outer, uses: [inner] })).ok).toBe(
-      true
-    );
+    expect(
+      readLibraryFile(libraryFileText({ revision: rev(1), chain: outer, uses: [inner] })).ok
+    ).toBe(true);
   });
 
   test("a hash edited by hand: read with the right one, and the reader's notice", () => {
@@ -194,5 +208,44 @@ describe('30 days', () => {
     expect(isRemovedExpired(removed, removed + LIBRARY_REMOVED_MS - 1)).toBe(false);
     expect(isRemovedExpired(removed, removed + LIBRARY_REMOVED_MS)).toBe(true);
     expect(LIBRARY_REMOVED_MS).toBe(30 * 86_400_000);
+  });
+});
+
+// The rules the desktop's C++ runs too (src-bin/bitsmixer/tests/library_tests.cpp): both agree on
+// every case of library-cases.json
+describe('the shared cases', () => {
+  test.each(cases.headers.map(c => [c.name, c] as const))('header: %s', (_name, c) => {
+    const h = libraryHeader(c.text);
+    expect(h.ok).toBe(c.ok);
+    if (h.ok && c.ok)
+      expect({ revision: h.revision, id: h.id }).toEqual({ revision: c.revision, id: c.id });
+  });
+
+  test('revision tokens', () => {
+    for (const r of cases.revisions.valid) expect([r, isRevision(r)]).toEqual([r, true]);
+    for (const r of cases.revisions.invalid) expect([r, isRevision(r)]).toEqual([r, false]);
+  });
+
+  test.each(cases.stamps.map(c => [c.stamp, c.time] as const))('stamp %p', (stamp, time) => {
+    expect(stampTime(stamp)).toBe(time);
+    if (time !== null) expect(removedStamp(time)).toBe(stamp);
+  });
+
+  test('library ids', () => {
+    for (const id of cases.ids.library) expect([id, isLibraryChainId(id)]).toEqual([id, true]);
+    for (const id of cases.ids.notLibrary) expect([id, isLibraryChainId(id)]).toEqual([id, false]);
+  });
+
+  test('chain ids in a header', () => {
+    const text = (id: string) =>
+      withFields(testFileText(1, 1), o => ((o.chain as { id: string }).id = id));
+    for (const id of cases.chainIds.valid)
+      expect([id, libraryHeader(text(id)).ok]).toEqual([id, true]);
+    for (const id of cases.chainIds.invalid)
+      expect([id, libraryHeader(text(id)).ok]).toEqual([id, false]);
+  });
+
+  test.each(cases.removedNames.map(c => [c.name, c.id] as const))('removed name %p', (name, id) => {
+    expect(parseRemovedName(name)?.id ?? null).toBe(id);
   });
 });

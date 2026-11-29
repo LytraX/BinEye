@@ -5,18 +5,27 @@
  * over the origin's private file system, VS Code in the extension host over Node's `fs`; the
  * desktop's host has the same rules in C++ (`src-bin/bitsmixer/Library.*`), with the same replies.
  *
- * - **A write** names the revision it read (null: a new chain). Under the lock the host reads the
- *   file again: another revision (or a file gone, or one there already) is `changed`, with the
- *   current text; a file that can't be read is `unreadable`, and is never overwritten. Otherwise
- *   the new text is written whole: a temp file in the same folder, flushed, renamed over the old.
+ * - **A write** names the revision token it read (null: the chain must not exist). Under the lock
+ *   the host reads the file again: another token (or a file gone, or one there already) is
+ *   `changed`, with the current text; a file that can't be read is `unreadable`, and is never
+ *   overwritten. Otherwise the new text, with a token of its own, is written whole: a temp file in
+ *   the same folder, flushed, renamed over the old.
  * - **Remove** moves the file to `removed/<id>.<time>.json` under the same check; **restore** moves
- *   it back while no file of that id is there.
- * - **Open** removes temp files a writer left when it was killed mid-write. Under the lock no
- *   writer is in the middle of one, so every temp file there is a leftover.
+ *   it back while no file of that id is there. **A removed file is deleted** only when its name's
+ *   time is 30 days old by the host's own clock, whoever asks.
+ * - **Open** removes temp files a writer left when it was killed mid-write, and puts right a chain
+ *   a move left in both folders (a host whose move is a copy and a delete, killed between them):
+ *   the same revision token in both is one write's file twice, so the `chains/` copy stays and the
+ *   `removed/` one goes. Under the lock no writer is in the middle of either.
+ * - **Before committing** (the rename, the move), the store asks the lock whether it's still held:
+ *   a lock that can be taken over (VS Code's lock file) may have been, after a long stall.
  *
  * Plain TypeScript, no app imports: the page and the extension both bundle it.
  */
 import {
+  isLibraryChainId,
+  isRemovedExpired,
+  isRevision,
   LIBRARY_CHAINS_DIR,
   LIBRARY_REMOVED_DIR,
   libraryFileName,
@@ -45,8 +54,19 @@ export interface LibraryFolder {
   isTemp(name: string): boolean;
 }
 
-/** Runs `fn` holding the library's lock (every window, tab and process of this host) */
-export type LibraryLock = <T>(fn: () => Promise<T>) => Promise<T>;
+/**
+ * Runs `fn` holding the library's lock (every window, tab and process of this host). `stillHeld`
+ * says whether the lock is still this holder's: always, for a lock nobody can take over
+ */
+export type LibraryLock = <T>(fn: (stillHeld: () => Promise<boolean>) => Promise<T>) => Promise<T>;
+
+/** The lock was taken over while this holder stalled: nothing was committed */
+export class LibraryLockLost extends Error {
+  readonly code = 'busy';
+  constructor() {
+    super('the chain library lock was taken over while this window held it; nothing was written');
+  }
+}
 
 // ---- the operations and their replies (the same on every host) --------------------------------
 
@@ -54,8 +74,8 @@ export type LibraryOp =
   | { action: 'open' }
   | { action: 'list' }
   | { action: 'read'; id: string }
-  | { action: 'write'; id: string; text: string; expect: number | null }
-  | { action: 'remove'; id: string; expect: number | null; stamp: string }
+  | { action: 'write'; id: string; text: string; expect: string | null }
+  | { action: 'remove'; id: string; expect: string | null; stamp: string }
   | { action: 'restore'; name: string }
   | { action: 'listRemoved' }
   | { action: 'deleteRemoved'; name: string };
@@ -77,33 +97,37 @@ export interface LibraryChanged {
   current: string | null;
 }
 
+export interface LibraryInvalid {
+  ok: false;
+  code: 'invalid';
+  message: string;
+}
+
 export type LibraryWriteReply =
-  | { ok: true; revision: number }
+  | { ok: true; revision: string }
   | LibraryChanged
   | { ok: false; code: 'unreadable'; current: string }
-  | { ok: false; code: 'invalid'; message: string };
+  | LibraryInvalid;
 
-export type LibraryRemoveReply =
-  | { ok: true; name: string }
-  | LibraryChanged
-  | { ok: false; code: 'invalid'; message: string };
+export type LibraryRemoveReply = { ok: true; name: string } | LibraryChanged | LibraryInvalid;
 
 export type LibraryRestoreReply =
   | { ok: true; id: string }
   | { ok: false; code: 'exists'; current: string }
   | { ok: false; code: 'missing' }
-  | { ok: false; code: 'invalid'; message: string };
+  | LibraryInvalid;
 
 /** An operation's reply, by its action */
 export interface LibraryReplies {
-  open: { ok: true; swept: number };
+  open: { ok: true; swept: number; repaired: number };
   list: { ok: true; chains: LibraryText[] };
-  read: { ok: true; text: string | null };
+  read: { ok: true; text: string | null } | LibraryInvalid;
   write: LibraryWriteReply;
   remove: LibraryRemoveReply;
   restore: LibraryRestoreReply;
   listRemoved: { ok: true; removed: RemovedText[] };
-  deleteRemoved: { ok: true } | { ok: false; code: 'invalid'; message: string };
+  /** `young`: its 30 days aren't over by the host's clock, and it stays */
+  deleteRemoved: { ok: true } | { ok: false; code: 'young' } | LibraryInvalid;
 }
 
 export type LibraryReplyOf<A extends LibraryOp['action']> = LibraryReplies[A];
@@ -112,14 +136,14 @@ function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
-function isExpect(v: unknown): v is number | null {
-  return v === null || (typeof v === 'number' && Number.isSafeInteger(v) && v >= 1);
+function isExpect(v: unknown): v is string | null {
+  return v === null || isRevision(v);
 }
 
 /** An operation whose fields check out (a message from a page); null for anything else */
 export function parseLibraryOp(v: unknown): LibraryOp | null {
   if (!isObject(v) || typeof v.action !== 'string') return null;
-  const id = typeof v.id === 'string' && libraryIdOfName(libraryFileName(v.id)) !== null;
+  const id = typeof v.id === 'string' && isLibraryChainId(v.id);
   const removed = typeof v.name === 'string' && parseRemovedName(v.name) !== null;
   switch (v.action) {
     case 'open':
@@ -147,33 +171,74 @@ export function parseLibraryOp(v: unknown): LibraryOp | null {
 // ---- the store -----------------------------------------------------------------------------------
 
 /**
- * The file's revision for a write's check: a number, null when there's no file, or unreadable (a
+ * The file's revision for a write's check: its token, null when there's no file, or unreadable (a
  * file that isn't a library file, or holds another chain than its name's)
  */
-function currentRevision(text: string | null, id: string): number | null | 'unreadable' {
+function currentRevision(text: string | null, id: string): string | null | 'unreadable' {
   if (text === null) return null;
   const h = libraryHeader(text);
   return h.ok && h.id === id ? h.revision : 'unreadable';
 }
 
+function invalid(message: string): LibraryInvalid {
+  return { ok: false, code: 'invalid', message };
+}
+
+const notAnId = (id: unknown) => invalid(`${String(id)} isn't a library chain's id`);
+
+export interface LibraryStoreOptions {
+  /** The host's clock (a removed file's 30 days) */
+  now?: () => number;
+}
+
 export class LibraryStore {
+  private readonly now: () => number;
+
   constructor(
     private readonly folder: LibraryFolder,
-    private readonly lock: LibraryLock
-  ) {}
+    private readonly lock: LibraryLock,
+    options: LibraryStoreOptions = {}
+  ) {
+    this.now = options.now ?? Date.now;
+  }
 
-  /** The temp files writers killed mid-write left, removed (at a library open) */
+  /** Commits only while the lock is still this holder's */
+  private static async fence(stillHeld: () => Promise<boolean>): Promise<void> {
+    if (!(await stillHeld())) throw new LibraryLockLost();
+  }
+
+  /**
+   * At a library open: the temp files writers killed mid-write left, removed; a chain a killed
+   * move left in both folders, put right
+   */
   open(): Promise<LibraryReplies['open']> {
-    return this.lock(async () => {
+    return this.lock(async stillHeld => {
       let swept = 0;
+      let repaired = 0;
       for (const dir of [LIBRARY_CHAINS_DIR, LIBRARY_REMOVED_DIR] as const) {
         for (const name of await this.folder.list(dir)) {
           if (!this.folder.isTemp(name)) continue;
+          await LibraryStore.fence(stillHeld);
           await this.folder.remove(dir, name);
           swept++;
         }
       }
-      return { ok: true, swept };
+      for (const name of await this.folder.list(LIBRARY_REMOVED_DIR)) {
+        const parsed = parseRemovedName(name);
+        if (!parsed) continue;
+        const live = await this.folder.read(LIBRARY_CHAINS_DIR, libraryFileName(parsed.id));
+        const gone = await this.folder.read(LIBRARY_REMOVED_DIR, name);
+        if (live === null || gone === null) continue;
+        const a = libraryHeader(live);
+        const b = libraryHeader(gone);
+        // One write's token in both folders: one file twice. A chain removed and added again has
+        // a token of its own, and both of its files stay
+        if (!a.ok || !b.ok || a.revision !== b.revision) continue;
+        await LibraryStore.fence(stillHeld);
+        await this.folder.remove(LIBRARY_REMOVED_DIR, name);
+        repaired++;
+      }
+      return { ok: true, swept, repaired };
     });
   }
 
@@ -190,51 +255,53 @@ export class LibraryStore {
   }
 
   async read(id: string): Promise<LibraryReplies['read']> {
+    if (!isLibraryChainId(id)) return notAnId(id);
     return { ok: true, text: await this.folder.read(LIBRARY_CHAINS_DIR, libraryFileName(id)) };
   }
 
   /**
-   * The chain's file written, when it still has the revision the writer read (`expect`; null: no
-   * file). The new text's own revision is the next one, and names the same chain.
+   * The chain's file written, when it still has the token the writer read (`expect`; null: no
+   * file). The new text names the same chain, with a token of its own.
    */
-  write(id: string, text: string, expect: number | null): Promise<LibraryWriteReply> {
+  write(id: string, text: string, expect: string | null): Promise<LibraryWriteReply> {
+    if (!isLibraryChainId(id)) return Promise.resolve(notAnId(id));
+    if (!isExpect(expect)) return Promise.resolve(invalid(`${String(expect)} isn't a revision`));
     const header = libraryHeader(text);
-    if (!header.ok || header.id !== id || header.revision !== (expect ?? 0) + 1)
-      return Promise.resolve({
-        ok: false,
-        code: 'invalid',
-        message: header.ok
-          ? `a write of ${id} at revision ${expect ?? 0} makes revision ${(expect ?? 0) + 1} of ${id}`
-          : header.reason.key,
-      });
+    if (!header.ok) return Promise.resolve(invalid(header.reason.key));
+    if (header.id !== id) return Promise.resolve(invalid(`the text holds ${header.id}, not ${id}`));
+    if (header.revision === expect)
+      return Promise.resolve(invalid('a write makes a revision token of its own'));
     const name = libraryFileName(id);
-    return this.lock(async () => {
+    return this.lock(async stillHeld => {
       const current = await this.folder.read(LIBRARY_CHAINS_DIR, name);
       const revision = currentRevision(current, id);
       if (revision === 'unreadable' && current !== null)
         return { ok: false, code: 'unreadable', current };
       if (revision !== expect) return { ok: false, code: 'changed', current };
+      await LibraryStore.fence(stillHeld);
       await this.folder.write(LIBRARY_CHAINS_DIR, name, text);
       return { ok: true, revision: header.revision };
     });
   }
 
   /**
-   * The chain's file moved to *Removed*, when it still has the revision read (`expect` null: the
+   * The chain's file moved to *Removed*, when it still has the token read (`expect` null: the
    * file couldn't be read, and still can't)
    */
-  remove(id: string, expect: number | null, stamp: string): Promise<LibraryRemoveReply> {
+  remove(id: string, expect: string | null, stamp: string): Promise<LibraryRemoveReply> {
+    if (!isLibraryChainId(id)) return Promise.resolve(notAnId(id));
+    if (!isExpect(expect)) return Promise.resolve(invalid(`${String(expect)} isn't a revision`));
+    if (stampTime(stamp) === null) return Promise.resolve(invalid(`${stamp} isn't a time`));
     const to = removedName(id, stamp);
-    if (stampTime(stamp) === null)
-      return Promise.resolve({ ok: false, code: 'invalid', message: `${stamp} isn't a time` });
     const name = libraryFileName(id);
-    return this.lock(async () => {
+    return this.lock(async stillHeld => {
       const current = await this.folder.read(LIBRARY_CHAINS_DIR, name);
       const revision = currentRevision(current, id);
       if (current === null || (revision === 'unreadable' ? expect !== null : revision !== expect))
         return { ok: false, code: 'changed', current };
-      if (await this.folder.read(LIBRARY_REMOVED_DIR, to))
-        return { ok: false, code: 'invalid', message: `${to} is there already` };
+      if ((await this.folder.read(LIBRARY_REMOVED_DIR, to)) !== null)
+        return invalid(`${to} is there already`);
+      await LibraryStore.fence(stillHeld);
       await this.folder.move(LIBRARY_CHAINS_DIR, name, LIBRARY_REMOVED_DIR, to);
       return { ok: true, name: to };
     });
@@ -243,14 +310,14 @@ export class LibraryStore {
   /** A removed chain moved back, while the library has no file of its id */
   restore(removed: string): Promise<LibraryRestoreReply> {
     const parsed = parseRemovedName(removed);
-    if (!parsed)
-      return Promise.resolve({ ok: false, code: 'invalid', message: `${removed} isn't removed` });
+    if (!parsed) return Promise.resolve(invalid(`${removed} isn't removed`));
     const name = libraryFileName(parsed.id);
-    return this.lock(async () => {
+    return this.lock(async stillHeld => {
       if ((await this.folder.read(LIBRARY_REMOVED_DIR, removed)) === null)
         return { ok: false, code: 'missing' };
       const current = await this.folder.read(LIBRARY_CHAINS_DIR, name);
       if (current !== null) return { ok: false, code: 'exists', current };
+      await LibraryStore.fence(stillHeld);
       await this.folder.move(LIBRARY_REMOVED_DIR, removed, LIBRARY_CHAINS_DIR, name);
       return { ok: true, id: parsed.id };
     });
@@ -266,11 +333,14 @@ export class LibraryStore {
     return { ok: true, removed };
   }
 
-  /** A removed chain deleted (its 30 days are over) */
+  /** A removed chain deleted, when its 30 days are over by this host's clock (`young` before) */
   deleteRemoved(name: string): Promise<LibraryReplies['deleteRemoved']> {
-    if (!parseRemovedName(name))
-      return Promise.resolve({ ok: false, code: 'invalid', message: `${name} isn't removed` });
-    return this.lock(async () => {
+    const parsed = parseRemovedName(name);
+    if (!parsed) return Promise.resolve(invalid(`${name} isn't removed`));
+    if (!isRemovedExpired(parsed.time, this.now()))
+      return Promise.resolve({ ok: false, code: 'young' });
+    return this.lock(async stillHeld => {
+      await LibraryStore.fence(stillHeld);
       await this.folder.remove(LIBRARY_REMOVED_DIR, name);
       return { ok: true };
     });

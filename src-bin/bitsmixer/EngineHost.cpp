@@ -176,7 +176,13 @@ struct EngineHost::Impl {
     };
     std::set<std::string> saveApproved; // paths from the save dialog
     std::string workDir;
-    std::string libraryDir;   // the chain library (Library.h)
+    std::string libraryDir; // the chain library (Library.h)
+    // The chain library's operations in flight, each on a thread of its own: shutdown() cancels
+    // their lock waits (libraryStop) and waits for them, so none answers a page that's gone
+    std::mutex libraryMu;
+    std::condition_variable libraryCv;
+    int libraryOps = 0;
+    std::atomic<bool> libraryStop{false};
     bool workAdopted = false; // the old-named working copies moved to their files' (WorkCopies.h)
     bineye::bitsmixer::links::Approvals approvals; // links the user allowed or made (Links.h)
     std::set<std::string> networkAllowed; // network links allowed this session (never kept)
@@ -878,14 +884,26 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
     };
 
     if (op == "library") {
-        // The chain library: its own thread, as a write may wait for another window's lock
+        // The chain library: a thread of its own, as a write may wait for another window's lock.
+        // Counted, so shutdown() can end its wait and wait for its answer
         std::string dir;
         {
             std::lock_guard<std::mutex> l(d->mu);
             dir = d->libraryDir;
         }
-        std::thread([dir, json, done] {
-            done(bineye::bitsmixer::library::run(dir, json));
+        {
+            std::lock_guard<std::mutex> l(d->libraryMu);
+            if (d->libraryStop) {
+                done(hostError("cancelled", "the app is closing"));
+                return;
+            }
+            ++d->libraryOps;
+        }
+        std::thread([d, dir, json, done] {
+            done(bineye::bitsmixer::library::run(dir, json, &d->libraryStop));
+            std::lock_guard<std::mutex> l(d->libraryMu);
+            --d->libraryOps;
+            d->libraryCv.notify_all();
         }).detach();
         return;
     }
@@ -1678,6 +1696,15 @@ void EngineHost::protocolMismatchProbe(ReplyFn done) {
 
 void EngineHost::shutdown() {
     auto* d = impl_.get();
+    {
+        // The chain library's operations: their lock waits end now (cancelled), and each answers
+        // before the app goes on closing
+        std::unique_lock<std::mutex> l(d->libraryMu);
+        d->libraryStop = true;
+        if (!d->libraryCv.wait_for(l, std::chrono::seconds(10), [d] { return d->libraryOps == 0; }))
+            std::fprintf(stderr, "bitsmixer: %d library operations still running at exit\n",
+                         d->libraryOps);
+    }
     Impl::InstancePtr inst;
     {
         std::lock_guard<std::mutex> l(d->qmu);

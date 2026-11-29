@@ -94,12 +94,14 @@ export async function statFile(p: string): Promise<{ size: number; mtime: string
 /**
  * Writes `size` bytes into `target` safely: into a temp file in the target's folder, flushed,
  * then renamed over the target, so a crash or a failure leaves the target as it was. `fill`
- * writes the bytes through the `write` it's given, in order.
+ * writes the bytes through the `write` it's given, in order. `beforeRename` runs once the temp file
+ * is whole and flushed, just before the rename (a test build's pause; nothing otherwise).
  */
 export async function writeAtomically(
   target: string,
   size: number,
-  fill: (write: (offset: number, bytes: Uint8Array) => Promise<void>) => Promise<void>
+  fill: (write: (offset: number, bytes: Uint8Array) => Promise<void>) => Promise<void>,
+  beforeRename?: () => Promise<void>
 ): Promise<{ size: number; mtime: string; ms: { write: number; flush: number; rename: number } }> {
   const dir = path.dirname(target);
   const temp = path.join(
@@ -128,6 +130,7 @@ export async function writeAtomically(
     await fh.sync();
     await fh.close();
     const t2 = performance.now();
+    if (beforeRename) await beforeRename();
     await renameOver(temp, target);
     renamed = true;
     const t3 = performance.now();
@@ -148,7 +151,7 @@ export async function writeAtomically(
  * a sharing violation for a moment (an antivirus scanning the old file, an indexer), so it's tried
  * again a few times
  */
-async function renameOver(from: string, to: string): Promise<void> {
+export async function renameOver(from: string, to: string): Promise<void> {
   for (let attempt = 0; ; attempt++) {
     try {
       await fs.promises.rename(from, to);

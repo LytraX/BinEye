@@ -36,9 +36,9 @@ function wanted(): boolean {
 }
 
 export function installE2eHandle(): void {
-  // The chain library's proofs: compiled in only for a dev build or one made with
-  // VITE_BM_LIBRARY_PROBE=1, so a production build has none of it
-  if (import.meta.env.DEV || import.meta.env.VITE_BM_LIBRARY_PROBE === '1')
+  // The chain library's proofs: compiled in only for the dev server or a probe mode's build
+  // (probe-mode.ts), so a production build has none of it
+  if (import.meta.env.DEV || __BM_LIBRARY_PROBE__)
     (window as unknown as { __bmLibrary: unknown }).__bmLibrary = {
       get: getLibrary,
       fresh: createLibrary,

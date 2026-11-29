@@ -1,0 +1,576 @@
+{
+  "about": "The chain library's rules, run by Jest (format/bitsmixer/library.test.ts) and by the desktop's C++ (src-bin/bitsmixer/tests/library_tests.cpp): both must agree on every case.",
+  "headers": [
+    {
+      "name": "the base file",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": true,
+      "revision": "r-0123456789abcdef0123456789abcdef",
+      "id": "ch-00000000000000000000000000000001"
+    },
+    {
+      "name": "pretty, with a trailing newline",
+      "text": "{\n  \"tool\": \"bitsmixer-library\",\n  \"version\": 1,\n  \"revision\": \"r-0123456789abcdef0123456789abcdef\",\n  \"chain\": {\n    \"id\": \"ch-00000000000000000000000000000001\",\n    \"card\": {\n      \"name\": \"Example\"\n    }\n  },\n  \"uses\": []\n}\n",
+      "ok": true,
+      "revision": "r-0123456789abcdef0123456789abcdef",
+      "id": "ch-00000000000000000000000000000001"
+    },
+    {
+      "name": "whitespace around it",
+      "text": " \t\r\n{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]} \r\n\t ",
+      "ok": true,
+      "revision": "r-0123456789abcdef0123456789abcdef",
+      "id": "ch-00000000000000000000000000000001"
+    },
+    {
+      "name": "version 1.0",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1.0,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": true,
+      "revision": "r-0123456789abcdef0123456789abcdef",
+      "id": "ch-00000000000000000000000000000001"
+    },
+    {
+      "name": "version 1e0",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1e0,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": true,
+      "revision": "r-0123456789abcdef0123456789abcdef",
+      "id": "ch-00000000000000000000000000000001"
+    },
+    {
+      "name": "version 10e-1",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":10e-1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": true,
+      "revision": "r-0123456789abcdef0123456789abcdef",
+      "id": "ch-00000000000000000000000000000001"
+    },
+    {
+      "name": "an op-style (built-in) chain id",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"encode.pem.strip-decode\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": true,
+      "revision": "r-0123456789abcdef0123456789abcdef",
+      "id": "encode.pem.strip-decode"
+    },
+    {
+      "name": "unknown fields",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[],\"later\":{\"x\":[1,2]}}",
+      "ok": true,
+      "revision": "r-0123456789abcdef0123456789abcdef",
+      "id": "ch-00000000000000000000000000000001"
+    },
+    {
+      "name": "a duplicate key: the last wins",
+      "text": "{\"tool\":\"words\",\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": true,
+      "revision": "r-0123456789abcdef0123456789abcdef",
+      "id": "ch-00000000000000000000000000000001"
+    },
+    {
+      "name": "escapes in strings",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"aé€😀\\\"\\\\/\\n\"}},\"uses\":[]}",
+      "ok": true,
+      "revision": "r-0123456789abcdef0123456789abcdef",
+      "id": "ch-00000000000000000000000000000001"
+    },
+    {
+      "name": "nesting 200 deep in an unknown field",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[],\"deep\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+      "ok": true,
+      "revision": "r-0123456789abcdef0123456789abcdef",
+      "id": "ch-00000000000000000000000000000001"
+    },
+    {
+      "name": "a lone surrogate escape",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"\\ud800\"}},\"uses\":[]}",
+      "ok": true,
+      "revision": "r-0123456789abcdef0123456789abcdef",
+      "id": "ch-00000000000000000000000000000001"
+    },
+    {
+      "name": "a number with a leading zero",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[],\"x\":01}",
+      "ok": false
+    },
+    {
+      "name": "a number with a trailing dot",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[],\"x\":1.}",
+      "ok": false
+    },
+    {
+      "name": "a plus sign",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[],\"x\":+1}",
+      "ok": false
+    },
+    {
+      "name": "a hex number",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[],\"x\":0x10}",
+      "ok": false
+    },
+    {
+      "name": "a bad escape",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"\\x41\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "a short unicode escape",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"\\u12\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "TRUE in capitals",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[],\"x\":TRUE}",
+      "ok": false
+    },
+    {
+      "name": "a vertical tab before it",
+      "text": "\u000b{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "nothing",
+      "text": "",
+      "ok": false
+    },
+    {
+      "name": "only whitespace",
+      "text": "  \n",
+      "ok": false
+    },
+    {
+      "name": "cut short",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,",
+      "ok": false
+    },
+    {
+      "name": "bytes after it",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}x",
+      "ok": false
+    },
+    {
+      "name": "two values",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "a byte order mark",
+      "text": "﻿{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "a comment",
+      "text": "/* c */{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "a trailing comma",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[],}",
+      "ok": false
+    },
+    {
+      "name": "NaN in an unknown field",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[],\"x\":NaN}",
+      "ok": false
+    },
+    {
+      "name": "Infinity in an unknown field",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[],\"x\":Infinity}",
+      "ok": false
+    },
+    {
+      "name": "single quotes",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[],'x':1}",
+      "ok": false
+    },
+    {
+      "name": "a raw tab in a string",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Exa\tmple\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "a raw newline in a string",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Exa\nmple\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "an array",
+      "text": "[{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}]",
+      "ok": false
+    },
+    {
+      "name": "a string",
+      "text": "\"bitsmixer-library\"",
+      "ok": false
+    },
+    {
+      "name": "null",
+      "text": "null",
+      "ok": false
+    },
+    {
+      "name": "another tool",
+      "text": "{\"tool\":\"words\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "no tool",
+      "text": "{\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "version 2",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":2,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "version 0",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":0,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "version 1.5",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1.5,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "version \"1\"",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":\"1\",\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "version true",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":true,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "no version",
+      "text": "{\"tool\":\"bitsmixer-library\",\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "version 1e400",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1e400,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "no uses",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}}}",
+      "ok": false
+    },
+    {
+      "name": "uses an object",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":{}}",
+      "ok": false
+    },
+    {
+      "name": "no chain",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "chain an array",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":[\"ch-00000000000000000000000000000001\"],\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "chain a string",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":\"ch-00000000000000000000000000000001\",\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "no revision",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "revision 1",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":1,\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "revision 1.0",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":1.0,\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "revision past 2^53",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":9007199254740993,\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "revision null",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":null,\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "revision of 31 hex digits",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcde\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "revision of 33 hex digits",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef0\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "revision in upper case",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789ABCDEF0123456789ABCDEF\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "revision R-",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"R-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "revision with a newline",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\\n\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "no chain id",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "chain id a number",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":1,\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "chain id ch-123",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-123\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "chain id in upper case",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"CH-00000000000000000000000000000001\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "chain id ../x",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"../x\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "chain id with a newline after it",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"ch-00000000000000000000000000000001\\n\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    },
+    {
+      "name": "chain id an op id with two dots only",
+      "text": "{\"tool\":\"bitsmixer-library\",\"version\":1,\"revision\":\"r-0123456789abcdef0123456789abcdef\",\"chain\":{\"id\":\"encode.pem\",\"card\":{\"name\":\"Example\"}},\"uses\":[]}",
+      "ok": false
+    }
+  ],
+  "revisions": {
+    "valid": [
+      "r-0123456789abcdef0123456789abcdef",
+      "r-ffffffffffffffffffffffffffffffff",
+      "r-00000000000000000000000000000000"
+    ],
+    "invalid": [
+      "",
+      "r-",
+      "r-0123456789abcdef0123456789abcde",
+      "r-0123456789abcdef0123456789abcdef0",
+      "r-FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+      "r-gggggggggggggggggggggggggggggggg",
+      "R-00000000000000000000000000000000",
+      " r-0123456789abcdef0123456789abcdef",
+      "r-0123456789abcdef0123456789abcdef ",
+      "r-0123456789abcdef0123456789abcdef\n",
+      "1",
+      "ch-00000000000000000000000000000000"
+    ]
+  },
+  "stamps": [
+    {
+      "stamp": "20261129T124651123Z",
+      "time": 1795956411123
+    },
+    {
+      "stamp": "19700101T000000000Z",
+      "time": 0
+    },
+    {
+      "stamp": "20240229T235959999Z",
+      "time": 1709251199999
+    },
+    {
+      "stamp": "20000229T000000000Z",
+      "time": 951782400000
+    },
+    {
+      "stamp": "99991231T235959999Z",
+      "time": 253402300799999
+    },
+    {
+      "stamp": "20260430T000000000Z",
+      "time": 1777507200000
+    },
+    {
+      "stamp": "20230229T000000000Z",
+      "time": null
+    },
+    {
+      "stamp": "21000229T000000000Z",
+      "time": null
+    },
+    {
+      "stamp": "19000229T000000000Z",
+      "time": null
+    },
+    {
+      "stamp": "19691231T235959999Z",
+      "time": null
+    },
+    {
+      "stamp": "00000101T000000000Z",
+      "time": null
+    },
+    {
+      "stamp": "99999999T999999999Z",
+      "time": null
+    },
+    {
+      "stamp": "20260001T000000000Z",
+      "time": null
+    },
+    {
+      "stamp": "20261301T000000000Z",
+      "time": null
+    },
+    {
+      "stamp": "20260100T000000000Z",
+      "time": null
+    },
+    {
+      "stamp": "20260132T000000000Z",
+      "time": null
+    },
+    {
+      "stamp": "20260431T000000000Z",
+      "time": null
+    },
+    {
+      "stamp": "20260101T240000000Z",
+      "time": null
+    },
+    {
+      "stamp": "20260101T006000000Z",
+      "time": null
+    },
+    {
+      "stamp": "20260101T000060000Z",
+      "time": null
+    },
+    {
+      "stamp": "20261129T124651123z",
+      "time": null
+    },
+    {
+      "stamp": "20261129T124651Z",
+      "time": null
+    },
+    {
+      "stamp": "20261129T1246511234Z",
+      "time": null
+    },
+    {
+      "stamp": "20261129 124651123Z",
+      "time": null
+    },
+    {
+      "stamp": "2026-11-29T12:46:51.123Z",
+      "time": null
+    },
+    {
+      "stamp": "",
+      "time": null
+    }
+  ],
+  "ids": {
+    "library": [
+      "ch-00000000000000000000000000000001",
+      "ch-ffffffffffffffffffffffffffffffff",
+      "ch-0123456789abcdef0123456789abcdef"
+    ],
+    "notLibrary": [
+      "",
+      "ch-",
+      "ch-0000000000000000000000000000000",
+      "ch-000000000000000000000000000000000",
+      "CH-00000000000000000000000000000000",
+      "ch-FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+      "encode.pem.strip-decode",
+      "../x",
+      "ch-00000000000000000000000000000001.json",
+      "ch-00000000000000000000000000000001\n"
+    ]
+  },
+  "chainIds": {
+    "valid": [
+      "ch-00000000000000000000000000000001",
+      "encode.pem.strip-decode",
+      "a.b.c",
+      "a1.b-2.c-3"
+    ],
+    "invalid": [
+      "",
+      "ch-123",
+      "Encode.pem.x",
+      "encode.pem",
+      "encode..x",
+      "1a.b.c",
+      "a.b.c.d",
+      "a.-b.c",
+      "../x",
+      "CH-00000000000000000000000000000001"
+    ]
+  },
+  "removedNames": [
+    {
+      "name": "ch-00000000000000000000000000000001.20261129T124651123Z.json",
+      "id": "ch-00000000000000000000000000000001"
+    },
+    {
+      "name": "ch-00000000000000000000000000000001.19700101T000000000Z.json",
+      "id": "ch-00000000000000000000000000000001"
+    },
+    {
+      "name": "ch-00000000000000000000000000000001.json",
+      "id": null
+    },
+    {
+      "name": "ch-00000000000000000000000000000001.20261129T124651Z.json",
+      "id": null
+    },
+    {
+      "name": "ch-00000000000000000000000000000001.99999999T999999999Z.json",
+      "id": null
+    },
+    {
+      "name": "ch-00000000000000000000000000000001.20230229T000000000Z.json",
+      "id": null
+    },
+    {
+      "name": "ch-123.20261129T124651123Z.json",
+      "id": null
+    },
+    {
+      "name": "encode.pem.strip-decode.20261129T124651123Z.json",
+      "id": null
+    },
+    {
+      "name": "ch-00000000000000000000000000000001.20261129T124651123Z.json.tmp",
+      "id": null
+    },
+    {
+      "name": "ch-00000000000000000000000000000001.20261129T124651123Z.JSON",
+      "id": null
+    },
+    {
+      "name": "../ch-00000000000000000000000000000001.20261129T124651123Z.json",
+      "id": null
+    }
+  ]
+}

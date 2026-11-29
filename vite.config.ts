@@ -15,13 +15,17 @@ import { appCfg } from './scripts/utils/app-config';
 import { bitsmixer } from './scripts/bitsmixer/vite-plugin-bitsmixer.mjs';
 import { startLoaderHtml } from './src-shared/typescript/ui/start-loader-html';
 import { ENGINE_CACHE } from './src-shared/typescript/tools/bitsmixer/web/engine-cache';
+import {
+  isLibraryProbe,
+  isVscodeMode,
+} from './src-shared/typescript/tools/bitsmixer/library/probe-mode';
 
 // `vite build --mode vscode` (`npm run build:vscode`): the app for the VS Code extension, built into
 // src-vscode/dist. No PWA (service worker, web manifest) and no `public/` files (favicons, app
 // icons): the webview loads only the entry script, its CSS and the fonts
 // (docs/en/architecture/HOST.md#loading-the-app)
 export default defineConfig(({ mode }) => {
-  const vscode = mode === 'vscode';
+  const vscode = isVscodeMode(mode);
   // The dev server's port: BINEYE_DEV_PORT from the environment, else from .env / .env.local at the
   // repo root (the environment wins), else 5173. strictPort: the dev HTML and the desktop app's
   // debug build name this port, so Vite must fail rather than move to the next free one
@@ -38,6 +42,9 @@ export default defineConfig(({ mode }) => {
     root: 'src-app',
     base: './',
     publicDir: vscode ? false : 'public',
+    // The chain library's debug handle: only a probe mode's build (probe-mode.ts), never a
+    // production one, whatever the environment says
+    define: { __BM_LIBRARY_PROBE__: JSON.stringify(isLibraryProbe(mode)) },
     plugins: [
       tsconfigPaths(),
       svgr({

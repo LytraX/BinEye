@@ -5,7 +5,8 @@
  * text, deletes the removed chains past their 30 days at the library's first open, and says when
  * the library changed, here or elsewhere.
  *
- * - **A write names the revision it read** (null for a chain the library doesn't have). Another
+ * - **A write names the revision token it read** (null for a chain the library doesn't have),
+ *   and makes a token of its own (`newRevision()`). Another
  *   window's write in between makes it `changed`, with what the library holds now; the question
  *   to the user is the caller's.
  * - **A file that can't be read** is an entry with its words (`ok: false`), and is never written
@@ -18,6 +19,7 @@ import {
   isRemovedExpired,
   LIBRARY_REMOVED_MS,
   libraryFileText,
+  newRevision,
   parseRemovedName,
   readLibraryFile,
   removedStamp,
@@ -45,13 +47,13 @@ export type LibraryEntry =
   | {
       id: string;
       ok: true;
-      revision: number;
+      revision: string;
       chain: ChainDoc;
       uses: ChainDoc[];
       /** The stored hash didn't match the definition (edited by hand): read with the right one */
       changedOutside?: ChainNotice;
     }
-  | { id: string; ok: false; revision?: number; reason: LibraryNotice };
+  | { id: string; ok: false; revision?: string; reason: LibraryNotice };
 
 export type ReadableEntry = Extract<LibraryEntry, { ok: true }>;
 
@@ -124,7 +126,10 @@ export class Library {
     return this.backend.host;
   }
 
-  /** The library's open, once per page: leftover temp files go, and removed chains past 30 days */
+  /**
+   * The library's open, once per page: leftover temp files go, and the removed chains past 30 days
+   * (the host checks each one's age by its own clock, and keeps a younger one)
+   */
   private open(): Promise<void> {
     this.opened ??= (async () => {
       await this.backend.run({ action: 'open' });
@@ -158,8 +163,9 @@ export class Library {
   /** One chain; null when the library doesn't have it */
   async read(id: string): Promise<LibraryEntry | null> {
     await this.open();
-    const { text } = await this.backend.run({ action: 'read', id });
-    return text === null ? null : entryOf(id, text);
+    const r = await this.backend.run({ action: 'read', id });
+    if (!r.ok) throw new Error(r.message);
+    return r.text === null ? null : entryOf(id, r.text);
   }
 
   /**
@@ -169,9 +175,9 @@ export class Library {
   async write(
     id: string,
     content: { chain: ChainDoc; uses: readonly ChainDoc[] },
-    revision: number | null
+    revision: string | null
   ): Promise<WriteResult> {
-    const text = libraryFileText({ revision: (revision ?? 0) + 1, ...content });
+    const text = libraryFileText({ revision: newRevision(), ...content });
     const check = readLibraryFile(text, id);
     if (!check.ok) return { ok: false, code: 'invalid', reason: check.reason };
     await this.open();
@@ -197,7 +203,7 @@ export class Library {
 
   /** The chain moved to *Removed* (30 days), when its file still has `revision` (null: it can't be
    * read) */
-  async remove(id: string, revision: number | null): Promise<RemoveResult> {
+  async remove(id: string, revision: string | null): Promise<RemoveResult> {
     await this.open();
     if (this.backend.rereadBeforeWrite) await this.refresh();
     const r = await this.backend.run({

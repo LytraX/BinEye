@@ -332,6 +332,18 @@ run(
   ],
   { env: { ...process.env, BINEYE_BM_WASM: path.join(OUT, 'no-wasm-engine') } }
 );
+// The chain library's debug handle is a probe build's only (probe-mode.ts): a release bundle that
+// has it is refused
+const probed = [];
+(function scan(dir) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) scan(p);
+    else if (/\.(m?js|html)$/.test(e.name) && fs.readFileSync(p, 'utf8').includes('__bmLibrary'))
+      probed.push(path.relative(next, p));
+  }
+})(next);
+if (probed.length) fail(`the bundle has the chain library's debug handle: ${probed.join(', ')}`);
 const m = mirror(next, WEB);
 log(
   `${WEB}: ${m.copied} files copied, ${m.removed} removed, the rest unchanged ` +
@@ -359,6 +371,8 @@ function configure(dir, triplet, extra) {
       `-DBINEYE_DIST_DIR=${slash(WEB)}`,
       // BitsMixer's generators run on Node at build time: this one
       `-DBM_NODE=${slash(process.execPath)}`,
+      // A release carries no test hook, whatever an earlier configure of this folder said
+      '-DBM_LIBRARY_TEST_HOOKS=OFF',
       // The VC++ runtime the installer and the MSIX carry: this toolset's (vcvars's
       // VCToolsRedistDir). InstallRequiredSystemLibraries caches the folder it found, so a cache
       // an older CMake or another Visual Studio made would keep that one's DLLs

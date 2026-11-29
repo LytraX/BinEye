@@ -102,15 +102,19 @@ export const opfsFolder: LibraryFolder = {
       await handle.move(dst, toName);
       return;
     }
-    // No move() (an older browser): a copy, then the original removed
+    // No move() (an older browser): a copy, then the original removed. The store does this under
+    // the lock; a tab closed between the two leaves one write's file in both folders, which the
+    // next open puts right (store.ts, "Open")
     await this.write(to, toName, await (await handle.getFile()).text());
     await src.removeEntry(fromName);
   },
   isTemp: name => name.endsWith('.crswap') || name.endsWith('.tmp'),
 };
 
+// A Web Lock is the browser's: nobody takes it over while its holder lives
+const held = () => Promise.resolve(true);
 const webLock: LibraryLock = fn =>
-  navigator.locks.request(LIBRARY_LOCK, () => fn()) as unknown as ReturnType<typeof fn>;
+  navigator.locks.request(LIBRARY_LOCK, () => fn(held)) as unknown as ReturnType<typeof fn>;
 
 let persistAnswer: { persisted: boolean; asked: boolean } | null = null;
 
@@ -131,10 +135,14 @@ export interface WebLibraryOptions {
   lock?: LibraryLock;
   channel?: () => LibraryChannel | null;
   storage?: Pick<StorageManager, 'persist' | 'persisted'> | null;
+  /** The clock a removed file's 30 days are counted by */
+  now?: () => number;
 }
 
 export function webLibraryBackend(options: WebLibraryOptions = {}): LibraryBackend {
-  const store = new LibraryStore(options.folder ?? opfsFolder, options.lock ?? webLock);
+  const store = new LibraryStore(options.folder ?? opfsFolder, options.lock ?? webLock, {
+    now: options.now,
+  });
   const makeChannel =
     options.channel ??
     (() =>

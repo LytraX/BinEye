@@ -54,9 +54,12 @@ export function testChain(n: number, name = `Chain ${n}`, variant = 'abc'): Chai
   return { ...chain, hash: hashChain(chain) };
 }
 
-/** A library file's text for chain `n` at `revision` */
-export function testFileText(n: number, revision: number, variant?: string): string {
-  return libraryFileText({ revision, chain: testChain(n, undefined, variant), uses: [] });
+/** A revision token the tests can name: `r-` and `k` in 32 hex digits */
+export const rev = (k: number) => `r-${k.toString(16).padStart(32, '0')}`;
+
+/** A library file's text for chain `n` with revision token `rev(k)` */
+export function testFileText(n: number, k: number, variant?: string): string {
+  return libraryFileText({ revision: rev(k), chain: testChain(n, undefined, variant), uses: [] });
 }
 
 /**
@@ -101,23 +104,27 @@ export function memoryFolder(): LibraryFolder & {
   return folder;
 }
 
-/** A lock shared by every store given it: one holder at a time, the others queued */
-export function memoryLock(): LibraryLock & { holders: number; most: number } {
+/**
+ * A lock shared by every store given it: one holder at a time, the others queued. `lost` makes
+ * `stillHeld` say no (a lock taken over while its holder stalled)
+ */
+export function memoryLock(): LibraryLock & { holders: number; most: number; lost: boolean } {
   let tail: Promise<unknown> = Promise.resolve();
-  const lock = (<T>(fn: () => Promise<T>): Promise<T> => {
+  const lock = (<T>(fn: (stillHeld: () => Promise<boolean>) => Promise<T>): Promise<T> => {
     const run = tail.then(async () => {
       lock.holders++;
       lock.most = Math.max(lock.most, lock.holders);
       try {
-        return await fn();
+        return await fn(() => Promise.resolve(!lock.lost));
       } finally {
         lock.holders--;
       }
     });
     tail = run.catch(() => undefined);
     return run;
-  }) as LibraryLock & { holders: number; most: number };
+  }) as LibraryLock & { holders: number; most: number; lost: boolean };
   lock.holders = 0;
   lock.most = 0;
+  lock.lost = false;
   return lock;
 }

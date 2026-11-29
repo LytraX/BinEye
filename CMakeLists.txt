@@ -217,6 +217,7 @@ endif()
 add_executable(BinEye
   ${EXECUTABLE_GUI_FLAG}
     src-bin/bineye.cpp
+    src-bin/infrastructure/AtomicFile.cpp
     src-bin/infrastructure/Console.cpp
     src-bin/infrastructure/FileSystemBindings.cpp
     src-bin/infrastructure/ExternalUrlBindings.cpp
@@ -362,12 +363,23 @@ target_link_libraries(bm-work-tests PRIVATE json-c::json-c)
 add_executable(bm-library-tests EXCLUDE_FROM_ALL
   src-bin/bitsmixer/tests/library_tests.cpp
   src-bin/bitsmixer/Library.cpp
+  src-bin/infrastructure/AtomicFile.cpp
 )
 target_link_libraries(bm-library-tests PRIVATE json-c::json-c)
+# The rules the page's Jest runs too (format/bitsmixer/library.test.ts)
+target_compile_definitions(bm-library-tests PRIVATE
+  BM_LIBRARY_CASES="${CMAKE_SOURCE_DIR}/src-shared/typescript/format/bitsmixer/library-cases.json")
 
-# A test build's pause in the middle of a chain library write (BINEYE_BM_LIBRARY_WRITE_DELAY_MS), so
-# a window can be killed there. Off by default; never in a shipped build
+# A test build's pause between a chain library write's temp file and its rename
+# (BINEYE_BM_LIBRARY_WRITE_DELAY_MS), so a window can be killed while it holds the lock. Off by
+# default; never in a shipped build
 option(BM_LIBRARY_TEST_HOOKS "BitsMixer: the chain library's test pause (test builds only)" OFF)
+# A Release build can't carry it: refused here for a single-configuration build, and by the
+# compiler (#error with NDEBUG, Library.cpp) for any Release configuration of a multi-configuration
+# one. build-release.mjs configures with it OFF
+if(BM_LIBRARY_TEST_HOOKS AND CMAKE_BUILD_TYPE MATCHES "^(Release|RelWithDebInfo|MinSizeRel)$")
+  message(FATAL_ERROR "BM_LIBRARY_TEST_HOOKS is for test builds: a ${CMAKE_BUILD_TYPE} build can't carry it")
+endif()
 if(BM_LIBRARY_TEST_HOOKS)
   target_compile_definitions(BinEye PRIVATE BM_LIBRARY_TEST_HOOKS)
   target_compile_definitions(bm-library-tests PRIVATE BM_LIBRARY_TEST_HOOKS)
@@ -388,6 +400,7 @@ if(BINEYE_ENGINE)
     src-bin/bitsmixer/tests/page_tests.cpp
     src-bin/bitsmixer/EngineHost.cpp
     src-bin/bitsmixer/Library.cpp
+    src-bin/infrastructure/AtomicFile.cpp
     src-bin/bitsmixer/Links.cpp
     src-bin/bitsmixer/WorkCopies.cpp
     src-bin/bitsmixer/Process.cpp

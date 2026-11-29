@@ -1,4 +1,5 @@
 #include "HostStorage.h"
+#include "AtomicFile.h"
 #include "../utils/BindingGuard.h"
 #include <chrono>
 #include <cstdlib>
@@ -60,13 +61,6 @@ static fs::path filePath() {
     return directory() / FILE_NAME;
 }
 
-static unsigned long processId() {
-#ifdef _WIN32
-    return GetCurrentProcessId();
-#else
-    return static_cast<unsigned long>(getpid());
-#endif
-}
 
 static std::string createToken() {
     std::random_device random;
@@ -185,73 +179,6 @@ static std::optional<std::string> keepAside(const fs::path& path) {
     return name;
 }
 
-// Writes `bytes` to a temp file in the same folder, then replaces `target` with it
-static bool writeAtomically(const fs::path& target, const std::string& bytes) {
-    fs::path temp = target;
-    temp += fmt::format(".{}.tmp", processId());
-
-#ifdef _WIN32
-    HANDLE file = CreateFileW(temp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
-                              FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (file == INVALID_HANDLE_VALUE) {
-        return false;
-    }
-    size_t offset = 0;
-    bool written = true;
-    while (offset < bytes.size()) {
-        DWORD chunk = static_cast<DWORD>(std::min<size_t>(bytes.size() - offset, 1 << 20));
-        DWORD done = 0;
-        if (!WriteFile(file, bytes.data() + offset, chunk, &done, nullptr) || done == 0) {
-            written = false;
-            break;
-        }
-        offset += done;
-    }
-    written = written && FlushFileBuffers(file);
-    CloseHandle(file);
-
-    if (written) {
-        // A reader without FILE_SHARE_DELETE (an editor, a virus scanner) makes the replace fail
-        // for a moment: retry briefly
-        for (int attempt = 0; attempt < 10; ++attempt) {
-            if (MoveFileExW(temp.c_str(), target.c_str(),
-                            MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-                return true;
-            }
-            DWORD error = GetLastError();
-            if (error != ERROR_ACCESS_DENIED && error != ERROR_SHARING_VIOLATION) {
-                break;
-            }
-            Sleep(20);
-        }
-    }
-    DeleteFileW(temp.c_str());
-    return false;
-#else
-    {
-        std::ofstream file(temp, std::ios::out | std::ios::binary | std::ios::trunc);
-        if (!file.is_open()) {
-            return false;
-        }
-        file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-        file.close();
-        if (file.fail()) {
-            std::error_code ec;
-            fs::remove(temp, ec);
-            return false;
-        }
-    }
-    // rename() replaces the target atomically
-    std::error_code ec;
-    fs::rename(temp, target, ec);
-    if (ec) {
-        fs::remove(temp, ec);
-        return false;
-    }
-    return true;
-#endif
-}
-
 // The file's object (`{}` when there is none), or nullopt when it can't be read. An unreadable
 // file is kept aside and reads as `{}`.
 static std::optional<std::string> readStorage() {
@@ -294,7 +221,7 @@ std::string writeStorage(const std::string& json) {
 
     std::error_code ec;
     fs::create_directories(directory(), ec);
-    if (!writeAtomically(filePath(), json)) {
+    if (!AtomicFile::write(filePath(), json)) {
         fmtprint("[Storage] Could not write {}\n", filePath().u8string());
         return writeResponse(false, FileSystemBindings::FSB_ERROR_FILE_WRITE_FAILED);
     }

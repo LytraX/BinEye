@@ -5,8 +5,11 @@
  *
  * A file is `{ "tool": "bitsmixer-library", "version": 1, "revision", "chain", "uses" }`: the
  * chain's definition with its card, and the definitions of every chain it uses (built-in ones too),
- * so a file reads on its own as a document's `chains` would. `revision` counts the file's writes;
- * a write names the revision it read, and the host refuses it when the file has another one.
+ * so a file reads on its own as a document's `chains` would. `revision` is a token made afresh at
+ * each write (`r-` and 32 random hex digits), never a counter: a write names the token it read,
+ * and the host refuses it when the file has another one. A chain removed and added again, or a
+ * library written from another machine, never brings an old token back, so a write from a stale
+ * read can't pass by chance.
  *
  * Two levels of reading:
  * - `libraryHeader`: the fields a host checks under its lock (the tool, the version, the revision,
@@ -16,7 +19,7 @@
  *
  * Plain TypeScript and zod/mini: no app imports, so the hosts and the tests share it.
  */
-import { array, int, looseObject, number, string, unknown as zUnknown } from 'zod/mini';
+import { array, looseObject, number, string, unknown as zUnknown } from 'zod/mini';
 import { issueText, readChains, type ChainNotice } from './chains';
 import { ChainIdSchema, isBuiltInChainId, type ChainDoc } from './schema';
 
@@ -49,7 +52,7 @@ export function libraryIdOfName(name: string): string | null {
 
 const LibraryFileSchema = looseObject({
   tool: string(),
-  version: number().check(int()),
+  version: number(),
   revision: zUnknown(),
   chain: zUnknown(),
   uses: array(zUnknown()),
@@ -58,8 +61,8 @@ const LibraryFileSchema = looseObject({
 export interface LibraryFile {
   tool: typeof LIBRARY_TOOL;
   version: typeof LIBRARY_VERSION;
-  /** 1 for a file's first write, one more at each write after */
-  revision: number;
+  /** The token of the write that made this file (`newRevision()`) */
+  revision: string;
   chain: ChainDoc;
   uses: ChainDoc[];
 }
@@ -90,8 +93,18 @@ function fileNotice(
   return { key: `tools.bitsmixer.library.file.${code}`, values };
 }
 
-function isRevision(v: unknown): v is number {
-  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 1;
+const REVISION = /^r-[0-9a-f]{32}$/;
+
+/** A revision token: `r-` and 32 lowercase hex digits */
+export function isRevision(v: unknown): v is string {
+  return typeof v === 'string' && REVISION.test(v);
+}
+
+/** A new revision token, from the platform's random source (the page's and Node's `crypto`) */
+export function newRevision(): string {
+  const b = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(b);
+  return `r-${Array.from(b, x => x.toString(16).padStart(2, '0')).join('')}`;
 }
 
 function objectOf(v: unknown): Record<string, unknown> | undefined {
@@ -101,12 +114,19 @@ function objectOf(v: unknown): Record<string, unknown> | undefined {
 }
 
 export type LibraryHeader =
-  | { ok: true; revision: number; id: string }
-  | { ok: false; reason: LibraryNotice; revision?: number };
+  | { ok: true; revision: string; id: string }
+  | { ok: false; reason: LibraryNotice; revision?: string };
 
 /**
- * The fields a host checks before a write: the file is this tool's, of a version this build
- * writes, with a revision and its chain's id. The definition itself isn't read here.
+ * The fields a host checks before a write, in this order (the desktop's `library::header` has the
+ * same rules, and both run `library-cases.json`):
+ * 1. the whole text is one JSON value (only whitespace after it);
+ * 2. an object whose `tool` is "bitsmixer-library";
+ * 3. `version` is a number equal to 1 (`1.0` too: JSON has one kind of number);
+ * 4. `uses` is an array;
+ * 5. `revision` is a token (`r-` and 32 lowercase hex digits);
+ * 6. `chain.id` is a chain id (a user's `ch-` id or an op-style one).
+ * The definition itself isn't read here.
  */
 export function libraryHeader(text: string): LibraryHeader {
   let value: unknown;
@@ -122,11 +142,15 @@ export function libraryHeader(text: string): LibraryHeader {
   if (typeof o.version === 'number' && o.version > LIBRARY_VERSION)
     return { ok: false, reason: fileNotice('newerVersion', { version: o.version }), ...at };
   const parsed = LibraryFileSchema.safeParse(o);
-  if (!parsed.success || parsed.data.version !== LIBRARY_VERSION)
+  if (!parsed.success || parsed.data.version !== LIBRARY_VERSION || !objectOf(parsed.data.chain))
     return {
       ok: false,
       reason: fileNotice('schema', {
-        detail: parsed.success ? 'version: expected 1' : issueText(parsed.error.issues),
+        detail: !parsed.success
+          ? issueText(parsed.error.issues)
+          : parsed.data.version !== LIBRARY_VERSION
+            ? 'version: expected 1'
+            : 'chain: expected an object',
       }),
       ...at,
     };
@@ -140,14 +164,14 @@ export function libraryHeader(text: string): LibraryHeader {
 export type LibraryRead =
   | {
       ok: true;
-      revision: number;
+      revision: string;
       id: string;
       chain: ChainDoc;
       uses: ChainDoc[];
       /** The chain's hash didn't match its definition: the reader's notice, the hash corrected */
       changedOutside?: ChainNotice;
     }
-  | { ok: false; reason: LibraryNotice; revision?: number; id?: string };
+  | { ok: false; reason: LibraryNotice; revision?: string; id?: string };
 
 /**
  * A library file read whole: its header, then the chain and its `uses` through the definitions'
@@ -177,9 +201,9 @@ export function readLibraryFile(text: string, id?: string): LibraryRead {
   };
 }
 
-/** A file's text: `revision` is the one this write makes (the one read, plus 1; 1 for a new file) */
+/** A file's text: `revision` is this write's own token (`newRevision()`) */
 export function libraryFileText(file: {
-  revision: number;
+  revision: string;
   chain: ChainDoc;
   uses: readonly ChainDoc[];
 }): string {
@@ -208,13 +232,23 @@ export function removedStamp(ms: number): string {
   );
 }
 
-/** The moment a stamp names; null when it isn't one */
+function daysIn(year: number, month: number): number {
+  if (month === 2) return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28;
+  return [4, 6, 9, 11].includes(month) ? 30 : 31;
+}
+
+/**
+ * The moment a stamp names; null when it isn't one. The rule (the desktop's `library::stampTime`
+ * is the same, and both run `library-cases.json`): `YYYYMMDDTHHMMSSmmmZ`, a year from 1970 to 9999,
+ * a real day of that month, hours below 24, minutes and seconds below 60.
+ */
 export function stampTime(stamp: string): number | null {
   const m = STAMP.exec(stamp);
   if (!m) return null;
   const [y, mo, d, h, mi, s, ms] = m.slice(1).map(Number);
-  const t = Date.UTC(y, mo - 1, d, h, mi, s, ms);
-  return removedStamp(t) === stamp ? t : null;
+  if (y < 1970 || mo < 1 || mo > 12 || d < 1 || d > daysIn(y, mo) || h > 23 || mi > 59 || s > 59)
+    return null;
+  return Date.UTC(y, mo - 1, d, h, mi, s, ms);
 }
 
 /** A removed chain's file in `removed/` */

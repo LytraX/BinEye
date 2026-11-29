@@ -10,7 +10,6 @@ import {
   memoryLock,
   testChain,
   testChainId,
-  testFileText,
 } from '@shared/tools/bitsmixer/library/test-support';
 import { desktopLibraryBackend } from './desktop-library';
 import { Library, type LibraryChange } from './library';
@@ -75,6 +74,30 @@ function changes(library: Library): LibraryChange[] {
   return seen;
 }
 
+/** The revision token a library holds for a chain now */
+async function tokenOf(lib: Library, id: string): Promise<string> {
+  const e = await lib.read(id);
+  if (!e?.revision) throw new Error(`no revision for ${id}`);
+  return e.revision;
+}
+const TOKEN = expect.stringMatching(/^r-[0-9a-f]{32}$/);
+
+/**
+ * Scenario 7's race: window C reads a chain; window A removes it and adds it again; C's write from
+ * what it read is refused, and A's chain stays
+ */
+async function scenario7(a: Library, c: Library): Promise<void> {
+  await a.write(id1, { chain: testChain(1, 'Original'), uses: [] }, null);
+  const readByC = await tokenOf(c, id1);
+  expect(await a.remove(id1, await tokenOf(a, id1))).toMatchObject({ ok: true });
+  const again = await a.write(id1, { chain: testChain(1, 'Added again', 'again'), uses: [] }, null);
+  expect(again.ok).toBe(true);
+  const r = await c.write(id1, { chain: testChain(1, 'From C', 'c'), uses: [] }, readByC);
+  expect(r).toMatchObject({ ok: false, code: 'changed', current: { ok: true } });
+  const now = await c.read(id1);
+  expect(now?.ok && now.chain.card.name).toBe('Added again');
+}
+
 const content = (n: number, variant?: string) => ({
   chain: testChain(n, undefined, variant),
   uses: [],
@@ -84,11 +107,11 @@ describe('the page API (the web backend over a folder in memory)', () => {
   test('write, list, read: entries through the format’s checks', async () => {
     const lib = webTabs().tab();
     const r = await lib.write(id1, content(1), null);
-    expect(r).toMatchObject({ ok: true, entry: { id: id1, ok: true, revision: 1 } });
+    expect(r).toMatchObject({ ok: true, entry: { id: id1, ok: true, revision: TOKEN } });
     const listed = await lib.list();
     expect(listed).toHaveLength(1);
-    expect(listed[0]).toMatchObject({ id: id1, ok: true, revision: 1 });
-    expect(await lib.read(id1)).toMatchObject({ ok: true, revision: 1 });
+    expect(listed[0]).toMatchObject({ id: id1, ok: true, revision: TOKEN });
+    expect(await lib.read(id1)).toMatchObject({ ok: true, revision: listed[0].revision });
     expect(await lib.read(id2)).toBeNull();
   });
 
@@ -125,15 +148,21 @@ describe('the page API (the web backend over a folder in memory)', () => {
     await a.write(id1, content(1), null);
     const readByB = (await b.read(id1))?.revision ?? null;
     const readByA = (await a.read(id1))?.revision ?? null;
-    expect(readByA).toBe(1);
-    expect(readByB).toBe(1);
+    expect(readByA).toEqual(TOKEN);
+    expect(readByB).toBe(readByA);
     expect(await a.write(id1, content(1, 'from a'), readByA)).toMatchObject({
       ok: true,
     });
     const r = await b.write(id1, content(1, 'from b'), readByB);
-    expect(r).toMatchObject({ ok: false, code: 'changed', current: { ok: true, revision: 2 } });
+    expect(r).toMatchObject({ ok: false, code: 'changed', current: { ok: true, revision: TOKEN } });
+    expect(r.ok === false && r.code === 'changed' && r.current?.revision).not.toBe(readByB);
     if (!r.ok && r.code === 'changed' && r.current?.ok)
       expect(r.current.chain.hash).toBe(testChain(1, undefined, 'from a').hash);
+  });
+
+  test('scenario 7 in two tabs: a stale write after a remove and a re-add is refused', async () => {
+    const { tab } = webTabs();
+    await scenario7(tab(), tab());
   });
 
   test('two tabs, two chains: both succeed', async () => {
@@ -167,7 +196,7 @@ describe('Removed, with an injected clock', () => {
     const lib = webTabs(() => now).tab();
     await lib.write(id1, content(1), null);
     now = T0 + 5_000;
-    const r = await lib.remove(id1, 1);
+    const r = await lib.remove(id1, await tokenOf(lib, id1));
     expect(r).toEqual({ ok: true, name: removedName(id1, removedStamp(T0 + 5_000)) });
     expect(await lib.list()).toEqual([]);
     const [removed] = await lib.listRemoved();
@@ -175,11 +204,11 @@ describe('Removed, with an injected clock', () => {
       id: id1,
       removedAt: T0 + 5_000,
       deleteAt: T0 + 5_000 + LIBRARY_REMOVED_MS,
-      entry: { ok: true, revision: 1 },
+      entry: { ok: true, revision: TOKEN },
     });
     expect(await lib.restore(removed.name)).toMatchObject({
       ok: true,
-      entry: { id: id1, ok: true, revision: 1 },
+      entry: { id: id1, ok: true, revision: TOKEN },
     });
     expect(await lib.listRemoved()).toEqual([]);
   });
@@ -189,15 +218,21 @@ describe('Removed, with an injected clock', () => {
     const lock = memoryLock();
     const open = (now: number) =>
       new Library(
-        webLibraryBackend({ folder: folderAt, lock, storage: null, channel: () => null }),
+        webLibraryBackend({
+          folder: folderAt,
+          lock,
+          storage: null,
+          channel: () => null,
+          now: () => now,
+        }),
         () => now
       );
     const first = open(T0);
     await first.write(id1, content(1), null);
     await first.write(id2, content(2), null);
-    await first.remove(id1, 1);
+    await first.remove(id1, await tokenOf(first, id1));
     const later = open(T0 + 10 * DAY);
-    await later.remove(id2, 1);
+    await later.remove(id2, await tokenOf(later, id2));
     // Day 30 less a millisecond: both kept
     expect((await open(T0 + LIBRARY_REMOVED_MS - 1).listRemoved()).map(r => r.id)).toEqual([
       id2,
@@ -219,7 +254,7 @@ describe('Removed, with an injected clock', () => {
     let now = T0;
     const lib = webTabs(() => now).tab();
     await lib.write(id1, content(1), null);
-    await lib.remove(id1, 1);
+    await lib.remove(id1, await tokenOf(lib, id1));
     now += 1;
     await lib.write(id1, content(1, 'again'), null);
     const [removed] = await lib.listRemoved();
@@ -248,7 +283,7 @@ describe('persistent storage (the web)', () => {
     await lib.list();
     expect(storage.persist).not.toHaveBeenCalled();
     await lib.write(id1, content(1), null);
-    await lib.write(id1, content(1, 'b'), 1);
+    await lib.write(id1, content(1, 'b'), await tokenOf(lib, id1));
     expect(storage.persist).toHaveBeenCalledTimes(1);
     expect(persistAnswerOf()).toEqual({ persisted: true, asked: true });
   });
@@ -302,13 +337,19 @@ describe('the desktop backend against a fake host', () => {
     const a = win().library;
     const b = win().library;
     await a.write(id1, content(1), null);
+    const read = await tokenOf(a, id1);
     const [ra, rb] = await Promise.all([
-      a.write(id1, content(1, 'a'), 1),
-      b.write(id1, content(1, 'b'), 1),
+      a.write(id1, content(1, 'a'), read),
+      b.write(id1, content(1, 'b'), read),
     ]);
     expect([ra.ok, rb.ok].sort()).toEqual([false, true]);
     const loser = ra.ok ? rb : ra;
-    expect(loser).toMatchObject({ ok: false, code: 'changed', current: { revision: 2 } });
+    expect(loser).toMatchObject({ ok: false, code: 'changed', current: { revision: TOKEN } });
+  });
+
+  test('scenario 7 in two windows: a stale write after a remove and a re-add is refused', async () => {
+    const { win } = desktopWindows();
+    await scenario7(win().library, win().library);
   });
 
   test('two windows, two chains: both succeed', async () => {
@@ -358,6 +399,10 @@ describe('the VS Code backend against a fake extension', () => {
     vscodeBus.listeners.clear();
   });
 
+  test('scenario 7 in two editors: a stale write after a remove and a re-add is refused', async () => {
+    await scenario7(new Library(vscodeLibraryBackend()), new Library(vscodeLibraryBackend()));
+  });
+
   test('two editors of one window: a write is news in the other at once', async () => {
     const a = new Library(vscodeLibraryBackend(), () => T0);
     const b = new Library(vscodeLibraryBackend(), () => T0);
@@ -373,18 +418,19 @@ describe('the VS Code backend against a fake extension', () => {
     const a = new Library(vscodeLibraryBackend(), () => T0);
     const b = new Library(vscodeLibraryBackend(), () => T0);
     await a.write(id1, content(1), null);
-    await a.write(id1, content(1, 'a'), 1);
-    expect(await b.write(id1, content(1, 'b'), 1)).toMatchObject({
+    const read = await tokenOf(b, id1);
+    await a.write(id1, content(1, 'a'), read);
+    expect(await b.write(id1, content(1, 'b'), read)).toMatchObject({
       ok: false,
       code: 'changed',
-      current: { revision: 2 },
+      current: { revision: TOKEN },
     });
   });
 
   test('remove and restore', async () => {
     const lib = new Library(vscodeLibraryBackend(), () => T0);
     await lib.write(id1, content(1), null);
-    const r = await lib.remove(id1, 1);
+    const r = await lib.remove(id1, await tokenOf(lib, id1));
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect((await lib.listRemoved()).map(x => x.name)).toEqual([r.name]);
@@ -395,8 +441,8 @@ describe('the VS Code backend against a fake extension', () => {
 test('the file a write makes is the format’s', async () => {
   const { folder, tab } = webTabs();
   await tab().write(id1, content(1), null);
-  expect(folder.files.get(`chains/${id1}.json`)).toBe(
-    libraryFileText({ revision: 1, chain: testChain(1), uses: [] })
-  );
-  expect(testFileText(1, 1)).toBe(folder.files.get(`chains/${id1}.json`));
+  const text = folder.files.get(`chains/${id1}.json`) ?? '';
+  const revision = (JSON.parse(text) as { revision: string }).revision;
+  expect(revision).toEqual(TOKEN);
+  expect(text).toBe(libraryFileText({ revision, chain: testChain(1), uses: [] }));
 });
