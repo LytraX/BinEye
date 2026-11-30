@@ -5915,10 +5915,10 @@ iterations), twice, went past libFuzzer's `-timeout`.
 `chain.h`, `chain.cpp`; the decisions are `docs/local/specs/bitsmixer-chains.md`, section 3. A
 **chain** is an op made from a sheet: a definition with *Chain input* and *Chain output* nodes. The
 engine runs every origin's chain the same way (built in, library, this document): it gets the
-definition the document embeds, through the graph form. Built so far: the **inlined** case, an
-instance on single values that doesn't repeat. Per item (a list into a single-value Chain input),
-Repeat and Bypass on an instance come with the next build (spec 3.2, 3.3: a group job), and are
-refused with words until then.
+definition the document embeds, through the graph form. An instance on single values that doesn't
+repeat is **inlined** (below); one that runs **per item** (a list into a single-value Chain input or
+a wired promoted parameter) or **repeats** is a **group node** run by a group job (`group.h`,
+`group.cpp`, task 176); a **bypassed** one passes its pair's input on.
 
 ### In the graph form
 
@@ -5972,9 +5972,12 @@ refused with words until then.
   interface; its outputs' sources and types; its promoted parameters' targets (an inner op's
   parameter, of one type for all, not wired inside: `graphPortTaken`); its pair. Replacing a
   definition checks again the definitions that use it and the instances' wires.
-- **Refused where the user makes them** (an edit): Repeat on an instance (`chainRepeat`), Bypass
-  (`chainBypass`), a list into a single-value Chain input (`chainPerItem`, "Per item comes with the
-  next build").
+- **Refused where the user makes them** (an edit): Repeat on an instance whose definition has no
+  pair (`chainRepeat`), Bypass the same (`chainBypass`), and Repeat *until it fails* on a chain
+  with no op inside, at any depth, that fails on its input (`repeatNeverFails`,
+  `chainFailsOnInput`). A list into a single-value Chain input runs the chain per item; one whose
+  outputs would give a list or a record per item is refused on the wire (`listOfLists`,
+  `listOfRecords`, with the chain's hash in `op` and `chain`), as for an op.
 - **An instance that can't be expanded gives no value**, with its reason, and the rest of the graph
   runs (it stays in the expanded graph as a node that fails what reads it). Checked on load and on
   every edit, for the instance on the sheet, over its whole tree:
@@ -5985,7 +5988,8 @@ refused with words until then.
   | `chainCycle` | a definition contains itself by id, on any path, at any version | `chain`, `through` |
   | `chainTooDeep` | nested past 16, counted from the sheet | `chain`, `depth` |
   | `chainTooLarge` | the expanded graph would pass 10,000 engine nodes; the sheet's own nodes count first, then the instances in their ids' order | `chain`, `nodes`, `limit` |
-  | `chainRepeat`, `chainBypass` | loaded repeating or bypassed, on the sheet or inside | `node` |
+  | `chainRepeat`, `chainBypass` | loaded repeating or bypassed, its definition with no pair, on the sheet or inside | `node`, `chain`, and `in` inside |
+  | `repeatNeverFails` | loaded repeating until it fails, nothing inside failing on its input | `node`, `op` (the chain's hash) |
 
   The words take the chain's name from the page (the values hold the hash): "Strip PEM and decode
   would expand to 12400 nodes on this sheet, past the limit of 10000".
@@ -6056,6 +6060,117 @@ unchanged branch is a hit). Every edit expands the whole graph again; it's cheap
 Expanding is a fifth of a load: the rest is keying 10,000 nodes, as a sheet without chains costs.
 A definition is read and checked once, however many instances use it.
 
+### Per item, Repeat and Bypass: the group node (task 176)
+
+Spec 3.1 to 3.6. **Which instances:** `expand` keeps an instance as one node of the expanded graph
+(`ChainInstance::Mode`) when it's bypassed, repeats, or runs per item: its ports' types (the
+sheet's graph, or for an instance inside a definition the definition's own, `Graph::chainBody`) put
+a `list<T>` into a single-value Chain input or a wired promoted parameter. Its wires come from their
+real sources (through inlined instances around it); what reads it reads `n5.o1`. Everything else is
+inlined as before.
+
+**The typing at its ports** (`Graph::chainTyping`) is the lifting rule: single values apply to every
+item, two lists pair by position (different lengths are `listLengths`, naming the ports), and every
+output gives a list of its declared type. Lists inside a definition are its own business.
+
+**The program** (`compileGroup`): the definition as a sheet of its own (each given port a
+placeholder input of the item's type, an unwired one its default or nothing, the promoted values
+in their targets, a wired promoted parameter a placeholder wired into each target), expanded as a
+sheet is (`expand`: inlined instances inside it by their paths, nested group nodes kept), then its
+nodes in their wires' order as **steps**, each with the step the evaluator has for its kind: an op
+run whole or streamed, an op run per item on a list inside the item, a nested group node run per
+item or per pass, and Repeat on either (the op's rules, `RepeatRun`). A bypassed op or instance
+inside is its pair's slot; an opaque op, a refused instance or an op whose types don't hold is a
+slot that fails what reads it. Only the steps the outputs need run. Compiled once a generation per
+group node (`EvalCore::programs`).
+
+**The job** (`Job::Kind::Group`, `stepGroup`): every input read whole first; per item, a
+`GroupRunner` runs the steps one after another inside the job's slices (an op run costs 256 bytes of
+the slice's budget, its bytes aside, as an item of a node run per item does), the item's values
+living only while its run does. The step whose outputs are the definition's, in its order, read by
+nothing else, writes each item's results straight into the job's output lists (`writeOutputsTo`),
+with no value of its own and no copy; other outputs are appended. An item found by its own key (the
+recipe's run before, `LiftMemo`) isn't run. A group node on single values (a pass of its Repeat)
+runs its program once and gives its outputs as they are.
+
+- **No fusion across it, no seeking into it:** its value is whole (`fusable`, `staticSize`,
+  `sizeBound` say so).
+- **The limits:** the inner ops keep their own output budgets; the instance's output budget is over
+  each whole output list, its time over the whole job (the job's token's deadline), and Repeat's
+  time over all its passes. An inner op's own time limit isn't applied on its own inside a group job.
+- **Short values:** an item's intermediate value is written into a sink whose first chunk is 4 KiB
+  (`ChunkSink`'s `firstChunk`), and a chunk under 64 KiB comes from the heap (`kHeapChunk`,
+  `platform_win.cpp`, `platform_posix.cpp`; the web's chunks already did): a page mapping per value,
+  with its system calls and its first touch, cost more than the work on it.
+
+**The cache keys.** No key per inner value: only the outputs are cached.
+- **The recipe** (`recipeKey`): each step's key from its inputs' keys, as any node's run key
+  (`opRunKey`, the op's id and version, its normalised parameters with the promoted values put in,
+  its limits; Repeat's mode added), from the ports' keys: a lifted port's placeholder
+  (`bm.group.item` and the port), a single input's value key. The recipe is BLAKE3 of the outputs'
+  keys. Node ids aren't in it: an edit that leaves the engine form as it was (a node renamed, a
+  monitor, an op nothing reads) keeps it.
+- **The base** (`groupBase`): the recipe with the instance's output budget and time.
+- **An item's key:** the base with the item's bytes (`itemKeyOf`, as a node run per item's); a list
+  with one item changed runs that item alone.
+- **The run key:** the base with the lists' keys by port (`groupKey`); the outputs' value keys are
+  `outputKey(run key, port)`. A Repeat pass's key is the base's run key with the pass before's output
+  key in the main input, so the passes are cached as an op's are.
+
+An example (`chain-per-item.json`'s `n5`, Base64 encode then Reverse, on the list `items`):
+`recipe = BLAKE3("bm.group.recipe", "o1", outputKey(opRunKey(reverse, in = outputKey(opRunKey(
+base64 encode, in = BLAKE3("bm.group.item", "i1")), 0)), 0))`; `base = BLAKE3("bm.group.base",
+recipe, budget, time)`; `run key = BLAKE3("bm.group.run", "i1", items' key, base)`; item 3's key is
+`BLAKE3("bm.item", base, 3 (its size), "def")`. Changing the third item keeps the base and finds the first two
+by their keys; taking Reverse out changes the recipe, and every item runs again.
+
+**Repeat and Bypass.** The pair is the definition's `pair`, or its one Chain input and one Chain
+output of one type (`finishChain`). Repeat is the op's Repeat (`stepRepeat`, `planPass`,
+`fromPasses`, its facts and its stop rules unchanged), each pass a group job on the pass before's
+output; on a list, each pass runs per item over the whole list. A pass that fails under `count` or
+`same`, or pass 1, is the instance's error with `pass` and `passes` added. A repeating instance whose
+main input is unwired takes its default for pass 1. Bypass is followed by `resolve`: the pair's
+output is the value its input gets (a list as it is), the others give `bypassNoValue`. Turning
+Repeat off on single values inlines the instance again: its inner ops run under their own keys,
+once.
+
+**One item, one pass** (`Request::item`, `pass`, from 1; 0 for the first): a request on a node
+inside a group node (a path under it, `groupOf`, the outermost) is a probe: a group job that runs
+that item's program (the pass's, its input found through the passes' keys, after the node's Repeat
+when it hasn't run) with every value kept, gives the node asked for, and caches the others of that
+item under their own probe keys for the monitors beside it. A Chain input inside gives the item's
+value of its port. Nested group nodes inside show their first item and their last pass. Past the
+list: `chainNoItem` (`node`, `item`, `items`); past the passes: `chainNoPass` (`node`, `pass`,
+`passes`). The hosts take `item` and `pass` on a request (the web worker, the desktop's engine
+process and its scheme URL).
+
+**Errors, status, progress, cancel.**
+- An item's failure stops the instance: the inner op's error and values, `errorNode` the inner path
+  (`n5/dec`), with `item` and `items` added. Two instances on the same inputs share their runs; a
+  failure made by the other's run names the asking instance's path (`relocated`).
+- The instance's status (`groupStatus`) is its own node's: running with `lift` facts (`items`,
+  `done`) or `repeat` facts, `inner` and `innerOp` for the inner node that runs or failed.
+- Cancel on the instance cancels the job (between items, or within an op's chunk); a probe's cancel
+  is its own.
+
+### The per-item target, measured
+
+`chain_tests.cpp`'s `perItemTarget`: 100,000 items of 16 bytes (List chunk of 1.6 MB in memory)
+through Base64 encode, Reverse and Hex encode, as one chain run per item and as the 3 ops each run per
+item, the median of three runs each, the list made first:
+
+| Where | As a chain | As 3 ops | Times | Longest slice (chain, 3 ops) |
+| --- | --- | --- | --- | --- |
+| Native, slices of 4 chunks (Xeon w7-3465X, MSVC) | 776 ms | 499 ms | 1.55 | 52.6 ms, 34.4 ms |
+| Native, the web worker's slices (one 256 KiB piece) | 784 ms | 476 ms | 1.65 | 4.2 ms, 2.4 ms |
+| WebAssembly (Node 24), the web worker's slices | 460 ms | 288 ms | 1.59 | 2.4 ms, 1.7 ms |
+| Chrome Beta's page worker (the graph loaded through the page's engine client) | 638 ms | 345 ms | 1.85 | 8.1 ms, 6.4 ms (the worker’s longest since it started, the page’s load included) |
+
+Before the short values above (a 4 KiB sink's chunk from the OS per value, each item's output
+copied into its list) the chain took 4.5 times the 3 ops natively: per 100,000 items, the ops' run
+730 ms (their own work about 130 ms: the rest the chunks' system calls and first touches), the copy
+into the lists 740 ms, the seals 170 ms.
+
 ### Typed Chain input defaults
 
 The session resolves a Chain input default using the port's declared type. The default can be
@@ -6075,7 +6190,14 @@ The same resolver and assertions run in native and WebAssembly sessions.
 (`chain-params`), a default (`chain-default`), an edit inside keeping the other branch
 (`chain-edit-inside`), three instances sharing values (`chain-shared`), the refusals
 (`chain-refusals`, `chain-too-deep`, `chain-too-large`), an inner error and the instance's limits
-(`chain-errors`), and a cancel (`chain-cancel`). The session's test covers the status JSON,
+(`chain-errors`), and a cancel (`chain-cancel`). Run per item, repeating, bypassed (task 176):
+`chain-per-item` (one list, two lists paired, a single value for every item, a wired promoted
+parameter given a list, different lengths, lists inside an item, a nested group node, an inlined
+instance inside one, an item's failure with its item, a list or a record per item refused, `item`
+requests, an edit keeping the form and one changing it), `chain-repeat` (each rule, *until it
+fails* through an op inside an inlined chain, the size and pass limits, a list per item, `pass`
+requests, the refusals, repeat off), `chain-bypass` and `chain-group-cancel` (65,536 items). The
+session's test covers the status JSON (a group job's items, its passes, an item's failure),
 `cancelNode`, one generation per definition edit and the form's refusals.
 
 ## OpenSSL, trimmed

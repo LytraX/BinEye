@@ -384,8 +384,49 @@ the running inner op. Cancel sends `cancelNode` for the instance and stops downs
 
 An unreadable definition keeps its saved sockets and wires on the canvas. The status and the
 node body show the document reader's reason. The frame of a readable outside edit shows a
-changed-definition status. A saved list wired into a single-value chain socket stays on the
-page with the engine's per-item refusal.
+changed-definition status.
+
+### Per item, Repeat and Bypass on a chain (task 176)
+
+bitsmixer-chains.md 3.2 to 3.6; the engine's side is ENGINE.md's "Per item, Repeat and Bypass: the
+group node".
+
+**A list into a chain.** A Chain input of a single type takes a list of what it takes, as an op's
+port does (`inputTakes`, `canConnect`; a list Chain input still takes its list exactly): the chain
+runs per item. The instance's flow (`chainFlow`, the shared projection's port rules) gives each
+output a list of its type, with the `each` badge, and a chain whose outputs would give a list or a
+record per item is refused on the wire with the drop's words ("‹chain› gives a list for each
+item…", the chain's name). Text items into a bytes Chain input get the wire's UTF-8 chip, as into
+an op.
+
+**Bypass and Repeat…** in an instance's menu, as on an op: offered when its definition has a pair
+(`chainPair`: the properties' main input and output, or its one input and one output of one type),
+else greyed with "Needs the chain's main input and output, of one type: name them in its
+properties". Bypass is the document node's `bypass` (`setBypass`), drawn as a bypassed op is (the
+frame dimmed, the pair's line across); Repeat… opens the Repeat popover, whose *It fails* is
+offered only when an op inside, at any depth, fails on its input (`chainFailsOnInput`), with
+"Nothing inside ‹chain› fails on its input, so it never fails" otherwise, and whose first mode is
+*It fails* then, else *N times*, 2 (`defaultChainRepeat`). The mode is the instance's `repeat`,
+written as an op's.
+
+**Progress and errors.**
+- Running per item, the ring's hover: "Strip PEM and decode: item 312 of 10,000" (the chain's name,
+  the item under way); repeating, "‹chain›: pass 3", with the item when it runs per item too.
+- An item's failure: "Item 7 of 12: Strip PEM and decode › Base64 decode: Not valid Base64 at byte
+  3" (`chainErrorText`); a pass's: "Pass 4: …". *Open at that node* opens the definition on that item
+  (or pass), centred on the inner node, selected.
+
+**The stepper** (`stores/chain-step.ts`, `ChainStepper` in the breadcrumb's bar): a definition
+opened from an instance that runs per item or repeats has "‹ item 1 of 40 ›" or "‹ pass 3 of 5 ›"
+(both when it does both). The instance stepped is the outermost one on the levels opened
+(`steppedInstance`); its counts come with the inner statuses (the run's `lift` or `repeat` facts, or
+a failed run's `items`). Every value asked for under its path names the item and the pass
+(`stepOptions`, on the scoped client's requests and the strips'), and the shown nodes' value keys
+carry them (`stepKey`), so a step asks again only what's under the instance; a Chain input there
+shows its item's (or its pass's) value. Nested instances that run per item show their first item.
+A step past the count comes back within it; another instance stepped starts at its first item.
+
+
 
 ### A chain's definition opened (task 172)
 
@@ -907,8 +948,10 @@ chosen:
   opened on its own; the dialog closes (a card draft with changes asks first);
 - *Rename and card…*: the properties' card fields (`CardFields`, shared with the chain's
   properties) on a draft, *Save* writing the library's file for the same hash (`writeCard`): no new
-  version, no document marked. The write starts from the entry as it was when the edit began, so
-  another window's change meanwhile is met there, the one place that asks: the card goes on the
+  version, no document marked. While a card is edited, another window's change of the chain
+  updates the header, the checks and where it's used at once; the draft stays as typed. The write
+  starts from the entry as it was when the edit began, so that change is met at *Save*, the one
+  place that asks: the card goes on the
   chain as the library holds it when written (a newer version keeps its hash and content and gets
   the card), and each time the card there differs from the one the write began from, it asks
   "*Use that one*" or "*Replace it with this one*". The draft stays until the card is written or
@@ -928,8 +971,9 @@ chosen:
   their titles. With any to drop, the update dialog's comparison is shown first ("In ‹outer›"
   against the library), its button counting those wires. The outer chain's new version is written
   with its revision and the versions it holds now. When another window wrote the outer chain
-  meanwhile, the update is worked out again on it as it is now and written, asking again only for
-  drops not yet agreed; when it no longer uses that inner version it asks to update the older one it
+  meanwhile, the update is worked out again on it as it is now, with the library's inner chain as
+  it is now too (a newer one another window wrote is taken, its checks run first, so the older one
+  isn't written back over it), and written, asking again only for drops not yet agreed; when it no longer uses that inner version it asks to update the older one it
   uses, or says there's nothing to do. The library's entries of the chains between are left
   (`updateInner`);
 - *Where it's used*: this document's instances by sheet, each a link that closes the dialog and
