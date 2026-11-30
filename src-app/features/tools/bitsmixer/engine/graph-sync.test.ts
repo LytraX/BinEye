@@ -156,4 +156,70 @@ describe('GraphSync', () => {
       jest.useRealTimers();
     }
   });
+
+  it('reports a refused sheet load though a probe changed while it was sent', async () => {
+    const { client, sent } = fakeClient();
+    const sheet = graph({ n1: 'a' });
+    const reason = new BmError('refused', 'unsupported op');
+    let reject: (error: BmError) => void = () => undefined;
+    const load = jest
+      .spyOn(client, 'load')
+      .mockImplementationOnce(() => new Promise<number>((_, no) => (reject = no)));
+    const loadRefused = jest.fn();
+    const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn(), loadRefused });
+    sync.update(graph({ n1: 'a', '~probe~': 'x' }), sheet);
+    await settle();
+    sync.update(graph({ n1: 'a', '~probe~': 'y' }), sheet);
+    reject(reason);
+    await settle();
+    expect(loadRefused).toHaveBeenCalledWith(reason);
+    expect(load).toHaveBeenCalledTimes(1);
+    // The probe waits for a load that succeeds
+    sync.update(graph({ n1: 'a' }), sheet);
+    await settle();
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(sent).toEqual([]);
+  });
+
+  it('sends a refused probe edit once per version of the probe', async () => {
+    const { client, sent } = fakeClient();
+    const original = client.edit.bind(client);
+    const refused = jest.fn();
+    jest
+      .spyOn(client, 'edit')
+      .mockImplementation(edit =>
+        'addNode' in edit && edit.addNode.id === '~probe~'
+          ? Promise.reject(new BmError('refused', 'unsupported op'))
+          : original(edit)
+      );
+    const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn(), refused });
+    const log = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      sync.update(graph({ n1: 'a', '~probe~': 'x' }), graph({ n1: 'a' }));
+      await settle();
+      expect(refused).toHaveBeenCalledTimes(1);
+      sync.update(graph({ n1: 'a', n2: 'b', '~probe~': 'x' }), graph({ n1: 'a', n2: 'b' }));
+      await settle();
+      sync.update(graph({ n1: 'a', n3: 'c', '~probe~': 'x' }), graph({ n1: 'a', n3: 'c' }));
+      await settle();
+      expect(refused).toHaveBeenCalledTimes(1);
+      expect(sent.filter(s => s.cmd === 'edit')).toHaveLength(3);
+      sync.update(graph({ n1: 'a', n3: 'c', '~probe~': 'y' }), graph({ n1: 'a', n3: 'c' }));
+      await settle();
+      expect(refused).toHaveBeenCalledTimes(2);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('says a sheet loaded with its probes is synced once', async () => {
+    const { client, sent } = fakeClient();
+    const synced = jest.fn();
+    const sync = new GraphSync(() => Promise.resolve(client), { synced });
+    sync.update(graph({ n1: 'a', '~probe~': 'x' }), graph({ n1: 'a' }));
+    await settle();
+    expect(sent.map(s => s.cmd)).toEqual(['load', 'edit']);
+    expect(synced).toHaveBeenCalledTimes(1);
+    expect(synced).toHaveBeenCalledWith(2);
+  });
 });

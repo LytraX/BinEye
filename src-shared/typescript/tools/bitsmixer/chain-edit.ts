@@ -171,7 +171,9 @@ function putVersion(
     (hash === base.hash
       ? base.history.slice(0, CHAIN_HISTORY_LIMIT)
       : chainHistory(base.hash, base.history));
-  // *Keep it here* was said of the version before: a new version doesn't carry it
+  // *Keep it here* belongs to a version, not to an edit: a new version doesn't carry it from the
+  // version edited, and a version made again (an edit back to its content) has it back when it
+  // still had it, here or pruned in this session (`remembered`)
   const version: ChainDoc = {
     ...withoutDocumentFlags(body),
     ...((existing?.keptHere ?? !!kept) ? { keptHere: true } : {}),
@@ -187,7 +189,11 @@ function putVersion(
 }
 
 export interface CommitOptions {
-  /** Rewrite this definition alone when the caller is rebuilding a specific dependency path. */
+  /**
+   * `false`: only this definition gets a new version. The definitions that hold it keep naming the
+   * old one, with no move for them: for a caller that rewrites a dependency path itself, one
+   * holder at a time (a copy written for the library)
+   */
   propagate?: boolean;
   /**
    * `body` is a source's version taken whole (an update, *Revert*, *Keep both*): its hash, its
@@ -599,19 +605,20 @@ export function chainReadOf(
 /**
  * The versions a document keeps (the format's `keptChainEntries`): what `roots` name (every
  * instance of every sheet), what unreadable entries name, each chain's latest versions, what those
- * hold, and `keep` (the versions shown now). `superseded` (by `versionKey`): versions an edit of
- * this session replaced, never latest though no history names them
+ * hold, and `keep` (the versions shown now). `superseded` (by `versionKey`): versions a change
+ * of this session replaced, never latest though no history names them, each with the hash that
+ * replaced it
  */
 export function keptVersions(
   versions: readonly ChainDoc[],
   unreadable: readonly unknown[],
   roots: Iterable<ChainRef>,
   keep: Iterable<ChainRef> = [],
-  superseded: ReadonlySet<string> = new Set()
+  superseded: ReadonlyMap<string, string> = new Map()
 ): ChainDoc[] {
   const read = chainReadOf(versions, unreadable);
   const refs = [...roots, ...keep].map(r => ({ chain: r.id, hash: r.hash }));
-  const { kept, recorded } = keptChainEntries(read, refs, d => superseded.has(versionKey(d)));
+  const { kept, recorded } = keptChainEntries(read, refs, d => superseded.get(versionKey(d)));
   return read.entries.flatMap(e =>
     'definition' in e && (kept.has(e) || recorded.has(e)) ? [e.definition] : []
   );

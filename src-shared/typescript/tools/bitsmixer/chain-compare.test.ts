@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { hashChain } from '../../format/bitsmixer/chains';
+import { canonicalChainFields, hashChain } from '../../format/bitsmixer/chains';
 import type { ChainDoc } from '../../format/bitsmixer/schema';
 import { compareVersions, diffIsEmpty, instanceLosses, promotedDefault } from './chain-compare';
 
@@ -222,60 +222,134 @@ describe('the fields used to identify a version', () => {
   const d = base();
   const node = (id: string, patch: object) =>
     withNodes(d, nodes => nodes.map(n => (n.id === id ? { ...n, ...patch } : n)));
-  const cases: [string, ChainDoc, (diff: ReturnType<typeof compareVersions>) => unknown][] = [
-    [
-      'input default',
-      node('c1', { default: { form: 'text', value: 'hello' } }),
-      r => r.ports.settings.length,
+  const rewired = (
+    fn: (e: ChainDoc['sheet']['edges'][number]) => ChainDoc['sheet']['edges'][number]
+  ) => withNodes(d, n => n, d.sheet.edges.map(fn));
+  type Field = keyof ReturnType<typeof canonicalChainFields>;
+  type Section = (diff: ReturnType<typeof compareVersions>) => unknown;
+  /** Each field the hash covers, changed alone, and the section of the diff that shows it */
+  const table: Record<Field, [string, ChainDoc, Section][]> = {
+    nodes: [
+      [
+        'a node added',
+        withNodes(d, n => [...n, op('z', 'bytes.order.reverse')]),
+        r => r.inside.added,
+      ],
+      ['a node removed', withNodes(d, n => n.filter(x => x.id !== 'r')), r => r.inside.removed],
+      ['a node’s type', node('a', { type: 'monitor', monitorType: 'hex' }), r => r.inside.changed],
+      ['an op', node('a', { op: 'text.trim.start' }), r => r.inside.changed],
+      ['an op’s settings', node('r', { params: { unit: 2 } }), r => r.inside.changed],
+      ['an input’s type', node('c1', { valueType: 'bytes' }), r => r.ports.retyped.length],
+      [
+        'an input’s default',
+        node('c1', { default: { form: 'text', value: 'hello' } }),
+        r => r.ports.settings.length,
+      ],
+      [
+        'an input’s test',
+        node('c1', { test: { form: 'text', value: 'test' } }),
+        r => r.ports.settings.length,
+      ],
+      ['an output’s port', node('c3', { port: 'o9' }), r => r.ports.added.length],
     ],
-    [
-      'input test',
-      node('c1', { test: { form: 'text', value: 'test' } }),
-      r => r.ports.settings.length,
+    wires: [
+      [
+        'a wire into an op',
+        rewired(e => (e.to.node === 'r' ? wire('b', 'r') : e)),
+        r => r.inside.changed,
+      ],
+      [
+        'a wire into an output',
+        rewired(e => (e.to.node === 'c2' ? wire('x', 'c2') : e)),
+        r => r.outputWires.length,
+      ],
+      [
+        'a converter',
+        {
+          ...withNodes(
+            d,
+            n => n,
+            d.sheet.edges.filter(e => e.to.node !== 'a')
+          ),
+          sheet: {
+            ...d.sheet,
+            edges: d.sheet.edges.filter(e => e.to.node !== 'a'),
+            convertedEdges: [
+              {
+                ...wire('c1', 'a'),
+                converter: { op: 'text.encode', opVersion: 1, params: { encoding: 'utf-16le' } },
+              },
+            ],
+          },
+        } as ChainDoc,
+        r => r.inside.changed,
+      ],
     ],
-    [
-      'input binding',
-      { ...d, inputs: [{ port: 'i1', node: 'alternate' }] },
-      r => r.ports.interfaceChanged,
+    inputs: [
+      [
+        'an input’s node',
+        { ...d, inputs: [{ port: 'i1', node: 'alternate' }] },
+        r => r.ports.interfaceChanged,
+      ],
     ],
-    [
-      'output binding',
-      { ...d, outputs: [{ port: 'o1', node: 'c3' }, d.outputs[1]] },
-      r => r.ports.interfaceChanged,
+    outputs: [
+      [
+        'an output’s node',
+        { ...d, outputs: [{ port: 'o1', node: 'c3' }, d.outputs[1]] },
+        r => r.ports.interfaceChanged,
+      ],
     ],
-    [
-      'output wire',
-      withNodes(
-        d,
-        n => n,
-        d.sheet.edges.map(e => (e.to.node === 'c2' ? wire('x', 'c2') : e))
-      ),
-      r => r.outputWires.length,
+    params: [
+      [
+        'a parameter added',
+        {
+          ...d,
+          params: [
+            ...d.params,
+            { id: 'p2', name: 'Unit', targets: [{ node: 'r', param: 'unit' }] },
+          ],
+        },
+        r => r.params.added.length,
+      ],
+      ['a parameter removed', { ...d, params: [] }, r => r.params.removed.length],
+      [
+        'a parameter retargeted',
+        { ...d, params: [{ ...d.params[0], targets: [{ node: 'b', param: 'key' }] }] },
+        r => r.params.targetsChanged.length,
+      ],
+      [
+        'a parameter’s extra target',
+        {
+          ...d,
+          params: [
+            { ...d.params[0], targets: [...d.params[0].targets, { node: 'b', param: 'key' }] },
+          ],
+        },
+        r => r.params.targetsChanged.length,
+      ],
     ],
-    ['op settings', node('r', { params: { unit: 2 } }), r => r.inside.changed],
-    [
-      'retargeted parameter',
-      { ...d, params: [{ ...d.params[0], targets: [{ node: 'b', param: 'key' }] }] },
-      r => r.params.targetsChanged.length,
+    pair: [
+      ['the bypass and repeat pair', { ...d, pair: { from: 'i1', to: 'o1' } }, r => r.pairChanged],
     ],
-    [
-      'extra parameter target',
-      {
-        ...d,
-        params: [
-          { ...d.params[0], targets: [...d.params[0].targets, { node: 'b', param: 'key' }] },
-        ],
-      },
-      r => r.params.targetsChanged.length,
+    sources: [
+      [
+        'a constant',
+        { ...d, sources: [{ id: 's1', kind: 'data', form: 'hex', value: '00' }] } as ChainDoc,
+        r => r.constantsChanged,
+      ],
     ],
-    [
-      'constants',
-      { ...d, sources: [{ id: 's1', kind: 'data', form: 'hex', value: '00' }] } as ChainDoc,
-      r => r.constantsChanged,
-    ],
-    ['bypass and repeat pair', { ...d, pair: { from: 'i1', to: 'o1' } }, r => r.pairChanged],
-  ];
-  it.each(cases)('reports a hash difference for %s', (_field, source, section) => {
+  };
+
+  it('has a change for every field', () => {
+    for (const field of Object.keys(canonicalChainFields(d)))
+      expect(table[field as Field]?.length).toBeGreaterThan(0);
+  });
+
+  const cases = (Object.entries(table) as [Field, [string, ChainDoc, Section][]][]).flatMap(
+    ([field, changes]) =>
+      changes.map(([name, source, section]) => [field, name, source, section] as const)
+  );
+  it.each(cases)('%s: shows %s', (_field, _name, source, section) => {
     const hash = hashChain(source);
     expect(hash).not.toBe(d.hash);
     const diff = compareVersions(d, { ...source, hash });

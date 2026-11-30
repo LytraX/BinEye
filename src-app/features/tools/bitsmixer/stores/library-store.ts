@@ -11,6 +11,8 @@
  */
 import { useMemo } from 'react';
 import { create } from 'zustand';
+import i18n from 'i18next';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import {
   keptHereOf,
@@ -26,13 +28,30 @@ import { useChainsStore } from './chains';
 export interface LibraryState {
   /** Every chain the library holds, readable or not; null until it's read */
   entries: readonly LibraryEntry[] | null;
-  /** Why the library couldn't be read, when it couldn't */
+  /** Why the library couldn't be read, in words, when it couldn't */
   failed: string | null;
 }
 
 export const useLibraryStore = create<LibraryState>()(() => ({ entries: null, failed: null }));
 
 let reading: Promise<void> = Promise.resolve();
+
+/**
+ * Why the library couldn't be read, in the app's words for the error's code (a host's refusal, the
+ * browser's storage error); an error with no code says its own text
+ */
+export function libraryErrorText(error: unknown): string {
+  const K = 'tools.bitsmixer.library.readErrors';
+  const codes =
+    error instanceof BmError
+      ? [String(error.reason ?? ''), error.code]
+      : error instanceof DOMException
+        ? [error.name]
+        : [];
+  for (const code of codes) if (code && i18n.exists(`${K}.${code}`)) return i18n.t(`${K}.${code}`);
+  if (codes.length) return i18n.t(`${K}.other`);
+  return error instanceof Error ? error.message : String(error);
+}
 
 /** The library read again into the store (one read at a time, in order) */
 export function readLibrary(library: Library): Promise<void> {
@@ -41,9 +60,10 @@ export function readLibrary(library: Library): Promise<void> {
       const entries = await library.list();
       useLibraryStore.setState({ entries, failed: null });
     } catch (error) {
+      console.warn('BitsMixer: the chain library couldn’t be read', error);
       useLibraryStore.setState({
         entries: null,
-        failed: error instanceof Error ? error.message : String(error),
+        failed: libraryErrorText(error),
       });
     }
   });

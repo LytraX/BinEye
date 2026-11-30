@@ -6,7 +6,7 @@
  *
  * What the engine has is kept as `sent`: the graph after every edit it accepted. An edit it refuses
  * (it shouldn't: the sheet checks types and loops first) leaves `sent` as it was, is logged, and
- * isn't sent again until the sheet changes it.
+ * isn't sent again while the sheet still wants it as it is.
  */
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import type { BmEdit, BmGraph } from '@shared/tools/bitsmixer/client/types';
@@ -35,6 +35,8 @@ export class GraphSync {
   private retryMs = 50;
   /** The next send is a `load` of the whole graph, not edits (another sheet shown) */
   private reloadWanted = false;
+  /** The sheet was loaded and its probes' edits are still to come: they say it's synced */
+  private loadUnsynced = false;
 
   constructor(
     private readonly client: () => Promise<BmClient>,
@@ -55,6 +57,7 @@ export class GraphSync {
   reload(graph: BmGraph, loadGraph = graph): void {
     this.failedLoad = null;
     this.reloadWanted = true;
+    this.loadUnsynced = false;
     this.refusedOnce.clear();
     this.update(graph, loadGraph);
   }
@@ -92,23 +95,38 @@ export class GraphSync {
             )
               throw error;
             this.failedLoad = load;
-            if (this.loadGraph !== load || (this.reloadWanted && this.wanted !== target)) continue;
+            // Another sheet to load meanwhile: that one is sent. A probe changed meanwhile waits for
+            // a load that succeeds, so the refusal is said now
+            if (this.loadGraph !== load) continue;
             this.listener.loadRefused?.(error);
             return;
           }
           this.failedLoad = null;
           this.sent = load;
+          // The probes come as edits next: the graph is synced once, after them
           if (!this.reloadWanted && this.loadGraph === load) {
-            this.listener.synced(generation);
-            if (this.wanted === load) return;
+            if (this.wanted === load) {
+              this.listener.synced(generation);
+              return;
+            }
+            this.loadUnsynced = true;
           }
           continue;
         }
-        const edits = diffGraphs(this.sent, target).filter(
-          e => !this.refusedOnce.has(JSON.stringify(e))
-        );
+        const wanted = diffGraphs(this.sent, target);
+        // A refusal is kept while the same edit is wanted: a changed edit (a probe's next version)
+        // is sent again
+        const keys = new Set(wanted.map(e => JSON.stringify(e)));
+        for (const key of this.refusedOnce) if (!keys.has(key)) this.refusedOnce.delete(key);
+        const edits = wanted.filter(e => !this.refusedOnce.has(JSON.stringify(e)));
         if (edits.length === 0) {
-          if (this.wanted === target) return;
+          if (this.wanted === target) {
+            if (this.loadUnsynced) {
+              this.loadUnsynced = false;
+              this.listener.synced(client.generation);
+            }
+            return;
+          }
           continue;
         }
         let generation = client.generation;
@@ -131,10 +149,9 @@ export class GraphSync {
             throw error;
           }
         }
-        // A new wish: forget the refusals, the sheet may have fixed what they were about
-        this.refusedOnce.clear();
         if (this.wanted === target) {
           this.retryMs = 50;
+          this.loadUnsynced = false;
           this.listener.synced(generation);
           return;
         }

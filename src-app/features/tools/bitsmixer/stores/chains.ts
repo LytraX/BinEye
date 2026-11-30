@@ -34,12 +34,12 @@ export interface ChainsState extends ChainVersions {
   /** An edit was made: the manifest's `chains` are the store's from now on */
   edited: boolean;
   /**
-   * The versions a later version of their id replaced in this session (by `versionKey`), and that
-   * no edit made again since: what nothing uses of them goes, though no history names them (an
-   * edit records its base, never the steps between)
+   * The versions another version of their id replaced in this session (by `versionKey`, with the
+   * hash that replaced them), and that no change made again since: what nothing uses of them goes,
+   * though no history names them (an edit records its base, never the steps between)
    */
-  superseded: ReadonlySet<string>;
-  /** A commit's moves: each `from` a later version replaced is superseded, each `to` is current */
+  superseded: ReadonlyMap<string, string>;
+  /** A commit's moves: each `from` another version replaced is superseded, each `to` is current */
   supersede(moves: readonly ChainMove[]): void;
   /** Bumped by every change of the versions (what reads the catalogue listens to it) */
   revision: number;
@@ -49,6 +49,11 @@ export interface ChainsState extends ChainVersions {
   setVersions(state: ChainVersions): void;
   /** Only these versions stay (what the document keeps: open-chain.ts `settle`) */
   keepOnly(kept: readonly ChainDoc[]): void;
+  /**
+   * A source's version taken for a chain: its pruned versions' *Keep it here* is forgotten, so an
+   * edit back to one of them is a change here again
+   */
+  forgetKept(id: string): void;
   reset(): void;
 }
 
@@ -58,7 +63,7 @@ const EMPTY = {
   unreadable: [],
   remembered: new Map<string, ChainBase>(),
   edited: false,
-  superseded: new Set<string>() as ReadonlySet<string>,
+  superseded: new Map<string, string>() as ReadonlyMap<string, string>,
 };
 
 export const useChainsStore = create<ChainsState>()((set, get) => ({
@@ -80,7 +85,7 @@ export const useChainsStore = create<ChainsState>()((set, get) => ({
       unreadable,
       remembered: new Map(),
       edited: false,
-      superseded: new Set(),
+      superseded: new Map(),
       revision: get().revision + 1,
     });
   },
@@ -95,8 +100,9 @@ export const useChainsStore = create<ChainsState>()((set, get) => ({
   },
 
   supersede(moves) {
-    const superseded = new Set(get().superseded);
-    for (const m of moves) if (m.to.hash !== m.from.hash) superseded.add(versionKey(m.from));
+    const superseded = new Map(get().superseded);
+    for (const m of moves)
+      if (m.to.hash !== m.from.hash) superseded.set(versionKey(m.from), m.to.hash);
     // A version made again (an edit back to its hash) is current, whatever replaced it before
     for (const m of moves) superseded.delete(versionKey(m.to));
     set({ superseded });
@@ -118,6 +124,12 @@ export const useChainsStore = create<ChainsState>()((set, get) => ({
       edited: true,
       revision: get().revision + 1,
     });
+  },
+
+  forgetKept(id) {
+    const remembered = new Map(get().remembered);
+    for (const key of remembered.keys()) if (key.startsWith(`${id} `)) remembered.delete(key);
+    if (remembered.size !== get().remembered?.size) set({ remembered });
   },
 
   reset() {

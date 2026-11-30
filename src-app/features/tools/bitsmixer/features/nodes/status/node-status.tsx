@@ -44,6 +44,7 @@ import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useLineage, useLibraryStore } from '@/bitsmixer/stores/library-store';
 import {
   addToLibrary,
+  allowedActions,
   copyInstance,
   keepHere,
   openUpdateDialog,
@@ -713,6 +714,9 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
       ? styles.alert
       : styles.quiet;
   const shownStates = states.filter(s => s.kind !== 'repeat' || s.repeat);
+  const actionsOf = new Map(
+    shownStates.map(s => [s, allowedActions(chainActions(tt, s, nodeId), readOnly)])
+  );
 
   return (
     <>
@@ -791,26 +795,22 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
                       ))}
                     </span>
                   )}
-                  {chainActions(tt, state, nodeId).filter(
-                    a => !readOnly || !['review', 'revert', 'copy'].includes(a.key)
-                  ).length > 0 && (
+                  {(actionsOf.get(state) ?? []).length > 0 && (
                     <span className={styles.chainActions} data-bm-chain-mark={state.kind}>
-                      {chainActions(tt, state, nodeId)
-                        .filter(a => !readOnly || !['review', 'revert', 'copy'].includes(a.key))
-                        .map(a => (
-                          <button
-                            key={a.key}
-                            type="button"
-                            className={styles.action}
-                            data-bm-chain-action={a.key}
-                            onClick={() => {
-                              setOpen(false);
-                              a.run();
-                            }}
-                          >
-                            {a.label}
-                          </button>
-                        ))}
+                      {(actionsOf.get(state) ?? []).map(a => (
+                        <button
+                          key={a.key}
+                          type="button"
+                          className={styles.action}
+                          data-bm-chain-action={a.key}
+                          onClick={() => {
+                            setOpen(false);
+                            a.run();
+                          }}
+                        >
+                          {a.label}
+                        </button>
+                      ))}
                     </span>
                   )}
                   {why === state.kind && (

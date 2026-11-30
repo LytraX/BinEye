@@ -393,6 +393,8 @@ interface Resolved {
   definition: ChainDoc;
   ids: ReadonlySet<string>;
   depth: number;
+  /** This read found the content didn't match the recorded hash, and repaired it */
+  repaired: boolean;
 }
 
 export interface ChainRead {
@@ -474,7 +476,7 @@ export function readChains(
           ? local.history.slice(0, CHAIN_HISTORY_LIMIT)
           : chainHistory(local.hash, local.history),
     };
-    const result = { definition: version, ids, depth };
+    const result = { definition: version, ids, depth, repaired: hash !== local.hash };
     resolved.set(index, result);
     return result;
   }
@@ -484,10 +486,12 @@ export function readChains(
     const result = resolve(index, name, new Set());
     if ('key' in result) return { raw, reason: result };
     const { definition } = result;
+    // The notice is said by the read that repairs the hash; after a save, the stored flag
+    // (`editedOutside`) alone keeps the version's lineage a change outside BinEye
     return {
       raw,
       definition,
-      ...(definition.editedOutside ? { changedOutside: notice('outside', name) } : {}),
+      ...(result.repaired ? { changedOutside: notice('outside', name) } : {}),
     };
   });
   const currentKeys = new Map<string, number>();
@@ -557,19 +561,20 @@ export function resolveManifestChains(
 
 /**
  * Each chain's latest versions, from the bytes: among one id's readable versions, those whose hash
- * is in no other version's `history` of that id. Two that diverged are both latest. `superseded`:
- * versions a later edit replaced that the bytes can't tell (an edit records its base, never the
- * steps between), which aren't latest
+ * is in no other version's `history` of that id. Two that diverged are both latest.
+ * `supersededBy`: for a version a later change replaced that the bytes can't tell (an edit records
+ * its base, never the steps between), the hash that replaced it. Such a version isn't latest, and
+ * it hides its ancestors except the one that replaced it (a revert makes the ancestor latest)
  */
 export function latestVersions(
   definitions: readonly ChainDoc[],
-  superseded: (d: ChainDoc) => boolean = () => false
+  supersededBy: (d: ChainDoc) => string | undefined = () => undefined
 ): ChainDoc[] {
   return definitions.filter(
     d =>
-      !superseded(d) &&
+      supersededBy(d) === undefined &&
       !definitions.some(
-        o => o !== d && !superseded(o) && o.id === d.id && o.history.includes(d.hash)
+        o => o !== d && o.id === d.id && o.history.includes(d.hash) && supersededBy(o) !== d.hash
       )
   );
 }
@@ -586,7 +591,7 @@ export function latestVersions(
 export function keptChainEntries(
   read: ChainRead,
   refs: readonly Ref[],
-  superseded?: (d: ChainDoc) => boolean
+  supersededBy?: (d: ChainDoc) => string | undefined
 ): { kept: Set<ChainEntry>; recorded: Set<ChainEntry> } {
   const kept = new Set<ChainEntry>();
   const recorded = new Set<ChainEntry>();
@@ -596,7 +601,7 @@ export function keptChainEntries(
     if ('reason' in entry) queue.push(...nestedRefs(entry.raw));
     else definitions.push(entry.definition);
   }
-  for (const d of latestVersions(definitions, superseded))
+  for (const d of latestVersions(definitions, supersededBy))
     queue.push({ chain: d.id, hash: d.hash });
   // The array's iterator reads its length at each step: what's pushed below is walked too
   for (const ref of queue) {

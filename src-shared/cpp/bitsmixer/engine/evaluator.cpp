@@ -2928,12 +2928,14 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         Stage& st = *j.stages[0];
         Rope window;
         int64_t exactSize = -1;
+        uint64_t budget = UINT64_MAX;
         std::optional<Failure> failure;
         bool cancelled = false, declined = false;
         try {
             RunInputs given;
             for (auto& [port, r] : st.sides) given[port] = r->produced;
             PreparedRun pr = prepareRun(*st.spec, st.params, given, st.limits);
+            budget = pr.limits.outputBudget;
             std::vector<ChunkSink> sinks = makeSinks(store, *st.spec, pr.limits);
             Progress progress;
             OpContext ctx(*st.spec, pr.params, pr.inputs, sinks, progress, j.cancel, pr.limits,
@@ -3022,6 +3024,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 if (exactSize < 0) {
                     if (auto size = staticSize(st.node, 0)) exactSize = static_cast<int64_t>(*size);
                 }
+                // The size a run would give: an op that can fail on its input may fail past the
+                // window, and a size over the node's output limit is cut. Both are known only from
+                // a run, so the size stays a lower bound
+                if (st.spec->failsOnInput || static_cast<uint64_t>(exactSize) > budget)
+                    exactSize = -1;
                 t->size_ = exactSize;
                 if (exactSize >= 0) {
                     if (auto key = valueKey(st.node, 0)) exactSeeks[*key] = true;
@@ -3307,7 +3314,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         for (auto& [port, src] : ci.outputs) {
             NodeStatus out = status(src.node);
             const Node* node = graph.node(src.node);
-            if (node && out.state != NodeState::Error && out.state != NodeState::Cut) {
+            // A value an exact seek served is done while nothing ran it: a run's own state (a
+            // cancel, an error, a cut) is what a run says
+            if (node && out.state == NodeState::Idle) {
                 auto key = valueKey(src.node, portIndex(*node, src.port));
                 if (key && exactSeeks.count(*key)) out.state = NodeState::Done;
             }

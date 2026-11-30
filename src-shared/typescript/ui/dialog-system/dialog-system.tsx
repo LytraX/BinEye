@@ -27,6 +27,7 @@ export function DialogSystem() {
     actions,
     isLoading,
     showCancel,
+    cancelWhileLoading,
     closeDialog,
     setDialogLoading,
   } = useDialogStore();
@@ -82,6 +83,9 @@ export function DialogSystem() {
             borderRadius: 0,
             transform: 'none',
             maxWidth: 'unset',
+            // A sheet taller than the phone's screen scrolls, its buttons reachable
+            maxHeight: '100dvh',
+            overflowY: 'auto',
           },
         })}
       >
@@ -117,15 +121,20 @@ export function DialogSystem() {
         </Box>
 
         <Box
-          sx={{
+          sx={theme => ({
             mt: 1,
             display: 'flex',
             gap: 1,
-            flexDirection: { xs: 'column', sm: 'row' },
+            flexDirection: 'row',
             flexWrap: 'wrap',
             justifyContent: 'flex-end',
             '& button': { whiteSpace: 'nowrap', flexShrink: 0 },
-          }}
+            // A phone's sheet: one button a row, full width, its label wrapping
+            [theme.breakpoints.only('xs')]: {
+              flexDirection: 'column',
+              '& button': { whiteSpace: 'normal', width: '100%', textAlign: 'center' },
+            },
+          })}
         >
           {onConfirm && (
             <Button
@@ -158,7 +167,7 @@ export function DialogSystem() {
               color="neutral"
               {...cancelButtonProps}
               onClick={handleCancel}
-              disabled={isLoading}
+              disabled={isLoading && !cancelWhileLoading}
             >
               {cancelText || 'Cancel'}
             </Button>

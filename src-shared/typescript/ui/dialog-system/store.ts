@@ -29,6 +29,7 @@ export const useDialogStore = create<DialogStore>(set => ({
       confirmButtonProps: undefined,
       cancelButtonProps: undefined,
       actions: undefined,
+      cancelWhileLoading: undefined,
       ...config,
       open: true,
       isLoading: false,
@@ -49,6 +50,7 @@ export const useDialogStore = create<DialogStore>(set => ({
       confirmButtonProps: undefined,
       cancelButtonProps: undefined,
       actions: undefined,
+      cancelWhileLoading: undefined,
       isLoading: false,
     }),
 

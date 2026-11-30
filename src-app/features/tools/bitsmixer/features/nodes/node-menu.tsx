@@ -31,9 +31,10 @@ import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { presentationDiffers, type Lineage } from '@shared/tools/bitsmixer/chain-lineage';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
-import { useLineage } from '@/bitsmixer/stores/library-store';
+import { useLibraryStore, useLineage } from '@/bitsmixer/stores/library-store';
 import {
   addToLibrary,
+  allowedActions,
   copyInstance,
   keepHere,
   openUpdateDialog,
@@ -41,7 +42,8 @@ import {
 } from '@/bitsmixer/features/library/library-actions';
 
 /** An instance's library actions by its case: what its mark offers, and Add to library */
-function libraryItems(
+/** An instance's library actions in its menu, by its lineage's case */
+export function libraryItems(
   t: (key: string) => string,
   nodeId: string,
   lineage: Lineage | null,
@@ -88,6 +90,11 @@ function libraryItems(
         lineage.source &&
         presentationDiffers(version, lineage.source)
         ? [add('push')]
+        : [];
+    case 'unknown':
+      // The library can't be read: *Add to library* is still offered, and says why it can't write
+      return lineage.origin !== 'builtIn' && useLibraryStore.getState().failed !== null
+        ? [add('add')]
         : [];
     default:
       return [];
@@ -143,9 +150,7 @@ export function NodeMenu({
   const readOnly = useOpenChain(shownReadOnly);
   const library =
     node?.kind === 'chain'
-      ? libraryItems(t, nodeId, lineage, node.definition).filter(
-          item => !readOnly || !['review', 'revert', 'copy'].includes(item.key)
-        )
+      ? allowedActions(libraryItems(t, nodeId, lineage, node.definition), readOnly)
       : [];
   if (!at || !node) return null;
   const anchorEl =

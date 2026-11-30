@@ -15,7 +15,8 @@
 //   "cancel": { "request": {...}, "afterMs": n }   cancelled after n ms of running
 // Expectations of a request (all optional):
 //   "outcome": "value" | "error" | "cancelled" | "stale"; "out": a value (text, hex, sha256);
-//   "size": the value's size; "error": key; "errorNode"; "cut": { "limit", "value" }
+//   "size": the value's size (null: not known yet); "error": key; "errorNode";
+//   "cut": { "limit", "value" }
 // Of any step (counted since the step before):
 //   "status": { node: state }; "runs": { node: n }; "hits": { node: n }; "seeks": { node: n };
 //   "fused": { node: n } (runs in a fused run with other nodes); "totalRuns": n;
@@ -252,7 +253,10 @@ private:
             }
             t_.check(ok, label + ": the output is the expected one (got " + got + ")");
         }
-        if (e.contains("size")) {
+        if (e.contains("size") && e["size"].is_null()) {
+            t_.check(!r.contains("size"),
+                     label + ": size " + r.value("size", json()).dump() + ", expected unknown");
+        } else if (e.contains("size")) {
             t_.check(r.contains("size") && r["size"] == e["size"],
                      label + ": size " + (r.contains("size") ? r["size"].dump() : "unknown") +
                          ", expected " + e["size"].dump());

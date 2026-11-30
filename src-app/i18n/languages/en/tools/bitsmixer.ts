@@ -1648,6 +1648,19 @@ export default {
     },
     // An instance against its source (5.2): status icon lines
     readFailed: 'The chain library couldn’t be read. {{reason}}',
+    // Why it couldn't be read, by the error's code
+    readErrors: {
+      NotAllowedError: 'The browser didn’t allow it.',
+      SecurityError: 'The browser keeps no storage for this page.',
+      QuotaExceededError: 'The browser has no room left for it.',
+      TypeMismatchError: 'A file has the name of its folder.',
+      'not-approved': 'BinEye isn’t allowed to use its folder.',
+      'not-found': 'Its folder isn’t there.',
+      'open-failed': 'Its folder couldn’t be opened. Another program may be using it.',
+      unavailable: 'This BinEye has no chain library here.',
+      transport: 'The connection to BinEye failed. Try again.',
+      other: 'The details are in the log.',
+    },
     mark: {
       newer: {
         library: 'A newer version is in the library',
@@ -1709,6 +1722,7 @@ export default {
       interfaceChanged: 'Port bindings changed',
       constantsChanged: 'Constants changed',
       outputWire: '{{name}} receives {{from}}',
+      end: '{{node}} · {{port}}',
       pairChanged: 'Bypass and repeat changed',
       bothNote:
         'Each side changed since they parted: the two are compared with each other, as their last shared version isn’t kept',
@@ -1752,8 +1766,7 @@ export default {
       copySuffix: ' ({{number}})',
       holderWillUseCopy: '{{name}} will use the copy',
       chooseVersionLabel: 'Choose a version of {{name}}',
-      chooseVersion:
-        'This chain has versions that changed independently. Which one goes into the library?',
+      chooseVersion: 'Changed separately here: choose which goes to the library',
       checksUnavailable: 'The checks couldn’t run. Add it anyway?',
       checkLine: '{{name}}: {{line}}',
       holderRefused: '{{name}} wasn’t written because its definition couldn’t take the copy.',
@@ -1761,14 +1774,17 @@ export default {
       usedSource: '{{name}} wasn’t written. The instance took the library’s version.',
       keptSource: '{{name}} wasn’t written. The library kept its version.',
       added: '{{name}} is in the library.',
-      addedMore_one: '{{name}} and {{count}} chain it uses are in the library',
-      addedMore_other: '{{name}} and {{count}} chains it uses are in the library',
       same: '{{name}}: the library has this version already',
       newer: '{{name}}: the library’s version is newer, nothing to add',
       presentation: '{{name}}: the library’s names, layout and card are this document’s now',
       checksTitle: 'Checks fail on {{name}}',
       checks_one: '{{count}} check fails on this version: add it anyway?',
       checks_other: '{{count}} checks fail on this version: add it anyway?',
+      checksMixed: '{{failed}}, and {{unchecked}}. Add it anyway?',
+      failedCount_one: '{{count}} check fails',
+      failedCount_other: '{{count}} checks fail',
+      uncheckedCount_one: '{{count}} couldn’t run',
+      uncheckedCount_other: '{{count}} couldn’t run',
       addAnyway: 'Add anyway',
       conflictTitle: '‘{{name}}’ changed in another window',
       conflict:
@@ -1780,7 +1796,11 @@ export default {
       addAgain: 'Add it again',
       unreadable: '{{name}} wasn’t written: {{reason}}',
       invalid: '{{name}} can’t go into the library: {{reason}}',
-      failed: 'The library couldn’t be written: {{error}}',
+      libraryUnreadable: 'Nothing was added: the chain library couldn’t be read. {{reason}}',
+      changedMeanwhile:
+        'Nothing was added: this document’s chains changed while the checks ran. Add it again.',
+      checksRunning: 'Running the checks…',
+      versionLabel: '{{name}} · {{hash}}',
     },
     kept: '{{name}} is kept here as it is: no mark until its source changes',
     checks: {

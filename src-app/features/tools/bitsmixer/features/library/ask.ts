@@ -1,7 +1,9 @@
 /**
  * A question in the app's dialog (`@shared/ui/dialog-system`), as a promise: the value of the button
  * pressed, or null for *Cancel*, Escape or a click outside. The first button is the dialog's main
- * one.
+ * one. With `running`, the main button's work runs with the dialog still open, the button showing
+ * it runs and *Cancel* still there: the answer comes when the work ends, null when it's cancelled
+ * (its signal aborts) or fails.
  */
 import type { ReactNode } from 'react';
 import type { ButtonProps } from '@mui/joy';
@@ -19,6 +21,8 @@ export interface AskConfig<T> {
   icon?: 'info' | 'warning' | 'error' | 'success' | 'prompt';
   buttons: readonly AskButton<T>[];
   cancel: string;
+  /** The main button's work, done before the dialog closes */
+  running?: (signal: AbortSignal) => Promise<void>;
 }
 
 export function ask<T>(config: AskConfig<T>): Promise<T | null> {
@@ -31,14 +35,25 @@ export function ask<T>(config: AskConfig<T>): Promise<T | null> {
       unsubscribe();
       resolve(value);
     };
+    const controller = new AbortController();
     const onClose = () => answer(null);
     const unsubscribe = useDialogStore.subscribe(state => {
-      if (!state.open || state.onClose !== onClose) settle(null);
+      if (state.open && state.onClose === onClose) return;
+      if (!answered) controller.abort();
+      settle(null);
     });
     const answer = (value: T | null) => {
       if (answered) return;
+      if (value === null) controller.abort();
       settle(value);
       closeDialog();
+    };
+    const confirm = (value: T) => {
+      if (!config.running) return answer(value);
+      return config.running(controller.signal).then(
+        () => answer(controller.signal.aborted ? null : value),
+        () => answer(null)
+      );
     };
     const [main, ...others] = config.buttons;
     openDialog({
@@ -49,7 +64,7 @@ export function ask<T>(config: AskConfig<T>): Promise<T | null> {
         ? {
             confirmText: main.label,
             confirmButtonProps: main.color ? { color: main.color } : {},
-            onConfirm: () => answer(main.value),
+            onConfirm: () => confirm(main.value),
           }
         : {}),
       actions: others.map(b => ({
@@ -58,6 +73,7 @@ export function ask<T>(config: AskConfig<T>): Promise<T | null> {
         onAction: () => answer(b.value),
       })),
       cancelText: config.cancel,
+      ...(config.running ? { cancelWhileLoading: true } : {}),
       onCancel: () => answer(null),
       // Escape, a click outside, the close button
       onClose,

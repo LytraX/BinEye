@@ -2,12 +2,19 @@
  * Two versions of one chain compared, for the update dialog (bitsmixer-chains.md 2.3, 5.2): what an
  * instance would gain and lose by taking the other version. Pure: the dialog only draws the result.
  *
- * - **Ports**, matched by `port` (1.1): added, removed, renamed, type changed.
+ * Every field the hash covers (`canonicalChainFields`) shows in one section, so two versions with
+ * different hashes never compare as the same:
+ * - **Ports**, matched by `port` (1.1): added, removed, renamed, type changed, a Chain input's
+ *   default or test changed, and the bindings (`inputs`, `outputs`, a port node's other fields).
  * - **Parameters** shown on the chain, by id: added, removed, default changed (the first target's
- *   value inside, which is what an instance without a value of its own computes with).
+ *   value inside, which is what an instance without a value of its own computes with), and their
+ *   targets.
  * - **Inside**: the definition's other nodes, by id, as the hash sees them (layout left out), with
- *   the wires into each: changed, added, removed.
- * - **Chains inside**: the nested instances whose version differs, or that came or went.
+ *   the wires into each, converters included: changed, added, removed. The wires into each Chain
+ *   output, and the constants (`sources`).
+ * - **Bypass and repeat**: the `pair`.
+ * - **Chains inside**: the nested instances whose version differs, or that came or went, each
+ *   counted there alone.
  * - **What an instance would lose**: the wires on its removed ports and its values of removed
  *   parameters, on the sheets the caller names.
  */

@@ -5,13 +5,13 @@
  * the chains it writes with their cases, and the failing checks' question.
  */
 import { Fragment, useEffect, useState } from 'react';
-import { Option, Select } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import type { AddCase } from '@shared/tools/bitsmixer/chain-lineage';
 import { promotedDefault, type VersionDiff } from '@shared/tools/bitsmixer/chain-compare';
 import type { ChainRef } from '@shared/tools/bitsmixer/chain-edit';
 import { Segmented } from '@ui/controls/segmented/segmented';
+import { useDialogStore } from '@shared/ui/dialog-system/store';
 import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import { checksWords, failedWords, type ChecksResult } from './chain-checks';
 import styles from './library-dialogs.module.scss';
@@ -21,11 +21,18 @@ export function shortHash(hash: string): string {
   return hash.replace(/^sha256:/, '').slice(0, 8);
 }
 
-/** A parameter's value in words: bytes as hex digits, the rest as written */
+/**
+ * A parameter's or a Chain input's value in words: bytes as hex digits, a typed value (`{ form,
+ * value }`) as typed, the rest as written
+ */
 export function valueText(value: unknown): string {
   if (value === undefined || value === null) return '';
-  if (typeof value === 'object' && 'hex' in value)
-    return String((value as { hex: string }).hex).replace(/(..)(?=.)/g, '$1 ');
+  const spaced = (hex: string) => hex.replace(/(..)(?=.)/g, '$1 ');
+  if (typeof value === 'object' && 'hex' in value) return spaced(String(value.hex));
+  if (typeof value === 'object' && 'form' in value && 'value' in value) {
+    const typed = String(value.value);
+    return value.form === 'hex' ? spaced(typed) : typed;
+  }
   return typeof value === 'string' ? value : JSON.stringify(value);
 }
 
@@ -42,6 +49,11 @@ export interface UpdateDiffProps {
   bothChanged: boolean;
   /** A nested chain's name, by the version it names */
   nameOf: (ref: ChainRef) => string;
+  /**
+   * A node of one of the two versions and its port or parameter, in words: the node's title, and
+   * the port's label where the words need it
+   */
+  endOf: (version: ChainDoc, end: { node: string; port: string }, kind: 'port' | 'param') => string;
   /** The source version's checks, run as the dialog opens */
   checks: (signal: AbortSignal) => Promise<ChecksResult>;
 }
@@ -116,11 +128,11 @@ export function UpdateDiff(p: UpdateDiffProps) {
       key: x.id + '-targets',
       left: t(`${K}.targets`, {
         name: x.name,
-        targets: list(x.from.map(y => `${y.node}.${y.param}`)),
+        targets: list(x.from.map(y => p.endOf(p.here, { node: y.node, port: y.param }, 'param'))),
       }),
       right: t(`${K}.targets`, {
         name: x.name,
-        targets: list(x.to.map(y => `${y.node}.${y.param}`)),
+        targets: list(x.to.map(y => p.endOf(p.source, { node: y.node, port: y.param }, 'param'))),
       }),
     })),
   ];
@@ -205,12 +217,16 @@ export function UpdateDiff(p: UpdateDiffProps) {
           {inside.length > 0 && <div className={styles.span}>{list(inside)}</div>}
           {rows(
             diff.outputWires.map(wire => {
-              const bound = (ends: typeof wire.from) =>
+              const bound = (version: ChainDoc, ends: typeof wire.from) =>
                 t(`${K}.outputWire`, {
                   name: wire.name,
-                  from: list(ends.map(end => `${end.node}.${end.port}`)) || t(`${K}.noLine`),
+                  from: list(ends.map(end => p.endOf(version, end, 'port'))) || t(`${K}.noLine`),
                 });
-              return { key: wire.port, left: bound(wire.from), right: bound(wire.to) };
+              return {
+                key: wire.port,
+                left: bound(p.here, wire.from),
+                right: bound(p.source, wire.to),
+              };
             })
           )}
         </>
@@ -255,11 +271,16 @@ export interface AddRow {
   key: string;
   name: string;
   case: AddCase;
+  /** The chains that hold it directly, by name (a nested row's) */
   holder?: string;
-  versions?: readonly { key: string; hash: string; case: AddCase }[];
+  /** Its versions that changed separately here, each named by its card's name and short hash */
+  versions?: readonly { key: string; label: string; case: AddCase }[];
 }
 
-/** *Add to library*'s list: each chain it writes, its case, and the choice where both changed */
+/**
+ * *Add to library*'s list: each chain it writes, its case, and the choice where both changed. While
+ * the dialog's main button runs the checks, the list says so
+ */
 export function AddList({
   rows,
   onVersion,
@@ -273,6 +294,7 @@ export function AddList({
   const K = 'tools.bitsmixer.library.add';
   const [versions, setVersions] = useState(new Map<string, string>());
   const [choices, setChoices] = useState(new Map<string, 'replace' | 'keepBoth'>());
+  const running = useDialogStore(s => s.isLoading);
   return (
     <div className={styles.list} data-bm-add-list={rows.length}>
       <span className={styles.intro}>{t(`${K}.intro`)}</span>
@@ -284,30 +306,25 @@ export function AddList({
             <span className={styles.listName}>{r.name}</span>
             <span className={styles.listCase}>{t(`${K}.case.${addCase}`)}</span>
             {r.versions && (
-              <span className={styles.listChoice}>
+              <span className={styles.listVersions} data-bm-add-versions={r.versions.length}>
                 <span className={styles.listCase}>{t(`${K}.chooseVersion`)}</span>
-                <Select
-                  size="sm"
+                <Segmented
+                  label={t(`${K}.chooseVersionLabel`, { name: r.name })}
                   value={key}
-                  aria-label={t(`${K}.chooseVersionLabel`, { name: r.name })}
-                  onChange={(_, next) => {
-                    if (!next) return;
+                  disabled={running}
+                  options={r.versions.map(v => ({ value: v.key, label: v.label }))}
+                  onChange={next => {
                     setVersions(m => new Map(m).set(r.key, next));
                     onVersion(r.key, next);
                   }}
-                >
-                  {r.versions.map(v => (
-                    <Option key={v.key} value={v.key}>
-                      {v.hash}
-                    </Option>
-                  ))}
-                </Select>
+                />
               </span>
             )}
             {addCase === 'bothChanged' && (
               <span className={styles.listChoice}>
                 <Segmented
                   label={t(`${K}.case.bothChanged`)}
+                  disabled={running}
                   value={choices.get(key) ?? 'replace'}
                   options={[
                     { value: 'replace', label: t(`${K}.replace`) },
@@ -328,6 +345,11 @@ export function AddList({
           </div>
         );
       })}
+      {running && (
+        <span className={styles.none} data-bm-add-checks="running">
+          {t(`${K}.checksRunning`)}
+        </span>
+      )}
     </div>
   );
 }

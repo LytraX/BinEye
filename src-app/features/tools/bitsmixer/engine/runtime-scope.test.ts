@@ -23,6 +23,7 @@ import {
   useOpenChain,
 } from '@/bitsmixer/stores/open-chain';
 import { writeDetected } from '@/bitsmixer/features/text/use-auto-encoding';
+import type { BmGraph } from '@shared/tools/bitsmixer/client/types';
 import { runtime, scopeGraph, shownErrorNode, withProbes } from './runtime';
 
 /** The engine client's status calls, each answered when the test says */
@@ -522,6 +523,33 @@ describe('probes alongside a sheet', () => {
     ]);
     expect(result.chains?.[version]).toBe(view);
     expect(result.chains?.['probe-only']).toBe(plainDefinition);
+    usePinDrafts.getState().setStep(key, 0);
+    goTo(0);
+  });
+
+  it('sends the sheet’s view of a definition a probe set through the runtime shares', async () => {
+    goTo(0);
+    openInstance('nh');
+    openInstance('dd');
+    const key = pageStateKey('t3');
+    const version = useOpenChain.getState().levels[1].chain.hash;
+    usePinDrafts.getState().setStep(key, 0);
+    const plainDefinition = scopeGraph(engineScope()).chains?.[version];
+    if (!plainDefinition) throw new Error('The unprojected chain is missing');
+    usePinDrafts.getState().setStep(key, 1);
+    await ticks();
+    runtime.setProbe('shared', {
+      nodes: { '~probe~in': { type: 'input', value: { hex: '00' } } },
+      wires: [],
+      chains: { [version]: plainDefinition, 'probe-only': plainDefinition },
+    });
+    await ticks();
+    const sent = (runtime as unknown as { sync: { engineGraph: BmGraph | null } }).sync.engineGraph;
+    expect(sent?.nodes['~probe~in']).toBeDefined();
+    expect(sent?.chains?.[version]?.nodes['t3~item']).toMatchObject({ params: { index: 1 } });
+    expect(sent?.chains?.['probe-only']).toEqual(plainDefinition);
+    runtime.setProbe('shared', null);
+    await ticks();
     usePinDrafts.getState().setStep(key, 0);
     goTo(0);
   });

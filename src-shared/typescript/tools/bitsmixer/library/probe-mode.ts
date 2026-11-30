@@ -15,6 +15,17 @@ export function isLibraryProbe(mode: string): boolean {
   return (LIBRARY_PROBE_MODES as readonly string[]).includes(mode);
 }
 
+/**
+ * The built-in chains' test fixtures (`src-shared/ops-fixtures/chains`) are bundled only in their
+ * own mode, never by an environment variable: Vite's config defines `__BM_BUILTIN_FIXTURES__` from
+ * `isBuiltInFixtures(mode)`
+ */
+export const BUILTIN_FIXTURES_MODE = 'builtin-fixtures';
+
+export function isBuiltInFixtures(mode: string): boolean {
+  return mode === BUILTIN_FIXTURES_MODE;
+}
+
 /** A VS Code build: the extension's own mode, or its probe */
 export function isVscodeMode(mode: string): boolean {
   return mode === 'vscode' || mode === 'vscode-library-probe';

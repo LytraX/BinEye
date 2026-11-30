@@ -28,6 +28,7 @@ import {
 } from './schema';
 import { serializeManifest } from './serialize';
 import { sha256 } from './sha256';
+import { lineageOf } from '../../tools/bitsmixer/chain-lineage';
 
 const hash = (n: number) => `sha256:${n.toString(16).padStart(64, '0')}`;
 const id = (n: number) => `ch-${n.toString(16).padStart(32, '0')}`;
@@ -519,6 +520,33 @@ describe('chain read and write', () => {
       chainsOf(again.chains).entries.some(e => 'definition' in e && e.definition.editedOutside)
     ).toBe(true);
     expect(again).toEqual(read.manifest);
+  });
+
+  it('keeps a built-in chain edited outside BinEye changed here after a save, saying so once', () => {
+    const shipped = withHash({
+      ...definition(1),
+      id: 'encode.fixture.edited',
+      card: { name: 'Edited', category: 'encode', colour: null },
+    } as ChainDoc);
+    const edited = JSON.parse(JSON.stringify(shipped)) as ChainDoc;
+    changeNode(edited, 'op', { params: { alphabet: 'url' } });
+    const first = opened(manifest([edited], instance(edited)));
+    const [entry] = chainsOf(first.manifest.chains).entries;
+    expect(entry).toMatchObject({
+      definition: { editedOutside: true, history: [shipped.hash] },
+      changedOutside: { key: 'tools.bitsmixer.document.chain.outside' },
+    });
+    const again = opened(serializeManifest(first.manifest)).manifest;
+    const [reopened] = chainsOf(again.chains).entries;
+    // The notice was said by the read that repaired the hash; the stored flag stays
+    expect(reopened).not.toHaveProperty('changedOutside');
+    if (!('definition' in reopened)) throw new Error('The edited chain wasn’t read');
+    expect(reopened.definition).toMatchObject({ editedOutside: true, history: [shipped.hash] });
+    const lineage = lineageOf(reopened.definition, {
+      library: null,
+      builtIn: new Map([[shipped.id, shipped]]),
+    });
+    expect(lineage).toEqual({ origin: 'builtIn', case: 'changedHere', source: shipped });
   });
 
   it('prunes unused older versions, keeps each chain’s latest, deduplicates uses, and keeps separately named copies of identical content', () => {

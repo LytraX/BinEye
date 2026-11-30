@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { isLibraryProbe, isVscodeMode } from './probe-mode';
+import { isBuiltInFixtures, isLibraryProbe, isVscodeMode } from './probe-mode';
 
 describe("the chain library's debug handle is a probe build's only", () => {
   test.each(['production', 'development', 'vscode', 'test', ''])('mode %p: no handle', mode => {
@@ -12,6 +12,18 @@ describe("the chain library's debug handle is a probe build's only", () => {
     expect(isVscodeMode('vscode-library-probe')).toBe(true);
     expect(isVscodeMode('vscode')).toBe(true);
     expect(isVscodeMode('library-probe')).toBe(false);
+  });
+
+  test('the fixtures are only the fixtures mode’s', () => {
+    expect(isBuiltInFixtures('builtin-fixtures')).toBe(true);
+    for (const mode of ['production', 'development', 'vscode', 'library-probe'])
+      expect(isBuiltInFixtures(mode)).toBe(false);
+    process.env.VITE_BM_BUILTIN_FIXTURES = '1';
+    try {
+      expect(isBuiltInFixtures('production')).toBe(false);
+    } finally {
+      delete process.env.VITE_BM_BUILTIN_FIXTURES;
+    }
   });
 
   test('an environment variable decides nothing', () => {

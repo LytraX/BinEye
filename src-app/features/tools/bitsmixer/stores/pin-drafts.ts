@@ -152,9 +152,20 @@ export function versionViews(
   return views;
 }
 
-/** A version's view goes with it to the version an edit made of it */
-export function moveVersionViews(moves: readonly { from: string; to: string }[]): void {
-  const renames = moves.filter(m => m.from !== m.to);
+/**
+ * A version's view goes with it to the version an edit made of it. Views are shared by every
+ * instance of a hash, so a change that leaves instances on `from` copies them (`copy`), and one that
+ * moves to a version with views of its own keeps those (`keepTarget`)
+ */
+export function moveVersionViews(
+  moves: readonly { from: string; to: string }[],
+  { copy = false, keepTarget = false }: { copy?: boolean; keepTarget?: boolean } = {}
+): void {
+  let renames = moves.filter(m => m.from !== m.to);
+  if (keepTarget) {
+    const views = versionViews();
+    renames = renames.filter(m => !views.has(m.to));
+  }
   if (!renames.length) return;
   usePinDrafts.setState(s => {
     const move = <T>(all: Record<string, T>): Record<string, T> => {
@@ -164,7 +175,7 @@ export function moveVersionViews(moves: readonly { from: string; to: string }[])
         for (const [key, value] of Object.entries(out ?? all)) {
           if (!key.startsWith(prefix)) continue;
           out ??= { ...all };
-          delete out[key];
+          if (!copy) delete out[key];
           out[versionViewKey(to, key.slice(prefix.length))] = value;
         }
       }

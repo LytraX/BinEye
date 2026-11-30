@@ -1,0 +1,46 @@
+{
+  "source": "made: an exact window of an instance's Reverse, then a run of the whole value cancelled: the instance says cancelled, not done",
+  "graph": {
+    "chains": {
+      "sha256:rev": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 2 }
+        },
+        "wires": [{ "from": "i1.out", "to": "rev.in" }],
+        "outputs": [{ "port": "o1", "from": "rev.out", "valueType": "bytes" }]
+      }
+    },
+    "nodes": {
+      "mix": {
+        "type": "input",
+        "value": { "lazy": { "pattern": "mix", "size": 1073741824, "seed": 11 } }
+      },
+      "n5": { "type": "chain", "chain": "sha256:rev" }
+    },
+    "wires": [{ "from": "mix.out", "to": "n5.i1" }]
+  },
+  "steps": [
+    {
+      "name": "A window: the exact size, the instance done",
+      "request": { "node": "n5", "port": "o1", "offset": 0, "length": 4 },
+      "expect": {
+        "outcome": "value",
+        "size": 1073741824,
+        "length": 4,
+        "runs": { "n5/rev": 0 },
+        "seeks": { "n5/rev": 1 },
+        "status": { "n5": "done" }
+      }
+    },
+    {
+      "name": "All of it, cancelled after 30 ms: the instance is cancelled",
+      "cancel": { "request": { "node": "n5" }, "afterMs": 30 },
+      "expect": {
+        "outcome": "cancelled",
+        "runs": { "n5/rev": 1 },
+        "status": { "n5": "cancelled", "n5/rev": "cancelled" }
+      }
+    }
+  ]
+}

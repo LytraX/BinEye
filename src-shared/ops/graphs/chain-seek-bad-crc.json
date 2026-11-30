@@ -1,0 +1,56 @@
+{
+  "source": "made: a window of a stored ZIP entry whose CRC-32 is wrong, read through an instance; the ZIP is hand-made (one stored entry a.txt, 'hello world', its CRC-32 inverted in both headers)",
+  "graph": {
+    "chains": {
+      "sha256:entry": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "ext": {
+            "type": "op",
+            "op": "compress.archive.extract",
+            "opVersion": 5,
+            "params": { "entry": "a.txt" }
+          }
+        },
+        "wires": [{ "from": "i1.out", "to": "ext.in" }],
+        "outputs": [{ "port": "o1", "from": "ext.out", "valueType": "bytes" }]
+      }
+    },
+    "nodes": {
+      "zip": {
+        "type": "input",
+        "value": {
+          "hex": "504b03041400000000000000215c7aeeb5f20b0000000b00000005000000612e74787468656c6c6f20776f726c64504b010214001400000000000000215c7aeeb5f20b0000000b000000050000000000000000000000800100000000612e747874504b05060000000001000100330000002e0000000000"
+        }
+      },
+      "n2": { "type": "chain", "chain": "sha256:entry" }
+    },
+    "wires": [{ "from": "zip.out", "to": "n2.i1" }]
+  },
+  "steps": [
+    {
+      "name": "A window of an op that can fail past it: the size isn't known and the instance isn't done",
+      "request": { "node": "n2", "port": "o1", "offset": 0, "length": 4 },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "hell" },
+        "size": null,
+        "length": 4,
+        "runs": { "n2/ext": 0 },
+        "seeks": { "n2/ext": 1 },
+        "status": { "n2": "idle" }
+      }
+    },
+    {
+      "name": "The whole value: the run checks the CRC-32 and fails",
+      "request": { "node": "n2", "port": "o1" },
+      "expect": {
+        "outcome": "error",
+        "error": "compress.archive.extract.errors.badCrc",
+        "errorNode": "n2/ext",
+        "runs": { "n2/ext": 1 },
+        "status": { "n2": "error", "n2/ext": "error" }
+      }
+    }
+  ]
+}

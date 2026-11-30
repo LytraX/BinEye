@@ -16,6 +16,7 @@ import { bitsmixer } from './scripts/bitsmixer/vite-plugin-bitsmixer.mjs';
 import { startLoaderHtml } from './src-shared/typescript/ui/start-loader-html';
 import { ENGINE_CACHE } from './src-shared/typescript/tools/bitsmixer/web/engine-cache';
 import {
+  isBuiltInFixtures,
   isLibraryProbe,
   isVscodeMode,
 } from './src-shared/typescript/tools/bitsmixer/library/probe-mode';
@@ -46,7 +47,7 @@ export default defineConfig(({ mode }) => {
     // production one, whatever the environment says
     define: {
       __BM_LIBRARY_PROBE__: JSON.stringify(isLibraryProbe(mode)),
-      __BM_BUILTIN_FIXTURES__: JSON.stringify(mode === 'builtin-fixtures'),
+      __BM_BUILTIN_FIXTURES__: JSON.stringify(isBuiltInFixtures(mode)),
     },
     plugins: [
       tsconfigPaths(),
