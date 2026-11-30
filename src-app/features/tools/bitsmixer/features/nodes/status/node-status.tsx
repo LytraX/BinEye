@@ -65,6 +65,7 @@ import {
   type StatusState,
 } from './status-model';
 import { caseText } from '@/bitsmixer/features/library/chain-row';
+import { asTr } from '@/bitsmixer/utils/tr';
 import styles from './status.module.scss';
 
 /** A run shows its bar and ring only after this long, so a fast one never flickers (4.5) */
@@ -336,7 +337,7 @@ export function stateLine(
   title: string,
   elapsedMs: number
 ): string {
-  const tr = t as unknown as Parameters<typeof caseText>[0];
+  const tr = asTr(t);
   switch (state.kind) {
     case 'chainOpaque':
     case 'chainChanged':

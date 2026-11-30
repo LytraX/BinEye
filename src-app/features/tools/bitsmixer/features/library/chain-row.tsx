@@ -16,9 +16,8 @@ import type {
   LineageCase,
 } from '@shared/tools/bitsmixer/chain-lineage';
 import { chainColor } from '@/bitsmixer/features/nodes/node-look';
+import type { Tr } from '@/bitsmixer/utils/tr';
 import styles from './chain-row.module.scss';
-
-type Tr = (key: string, values?: Record<string, unknown>) => string;
 
 const L = 'tools.bitsmixer.library';
 

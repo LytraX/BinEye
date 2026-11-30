@@ -20,6 +20,7 @@ import {
   readChains,
   serializeManifest,
   type ChainDoc,
+  type ChainNotice,
   type ManifestDoc,
 } from '@shared/format/bitsmixer';
 import { docFile } from '@shared/tools/bitsmixer/client/desktop';
@@ -106,7 +107,11 @@ async function saveDocument(manifest: string, name: string): Promise<string | nu
     return r.path;
   }
   if (where === 'vscode') {
-    const pick = await vs.request({ op: 'pickSave', suggestedName: name, document: true });
+    const pick = await vs.request({
+      op: 'pickSave',
+      suggestedName: name,
+      document: i18n.t('tools.bitsmixer.document.fileType'),
+    });
     if (pick.cancelled) return null;
     const src = `chains-export-${++containers}`;
     const h = (await web.editorHandle(`${src}.bin`, true)) as FileSystemFileHandle;
@@ -214,7 +219,7 @@ async function pickDocument(): Promise<{
     const r = await vs.request({
       op: 'pick',
       title: i18n.t(`${K}.importTitle`),
-      document: true,
+      document: i18n.t('tools.bitsmixer.document.fileType'),
     });
     if (r.cancelled) return null;
     const o = r as unknown as { token: string; size: number; name: string };
@@ -267,8 +272,8 @@ async function manifestOf(source: string | BmFileSource): Promise<string> {
 export function importable(manifest: ManifestDoc): {
   roots: ChainDoc[];
   versions: ChainDoc[];
-  /** The names of the file's user chains this BinEye can't read */
-  unreadable: string[];
+  /** The file's user chains this BinEye can't read: their names, and why */
+  unreadable: { name: string; reason: ChainNotice }[];
 } {
   const read = readChains(manifest.chains ?? [], {
     isEffectOp: op => specOf(op)?.purity === 'effect',
@@ -297,9 +302,19 @@ export function importable(manifest: ManifestDoc): {
     const id = typeof raw?.id === 'string' ? raw.id : '';
     if (id && isBuiltInChainId(id)) return [];
     const name = typeof raw?.card?.name === 'string' ? raw.card.name : id;
-    return [name];
+    return [{ name, reason: e.reason }];
   });
   return { roots: [...first, ...rest], versions, unreadable };
+}
+
+/**
+ * Why a file's chain can't be read, in a few words for the import's line: the reader's own
+ * reason, said for a chain that isn't imported (the document's words say what a document keeps)
+ */
+export function cantReadWhy(reason: ChainNotice): string {
+  const code = reason.key.slice(reason.key.lastIndexOf('.') + 1);
+  const key = `${K}.cantReadWhy.${code}`;
+  return i18n.exists(key) ? i18n.t(key, reason.values) : i18n.t(reason.key, reason.values);
 }
 
 /** *Import…*: a document picked, read, and its chains offered to the library */
@@ -327,11 +342,13 @@ export async function importChains(): Promise<void> {
   if (!parsed.success)
     return say(i18n.t(`${K}.importFailed`, { reason: readError(parsed.error) }), 'error');
   const { roots, versions, unreadable } = importable(parsed.manifest);
-  // The chains this BinEye can't read: counted and named, left out of the import
+  // The chains this BinEye can't read: counted, named, each with why, left out of the import
   const cantRead = unreadable.length
     ? i18n.t(`${K}.cantRead`, {
         count: unreadable.length,
-        chains: unreadable.join(i18n.t('tools.bitsmixer.library.update.listSeparator')),
+        chains: unreadable
+          .map(u => i18n.t(`${K}.cantReadOne`, { name: u.name, why: cantReadWhy(u.reason) }))
+          .join(i18n.t('tools.bitsmixer.library.update.listSeparator')),
       })
     : undefined;
   if (!roots.length)

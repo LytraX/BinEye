@@ -372,6 +372,10 @@ export function Picker() {
     entry: Entry;
     at: HTMLElement | { x: number; y: number };
   } | null>(null);
+  // The entry whose menu the keys opened: Chrome follows the context menu key with a
+  // `contextmenu` event at the row's middle, which mustn't move the menu off the row. A pointer
+  // press clears it, so a right-click is never taken for one
+  const keyMenu = useRef<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   // The list scrolls inside the column, with the app's scrollbar shown while it overflows and a
   // fade at its bottom while there's more below
@@ -432,7 +436,7 @@ export function Picker() {
   }, [entries, query, folded, pinned, searching]);
   const pinnedSet = useMemo(() => new Set(pinned), [pinned]);
   // The open menu's chain as listed now, so its items follow a change of the library or the
-  // document while it's open; a chain no longer listed closes it
+  // document while it's open; a chain that isn't listed closes it
   const menuChain = menu ? entries.find(e => e.key === menu.entry.key)?.chain : undefined;
   useEffect(() => {
     if (menu && !menuChain) setMenu(null);
@@ -745,10 +749,17 @@ export function Picker() {
                             data-picker-pinned={isPinned || undefined}
                             data-picker-nav
                             onMouseDown={e => onEntryDown(e, entry)}
+                            onPointerDown={() => {
+                              keyMenu.current = null;
+                            }}
                             onContextMenu={
                               chain
                                 ? e => {
                                     e.preventDefault();
+                                    if (keyMenu.current === entry.key) {
+                                      keyMenu.current = null;
+                                      return;
+                                    }
                                     setMenu({ entry, at: { x: e.clientX, y: e.clientY } });
                                   }
                                 : undefined
@@ -764,6 +775,7 @@ export function Picker() {
                                 (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))
                               ) {
                                 e.preventDefault();
+                                keyMenu.current = entry.key;
                                 setMenu({ entry, at: e.currentTarget });
                               }
                               // P pins or unpins the focused entry

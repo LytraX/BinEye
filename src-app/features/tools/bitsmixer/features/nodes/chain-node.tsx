@@ -27,6 +27,7 @@ import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { chainColor } from './node-look';
 import { useLineage } from '@/bitsmixer/stores/library-store';
 import { originText } from '@/bitsmixer/features/library/chain-row';
+import { asTr } from '@/bitsmixer/utils/tr';
 import { InputType, OP_NODE_MIN_WIDTH } from './op-node';
 import { ParamRow } from './param-row';
 import { ResultStrip } from './result-strip';
@@ -107,10 +108,7 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
   useRenameAsked(node.id, rename);
   const lineage = useLineage(definition);
   const originHint = useCallback(
-    () =>
-      lineage
-        ? originText(t as unknown as Parameters<typeof originText>[0], lineage.origin, lineage.case)
-        : '',
+    () => (lineage ? originText(asTr(t), lineage.origin, lineage.case) : ''),
     [t, lineage]
   );
   const { inputs, outputs } = useMemo(() => chainPorts(definition), [definition]);

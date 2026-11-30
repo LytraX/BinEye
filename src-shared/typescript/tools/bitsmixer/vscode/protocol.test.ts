@@ -21,7 +21,9 @@ describe("the page's requests", () => {
       { op: 'close', token: 'a1b2' },
       { op: 'edit' },
       { op: 'pick', title: 'Choose a file' },
+      { op: 'pick', title: 'Import chains', document: 'BitsMixer sheets' },
       { op: 'pickSave', suggestedName: 'key.bin' },
+      { op: 'pickSave', suggestedName: 'Mine.bitsmixer.bineye', document: 'BitsMixer sheets' },
       { op: 'writeFile', token: 'a1b2', src: 'export-1', size: 32 },
       { op: 'resolve', doc: 'doc-1', ref: { name: 'a.bin', path: { absolute: 'C:\\a.bin' } } },
       { op: 'allow', doc: 'doc-1', path: 'C:\\a.bin', real: 'D:\\a.bin' },
@@ -41,6 +43,10 @@ describe("the page's requests", () => {
       { op: 'resolve', doc: 'doc 1', ref: { name: 'a', path: {} } },
       { op: 'resolve', doc: 'doc-1', ref: { name: 'a', path: { absolute: 7 } } },
       { op: 'allow', doc: 'doc-1', path: 'C:\\a\0b' },
+      // A document filter's name: the page's words, never empty, a flag or a long text
+      { op: 'pick', title: 'Import chains', document: '' },
+      { op: 'pick', title: 'Import chains', document: true },
+      { op: 'pickSave', suggestedName: 'a.bineye', document: 'x'.repeat(101) },
       { op: 'nope' },
     ];
     for (const r of bad) {

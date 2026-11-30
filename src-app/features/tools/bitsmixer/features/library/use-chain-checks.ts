@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { checksWords, runChecks, type ChecksResult } from './chain-checks';
+import type { Tr } from '@/bitsmixer/utils/tr';
 
 export type ChecksState =
   | { state: 'idle' }
@@ -51,10 +52,7 @@ export function useChainChecks(
 }
 
 /** The checks' words: running, the count, or why they couldn't run */
-export function checksLine(
-  t: (key: string, values?: Record<string, unknown>) => string,
-  s: ChecksState
-): string {
+export function checksLine(t: Tr, s: ChecksState): string {
   if (s.state === 'running') return t('tools.bitsmixer.library.update.checksRunning');
   if (s.state === 'failed')
     return t('tools.bitsmixer.library.update.checksFailedToRun', { error: s.reason });

@@ -42,6 +42,7 @@ import { documentTabs } from '@/bitsmixer/stores/open-chain';
 import { getLibrary, type LibraryEntry, type ReadableEntry, type RemovedEntry } from './index';
 import { ChainRow } from './chain-row';
 import { checksLine, useChainChecks } from './use-chain-checks';
+import { asTr } from '@/bitsmixer/utils/tr';
 import { failedWords } from './chain-checks';
 import { ask } from './ask';
 import { exportChains, importChains } from './chain-files';
@@ -96,6 +97,7 @@ function Detail({
   onShow,
   onFocus,
   onEditing,
+  onLeave,
 }: {
   entry: ReadableEntry;
   readable: readonly ReadableEntry[];
@@ -103,12 +105,16 @@ function Detail({
   onFocus: (id: string) => void;
   /** The card's draft has changes (the chain's name), or not (null) */
   onEditing: (name: string | null) => void;
+  /** Whether the place may leave this chain (a draft with changes asks first) */
+  onLeave: () => Promise<boolean>;
 }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<ChainDoc['card'] | null>(null);
+  const [saving, setSaving] = useState(false);
   const [checking, setChecking] = useState(false);
-  // The revision the card's edit began from: another window's write meanwhile asks first
-  const editedFrom = useRef<string | null>(null);
+  // The entry as it was when the card's edit began: the write meets another window's change
+  // meanwhile, and asks there
+  const editedFrom = useRef<ReadableEntry | null>(null);
   const pool = useCallback(() => [...entry.uses, ...builtInVersions().values()], [entry]);
   const checks = useChainChecks(entry.chain, pool, checking);
   useChainsStore(s => s.revision);
@@ -116,7 +122,8 @@ function Detail({
   const name = chainTitle(entry.chain);
   const used = whereUsed(entry.id, readable);
   const older = olderInners(entry, readable);
-  const changed = !!draft && canonicalJson(draft) !== canonicalJson(entry.chain.card);
+  const changed =
+    !!draft && canonicalJson(draft) !== canonicalJson((editedFrom.current ?? entry).chain.card);
   useEffect(() => {
     onEditing(changed ? name : null);
   }, [changed, name, onEditing]);
@@ -125,27 +132,6 @@ function Detail({
   useEffect(() => {
     setChecking(false);
   }, [entry.id, entry.chain.hash]);
-  useEffect(() => {
-    if (!draft || editedFrom.current === null || editedFrom.current === entry.revision) return;
-    const from = editedFrom.current;
-    editedFrom.current = entry.revision;
-    void ask<'keep' | 'take'>({
-      title: t(`${K}.changedTitle`, { name }),
-      content: t(`${K}.changedQuestion`),
-      icon: 'prompt',
-      buttons: [
-        { label: t(`${K}.keepEdit`), value: 'keep' },
-        { label: t(`${K}.takeThat`), value: 'take' },
-      ],
-      cancel: t(`${K}.cancel`),
-    }).then(answer => {
-      // Only *Take that one* drops the edit; *Keep my edit* and Cancel leave it as typed
-      if (answer === 'take') {
-        setDraft(null);
-        editedFrom.current = null;
-      } else if (from !== entry.revision) editedFrom.current = entry.revision;
-    });
-  }, [entry.revision, draft, name, t]);
 
   const tabsUses = new Map<string, UseOnSheet[]>();
   for (const u of used.sheets) tabsUses.set(u.place, [...(tabsUses.get(u.place) ?? []), u]);
@@ -166,9 +152,11 @@ function Detail({
           size="sm"
           variant="solid"
           data-bm-library-action="edit"
-          onClick={() => {
-            if (editChain(entry)) closeLibraryPlace();
-          }}
+          onClick={() =>
+            void onLeave().then(go => {
+              if (go && editChain(entry)) closeLibraryPlace();
+            })
+          }
         >
           {t(`${K}.edit`)}
         </Button>
@@ -179,7 +167,7 @@ function Detail({
           data-bm-library-action="rename"
           disabled={!!draft}
           onClick={() => {
-            editedFrom.current = entry.revision;
+            editedFrom.current = entry;
             setDraft(entry.chain.card);
           }}
         >
@@ -224,11 +212,18 @@ function Detail({
             <Button
               size="sm"
               data-bm-library-card-save
+              loading={saving}
               onClick={() => {
                 const card = draft;
-                setDraft(null);
-                editedFrom.current = null;
-                void writeCard(entry, card);
+                setSaving(true);
+                void writeCard(editedFrom.current ?? entry, card)
+                  .then(done => {
+                    // Written, or the other window's card taken: the draft goes; else it stays
+                    if (done === 'kept') return;
+                    setDraft(null);
+                    editedFrom.current = null;
+                  })
+                  .finally(() => setSaving(false));
               }}
             >
               {t(`${K}.save`)}
@@ -250,7 +245,7 @@ function Detail({
       )}
       {checks.state !== 'idle' && (
         <div className={styles.checks} data-bm-library-checks={checks.state}>
-          {checksLine(t as unknown as Parameters<typeof checksLine>[0], checks)}
+          {checksLine(asTr(t), checks)}
           {checks.state === 'done' && checks.result.failing.length > 0 && (
             <ul className={styles.lines}>
               {checks.result.failing.map(f => (
@@ -390,24 +385,29 @@ export function LibraryPlace() {
   const [focused, setFocused] = useState<string | null>(null);
   // The chain whose card draft has changes, by name: it stays shown until they're saved or dropped
   const [editing, setEditing] = useState<string | null>(null);
-  /** Another chain shown: a card draft with changes is dropped only when the user says so */
+  /**
+   * The chain shown left (another chain, the place closed, a link, *Edit*): a card draft with
+   * changes is dropped only when the user says so. True to go on
+   */
+  const leave = useCallback(async () => {
+    if (!editing) return true;
+    const discard = await ask({
+      title: i18n.t(`${K}.discardTitle`, { name: editing }),
+      content: i18n.t(`${K}.discardQuestion`),
+      icon: 'warning',
+      buttons: [{ label: i18n.t(`${K}.discard`), value: true, color: 'danger' }],
+      cancel: i18n.t(`${K}.keepEditing`),
+    });
+    return !!discard;
+  }, [editing]);
   const choose = useCallback(
     async (id: string) => {
       if (id === focused) return;
-      if (editing) {
-        const discard = await ask({
-          title: i18n.t(`${K}.discardTitle`, { name: editing }),
-          content: i18n.t(`${K}.discardQuestion`),
-          icon: 'warning',
-          buttons: [{ label: i18n.t(`${K}.discard`), value: true, color: 'danger' }],
-          cancel: i18n.t(`${K}.keepEditing`),
-        });
-        if (!discard) return;
-      }
-      setFocused(id);
+      if (await leave()) setFocused(id);
     },
-    [focused, editing]
+    [focused, leave]
   );
+  const close = () => void leave().then(go => go && closeLibraryPlace());
   const [ticked, setTicked] = useState(new Set<string>());
   const readable = useMemo(() => (entries ?? []).flatMap(e => (e.ok ? [e] : [])), [entries]);
   const rows = useMemo(() => {
@@ -439,7 +439,8 @@ export function LibraryPlace() {
   }, [open, entries, rows, focused, editing]);
   const current = entries?.find(e => e.id === focused) ?? null;
   // A link to an instance: its sheet shown, the node selected and centred, the dialog closed
-  const show = (use: UseOnSheet) => {
+  const show = async (use: UseOnSheet) => {
+    if (!(await leave())) return;
     closeLibraryPlace();
     showInstance(use);
     requestAnimationFrame(() =>
@@ -458,7 +459,7 @@ export function LibraryPlace() {
   };
   const exported = readable.filter(e => ticked.has(e.id));
   return (
-    <Modal open={open} onClose={closeLibraryPlace}>
+    <Modal open={open} onClose={close}>
       <ModalDialog
         className={styles.dialog}
         aria-labelledby="bm-library-title"
@@ -613,8 +614,9 @@ export function LibraryPlace() {
                   key={current.id}
                   entry={current}
                   readable={readable}
-                  onShow={show}
+                  onShow={use => void show(use)}
                   onFocus={id => void choose(id)}
+                  onLeave={leave}
                   onEditing={setEditing}
                 />
               )}

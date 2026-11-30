@@ -26,6 +26,7 @@ import {
   useSheetStore,
   type NewNode,
 } from '@/bitsmixer/stores/sheet-store';
+import type { Tr } from '@/bitsmixer/utils/tr';
 
 /** One offer, with what the sheet does when it's chosen */
 export interface DropCandidate {
@@ -111,8 +112,6 @@ function signature(entry: Entry): React.ReactNode {
     </>
   );
 }
-
-type Tr = (key: string, values?: Record<string, unknown>) => string;
 
 /** What the released drag is: a wire carrying a type, or the input port a drag was pulled from */
 export type DropDrag =

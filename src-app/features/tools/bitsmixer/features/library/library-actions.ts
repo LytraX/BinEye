@@ -57,8 +57,8 @@ import {
   useLibraryStore,
 } from '@/bitsmixer/stores/library-store';
 import { chainTitle } from '@/bitsmixer/stores/chain-interface';
-import { getLibrary, type ReadableEntry } from './index';
-import { runChecks, failedWords } from './chain-checks';
+import { getLibrary, type ReadableEntry, type WriteResult as LibraryWrite } from './index';
+import { runChecks, failedWords, type ChecksResult } from './chain-checks';
 import { ask } from './ask';
 import {
   AddList,
@@ -149,7 +149,7 @@ export function copyInstance(nodeId: string): void {
 // ---- Add to library and Push to library ---------------------------------------------------------
 
 /** What the library's file of a chain holds: the chain with its card, and every chain it uses */
-function libraryContent(
+export function libraryContent(
   version: ChainDoc,
   pool: readonly ChainDoc[]
 ): { chain: ChainDoc; uses: ChainDoc[] } {
@@ -232,6 +232,38 @@ export interface CheckProblem {
   line: string;
 }
 
+/** A version's checks as they came out: their result, or why they couldn't run */
+export type ChecksOutcome = { result: ChecksResult } | { error: unknown };
+
+/** A version's checks, run once: what they gave, never thrown */
+export async function checksOutcome(
+  version: ChainDoc,
+  pool: readonly ChainDoc[],
+  signal?: AbortSignal
+): Promise<ChecksOutcome> {
+  try {
+    return { result: await runChecks(version, pool, signal) };
+  } catch (error) {
+    return { error };
+  }
+}
+
+/** What fails or can't run in a version's checks, in words */
+export function problemsOf(version: ChainDoc, outcome: ChecksOutcome): CheckProblem[] {
+  const name = chainTitle(version);
+  if ('error' in outcome)
+    return [
+      {
+        unavailable: true,
+        line: i18n.t(`${ADD}.checkLine`, { name, line: reasonOf(outcome.error) }),
+      },
+    ];
+  return outcome.result.failing.map(f => ({
+    unavailable: f.notChecked,
+    line: i18n.t(`${ADD}.checkLine`, { name, line: failedWords(f) }),
+  }));
+}
+
 /** The checks of each version to write, run together: what fails or can't run, in words */
 export async function checkProblems(
   versions: readonly ChainDoc[],
@@ -239,22 +271,7 @@ export async function checkProblems(
   signal?: AbortSignal
 ): Promise<CheckProblem[]> {
   const results = await Promise.all(
-    versions.map(async version => {
-      try {
-        const result = await runChecks(version, pool, signal);
-        return result.failing.map(f => ({
-          unavailable: f.notChecked,
-          line: i18n.t(`${ADD}.checkLine`, { name: chainTitle(version), line: failedWords(f) }),
-        }));
-      } catch (error) {
-        return [
-          {
-            unavailable: true,
-            line: i18n.t(`${ADD}.checkLine`, { name: chainTitle(version), line: reasonOf(error) }),
-          },
-        ];
-      }
-    })
+    versions.map(async version => problemsOf(version, await checksOutcome(version, pool, signal)))
   );
   return results.flat();
 }
@@ -715,6 +732,19 @@ function groupById(versions: readonly ChainDoc[]): ChainDoc[][] {
 
 export const pushToLibrary = addToLibrary;
 
+/** Why the library refused a write (its content, or an entry it can't read there), in words */
+export function writeFailure(
+  r: Extract<LibraryWrite, { code: 'invalid' | 'unreadable' }>,
+  name: string
+): string {
+  if (r.code === 'invalid') {
+    const reason = typeof r.reason === 'string' ? r.reason : i18n.t(r.reason.key, r.reason.values);
+    return i18n.t(`${ADD}.invalid`, { name, reason });
+  }
+  const reason = r.current.ok ? '' : i18n.t(r.current.reason.key, r.current.reason.values);
+  return i18n.t(`${ADD}.unreadable`, { name, reason });
+}
+
 export async function writeOne(
   version: ChainDoc,
   pool: readonly ChainDoc[],
@@ -733,15 +763,7 @@ export async function writeOne(
       return { reason: i18n.t(`${ADD}.invalid`, { name, reason: reasonOf(error) }) };
     }
     if (r.ok) return { written: version };
-    if (r.code === 'invalid') {
-      const reason =
-        typeof r.reason === 'string' ? r.reason : i18n.t(r.reason.key, r.reason.values);
-      return { reason: i18n.t(`${ADD}.invalid`, { name, reason }) };
-    }
-    if (r.code === 'unreadable') {
-      const reason = r.current.ok ? '' : i18n.t(r.current.reason.key, r.current.reason.values);
-      return { reason: i18n.t(`${ADD}.unreadable`, { name, reason }) };
-    }
+    if (r.code !== 'changed') return { reason: writeFailure(r, name) };
     const current = r.current;
     if (!current) {
       const again = await ask({

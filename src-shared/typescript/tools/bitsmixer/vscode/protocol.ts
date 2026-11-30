@@ -71,14 +71,15 @@ export type BmRequest =
   | { op: 'edit' }
   /**
    * The open dialog: a file for a File node, an Input node, or a link's Locate…; with `document`,
-   * a BitsMixer document (a chain import), its filter the documents'
+   * a BitsMixer document (a chain import), the dialog's filter named `document` (the app's words
+   * for the file type, as `title` is)
    */
-  | { op: 'pick'; title: string; document?: true }
+  | { op: 'pick'; title: string; document?: string }
   /**
    * The save dialog, for *Save the data as a file…*; with `document`, a BitsMixer document (a
-   * chain export), its filter the documents'
+   * chain export), the dialog's filter named `document`
    */
-  | { op: 'pickSave'; suggestedName: string; document?: true }
+  | { op: 'pickSave'; suggestedName: string; document?: string }
   /** Writes a file the page serves (`src`, `size` bytes) to a save dialog's token */
   | { op: 'writeFile'; token: string; src: string; size: number }
   /**
@@ -180,6 +181,11 @@ export function isBmOffset(v: unknown): v is number {
   return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 }
 
+/** A dialog filter's name, when one is given: the app's words, short */
+function isFilterName(v: unknown): boolean {
+  return v === undefined || (typeof v === 'string' && v.length > 0 && v.length <= 100);
+}
+
 function isLength(v: unknown): v is number {
   return isBmOffset(v) && v <= BM_PIECE;
 }
@@ -225,16 +231,12 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
       case 'edit':
         return true;
       case 'pick':
-        return (
-          typeof v.title === 'string' &&
-          v.title.length <= 200 &&
-          (v.document === undefined || v.document === true)
-        );
+        return typeof v.title === 'string' && v.title.length <= 200 && isFilterName(v.document);
       case 'pickSave':
         return (
           typeof v.suggestedName === 'string' &&
           v.suggestedName.length <= 260 &&
-          (v.document === undefined || v.document === true)
+          isFilterName(v.document)
         );
       case 'writeFile':
         return isBmToken(v.token) && isBmToken(v.src) && isBmOffset(v.size);

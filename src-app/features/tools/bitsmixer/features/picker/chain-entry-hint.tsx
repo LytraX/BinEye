@@ -19,8 +19,7 @@ import { chainPortLabel } from '@/bitsmixer/stores/chain-interface';
 import { lineageText, originText } from '@/bitsmixer/features/library/chain-row';
 import { caseHasMark } from '@shared/tools/bitsmixer/chain-lineage';
 import { checksLine, useChainChecks } from '@/bitsmixer/features/library/use-chain-checks';
-
-type Tr = (key: string, values?: Record<string, unknown>) => string;
+import { asTr, type Tr } from '@/bitsmixer/utils/tr';
 
 /** Where a listed chain comes from, in words: one listed by the document says its copy's case */
 export function listedOrigin(t: Tr, c: ListedChain): string {
@@ -68,7 +67,7 @@ const CHECKS_AFTER_MS = 300;
 
 function HintText({ chain }: { chain: ListedChain }) {
   const { t } = useTranslation();
-  const tr = t as unknown as Tr;
+  const tr = asTr(t);
   const [armed, setArmed] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setArmed(true), CHECKS_AFTER_MS);

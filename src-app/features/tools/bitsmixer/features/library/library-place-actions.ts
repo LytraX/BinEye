@@ -9,10 +9,14 @@
  *   revision after the inner chain's checks.
  * The writes go through the add's own write (`writeOne`) and its questions.
  */
+import { createElement } from 'react';
 import i18n from 'i18next';
 import { canonicalJson, chainLineage } from '@shared/format/bitsmixer/chains';
-import { isBuiltInChainId, type ChainDoc } from '@shared/format/bitsmixer/schema';
+import { isBuiltInChainId, type ChainDoc, type NodeDoc } from '@shared/format/bitsmixer/schema';
+import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import {
+  chainReadOf,
   chainRefOf,
   commitDefinition,
   commitRefusal,
@@ -26,14 +30,25 @@ import { readLibrary, useLibraryStore } from '@/bitsmixer/stores/library-store';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
-import { bringVersions, documentTabs, goTo, openAlone } from '@/bitsmixer/stores/open-chain';
-import { createElement } from 'react';
-import { compareVersions, instanceLosses, portsOf } from '@shared/tools/bitsmixer/chain-compare';
-import { wireWords } from '@/bitsmixer/stores/open-chain';
+import {
+  bringVersions,
+  documentTabs,
+  goTo,
+  openAlone,
+  wireWords,
+} from '@/bitsmixer/stores/open-chain';
+import { compareVersions, portsOf } from '@shared/tools/bitsmixer/chain-compare';
 import { getLibrary, type ReadableEntry } from './index';
 import { ask } from './ask';
-import { checkProblems, confirmChecks, endWords, say, writeOne } from './library-actions';
-import { runChecks } from './chain-checks';
+import {
+  checksOutcome,
+  confirmChecks,
+  endWords,
+  libraryContent,
+  problemsOf,
+  say,
+  writeFailure,
+} from './library-actions';
 import { UpdateDiff, valueText } from './library-dialogs';
 
 const K = 'tools.bitsmixer.library.place';
@@ -45,37 +60,39 @@ function poolOf(entry: { uses: readonly ChainDoc[] }): ChainDoc[] {
   return [...entry.uses, ...builtInVersions().values()];
 }
 
+/** What a card's write came to: written, the other window's card taken, or the draft kept */
+export type CardWrite = 'written' | 'theirs' | 'kept';
+
 /**
- * The card changed in the library: the same version, its presentation written (8.2). The card goes
- * on the chain as the library holds it when written: a newer version from another window keeps its
- * hash and content, and gets this card. When that window changed the card too, the user chooses
- * whose card stays
+ * The card changed in the library: the same version, its presentation written (8.2). `from` is the
+ * entry as it was when the edit began, so a write by another window meanwhile is met here. The card
+ * goes on the chain as the library holds it when written: a newer version keeps its hash and
+ * content, and gets this card. Each time the card there differs from the one the write began from,
+ * the user chooses whose card stays; Cancel, or a failure, keeps the draft
  */
-export async function writeCard(entry: ReadableEntry, card: ChainDoc['card']): Promise<boolean> {
+export async function writeCard(from: ReadableEntry, card: ChainDoc['card']): Promise<CardWrite> {
   const library = getLibrary();
-  const name = chainTitle({ ...entry.chain, card });
+  const name = chainTitle({ ...from.chain, card });
   const cardOf = (c: ChainDoc) => canonicalJson(c.card);
-  let target: ReadableEntry = entry;
-  let asked = false;
+  let target: ReadableEntry = from;
   for (;;) {
     const version: ChainDoc = withoutDocumentFlags({ ...target.chain, card });
     let r;
     try {
-      r = await library.write(entry.id, { chain: version, uses: target.uses }, target.revision);
+      r = await library.write(from.id, { chain: version, uses: target.uses }, target.revision);
     } catch (error) {
       say(i18n.t(`${K}.cardFailed`, { name, reason: String(error) }), 'error');
-      return false;
+      return 'kept';
     }
     if (r.ok) break;
     if (r.code === 'changed' && r.current?.ok) {
       const current = r.current;
-      // The card itself changed there too: whose card stays is the user's choice, asked once
+      // The card there isn't the one this write began from (nor this one): whose card stays is
+      // the user's choice, asked at each such change
       if (
-        !asked &&
-        cardOf(current.chain) !== cardOf(entry.chain) &&
+        cardOf(current.chain) !== cardOf(target.chain) &&
         cardOf(current.chain) !== canonicalJson(card)
       ) {
-        asked = true;
         const choice = await ask<'use' | 'replace'>({
           title: i18n.t(`${K}.cardChangedTitle`, { name: chainTitle(current.chain) }),
           content: i18n.t(`${K}.cardChangedQuestion`),
@@ -88,8 +105,9 @@ export async function writeCard(entry: ReadableEntry, card: ChainDoc['card']): P
         });
         if (choice !== 'replace') {
           await readLibrary(library);
-          if (choice === 'use') say(i18n.t(`${K}.cardKept`, { name: chainTitle(current.chain) }));
-          return false;
+          if (choice !== 'use') return 'kept';
+          say(i18n.t(`${K}.cardKept`, { name: chainTitle(current.chain) }));
+          return 'theirs';
         }
       }
       target = current;
@@ -112,11 +130,11 @@ export async function writeCard(entry: ReadableEntry, card: ChainDoc['card']): P
           }),
       'error'
     );
-    return false;
+    return 'kept';
   }
   await readLibrary(library);
   say(i18n.t(`${K}.cardWritten`, { name }));
-  return true;
+  return 'written';
 }
 
 /** *Remove*: asked, then to *Removed* (30 days); documents that use it keep their copies */
@@ -227,112 +245,211 @@ export function olderInners(entry: ReadableEntry, entries: readonly ReadableEntr
   return out;
 }
 
+/** An update of an inner chain worked out on an outer chain as it is: what it writes and drops */
+export interface UpdatePlan {
+  /** The outer chain's new version, and the versions it holds now */
+  outer: ChainDoc;
+  versions: ChainDoc[];
+  /** The wires that go with the inner version's removed ports, in words, from the commit itself */
+  wires: string[];
+  /** The values of removed parameters the commit took off the instances, in words */
+  values: string[];
+}
+
 /**
- * *Update it to the library's* (scenario 4): the inner chain's checks first; then the library's
- * inner version taken in place of the one named, through the edit step with its propagation, so
- * every holder on the path (a chain between them, then the outer chain) gets a new version, as an
- * edit inside a nested definition does. A port or parameter the inner version removed drops the
- * wires and values that used it, as the update dialog's take does; with any to drop, that dialog's
- * comparison is shown first. The outer chain's new version is written with its revision and the
- * versions it now holds; the library's own entries of the chains between are left as they are
+ * The update worked out on `base`: the library's inner version in place of `used`, through the
+ * edit step with its propagation, so every holder on the path gets a new version. What goes is
+ * read from that same commit (its dropped wires, plain and converted; the values it took off),
+ * each holder found by its version, never by its title. A string: why it can't be done
  */
-export async function updateInner(entry: ReadableEntry, older: OlderInner): Promise<void> {
-  const { inner, used } = older;
-  const innerName = chainTitle(inner.chain);
-  const name = chainTitle(entry.chain);
-  const problems = await checkProblems([inner.chain], poolOf(inner));
-  if (!(await confirmChecks(problems, innerName))) return;
+export function planUpdate(
+  base: ReadableEntry,
+  used: ChainDoc,
+  inner: ReadableEntry
+): UpdatePlan | string {
+  const name = chainTitle(base.chain);
   const byKey = new Map<string, ChainDoc>();
-  for (const v of [entry.chain, ...entry.uses, ...inner.uses, inner.chain])
+  for (const v of [base.chain, ...base.uses, ...inner.uses, inner.chain])
     byKey.set(versionKey(v), v);
   const versions = [...byKey.values()];
-  const diff = compareVersions(used, inner.chain);
-  // What would go: the wires and values on the removed ports of each instance of the version named
-  const holders = versions.filter(v =>
-    v.sheet.nodes.some(n => {
-      const r = chainRefOf(n);
-      return !!r && versionKey(r) === versionKey(used);
-    })
-  );
-  const facts = holders.map(h => ({
-    place: chainTitle(h),
-    nodes: h.sheet.nodes.map(n => ({
-      id: n.id,
-      ...((n as { params?: Record<string, unknown> }).params
-        ? { params: (n as { params: Record<string, unknown> }).params }
-        : {}),
-    })),
-    edges: h.sheet.edges,
-  }));
-  const isUse = (k: number, id: string) =>
-    holders[k].sheet.nodes.some(n => {
-      const r = n.id === id && chainRefOf(n);
-      return !!r && versionKey(r) === versionKey(used);
-    });
-  const losses = instanceLosses(facts, isUse, diff.removedPorts);
-  if (losses.wires.length || losses.values.length) {
-    const ports = new Map(
-      [...portsOf(used).values()].map(p => [p.port, p.name] as [string, string])
-    );
-    for (const p of used.params) ports.set(p.id, p.name);
-    const nodesOf = (place: string) =>
-      holders[facts.findIndex(f => f.place === place)]?.sheet.nodes ?? [];
-    const names = new Map(versions.map(v => [versionKey(v), chainTitle(v)]));
-    const U = 'tools.bitsmixer.library.update';
-    const go = await ask<true>({
-      title: i18n.t(`${K}.updateTitle`, { name, inner: innerName }),
-      content: createElement(UpdateDiff, {
-        here: used,
-        source: inner.chain,
-        origin: 'library',
-        diff,
-        wires: losses.wires.map(w =>
-          wireWords(nodesOf(w.place), w.wire, w.place, ports, new Set([w.instance]))
-        ),
-        values: losses.values.map(v =>
-          i18n.t(`${U}.valueGoes`, {
-            value: `${ports.get(v.param) ?? v.param} = ${valueText(v.value)}`,
-            node: v.instance,
-            place: v.place,
-          })
-        ),
-        bothChanged: false,
-        nameOf: ref => names.get(versionKey(ref)) ?? ref.id,
-        endOf: (version, at, kind) => endWords(version, versions, at, kind),
-        checks: signal => runChecks(inner.chain, poolOf(inner), signal),
-      }),
-      buttons: [
-        {
-          label: losses.wires.length
-            ? i18n.t(`${K}.updateDrop`, { count: losses.wires.length })
-            : i18n.t(`${K}.updateApply`),
-          value: true,
-          color: 'danger',
-        },
-      ],
-      cancel: i18n.t(`${K}.cancel`),
-    });
-    if (!go) return;
-  }
   let commit;
   try {
     commit = commitDefinition({ versions, bases: {}, remembered: new Map() }, used, inner.chain);
   } catch (error) {
-    return say(i18n.t(`${K}.updateFailed`, { name, reason: String(error) }), 'error');
+    return i18n.t(`${K}.updateFailed`, { name, reason: String(error) });
   }
   const refusal = commitRefusal(commit, [], { isEffectOp });
   if (refusal)
-    return say(
-      i18n.t(`${K}.updateFailed`, { name, reason: i18n.t(refusal.key, refusal.values) }),
-      'error'
+    return i18n.t(`${K}.updateFailed`, { name, reason: i18n.t(refusal.key, refusal.values) });
+  const outer = commit.moves.find(m => versionKey(m.from) === versionKey(base.chain))?.to;
+  if (!outer) return i18n.t(`${K}.updateNothing`, { name, inner: chainTitle(inner.chain) });
+  // Each holder as it was, by the key of the version that replaced it
+  const before = new Map<string, ChainDoc>();
+  for (const m of commit.moves) {
+    const was = byKey.get(versionKey(m.from));
+    if (was) before.set(versionKey(m.to), was);
+  }
+  const replaced = new Set(commit.moves.map(m => versionKey(m.from)));
+  // The version a holder's node is an instance of, when the commit replaced that version
+  const instanceOf = (holder: ChainDoc, node: string) => {
+    const r = chainRefOf(holder.sheet.nodes.find(n => n.id === node));
+    return r && replaced.has(versionKey(r)) ? byKey.get(versionKey(r)) : undefined;
+  };
+  const portNames = (version: ChainDoc) => {
+    const names = new Map(
+      [...portsOf(version).values()].map(p => [p.port, p.name] as [string, string])
     );
-  const outer = commit.moves.find(m => versionKey(m.from) === versionKey(entry.chain))?.to;
-  if (!outer) return say(i18n.t(`${K}.updateNothing`, { name, inner: innerName }), 'error');
-  const pool = [...commit.state.versions, ...builtInVersions().values()];
-  const result = await writeOne(outer, pool, entry.revision);
-  await readLibrary(getLibrary());
-  if ('written' in result) say(i18n.t(`${K}.updated`, { name, inner: innerName }));
-  else say(result.reason, result.chosen ? 'info' : 'error');
+    for (const p of version.params) names.set(p.id, p.name);
+    return names;
+  };
+  // A holder's nodes as its definition's sheet names them: its ports by their names, the rest by
+  // their titles
+  const read = chainReadOf(versions);
+  const named = (holder: ChainDoc) =>
+    holder.sheet.nodes.map(n =>
+      n.type === 'chainInput' || n.type === 'chainOutput'
+        ? ({ id: n.id, x: n.x, y: n.y, kind: n.type, raw: n } as BmUiNode)
+        : nodeFromDoc(n as NodeDoc, read)
+    );
+  const wires = commit.dropped.flatMap(d => {
+    const holder = before.get(versionKey(d.definition));
+    if (!holder) return [];
+    const ends = [d.from.node, d.to.node].filter(n => instanceOf(holder, n));
+    const version = ends.length ? instanceOf(holder, ends[0]) : undefined;
+    return [
+      wireWords(
+        named(holder),
+        d,
+        chainTitle(holder),
+        version ? portNames(version) : new Map(),
+        new Set(ends)
+      ),
+    ];
+  });
+  const values: string[] = [];
+  for (const m of commit.moves) {
+    const holder = byKey.get(versionKey(m.from));
+    if (!holder) continue;
+    for (const n of holder.sheet.nodes) {
+      const was = (n as { params?: Record<string, unknown> }).params;
+      const version = was && instanceOf(holder, n.id);
+      if (!was || !version) continue;
+      const after = m.to.sheet.nodes.find(x => x.id === n.id) as
+        | { params?: Record<string, unknown> }
+        | undefined;
+      const now = after?.params ?? {};
+      const names = portNames(version);
+      for (const [param, value] of Object.entries(was))
+        if (!(param in now))
+          values.push(
+            i18n.t('tools.bitsmixer.library.update.valueGoes', {
+              value: `${names.get(param) ?? param} = ${valueText(value)}`,
+              node: n.id,
+              place: chainTitle(holder),
+            })
+          );
+    }
+  }
+  return { outer, versions: [...commit.state.versions], wires, values };
+}
+
+/**
+ * *Update it to the library's* (scenario 4): the inner chain's checks, run once, first; then the
+ * update worked out (`planUpdate`), its comparison shown when it drops wires or values, and the
+ * outer chain's new version written with its revision. When another window wrote the outer chain
+ * meanwhile, the update is worked out again on it as it is now; it asks only when that version no
+ * longer uses the inner version this began from. The library's own entries of the chains between
+ * are left as they are
+ */
+export async function updateInner(entry: ReadableEntry, older: OlderInner): Promise<void> {
+  const { inner } = older;
+  const innerName = chainTitle(inner.chain);
+  const name = chainTitle(entry.chain);
+  const outcome = await checksOutcome(inner.chain, poolOf(inner));
+  if (!(await confirmChecks(problemsOf(inner.chain, outcome), innerName))) return;
+  const library = getLibrary();
+  // The drops the user has agreed to: a plan worked out again asks only for new ones
+  const agreed = new Set<string>();
+  let base = entry;
+  let used = older.used;
+  for (;;) {
+    const plan = planUpdate(base, used, inner);
+    if (typeof plan === 'string') return say(plan, 'error');
+    const lines = [...plan.wires, ...plan.values];
+    if (lines.some(l => !agreed.has(l))) {
+      const versions = plan.versions;
+      const go = await ask<true>({
+        title: i18n.t(`${K}.updateTitle`, { name, inner: innerName }),
+        content: createElement(UpdateDiff, {
+          here: used,
+          // The version the outer chain holds, in the library
+          hereTitle: i18n.t(`${K}.updateHere`, { name }),
+          source: inner.chain,
+          origin: 'library',
+          diff: compareVersions(used, inner.chain),
+          wires: plan.wires,
+          values: plan.values,
+          bothChanged: false,
+          nameOf: ref =>
+            chainTitle(versions.find(v => versionKey(v) === versionKey(ref)) ?? inner.chain),
+          endOf: (version, at, kind) => endWords(version, versions, at, kind),
+          // The checks that already ran, not a second run
+          checks: () =>
+            'error' in outcome
+              ? Promise.reject(
+                  outcome.error instanceof Error ? outcome.error : new Error(String(outcome.error))
+                )
+              : Promise.resolve(outcome.result),
+        }),
+        buttons: [
+          {
+            label: plan.wires.length
+              ? i18n.t(`${K}.updateDrop`, { count: plan.wires.length })
+              : i18n.t(`${K}.updateApply`),
+            value: true,
+            color: 'danger',
+          },
+        ],
+        cancel: i18n.t(`${K}.cancel`),
+      });
+      if (!go) return;
+      for (const l of lines) agreed.add(l);
+    }
+    const pool = [...plan.versions, ...builtInVersions().values()];
+    let r;
+    try {
+      r = await library.write(entry.id, libraryContent(plan.outer, pool), base.revision);
+    } catch (error) {
+      return say(i18n.t(`${K}.updateFailed`, { name, reason: String(error) }), 'error');
+    }
+    if (r.ok) {
+      await readLibrary(library);
+      return say(i18n.t(`${K}.updated`, { name, inner: innerName }));
+    }
+    if (r.code !== 'changed') return say(writeFailure(r, name), 'error');
+    await readLibrary(library);
+    const current = r.current;
+    if (!current) return say(i18n.t(`${K}.updateGone`, { name }), 'error');
+    if (!current.ok)
+      return say(writeFailure({ ok: false, code: 'unreadable', current }, name), 'error');
+    // The outer chain as another window left it, still on the same inner version: worked out again
+    if (nestedVersions(current.chain, current.uses).some(v => versionKey(v) === versionKey(used))) {
+      base = current;
+      continue;
+    }
+    const now = olderInners(current, [inner]).find(o => o.inner.id === inner.id);
+    if (!now) return say(i18n.t(`${K}.updateDone`, { name, inner: innerName }));
+    const again = await ask<true>({
+      title: i18n.t(`${K}.updateChangedTitle`, { name }),
+      content: i18n.t(`${K}.updateChangedQuestion`, { name, inner: innerName }),
+      icon: 'prompt',
+      buttons: [{ label: i18n.t(`${K}.updateApply`), value: true }],
+      cancel: i18n.t(`${K}.cancel`),
+    });
+    if (!again) return;
+    base = current;
+    used = now.used;
+  }
 }
 
 /** The document's chains of an id, for the library's place to say the document holds it */

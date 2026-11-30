@@ -8,10 +8,16 @@ import { useSheetStore } from './sheet-store';
 import { allSheets, useSheetsStore } from './sheets-store';
 import { chainsForManifest, useChainsStore } from './chains';
 import { addToLibrary, addVersions } from '@/bitsmixer/features/library/library-actions';
-import { exportManifest, exportName, importable } from '@/bitsmixer/features/library/chain-files';
+import {
+  cantReadWhy,
+  exportManifest,
+  exportName,
+  importable,
+} from '@/bitsmixer/features/library/chain-files';
 import {
   olderInners,
   showInstance,
+  planUpdate,
   updateInner,
   whereUsed,
   writeCard,
@@ -2056,7 +2062,8 @@ describe('the picker’s chains and the library’s place', () => {
     } as unknown as ManifestDoc;
     const { roots, versions, unreadable } = importable(manifest);
     // A chain of a newer format: named, with why, never offered
-    expect(unreadable).toEqual([unused.card.name]);
+    expect(unreadable.map(u => u.name)).toEqual([unused.card.name]);
+    expect(cantReadWhy(unreadable[0].reason)).toBe('made by a newer BinEye');
     expect(roots.map(v => v.id)).toEqual([outer.id, tag.id, inner.id]);
     expect(versions.map(v => v.id)).toContain(builtIn.id);
   });
@@ -2073,7 +2080,7 @@ describe('the picker’s chains and the library’s place', () => {
     entries.push(published(tag));
     await readLibrary(libraryModule.getLibrary());
     const revision = useChainsStore.getState().revision;
-    expect(await writeCard(published(tag), { ...tag.card, name: 'Renamed' })).toBe(true);
+    expect(await writeCard(published(tag), { ...tag.card, name: 'Renamed' })).toBe('written');
     expect(write).toHaveBeenCalledTimes(1);
     const [id, data, expected] = write.mock.calls[0];
     expect([id, data.chain.hash, data.chain.card.name, expected]).toEqual([
@@ -2102,7 +2109,7 @@ describe('the picker’s chains and the library’s place', () => {
     it('puts the card on the newer version, its hash kept, when only the content changed', async () => {
       const current = theirs(tag.card);
       meet(current);
-      expect(await writeCard(published(tag), { ...tag.card, name: 'Renamed' })).toBe(true);
+      expect(await writeCard(published(tag), { ...tag.card, name: 'Renamed' })).toBe('written');
       expect(write).toHaveBeenCalledTimes(2);
       const [, data, expected] = write.mock.calls[1];
       expect([data.chain.hash, data.chain.card.name, expected]).toEqual([
@@ -2122,7 +2129,7 @@ describe('the picker’s chains and the library’s place', () => {
         expect(useDialogStore.getState().title).toBe('Their name’s card changed in another window');
         if (answer === 'use') await useDialogStore.getState().onConfirm?.();
         else await useDialogStore.getState().actions?.[0]?.onAction();
-        expect(await writing).toBe(answer === 'replace');
+        expect(await writing).toBe(answer === 'replace' ? 'written' : 'theirs');
         expect(write).toHaveBeenCalledTimes(answer === 'replace' ? 2 : 1);
         if (answer === 'replace') {
           const [, data, expected] = write.mock.calls[1];
@@ -2134,6 +2141,57 @@ describe('the picker’s chains and the library’s place', () => {
         }
       }
     );
+
+    /** The dialog shown now, after the write's awaits */
+    const dialogShown = async () => {
+      for (let k = 0; k < 30 && !useDialogStore.getState().open; k++) await Promise.resolve();
+      return useDialogStore.getState().open ? useDialogStore.getState().title : null;
+    };
+
+    it('asks again when, after *Replace it*, the card changed there once more', async () => {
+      const first = theirs({ ...tag.card, name: 'Their name' });
+      const againBody = {
+        ...tagOther,
+        history: [first.chain.hash],
+        card: { ...tag.card, name: 'Third name' },
+      };
+      const again = {
+        ...published({ ...againBody, hash: hashChain(againBody) }),
+        revision: 'r-again',
+      };
+      const plain = write.getMockImplementation();
+      if (!plain) throw new Error('The library write mock is missing');
+      write
+        .mockImplementationOnce(() =>
+          Promise.resolve({ ok: false, code: 'changed', current: first })
+        )
+        .mockImplementationOnce(() =>
+          Promise.resolve({ ok: false, code: 'changed', current: again })
+        );
+      write.mockImplementation(plain);
+      const writing = writeCard(published(tag), { ...tag.card, name: 'My name' });
+      expect(await dialogShown()).toBe('Their name’s card changed in another window');
+      await useDialogStore.getState().actions?.[0]?.onAction();
+      expect(await dialogShown()).toBe('Third name’s card changed in another window');
+      await useDialogStore.getState().actions?.[0]?.onAction();
+      expect(await writing).toBe('written');
+      expect(write).toHaveBeenCalledTimes(3);
+      const [, data, expected] = write.mock.calls[2];
+      expect([data.chain.hash, data.chain.card.name, expected]).toEqual([
+        again.chain.hash,
+        'My name',
+        'r-again',
+      ]);
+    });
+
+    it('keeps the draft on Cancel: nothing written, the result says so', async () => {
+      meet(theirs({ ...tag.card, name: 'Their name' }));
+      const writing = writeCard(published(tag), { ...tag.card, name: 'My name' });
+      expect(await dialogShown()).toBe('Their name’s card changed in another window');
+      useDialogStore.getState().onCancel?.();
+      expect(await writing).toBe('kept');
+      expect(write).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('updates a library chain to the library’s newer inner version, its checks first', async () => {
@@ -2311,6 +2369,153 @@ describe('the picker’s chains and the library’s place', () => {
         false
       );
       expect(mid2.sheet.edges.some(e => e.from.node === 'part' && e.from.port === 'o1')).toBe(true);
+    });
+
+    // i2 without the leaf's second output
+    const withoutSecond = () => {
+      const v = {
+        ...i1,
+        history: [i1.hash],
+        outputs: [{ port: 'o1', node: 'c2' }],
+        sheet: {
+          ...i1.sheet,
+          nodes: i1.sheet.nodes.filter(n => n.id !== 'c3'),
+          edges: i1.sheet.edges.filter(e => e.to.node !== 'c3'),
+        },
+      };
+      return { ...v, hash: hashChain(v) };
+    };
+
+    it('counts a converted wire on a removed port where the commit drops it', async () => {
+      const removed = withoutSecond();
+      // Mid's wire from the leaf's second output goes through a converter
+      const plain = definition(
+        58,
+        'Mid',
+        [instance(i1, 'part'), { ...out2 }],
+        [edge('c1', 'part', 'out', 'i1'), edge('part', 'c2', 'o1')],
+        twoOuts
+      );
+      const mid = {
+        ...plain,
+        sheet: {
+          ...plain.sheet,
+          convertedEdges: [
+            {
+              from: { node: 'part', port: 'o2' },
+              to: { node: 'c3', port: 'o2' },
+              converter: {
+                op: 'text.encoding.decode',
+                opVersion: 3,
+                params: { encoding: 'utf-8' },
+              },
+            },
+          ],
+        },
+      } as ChainDoc;
+      const outer = holder(59, 'Outer', mid);
+      const plan = planUpdate(published(outer, [mid, i1]), i1, published(removed));
+      if (typeof plan === 'string') throw new Error(plan);
+      expect(plan.wires).toHaveLength(1);
+      expect(plan.wires[0]).toContain('Mid');
+      // The dialog's button counts what the commit drops, and the write goes without it
+      const outerEntry = published(outer, [mid, i1]);
+      const [older] = olderInners(outerEntry, [outerEntry, published(removed)]);
+      const updating = updateInner(outerEntry, older);
+      for (let k = 0; k < 30 && !useDialogStore.getState().open; k++) await Promise.resolve();
+      expect(useDialogStore.getState().confirmText).toBe('Update and drop 1 wire');
+      await useDialogStore.getState().onConfirm?.();
+      await updating;
+      const data = write.mock.calls[0][1] as { uses: ChainDoc[] };
+      const mid2 = data.uses.find(v => v.id === mid.id) as ChainDoc;
+      expect(mid2.sheet.convertedEdges ?? []).toEqual([]);
+    });
+
+    it('names each holder’s own nodes when two holders share a title', () => {
+      const removed = withoutSecond();
+      const midOf = (n: number, second: string) =>
+        definition(
+          n,
+          'Mid',
+          [instance(i1, 'part'), { ...out2, name: second }],
+          [edge('c1', 'part', 'out', 'i1'), edge('part', 'c2', 'o1'), edge('part', 'c3', 'o2')],
+          twoOuts
+        );
+      const a = midOf(60, 'Second of A');
+      const b = midOf(61, 'Second of B');
+      const outer = definition(
+        62,
+        'Outer',
+        [instance(a, 'ma'), instance(b, 'mb')],
+        [edge('c1', 'ma', 'out', 'i1'), edge('ma', 'mb', 'o1', 'i1'), edge('mb', 'c2', 'o1')]
+      );
+      const plan = planUpdate(published(outer, [a, b, i1]), i1, published(removed));
+      if (typeof plan === 'string') throw new Error(plan);
+      expect(plan.wires).toHaveLength(2);
+      expect(plan.wires.filter(w => w.includes('Second of A'))).toHaveLength(1);
+      expect(plan.wires.filter(w => w.includes('Second of B'))).toHaveLength(1);
+    });
+
+    it('works the update out again on the outer chain another window wrote meanwhile', async () => {
+      const i2body = {
+        ...i1,
+        sheet: {
+          ...i1.sheet,
+          nodes: i1.sheet.nodes.map(n => (n.id === 'rev' ? { ...n, params: { unit: 2 } } : n)),
+        },
+      };
+      const leaf2 = fromI1(i2body);
+      const outer = holder(63, 'Outer', i1);
+      // Theirs: the same leaf, and a node of its own
+      const theirsBody = {
+        ...outer,
+        history: [outer.hash],
+        sheet: { ...outer.sheet, nodes: [...outer.sheet.nodes, { ...reverse(), id: 'mine' }] },
+      };
+      const theirs = {
+        ...published({ ...theirsBody, hash: hashChain(theirsBody) }, [i1]),
+        revision: 'r-theirs',
+      };
+      const plainWrite = write.getMockImplementation();
+      if (!plainWrite) throw new Error('The library write mock is missing');
+      write.mockImplementationOnce(() =>
+        Promise.resolve({ ok: false, code: 'changed', current: theirs })
+      );
+      write.mockImplementation(plainWrite);
+      const outerEntry = published(outer, [i1]);
+      const [older] = olderInners(outerEntry, [outerEntry, published(leaf2)]);
+      await updateInner(outerEntry, older);
+      expect(useDialogStore.getState().open).toBe(false);
+      expect(write).toHaveBeenCalledTimes(2);
+      const [, data, expected] = write.mock.calls[1];
+      expect(expected).toBe('r-theirs');
+      expect(data.chain.history[0]).toBe(theirs.chain.hash);
+      expect(data.chain.sheet.nodes.some((n: { id: string }) => n.id === 'mine')).toBe(true);
+      expect(leafRef(data.chain)).toEqual([`part@${leaf2.hash}`]);
+    });
+
+    it('writes nothing when the outer chain another window wrote no longer uses an older leaf', async () => {
+      const i2body = {
+        ...i1,
+        sheet: {
+          ...i1.sheet,
+          nodes: i1.sheet.nodes.map(n => (n.id === 'rev' ? { ...n, params: { unit: 2 } } : n)),
+        },
+      };
+      const leaf2 = fromI1(i2body);
+      const outer = holder(64, 'Outer', i1);
+      const theirs = { ...published(holder(64, 'Outer', leaf2), [leaf2]), revision: 'r-theirs' };
+      write.mockImplementationOnce(() =>
+        Promise.resolve({ ok: false, code: 'changed', current: theirs })
+      );
+      const outerEntry = published(outer, [i1]);
+      const [older] = olderInners(outerEntry, [outerEntry, published(leaf2)]);
+      await updateInner(outerEntry, older);
+      expect(write).toHaveBeenCalledTimes(1);
+      expect(useDialogStore.getState().open).toBe(false);
+      expect(useDocStore.getState().message?.text).toBe(
+        'Outer doesn’t use an older Leaf any more: nothing was written'
+      );
     });
   });
 

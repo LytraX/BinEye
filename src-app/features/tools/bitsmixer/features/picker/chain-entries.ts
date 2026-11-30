@@ -20,9 +20,8 @@ import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import { chainColor } from '@/bitsmixer/features/nodes/node-look';
 import { kindSignature, type SignaturePort } from '@/bitsmixer/features/nodes/port-hover';
 import { lineageText } from '@/bitsmixer/features/library/chain-row';
+import { asTr, type Tr } from '@/bitsmixer/utils/tr';
 import type { Entry } from './picker';
-
-type Tr = (key: string, values?: Record<string, unknown>) => string;
 
 /** A chain's ports in the picker's signature, in their order; the labels when a side has several */
 export function chainSignature(version: ChainDoc): {
@@ -108,7 +107,7 @@ let made: {
   versions: readonly ChainDoc[];
   library: readonly LibraryEntry[] | null;
   builtIn: ReadonlyMap<string, ChainDoc>;
-  t: Tr;
+  language: string;
   rows: ListedChain[];
   entries: Entry[];
 } | null = null;
@@ -116,10 +115,12 @@ let made: {
 /**
  * The chains the picker lists and their entries, worked out once for every reader (the picker, the
  * sheet's Quick add and drop-to-add): again only when the document's chains, the library's entries,
- * the built-in chains or the language change
+ * the built-in chains or the language change. Kept by the language, not by `t`: each
+ * `useTranslation` has a `t` of its own, and every one gives the language's words.
  */
 export function chainEntriesOf(
   t: Tr,
+  language: string,
   versions: readonly ChainDoc[],
   library: readonly LibraryEntry[] | null
 ): { rows: ListedChain[]; entries: Entry[] } {
@@ -129,7 +130,7 @@ export function chainEntriesOf(
     made.versions === versions &&
     made.library === library &&
     made.builtIn === builtIn &&
-    made.t === t
+    made.language === language
   )
     return made;
   const rows = listChains(
@@ -137,14 +138,14 @@ export function chainEntriesOf(
     library?.flatMap(e => (e.ok ? [{ chain: e.chain, uses: e.uses }] : [])) ?? null,
     lineageSources(library)
   );
-  made = { versions, library, builtIn, t, rows, entries: rows.map(c => chainEntry(t, c)) };
+  made = { versions, library, builtIn, language, rows, entries: rows.map(c => chainEntry(t, c)) };
   return made;
 }
 
 /** The chains the picker lists and their entries, kept fresh with the document and the library */
 export function useChainEntries(): { rows: ListedChain[]; entries: Entry[] } {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const versions = useChainsStore(s => s.versions);
   const library = useLibraryStore(s => s.entries);
-  return chainEntriesOf(t as unknown as Tr, versions, library);
+  return chainEntriesOf(asTr(t), i18n.language, versions, library);
 }

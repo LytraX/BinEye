@@ -61,17 +61,33 @@ export async function sweepEdits(): Promise<number> {
   return names.length;
 }
 
+/** How old an export's scratch file is before a start removes it */
+export const EXPORT_SCRATCH_AGE_MS = 10 * 60_000;
+
 /**
- * The scratch files chain exports were written to (`chains-export-*`), removed at a start: an
- * export removes its own a minute after the user's file is written, and one left by a page closed
+ * The export scratch files among `names` old enough to remove (`chains-export-<ms>-<n>…`, by the
+ * time in the name): another tab's export may still be reading a newer one, its save dialog open.
+ * A name without a time isn't one of these, and stays
+ */
+export function oldExports(names: readonly string[], now: number): string[] {
+  return names.filter(name => {
+    const made = /^chains-export-(\d+)-/.exec(name);
+    return !!made && now - Number(made[1]) > EXPORT_SCRATCH_AGE_MS;
+  });
+}
+
+/**
+ * The scratch files chain exports were written to, removed at a start once they're old: an export
+ * removes its own a minute after the user's file is written, and one left by a page closed
  * meanwhile goes here
  */
-export async function sweepExports(): Promise<number> {
+export async function sweepExports(now = Date.now()): Promise<number> {
   const dir = (await docsDir()) as FileSystemDirectoryHandle & { keys(): AsyncIterable<string> };
   const names: string[] = [];
-  for await (const name of dir.keys()) if (name.startsWith('chains-export-')) names.push(name);
-  for (const name of names) await removeEntry(name);
-  return names.length;
+  for await (const name of dir.keys()) names.push(name);
+  const old = oldExports(names, now);
+  for (const name of old) await removeEntry(name);
+  return old.length;
 }
 
 /** The working copies here: document ids */

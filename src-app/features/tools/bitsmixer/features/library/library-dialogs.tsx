@@ -16,8 +16,22 @@ import { Segmented } from '@ui/controls/segmented/segmented';
 import { useDialogStore } from '@shared/ui/dialog-system/store';
 import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import { checksWords, failedWords, type ChecksResult } from './chain-checks';
+import { asTr, type Tr } from '@/bitsmixer/utils/tr';
 import { ChainRow, caseText } from './chain-row';
 import styles from './library-dialogs.module.scss';
+
+/** The cases where the add writes nothing, each with what that means for the library's copy */
+const RESULTS: ReadonlySet<AddCase> = new Set(['newerInLibrary', 'unreadable', 'same']);
+
+/** An add's case in the list: the case's words, then what the add does when it writes nothing */
+export function addCaseLine(t: Tr, addCase: AddCase): string | null {
+  const words = caseText(t, addCase);
+  if (!words || !RESULTS.has(addCase)) return words;
+  return t('tools.bitsmixer.library.add.caseResult', {
+    case: words,
+    result: t(`tools.bitsmixer.library.add.result.${addCase}`),
+  });
+}
 
 /** A hash as the dialog names a version: its first 8 hex digits */
 export function shortHash(hash: string): string {
@@ -41,6 +55,8 @@ export function valueText(value: unknown): string {
 
 export interface UpdateDiffProps {
   here: ChainDoc;
+  /** Where `here` is, over its column ("This document" when not given) */
+  hereTitle?: string;
   source: ChainDoc;
   origin: 'library' | 'builtIn';
   diff: VersionDiff;
@@ -181,7 +197,7 @@ export function UpdateDiff(p: UpdateDiffProps) {
   return (
     <div className={styles.diff} data-bm-update-dialog>
       <div className={styles.columnHead}>
-        <span className={styles.columnTitle}>{t(`${K}.here`)}</span>
+        <span className={styles.columnTitle}>{p.hereTitle ?? t(`${K}.here`)}</span>
         <span className={styles.versionName}>{chainTitle(p.here)}</span>
         <span className={styles.hash}>{shortHash(p.here.hash)}</span>
       </div>
@@ -380,7 +396,7 @@ export function AddList({
               note={
                 held
                   ? t('tools.bitsmixer.library.importing.goesWith')
-                  : caseText(t as unknown as Parameters<typeof caseText>[0], addCase)
+                  : addCaseLine(asTr(t), addCase)
               }
               className={styles.listMain}
             />
@@ -402,9 +418,7 @@ export function AddList({
             {addCase === 'bothChanged' && (
               <span className={styles.listChoice}>
                 <Segmented
-                  label={
-                    caseText(t as unknown as Parameters<typeof caseText>[0], 'bothChanged') ?? ''
-                  }
+                  label={caseText(asTr(t), 'bothChanged') ?? ''}
                   disabled={running}
                   value={choices.get(key) ?? 'replace'}
                   options={[
