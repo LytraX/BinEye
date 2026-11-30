@@ -273,8 +273,11 @@ export interface AddRow {
   case: AddCase;
   /** The chains that hold it directly, by name (a nested row's) */
   holder?: string;
-  /** Its versions that changed separately here, each named by its card's name and short hash */
-  versions?: readonly { key: string; label: string; case: AddCase }[];
+  /**
+   * Its versions that changed separately here, each named by its card's name and short hash, with
+   * the chains that hold that version directly
+   */
+  versions?: readonly { key: string; label: string; case: AddCase; holder?: string }[];
 }
 
 /**
@@ -300,7 +303,9 @@ export function AddList({
       <span className={styles.intro}>{t(`${K}.intro`)}</span>
       {rows.map(r => {
         const key = versions.get(r.key) ?? r.key;
-        const addCase = r.versions?.find(v => v.key === key)?.case ?? r.case;
+        const chosen = r.versions?.find(v => v.key === key);
+        const addCase = chosen?.case ?? r.case;
+        const holder = chosen ? chosen.holder : r.holder;
         return (
           <div key={r.key} className={styles.listRow} data-bm-add-row={addCase}>
             <span className={styles.listName}>{r.name}</span>
@@ -335,9 +340,9 @@ export function AddList({
                     onChoice(key, v);
                   }}
                 />
-                {r.holder && choices.get(key) === 'keepBoth' && (
-                  <span className={styles.listCase}>
-                    {t(`${K}.holderWillUseCopy`, { name: r.holder })}
+                {holder && choices.get(key) === 'keepBoth' && (
+                  <span className={styles.listCase} data-bm-add-holder>
+                    {t(`${K}.holderWillUseCopy`, { name: holder })}
                   </span>
                 )}
               </span>
@@ -350,6 +355,16 @@ export function AddList({
           {t(`${K}.checksRunning`)}
         </span>
       )}
+    </div>
+  );
+}
+
+/** A single chain's checks while they run: the line, as wide as the list's rows */
+export function ChecksRunning() {
+  const { t } = useTranslation();
+  return (
+    <div className={styles.running} data-bm-add-checks="running">
+      {t('tools.bitsmixer.library.add.checksRunning')}
     </div>
   );
 }

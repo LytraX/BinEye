@@ -222,4 +222,39 @@ describe('GraphSync', () => {
     expect(synced).toHaveBeenCalledTimes(1);
     expect(synced).toHaveBeenCalledWith(2);
   });
+
+  it('sends a refused sheet edit again with the next change of the sheet', async () => {
+    const { client, sent } = fakeClient();
+    const original = client.edit.bind(client);
+    let refuse = true;
+    // The wire is refused while its source node is wrong; the user then fixes the node
+    jest.spyOn(client, 'edit').mockImplementation(edit => {
+      if ('connect' in edit && refuse) return Promise.reject(new BmError('refused', 'bad source'));
+      return original(edit);
+    });
+    const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });
+    const log = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const sheet = (unit: number): BmGraph => ({
+      nodes: {
+        n1: node('a'),
+        n2: { type: 'op', op: 'b', params: { unit } } as BmGraph['nodes'][string],
+      },
+      wires: [{ from: 'n2.out', to: 'n1.in' }],
+    });
+    try {
+      sync.update(graph({ n1: 'a', n2: 'b' }));
+      await settle();
+      sync.update(sheet(1));
+      await settle();
+      expect(sync.engineGraph?.wires ?? []).toEqual([]);
+      refuse = false;
+      sync.update(sheet(2));
+      await settle();
+      const connects = sent.filter(s => s.cmd === 'edit' && 'connect' in s.edit);
+      expect(connects).toHaveLength(1);
+      expect(sync.engineGraph?.wires).toEqual([{ from: 'n2.out', to: 'n1.in' }]);
+    } finally {
+      log.mockRestore();
+    }
+  });
 });

@@ -1,0 +1,81 @@
+{
+  "source": "made: windows that end past a node's output limit: a whole op's (on the sheet and through an instance's limit) fails on the limit as its run does, the failure the node's state; a streaming op's comes from its run, cut at the limit",
+  "graph": {
+    "chains": {
+      "sha256:rev": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 2 }
+        },
+        "wires": [{ "from": "i1.out", "to": "rev.in" }],
+        "outputs": [{ "port": "o1", "from": "rev.out", "valueType": "bytes" }]
+      }
+    },
+    "nodes": {
+      "in": { "type": "input", "value": { "text": "hello world" } },
+      "rev": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 2,
+        "limits": { "outputBudget": { "absolute": 4 } }
+      },
+      "n2": {
+        "type": "chain",
+        "chain": "sha256:rev",
+        "limits": { "outputBudget": { "absolute": 4 } }
+      },
+      "hex": {
+        "type": "op",
+        "op": "encode.hex.encode",
+        "opVersion": 1,
+        "limits": { "outputBudget": { "absolute": 4 } }
+      }
+    },
+    "wires": [
+      { "from": "in.out", "to": "rev.in" },
+      { "from": "in.out", "to": "n2.i1" },
+      { "from": "in.out", "to": "hex.in" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "A whole op's window inside the limit's bytes but past its end fails on the limit",
+      "request": { "node": "rev", "offset": 6, "length": 2 },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.limitOutput",
+        "runs": { "rev": 0 },
+        "seeks": { "rev": 1 },
+        "status": { "rev": "error" }
+      }
+    },
+    {
+      "name": "The whole value: the same failure, with no run",
+      "request": { "node": "rev" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.limitOutput",
+        "runs": { "rev": 0 },
+        "status": { "rev": "error" }
+      }
+    },
+    {
+      "name": "Through an instance's limit: the instance's state is the failure",
+      "request": { "node": "n2", "port": "o1", "offset": 6, "length": 2 },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.limitOutput",
+        "runs": { "n2/rev": 0 },
+        "status": { "n2": "error", "n2/rev": "error" }
+      }
+    },
+    {
+      "name": "A streaming op's window past the limit comes from its run, cut",
+      "request": { "node": "hex", "offset": 6, "length": 2 },
+      "expect": {
+        "runs": { "hex": 1 },
+        "status": { "hex": "cut" }
+      }
+    }
+  ]
+}

@@ -2930,7 +2930,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         int64_t exactSize = -1;
         uint64_t budget = UINT64_MAX;
         std::optional<Failure> failure;
-        bool cancelled = false, declined = false;
+        bool cancelled = false, declined = false, overLimit = false;
         try {
             RunInputs given;
             for (auto& [port, r] : st.sides) given[port] = r->produced;
@@ -2992,12 +2992,31 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 }
                 used = static_cast<size_t>(n / store.config().chunkSize) + 1;
             }
+            // The sink counts only the window's bytes: a window that ends past the output limit
+            // is one a run never gives, so it fails on the limit as the run does
+            if (!declined && j.offset + window.size() > budget)
+                throw LimitError(engine_errors::limitOutput, {{"budget", byteCount(budget)}});
         } catch (const Cancelled&) {
             cancelled = true;
         } catch (const OpError& e) {
             failure = Failure{e.key(st.spec->id), e.values(), st.node};
+            overLimit = e.kind() == OpError::Kind::Limit;
+            // A streaming op's run keeps its prefix at the output limit, cut: the window comes
+            // from that run, as a declined window does
+            if (overLimit && e.id().name == std::string("limitOutput") &&
+                st.spec->shape == Shape::Streaming && !st.spec->holdsFor(st.params)) {
+                failure.reset();
+                overLimit = false;
+                declined = true;
+            }
         }
         std::lock_guard<std::mutex> l(mu);
+        // A limit's failure is the value's, as a run's is: the node's state says it, and later
+        // requests get it without running
+        if (failure && overLimit) {
+            if (auto vk = valueKey(st.node, 0); vk && !runs.count(*vk))
+                runs.emplace(*vk, failedRun(*vk, st.node, *failure));
+        }
         auto t = tickets[j.ticket].lock();
         if (t && t->outcome_ == Ticket::Outcome::Pending && declined && !cancelled && !failure) {
             // Declined: the ticket joins a run of the value, as a request that can't seek does,

@@ -154,29 +154,28 @@ export function versionViews(
 
 /**
  * A version's view goes with it to the version an edit made of it. Views are shared by every
- * instance of a hash, so a change that leaves instances on `from` copies them (`copy`), and one that
- * moves to a version with views of its own keeps those (`keepTarget`)
+ * instance of a hash, so each move decides for itself: one whose `from` keeps instances copies them
+ * (`keep`), one whose `from` keeps none moves them. With `keepTarget`, a `to` that has views of its
+ * own keeps them, and a `from` with no instances left loses its views all the same
  */
 export function moveVersionViews(
-  moves: readonly { from: string; to: string }[],
-  { copy = false, keepTarget = false }: { copy?: boolean; keepTarget?: boolean } = {}
+  moves: readonly { from: string; to: string; keep?: boolean }[],
+  { keepTarget = false }: { keepTarget?: boolean } = {}
 ): void {
-  let renames = moves.filter(m => m.from !== m.to);
-  if (keepTarget) {
-    const views = versionViews();
-    renames = renames.filter(m => !views.has(m.to));
-  }
+  const renames = moves.filter(m => m.from !== m.to);
   if (!renames.length) return;
+  const own = keepTarget ? versionViews() : new Map<string, VersionView>();
   usePinDrafts.setState(s => {
     const move = <T>(all: Record<string, T>): Record<string, T> => {
       let out: Record<string, T> | null = null;
-      for (const { from, to } of renames) {
+      for (const { from, to, keep } of renames) {
         const prefix = versionViewKey(from, '');
+        const write = !own.has(to);
         for (const [key, value] of Object.entries(out ?? all)) {
           if (!key.startsWith(prefix)) continue;
           out ??= { ...all };
-          if (!copy) delete out[key];
-          out[versionViewKey(to, key.slice(prefix.length))] = value;
+          if (!keep) delete out[key];
+          if (write) out[versionViewKey(to, key.slice(prefix.length))] = value;
         }
       }
       return out ?? all;

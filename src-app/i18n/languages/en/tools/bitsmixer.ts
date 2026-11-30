@@ -1800,6 +1800,7 @@ export default {
       changedMeanwhile:
         'Nothing was added: this document’s chains changed while the checks ran. Add it again.',
       checksRunning: 'Running the checks…',
+      checksFailed: 'Nothing was added: the checks couldn’t run. {{reason}}',
       versionLabel: '{{name}} · {{hash}}',
     },
     kept: '{{name}} is kept here as it is: no mark until its source changes',

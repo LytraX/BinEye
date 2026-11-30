@@ -751,6 +751,62 @@ describe('a version’s view', () => {
     expect(step(descendant.hash)).toBe(2);
   });
 
+  it('leaves no view on a version a full take empties, though the target has its own', () => {
+    const newer = { ...tagOther, history: [tag.hash] };
+    usePinDrafts.getState().setStep(versionViewKey(tag.hash, 'tv'), 3);
+    usePinDrafts.getState().setStep(versionViewKey(newer.hash, 'tv'), 5);
+    expect(takeVersionFor(tag, newer, [], place => 'tab' in place).moved).toBe(4);
+    expect(step(tag.hash)).toBeUndefined();
+    expect(step(newer.hash)).toBe(5);
+  });
+
+  it('moves the holder’s view and copies the taken one in a partial take inside a definition', () => {
+    const pair = definition(
+      31,
+      'Pair',
+      [instance(inner, 'a'), instance(inner, 'b')],
+      [edge('c1', 'a', 'out', 'i1'), edge('a', 'b', 'o1', 'i1'), edge('b', 'c2', 'o1')]
+    );
+    const chains = useChainsStore.getState();
+    chains.setVersions({ versions: [...chains.versions, pair], bases: {} });
+    useSheetStore.setState(state => ({
+      nodes: [
+        ...state.nodes,
+        {
+          id: 'pr',
+          kind: 'chain',
+          x: 0,
+          y: 0,
+          raw: instance(pair, 'pr'),
+          definition: pair,
+          params: {},
+        },
+      ],
+    }));
+    usePinDrafts.getState().setStep(versionViewKey(pair.hash, 'tv'), 4);
+    usePinDrafts.getState().setStep(versionViewKey(inner.hash, 'tv'), 2);
+    expect(openInstance('pr')).toBe(true);
+    const body = {
+      ...inner,
+      history: [inner.hash],
+      sheet: {
+        ...inner.sheet,
+        nodes: inner.sheet.nodes.map(n => (n.id === 'rev' ? { ...n, params: { unit: 2 } } : n)),
+      },
+    };
+    const source = { ...body, hash: hashChain(body) };
+    expect(
+      takeVersionFor(inner, source, [], (place, node) => 'shown' in place && node === 'a').moved
+    ).toBe(1);
+    const holder = useOpenChain.getState().levels[0].chain.hash;
+    expect(holder).not.toBe(pair.hash);
+    expect(step(pair.hash)).toBeUndefined();
+    expect(step(holder)).toBe(4);
+    expect(step(inner.hash)).toBe(2);
+    expect(step(source.hash)).toBe(2);
+    goTo(0);
+  });
+
   it('moves with a take of every instance', () => {
     const newer = { ...tagOther, history: [tag.hash] };
     usePinDrafts.getState().setStep(versionViewKey(tag.hash, 'tv'), 3);
@@ -993,6 +1049,58 @@ describe('a take after Keep it here', () => {
       .versions.find(v => v.id === inner.id && v.hash === inner.hash);
     expect(back).toBeDefined();
     expect(back?.keptHere).toBeUndefined();
+  });
+
+  it('keeps the kept mark of another lineage of the chain', () => {
+    // Another instance of the chain, on a branch of its own
+    const branchBody = {
+      ...inner,
+      history: [],
+      sheet: {
+        ...inner.sheet,
+        nodes: inner.sheet.nodes.map(n => (n.id === 'rev' ? { ...n, params: { unit: 5 } } : n)),
+      },
+    };
+    const branch = { ...branchBody, hash: hashChain(branchBody) };
+    const chains = useChainsStore.getState();
+    chains.setVersions({ versions: [...chains.versions, branch], bases: {} });
+    useSheetStore.setState(state => ({
+      nodes: [
+        ...state.nodes,
+        {
+          id: 'br',
+          kind: 'chain',
+          x: 0,
+          y: 0,
+          raw: instance(branch, 'br'),
+          definition: branch,
+          params: {},
+        },
+      ],
+    }));
+    expect(editVersion(inner, v => ({ ...v, keptHere: true }))).toBe(true);
+    expect(openPath('n5/part')).toBe(true);
+    useSheetStore.getState().setParam('rev', 'unit', 2);
+    goTo(0);
+    const sourceBody = {
+      ...inner,
+      history: [],
+      sheet: {
+        ...inner.sheet,
+        nodes: inner.sheet.nodes.map(n => (n.id === 'rev' ? { ...n, params: { unit: 3 } } : n)),
+      },
+    };
+    const source = { ...sourceBody, hash: hashChain(sourceBody) };
+    expect(
+      takeVersionFor(branch, source, [], (place, node) => 'tab' in place && node === 'br').moved
+    ).toBe(1);
+    expect(openPath('n5/part')).toBe(true);
+    useSheetStore.getState().setParam('rev', 'unit', 1);
+    expect(
+      useChainsStore.getState().versions.find(v => v.id === inner.id && v.hash === inner.hash)
+        ?.keptHere
+    ).toBe(true);
+    goTo(0);
   });
 });
 
@@ -1311,7 +1419,7 @@ describe('writing a chain and its dependencies', () => {
     await writing;
   });
 
-  it('writes the copy under the name its question gave', async () => {
+  it('writes the copy under the next free name when another window took the planned one', async () => {
     entries.push(published(tagOther));
     let lists = 0;
     jest.mocked(libraryModule.getLibrary).mockReturnValue({
@@ -1328,7 +1436,8 @@ describe('writing a chain and its dependencies', () => {
     expect(useDialogStore.getState().content).toContain('“Tag (2)”');
     await useDialogStore.getState().actions?.[0]?.onAction();
     await writing;
-    expect(write.mock.calls.at(-1)?.[1].chain.card.name).toBe('Tag (2)');
+    expect(write.mock.calls.at(-1)?.[1].chain.card.name).toBe('Tag (3)');
+    expect(useDocStore.getState().message?.text).toBe('Tag (3) is in the library.');
   });
 
   it('keeps the list open while the checks run, and stops when the document changed', async () => {
@@ -1350,7 +1459,8 @@ describe('writing a chain and its dependencies', () => {
     const confirmed = useDialogStore.getState().onConfirm?.();
     await tick();
     expect(useDialogStore.getState()).toMatchObject({ open: true, cancelWhileLoading: true });
-    expect(editVersion(tag, v => ({ ...v, card: { name: 'Renamed' } }))).toBe(true);
+    // A version the add writes changes meanwhile
+    expect(editVersion(inner, v => ({ ...v, card: { name: 'Renamed' } }))).toBe(true);
     for (const done of finish) done({ total: 0, passed: 0, failing: [] });
     await confirmed;
     await writing;
@@ -1359,6 +1469,152 @@ describe('writing a chain and its dependencies', () => {
       kind: 'error',
       text: expect.stringContaining('changed while the checks ran'),
     });
+  });
+
+  it('writes when only another chain of the document changed during the checks', async () => {
+    const otherBody = {
+      ...inner,
+      history: [],
+      sheet: {
+        ...inner.sheet,
+        nodes: inner.sheet.nodes.map(n => (n.id === 'rev' ? { ...n, params: { unit: 2 } } : n)),
+      },
+    };
+    entries.push(published({ ...otherBody, hash: hashChain(otherBody) }));
+    const finish: ((r: Awaited<ReturnType<typeof checkModule.runChecks>>) => void)[] = [];
+    jest
+      .mocked(checkModule.runChecks)
+      .mockImplementation(() => new Promise(resolve => finish.push(resolve)));
+    expect(openInstance('n11')).toBe(true);
+    goTo(0);
+    const writing = addToLibrary('n5');
+    await tick();
+    const confirmed = useDialogStore.getState().onConfirm?.();
+    await tick();
+    // A definition opened and closed, and a chain the add doesn't write renamed
+    expect(openInstance('n10')).toBe(true);
+    goTo(0);
+    expect(editVersion(tag, v => ({ ...v, card: { name: 'Renamed' } }))).toBe(true);
+    for (const done of finish) done({ total: 0, passed: 0, failing: [] });
+    await confirmed;
+    await writing;
+    expect(entries.map(e => e.id)).toContain(outer.id);
+    expect(useDocStore.getState().message?.kind).toBe('info');
+  });
+
+  it('says why when the checks’ own run fails', async () => {
+    const otherBody = {
+      ...inner,
+      history: [],
+      sheet: {
+        ...inner.sheet,
+        nodes: inner.sheet.nodes.map(n => (n.id === 'rev' ? { ...n, params: { unit: 2 } } : n)),
+      },
+    };
+    entries.push(published({ ...otherBody, hash: hashChain(otherBody) }));
+    jest.spyOn(chainEdit, 'commitDefinition').mockImplementation(() => {
+      throw new Error('The definition can’t be rewritten.');
+    });
+    const writing = addToLibrary('n5');
+    await tick();
+    const content = useDialogStore.getState().content as {
+      props: { onChoice: (key: string, choice: 'keepBoth') => void };
+    };
+    content.props.onChoice(chainEdit.versionKey(inner), 'keepBoth');
+    await useDialogStore.getState().onConfirm?.();
+    await writing;
+    expect(write).not.toHaveBeenCalled();
+    expect(useDocStore.getState().message).toEqual({
+      kind: 'error',
+      text: 'Nothing was added: the checks couldn’t run. The definition can’t be rewritten.',
+    });
+  });
+
+  it('asks a both-changed choice first, then runs the checks in a dialog with its Cancel', async () => {
+    entries.push(published(tagOther));
+    const finish: ((r: Awaited<ReturnType<typeof checkModule.runChecks>>) => void)[] = [];
+    jest
+      .mocked(checkModule.runChecks)
+      .mockImplementation(() => new Promise(resolve => finish.push(resolve)));
+    const writing = addToLibrary('n10');
+    await tick();
+    expect(useDialogStore.getState().title).toBe('Tag changed here and in the library');
+    expect(checkModule.runChecks).not.toHaveBeenCalled();
+    await useDialogStore.getState().onConfirm?.();
+    await tick();
+    expect(useDialogStore.getState()).toMatchObject({
+      open: true,
+      isLoading: true,
+      cancelWhileLoading: true,
+      content: expect.objectContaining({ type: expect.any(Function) }),
+    });
+    // Replace was chosen: the checks run on the version itself, no copy
+    expect(jest.mocked(checkModule.runChecks).mock.calls.map(([v]) => v.id)).toEqual([tag.id]);
+    useDialogStore.getState().onCancel?.();
+    await writing;
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it('names the holder of the version chosen in a row', async () => {
+    const leaf = definition(41, 'Leaf', [reverse()], [edge('c1', 'rev'), edge('rev', 'c2')]);
+    const leafBody = {
+      ...leaf,
+      history: [],
+      sheet: {
+        ...leaf.sheet,
+        nodes: leaf.sheet.nodes.map(n => (n.id === 'rev' ? { ...n, params: { unit: 2 } } : n)),
+      },
+    };
+    const leafOther = { ...leafBody, hash: hashChain(leafBody) };
+    const first = definition(
+      42,
+      'First',
+      [instance(leaf, 'a')],
+      [edge('c1', 'a', 'out', 'i1'), edge('a', 'c2', 'o1')]
+    );
+    const second = definition(
+      43,
+      'Second',
+      [instance(leafOther, 'b')],
+      [edge('c1', 'b', 'out', 'i1'), edge('b', 'c2', 'o1')]
+    );
+    const top = definition(
+      44,
+      'Top',
+      [instance(first, 'f'), instance(second, 's')],
+      [edge('c1', 'f', 'out', 'i1'), edge('f', 's', 'o1', 'i1'), edge('s', 'c2', 'o1')]
+    );
+    const chains = useChainsStore.getState();
+    chains.setVersions({
+      versions: [...chains.versions, leaf, leafOther, first, second, top],
+      bases: {},
+    });
+    useSheetStore.setState(state => ({
+      nodes: [
+        ...state.nodes,
+        {
+          id: 'top',
+          kind: 'chain',
+          x: 0,
+          y: 0,
+          raw: instance(top, 'top'),
+          definition: top,
+          params: {},
+        },
+      ],
+    }));
+    const writing = addToLibrary('top');
+    await tick();
+    const rows = (
+      useDialogStore.getState().content as {
+        props: { rows: { name: string; versions?: { key: string; holder?: string }[] }[] };
+      }
+    ).props.rows;
+    const versions = rows.find(r => r.name === 'Leaf')?.versions ?? [];
+    expect(versions.find(v => v.key === chainEdit.versionKey(leaf))?.holder).toBe('First');
+    expect(versions.find(v => v.key === chainEdit.versionKey(leafOther))?.holder).toBe('Second');
+    useDialogStore.getState().onCancel?.();
+    await writing;
   });
 
   it('stops the checks at the list’s Cancel', async () => {

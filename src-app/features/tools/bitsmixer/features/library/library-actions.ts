@@ -60,6 +60,7 @@ import { ask } from './ask';
 import {
   AddList,
   ChecksFailing,
+  ChecksRunning,
   UpdateDiff,
   shortHash,
   valueText,
@@ -359,7 +360,6 @@ export async function addToLibrary(nodeId: string): Promise<void> {
   await readLibrary(library);
   const { entries, failed } = useLibraryStore.getState();
   if (failed !== null) return say(i18n.t(`${ADD}.libraryUnreadable`, { reason: failed }), 'error');
-  const revision = useChainsStore.getState().revision;
   const doc = useChainsStore.getState().versions;
   const version = versionOf(node.definition) ?? node.definition;
   const name = chainTitle(version);
@@ -439,6 +439,16 @@ export async function addToLibrary(nodeId: string): Promise<void> {
 
   let problems: CheckProblem[] = [];
   let plan: Planned[];
+  // A failure of the checks' own run (not a check's): the add stops and says why
+  let runFailed: string | null = null;
+  const checking = async (now: Planned[], signal: AbortSignal) => {
+    try {
+      planCopies(now);
+      problems = await runAll(now, signal);
+    } catch (error) {
+      runFailed = reasonOf(error);
+    }
+  };
   if (needsList) {
     const all = groups.flat();
     const rows: AddRow[] = groups.map(group => {
@@ -458,6 +468,7 @@ export async function addToLibrary(nodeId: string): Promise<void> {
                   hash: shortHash(p.version.hash),
                 }),
                 case: p.case,
+                holder: holdersOf(p.version, all),
               })),
             }
           : {}),
@@ -476,9 +487,7 @@ export async function addToLibrary(nodeId: string): Promise<void> {
       running: async signal => {
         const now = planOf();
         choose(now);
-        if (!now.some(willWrite)) return;
-        planCopies(now);
-        problems = await runAll(now, signal);
+        if (now.some(willWrite)) await checking(now, signal);
       },
     });
     if (!listed) return;
@@ -486,35 +495,48 @@ export async function addToLibrary(nodeId: string): Promise<void> {
     choose(plan);
   } else {
     plan = planOf();
-    if (plan.some(willWrite)) {
-      // The copy the question below may offer, named as it would be written
-      if (root.case === 'bothChanged') planCopies([{ ...root, choice: 'keepBoth' }]);
-      problems = await runAll(plan);
+    if (!plan.some(willWrite)) return say(i18n.t(`${ADD}.same`, { name }));
+    // Both changed: the choice first, as the list asks it, then the checks on what's written
+    if (root.case === 'bothChanged') {
+      planCopies([{ ...root, choice: 'keepBoth' }]);
+      const choice = await ask<'replace' | 'keepBoth'>({
+        title: i18n.t(`${ADD}.bothTitle`, { name }),
+        content: i18n.t(`${ADD}.both`, {
+          copy: planned.get(versionKey(version))?.card.name ?? copyName(version, pool),
+        }),
+        icon: 'prompt',
+        buttons: [
+          { label: i18n.t(`${ADD}.replace`), value: 'replace' },
+          { label: i18n.t(`${ADD}.keepBoth`), value: 'keepBoth' },
+        ],
+        cancel: i18n.t(`${ADD}.cancel`),
+      });
+      if (!choice) return;
+      root.choice = choice;
     }
+    // The checks run in a dialog of their own, its Cancel stopping them
+    const checked = await ask({
+      title: i18n.t(`${ADD}.title`, { name }),
+      content: createElement(ChecksRunning),
+      buttons: [{ label: i18n.t(`${ADD}.confirm`), value: true }],
+      cancel: i18n.t(`${ADD}.cancel`),
+      running: signal => checking(plan, signal),
+      runAtOnce: true,
+    });
+    if (!checked) return;
   }
+  if (runFailed) return say(i18n.t(`${ADD}.checksFailed`, { reason: runFailed }), 'error');
   const writes = plan.filter(willWrite);
   if (!writes.length) return say(i18n.t(`${ADD}.same`, { name }));
   if (!(await confirmChecks(problems, name))) return;
 
-  if (!needsList && root.case === 'bothChanged') {
-    const choice = await ask<'replace' | 'keepBoth'>({
-      title: i18n.t(`${ADD}.bothTitle`, { name }),
-      content: i18n.t(`${ADD}.both`, {
-        copy: planned.get(versionKey(version))?.card.name ?? copyName(version, pool),
-      }),
-      icon: 'prompt',
-      buttons: [
-        { label: i18n.t(`${ADD}.replace`), value: 'replace' },
-        { label: i18n.t(`${ADD}.keepBoth`), value: 'keepBoth' },
-      ],
-      cancel: i18n.t(`${ADD}.cancel`),
-    });
-    if (!choice) return;
-    root.choice = choice;
-  }
-  // What was checked is what's written: a change of the document's chains meanwhile stops the add
-  if (useChainsStore.getState().revision !== revision)
-    return say(i18n.t(`${ADD}.changedMeanwhile`), 'error');
+  // What was checked is what's written: a change of a version the add writes, or of one that holds
+  // it, stops the add; any other change of the document doesn't
+  const unchanged = (p: Planned) => {
+    const now = versionOf(p.version);
+    return !!now && JSON.stringify(now) === JSON.stringify(p.version);
+  };
+  if (!plan.every(unchanged)) return say(i18n.t(`${ADD}.changedMeanwhile`), 'error');
 
   const results: WriteResult[] = [];
   const copies = new Map<string, ChainDoc>();
@@ -633,8 +655,8 @@ async function writeOne(
 
 /**
  * *Keep both*: the version written as a copy, the instance picked taking it. `planned`: the copy's
- * id and name as the add worked them out (and named them in its question); without it (asked after
- * a write found another window's change) the library is read again for a free name
+ * id and name as the add worked them out (and named them in its question). The library is read
+ * again first: a name another window took meanwhile gives the next free one
  */
 async function keepBoth(
   version: ChainDoc,
@@ -642,12 +664,12 @@ async function keepBoth(
   picked?: InstancePicker,
   planned?: { id: string; name: string }
 ): Promise<WriteResult> {
-  if (!planned) await readLibrary(getLibrary());
-  const copy = copyOf(
-    version,
-    planned?.id ?? newChainId(),
-    planned?.name ?? copyName(version, pool)
+  await readLibrary(getLibrary());
+  const taken = new Set(
+    (useLibraryStore.getState().entries ?? []).flatMap(e => (e.ok ? [e.chain.card.name] : []))
   );
+  const name = planned && !taken.has(planned.name) ? planned.name : copyName(version, pool);
+  const copy = copyOf(version, planned?.id ?? newChainId(), name);
   const result = await writeOne(copy, pool, null);
   if ('written' in result && picked)
     takeFor(version, result.written, nestedVersions(version, pool), picked);

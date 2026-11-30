@@ -1512,11 +1512,11 @@ export function takeVersionFor(
     chainsChanged();
   }
   ownBases([to]);
-  useChainsStore.getState().forgetKept(from.id);
-  // The instances left on `from` keep its view; `to` keeps a view of its own
+  useChainsStore.getState().forgetKept(from.id, [before.hash, ...before.history]);
+  // Each moved version's instances left behind keep its view; `to` keeps a view of its own
   moveVersionViews(
-    commit.moves.map(m => ({ from: m.from.hash, to: m.to.hash })),
-    { copy: usesOf(from) > 0, keepTarget: true }
+    commit.moves.map(m => ({ from: m.from.hash, to: m.to.hash, keep: usesOf(m.from) > 0 })),
+    { keepTarget: true }
   );
   if (dropped.length) {
     useDocStore.getState().set({

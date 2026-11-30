@@ -41,7 +41,6 @@ import {
   pushToLibrary,
 } from '@/bitsmixer/features/library/library-actions';
 
-/** An instance's library actions by its case: what its mark offers, and Add to library */
 /** An instance's library actions in its menu, by its lineage's case */
 export function libraryItems(
   t: (key: string) => string,

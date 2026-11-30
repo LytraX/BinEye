@@ -50,10 +50,11 @@ export interface ChainsState extends ChainVersions {
   /** Only these versions stay (what the document keeps: open-chain.ts `settle`) */
   keepOnly(kept: readonly ChainDoc[]): void;
   /**
-   * A source's version taken for a chain: its pruned versions' *Keep it here* is forgotten, so an
-   * edit back to one of them is a change here again
+   * A source's version taken in place of a version: *Keep it here* of that version and of the ones
+   * in its history, pruned by this session's edits, is forgotten, so an edit back to one of them is
+   * a change here again. Another lineage of the chain keeps its own
    */
-  forgetKept(id: string): void;
+  forgetKept(id: string, hashes: readonly string[]): void;
   reset(): void;
 }
 
@@ -126,9 +127,9 @@ export const useChainsStore = create<ChainsState>()((set, get) => ({
     });
   },
 
-  forgetKept(id) {
+  forgetKept(id, hashes) {
     const remembered = new Map(get().remembered);
-    for (const key of remembered.keys()) if (key.startsWith(`${id} `)) remembered.delete(key);
+    for (const hash of hashes) remembered.delete(versionKey({ id, hash }));
     if (remembered.size !== get().remembered?.size) set({ remembered });
   },
 

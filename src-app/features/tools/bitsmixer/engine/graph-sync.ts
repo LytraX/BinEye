@@ -5,13 +5,37 @@
  * still matter, not one per keystroke.
  *
  * What the engine has is kept as `sent`: the graph after every edit it accepted. An edit it refuses
- * (it shouldn't: the sheet checks types and loops first) leaves `sent` as it was, is logged, and
- * isn't sent again while the sheet still wants it as it is.
+ * (it shouldn't: the sheet checks types and loops first) leaves `sent` as it was and is logged. A
+ * sheet's edit is sent again with the next batch (the sheet may have fixed what it was about: a node
+ * a refused wire comes from); a probe's edit only once the probe changes it.
  */
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import type { BmEdit, BmGraph } from '@shared/tools/bitsmixer/client/types';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { applyEdit, diffGraphs } from './graph-glue';
+
+/** The node or chain an edit is about */
+function editTarget(edit: BmEdit): { node: string } | { chain: string } {
+  if ('setParam' in edit) return { node: edit.setParam.node };
+  if ('resetParam' in edit) return { node: edit.resetParam.node };
+  if ('connect' in edit) return { node: edit.connect.to.split('.')[0] };
+  if ('disconnect' in edit) return { node: edit.disconnect.to.split('.')[0] };
+  if ('addNode' in edit) return { node: edit.addNode.id };
+  if ('removeNode' in edit) return { node: edit.removeNode };
+  if ('setBypass' in edit) return { node: edit.setBypass.node };
+  if ('setLimits' in edit) return { node: edit.setLimits.node };
+  if ('setInput' in edit) return { node: edit.setInput.node };
+  if ('setRepeat' in edit) return { node: edit.setRepeat.node };
+  if ('setChain' in edit) return { chain: edit.setChain.hash };
+  if ('dropChain' in edit) return { chain: edit.dropChain };
+  return { node: edit.setNodeChain.node };
+}
+
+/** A probe's edit: about a node or a chain the sheet's own graph doesn't have */
+function isProbeEdit(edit: BmEdit, sheet: BmGraph): boolean {
+  const target = editTarget(edit);
+  return 'node' in target ? !(target.node in sheet.nodes) : !sheet.chains?.[target.chain];
+}
 
 export interface GraphSyncListener {
   /** The engine has the graph of this generation (after a load or the last edit of a batch) */
@@ -30,7 +54,10 @@ export class GraphSync {
   private wanted: BmGraph = { nodes: {}, wires: [] };
   private loadGraph = this.wanted;
   private running = false;
-  private refusedOnce = new Set<string>();
+  /** The sheet's refused edits, sent again with the next batch */
+  private refusedSheet = new Set<string>();
+  /** A probe's refused edits, sent again once the probe changes them */
+  private refusedProbe = new Set<string>();
   private disposed = false;
   private retryMs = 50;
   /** The next send is a `load` of the whole graph, not edits (another sheet shown) */
@@ -58,7 +85,8 @@ export class GraphSync {
     this.failedLoad = null;
     this.reloadWanted = true;
     this.loadUnsynced = false;
-    this.refusedOnce.clear();
+    this.refusedSheet.clear();
+    this.refusedProbe.clear();
     this.update(graph, loadGraph);
   }
 
@@ -114,11 +142,13 @@ export class GraphSync {
           continue;
         }
         const wanted = diffGraphs(this.sent, target);
-        // A refusal is kept while the same edit is wanted: a changed edit (a probe's next version)
-        // is sent again
+        // A probe's refusal is kept while the same edit is wanted: its next version is sent
         const keys = new Set(wanted.map(e => JSON.stringify(e)));
-        for (const key of this.refusedOnce) if (!keys.has(key)) this.refusedOnce.delete(key);
-        const edits = wanted.filter(e => !this.refusedOnce.has(JSON.stringify(e)));
+        for (const key of this.refusedProbe) if (!keys.has(key)) this.refusedProbe.delete(key);
+        const edits = wanted.filter(e => {
+          const key = JSON.stringify(e);
+          return !this.refusedProbe.has(key) && !this.refusedSheet.has(key);
+        });
         if (edits.length === 0) {
           if (this.wanted === target) {
             if (this.loadUnsynced) {
@@ -141,7 +171,9 @@ export class GraphSync {
               error instanceof BmError &&
               (error.code === 'refused' || error.code === 'bad-command')
             ) {
-              this.refusedOnce.add(JSON.stringify(edit));
+              (isProbeEdit(edit, this.loadGraph) ? this.refusedProbe : this.refusedSheet).add(
+                JSON.stringify(edit)
+              );
               console.warn('BitsMixer: the engine refused an edit', edit, error);
               this.listener.refused?.(edit, error);
               continue;
@@ -149,6 +181,8 @@ export class GraphSync {
             throw error;
           }
         }
+        // The sheet's refusals go with the batch: its next change may have fixed what they were about
+        this.refusedSheet.clear();
         if (this.wanted === target) {
           this.retryMs = 50;
           this.loadUnsynced = false;

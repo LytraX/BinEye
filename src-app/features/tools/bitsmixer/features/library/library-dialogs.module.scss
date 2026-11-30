@@ -135,6 +135,12 @@
   margin-top: 6px;
 }
 
+.running {
+  width: min(360px, 80vw);
+  font-size: 13px;
+  color: var(--joy-palette-text-tertiary);
+}
+
 .intro {
   color: var(--joy-palette-text-secondary);
 }
