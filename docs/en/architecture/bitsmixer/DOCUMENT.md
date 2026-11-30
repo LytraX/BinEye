@@ -631,8 +631,14 @@ moved, reroutes, twin sockets, the viewport, a port's name) keeps the version's 
 source has them, through the same edit step (`commitDefinition` with `take`); it's its own base,
 so a later edit records it. *Update this node* moves the selected instance on the sheet or
 definition where the dialog opened. *Update all* moves the matching uses on the tabs.
-Both versions are embedded while used. A reverted version remains the latest even after its
-instances are deleted. A built-in definition is read-only. A built-in instance can take the
+Both versions are embedded while used. A taken version is its chain's latest over the version it
+replaced: a version replaced in this session hides its ancestors (the bytes can't tell it's no
+longer current) except the one that replaced it, so a reverted version remains the latest even
+after its instances are deleted, and an ancestor of a version another take replaced for some of
+its instances goes once nothing uses it. A version's view (a Text view's item, its encoding) is
+shared by every instance of its hash: a take of some instances copies it to the version taken
+when that has none, and a take of every instance moves it. A take forgets the *Keep it here* of
+the versions the session's edits pruned, so an edit back to one is a change here again. A built-in definition is read-only. A built-in instance can take the
 version shipped under its id. The
 versions it holds come with it where the document hasn't them. The wires on its removed ports and
 the instances' values of its removed parameters go. *Add to library* makes the document's version
@@ -651,7 +657,9 @@ round trip carries it).
 **`editedOutside`** (optional, `true`): a repaired definition carries this flag when its
 recorded hash differs from its content. The flag is outside the hash and survives a save and
 reopen. A built-in version with this flag and the shipped hash in its history is classified as
-changed here. Taking a version or making a copy clears the flag from the new entry.
+changed here, with *Revert to BinEye's*. The notice "Its definition was changed outside BinEye" is
+said by the read that repairs the hash, once; after a save the flag alone drives the mark and its
+hover. Taking a version or making a copy clears the flag from the new entry.
 
 **`lastPorts`** (optional, `{ "i": 3, "o": 1, "p": 2 }`): the highest input, output and promoted
 parameter numbers the chain has given, so a port or a promoted parameter removed is never given

@@ -5585,10 +5585,15 @@ with a priority, and gets a `Ticket`: the window, or an error, or *cancelled* or
   chunks). A window computed this way isn't a value, so it isn't cached. A whole op that declines
   the window (`readWindow` false, task 141) has its ticket joined to a run of the value, and the
   value's later windows don't seek (`declinedSeeks`).
-  A successful seek whose output size is exact includes that full size in the window reply.
-  An instance's output can report done from the exact seek for its expanded value key. The
-  evaluator keeps this fact while the key is live. The window itself is still computed without
-  materializing the full output.
+  A successful seek whose output size is exact includes that full size in the window reply, when
+  the size is what a run would give: the op can't fail on its input (`failsOnInput` false, so
+  nothing past the window can fail it, as a stored ZIP entry's CRC-32 does), and the size is within
+  the node's output limit (over it, a run ends at the limit). Otherwise the window has no size, and
+  the page shows "≥ N B so far". An instance's output reports done from such a seek for its
+  expanded value key while nothing ran the value: a run's own state (cancelled, an error, cut) is
+  what the instance says. The evaluator keeps this fact while the key is live. The window itself is
+  still computed without materializing the full output (graph scenarios `chain-seek-size`,
+  `chain-seek-bad-crc`, `chain-seek-cancel`, `chain-seek-limit`).
 - **Priorities:** the most urgent ready job runs first, and a job waiting on another lends it its
   priority. A visible monitor's request outranks one off screen.
 - **Pins:** a request with `pin` keeps its window's chunks in memory while its ticket lives, and

@@ -706,7 +706,10 @@ line in the popover with its actions under it:
 A line without a glyph shows when the popover is open for another state. **The chain mark's hover**
 (the glyph before an instance's title) says where it comes from: "Built in", "In the library", "In
 this document only", or the two built-in lines above. When the whole library cannot be read, the
-document bar shows one warning with its reason.
+document bar shows one warning with its reason, in the app's words for the error's code (the
+browser's storage refusal, a host's), the error's own text only when it has no code. The line can
+be dismissed; the node menu still offers *Add to library* for a document's chain, and it says why
+it adds nothing, every time.
 
 **The node's menu** has the same actions by case, after *Expand*: *Review update…*; *Review…* and
 *Add to library* (both changed); *Push to library*, *Keep it here*, *Revert*; after *Keep it here*,
@@ -723,12 +726,17 @@ document's version and the source's (name and short hash), and only the sections
 the pure comparison (`src-shared/typescript/tools/bitsmixer/chain-compare.ts`):
 - *Ports* (by id: removed, added, renamed, type, default, test value and binding changes);
 - *Wires that would drop* ("Hex view ← Masked, on Sheet 2", for every use on the tabs);
-- *Parameters* (removed, added, default or target changes), and the values set here that go;
+- *Parameters* (removed, added, default or target changes, each target by its node's title and
+  the parameter's label), and the values set here that go;
 - *Inside* ("2 nodes changed, 1 added": the other nodes by id as the hash sees them, the wires into
-  each counted at it, including wires into chain outputs, plus changes to constants);
+  each counted at it, converters included, plus changes to constants), and each Chain output's
+  wire by the node's title (with the port's label where the node has several outputs);
 - *Chains inside* (nested instances that changed, by name and short hash);
 - *Bypass and repeat* when the pair changes;
 - *Checks*: the source version's, run as the dialog opens.
+
+Every field the hash covers shows in one of these sections (`chain-compare.test.ts` changes each
+alone).
 
 Both changed adds a note: the two are compared with each other, as their last shared version isn't
 kept. Buttons: *Update this node*, *Update all N uses* (every tab; offered when the version has
@@ -740,21 +748,31 @@ moving, their wires on removed ports and their values of removed parameters gone
 message names the wires), the document changed, one edit. An instance inside the definition shown
 changes that definition, as any edit there. *Update this node* targets the sheet or open definition
 where the dialog opened. Inside a read-only built-in definition the menu and status popover omit
-the update and revert actions. A refused edit flashes the definition bar.
+the update, revert and copy actions (one rule for both, `allowedActions`). A refused edit flashes
+the definition bar.
 
-Shared dialog buttons wrap when space runs out, keep each label together and place Cancel last.
+Shared dialog buttons wrap when space runs out, keep each label together and place Cancel last. On
+a phone's sheet (the `xs` width) each button takes a row of its own, full width, its label
+wrapping.
 
 **Add to library and Push to library** read the library, then list the root and its nested user
 chains. Each chain id gets one row. Of the versions used, the newest by lineage is written.
-When versions changed independently, a question asks which to write. Other versions are embedded
-in the files' `uses` alongside any nested built-in chains.
+When versions changed independently, the row says "Changed separately here: choose which goes to
+the library" and offers them as segments, each by its card's name and short hash. Other versions
+are embedded in the files' `uses` alongside any nested built-in chains. *Add* keeps the list open
+while the checks run ("Running the checks…" under the rows, the button busy, the choices fixed),
+its *Cancel* stopping them. Before writing, the add reads the document's chains again: an edit made
+meanwhile stops it with "Nothing was added: this document's chains changed while the checks ran".
 
 *Keep both* writes a new id with the first free numbered name in the library and document.
 The suffix starts at " (2)" and the base is shortened to leave room for it.
-On a nested row, the list says the outer will use the copy. The document's outer and its library
-file both name the copy. A same-hash root with a different presentation is written with its nested
-entries. The closing toolbar message reports which entries were written and gives the reason for
-each failure. After a competing write, *Use that one* and *Keep both* target the selected instance,
+On a nested row, the list names the chains that hold it directly: "Middle will use the copy". The
+document's outer and its library file both name the copy. Each copy's id and name are worked out
+before the checks, from the library as read: the checks run on the versions as written (a holder
+naming the copy), and the both-changed question names the copy by the name it's written under. A
+same-hash root with a different presentation is written with its nested entries. The closing
+toolbar message reports which entries were written and gives the reason for each that wasn't; it's
+an error only for a failure, never for *Use that one*, which is the user's choice. After a competing write, *Use that one* and *Keep both* target the selected instance,
 including inside an editable definition.
 
 **The checks** (`features/library/chain-checks.ts`): a version's Check monitors run on its test
@@ -764,11 +782,13 @@ computes it beside the sheet's graph (`runtime.setProbe`, merged by `withProbes`
 row's result is read, then the probe goes. Every enabled row is a check: "4 of 4 checks passed", or
 each failing one's monitor and words (the monitor's own `rowLine`, now in `check-words.ts`); a row
 that can't be checked has its own result. Each version selected for writing runs its checks.
-One question lists all failures and any checks that could not run, with their reasons. Closing an
+One question lists all failures and any checks that could not run, with their reasons, and gives
+both counts when there are both ("1 check fails, and 2 couldn't run. Add it anyway?"). Closing an
 update dialog cancels its checks. A new question cancels the previous question. A probe arrives
 after a sheet load and takes precedence only for definitions unique to the probe. Never stored.
 
-**Built-in chains in proofs**: the Vite mode `builtin-fixtures` bundles
+**Built-in chains in proofs**: the Vite mode `builtin-fixtures` (`probe-mode.ts`,
+`isBuiltInFixtures`) bundles
 `src-shared/ops-fixtures/chains/` and their texts. Production and VS Code modes exclude them
 regardless of shell environment. Jest maps `engine/builtin-chains` to a stub a test fills.
 
