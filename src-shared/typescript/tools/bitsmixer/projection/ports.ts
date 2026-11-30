@@ -321,16 +321,6 @@ export function portRules(specOf: OpLookup) {
     return op ? activeConverter(edge, op) : null;
   }
 
-  /** The first single-value chain port a list is wired into: the instance runs per item */
-  function chainListInput(sheet: FlowSheet, node: BmUiNode): string | undefined {
-    if (node.kind !== 'chain') return undefined;
-    return portsOf(node).find(port => {
-      if (!port.chainInput || isList(port.type)) return false;
-      const e = edgeTo(sheet.edges, { node: node.id, port: port.id });
-      return e && isList(outputTypeOf(sheet, e.from));
-    })?.id;
-  }
-
   /**
    * The first input of a node that has no value: a required input with no wire, or a wire from a
    * node that has none itself (a source without data: no file chosen, a link that's missing or
@@ -412,7 +402,6 @@ export function portRules(specOf: OpLookup) {
     outputTypeOf,
     neededConverter,
     converterOf,
-    chainListInput,
     missingInput,
     passingPair,
   };

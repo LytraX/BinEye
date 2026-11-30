@@ -358,8 +358,8 @@ export function planUpdate(
  * update worked out (`planUpdate`), its comparison shown when it drops wires or values, and the
  * outer chain's new version written with its revision. When another window wrote the outer chain
  * meanwhile, the update is worked out again on it as it is now, with the library's inner chain as
- * it is now too; it asks only when that version no longer uses the inner version this began from. The library's own entries of the chains between
- * are left as they are
+ * it is now too. If the current outer chain uses an older inner version, the update asks about
+ * that version. The library's entries for the chains between retain their versions
  */
 export async function updateInner(entry: ReadableEntry, older: OlderInner): Promise<void> {
   let { inner } = older;
@@ -428,6 +428,10 @@ export async function updateInner(entry: ReadableEntry, older: OlderInner): Prom
     }
     if (r.code !== 'changed') return say(writeFailure(r, name), 'error');
     await readLibrary(library);
+    const current = r.current;
+    if (!current) return say(i18n.t(`${K}.updateGone`, { name }), 'error');
+    if (!current.ok)
+      return say(writeFailure({ ok: false, code: 'unreadable', current }, name), 'error');
     // The inner chain as the library holds it now: another window may have written a newer
     // version meanwhile, which the update takes (its checks run first), so the version this began
     // from isn't written back over it
@@ -438,10 +442,6 @@ export async function updateInner(entry: ReadableEntry, older: OlderInner): Prom
       outcome = await checksOutcome(inner.chain, poolOf(inner));
       if (!(await confirmChecks(problemsOf(inner.chain, outcome), innerName))) return;
     }
-    const current = r.current;
-    if (!current) return say(i18n.t(`${K}.updateGone`, { name }), 'error');
-    if (!current.ok)
-      return say(writeFailure({ ok: false, code: 'unreadable', current }, name), 'error');
     // The outer chain as another window left it, still on the same inner version: worked out again
     if (nestedVersions(current.chain, current.uses).some(v => versionKey(v) === versionKey(used))) {
       base = current;

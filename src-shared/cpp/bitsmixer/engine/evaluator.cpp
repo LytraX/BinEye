@@ -1635,6 +1635,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         countRun(st);
     }
 
+    void checkGroupOutput(const GroupProgram& prog, uint64_t size, uint64_t more = 0) {
+        if (prog.limits.outputAbsolute < 0) return;
+        auto budget = static_cast<uint64_t>(prog.limits.outputAbsolute);
+        if (size > budget || more > budget - size)
+            throw LimitError(engine_errors::limitOutput, {{"budget", byteCount(budget)}});
+    }
+
     // An item's run is done: its outputs into the lists, or its failure, naming the item
     void groupItemDone(Job& j) {
         Stage& st = *j.stages[0];
@@ -1655,8 +1662,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             // Written straight into the list by the last op, or appended
             if (!r.written(p, at, n)) {
                 at = lj.sinks[p].written();
+                if (gj.program->outputs[p].second >= 0)
+                    checkGroupOutput(*gj.program, at, r.outputs()[p].size());
+                lj.sinks[p].setBudget(UINT64_MAX);
                 appendListItem(lj.sinks[p], r.outputs()[p]);
                 n = lj.sinks[p].written() - at;
+            } else {
+                checkGroupOutput(*gj.program, at, n);
             }
             lj.builders[p]->add(at, n);
         }
@@ -1668,8 +1680,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     }
 
     // An output the definition leaves unwired gives no value
-    Failure unwiredOutput(const Stage& st, size_t p) {
-        const GroupProgram& prog = *programOf(st.node);
+    Failure unwiredOutput(const GroupProgram& prog, const Stage& st, size_t p) {
         return {"engine.errors.inputMissing", {{"name", prog.outputs.at(p).first}}, st.node};
     }
 
@@ -1685,6 +1696,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             outs.push_back(lj.sinks[p].finish());
         }
         std::lock_guard<std::mutex> l(mu);
+        if (j.cancel.cancelled()) {
+            abandon(j, 0, true);
+            return StepResult::Finished;
+        }
         LiftStatus f;
         f.on = true;
         f.items = lj.count;
@@ -1692,12 +1707,23 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         f.reused = lj.reused;
         liftFacts[st.runKey] = f;
         if (lj.memo) {
-            for (auto& r : st.outs) lj.memo->outs.push_back(r->key);
+            for (size_t p = 0; p < st.outs.size(); ++p) {
+                const auto& r = st.outs[p];
+                if (prog.outputs[p].second < 0) {
+                    KeyHasher h;
+                    h.add(std::string("bm.group.unwired")).add(r->key);
+                    auto key = h.finish();
+                    cache.put(key, outs[p]);
+                    lj.memo->outs.push_back(key);
+                } else {
+                    lj.memo->outs.push_back(r->key);
+                }
+            }
             keepMemo(lj.base, lj.memo);
         }
         for (size_t p = 0; p < st.outs.size(); ++p) {
             if (prog.outputs.at(p).second < 0) {
-                failRun(st.outs[p], unwiredOutput(st, p));
+                failRun(st.outs[p], unwiredOutput(prog, st, p));
                 continue;
             }
             st.outs[p]->produced = std::move(outs[p]);
@@ -1712,6 +1738,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         GroupJob& gj = *j.group;
         const GroupProgram& prog = *gj.program;
         std::lock_guard<std::mutex> l(mu);
+        if (j.cancel.cancelled()) {
+            abandon(j, 0, true);
+            return StepResult::Finished;
+        }
         GroupRunner& r = *gj.runner;
         if (const auto& f = r.failure()) {
             failFrom(j, 0, {f->key, f->values, f->node}, false);
@@ -1720,7 +1750,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         for (size_t p = 0; p < st.outs.size(); ++p) {
             if (prog.outputs.at(p).second < 0) {
-                failRun(st.outs[p], unwiredOutput(st, p));
+                failRun(st.outs[p], unwiredOutput(prog, st, p));
                 continue;
             }
             const Rope& v = r.outputs()[p];
@@ -1937,6 +1967,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         const GroupProgram& prog = *gj.program;
         GroupRunner& r = *gj.runner;
         std::lock_guard<std::mutex> l(mu);
+        if (j.cancel.cancelled()) {
+            abandon(j, 0, true);
+            return StepResult::Finished;
+        }
         // The values beside it, for the other monitors of this item
         for (const auto& step : prog.steps) {
             for (size_t p = 0; p < step.outs.size(); ++p) {
@@ -1951,22 +1985,6 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         Rope v;
         std::shared_ptr<const GroupFailure> bad;
         bool have = r.value(gj.probeNode, gj.probePort, v, bad);
-        if (!have) {
-            // A Chain input inside: the item's (or pass's) value of its port
-            const ChainDef* def = graph.node(st.node)->def.get();
-            std::string local = gj.probeNode.substr(st.node.size() + 1);
-            auto in = def->nodes.find(local);
-            if (in != def->nodes.end() && in->second.kind == Node::Kind::ChainInput) {
-                auto it = gj.singles.find(in->second.port);
-                if (it != gj.singles.end()) {
-                    v = it->second;
-                    have = true;
-                } else if (in->second.value) {
-                    v = in->second.value->rope;
-                    have = true;
-                }
-            }
-        }
         if (bad) {
             failRun(out, {bad->key, withWhere(bad->values), bad->node});
         } else if (!have) {
@@ -2000,33 +2018,18 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             t->status_.errorValues = f.values;
             t->status_.errorNode = f.node;
         };
-        size_t port = 0;
-        if (const GroupProgram::Step* step = prog->step(rq.node)) {
-            if (!rq.port.empty()) {
-                int i = -1;
-                if (step->spec) {
-                    i = step->spec->outputIndex(rq.port);
-                } else {
-                    for (size_t k = 0; k < step->sub->outputs.size(); ++k) {
-                        if (step->sub->outputs[k].first == rq.port) i = static_cast<int>(k);
-                    }
-                }
-                if (i < 0) {
-                    fail({"engine.errors.graphUnknownPort",
-                          {{"node", rq.node}, {"port", rq.port}},
-                          rq.node});
-                    return;
-                }
-                port = static_cast<size_t>(i);
-            }
-        } else {
-            std::string local = rq.node.substr(g.size() + 1);
-            auto in = gn.def->nodes.find(local);
-            if (in == gn.def->nodes.end() || in->second.kind != Node::Kind::ChainInput) {
+        auto resolvedPort = prog->probePort(rq.node, rq.port);
+        if (!resolvedPort) {
+            if (prog->probePort(rq.node, "")) {
+                fail({"engine.errors.graphUnknownPort",
+                      {{"node", rq.node}, {"port", rq.port}},
+                      rq.node});
+            } else {
                 fail({"engine.errors.graphUnknownNode", {{"node", rq.node}}, rq.node});
-                return;
             }
+            return;
         }
+        size_t port = *resolvedPort;
         uint64_t item = rq.item ? rq.item - 1 : 0;
         uint64_t pass = repeating(gn) ? std::max<uint64_t>(rq.pass, 1) : 0;
         // The pass's run key, through the passes before it
@@ -3002,6 +3005,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         for (size_t p = 0; p < outs; ++p) {
             uint64_t base =
                 lj.sinks[p].written() + (lj.pending ? lj.pendTo[p] - lj.pendFrom[p] : 0);
+            if (j.group && j.group->program->outputs[p].second >= 0)
+                checkGroupOutput(*j.group->program, base, items[p].length);
             lj.builders[p]->add(base, items[p].length);
             if (!lj.pending) lj.pendFrom[p] = items[p].offset, lj.pendTo[p] = items[p].offset;
             lj.pendTo[p] += items[p].length;
@@ -3753,8 +3758,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                         break;
                     }
                     const Piece& pc = in.piece(k);
-                    uint64_t start = in.pieceStart(k);
-                    auto skip = static_cast<size_t>(sp.input > start ? sp.input - start : 0);
+                    uint64_t pieceStart = in.pieceStart(k);
+                    auto skip =
+                        static_cast<size_t>(sp.input > pieceStart ? sp.input - pieceStart : 0);
                     ChunkPin pin(pc.chunk);
                     s->push(ctx, ByteSpan{pin.data() + pc.offset + skip, pc.length - skip});
                     ++used;
@@ -4063,6 +4069,26 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             for (auto* v : {&j->repeat->cur, &j->repeat->prev, &j->repeat->chosen}) {
                 for (auto& r : *v) live[r->key] = true;
             }
+        }
+        for (auto& j : jobs) {
+            if (!j->group || !j->group->probe || j->phase == Job::Phase::Finished) continue;
+            const auto& st = *j->stages[0];
+            const auto& gj = *j->group;
+            const Node* node = graph.node(st.node);
+            if (!node || !keptChain(*node) || node->bypass ||
+                groupOf(instances, gj.probeNode) != st.node)
+                continue;
+            auto current = programOf(st.node);
+            if (!current->probePort(gj.probeNode, "") || (gj.pass != 0) != repeating(*node))
+                continue;
+            auto key = runKey(st.node);
+            if (!key) continue;
+            ValueKey passRun = gj.pass ? baseRunKey(st.node) : *key;
+            for (uint64_t k = 1; k < gj.pass; ++k) {
+                ValueKey out = outputKey(passRun, static_cast<size_t>(current->pairTo));
+                passRun = opKey(st.node, &out);
+            }
+            if (passRun == st.runKey) live[st.outs[0]->key] = true;
         }
         // Tickets on values that left the graph are stale (before their work is cancelled, which
         // would answer them as cancelled)

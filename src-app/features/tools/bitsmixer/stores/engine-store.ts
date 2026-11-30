@@ -184,12 +184,13 @@ export const useEngineStore = create<EngineState>()((set, get) => ({
   },
 
   mergeStatus(nodes, generation) {
-    const { status, runningSince, runningSeen } = get();
+    const { status, runningSince, runningSeen, cancelled } = get();
     let nextStatus: Record<string, BmNodeStatus> | null = null;
     let nextSince: Record<string, number> | null = null;
     let nextSeen: Record<string, number> | null = null;
     const now = performance.now();
     for (const [id, s] of Object.entries(nodes)) {
+      if (cancelled[id]) continue;
       if (!sameStatus(status[id], s)) {
         nextStatus ??= { ...status };
         nextStatus[id] = s;

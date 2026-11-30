@@ -51,10 +51,11 @@ struct ChainInstance {
 struct Expansion {
     Graph graph; // what the evaluator runs
     std::map<NodeId, ChainInstance> instances;
+    std::map<NodeId, std::optional<PortRef>> inputs;
 };
 
 // The graph with every instance expanded; a graph without instances is given back as it is
-Expansion expand(const Graph& graph);
+Expansion expand(const Graph& graph, bool collectInputs = false);
 
 // The nodes inside a group node's definition aren't in the expanded graph: a path under one
 // ("n5/n2") names a node of one item's run. The outermost group node on a path, or "" for none.

@@ -71,7 +71,7 @@ struct GroupProgram {
         // Repeat: the mode, and the pair as indices into `ins` and `outs`
         std::optional<RepeatMode> repeat;
         int pairIn = -1, pairOut = -1;
-        bool textRule = false;
+        bool textRule = false, repeatList = false;
         // A nested group node: its program
         std::shared_ptr<const GroupProgram> sub;
         // Its outputs are the definition's, in their order, and nothing else reads them: a job
@@ -82,6 +82,8 @@ struct GroupProgram {
     std::string chain; // the definition's name
     NodeId path;       // the instance's path id
     std::vector<Slot> slots;
+    std::map<NodeId, std::vector<std::pair<std::string, int>>> probeOutputs;
+    std::map<NodeId, std::shared_ptr<const GroupFailure>> refusals;
     std::vector<Step> steps; // in their wires' order
     // The definition's outputs, in its order: the port and the slot it gives
     std::vector<std::pair<std::string, int>> outputs;
@@ -100,6 +102,7 @@ struct GroupProgram {
 
     // The step of an inner node by its path, or null; `sub` gets the nested program it's in
     const Step* step(const NodeId& path) const;
+    std::optional<size_t> probePort(const NodeId& path, const std::string& port) const;
     // An inner node's op id by its path (nested programs too), or ""
     std::string opOf(const NodeId& path) const;
 };

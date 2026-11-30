@@ -15,7 +15,8 @@ import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { chainPair } from '@shared/tools/bitsmixer/projection/chain-interface';
 import { specOf } from '@/bitsmixer/engine/ops';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
-import { builtInVersions, nestedVersions } from '@/bitsmixer/stores/builtin-versions';
+import { chainRefOf, versionKey } from '@shared/tools/bitsmixer/chain-edit';
+import { builtInVersions } from '@/bitsmixer/stores/builtin-versions';
 import type {
   BmUiNode,
   ChainNode,
@@ -46,15 +47,23 @@ export function untilFailsOffered(spec: OpSpec | undefined): boolean {
  */
 export function chainFailsOnInput(definition: ChainDoc): boolean {
   const pool = [...useChainsStore.getState().versions, ...builtInVersions().values()];
-  return [definition, ...nestedVersions(definition, pool)].some(v =>
-    v.sheet.nodes.some(
-      n =>
-        n.type === 'op' &&
-        typeof n.op === 'string' &&
-        (n as { bypass?: boolean }).bypass !== true &&
-        specOf(n.op)?.failsOnInput === true
-    )
-  );
+  const byKey = new Map(pool.map(v => [versionKey(v), v]));
+  const seen = new Set<string>();
+  const walk = (version: ChainDoc): boolean => {
+    const key = versionKey(version);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return version.sheet.nodes.some(node => {
+      if ('bypass' in node && node.bypass === true) return false;
+      if (node.type === 'op' && typeof node.op === 'string') {
+        return specOf(node.op)?.failsOnInput === true;
+      }
+      const ref = chainRefOf(node);
+      const child = ref && byKey.get(versionKey(ref));
+      return !!child && walk(child);
+    });
+  };
+  return walk(definition);
 }
 
 /** *Repeat…*'s first mode on a chain: until it fails when something inside fails, else 2 times */

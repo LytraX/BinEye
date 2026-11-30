@@ -47,17 +47,22 @@ private:
 // The clock is read in the engine (run.cpp), never in an op's own code.
 class CancelToken {
 public:
+    explicit CancelToken(const CancelToken* parent = nullptr) : parent_(parent) {}
     void cancel() { flag_.store(true, std::memory_order_relaxed); }
-    bool cancelled() const { return flag_.load(std::memory_order_relaxed); }
+    bool cancelled() const {
+        return flag_.load(std::memory_order_relaxed) || (parent_ && parent_->cancelled());
+    }
     // A time limit of `ms` from now (the node's "time" limit)
     void setDeadline(int64_t ms);
     void check() const {
-        if (cancelled()) throw Cancelled();
+        if (parent_) parent_->check();
+        if (flag_.load(std::memory_order_relaxed)) throw Cancelled();
         if (limitMs_ >= 0) checkDeadline();
     }
 
 private:
     void checkDeadline() const;
+    const CancelToken* parent_;
     std::atomic<bool> flag_{false};
     int64_t limitMs_ = -1;
     int64_t deadlineNs_ = 0; // on the steady clock

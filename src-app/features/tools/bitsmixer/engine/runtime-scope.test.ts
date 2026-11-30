@@ -1,3 +1,4 @@
+import { setStep, useChainStep } from '@/bitsmixer/stores/chain-step';
 import '@i18n';
 import { chainsOf, hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc, ManifestDoc } from '@shared/format/bitsmixer/schema';
@@ -349,6 +350,37 @@ it('asks again for the new level when the level changes while statuses are asked
   expect(statusCalls.some(c => c.nodes?.every(n => n.startsWith('n5/part/')))).toBe(true);
   for (const c of statusCalls) c.answer({});
   goTo(0);
+});
+
+it('keeps a cancelled tab node cancelled when an instance is opened and left', async () => {
+  goTo(0);
+  useEngineStore.getState().setCancelled(['rev'], true);
+  openInstance('n5');
+  await ticks();
+  expect(useEngineStore.getState().cancelled.rev).toBeUndefined();
+  goTo(0);
+  await ticks();
+  expect(useEngineStore.getState().cancelled.rev).toBe(true);
+  expect(useEngineStore.getState().status.rev?.state).toBe('cancelled');
+  useEngineStore.getState().setCancelled(['rev'], false);
+});
+
+it('keeps a failed third pass selected when status reports two successful passes', async () => {
+  goTo(0);
+  useSheetStore.getState().setRepeat(['n5'], { until: 'count', max: 3 });
+  await ticks();
+  openInstance('n5');
+  setStep({ pass: 3 });
+  await ticks();
+  const ask = statusCalls.find(call => call.nodes?.includes('n5'));
+  expect(ask).toBeDefined();
+  ask?.answer({
+    n5: { state: 'error', repeat: { on: true, last: 2, passes: 3, list: [] } },
+  } as Record<string, BmNodeStatus>);
+  await ticks();
+  expect(useChainStep.getState()).toMatchObject({ pass: 3, passes: 3 });
+  goTo(0);
+  useSheetStore.getState().setRepeat(['n5'], null);
 });
 
 it('runs a cancelled inner node again after an edit upstream, never a tab node of its id', async () => {

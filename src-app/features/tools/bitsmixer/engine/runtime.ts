@@ -75,7 +75,9 @@ import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { versionViews } from '@/bitsmixer/stores/pin-drafts';
 import { projectDefinition } from '@shared/tools/bitsmixer/projection';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
-import { specOf } from './ops';
+import { setChainTitleOfDiagnostic, specOf } from './ops';
+import { chainDiagnosticTitle } from './chain-path';
+import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import type { BmChain, BmGraph, BmNodeStatus } from '@shared/tools/bitsmixer/client/types';
 import {
   converterId,
@@ -193,6 +195,7 @@ function shownPart(graph: BmGraph, scope: EngineScope): Pick<BmGraph, 'nodes' | 
  * each is the engine's under the instance's path (its prefix and the id)
  */
 setWireSource(wireSource);
+setChainTitleOfDiagnostic(id => chainDiagnosticTitle(engineScope().sheet, id));
 // What a Chain input feeds inside an instance says "no input" when its port has neither a wire
 // nor a default
 setBoundaryHasValue(chainInputHasValue);
@@ -387,18 +390,42 @@ class Runtime {
     };
     this.probesChanged = () => this.sync?.update(combined(lastGraph), lastGraph);
     let loads = useSheetStore.getState().loads;
+    const cancelledByLevel = new Map<string, string[]>();
+    const levelKey = (scope: EngineScope) => `${scope.base?.hash ?? ''}:${scope.prefix}`;
+    let activeTab = useSheetsStore.getState().activeId;
     useSheetStore.subscribe(state => {
       if (state.loads !== loads) {
         // Another sheet (a tab, an Open): the engine loads its graph, and what it said about the
         // nodes of the one before goes, as node ids repeat between sheets
         loads = state.loads;
         last = currentSheet();
+        const previous = this.scope;
         this.scope = engineScope();
         const graph = scopeGraph(this.scope);
+        const sameGraph = JSON.stringify(graph) === JSON.stringify(lastGraph);
+        const tab = useSheetsStore.getState().activeId;
+        if (tab === activeTab && levelKey(previous) !== levelKey(this.scope)) {
+          cancelledByLevel.set(
+            levelKey(previous),
+            Object.keys(useEngineStore.getState().cancelled)
+          );
+        } else {
+          cancelledByLevel.clear();
+        }
+        activeTab = tab;
         this.forgetNodes();
+        const cancelled = cancelledByLevel.get(levelKey(this.scope));
+        if (cancelled?.length) {
+          const engine = useEngineStore.getState();
+          engine.mergeStatus(
+            Object.fromEntries(cancelled.map(id => [id, { state: 'cancelled' }])),
+            engine.generation
+          );
+          engine.setCancelled(cancelled, true);
+        }
         // A definition opened from an instance: the engine keeps the same graph, its values
         // are read under the instance's path
-        if (JSON.stringify(graph) === JSON.stringify(lastGraph)) {
+        if (sameGraph) {
           this.refreshAll();
           // Back on the tab: its nodes' statuses, asked once (the events say only what changes)
           if (!this.scope.prefix) void this.tabStatus();
@@ -679,16 +706,16 @@ class Runtime {
         const asked = ids.map(id => prefix + id);
         if (stepped) asked.push(stepped.path);
         const r = await this.client.status(asked);
-        if (stepped) {
-          const st = r.nodes[stepped.path];
-          // A run that failed on an item names the list's count in its error
-          const items = st?.lift?.items || Number(st?.error?.values?.items ?? 0) || 0;
-          setStepCounts(items, st?.repeat?.last || st?.repeat?.passes || 0);
-        }
         // Another level shown meanwhile: its nodes are asked for, not these
         if (this.scope.prefix !== prefix) {
           this.innerStatusAgain = !!this.scope.prefix;
           continue;
+        }
+        if (stepped) {
+          const st = r.nodes[stepped.path];
+          // A run that failed on an item names the list's count in its error
+          const items = st?.lift?.items || Number(st?.error?.values?.items ?? 0) || 0;
+          setStepCounts(items, st?.repeat?.passes || 0);
         }
         const nodes: Record<string, BmNodeStatus> = {};
         for (const id of ids) {

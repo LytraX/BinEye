@@ -30,7 +30,7 @@ import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { chainErrorTarget, chainErrorText, chainPath } from '@/bitsmixer/engine/chain-path';
 import { openPath } from '@/bitsmixer/stores/open-chain';
 import { setStep } from '@/bitsmixer/stores/chain-step';
-import { liftedPorts, missingInput } from '@/bitsmixer/stores/ports';
+import { flowOf, liftedPorts, missingInput } from '@/bitsmixer/stores/ports';
 import { useCheckResults } from '@/bitsmixer/stores/check-results';
 import { passingPair } from '@/bitsmixer/stores/bypass';
 import {
@@ -345,9 +345,14 @@ export function stateLine(
       const total = state.total ?? 0;
       // A chain run per item or repeating: its own name, with the item ("item 312 of 10,000")
       // or the pass; inlined, the inner node that runs
-      const shown = currentSheet().nodes.find(n => n.id === nodeId);
-      const group = shown?.kind === 'chain' && (state.items || state.repeat);
-      const inner = group ? null : chainPath(currentSheet(), nodeId, state.inner, state.innerOp);
+      const sheet = currentSheet();
+      const shown = sheet.nodes.find(n => n.id === nodeId);
+      const typing = shown?.kind === 'chain' ? flowOf(sheet, nodeId).typing : undefined;
+      const group =
+        shown?.kind === 'chain' &&
+        shown.raw.bypass !== true &&
+        (repeating(shown) || (typing?.ok && typing.lifted));
+      const inner = group ? null : chainPath(sheet, nodeId, state.inner, state.innerOp);
       if (inner) title = inner.titles.join(' › ');
       if (group) {
         const item = state.items

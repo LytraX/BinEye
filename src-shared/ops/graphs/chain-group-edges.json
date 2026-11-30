@@ -1,0 +1,1276 @@
+{
+  "source": "made: group probes, defaults and refusals",
+  "graph": {
+    "chains": {
+      "leaf": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes",
+            "default": {
+              "text": "abc"
+            }
+          },
+          "rev": {
+            "type": "op",
+            "op": "bytes.order.reverse"
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "rev.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "valueType": "bytes",
+            "from": "rev.out"
+          }
+        ]
+      },
+      "body": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "fallback": {
+            "type": "chainInput",
+            "port": "i2",
+            "valueType": "list<bytes>",
+            "defaultFrom": "lines.out"
+          },
+          "constant": {
+            "type": "input",
+            "value": {
+              "text": "fixed"
+            }
+          },
+          "bypass": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "bypass": true
+          },
+          "nested": {
+            "type": "chain",
+            "chain": "leaf"
+          },
+          "disabled": {
+            "type": "chain",
+            "chain": "leaf",
+            "bypass": true
+          },
+          "opaque": {
+            "type": "op",
+            "op": "unknown.example"
+          },
+          "noRepeat": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "repeat": {
+              "until": "fails"
+            }
+          },
+          "missing": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "repeat": {
+              "until": "count",
+              "max": 1
+            }
+          },
+          "nestedRepeat": {
+            "type": "chain",
+            "chain": "leaf",
+            "repeat": {
+              "until": "count",
+              "max": 1
+            }
+          },
+          "listDefault": {
+            "type": "input",
+            "value": {
+              "valueType": "text",
+              "text": "6669786564"
+            }
+          },
+          "lines": {
+            "type": "op",
+            "op": "list.make.lines",
+            "params": {
+              "itemType": "bytes"
+            }
+          },
+          "noDefault": {
+            "type": "chain",
+            "chain": "decodeList",
+            "repeat": {
+              "until": "count",
+              "max": 1
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "bypass.in"
+          },
+          {
+            "from": "i.out",
+            "to": "nested.i1"
+          },
+          {
+            "from": "i.out",
+            "to": "noRepeat.in"
+          },
+          {
+            "from": "listDefault.out",
+            "to": "lines.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "valueType": "bytes",
+            "from": "nestedRepeat.o1"
+          }
+        ]
+      },
+      "broken": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "missing": {
+            "type": "chain",
+            "chain": "never"
+          }
+        },
+        "wires": [],
+        "outputs": [
+          {
+            "port": "o1",
+            "valueType": "bytes",
+            "from": "missing.o1"
+          }
+        ]
+      },
+      "slow": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "kdf": {
+            "type": "op",
+            "op": "kdf.pbkdf2.derive",
+            "params": {
+              "hash": "whirlpool"
+            },
+            "limits": {
+              "time": 5
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "kdf.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "valueType": "bytes",
+            "from": "kdf.out"
+          }
+        ]
+      },
+      "decodeList": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "list<bytes>"
+          },
+          "dec": {
+            "type": "op",
+            "op": "encode.base64.decode"
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "dec.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "valueType": "list<bytes>",
+            "from": "dec.out"
+          }
+        ]
+      },
+      "outer": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "lines": {
+            "type": "op",
+            "op": "list.make.lines",
+            "params": {
+              "itemType": "bytes"
+            }
+          },
+          "text": {
+            "type": "input",
+            "value": {
+              "valueType": "text",
+              "text": "4c33633950513d3d"
+            }
+          },
+          "child": {
+            "type": "chain",
+            "chain": "decodeList",
+            "repeat": {
+              "until": "count",
+              "max": 4,
+              "text": true
+            }
+          },
+          "join": {
+            "type": "op",
+            "op": "list.join.join"
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "lines.in"
+          },
+          {
+            "from": "lines.out",
+            "to": "child.i1"
+          },
+          {
+            "from": "child.o1",
+            "to": "join.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "valueType": "bytes",
+            "from": "join.out"
+          }
+        ]
+      },
+      "identity": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          }
+        },
+        "wires": [],
+        "outputs": [
+          {
+            "port": "o1",
+            "valueType": "bytes",
+            "from": "i.out"
+          }
+        ]
+      },
+      "identityUnwired": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          }
+        },
+        "wires": [],
+        "outputs": [
+          {
+            "port": "o1",
+            "valueType": "bytes",
+            "from": "i.out"
+          },
+          {
+            "port": "o2",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "decodeBudget": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes",
+            "default": {
+              "text": "YUdWc2JHOD0="
+            }
+          },
+          "dec": {
+            "type": "op",
+            "op": "encode.base64.decode"
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "dec.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "valueType": "bytes",
+            "from": "dec.out"
+          }
+        ]
+      },
+      "nestedBudget": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "part": {
+            "type": "chain",
+            "chain": "decodeBudget",
+            "limits": {
+              "outputBudget": {
+                "absolute": 5
+              }
+            },
+            "repeat": {
+              "until": "count",
+              "max": 2
+            }
+          }
+        },
+        "outputs": [
+          {
+            "port": "o1",
+            "valueType": "bytes",
+            "from": "part.o1"
+          }
+        ]
+      }
+    },
+    "nodes": {
+      "list": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "cat"
+              }
+            ]
+          }
+        }
+      },
+      "g": {
+        "type": "chain",
+        "chain": "body"
+      },
+      "r": {
+        "type": "chain",
+        "chain": "broken"
+      },
+      "b": {
+        "type": "chain",
+        "chain": "leaf",
+        "bypass": true
+      },
+      "slow": {
+        "type": "chain",
+        "chain": "slow"
+      },
+      "encoded": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "L3c9PQ=="
+              }
+            ]
+          }
+        }
+      },
+      "outer": {
+        "type": "chain",
+        "chain": "outer"
+      },
+      "top": {
+        "type": "chain",
+        "chain": "decodeList",
+        "repeat": {
+          "until": "count",
+          "max": 4,
+          "text": true
+        }
+      },
+      "big": {
+        "type": "input",
+        "value": {
+          "lazy": {
+            "pattern": "mix",
+            "size": 131072,
+            "seed": 7
+          }
+        }
+      },
+      "whole": {
+        "type": "op",
+        "op": "bytes.order.reverse"
+      },
+      "chunks": {
+        "type": "op",
+        "op": "list.split.chunk",
+        "params": {
+          "size": 65536
+        }
+      },
+      "listBudget": {
+        "type": "chain",
+        "chain": "identity",
+        "limits": {
+          "outputBudget": {
+            "absolute": 100000
+          }
+        }
+      },
+      "onceBudget": {
+        "type": "chain",
+        "chain": "identity",
+        "repeat": {
+          "until": "count",
+          "max": 1
+        },
+        "limits": {
+          "outputBudget": {
+            "absolute": 100000
+          }
+        }
+      },
+      "withUnwired": {
+        "type": "chain",
+        "chain": "identityUnwired"
+      },
+      "counter": {
+        "type": "input",
+        "value": {
+          "lazy": {
+            "pattern": "counter",
+            "size": 65536
+          }
+        }
+      },
+      "counterChunks": {
+        "type": "op",
+        "op": "list.split.chunk",
+        "params": {
+          "size": 65536
+        }
+      },
+      "boundedReuse": {
+        "type": "chain",
+        "chain": "identity",
+        "limits": {
+          "outputBudget": {
+            "absolute": 100000
+          }
+        }
+      },
+      "nestedBudget": {
+        "type": "chain",
+        "chain": "nestedBudget"
+      }
+    },
+    "wires": [
+      {
+        "from": "list.out",
+        "to": "g.i1"
+      },
+      {
+        "from": "list.out",
+        "to": "r.i1"
+      },
+      {
+        "from": "list.out",
+        "to": "slow.i1"
+      },
+      {
+        "from": "list.out",
+        "to": "outer.i1"
+      },
+      {
+        "from": "encoded.out",
+        "to": "top.i1"
+      },
+      {
+        "from": "big.out",
+        "to": "whole.in"
+      },
+      {
+        "from": "whole.out",
+        "to": "chunks.in"
+      },
+      {
+        "from": "chunks.out",
+        "to": "listBudget.i1"
+      },
+      {
+        "from": "whole.out",
+        "to": "onceBudget.i1"
+      },
+      {
+        "from": "list.out",
+        "to": "withUnwired.i1"
+      },
+      {
+        "from": "counter.out",
+        "to": "counterChunks.in"
+      },
+      {
+        "from": "counterChunks.out",
+        "to": "boundedReuse.i1"
+      },
+      {
+        "from": "list.out",
+        "to": "nestedBudget.i1"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "A bypassed op reads the item",
+      "request": {
+        "node": "g/bypass",
+        "item": 1
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "cat"
+        }
+      }
+    },
+    {
+      "name": "A constant can be read directly",
+      "request": {
+        "node": "g/constant",
+        "item": 1
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "fixed"
+        }
+      }
+    },
+    {
+      "name": "A Chain input follows its default source",
+      "request": {
+        "node": "g/fallback",
+        "item": 1
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "fixed"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "An inlined instance output follows its inner op",
+      "request": {
+        "node": "g/nested",
+        "item": 1
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "tac"
+        }
+      }
+    },
+    {
+      "name": "An inlined Chain input follows its wire",
+      "request": {
+        "node": "g/nested/i",
+        "item": 1
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "cat"
+        }
+      }
+    },
+    {
+      "name": "A nested bypass reads its unwired default",
+      "request": {
+        "node": "g/disabled",
+        "item": 1
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "abc"
+        }
+      }
+    },
+    {
+      "name": "An opaque op reports its own failure",
+      "request": {
+        "node": "g/opaque",
+        "item": 1
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.opUnknown",
+        "errorNode": "g/opaque"
+      }
+    },
+    {
+      "name": "An invalid repeat reports its own failure",
+      "request": {
+        "node": "g/noRepeat",
+        "item": 1
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.repeatNeverFails",
+        "errorNode": "g/noRepeat"
+      }
+    },
+    {
+      "name": "An unwired repeat reports the missing input",
+      "request": {
+        "node": "g/missing",
+        "item": 1
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing",
+        "errorNode": "g/missing"
+      }
+    },
+    {
+      "name": "A nested repeat requires a pair input or its default",
+      "request": {
+        "node": "g/noDefault",
+        "item": 1
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing",
+        "errorNode": "g/noDefault",
+        "errorValues": {
+          "name": "i1",
+          "item": "1",
+          "items": "1"
+        }
+      }
+    },
+    {
+      "name": "An outer output follows a refused instance",
+      "request": {
+        "node": "r"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainUnknown",
+        "errorNode": "r"
+      }
+    },
+    {
+      "name": "A bypass reads its unwired default",
+      "request": {
+        "node": "b"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "abc"
+        }
+      }
+    },
+    {
+      "name": "A nested repeat reads its unwired default",
+      "request": {
+        "node": "g"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "cba"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Change the nested default",
+      "edit": {
+        "setChain": {
+          "hash": "leaf",
+          "chain": {
+            "nodes": {
+              "i": {
+                "type": "chainInput",
+                "port": "i1",
+                "valueType": "bytes",
+                "default": {
+                  "text": "def"
+                }
+              },
+              "rev": {
+                "type": "op",
+                "op": "bytes.order.reverse"
+              }
+            },
+            "wires": [
+              {
+                "from": "i.out",
+                "to": "rev.in"
+              }
+            ],
+            "outputs": [
+              {
+                "port": "o1",
+                "valueType": "bytes",
+                "from": "rev.out"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {}
+    },
+    {
+      "name": "Editing the default changes the nested repeat output",
+      "request": {
+        "node": "g"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "fed"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "The inner deadline reports the affected item",
+      "request": {
+        "node": "slow"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.limitTime",
+        "errorNode": "slow/kdf",
+        "errorValues": {
+          "item": "1",
+          "items": "1",
+          "limit": "5"
+        }
+      }
+    },
+    {
+      "name": "Change the nested deadline",
+      "edit": {
+        "setChain": {
+          "hash": "body",
+          "chain": {
+            "nodes": {
+              "i": {
+                "type": "chainInput",
+                "port": "i1",
+                "valueType": "bytes"
+              },
+              "fallback": {
+                "type": "chainInput",
+                "port": "i2",
+                "valueType": "list<bytes>",
+                "defaultFrom": "lines.out"
+              },
+              "constant": {
+                "type": "input",
+                "value": {
+                  "text": "fixed"
+                }
+              },
+              "bypass": {
+                "type": "op",
+                "op": "bytes.order.reverse",
+                "bypass": true
+              },
+              "nested": {
+                "type": "chain",
+                "chain": "leaf"
+              },
+              "disabled": {
+                "type": "chain",
+                "chain": "leaf",
+                "bypass": true
+              },
+              "opaque": {
+                "type": "op",
+                "op": "unknown.example"
+              },
+              "noRepeat": {
+                "type": "op",
+                "op": "bytes.order.reverse",
+                "repeat": {
+                  "until": "fails"
+                }
+              },
+              "missing": {
+                "type": "op",
+                "op": "bytes.order.reverse",
+                "repeat": {
+                  "until": "count",
+                  "max": 1
+                }
+              },
+              "nestedRepeat": {
+                "type": "chain",
+                "chain": "leaf",
+                "repeat": {
+                  "until": "count",
+                  "max": 1
+                },
+                "limits": {
+                  "time": 1000
+                }
+              },
+              "listDefault": {
+                "type": "input",
+                "value": {
+                  "valueType": "text",
+                  "text": "6669786564"
+                }
+              },
+              "lines": {
+                "type": "op",
+                "op": "list.make.lines",
+                "params": {
+                  "itemType": "bytes"
+                }
+              },
+              "noDefault": {
+                "type": "chain",
+                "chain": "decodeList",
+                "repeat": {
+                  "until": "count",
+                  "max": 1
+                }
+              }
+            },
+            "wires": [
+              {
+                "from": "i.out",
+                "to": "bypass.in"
+              },
+              {
+                "from": "i.out",
+                "to": "nested.i1"
+              },
+              {
+                "from": "i.out",
+                "to": "noRepeat.in"
+              },
+              {
+                "from": "listDefault.out",
+                "to": "lines.in"
+              }
+            ],
+            "outputs": [
+              {
+                "port": "o1",
+                "valueType": "bytes",
+                "from": "nestedRepeat.o1"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {}
+    },
+    {
+      "name": "Editing a nested deadline starts a new outer run",
+      "request": {
+        "node": "g"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "fed"
+            }
+          ]
+        },
+        "totalRuns": 1
+      }
+    },
+    {
+      "name": "Set the nested output budget",
+      "edit": {
+        "setChain": {
+          "hash": "body",
+          "chain": {
+            "nodes": {
+              "i": {
+                "type": "chainInput",
+                "port": "i1",
+                "valueType": "bytes"
+              },
+              "fallback": {
+                "type": "chainInput",
+                "port": "i2",
+                "valueType": "list<bytes>",
+                "defaultFrom": "lines.out"
+              },
+              "constant": {
+                "type": "input",
+                "value": {
+                  "text": "fixed"
+                }
+              },
+              "bypass": {
+                "type": "op",
+                "op": "bytes.order.reverse",
+                "bypass": true
+              },
+              "nested": {
+                "type": "chain",
+                "chain": "leaf"
+              },
+              "disabled": {
+                "type": "chain",
+                "chain": "leaf",
+                "bypass": true
+              },
+              "opaque": {
+                "type": "op",
+                "op": "unknown.example"
+              },
+              "noRepeat": {
+                "type": "op",
+                "op": "bytes.order.reverse",
+                "repeat": {
+                  "until": "fails"
+                }
+              },
+              "missing": {
+                "type": "op",
+                "op": "bytes.order.reverse",
+                "repeat": {
+                  "until": "count",
+                  "max": 1
+                }
+              },
+              "nestedRepeat": {
+                "type": "chain",
+                "chain": "leaf",
+                "repeat": {
+                  "until": "count",
+                  "max": 1
+                },
+                "limits": {
+                  "outputBudget": {
+                    "absolute": 2
+                  }
+                }
+              },
+              "listDefault": {
+                "type": "input",
+                "value": {
+                  "valueType": "text",
+                  "text": "6669786564"
+                }
+              },
+              "lines": {
+                "type": "op",
+                "op": "list.make.lines",
+                "params": {
+                  "itemType": "bytes"
+                }
+              },
+              "noDefault": {
+                "type": "chain",
+                "chain": "decodeList",
+                "repeat": {
+                  "until": "count",
+                  "max": 1
+                }
+              }
+            },
+            "wires": [
+              {
+                "from": "i.out",
+                "to": "bypass.in"
+              },
+              {
+                "from": "i.out",
+                "to": "nested.i1"
+              },
+              {
+                "from": "i.out",
+                "to": "noRepeat.in"
+              },
+              {
+                "from": "listDefault.out",
+                "to": "lines.in"
+              }
+            ],
+            "outputs": [
+              {
+                "port": "o1",
+                "valueType": "bytes",
+                "from": "nestedRepeat.o1"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {}
+    },
+    {
+      "name": "A nested output budget belongs to its instance",
+      "request": {
+        "node": "g"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.limitOutput",
+        "errorNode": "g/nestedRepeat",
+        "errorValues": {
+          "item": "1",
+          "items": "1",
+          "budget": "2"
+        }
+      }
+    },
+    {
+      "name": "A nested repeat checks its budget even when a later pass would fit",
+      "request": {
+        "node": "nestedBudget"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.limitOutput",
+        "errorNode": "nestedBudget/part",
+        "errorValues": {
+          "budget": "5",
+          "item": "1",
+          "items": "1"
+        }
+      }
+    },
+    {
+      "name": "The text rule keeps the first top-level list pass",
+      "request": {
+        "node": "top"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "/w=="
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "The text rule keeps the first nested list pass",
+      "request": {
+        "node": "outer/child",
+        "item": 1
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "/w=="
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "A nested probe reads the kept pass",
+      "request": {
+        "node": "outer/child/i",
+        "item": 1
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "L3c9PQ=="
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "A list budget counts shared item bytes",
+      "request": {
+        "node": "listBudget"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.limitOutput",
+        "errorNode": "listBudget"
+      }
+    },
+    {
+      "name": "A single value gives the same instance output limit error",
+      "request": {
+        "node": "onceBudget"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.limitOutput",
+        "errorNode": "onceBudget"
+      }
+    },
+    {
+      "name": "A group can give a wired output beside an unwired one",
+      "request": {
+        "node": "withUnwired",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value"
+      }
+    },
+    {
+      "name": "An unwired output gives its own failure",
+      "request": {
+        "node": "withUnwired",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing",
+        "errorNode": "withUnwired"
+      }
+    },
+    {
+      "name": "Grow the list with an unchanged item",
+      "edit": {
+        "setInput": {
+          "node": "list",
+          "value": {
+            "list": {
+              "type": "bytes",
+              "items": [
+                {
+                  "text": "cat"
+                },
+                {
+                  "text": "dog"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expect": {}
+    },
+    {
+      "name": "Editing a list reuses wired items beside an unwired output",
+      "request": {
+        "node": "withUnwired",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "lift": {
+          "items": 2,
+          "reused": 1
+        }
+      }
+    },
+    {
+      "name": "A shared item fits on its first run",
+      "request": {
+        "node": "boundedReuse"
+      },
+      "expect": {
+        "outcome": "value"
+      }
+    },
+    {
+      "name": "Add a second shared item",
+      "edit": {
+        "setInput": {
+          "node": "counter",
+          "value": {
+            "lazy": {
+              "pattern": "counter",
+              "size": 131072
+            }
+          }
+        }
+      },
+      "expect": {}
+    },
+    {
+      "name": "Reused shared items count against the same budget",
+      "request": {
+        "node": "boundedReuse"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.limitOutput",
+        "errorNode": "boundedReuse"
+      }
+    }
+  ]
+}

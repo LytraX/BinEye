@@ -37,7 +37,7 @@ import { chainPortLabel, chainTitle } from './chain-interface';
 import { portRules, type BmPort, type FlowSheet } from '@shared/tools/bitsmixer/projection/ports';
 
 const rules = portRules(specOf);
-export const { flowOf, outputTypeOf, neededConverter, converterOf, chainListInput } = rules;
+export const { flowOf, outputTypeOf, neededConverter, converterOf } = rules;
 
 export function portsOf(node: BmUiNode): BmPort[] {
   const ports = rules.portsOf(node);
@@ -233,15 +233,11 @@ export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean 
       const node = sheet.nodes.find(n => n.id === t.node);
       const port = node && portOf(node, t.port);
       if (!port) return false;
-      // A Chain input of a list type takes that list exactly; a single-value one, a list of its
-      // type: the chain runs per item
-      if (port.chainInput && isList(carried) && isList(port.type)) return port.type === carried;
       if (insertingConverters() && converterOpFor(carried, port.type) === DECODE_TEXT) return true;
       return inputTakes(port, carried);
     });
   }
   if (carried === 'any') return true;
-  if (inp.chainInput && isList(carried) && isList(inp.type) && inp.type !== carried) return false;
   // Bytes into a text port gets a Decode text chip, unless the setting is off
   const decoded = insertingConverters() && converterOpFor(carried, inp.type) === DECODE_TEXT;
   if (!decoded && !inputTakes(inp, carried)) return false;

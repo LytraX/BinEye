@@ -8,7 +8,7 @@
  */
 import { create } from 'zustand';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { useOpenChain } from './open-chain';
+import { baseLevel, useOpenChain } from './open-chain';
 import { flowOf } from './ports';
 import { repeating } from './repeat';
 
@@ -61,14 +61,7 @@ export interface SteppedInstance {
 /** The outermost instance on the levels opened that runs per item or repeats, or null */
 export function steppedInstance(): SteppedInstance | null {
   const { levels, above } = useOpenChain.getState();
-  // From the deepest definition opened on its own (none: from the tab)
-  let base = -1;
-  for (let k = levels.length - 1; k >= 0; k--) {
-    if (levels[k].instance === null) {
-      base = k;
-      break;
-    }
-  }
+  const base = baseLevel(levels);
   const path: string[] = [];
   for (let k = base + 1; k < levels.length; k++) {
     const id = levels[k].instance;
@@ -76,7 +69,7 @@ export function steppedInstance(): SteppedInstance | null {
     if (!id || !sheet) return null;
     path.push(id);
     const node = sheet.nodes.find(n => n.id === id);
-    if (node?.kind !== 'chain') continue;
+    if (node?.kind !== 'chain' || node.raw.bypass === true) continue;
     const passes = repeating(node);
     const t = flowOf(sheet, id).typing;
     const items = !!t && t.ok && t.lifted;

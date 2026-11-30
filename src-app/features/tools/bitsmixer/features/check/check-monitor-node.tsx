@@ -98,7 +98,8 @@ import {
   valueWords,
   type Typing,
 } from './check-words';
-import type { Tr } from '@/bitsmixer/utils/tr';
+import { asTr, type Tr } from '@/bitsmixer/utils/tr';
+import { typeWords } from '@/bitsmixer/features/nodes/type-words';
 import { useRowFacts } from './use-row-facts';
 import { useQueryCount } from '@/bitsmixer/features/query/use-query-count';
 import styles from './check.module.scss';
@@ -212,13 +213,6 @@ function whyValues(t: Tr, v: Record<string, string>): Record<string, string> {
   return out;
 }
 
-function typeWords(t: Tr, type: string): string {
-  const item = itemOf(type);
-  if (item)
-    return t('tools.bitsmixer.types.listOf', { items: t(`tools.bitsmixer.types.plural.${item}`) });
-  return t(`tools.bitsmixer.types.${type}`, { defaultValue: type });
-}
-
 // ---- the node ------------------------------------------------------------------------------------
 
 /**
@@ -244,7 +238,7 @@ export function letterPorts(letters: readonly string[]): ConnectionPointDefiniti
 function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
   const { node } = props;
   const { t: tr } = useTranslation();
-  const t = tr as unknown as Tr;
+  const t = asTr(tr);
   const nodes = useSheetStore(s => s.nodes);
   const edges = useSheetStore(s => s.edges);
   const graph = useMemo(
@@ -591,7 +585,7 @@ function InputRow({
   anchorRef: React.RefObject<HTMLElement | null>;
 }) {
   const { t: tr } = useTranslation();
-  const t = tr as unknown as Tr;
+  const t = asTr(tr);
   // The wired output's own value: another output than the source's first (ML-KEM
   // encapsulate's secret, AES encrypt's Tag) by its own window, as an op's input row reads it
   const { source: src, result, value } = useWiredSource(check, letter);
@@ -649,7 +643,7 @@ function OutputsSection({
   anchors: Map<string, React.RefObject<HTMLElement | null>>;
 }) {
   const { t: tr } = useTranslation();
-  const t = tr as unknown as Tr;
+  const t = asTr(tr);
   const sum = useEngineStore(s => s.results[summaryId(check)]);
   const failures = useFailuresCount(check);
   const passed = sum && !sum.error ? (sum.head[0] === 1 ? 'true' : 'false') : '…';
@@ -761,7 +755,7 @@ function CheckRowComponent({
   onGrip,
 }: CheckRowProps) {
   const { t: tr } = useTranslation();
-  const t = tr as unknown as Tr;
+  const t = asTr(tr);
   const result = useRowResult(t, check, row, info);
   const ends = info.ends;
   const { leftType, subject } = rowTypes(row, typing);
@@ -1259,7 +1253,7 @@ function WhatChip({
   onRename: () => void;
 }) {
   const { t: tr } = useTranslation();
-  const t = tr as unknown as Tr;
+  const t = asTr(tr);
   const choices = operandChoices(t, letters, typing);
   const set = (what: CheckOperand) => {
     const tests = testsFor(what, typing);
@@ -1345,7 +1339,7 @@ function IsChip({
   openRequest?: number;
 }) {
   const { t: tr } = useTranslation();
-  const t = tr as unknown as Tr;
+  const t = asTr(tr);
   const tests = testsFor(row.what, typing);
   return (
     <ChoiceChip<CheckTest>
@@ -1367,7 +1361,7 @@ function IsChip({
 
 function QuantChip({ row, update }: { row: CheckRow; update: (p: Partial<CheckRow>) => void }) {
   const { t: tr } = useTranslation();
-  const t = tr as unknown as Tr;
+  const t = asTr(tr);
   const quant = row.quant ?? 'all';
   return (
     <ChoiceChip<CheckQuant>
@@ -1434,7 +1428,7 @@ function AgainstChip({
   update: (p: Partial<CheckRow>) => void;
 }) {
   const { t: tr } = useTranslation();
-  const t = tr as unknown as Tr;
+  const t = asTr(tr);
   void leftType;
   const a = row.against ?? { kind: 'typed' as const, text: '' };
   // The record an against path runs on (its letter's wire, as the engine has it)
@@ -1573,7 +1567,7 @@ function TypedEditor({
   update: (p: Partial<CheckRow>) => void;
 }) {
   const { t: tr } = useTranslation();
-  const t = tr as unknown as Tr;
+  const t = asTr(tr);
   const a = row.against?.kind === 'typed' ? row.against : { kind: 'typed' as const, text: '' };
   if (row.test === 'matches') {
     return (
@@ -1671,7 +1665,7 @@ function CaseToggle({
   update: (p: Partial<CheckRow>) => void;
 }) {
   const { t: tr } = useTranslation();
-  const t = tr as unknown as Tr;
+  const t = asTr(tr);
   const fold = caseFold(row.test, subject);
   if (!fold) return null;
   const ascii = fold === 'ascii';
@@ -1696,7 +1690,7 @@ function CaseToggle({
  */
 function ReaderChoices({ row, update }: { row: CheckRow; update: (p: Partial<CheckRow>) => void }) {
   const { t: tr } = useTranslation();
-  const t = tr as unknown as Tr;
+  const t = asTr(tr);
   const reader = row.reader ?? {};
   const P = 'tools.bitsmixer.ops.bridge.text.to-number.params';
   const set = (patch: Partial<CheckReader>) => {

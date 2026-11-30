@@ -195,12 +195,82 @@ export function NodeMenu({
     />
   ) : null;
 
+  // A node of a selection of several: the item is the selection's
+  const many = several;
+  const spec = node.kind === 'op' ? specOf(node.op) : undefined;
+  const noPair =
+    node.kind === 'chain' && !canBypass(node) ? t('tools.bitsmixer.nodes.menu.chainNoPair') : null;
+  let item: { label: string; disabled: boolean; detail?: string };
+  if (many) {
+    const nodes = useSheetStore.getState().nodes.filter(n => selected.includes(n.id));
+    const toggle = bypassToggle(nodes);
+    item = {
+      label: t(
+        toggle.on
+          ? 'tools.bitsmixer.nodes.menu.bypassSelected'
+          : 'tools.bitsmixer.nodes.menu.turnOnSelected',
+        { count: toggle.ids.length }
+      ),
+      disabled: toggle.ids.length === 0,
+    };
+  } else if (isBypassed(node)) {
+    item = { label: t('tools.bitsmixer.nodes.menu.turnOn'), disabled: false };
+  } else {
+    const reason = spec && !canBypass(node) ? bypassReason(spec) : noPair;
+    item = {
+      label: t('tools.bitsmixer.nodes.menu.bypass'),
+      disabled: reason !== null,
+      ...(reason !== null ? { detail: reason } : {}),
+    };
+  }
+
+  // Repeat: the selection's that can, or this node, with the reason when it can't
+  let repeat: { label: string; disabled: boolean; detail?: string; ids: string[]; skipped: number };
+  if (many) {
+    const nodes = useSheetStore.getState().nodes.filter(n => selected.includes(n.id));
+    const apply = repeatApply(nodes, true);
+    repeat = {
+      label: t('tools.bitsmixer.nodes.menu.repeatSelected', { count: apply.ids.length }),
+      disabled: apply.ids.length === 0,
+      ids: apply.ids,
+      skipped: apply.skipped,
+    };
+  } else {
+    const reason = spec && !canRepeat(node) ? repeatReason(spec) : noPair;
+    repeat = {
+      label: t('tools.bitsmixer.nodes.menu.repeat'),
+      disabled: reason !== null,
+      ...(reason !== null ? { detail: reason } : {}),
+      ids: reason === null ? [nodeId] : [],
+      skipped: 0,
+    };
+  }
+
+  const bypassItem = (
+    <ContextMenu.Item
+      label={item.label}
+      disabled={item.disabled}
+      {...(item.detail !== undefined ? { detail: item.detail } : { keys: BYPASS_KEYS })}
+      onAction={() => {
+        toggleBypassOf(many ? selected : [nodeId]);
+        onClose();
+      }}
+    />
+  );
+  const repeatItem = (
+    <ContextMenu.Item
+      label={repeat.label}
+      disabled={repeat.disabled}
+      {...(repeat.detail !== undefined ? { detail: repeat.detail } : {})}
+      onAction={() => {
+        // The popover only: nothing changes until its Repeat or Apply
+        onClose();
+        onRepeat?.(repeat.ids, repeat.skipped);
+      }}
+    />
+  );
+
   if (node.kind === 'chain') {
-    // Bypass and Repeat need the definition's pair (its properties' Main input and Main output,
-    // or its one input and one output of one type): greyed with the reason without one
-    const noPair = canBypass(node) ? null : t('tools.bitsmixer.nodes.menu.chainNoPair');
-    const bypassed = isBypassed(node);
-    const bypassOff = noPair !== null && !bypassed;
     return (
       <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
         <ContextMenu.Item
@@ -259,101 +329,16 @@ export function NodeMenu({
           }}
         />
         <ContextMenu.Divider />
-        <ContextMenu.Item
-          label={t(
-            bypassed ? 'tools.bitsmixer.nodes.menu.turnOn' : 'tools.bitsmixer.nodes.menu.bypass'
-          )}
-          disabled={bypassOff}
-          {...(bypassOff && noPair !== null ? { detail: noPair } : { keys: BYPASS_KEYS })}
-          onAction={() => {
-            toggleBypassOf([nodeId]);
-            onClose();
-          }}
-        />
-        <ContextMenu.Item
-          label={t('tools.bitsmixer.nodes.menu.repeat')}
-          disabled={noPair !== null}
-          {...(noPair !== null ? { detail: noPair } : {})}
-          onAction={() => {
-            // The popover only: nothing changes until its Repeat or Apply
-            onClose();
-            onRepeat?.([nodeId], 0);
-          }}
-        />
+        {bypassItem}
+        {repeatItem}
       </ContextMenu>
     );
   }
 
-  // A node of a selection of several: the item is the selection's
-  const many = selected.length > 1 && selected.includes(nodeId);
-  const spec = specOf(node.op);
-  let item: { label: string; disabled: boolean; detail?: string };
-  if (many) {
-    const nodes = useSheetStore.getState().nodes.filter(n => selected.includes(n.id));
-    const toggle = bypassToggle(nodes);
-    item = {
-      label: t(
-        toggle.on
-          ? 'tools.bitsmixer.nodes.menu.bypassSelected'
-          : 'tools.bitsmixer.nodes.menu.turnOnSelected',
-        { count: toggle.ids.length }
-      ),
-      disabled: toggle.ids.length === 0,
-    };
-  } else if (node.bypass) {
-    item = { label: t('tools.bitsmixer.nodes.menu.turnOn'), disabled: false };
-  } else {
-    const reason = spec && !canBypass(node) ? bypassReason(spec) : null;
-    item = {
-      label: t('tools.bitsmixer.nodes.menu.bypass'),
-      disabled: reason !== null,
-      ...(reason !== null ? { detail: reason } : {}),
-    };
-  }
-
-  // Repeat: the selection's that can, or this node, with the reason when it can't
-  let repeat: { label: string; disabled: boolean; detail?: string; ids: string[]; skipped: number };
-  if (many) {
-    const nodes = useSheetStore.getState().nodes.filter(n => selected.includes(n.id));
-    const apply = repeatApply(nodes, true);
-    repeat = {
-      label: t('tools.bitsmixer.nodes.menu.repeatSelected', { count: apply.ids.length }),
-      disabled: apply.ids.length === 0,
-      ids: apply.ids,
-      skipped: apply.skipped,
-    };
-  } else {
-    const reason = spec && !canRepeat(node) ? repeatReason(spec) : null;
-    repeat = {
-      label: t('tools.bitsmixer.nodes.menu.repeat'),
-      disabled: reason !== null,
-      ...(reason !== null ? { detail: reason } : {}),
-      ids: reason === null ? [nodeId] : [],
-      skipped: 0,
-    };
-  }
-
   return (
     <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
-      <ContextMenu.Item
-        label={item.label}
-        disabled={item.disabled}
-        {...(item.detail !== undefined ? { detail: item.detail } : { keys: BYPASS_KEYS })}
-        onAction={() => {
-          toggleBypassOf(many ? selected : [nodeId]);
-          onClose();
-        }}
-      />
-      <ContextMenu.Item
-        label={repeat.label}
-        disabled={repeat.disabled}
-        {...(repeat.detail !== undefined ? { detail: repeat.detail } : {})}
-        onAction={() => {
-          // The popover only: nothing changes until its Repeat or Apply
-          onClose();
-          onRepeat?.(repeat.ids, repeat.skipped);
-        }}
-      />
+      {bypassItem}
+      {repeatItem}
       {several && <ContextMenu.Divider />}
       {collapseItem}
       {/* No fragment: the menu gives each of its children its context */}

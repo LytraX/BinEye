@@ -180,6 +180,47 @@ describe('Bypass and Repeat… on a chain instance', () => {
     expect(isBypassed(useSheetStore.getState().nodes[0])).toBe(false);
   });
 
+  it('applies menu actions to an op and a chain in the selection', () => {
+    const op: BmUiNode = {
+      id: 'op',
+      kind: 'op',
+      op: 'bytes.order.reverse',
+      params: {},
+      ...xy(),
+    } as BmUiNode;
+    load([instance('n1', decode), op, instance('noPair', twoIn)]);
+    useSheetStore.setState({ selected: ['n1', 'op', 'noPair'] });
+    const onRepeat = jest.fn();
+    render(<NodeMenu nodeId="n1" at={{ anchor }} onClose={() => undefined} onRepeat={onRepeat} />);
+    fireEvent.click(item('Repeat the 2 selected…') as HTMLElement);
+    expect(onRepeat).toHaveBeenCalledWith(['n1', 'op'], 1);
+    fireEvent.click(item('Bypass the 2 selected') as HTMLElement);
+    expect(useSheetStore.getState().nodes.map(isBypassed)).toEqual([true, true, false]);
+  });
+
+  it('ignores a bypassed nested decoder when checking whether a chain can fail', () => {
+    const d: ChainDoc = {
+      ...encode,
+      sheet: {
+        ...encode.sheet,
+        nodes: [
+          ...encode.sheet.nodes,
+          {
+            id: 'child',
+            type: 'chain',
+            chain: decode.id,
+            hash: decode.hash,
+            bypass: true,
+            params: {},
+            ...xy(),
+          },
+        ],
+      },
+    };
+    load([]);
+    expect(chainFailsOnInput(d)).toBe(false);
+  });
+
   it('bypasses on the document node, and repeats as an op does', () => {
     load([instance('n1', decode)]);
     act(() => useSheetStore.getState().setBypass(['n1'], true));
@@ -256,6 +297,17 @@ describe('the breadcrumb’s stepper', () => {
     expect(stepOptions('n1/inner')).toEqual({ pass: 1 });
   });
 
+  it('shows no stepper on a bypassed instance wired to a list', async () => {
+    load([list, instance('n1', decode, { bypass: true })], [{ from: 'ls.out', to: 'n1.i1' }]);
+    await act(() => {
+      openInstance('n1');
+      return Promise.resolve();
+    });
+    expect(steppedInstance()).toBeNull();
+    render(<BreadcrumbBar />);
+    expect(document.querySelector('[data-bm-chain-stepper]')).toBeNull();
+  });
+
   it('shows no stepper on an instance inlined (single values, not repeating)', () => {
     load([instance('n1', decode)]);
     act(() => {
@@ -285,6 +337,44 @@ describe('progress and errors in words', () => {
       0
     );
     expect(line).toBe('Strip and decode: item 312 of 10,000');
+  });
+
+  it('names the running inner op when an inlined chain contains per-item work', () => {
+    load([instance('n1', decode)]);
+    const line = stateLine(
+      t,
+      {
+        kind: 'running',
+        done: 311,
+        total: 10000,
+        items: true,
+        inner: 'n1/inner',
+        innerOp: 'encode.base64.decode',
+      },
+      'n1',
+      undefined,
+      'Strip and decode',
+      0
+    );
+    expect(line).toContain('Strip and decode › Base64 decode');
+    expect(line).toContain('311');
+  });
+
+  it('names the instance and the missing pass once', () => {
+    i18n.addResource(
+      'en',
+      'translation',
+      'tools.bitsmixer.engine.errors.chainNoPass',
+      '{{node}} has no pass {{pass}}: it ran {{passes}}'
+    );
+    load([instance('n1', decode)]);
+    expect(
+      chainErrorText(useSheetStore.getState(), 'n1', {
+        key: 'engine.errors.chainNoPass',
+        node: 'n1',
+        values: { node: 'n1', pass: '6', passes: '5' },
+      })
+    ).toBe('Strip and decode has no pass 6: it ran 5');
   });
 
   it('names the item, then the chain and the inner node, on an item’s failure', () => {

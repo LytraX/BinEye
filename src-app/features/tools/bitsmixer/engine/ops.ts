@@ -103,6 +103,12 @@ export function repeatReason(spec: OpSpec): string | null {
   return bypassReason(spec);
 }
 
+let chainTitleOfDiagnostic: (id: string) => string | undefined = () => undefined;
+
+export function setChainTitleOfDiagnostic(resolve: typeof chainTitleOfDiagnostic): void {
+  chainTitleOfDiagnostic = resolve;
+}
+
 /**
  * An engine error in words, from its key and values (`BmError`'s, a status's). A value that names
  * a parameter or a port of the node's op (`{{name}}`: "key") reads as its label ("Key").
@@ -113,6 +119,14 @@ export function errorText(
   decorate: (text: string) => string = text => text
 ): string {
   const values: Record<string, string> = { ...error.values };
+  if (
+    values.node &&
+    ['chainRepeat', 'chainBypass', 'chainNoItem', 'chainNoPass'].some(
+      key => error.key === `engine.errors.${key}`
+    )
+  ) {
+    values.node = chainTitleOfDiagnostic(values.node) ?? values.node;
+  }
   const spec = opId ? specOf(opId) : undefined;
   // A document bypasses an op that can't be: why, from the op's types, not its node id
   if (error.key === 'engine.errors.bypassNoPair' && spec) {
@@ -148,7 +162,11 @@ export function errorText(
   const key = errorKey(error.key);
   const text = decorate(i18n.exists(key) ? i18n.t(key, values) : error.key);
   // A chain's pass that failed: "Pass 4: ..."
-  if (values.pass !== undefined && values.items === undefined) {
+  if (
+    error.key !== 'engine.errors.chainNoPass' &&
+    values.pass !== undefined &&
+    values.items === undefined
+  ) {
     return i18n.t('tools.bitsmixer.repeat.passError', {
       pass: Number(values.pass).toLocaleString('en-US'),
       text,

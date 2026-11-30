@@ -7,6 +7,7 @@
 
 #include <chrono>
 #include <condition_variable>
+#include <functional>
 #include <mutex>
 #include <thread>
 
@@ -129,9 +130,77 @@ void chainDefaults(Tally& t, Session& s, const std::string& mode) {
     }
 }
 
+void groupFinishAfterEdit(Tally& t, const std::string& spillRoot) {
+    struct DuringRead : ChunkSource {
+        mutable std::function<void()> callback;
+        uint64_t size() const override { return 3; }
+        bool readAt(uint64_t offset, uint8_t* data, size_t count) const override {
+            if (offset > size() || count > size() - offset) return false;
+            if (auto edit = std::exchange(callback, {})) edit();
+            constexpr char bytes[] = "abc";
+            std::copy_n(&bytes[offset], count, data);
+            return true;
+        }
+    };
+    for (int test = 0; test < 3; ++test) {
+        const bool probe = test != 0;
+        const bool remove = test != 2;
+        Session s(sessionConfig(spillRoot, true));
+        auto source = std::make_shared<DuringRead>();
+        s.addFile("late", source, "late:1");
+        auto graph = json::parse(R"({
+            "chains": {"def": {
+                "nodes": {
+                    "i": {"type":"chainInput","port":"i1","valueType":"bytes"},
+                    "rev": {"type":"op","op":"bytes.order.reverse"}
+                },
+                "wires": [{"from":"i.out","to":"rev.in"}],
+                "outputs": [
+                    {"port":"o1","from":"rev.out","valueType":"bytes"},
+                    {"port":"o2","valueType":"bytes"}
+                ],
+                "pair": {"from":"i1","to":"o1"}
+            }},
+            "nodes": {
+                "source": {"type":"input","value":{"file":"late"}},
+                "g": {"type":"chain","chain":"def","repeat":{"until":"count","max":1}}
+            },
+            "wires": [{"from":"source.out","to":"g.i1"}]
+        })");
+        s.command({{"cmd", "load"}, {"graph", graph}});
+        Request request;
+        request.node = probe ? "g/i" : "g";
+        request.pass = probe ? 1 : 0;
+        bool edited = false;
+        source->callback = [&] {
+            if (remove) {
+                graph["nodes"].erase("g");
+                graph["wires"] = json::array();
+            } else {
+                graph["nodes"]["other"] = {{"type", "input"}, {"value", {{"text", "independent"}}}};
+            }
+            s.command({{"cmd", "load"}, {"graph", graph}});
+            edited = true;
+        };
+        s.request(1, request, 0);
+        Completion result;
+        const bool got = waitFor(s, 1, result, 5000);
+        if (remove) {
+            t.check(edited && got && result.outcome == Ticket::Outcome::Stale,
+                    probe ? "session: an edited probe completes stale"
+                          : "session: an edited group with an unwired output completes stale");
+        } else {
+            t.check(edited && got && result.outcome == Ticket::Outcome::Value &&
+                        text(result.window) == "abc",
+                    "session: a probe survives an unrelated edit");
+        }
+    }
+}
+
 } // namespace
 
 void runSessionTests(Tally& t, const std::string& spillRoot) {
+    groupFinishAfterEdit(t, spillRoot);
 #ifdef __EMSCRIPTEN__
     const bool modes[] = {true}; // no threads in the WebAssembly runner
 #else
@@ -472,16 +541,16 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
             t.check(
                 r.value("generation", uint64_t{0}) == gen0 + 1,
                 "session " + mode + ": a definition's edit re-expands its uses in one generation");
-            for (const char* bad :
+            for (const char* malformed :
                  {R"({"nodes":{"c":{"type":"chainInput","port":"i1","valueType":"bytes"}}})",
                   R"({"nodes":{"a/b":{"type":"op","op":"bytes.order.reverse"}}})"}) {
-                bool refused = false;
+                bool rejected = false;
                 try {
-                    s.command({{"cmd", "load"}, {"graph", json::parse(bad)}});
+                    s.command({{"cmd", "load"}, {"graph", json::parse(malformed)}});
                 } catch (const FormError& e) {
-                    refused = std::string(e.what()).size() > 8;
+                    rejected = std::string(e.what()).size() > 8;
                 }
-                t.check(refused, "session " + mode + ": a malformed sheet is refused with words");
+                t.check(rejected, "session " + mode + ": a malformed sheet is rejected with words");
             }
             struct BadDefinition {
                 const char* form;
@@ -502,14 +571,14 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
                  "invalid bool", "bool"},
             };
             uint64_t invalidRequest = 100;
-            for (const auto& [bad, detail, expectedType] : badDefinitions) {
+            for (const auto& [form, detail, expectedType] : badDefinitions) {
                 json body = json::parse(R"({
                     "nodes": {
                         "broken":{"type":"chain","chain":"bad"},
                         "other":{"type":"input","value":{"text":"available"}}
                     }
                 })");
-                body["chains"]["bad"] = json::parse(bad);
+                body["chains"]["bad"] = json::parse(form);
                 s.command({{"cmd", "load"}, {"graph", body}});
                 q.node = "broken";
                 s.request(++invalidRequest, q, 0);

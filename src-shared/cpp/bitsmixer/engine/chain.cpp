@@ -342,6 +342,7 @@ struct Expander {
 
     // Each definition's own graph (Graph::chainBody), for its inner instances' types
     std::map<std::string, Graph> bodies;
+    bool collectInputs;
     const Graph& bodyOf(const std::string& name) {
         auto it = bodies.find(name);
         if (it == bodies.end()) it = bodies.emplace(name, g.chainBody(*g.chain(name))).first;
@@ -491,6 +492,26 @@ struct Expander {
     }
 
     void addWires(Scope& s) {
+        for (auto& id : s.kept) {
+            const NodeId path = s.prefix + id;
+            const Node& n = *out.graph.node(path);
+            if (!n.bypass || n.def->pairFrom.empty() || s.into.count({id, n.def->pairFrom}))
+                continue;
+            const Node& in = n.def->nodes.at(n.def->inputPorts.at(n.def->pairFrom));
+            if (!in.value) continue;
+            Node value;
+            value.id = innerId(path, "@" + n.def->pairFrom);
+            value.kind = Node::Kind::Input;
+            value.value = in.value;
+            out.graph.wireExpanded({{value.id, kInputPort}, {path, n.def->pairFrom}});
+            out.graph.addExpanded(std::move(value));
+        }
+        if (collectInputs && s.def) {
+            for (auto& [id, n] : *s.nodes) {
+                if (n.kind == Node::Kind::ChainInput)
+                    out.inputs[s.prefix + id] = source(s, {id, kInputPort});
+            }
+        }
         for (auto& w : *s.wires) {
             auto t = s.nodes->find(w.to.node);
             if (t == s.nodes->end()) continue;
@@ -541,7 +562,7 @@ std::string groupOf(const std::map<NodeId, ChainInstance>& instances, const Node
     return "";
 }
 
-Expansion expand(const Graph& graph) {
+Expansion expand(const Graph& graph, bool collectInputs) {
     Expansion out;
     bool any = std::any_of(graph.nodes().begin(), graph.nodes().end(),
                            [](const auto& kv) { return kv.second.kind == Node::Kind::Chain; });
@@ -549,7 +570,7 @@ Expansion expand(const Graph& graph) {
         out.graph = graph;
         return out;
     }
-    Expander x{graph, out, {}};
+    Expander x{graph, out, {}, {}, collectInputs};
     Expander::Scope top;
     top.nodes = &graph.nodes();
     top.wires = &graph.wires();

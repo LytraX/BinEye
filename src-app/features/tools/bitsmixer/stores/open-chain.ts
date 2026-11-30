@@ -1253,7 +1253,7 @@ export interface EngineScope {
 }
 
 /** The deepest level opened on its own: the engine computes from it down (-1: from the tab) */
-function baseLevel(levels: readonly OpenLevel[]): number {
+export function baseLevel(levels: readonly OpenLevel[]): number {
   for (let k = levels.length - 1; k >= 0; k--) if (levels[k].instance === null) return k;
   return -1;
 }

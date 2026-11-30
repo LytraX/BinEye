@@ -1490,6 +1490,10 @@ export default {
         '{{op}} gives a list for each item, so it can’t take a list: lists of lists come later',
       listOfRecords:
         '{{op}} gives a record for each item, and a list of records doesn’t exist yet: parsers don’t take lists',
+      listOfListsChain:
+        '{{op}} gives a list for each item, so it can’t take a list: lists of lists come later',
+      listOfRecordsChain:
+        '{{op}} gives a record for each item, so it can’t take a list: lists of records come later',
       loop: 'This wire would make a loop: this node already feeds the wire’s start',
       // one value on a list port that takes one per item
       perItemBool:
