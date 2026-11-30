@@ -5592,8 +5592,12 @@ with a priority, and gets a `Ticket`: the window, or an error, or *cancelled* or
   the page shows "≥ N B so far". An instance's output reports done from such a seek for its
   expanded value key while nothing ran the value: a run's own state (cancelled, an error, cut) is
   what the instance says. The evaluator keeps this fact while the key is live. The window itself is
-  still computed without materializing the full output (graph scenarios `chain-seek-size`,
-  `chain-seek-bad-crc`, `chain-seek-cancel`, `chain-seek-limit`).
+  still computed without materializing the full output. A window that ends past the node's output
+  limit is one no run gives: a whole op's (or a holding op's) seek fails on the limit
+  (`limitOutput`), and that failure is kept as the value's failed run, so the node's state and its
+  later requests say it with no run; a streaming op's window comes from its run, which keeps its
+  prefix, cut (graph scenarios `chain-seek-size`, `chain-seek-bad-crc`, `chain-seek-cancel`,
+  `chain-seek-limit`, `chain-seek-past-limit`).
 - **Priorities:** the most urgent ready job runs first, and a job waiting on another lends it its
   priority. A visible monitor's request outranks one off screen.
 - **Pins:** a request with `pin` keeps its window's chunks in memory while its ticket lives, and

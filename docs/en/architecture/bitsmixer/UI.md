@@ -761,15 +761,21 @@ When versions changed independently, the row says "Changed separately here: choo
 the library" and offers them as segments, each by its card's name and short hash. Other versions
 are embedded in the files' `uses` alongside any nested built-in chains. *Add* keeps the list open
 while the checks run ("Running the checks…" under the rows, the button busy, the choices fixed),
-its *Cancel* stopping them. Before writing, the add reads the document's chains again: an edit made
-meanwhile stops it with "Nothing was added: this document's chains changed while the checks ran".
+its *Cancel* stopping them. Adding a single chain asks *Replace the library's* / *Keep both* first
+when both changed, then shows the same running state in a dialog of its own, with its *Cancel*.
+When the checks can't run at all, nothing is added and the message says why. Before writing, the
+add compares the versions it writes, and the ones that hold them, with the document's: a change of
+one of them meanwhile stops it with "Nothing was added: this document's chains changed while the
+checks ran"; any other change (another chain, a definition opened or left) doesn't.
 
 *Keep both* writes a new id with the first free numbered name in the library and document.
 The suffix starts at " (2)" and the base is shortened to leave room for it.
-On a nested row, the list names the chains that hold it directly: "Middle will use the copy". The
-document's outer and its library file both name the copy. Each copy's id and name are worked out
-before the checks, from the library as read: the checks run on the versions as written (a holder
-naming the copy), and the both-changed question names the copy by the name it's written under. A
+On a nested row, the list names the chains that hold the version chosen in it directly: "Middle
+will use the copy". The document's outer and its library file both name the copy. Each copy's id
+and name are worked out before the checks, from the library as read: the checks run on the
+versions as written (a holder naming the copy). The write reads the library again: a name another
+window took meanwhile gives the next free number, and the closing message names the name
+written. A
 same-hash root with a different presentation is written with its nested entries. The closing
 toolbar message reports which entries were written and gives the reason for each that wasn't; it's
 an error only for a failure, never for *Use that one*, which is the user's choice. After a competing write, *Use that one* and *Keep both* target the selected instance,

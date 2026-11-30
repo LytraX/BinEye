@@ -636,9 +636,12 @@ replaced: a version replaced in this session hides its ancestors (the bytes can'
 longer current) except the one that replaced it, so a reverted version remains the latest even
 after its instances are deleted, and an ancestor of a version another take replaced for some of
 its instances goes once nothing uses it. A version's view (a Text view's item, its encoding) is
-shared by every instance of its hash: a take of some instances copies it to the version taken
-when that has none, and a take of every instance moves it. A take forgets the *Keep it here* of
-the versions the session's edits pruned, so an edit back to one is a change here again. A built-in definition is read-only. A built-in instance can take the
+shared by every instance of its hash: each version a take replaces copies its view to the
+version taken when instances stay on it, and moves it when none do (a version left with no
+instances keeps no view, whether or not the version taken has a view of its own, which it keeps).
+A take forgets the *Keep it here* that the session's edits pruned of the version it replaces and
+of the versions in its history, so an edit back to one is a change here again; another lineage of
+the chain keeps its own. A built-in definition is read-only. A built-in instance can take the
 version shipped under its id. The
 versions it holds come with it where the document hasn't them. The wires on its removed ports and
 the instances' values of its removed parameters go. *Add to library* makes the document's version
