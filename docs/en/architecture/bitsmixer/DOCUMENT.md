@@ -571,7 +571,7 @@ Wires use stable port ids such as `i1` and `o1` on the instance.
   the card from `chain.json` and its English texts, its colour `null` (its category's): ENGINE.md,
   "How to add a built-in chain".
 - A definition has `id`, `defVersion` (1), `hash`, `history`, `card`, `inputs`, `outputs`,
-  `params`, `pair`, `sheet`, `sources` and `view`. Its sheet holds `nodes`, `edges` and optional
+  `params`, `pair`, `sheet`, `sources` and `view`, and optionally `lastPorts` and `keptHere`. Its sheet holds `nodes`, `edges` and optional
   `convertedEdges` and `twinSockets`. The viewport is `view: { zoom, pan: { x, y } }`.
 - `inputs` and `outputs` map each `port` to its `node`. A `chainInput` or `chainOutput` has
   `port`, `name`, `order` and `valueType` alongside its node id and position. An input may
@@ -607,8 +607,8 @@ references by port, promoted parameters by id, targets by node and parameter, an
 their canonical JSON. Each wire starts at the upstream port reached through the reroutes.
 A converter travels with the receiving segment. Nested instances contribute their chain ids
 and hashes. The hash excludes layout, node sizes, reroutes, twin sockets, the viewport,
-port and promoted parameter names and order, the card, lineage and the inner op versions
-(including converters' versions).
+port and promoted parameter names and order, the card, lineage, `keptHere` and the inner op
+versions (including converters' versions).
 
 **Lineage.** `history` holds up to 64 hashes, newest first. When hashes differ, the document has
 an update available if its hash is in the source history. It has changed here if the source
@@ -618,13 +618,29 @@ references, and supplies the notice “Its definition was changed outside BinEye
 
 **History of an edit** (task 172). An edit in a document records the chain's **base**, never the
 steps between: the version the document had when it was opened, or when it last came from a source
-(*Use a copy here*; an update, *Revert* and *Add to library* later). Each new version's `history` is
+(*Use a copy here*, an update, *Revert*, *Add to library*). Each new version's `history` is
 `[base, ...base.history]`, deduplicated, the last 64. A definition that holds the edited version gets
 a new version by the same rule. So any number of edits leave the source's hash in the history, and a
 document saved and opened again has its saved version as the base. A change of layout only (a node
 moved, reroutes, twin sockets, the viewport, a port's name) keeps the version's hash and history.
 *Use a copy here* gives the copy a new `ch-` id, its name with " (copy)", and the history
 `[copied hash, ...its history]`.
+
+**A version from a source** (task 174): an update to the library's or BinEye's version, *Revert*,
+*Keep both* and *Use that one* take the source's version whole, its hash, history and layout as the
+source has them, through the same edit step (`commitDefinition` with `take`); it's its own base,
+so a later edit records it. Only the instances the user names move to it (*Update this node*, or
+every use on the tabs); the others keep their version, and both are embedded while used. The
+versions it holds come with it where the document hasn't them. The wires on its removed ports and
+the instances' values of its removed parameters go. *Add to library* makes the document's version
+its own base too (nothing in the file changes).
+
+**`keptHere`** (optional, `true`): *Keep it here* on a version that changed here from its
+source's. The "changed here" mark isn't shown for it; a later change at the source still shows "both
+changed". Outside the hash, as the card is: it's kept by a change of presentation (a name, the
+layout), and a new version (an edit) never carries it. It's a change to the document. Never written
+to the library. An older reader keeps it as any field it doesn't know (Jest: the archived codec's
+round trip carries it).
 
 **`lastPorts`** (optional, `{ "i": 3, "o": 1, "p": 2 }`): the highest input, output and promoted
 parameter numbers the chain has given, so a port or a promoted parameter removed is never given

@@ -665,6 +665,114 @@ an instance, the card, the order in one edit and the pair, Collapse and Expand t
 the sources kept whole, refused edits putting the sheet back). VS Code's keybinding:
 `src-vscode/src/bitsmixer/keybindings.test.ts`.
 
+### The library and BinEye: marks, the update dialog, Add to library (task 174)
+
+bitsmixer-chains.md 1.7, 2.1–2.5, 5.2, 5.4. Each chain version of the document is compared with its
+source: the library for the user's chains, this BinEye's shipped version for a built-in one.
+
+**The lineage, pure** (`src-shared/typescript/tools/bitsmixer/chain-lineage.ts`). From the document's
+versions, the library's entries and the built-in chains:
+- **the origin**: an op-style id is built in; a `ch-` id is the library's when the library holds that
+  id, else this document's;
+- **the case**, from the two versions' `history`: the same; newer at the source (the document's hash
+  in the source's history); changed here (the source's hash in the document's); both changed
+  (neither); a user chain not in the library; changed here and kept (*Keep it here*);
+- **a built-in chain** against this BinEye's version: a copy with this BinEye's hash in its history
+  was made by a newer BinEye, unless it was edited outside BinEye (then it's changed here); a
+  built-in chain this BinEye doesn't ship is computed from the document's copy;
+- `addCaseOf` says what *Add to library* does with one chain; `presentationDiffers`, that a same-hash
+  entry's names, layout or card differ.
+
+**The page's library** (`stores/library-store.ts`): the library's entries in a store, read once the
+document holds a chain (`watchLibraryForChains`, from `bitsmixer.tsx`) and again at each `onChange`
+(this window's write, another tab's or editor's, the window shown again). Every instance's mark
+reads them (`useLineage`), so a change in the library shows on every sheet at once. Until the
+library is read nothing is said of a user chain. This BinEye's built-in chains are the bundle's
+(`engine/builtin-chains.ts`), read with the format's reader (`stores/builtin-versions.ts`).
+
+**The marks** are status icon states (the table under "The status icon and progress"), each a
+line in the popover with its actions under it:
+
+| Case | Glyph | Line | Actions |
+| --- | --- | --- | --- |
+| Newer at the source | a small up arrow | "A newer version is in the library" / "in BinEye" | *Review update…* |
+| Changed here | a small dot | "Changed here since the library's version" / "since BinEye's version" | *Push to library*, *Keep it here*, *Revert to the library's*; a built-in chain: *Use a copy here*, *Revert to BinEye's* |
+| Both changed | the arrow and the dot | "Changed here and in the library" / "and in BinEye" | *Review…* |
+| Not in the library | none | "Not in the library: this document's own chain" | *Add to library* |
+| Made by a newer BinEye; not shipped here | none | "Made by a newer BinEye: the document's own copy is used"; "Built in to another BinEye: the document's own copy is used" | none |
+| The same; kept here | none | nothing | none |
+
+A line without a glyph shows when the popover is open for another state. **The chain mark's hover**
+(the glyph before an instance's title) says where it comes from: "Built in", "In the library", "In
+this document only", or the two built-in lines above.
+
+**The node's menu** has the same actions by case, after *Expand*: *Review update…*; *Review…* and
+*Add to library* (both changed); *Push to library*, *Keep it here*, *Revert*; after *Keep it here*,
+*Push to library* and *Revert*; *Add to library*; and *Push to library* for the same version with
+other names, layout or card. Never *Add to library* for a built-in chain.
+
+**Keep it here** writes `keptHere: true` on the version's entry (DOCUMENT.md), through the edit
+step with the same hash: a change to the document, no new version. It hides only "changed here".
+
+**The update dialog** (`features/library/library-actions.ts` `openUpdateDialog`, its content
+`library-dialogs.tsx` `UpdateDiff`, in the app's dialog through `ask.ts`): two columns, this
+document's version and the source's (name and short hash), and only the sections that differ, from
+the pure comparison (`src-shared/typescript/tools/bitsmixer/chain-compare.ts`):
+- *Ports* (by id: removed, added, renamed, type changed);
+- *Wires that would drop* ("Hex view ← Masked, on Sheet 2", for every use on the tabs);
+- *Parameters* (removed, added, default changed, as `Key = 5a`), and the values set here that go;
+- *Inside* ("2 nodes changed, 1 added": the other nodes by id as the hash sees them, the wires into
+  each counted at it);
+- *Chains inside* (the nested instances whose version differs, by name and short hash);
+- *Checks*: the source version's, run as the dialog opens.
+
+Both changed adds a note: the two are compared with each other, as their last shared version isn't
+kept. Buttons: *Update this node*, *Update all N uses* (every tab; offered when the version has
+several uses there and no definition is open), *Cancel*; a button that drops wires says how many
+("Update and drop 1 wire") and has the danger colour. Escape cancels. *Revert to the library's* and
+*to BinEye's* are this dialog with "Revert" in its title and buttons. The update goes through
+`takeVersionFor` (`stores/open-chain.ts`): the shared edit step with `take`, only the instances named
+moving, their wires on removed ports and their values of removed parameters gone (the toolbar's
+message names the wires), the document changed, one edit. An instance inside the definition shown
+changes that definition, as any edit there.
+
+**Add to library and Push to library** (`addToLibrary`): the library read again, then each user chain
+of the version (it, and the user chains it holds) by its case: added; the library's ancestor
+replaced, no question; the library's newer one or the same hash, nothing (said in the toolbar's
+message); both changed, asked: *Replace the library's*, *Keep both* (a new id, its name with "(2)",
+its history kept; the document's uses on the tabs take that copy), *Cancel*. The version's checks run
+first; failing ones ask once ("1 check fails on this version: add it anyway?", the checks listed).
+With nested user chains, one list asks once (each row its case, a both-changed row its choice).
+Each file holds the chain and every chain it uses (`uses`, built-in ones too), so it stands alone;
+`keptHere` never goes to the library. A same-hash push with other names, layout or card writes the
+library's presentation, no new version, the document unchanged. A write refused as `changed`
+(another window's change since this one read it) asks: *Use that one* (the library's version taken
+by every use on the tabs), *Keep both*, *Replace it with this one* (written at the current
+revision); a chain removed meanwhile: *Add it again*. `unreadable` says the file's words and writes
+nothing. The web's first write asks the browser to keep its storage (the library's `firstWrite`).
+
+**The checks** (`features/library/chain-checks.ts`): a version's Check monitors run on its test
+values, without drawing it. `checksProbe` projects the definition on its own (`projectAlone`, each
+Chain input its test value, else its default) under ids of its own (`~checks-N~…`); the runtime
+computes it beside the sheet's graph (`runtime.setProbe`, merged by `withProbes`; `whenSent`), each
+row's result is read, then the probe goes. Every enabled row is a check: "4 of 4 checks passed", or
+each failing one's monitor and words (the monitor's own `rowLine`, now in `check-words.ts`); a row
+that can't be checked doesn't pass. Never stored.
+
+**Built-in chains in proofs**: `VITE_BM_BUILTIN_FIXTURES=1` in the shell that starts Vite (the config
+defines `__BM_BUILTIN_FIXTURES__`) makes `src-shared/ops-fixtures/chains/` built in too, with their
+texts; without it they aren't in the bundle. Jest maps `engine/builtin-chains` to a stub
+(`scripts/jest/bitsmixer-builtin-chains.ts`) a test fills.
+
+Jest: `chain-lineage.test.ts` (every case for both sources, histories of length 0, 1 and 64, the
+64th and a later ancestor, kept here, the add cases, a presentation-only push),
+`chain-compare.test.ts` (ports, parameters, inside, chains inside, the losses on the sheets),
+`chain-edit.test.ts` (a version taken whole, a built-in one, `keptHere` through edits),
+`format/bitsmixer/chains.test.ts` (`keptHere` outside the hash, read and written back, the archived
+codec's round trip), `features/library/chain-checks.test.ts` (a probe's test values and rows, a
+passing and a failing check, a row that can't be checked, no checks), `status-model.test.ts` (each
+mark, its place between *Bypassed* and *Spilling*, the lines without a glyph).
+
 ## The runtime
 
 `runtime.ts`, one per app, started by the tool's first mount:
@@ -3282,6 +3390,11 @@ app's menu surface on a popper) lists them all, one line each, with their action
 | 7 | Limits awaiting approval | later | a shield |
 | 8 | Bypassed | task 122: the sheet bypasses the node and its op can be (its `bypass` flag; the engine's `bypassed` status says the same). It stands alone: a bypassed node doesn't run, so no speed, desktop-only or spill line. *Turn on* in its line | a bypass arrow |
 | 8a | Repeat | task 123: a repeating node's passes, why they stopped, and the pass to give. No glyph: the header's `×3` badge opens the popover. The pass limit is a limit error (3) with *Run with 10×* | none (the badge) |
+| 8b | Changed outside BinEye | a chain definition whose recorded hash wasn't its content (DOCUMENT.md): its line says so | a dot |
+| 8c | Chain: both changed | task 174: the instance's version and its source's (the library's, or BinEye's) each changed since they parted. *Review…* | a small up arrow and a dot |
+| 8d | Chain: newer at the source | task 174: the source's version came from this one. *Review update…* | a small up arrow |
+| 8e | Chain: changed here | task 174: this version came from the source's. *Push to library*, *Keep it here*, *Revert to the library's* (a built-in chain: *Use a copy here*, *Revert to BinEye's*) | a small dot |
+| 8f | Chain: not in the library; made by a newer BinEye; not shipped here; the library's copy unreadable | task 174: lines only, said when the popover is open for another state; *Add to library* on the first | none |
 | 9 | Spilling | running while the engine's store spills (its `spillLiveBytes`) | a disk |
 | 10 | Slower here | the web, a `notes` entry `{ engine: wasm, kind: slower }` (AES) | a gauge |
 | 11 | Single-threaded | the web (one thread in WebAssembly, WEB.md) | a single bar |
