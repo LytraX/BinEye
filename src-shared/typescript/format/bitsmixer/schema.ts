@@ -818,6 +818,11 @@ export const ChainSchema = looseObject({
   sheet: ChainSheetSchema,
   sources: array(looseObject({})),
   view: looseObject({ zoom: number(), pan: Xy }),
+  /**
+   * *Keep it here*: the document keeps this version, changed from its source's, without the
+   * "changed here" mark. Outside the hash, as the card is; a new version never carries it
+   */
+  keptHere: optional(boolean()),
 });
 
 export type ChainDoc = Pick<
@@ -832,6 +837,7 @@ export type ChainDoc = Pick<
   | 'params'
   | 'pair'
   | 'view'
+  | 'keptHere'
 > &
   Loose & {
     sheet: Pick<zInfer<typeof ChainSheetSchema>, 'edges' | 'convertedEdges' | 'twinSockets'> &

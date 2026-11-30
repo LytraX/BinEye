@@ -11,6 +11,9 @@
  *   wired in; greyed while it's there.
  * - *Collapse selection into a chain* (Ctrl+G) on a node of a selection of several, and *Expand* on
  *   a chain's instance (bitsmixer-chains.md 1.6).
+ * - On a chain's instance, its mark's actions by its case against its source (5.2): *Review
+ *   update…*, *Push to library*, *Keep it here*, *Revert*, *Add to library* (never for a built-in
+ *   chain), *Use a copy here*.
  */
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
@@ -25,6 +28,70 @@ import { openAlone, openInstance } from '@/bitsmixer/stores/open-chain';
 import { requestRename } from '@/bitsmixer/stores/rename-request';
 import { collapse, expand } from '@/bitsmixer/stores/chain-actions';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
+import { presentationDiffers, type Lineage } from '@shared/tools/bitsmixer/chain-lineage';
+import type { ChainDoc } from '@shared/format/bitsmixer/schema';
+import { useLineage } from '@/bitsmixer/stores/library-store';
+import {
+  addToLibrary,
+  copyInstance,
+  keepHere,
+  openUpdateDialog,
+  pushToLibrary,
+} from '@/bitsmixer/features/library/library-actions';
+
+/** An instance's library actions by its case: what its mark offers, and Add to library */
+function libraryItems(
+  t: (key: string) => string,
+  nodeId: string,
+  lineage: Lineage | null,
+  version: ChainDoc
+): { key: string; label: string; run: () => void }[] {
+  if (!lineage) return [];
+  const K = 'tools.bitsmixer.library.action';
+  const source = lineage.origin === 'builtIn' ? 'builtIn' : 'library';
+  const review = (label: string) => ({
+    key: 'review',
+    label: t(`${K}.${label}`),
+    run: () => void openUpdateDialog(nodeId, 'update'),
+  });
+  const revert = {
+    key: 'revert',
+    label: t(`${K}.revert.${source}`),
+    run: () => void openUpdateDialog(nodeId, 'revert'),
+  };
+  const add = (label: 'add' | 'push') => ({
+    key: label,
+    label: t(`${K}.${label}`),
+    run: () => void (label === 'push' ? pushToLibrary(nodeId) : addToLibrary(nodeId)),
+  });
+  switch (lineage.case) {
+    case 'newerAtSource':
+      return [review('reviewUpdate')];
+    case 'bothChanged':
+      return lineage.origin === 'builtIn' ? [review('review')] : [review('review'), add('add')];
+    case 'changedHere':
+      return lineage.origin === 'builtIn'
+        ? [{ key: 'copy', label: t(`${K}.useCopy`), run: () => copyInstance(nodeId) }, revert]
+        : [
+            add('push'),
+            { key: 'keep', label: t(`${K}.keep`), run: () => keepHere(nodeId) },
+            revert,
+          ];
+    case 'kept':
+      return [add('push'), revert];
+    case 'notInLibrary':
+      return [add('add')];
+    case 'same':
+      // The same version with other names, layout or card: those go to the library (8.11)
+      return lineage.origin === 'library' &&
+        lineage.source &&
+        presentationDiffers(version, lineage.source)
+        ? [add('push')]
+        : [];
+    default:
+      return [];
+  }
+}
 
 /** Collapse's keys: the selection's shortcut */
 export const COLLAPSE_KEYS = ['Ctrl', 'G'];
@@ -71,6 +138,7 @@ export function NodeMenu({
   const { t } = useTranslation();
   const node = useSheetStore(s => s.nodes.find(n => n.id === nodeId));
   const selected = useSheetStore(s => s.selected);
+  const lineage = useLineage(node?.kind === 'chain' ? node.definition : undefined);
   if (!at || !node) return null;
   const anchorEl =
     at.anchor instanceof HTMLElement ? at.anchor : (virtualAt(at.anchor) as unknown as HTMLElement);
@@ -146,6 +214,17 @@ export function NodeMenu({
           }}
         />
         {collapseItem}
+        {libraryItems(t, nodeId, lineage, node.definition).length > 0 && <ContextMenu.Divider />}
+        {libraryItems(t, nodeId, lineage, node.definition).map(item => (
+          <ContextMenu.Item
+            key={item.key}
+            label={item.label}
+            onAction={() => {
+              onClose();
+              item.run();
+            }}
+          />
+        ))}
         <ContextMenu.Divider />
         <ContextMenu.Item label={t('tools.bitsmixer.nodes.menu.bypass')} disabled detail={detail} />
         <ContextMenu.Item label={t('tools.bitsmixer.nodes.menu.repeat')} disabled detail={detail} />

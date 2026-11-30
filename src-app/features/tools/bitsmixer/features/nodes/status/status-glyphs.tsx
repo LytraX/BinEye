@@ -132,10 +132,26 @@ export function StatusGlyph({
         </Svg>
       );
     case 'chainChanged':
+    case 'chainChangedHere':
     case 'stale':
       return (
         <Svg>
           <circle cx={6} cy={6} r={1.8} fill="currentColor" stroke="none" />
+        </Svg>
+      );
+    case 'chainNewer':
+      // A small up arrow: a newer version at the source
+      return (
+        <Svg>
+          <path d="M6 9.4 V3.2 M3.7 5.5 L6 3.2 L8.3 5.5" />
+        </Svg>
+      );
+    case 'chainBothChanged':
+      // The two together: the arrow, then the dot
+      return (
+        <Svg>
+          <path d="M4 9.4 V3.2 M2 5.2 L4 3.2 L6 5.2" />
+          <circle cx={9} cy={6.6} r={1.6} fill="currentColor" stroke="none" />
         </Svg>
       );
     default:

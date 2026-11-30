@@ -80,6 +80,19 @@ export interface ChainCommit {
   version: ChainDoc;
   /** Every replaced version, the edited one first, then the definitions that hold it */
   moves: ChainMove[];
+  /**
+   * The version came whole from a source (an update, *Revert*, *Keep both*): its hash and history
+   * are the source's, and only the instances the caller names move to it
+   */
+  taken?: boolean;
+}
+
+/** A version's entry without *Keep it here*: what a new version of it starts as */
+export function withoutKept(version: ChainDoc): ChainDoc {
+  if (!('keptHere' in version)) return version;
+  const { keptHere: _kept, ...rest } = version as ChainDoc & { keptHere?: unknown };
+  void _kept;
+  return rest as ChainDoc;
 }
 
 /** The version a node names, when it's a chain instance */
@@ -152,11 +165,55 @@ function putVersion(
     (hash === base.hash
       ? base.history.slice(0, CHAIN_HISTORY_LIMIT)
       : chainHistory(base.hash, base.history));
-  const version: ChainDoc = { ...body, id: current.id, hash, history: [...history] };
+  // *Keep it here* was said of the version before: a new version doesn't carry it
+  const version: ChainDoc = {
+    ...withoutKept(body),
+    id: current.id,
+    hash,
+    history: [...history],
+  };
   put(version);
   // Back at the base itself, nothing is recorded: it's the base
   if (hash !== base.hash && !existing) bases[versionKey(version)] = base;
   return version;
+}
+
+export interface CommitOptions {
+  /**
+   * `body` is a source's version taken whole (an update, *Revert*, *Keep both*): its hash, its
+   * history and its presentation are kept, it becomes its own base, and `uses` (the versions it
+   * holds, at the versions it names) come into the document where it hasn't them. Nothing that
+   * holds `from` changes: the caller moves the instances it names
+   */
+  take?: { uses: readonly ChainDoc[] };
+}
+
+function takeVersion(
+  state: ChainVersions,
+  from: ChainRef | null,
+  body: ChainDoc,
+  uses: readonly ChainDoc[]
+): ChainCommit {
+  const version = withoutKept(body);
+  if (hashChain(version) !== version.hash)
+    throw new Error(`the version taken isn't its hash ${version.hash}`);
+  const versions = [...state.versions];
+  const bases = { ...state.bases };
+  const key = versionKey(version);
+  const at = versions.findIndex(v => versionKey(v) === key);
+  if (at >= 0) versions[at] = version;
+  else versions.push(version);
+  // It came from a source: it's its own base, and later edits record it
+  delete bases[key];
+  for (const u of uses)
+    if (!versions.some(v => versionKey(v) === versionKey(u))) versions.push(withoutKept(u));
+  return {
+    state: { versions, bases },
+    version,
+    moves: from ? [{ from: { id: from.id, hash: from.hash }, to: version }] : [],
+    dropped: [],
+    taken: true,
+  };
 }
 
 /**
@@ -170,8 +227,10 @@ function putVersion(
 export function commitDefinition(
   state: ChainVersions,
   from: ChainRef | null,
-  body: ChainDoc
+  body: ChainDoc,
+  options: CommitOptions = {}
 ): ChainCommit {
+  if (options.take) return takeVersion(state, from, body, options.take.uses);
   // A new chain (Collapse): its first version, its own base, its history empty
   if (!from) {
     const version: ChainDoc = { ...body, hash: hashChain(body), history: [] };
@@ -466,8 +525,9 @@ export function commitRefusal(
   unreadable: readonly unknown[] = [],
   options: ChainReadOptions = {}
 ): ChainRefusal | null {
+  // A built-in chain's version changes only by taking one whole (an update to BinEye's)
   for (const move of commit.moves)
-    if (isBuiltInChainId(move.from.id) && move.to.hash !== move.from.hash)
+    if (!commit.taken && isBuiltInChainId(move.from.id) && move.to.hash !== move.from.hash)
       return {
         key: 'tools.bitsmixer.chainEdit.refused.builtIn',
         values: { name: move.to.card.name },

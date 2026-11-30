@@ -3,7 +3,16 @@
  * found, in our words ("4.95 is not > 5", "starts with 89 50 4E 46, not 89 50 4E 47", "differ at
  * byte 0x1F4: 3A, not 3B"). Pure: the node gives it the values it read from the row's hidden ops.
  */
-import type { CheckOperand, CheckRow, CheckTest } from '@shared/tools/bitsmixer/projection/check';
+import {
+  caseFold,
+  needsAgainst,
+  propType,
+  quantified,
+  subjectType,
+  type CheckOperand,
+  type CheckRow,
+  type CheckTest,
+} from '@shared/tools/bitsmixer/projection/check';
 import { boolShown, numberValueShown } from '@/bitsmixer/utils/value-text';
 
 export type T = (key: string, values?: Record<string, unknown>) => string;
@@ -248,4 +257,38 @@ function differWords(t: T, subject: string, facts: RowFacts): string {
       : hexWords(v.head.slice(0, 1));
   };
   return t(`${K}.words.differ`, { at: same.toString(16).toUpperCase(), a: at(a), b: at(b) });
+}
+
+// ---- a row's words -------------------------------------------------------------------------------
+
+/** What a row's letters are wired to: each one's type */
+export interface Typing {
+  /** Each letter's wire's type (undefined: not wired) */
+  type(letter: string): string | undefined;
+}
+
+/** A row's types: its input's, its left value's, and what its test compares */
+export function rowTypes(row: CheckRow, typing: Typing) {
+  const inType = typing.type(row.what.input);
+  const leftType = inType === undefined ? undefined : (propType(inType, row.what) ?? undefined);
+  const subject = leftType === undefined ? undefined : subjectType(leftType, row.what, row.test);
+  return { inType, leftType, subject };
+}
+
+/** A row in words ("A's size > 16"): its line, and its name's hover where it has a name */
+export function rowLine(t: T, row: CheckRow, typing: Typing): string {
+  const { subject } = rowTypes(row, typing);
+  const parts = [operandWords(t, row.what)];
+  if (quantified(row.what, row.test) && (row.quant ?? 'all') !== 'all')
+    parts.push(t(`${K}.quant.${row.quant ?? 'all'}`, { n: row.n ?? 0 }));
+  parts.push(t(`${K}.tests.${row.test}`));
+  if (needsAgainst(row.test)) {
+    const a = row.against;
+    if (a?.kind === 'input') parts.push(operandWords(t, a.operand));
+    else if (a) parts.push(typedWords(row, subject ?? 'text'));
+  }
+  const fold = row.ignoreCase ? caseFold(row.test, subject) : null;
+  if (fold)
+    parts.push(t(fold === 'ascii' ? `${K}.typed.ignoringAsciiCase` : `${K}.typed.ignoringCase`));
+  return parts.filter(Boolean).join(' ');
 }

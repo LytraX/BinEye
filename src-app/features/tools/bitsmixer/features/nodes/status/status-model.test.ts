@@ -190,3 +190,48 @@ it('keeps a changed-outside notice alongside a refused list on a chain', () => {
   ]);
   expect(iconState(states)?.kind).toBe('inputError');
 });
+
+describe('a chain instance’s marks against its source', () => {
+  const lineage = (c: string, origin = 'library') =>
+    ({ case: c, origin }) as StatusFacts['lineage'];
+
+  it('each case its state, its source named; the same version and kept say nothing', () => {
+    const kinds = (c: string, origin?: string) =>
+      statusStates(facts({ isChain: true, lineage: lineage(c, origin) })).map(s => [
+        s.kind,
+        s.origin,
+      ]);
+    expect(kinds('newerAtSource')).toEqual([['chainNewer', 'library']]);
+    expect(kinds('newerAtSource', 'builtIn')).toEqual([['chainNewer', 'builtIn']]);
+    expect(kinds('changedHere')).toEqual([['chainChangedHere', 'library']]);
+    expect(kinds('bothChanged')).toEqual([['chainBothChanged', 'library']]);
+    expect(kinds('notInLibrary', 'document')).toEqual([['chainNotInLibrary', 'document']]);
+    expect(kinds('madeByNewer', 'builtIn')).toEqual([['chainMadeByNewer', 'builtIn']]);
+    expect(kinds('notShipped', 'builtIn')).toEqual([['chainNotShipped', 'builtIn']]);
+    expect(kinds('same')).toEqual([]);
+    expect(kinds('kept')).toEqual([]);
+    expect(kinds('unknown', 'document')).toEqual([]);
+  });
+
+  it('sits between Bypassed and Spilling, and the normal cases have no glyph', () => {
+    const states = statusStates(
+      facts({
+        isChain: true,
+        lineage: lineage('newerAtSource'),
+        spilledBytes: 1,
+        status: { state: 'running', done: 1, total: 2 },
+      })
+    );
+    expect(states.map(s => s.kind)).toEqual(['running', 'chainNewer', 'spilling']);
+    const bypassed = statusStates(
+      facts({ isChain: true, lineage: lineage('bothChanged'), bypassed: true })
+    );
+    expect(bypassed.map(s => s.kind)).toEqual(['bypassed', 'chainBothChanged']);
+    expect(iconState(statusStates(facts({ lineage: lineage('notInLibrary', 'document') })))).toBe(
+      null
+    );
+    expect(iconState(statusStates(facts({ lineage: lineage('changedHere') })))?.kind).toBe(
+      'chainChangedHere'
+    );
+  });
+});

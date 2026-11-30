@@ -31,6 +31,11 @@ export interface ChainsState extends ChainVersions {
   bases: Record<string, ChainBase>;
   /** Entries this build can't read, written back as they were */
   unreadable: unknown[];
+  /**
+   * The versions read with a hash that didn't match their content (edited outside BinEye), by
+   * `versionKey`: their lineage is a change here (4.3)
+   */
+  outside: ReadonlySet<string>;
   /** An edit was made: the manifest's `chains` are the store's from now on */
   edited: boolean;
   /**
@@ -56,6 +61,7 @@ const EMPTY = {
   versions: [],
   bases: {},
   unreadable: [],
+  outside: new Set<string>() as ReadonlySet<string>,
   edited: false,
   superseded: new Set<string>() as ReadonlySet<string>,
 };
@@ -67,16 +73,19 @@ export const useChainsStore = create<ChainsState>()((set, get) => ({
   loadRead(read) {
     const versions: ChainDoc[] = [];
     const unreadable: unknown[] = [];
+    const outside = new Set<string>();
     for (const entry of read.entries) {
       if ('definition' in entry) {
         if (!versions.some(v => versionKey(v) === versionKey(entry.definition)))
           versions.push(entry.definition);
+        if (entry.changedOutside) outside.add(versionKey(entry.definition));
       } else unreadable.push(entry.raw);
     }
     set({
       versions,
       bases: {},
       unreadable,
+      outside,
       edited: false,
       superseded: new Set(),
       revision: get().revision + 1,

@@ -63,7 +63,6 @@ import {
   propsOf,
   quantified,
   rowNodeId,
-  subjectType,
   summaryId,
   takesInput,
   testsOf,
@@ -90,7 +89,16 @@ import { portGlyph } from '../nodes/node-ports';
 import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { ChoiceChip, type Choice } from './choice-chip';
-import { failureWords, operandWords, typedWords, valueWords, type T } from './check-words';
+import {
+  failureWords,
+  operandWords,
+  rowLine,
+  rowTypes,
+  typedWords,
+  valueWords,
+  type T,
+  type Typing,
+} from './check-words';
 import { useRowFacts } from './use-row-facts';
 import { useQueryCount } from '@/bitsmixer/features/query/use-query-count';
 import styles from './check.module.scss';
@@ -118,18 +126,6 @@ interface RowResult {
 }
 
 // ---- the rows' types -----------------------------------------------------------------------------
-
-interface Typing {
-  /** Each letter's wire's type (undefined: not wired) */
-  type(letter: string): string | undefined;
-}
-
-function rowTypes(row: CheckRow, typing: Typing) {
-  const inType = typing.type(row.what.input);
-  const leftType = inType === undefined ? undefined : (propType(inType, row.what) ?? undefined);
-  const subject = leftType === undefined ? undefined : subjectType(leftType, row.what, row.test);
-  return { inType, leftType, subject };
-}
 
 /** The tests a row's *what* offers, and a test to fall back on when its current one isn't there */
 function testsFor(op: CheckOperand, typing: Typing): CheckTest[] {
@@ -719,22 +715,6 @@ function useFailuresCount(check: string): string | null {
 // ---- a row ---------------------------------------------------------------------------------------
 
 /** A row's generated words: `a $.version matches ^\d+$` */
-function rowLine(t: T, row: CheckRow, typing: Typing): string {
-  const { subject } = rowTypes(row, typing);
-  const parts = [operandWords(t, row.what)];
-  if (quantified(row.what, row.test) && (row.quant ?? 'all') !== 'all')
-    parts.push(t(`${K}.quant.${row.quant ?? 'all'}`, { n: row.n ?? 0 }));
-  parts.push(t(`${K}.tests.${row.test}`));
-  if (needsAgainst(row.test)) {
-    const a = row.against;
-    if (a?.kind === 'input') parts.push(operandWords(t, a.operand));
-    else if (a) parts.push(typedWords(row, subject ?? 'text'));
-  }
-  const fold = row.ignoreCase ? caseFold(row.test, subject) : null;
-  if (fold)
-    parts.push(t(fold === 'ascii' ? `${K}.typed.ignoringAsciiCase` : `${K}.typed.ignoringCase`));
-  return parts.filter(Boolean).join(' ');
-}
 
 const STATE_ICON = {
   passed: LuCircleCheck,

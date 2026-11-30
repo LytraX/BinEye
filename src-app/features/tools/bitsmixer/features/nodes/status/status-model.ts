@@ -18,6 +18,7 @@ import { errorKind } from '@/bitsmixer/engine/ops';
 import type { StripResult } from '@/bitsmixer/stores/engine-store';
 
 import type { ChainNotice } from '@shared/format/bitsmixer/chains';
+import type { ChainOrigin, LineageCase } from '@shared/tools/bitsmixer/chain-lineage';
 import { chainErrorTarget } from '@/bitsmixer/engine/chain-path';
 
 export type StatusKind =
@@ -68,6 +69,23 @@ export type StatusKind =
    * one the node gives. No glyph: the header's ×3 badge opens the popover
    */
   | 'repeat'
+  /**
+   * Reached: a chain instance against its source (bitsmixer-chains.md 5.2), the library or this
+   * BinEye: a newer version there (a small up arrow, *Review update…*); changed here (a small dot,
+   * *Push to library*, *Keep it here*, *Revert*); both (the two together, *Review…*)
+   */
+  | 'chainNewer'
+  | 'chainChangedHere'
+  | 'chainBothChanged'
+  /**
+   * Reached: lines without a glyph (the normal cases, said when the popover is open): a user chain
+   * the library doesn't hold (*Add to library*), a built-in chain a newer BinEye made or this one
+   * doesn't ship (the document's copy is used), the library's copy that can't be read
+   */
+  | 'chainNotInLibrary'
+  | 'chainMadeByNewer'
+  | 'chainNotShipped'
+  | 'chainSourceUnreadable'
   /** Later: raised limits in a foreign document (2.7) */
   | 'approval'
   /** Later: lazy evaluation of off-screen nodes */
@@ -92,6 +110,13 @@ export const STATUS_PRIORITY: readonly StatusKind[] = [
   'bypassed',
   'repeat',
   'chainChanged',
+  'chainBothChanged',
+  'chainNewer',
+  'chainChangedHere',
+  'chainNotInLibrary',
+  'chainMadeByNewer',
+  'chainNotShipped',
+  'chainSourceUnreadable',
   'spilling',
   'slower',
   'singleThreaded',
@@ -105,6 +130,8 @@ export const SPEED_NOTES: ReadonlySet<StatusKind> = new Set(['slower', 'singleTh
 export interface StatusFacts {
   nodeId: string;
   chainNotice?: ChainNotice;
+  /** A chain instance's version against its source */
+  lineage?: { case: LineageCase; origin: ChainOrigin } | null;
   chainListInput?: string;
   isChain?: boolean;
   status?: BmNodeStatus;
@@ -154,6 +181,8 @@ export interface StatusState {
   inner?: string;
   innerOp?: string;
   notice?: ChainNotice;
+  /** For the chain's marks: where its source is (the library, or this BinEye) */
+  origin?: ChainOrigin;
   /** The limit and the value a cut output stopped at */
   cut?: { limit: string; value: string };
   /** Progress, for running: bytes done of the total (0: unknown) */
@@ -185,11 +214,13 @@ export function statusStates(f: StatusFacts): StatusState[] {
       return [{ kind: 'chainOpaque', notice: f.chainNotice }];
     states.push({ kind: 'chainChanged', notice: f.chainNotice });
   }
+  const mark = f.lineage ? LINEAGE_KINDS[f.lineage.case] : undefined;
+  if (mark && f.lineage) states.push({ kind: mark, origin: f.lineage.origin });
   // Bypassed: it doesn't run, so nothing about running holds (speed, desktop only)
   if (f.bypassed || s?.state === 'bypassed') {
     states.push({ kind: 'bypassed' });
     if (f.missingInput && !f.chainListInput) states.push({ kind: 'noInput', port: f.missingInput });
-    return states;
+    return byPriority(states);
   }
   const running = s?.state === 'running';
   // A repeat's facts: while it runs, the status's (the pass under way); once it ended,
@@ -265,8 +296,38 @@ export function statusStates(f: StatusFacts): StatusState[] {
     if (!f.multiThreaded) states.push({ kind: 'singleThreaded' });
   }
 
+  return byPriority(states);
+}
+
+function byPriority(states: StatusState[]): StatusState[] {
   const order = (k: StatusKind) => STATUS_PRIORITY.indexOf(k);
   return states.sort((a, b) => order(a.kind) - order(b.kind));
+}
+
+/** The status state of each lineage case that says something (the others: nothing) */
+const LINEAGE_KINDS: Partial<Record<LineageCase, StatusKind>> = {
+  newerAtSource: 'chainNewer',
+  changedHere: 'chainChangedHere',
+  bothChanged: 'chainBothChanged',
+  notInLibrary: 'chainNotInLibrary',
+  madeByNewer: 'chainMadeByNewer',
+  notShipped: 'chainNotShipped',
+  sourceUnreadable: 'chainSourceUnreadable',
+};
+
+/** The states that are lines only: the icon never shows them (the strip, a badge, or nothing) */
+const NO_GLYPH: ReadonlySet<StatusKind> = new Set<StatusKind>([
+  'noInput',
+  'repeat',
+  'chainNotInLibrary',
+  'chainMadeByNewer',
+  'chainNotShipped',
+  'chainSourceUnreadable',
+]);
+
+/** Whether a state has a glyph of its own */
+export function hasGlyph(kind: StatusKind): boolean {
+  return !NO_GLYPH.has(kind);
 }
 
 /**
@@ -302,10 +363,10 @@ export function offersRaise(state: StatusState): boolean {
 
 /**
  * The state the icon shows: the first with a glyph (noInput has none: the strip says it; nor has
- * repeat: the header's badge opens the popover)
+ * repeat: the header's badge opens the popover; nor have the chain's normal cases)
  */
 export function iconState(states: readonly StatusState[]): StatusState | null {
-  return states.find(s => s.kind !== 'noInput' && s.kind !== 'repeat') ?? null;
+  return states.find(s => hasGlyph(s.kind)) ?? null;
 }
 
 /**

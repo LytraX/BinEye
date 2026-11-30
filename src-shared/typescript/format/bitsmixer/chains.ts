@@ -58,7 +58,7 @@ function end({ node, port }: EdgeDoc['from']) {
 }
 
 /** Follow the first wire into each reroute and retain the converter at the receiving segment. */
-function canonicalWires(sheet: ChainDoc['sheet']): Fields[] {
+export function canonicalWires(sheet: ChainDoc['sheet']): Fields[] {
   const reroutes = new Set(
     sheet.nodes.filter(node => node.type === 'reroute').map(node => node.id)
   );
@@ -104,17 +104,25 @@ function canonicalWires(sheet: ChainDoc['sheet']): Fields[] {
   return wires.sort((a, b) => compare(a.key, b.key)).map(({ wire }) => wire);
 }
 
+/** A node as the hash sees it: without its layout, and a port node without its name and order */
+export function canonicalNode(node: ChainDoc['sheet']['nodes'][number]): Fields {
+  const layout = ['x', 'y', 'width', 'height'];
+  if (node.type === 'op') layout.push('opVersion', 'advanced');
+  if (node.type === 'chainInput' || node.type === 'chainOutput') layout.push('name', 'order');
+  return without(node, layout);
+}
+
+/** The compact, key-sorted JSON of a value, as the hash writes it */
+export function canonicalJson(value: unknown): string {
+  return sortedJson(value);
+}
+
 /** The compact, key-sorted JSON whose UTF-8 bytes name a definition's version. */
 export function canonicalChain(chain: ChainDoc): string {
   const nodes = chain.sheet.nodes
     .filter(node => node.type !== 'reroute')
     .sort((a, b) => compare(a.id, b.id))
-    .map(node => {
-      const layout = ['x', 'y', 'width', 'height'];
-      if (node.type === 'op') layout.push('opVersion', 'advanced');
-      if (node.type === 'chainInput' || node.type === 'chainOutput') layout.push('name', 'order');
-      return without(node, layout);
-    });
+    .map(canonicalNode);
   const params = [...chain.params]
     .sort((a, b) => compare(a.id, b.id))
     .map(param => ({

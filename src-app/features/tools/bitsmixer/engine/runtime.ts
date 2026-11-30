@@ -149,6 +149,24 @@ export function scopeGraph(scope: EngineScope): BmGraph {
   return projected ? { ...graph, chains: projected } : graph;
 }
 
+/**
+ * A graph with the probes added: other graphs computed beside the sheet's (a chain version's checks,
+ * run without drawing it), their ids never a sheet's, their definitions added to the graph's
+ */
+export function withProbes(graph: BmGraph, probes: Iterable<BmGraph>): BmGraph {
+  let out = graph;
+  for (const p of probes) {
+    out = {
+      nodes: { ...out.nodes, ...p.nodes },
+      wires: [...(out.wires ?? []), ...(p.wires ?? [])].sort((a, b) =>
+        a.to < b.to ? -1 : a.to > b.to ? 1 : 0
+      ),
+      ...(out.chains || p.chains ? { chains: { ...out.chains, ...p.chains } } : {}),
+    };
+  }
+  return out;
+}
+
 /** The nodes and wires of a graph the shown sheet's ids name: the graph's, or the shown version's */
 function shownPart(graph: BmGraph, scope: EngineScope): Pick<BmGraph, 'nodes' | 'wires'> {
   if (!scope.prefix || !scope.inner) return graph;
@@ -239,6 +257,55 @@ class Runtime {
   private retryTimers = new Map<string, ReturnType<typeof setTimeout>>();
   /** Strips asked again once for their size: a value that finished before its strip's reply */
   private sizeAsked = new Set<string>();
+  /** Graphs computed beside the sheet's, by name (`setProbe`) */
+  private probes = new Map<string, BmGraph>();
+  /** The graph sent again after a probe came or went */
+  private probesChanged: (() => void) | null = null;
+  /** Each wait for nodes to reach the engine, checked after every sync */
+  private sentWaiters = new Set<() => void>();
+
+  /** The graph the engine computes for a scope: the sheet's, with the probes */
+  private graphOf(scope: EngineScope): BmGraph {
+    return this.probes.size
+      ? withProbes(scopeGraph(scope), this.probes.values())
+      : scopeGraph(scope);
+  }
+
+  /**
+   * A graph the engine computes beside the sheet's, until it's set to null: its node ids must be no
+   * sheet's (a prefix of its own)
+   */
+  setProbe(name: string, graph: BmGraph | null): void {
+    if (graph) this.probes.set(name, graph);
+    else if (!this.probes.delete(name)) return;
+    this.start();
+    this.probesChanged?.();
+  }
+
+  /** The client with the engine's own node ids, never a shown level's path: what a probe reads */
+  async engineClient(): Promise<BmClient> {
+    return this.rawClient();
+  }
+
+  /** Resolves once the engine has every one of these nodes (a probe's, sent with the next sync) */
+  whenSent(ids: readonly string[], timeoutMs = 20000): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const check = () => {
+        const nodes = this.sync?.engineGraph?.nodes;
+        if (nodes && ids.every(id => id in nodes)) {
+          this.sentWaiters.delete(check);
+          clearTimeout(timer);
+          resolve();
+        }
+      };
+      const timer = setTimeout(() => {
+        this.sentWaiters.delete(check);
+        reject(new Error('the engine never took the nodes asked for'));
+      }, timeoutMs);
+      this.sentWaiters.add(check);
+      check();
+    });
+  }
 
   start(): void {
     if (this.started) return;
@@ -247,6 +314,7 @@ class Runtime {
       synced: () => {
         const store = useEngineStore.getState();
         if (store.problem?.kind === 'load') store.setProblem(null);
+        for (const check of [...this.sentWaiters]) check();
         this.refreshAll();
       },
       loadRefused: error => {
@@ -266,13 +334,13 @@ class Runtime {
     });
     let last = currentSheet();
     this.scope = engineScope();
-    let lastGraph = scopeGraph(this.scope);
+    let lastGraph = this.graphOf(this.scope);
     this.sync.update(lastGraph);
     // The graph follows the sheet and its sources' values (a file embedded, a link resolved)
     const changed = () => {
       const prevScope = this.scope;
       this.scope = engineScope();
-      const graph = scopeGraph(this.scope);
+      const graph = this.graphOf(this.scope);
       // Moving a node changes nothing the engine has
       if (JSON.stringify(graph) !== JSON.stringify(lastGraph)) {
         const prevGraph = lastGraph;
@@ -288,6 +356,7 @@ class Runtime {
         this.refreshAll();
       }
     };
+    this.probesChanged = changed;
     let loads = useSheetStore.getState().loads;
     useSheetStore.subscribe(state => {
       if (state.loads !== loads) {
@@ -296,7 +365,7 @@ class Runtime {
         loads = state.loads;
         last = currentSheet();
         this.scope = engineScope();
-        const graph = scopeGraph(this.scope);
+        const graph = this.graphOf(this.scope);
         this.forgetNodes();
         // A definition opened from an instance: the engine keeps the same graph, its values
         // are read under the instance's path

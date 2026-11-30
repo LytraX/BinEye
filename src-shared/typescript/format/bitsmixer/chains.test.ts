@@ -565,13 +565,25 @@ describe('chain read and write', () => {
     expect(JSON.parse(serializeManifest(reopened))).toEqual(saved);
   });
 
+  it('keeps Keep it here outside the hash, through a read and a write', () => {
+    const chain = definition();
+    const kept = { ...chain, keptHere: true };
+    expect(hashChain(kept)).toBe(chain.hash);
+    const read = opened(JSON.parse(serializeManifest(manifest([kept], instance(chain)))));
+    expect(read.manifest.chains?.[0]).toEqual(kept);
+    expect(read.opaque.nodes).toBe(0);
+    const reopened = opened(JSON.parse(serializeManifest(read.manifest)));
+    expect((reopened.manifest.chains?.[0] as { keptHere?: boolean }).keptHere).toBe(true);
+  });
+
   it('reads and writes a nested built-in instance through the archived older codec', () => {
     const child = withHash({
       ...definition(2),
       id: 'encode.pem.strip-decode',
       card: { name: 'Built in', category: 'encode' },
     });
-    const parent = nested(definition(), child);
+    // Keep it here on a version: an older reader keeps it as it keeps any field it doesn't know
+    const parent = { ...nested(definition(), child), keptHere: true };
     const m = manifest([parent, child], instance(child, 'built-in'), instance(parent));
     m.sheets[0].edges = [wire('built-in', 'instance', 'o1', 'i1')];
     m.sheets[0].twinSockets = [{ ...m.sheets[0].edges[0], fromTwin: true }];

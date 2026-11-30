@@ -497,3 +497,74 @@ describe('commitRefusal', () => {
     expect(commitRefusal(moved)).toBeNull();
   });
 });
+
+describe('a version taken whole from a source', () => {
+  it('keeps its hash, history and layout, becomes its own base, brings its uses', () => {
+    const inner = definition(7);
+    const start = definition(1);
+    const edit = commitDefinition({ versions: [start], bases: {} }, start, edited(start, 1));
+    // The library's version: another edit of the start, with an inner chain, laid out its way
+    const body = {
+      ...start,
+      card: { name: 'From the library' },
+      view: { zoom: 3, pan: { x: 9, y: 9 } },
+      sheet: { ...start.sheet, nodes: [...start.sheet.nodes, instanceOf(inner, 'in7')] },
+    };
+    const source = { ...body, hash: hashChain(body), history: [start.hash] };
+    const c = commitDefinition(edit.state, edit.version, source, { take: { uses: [inner] } });
+    expect(c.taken).toBe(true);
+    expect(c.version).toEqual(source);
+    expect(c.moves).toEqual([
+      { from: { id: edit.version.id, hash: edit.version.hash }, to: source },
+    ]);
+    expect(new Set(c.state.versions.map(versionKey))).toEqual(
+      new Set([start, edit.version, source, inner].map(versionKey))
+    );
+    expect(c.state.bases[versionKey(source)]).toBeUndefined();
+    // Its later edit records it as the base
+    const next = commitDefinition(c.state, source, edited(source, 2));
+    expect(next.version.history).toEqual([source.hash, start.hash]);
+    // Nothing holding the replaced version changed: the caller moves what it names
+    expect(c.dropped).toEqual([]);
+  });
+
+  it('refuses a body that isn’t its hash', () => {
+    const start = definition(1);
+    expect(() =>
+      commitDefinition({ versions: [start], bases: {} }, start, edited(start, 1), {
+        take: { uses: [] },
+      })
+    ).toThrow();
+  });
+
+  it('a built-in chain may take BinEye’s version', () => {
+    const d = definition(1);
+    const card = { name: 'R', category: 'encode' as const, colour: null };
+    const old = { ...d, id: 'encode.fixture.reverse', card };
+    const b = { ...old, hash: hashChain(old) };
+    const newer = { ...edited(b, 1), history: [b.hash] };
+    const shipped = { ...newer, hash: hashChain(newer) };
+    const c = commitDefinition({ versions: [b], bases: {} }, b, shipped, { take: { uses: [] } });
+    expect(commitRefusal(c)).toBeNull();
+  });
+});
+
+describe('Keep it here on a version', () => {
+  it('is kept by a change of presentation, and never by a new version', () => {
+    const start = definition(1);
+    const kept = commitDefinition({ versions: [start], bases: {} }, start, {
+      ...start,
+      keptHere: true,
+    } as ChainDoc);
+    expect(kept.version.hash).toBe(start.hash);
+    expect((kept.version as { keptHere?: boolean }).keptHere).toBe(true);
+    const renamed = commitDefinition(kept.state, kept.version, {
+      ...kept.version,
+      card: { name: 'Renamed' },
+    });
+    expect((renamed.version as { keptHere?: boolean }).keptHere).toBe(true);
+    const next = commitDefinition(renamed.state, renamed.version, edited(renamed.version, 1));
+    expect(next.version.hash).not.toBe(start.hash);
+    expect('keptHere' in next.version).toBe(false);
+  });
+});

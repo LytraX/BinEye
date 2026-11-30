@@ -44,7 +44,12 @@ export default defineConfig(({ mode }) => {
     publicDir: vscode ? false : 'public',
     // The chain library's debug handle: only a probe mode's build (probe-mode.ts), never a
     // production one, whatever the environment says
-    define: { __BM_LIBRARY_PROBE__: JSON.stringify(isLibraryProbe(mode)) },
+    define: {
+      __BM_LIBRARY_PROBE__: JSON.stringify(isLibraryProbe(mode)),
+      // The test fixture chains as built-in ones (engine/builtin-chains.ts): only from the shell
+      // that starts Vite, never from a .env file (loadEnv isn't asked for it)
+      __BM_BUILTIN_FIXTURES__: JSON.stringify(process.env.VITE_BM_BUILTIN_FIXTURES === '1'),
+    },
     plugins: [
       tsconfigPaths(),
       svgr({

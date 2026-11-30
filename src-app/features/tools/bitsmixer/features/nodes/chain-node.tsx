@@ -25,13 +25,31 @@ import {
 } from './node-ports';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { chainColor } from './node-look';
+import { useLineage } from '@/bitsmixer/stores/library-store';
 import { InputType, OP_NODE_MIN_WIDTH } from './op-node';
 import { ParamRow } from './param-row';
 import { ResultStrip } from './result-strip';
 import styles from './bm-node.module.scss';
 
-export function ChainMark() {
-  return <LuComponent className={styles.chainMark} aria-hidden />;
+/**
+ * The chain mark before a title; on an instance, its hover says where the chain comes from (1.7):
+ * built in, in the library, in this document only, or that the document's copy is used
+ */
+export function ChainMark({ hint }: { hint?: () => string }) {
+  return (
+    <>
+      <LuComponent className={styles.chainMark} aria-hidden />
+      {hint && <HoverHint hint={hint} placement="top" />}
+    </>
+  );
+}
+
+/** An instance's origin in words, from its lineage */
+function originWords(t: (key: string) => string, lineage: ReturnType<typeof useLineage>): string {
+  if (!lineage || lineage.case === 'unknown') return '';
+  if (lineage.case === 'madeByNewer') return t('tools.bitsmixer.library.mark.madeByNewer');
+  if (lineage.case === 'notShipped') return t('tools.bitsmixer.library.mark.notShipped');
+  return t(`tools.bitsmixer.library.origin.${lineage.origin}`);
 }
 
 /**
@@ -94,6 +112,11 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
     });
   }, [node.id, definition, openEditPopper, closeEditPopper, t]);
   useRenameAsked(node.id, rename);
+  const lineage = useLineage(definition);
+  const originHint = useCallback(
+    () => originWords(t as unknown as (key: string) => string, lineage),
+    [t, lineage]
+  );
   const { inputs, outputs } = useMemo(() => chainPorts(definition), [definition]);
   const promotions = useMemo(() => promotedParams(definition), [definition]);
   const { wired, wiredOuts, types } = useNodePortWiring(node.id);
@@ -167,7 +190,7 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
     <BmNodeFrame
       {...props}
       title={chainTitle(definition)}
-      icon={<ChainMark />}
+      icon={<ChainMark hint={originHint} />}
       accent={chainColor(definition.card)}
       textColor="rgba(0, 0, 0, 0.82)"
       minWidth={OP_NODE_MIN_WIDTH}

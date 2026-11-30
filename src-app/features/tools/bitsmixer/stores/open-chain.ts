@@ -339,7 +339,7 @@ function applyMoves(moves: readonly ChainMove[]): void {
 }
 
 /** "Hex view ← DER, on Sheet 2": a wire by its two ends and where it was */
-function wireWords(
+export function wireWords(
   nodes: readonly { id: string }[],
   e: EdgeEnds,
   place: string,
@@ -1299,3 +1299,187 @@ setOpenHooks({
     before = null;
   },
 });
+
+// ---- a version taken from a source ---------------------------------------------------------------
+
+/** One tab of the document as it is now: the active one's sheet even while a definition is shown */
+export interface DocumentTab {
+  id: string;
+  place: string;
+  nodes: readonly BmUiNode[];
+  edges: readonly BmEdge[];
+}
+
+/** Every tab of the document, in its order */
+export function documentTabs(): DocumentTab[] {
+  const sheets = useSheetsStore.getState();
+  const open = useOpenChain.getState();
+  const shown = useSheetStore.getState();
+  return sheets.tabs.flatMap(tab => {
+    const sheet =
+      tab.id === sheets.activeId
+        ? (open.above[0] ?? { nodes: shown.nodes, edges: shown.edges })
+        : sheets.held[tab.id];
+    return sheet
+      ? [{ id: tab.id, place: tab.displayName, nodes: sheet.nodes, edges: sheet.edges }]
+      : [];
+  });
+}
+
+/** The instances of a version on the document's tabs (never inside a definition) */
+export function tabInstancesOf(ref: ChainRef): { tab: string; node: string }[] {
+  const key = versionKey(ref);
+  return documentTabs().flatMap(t =>
+    t.nodes.flatMap(n =>
+      n.kind === 'chain' && versionKey(n.definition) === key ? [{ tab: t.id, node: n.id }] : []
+    )
+  );
+}
+
+/** Where a node an action names is: a tab's (`tab`), or inside the definition shown */
+export type InstancePlace = { tab: string } | { shown: true };
+
+export interface TakeResult {
+  refusal: ChainRefusal | null;
+  /** The instances that took it */
+  moved: number;
+  /** The wires that went with removed ports, in words */
+  dropped: string[];
+}
+
+/**
+ * A source's version taken whole (an update, *Revert*, *Keep both*, *Use that one*): it comes into
+ * the document through the shared step (`commitDefinition`'s `take`), with the versions it holds,
+ * and only the instances `picked` names move to it, losing their wires on removed ports and their
+ * values of removed parameters. An instance inside the definition shown changes that definition (a
+ * new version of it, as any edit there). One edit: the document hears once
+ */
+export function takeVersionFor(
+  from: ChainRef,
+  version: ChainDoc,
+  uses: readonly ChainDoc[],
+  picked: (place: InstancePlace, node: string) => boolean
+): TakeResult {
+  const chains = useChainsStore.getState();
+  const before = chains.versions.find(v => versionKey(v) === versionKey(from));
+  if (!before) return { refusal: null, moved: 0, dropped: [] };
+  const commit = commitDefinition(chains, from, version, { take: { uses } });
+  const refusal = commitRefusal(commit, chains.unreadable, { isEffectOp });
+  if (refusal) return { refusal, moved: 0, dropped: [] };
+  const to = commit.version;
+  const removed = removedPorts(before, to);
+  const key = versionKey(from);
+  const ports = new Map<string, string>([
+    ...before.sheet.nodes.flatMap(n => {
+      const r = n as { type?: string; port?: string; name?: string };
+      return (r.type === 'chainInput' || r.type === 'chainOutput') && r.port
+        ? [[r.port, r.name ?? r.port] as [string, string]]
+        : [];
+    }),
+    ...before.params.map(p => [p.id, p.name] as [string, string]),
+  ]);
+  const dropped: string[] = [];
+  let moved = 0;
+  /**
+   * An instance at the version taken: the read's words on its content (an edit outside BinEye)
+   * were about the version it leaves, so they go with it
+   */
+  const taken = (n: BmUiNode): BmUiNode => {
+    const next = moveNodes([n], new Map([[key, to]]))[0];
+    if (next.kind !== 'chain' || !next.chainNotice) return next;
+    const { chainNotice: _said, ...rest } = next;
+    void _said;
+    return rest;
+  };
+  /** A sheet's picked instances moved, their wires on removed ports gone (worded at `place`) */
+  const moveIn = <S extends { nodes: BmUiNode[]; edges: BmEdge[] }>(
+    sheet: S,
+    place: InstancePlace,
+    words: string
+  ): S => {
+    const ids = new Set(
+      sheet.nodes.flatMap(n =>
+        n.kind === 'chain' && versionKey(n.definition) === key && picked(place, n.id) ? [n.id] : []
+      )
+    );
+    if (!ids.size) return sheet;
+    moved += ids.size;
+    const nodes = sheet.nodes.map(n => (ids.has(n.id) ? taken(n) : n));
+    const gone = portWireGone(node => (ids.has(node) ? removed : undefined));
+    const lost = sheet.edges.filter(gone);
+    for (const e of lost) dropped.push(wireWords(sheet.nodes, e, words, ports, ids));
+    return {
+      ...sheet,
+      nodes,
+      edges: lost.length ? sheet.edges.filter(e => !gone(e)) : sheet.edges,
+    };
+  };
+
+  chains.setVersions(commit.state);
+  const sheets = useSheetsStore.getState();
+  const open = useOpenChain.getState();
+  const tabName = (id: string) => sheets.tabs.find(t => t.id === id)?.displayName ?? id;
+  quietly(() => {
+    const held: Record<string, HeldSheet> = {};
+    let changed = false;
+    for (const [id, h] of Object.entries(sheets.held)) {
+      held[id] = moveIn(h, { tab: id }, tabName(id));
+      changed ||= held[id] !== h;
+    }
+    if (changed) useSheetsStore.setState({ held });
+    if (open.above[0]) {
+      const root = moveIn(open.above[0], { tab: sheets.activeId }, tabName(sheets.activeId));
+      if (root !== open.above[0]) useOpenChain.setState({ above: [root, ...open.above.slice(1)] });
+    } else {
+      const shown = useSheetStore.getState();
+      const next = moveIn(
+        { nodes: shown.nodes, edges: shown.edges },
+        { tab: sheets.activeId },
+        tabName(sheets.activeId)
+      );
+      if (next.nodes !== shown.nodes)
+        useSheetStore.setState({ nodes: next.nodes, edges: next.edges });
+    }
+  });
+  // An instance inside the definition shown: that definition's edit, committed as any is
+  if (open.levels.length) {
+    const shown = useSheetStore.getState();
+    const level = open.levels[open.levels.length - 1];
+    const next = moveIn(
+      { nodes: shown.nodes, edges: shown.edges },
+      { shown: true },
+      chainTitle(versionOf(level.chain) ?? to)
+    );
+    if (next.nodes !== shown.nodes)
+      useSheetStore.setState({ nodes: next.nodes, edges: next.edges });
+  }
+  // The version replaced is kept only while something still uses it
+  chains.supersede(commit.moves);
+  settle();
+  if (dropped.length) {
+    useDocStore.getState().set({
+      message: {
+        kind: 'info',
+        text: i18n.t('tools.bitsmixer.chainEdit.wiresDropped', {
+          count: dropped.length,
+          wires: dropped.join('; '),
+        }),
+      },
+    });
+  }
+  chainsChanged();
+  return { refusal: null, moved, dropped };
+}
+
+/**
+ * The versions the document's edits recorded a base for, now their own bases: they came from a
+ * source (*Add to library* made the library's version this one), so a later edit records them
+ */
+export function ownBases(refs: readonly ChainRef[]): void {
+  const chains = useChainsStore.getState();
+  const keys = new Set(refs.map(versionKey));
+  if (!Object.keys(chains.bases).some(k => keys.has(k))) return;
+  const bases = { ...chains.bases };
+  for (const k of keys) delete bases[k];
+  useChainsStore.setState({ bases });
+}

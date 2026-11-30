@@ -1,0 +1,129 @@
+// The library's dialogs (library-dialogs.tsx): the update dialog's two columns, Add to library's
+// list, and the failing checks. Inside the app's dialog, in its text colours
+.diff {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 20px;
+  row-gap: 4px;
+  width: min(640px, 80vw);
+  max-height: min(70vh, 640px);
+  overflow-y: auto;
+  font-size: 13px;
+  color: var(--joy-palette-text-primary);
+}
+
+.columnHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--joy-palette-divider);
+}
+
+.columnTitle {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.versionName {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hash {
+  font-family: var(--joy-fontFamily-code);
+  font-size: 11px;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.section {
+  grid-column: 1 / -1;
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--joy-palette-text-secondary);
+}
+
+.span {
+  grid-column: 1 / -1;
+}
+
+.cell {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.none {
+  color: var(--joy-palette-text-tertiary);
+}
+
+.gone {
+  color: var(--joy-palette-danger-plainColor);
+}
+
+.added {
+  color: var(--joy-palette-success-plainColor);
+}
+
+.note {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.type {
+  color: var(--joy-palette-text-tertiary);
+}
+
+.lines {
+  margin: 4px 0 0;
+  padding-inline-start: 18px;
+  font-size: 13px;
+}
+
+// Add to library's list: one row per chain, its case, and for both changed the choice
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(560px, 80vw);
+  font-size: 13px;
+  color: var(--joy-palette-text-primary);
+}
+
+.listRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--joy-palette-divider);
+}
+
+.listName {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listCase {
+  grid-column: 1;
+  font-size: 12px;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.listChoice {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.intro {
+  color: var(--joy-palette-text-secondary);
+}

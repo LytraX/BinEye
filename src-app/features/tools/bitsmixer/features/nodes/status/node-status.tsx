@@ -40,9 +40,18 @@ import { repeating } from '@/bitsmixer/stores/repeat';
 import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import { alphabetName } from '@shared/tools/bitsmixer/alphabet';
 import { formatSize } from '@/bitsmixer/utils/format';
+import { useLineage, useLibraryStore } from '@/bitsmixer/stores/library-store';
+import {
+  addToLibrary,
+  copyInstance,
+  keepHere,
+  openUpdateDialog,
+  pushToLibrary,
+} from '@/bitsmixer/features/library/library-actions';
 import { ProgressRing, StatusGlyph } from './status-glyphs';
 import { RepeatPasses } from './repeat-passes';
 import {
+  hasGlyph,
   iconState,
   offersRaise,
   offersRepeatOff,
@@ -168,6 +177,12 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   const bypassed = useSheetStore(s => passingPair(s.nodes.find(n => n.id === nodeId)) !== null);
   const repeats = useSheetStore(s => repeating(s.nodes.find(n => n.id === nodeId)));
   const listInput = useSheetStore(s => (chain ? chainListInputLabel(s, chain) : undefined));
+  // A readable instance against its source: the library, or this BinEye
+  const lineage = useLineage(chain?.kind === 'chain' ? chain.definition : undefined);
+  const mark = useMemo(
+    () => (lineage ? { case: lineage.case, origin: lineage.origin } : null),
+    [lineage]
+  );
   const drafts = useParamDraftsOf(nodeId, spec);
   // A Check monitor's checks that didn't pass
   const failingChecks = useCheckResults(s => s.failing[nodeId]);
@@ -191,6 +206,7 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
         nodeId,
         isChain: !!chain,
         chainNotice: chain?.chainNotice,
+        lineage: mark,
         chainListInput: listInput,
         status: shownStatus,
         result,
@@ -210,6 +226,7 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
     [
       nodeId,
       chain,
+      mark,
       listInput,
       shownStatus,
       result,
@@ -414,8 +431,94 @@ export function stateLine(
       return state.draft && opId ? draftLine(t, opId, state.draft) : '';
     case 'bypassed':
       return t('tools.bitsmixer.status.bypassed');
+    case 'chainNewer':
+      return t(`tools.bitsmixer.library.mark.newer.${sourceName(state)}` as TranslationKey);
+    case 'chainChangedHere':
+      return t(`tools.bitsmixer.library.mark.changed.${sourceName(state)}` as TranslationKey);
+    case 'chainBothChanged':
+      return t(`tools.bitsmixer.library.mark.both.${sourceName(state)}` as TranslationKey);
+    case 'chainNotInLibrary':
+      return t('tools.bitsmixer.library.mark.notInLibrary');
+    case 'chainMadeByNewer':
+      return t('tools.bitsmixer.library.mark.madeByNewer');
+    case 'chainNotShipped':
+      return t('tools.bitsmixer.library.mark.notShipped');
+    case 'chainSourceUnreadable': {
+      const node = currentSheet().nodes.find(n => n.id === nodeId);
+      const entry =
+        node?.kind === 'chain'
+          ? useLibraryStore.getState().entries?.find(e => e.id === node.definition.id)
+          : undefined;
+      return t('tools.bitsmixer.library.mark.unreadable', {
+        reason:
+          entry && !entry.ok ? t(entry.reason.key as TranslationKey, entry.reason.values) : '',
+      });
+    }
     default:
       return '';
+  }
+}
+
+/** The source a chain's mark names: BinEye for a built-in chain, else the library */
+function sourceName(state: StatusState): 'library' | 'builtIn' {
+  return state.origin === 'builtIn' ? 'builtIn' : 'library';
+}
+
+/** A chain's mark's actions, by its case (bitsmixer-chains.md 5.2) */
+function chainActions(
+  t: (key: TranslationKey, v?: Record<string, unknown>) => string,
+  state: StatusState,
+  nodeId: string
+): { key: string; label: string; run: () => void }[] {
+  const builtIn = state.origin === 'builtIn';
+  const review = (label: string) => ({
+    key: 'review',
+    label: t(label as TranslationKey),
+    run: () => void openUpdateDialog(nodeId, 'update'),
+  });
+  switch (state.kind) {
+    case 'chainNewer':
+      return [review('tools.bitsmixer.library.action.reviewUpdate')];
+    case 'chainBothChanged':
+      return [review('tools.bitsmixer.library.action.review')];
+    case 'chainChangedHere':
+      return [
+        ...(builtIn
+          ? [
+              {
+                key: 'copy',
+                label: t('tools.bitsmixer.library.action.useCopy'),
+                run: () => copyInstance(nodeId),
+              },
+            ]
+          : [
+              {
+                key: 'push',
+                label: t('tools.bitsmixer.library.action.push'),
+                run: () => void pushToLibrary(nodeId),
+              },
+              {
+                key: 'keep',
+                label: t('tools.bitsmixer.library.action.keep'),
+                run: () => keepHere(nodeId),
+              },
+            ]),
+        {
+          key: 'revert',
+          label: t(`tools.bitsmixer.library.action.revert.${sourceName(state)}` as TranslationKey),
+          run: () => void openUpdateDialog(nodeId, 'revert'),
+        },
+      ];
+    case 'chainNotInLibrary':
+      return [
+        {
+          key: 'add',
+          label: t('tools.bitsmixer.library.action.add'),
+          run: () => void addToLibrary(nodeId),
+        },
+      ];
+    default:
+      return [];
   }
 }
 
@@ -650,7 +753,7 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
                 className={cc([styles.line, state.kind === 'repeat' && styles.repeatLine])}
               >
                 <span className={cc([styles.lineGlyph, state.kind === icon?.kind && styles.top])}>
-                  {state.kind === 'noInput' || state.kind === 'repeat' ? (
+                  {!hasGlyph(state.kind) ? (
                     <span className={styles.noGlyph} />
                   ) : (
                     <StatusGlyph kind={state.kind} colors={COLORS} />
@@ -682,6 +785,24 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
                           }}
                         >
                           {r.label}
+                        </button>
+                      ))}
+                    </span>
+                  )}
+                  {chainActions(tt, state, nodeId).length > 0 && (
+                    <span className={styles.chainActions} data-bm-chain-mark={state.kind}>
+                      {chainActions(tt, state, nodeId).map(a => (
+                        <button
+                          key={a.key}
+                          type="button"
+                          className={styles.action}
+                          data-bm-chain-action={a.key}
+                          onClick={() => {
+                            setOpen(false);
+                            a.run();
+                          }}
+                        >
+                          {a.label}
                         </button>
                       ))}
                     </span>
