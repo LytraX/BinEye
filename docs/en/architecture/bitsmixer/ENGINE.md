@@ -5596,7 +5596,11 @@ with a priority, and gets a `Ticket`: the window, or an error, or *cancelled* or
   limit is one no run gives: a whole op's (or a holding op's) seek fails on the limit
   (`limitOutput`), and that failure is kept as the value's failed run, so the node's state and its
   later requests say it with no run; a streaming op's window comes from its run, which keeps its
-  prefix, cut (graph scenarios `chain-seek-size`, `chain-seek-bad-crc`, `chain-seek-cancel`,
+  prefix, cut. The limit is tested on the window's real end: a whole op's offset clamped to the
+  value's size, plus the bytes given. A window asked past the value's end (a Hex view still
+  scrolled there after its input shrank) is an empty window, not a failure, when the value is
+  within its limit; a streaming op's empty window is never a failure, the seek not learning the
+  value's size (graph scenarios `chain-seek-size`, `chain-seek-bad-crc`, `chain-seek-cancel`,
   `chain-seek-limit`, `chain-seek-past-limit`).
 - **Priorities:** the most urgent ready job runs first, and a job waiting on another lends it its
   priority. A visible monitor's request outranks one off screen.

@@ -353,7 +353,8 @@ as edits, one at a time, in order. Another sheet shown (a tab, an Open) is a `lo
 next diff, so a burst of typing sends the edits that still matter, not one per keystroke. It keeps
 `sent`, the graph the engine accepted. An edit the engine refuses (the sheet checks types and
 loops first, so it shouldn't) is logged, isn't sent again until the sheet changes, and leaves the
-rest going. Moving a node changes nothing the engine has, so it sends nothing.
+rest going. A probe's refused edit (its node ids under `probePrefix`, its chains ones the sheet's
+graph doesn't have) waits for the probe's next version instead. Moving a node changes nothing the engine has, so it sends nothing.
 
 The client keeps the graph and every edit for its replay; over a long session that list grows
 (see the task report's follow-ups).
@@ -764,9 +765,11 @@ while the checks run ("Running the checks…" under the rows, the button busy, t
 its *Cancel* stopping them. Adding a single chain asks *Replace the library's* / *Keep both* first
 when both changed, then shows the same running state in a dialog of its own, with its *Cancel*.
 When the checks can't run at all, nothing is added and the message says why. Before writing, the
-add compares the versions it writes, and the ones that hold them, with the document's: a change of
-one of them meanwhile stops it with "Nothing was added: this document's chains changed while the
-checks ran"; any other change (another chain, a definition opened or left) doesn't.
+add compares the versions it writes, and the ones that hold them, with the document's (what it
+writes of each, not the document's own flags): a change of one of them meanwhile, or the instance
+it was asked on leaving its version, stops it with "Nothing was added: this document's chains
+changed while the checks ran"; any other change (another chain, a definition opened or left)
+doesn't.
 
 *Keep both* writes a new id with the first free numbered name in the library and document.
 The suffix starts at " (2)" and the base is shortened to leave room for it.
