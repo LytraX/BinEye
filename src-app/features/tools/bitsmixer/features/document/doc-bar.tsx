@@ -5,6 +5,7 @@
  * (bitsmixer-sources.md 5.4); a long save shows its progress; a refusal (an Open of a damaged or
  * newer sheet) is one line under the row, dismissed with its ×.
  */
+import { useState } from 'react';
 import { Box, Tooltip, Typography } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
 import { useDialogSystem } from '@shared/ui/dialog-system';
@@ -14,6 +15,7 @@ import {
   FileToolbarProgress,
 } from '@ui/file-toolbar/file-toolbar';
 import { docErrorText, documents } from './document';
+import { useLibraryStore } from '@/bitsmixer/stores/library-store';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { openDocumentDialog } from './open';
 import { formatSize } from '@/bitsmixer/utils/format';
@@ -49,6 +51,9 @@ export function DocBar() {
   const busy = useDocStore(s => s.busy);
   const progress = useDocStore(s => s.progress);
   const message = useDocStore(s => s.message);
+  const libraryFailed = useLibraryStore(s => s.failed);
+  const [dismissed, dismiss] = useState<string>();
+  const libraryWarning = libraryFailed !== null && libraryFailed !== dismissed;
   // The session's file didn't reopen: nothing to save until the user decides (reopen-notice.tsx)
   const reopen = useDocStore(s => s.reopen !== null);
   // The desktop host's bindings aren't this page's: no document files
@@ -70,6 +75,14 @@ export function DocBar() {
   const below = (
     <>
       {progress && <FileToolbarProgress done={progress.done} total={progress.total} />}
+      {libraryWarning && (
+        <FileToolbarMessage
+          kind="error"
+          text={t('tools.bitsmixer.library.readFailed', { reason: libraryFailed })}
+          onClose={() => dismiss(libraryFailed)}
+          data={{ 'data-bm-library-failed': '' }}
+        />
+      )}
       {message && (
         <FileToolbarMessage
           kind={message.kind === 'error' ? 'error' : 'info'}
@@ -84,7 +97,7 @@ export function DocBar() {
   // VS Code owns the file (its tab, Save, Save As, Revert): only a long copy or save's progress and
   // a message show, and the bar takes no room otherwise (VSCODE.md)
   if (documents.host === 'vscode') {
-    if (!progress && !message) return null;
+    if (!progress && !message && !libraryWarning) return null;
     return (
       <div className={styles.root} data-bm-docbar>
         {progress && (

@@ -56,6 +56,8 @@ export interface ChainVersions {
    * base: it came with the document or from a source
    */
   bases: Readonly<Record<string, ChainBase>>;
+  /** Kept versions whose metadata survives pruning while the document is open. */
+  remembered?: ReadonlyMap<string, ChainBase>;
 }
 
 /** A version that another replaces: every instance at `from` moves to `to` */
@@ -88,10 +90,11 @@ export interface ChainCommit {
 }
 
 /** A version's entry without *Keep it here*: what a new version of it starts as */
-export function withoutKept(version: ChainDoc): ChainDoc {
-  if (!('keptHere' in version)) return version;
-  const { keptHere: _kept, ...rest } = version as ChainDoc & { keptHere?: unknown };
+export function withoutDocumentFlags(version: ChainDoc): ChainDoc {
+  if (!('keptHere' in version) && !('editedOutside' in version)) return version;
+  const { keptHere: _kept, editedOutside: _outside, ...rest } = version;
   void _kept;
+  void _outside;
   return rest as ChainDoc;
 }
 
@@ -145,7 +148,8 @@ function putVersion(
   versions: ChainDoc[],
   bases: Record<string, ChainBase>,
   current: ChainDoc,
-  body: ChainDoc
+  body: ChainDoc,
+  remembered: ChainVersions['remembered']
 ): ChainDoc {
   const hash = hashChain(body);
   const put = (version: ChainDoc) => {
@@ -160,14 +164,18 @@ function putVersion(
   }
   const base = baseOf({ versions, bases }, current);
   const existing = versions.find(v => v.id === current.id && v.hash === hash);
+  const kept = remembered?.get(versionKey({ id: current.id, hash }));
   const history =
     existing?.history ??
+    kept?.history ??
     (hash === base.hash
       ? base.history.slice(0, CHAIN_HISTORY_LIMIT)
       : chainHistory(base.hash, base.history));
   // *Keep it here* was said of the version before: a new version doesn't carry it
   const version: ChainDoc = {
-    ...withoutKept(body),
+    ...withoutDocumentFlags(body),
+    ...((existing?.keptHere ?? !!kept) ? { keptHere: true } : {}),
+    ...(existing?.editedOutside ? { editedOutside: true } : {}),
     id: current.id,
     hash,
     history: [...history],
@@ -179,6 +187,8 @@ function putVersion(
 }
 
 export interface CommitOptions {
+  /** Rewrite this definition alone when the caller is rebuilding a specific dependency path. */
+  propagate?: boolean;
   /**
    * `body` is a source's version taken whole (an update, *Revert*, *Keep both*): its hash, its
    * history and its presentation are kept, it becomes its own base, and `uses` (the versions it
@@ -194,7 +204,7 @@ function takeVersion(
   body: ChainDoc,
   uses: readonly ChainDoc[]
 ): ChainCommit {
-  const version = withoutKept(body);
+  const version = withoutDocumentFlags(body);
   if (hashChain(version) !== version.hash)
     throw new Error(`the version taken isn't its hash ${version.hash}`);
   const versions = [...state.versions];
@@ -206,7 +216,8 @@ function takeVersion(
   // It came from a source: it's its own base, and later edits record it
   delete bases[key];
   for (const u of uses)
-    if (!versions.some(v => versionKey(v) === versionKey(u))) versions.push(withoutKept(u));
+    if (!versions.some(v => versionKey(v) === versionKey(u)))
+      versions.push(withoutDocumentFlags(u));
   return {
     state: { versions, bases },
     version,
@@ -247,9 +258,9 @@ export function commitDefinition(
   if (!current) throw new Error(`no version ${versionKey(from)} in the document`);
   const versions = [...state.versions];
   const bases = { ...state.bases };
-  const edited = putVersion(versions, bases, current, body);
+  const edited = putVersion(versions, bases, current, body, state.remembered);
   const start = { id: from.id, hash: from.hash };
-  if (edited.hash === current.hash)
+  if (edited.hash === current.hash || options.propagate === false)
     return {
       state: { versions, bases },
       version: edited,
@@ -297,20 +308,26 @@ export function commitDefinition(
     });
     const gone = portWireGone(node => removedAt.get(node));
     const lost = [...holder.sheet.edges, ...(holder.sheet.convertedEdges ?? [])].filter(gone);
-    const next = putVersion(versions, bases, holder, {
-      ...holder,
-      sheet: {
-        ...holder.sheet,
-        nodes,
-        edges: holder.sheet.edges.filter(e => !gone(e)),
-        ...(holder.sheet.convertedEdges
-          ? { convertedEdges: holder.sheet.convertedEdges.filter(e => !gone(e)) }
-          : {}),
-        ...(holder.sheet.twinSockets
-          ? { twinSockets: holder.sheet.twinSockets.filter(e => !gone(e)) }
-          : {}),
+    const next = putVersion(
+      versions,
+      bases,
+      holder,
+      {
+        ...holder,
+        sheet: {
+          ...holder.sheet,
+          nodes,
+          edges: holder.sheet.edges.filter(e => !gone(e)),
+          ...(holder.sheet.convertedEdges
+            ? { convertedEdges: holder.sheet.convertedEdges.filter(e => !gone(e)) }
+            : {}),
+          ...(holder.sheet.twinSockets
+            ? { twinSockets: holder.sheet.twinSockets.filter(e => !gone(e)) }
+            : {}),
+        },
       },
-    });
+      state.remembered
+    );
     for (const wire of lost) lostWires.push({ definition: next, wire });
     const key = versionKey(holder);
     replaced.set(key, { to: next, removed: removedPorts(holder, next) });
@@ -523,11 +540,17 @@ export function chainRefusal(
 export function commitRefusal(
   commit: ChainCommit,
   unreadable: readonly unknown[] = [],
-  options: ChainReadOptions = {}
+  options: ChainReadOptions = {},
+  shipped: ReadonlyMap<string, ChainRef> = new Map()
 ): ChainRefusal | null {
-  // A built-in chain's version changes only by taking one whole (an update to BinEye's)
+  // A built-in version can only take the version shipped under that id.
   for (const move of commit.moves)
-    if (!commit.taken && isBuiltInChainId(move.from.id) && move.to.hash !== move.from.hash)
+    if (
+      isBuiltInChainId(move.to.id) &&
+      (commit.taken
+        ? shipped.get(move.to.id)?.hash !== move.to.hash
+        : move.to.id !== move.from.id || move.to.hash !== move.from.hash)
+    )
       return {
         key: 'tools.bitsmixer.chainEdit.refused.builtIn',
         values: { name: move.to.card.name },

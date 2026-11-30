@@ -16,8 +16,9 @@ const FIXTURES = path.join(REPO, 'src-shared/ops-fixtures/chains');
 const CONVERSION = 'encode.fixture.conversion';
 const LIMITED = 'encode.fixture.limited';
 const INNER = 'encode.fixture.reverse-hex';
+const NEWER = 'encode.fixture.reverse-hex-newer';
 const OUTER = 'encode.fixture.xor-reverse-hex';
-const ALL = [CONVERSION, LIMITED, INNER, OUTER];
+const ALL = [CONVERSION, LIMITED, INNER, NEWER, OUTER];
 
 interface Plan {
   error?: string;
@@ -121,7 +122,7 @@ describe("the plan's clean failures", () => {
     ]);
     // The chain that doesn't need it still runs
     expect(ids(p)).toContain(CONVERSION);
-    expect(p.projected).toEqual([CONVERSION]);
+    expect(p.projected).toEqual([CONVERSION, NEWER]);
   });
 
   it('a chain.json without an id, and an id in two roots', () => {
@@ -143,7 +144,7 @@ describe("the plan's clean failures", () => {
       ])
     );
     // The first root's folders run
-    expect(ids(p).slice(0, 4)).toEqual(ALL);
+    expect(ids(p).slice(0, ALL.length)).toEqual(ALL);
   });
 
   it('a folder with op.json too', () => {

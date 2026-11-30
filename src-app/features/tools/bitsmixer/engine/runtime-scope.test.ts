@@ -23,7 +23,7 @@ import {
   useOpenChain,
 } from '@/bitsmixer/stores/open-chain';
 import { writeDetected } from '@/bitsmixer/features/text/use-auto-encoding';
-import { runtime, scopeGraph, shownErrorNode } from './runtime';
+import { runtime, scopeGraph, shownErrorNode, withProbes } from './runtime';
 
 /** The engine client's status calls, each answered when the test says */
 const statusCalls: { nodes?: string[]; answer: (s: Record<string, BmNodeStatus>) => void }[] = [];
@@ -194,6 +194,20 @@ const defaults = (() => {
 /** A chain holding `defaults` with its ports unwired: two levels down */
 const holder = definition(4, [instance(defaults, 'dd')], []);
 
+const seek = (() => {
+  const d = definition(8, [rev], [edge('c1', 'rev'), edge('rev', 'c2')]);
+  const body: ChainDoc = {
+    ...d,
+    sheet: {
+      ...d.sheet,
+      nodes: d.sheet.nodes.map(n =>
+        n.id === 'c1' ? { ...n, default: { form: 'hex', value: '000102030405060708090a' } } : n
+      ),
+    },
+  };
+  return { ...body, hash: hashChain(body) };
+})();
+
 beforeAll(async () => {
   const manifest = {
     tool: 'bitsmixer',
@@ -213,11 +227,12 @@ beforeAll(async () => {
           tree,
           instance(defaults, 'nd'),
           instance(holder, 'nh'),
+          instance(seek, 'seek'),
         ],
         edges: [edge('rev', 'js'), edge('js', 'tr')],
       },
     ],
-    chains: [outer, inner, defaults, holder],
+    chains: [outer, inner, defaults, holder, seek],
   } as unknown as ManifestDoc;
   const read = fromManifest(manifest);
   useChainsStore.getState().loadRead(chainsOf(manifest.chains));
@@ -462,4 +477,69 @@ describe('a Chain input of a definition opened on its own', () => {
     expect(missingInput(useSheetStore.getState(), 'r4')).toBeNull();
     goTo(0);
   });
+});
+
+describe('probes alongside a sheet', () => {
+  it('preserves cancelled nodes through probe insertion and removal', async () => {
+    goTo(0);
+    await ticks();
+    useEngineStore.getState().setCancelled(['rev'], true);
+    runtime.setProbe('extra', {
+      nodes: {
+        '~probe~input': { type: 'input', value: { hex: '00' } },
+        '~probe~rev': { type: 'op', op: 'bytes.order.reverse', params: {} },
+      },
+      wires: [{ from: '~probe~input.out', to: '~probe~rev.in' }],
+    });
+    await ticks();
+    expect(useEngineStore.getState().cancelled.rev).toBe(true);
+    runtime.setProbe('extra', null);
+    await ticks();
+    expect(useEngineStore.getState().cancelled.rev).toBe(true);
+    useEngineStore.getState().setCancelled(['rev'], false);
+  });
+
+  it('keeps the second item of a Text view when a probe shares its definition', () => {
+    goTo(0);
+    openInstance('nh');
+    openInstance('dd');
+    const key = pageStateKey('t3');
+    const version = useOpenChain.getState().levels[1].chain.hash;
+    const plain = scopeGraph(engineScope());
+    usePinDrafts.getState().setStep(key, 1);
+    const sheet = scopeGraph(engineScope());
+    const view = sheet.chains?.[version];
+    const plainDefinition = plain.chains?.[version];
+    if (!plainDefinition) throw new Error('The unprojected chain is missing');
+    expect(view?.nodes['t3~item']).toMatchObject({ params: { index: 1 } });
+    expect(plainDefinition.nodes['t3~item']).toMatchObject({ params: { index: 0 } });
+    const result = withProbes(sheet, [
+      {
+        nodes: {},
+        wires: [],
+        chains: { ...plain.chains, 'probe-only': plainDefinition },
+      },
+    ]);
+    expect(result.chains?.[version]).toBe(view);
+    expect(result.chains?.['probe-only']).toBe(plainDefinition);
+    usePinDrafts.getState().setStep(key, 0);
+    goTo(0);
+  });
+});
+
+it('records an exact and done strip from an instance window', async () => {
+  goTo(0);
+  await ticks();
+  const request = jest.spyOn(mockClient, 'request').mockReturnValue({
+    result: Promise.resolve({ bytes: new Uint8Array([2, 1]), size: 11, state: 'done' }),
+    cancel: () => undefined,
+  });
+  runtime.refreshStrip('seek');
+  await ticks();
+  expect(useEngineStore.getState().results.seek).toMatchObject({
+    size: 11,
+    state: 'done',
+    known: 2,
+  });
+  request.mockRestore();
 });

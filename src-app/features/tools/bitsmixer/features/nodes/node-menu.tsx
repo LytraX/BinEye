@@ -30,6 +30,7 @@ import { collapse, expand } from '@/bitsmixer/stores/chain-actions';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { presentationDiffers, type Lineage } from '@shared/tools/bitsmixer/chain-lineage';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
+import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useLineage } from '@/bitsmixer/stores/library-store';
 import {
   addToLibrary,
@@ -139,6 +140,13 @@ export function NodeMenu({
   const node = useSheetStore(s => s.nodes.find(n => n.id === nodeId));
   const selected = useSheetStore(s => s.selected);
   const lineage = useLineage(node?.kind === 'chain' ? node.definition : undefined);
+  const readOnly = useOpenChain(shownReadOnly);
+  const library =
+    node?.kind === 'chain'
+      ? libraryItems(t, nodeId, lineage, node.definition).filter(
+          item => !readOnly || !['review', 'revert', 'copy'].includes(item.key)
+        )
+      : [];
   if (!at || !node) return null;
   const anchorEl =
     at.anchor instanceof HTMLElement ? at.anchor : (virtualAt(at.anchor) as unknown as HTMLElement);
@@ -214,8 +222,8 @@ export function NodeMenu({
           }}
         />
         {collapseItem}
-        {libraryItems(t, nodeId, lineage, node.definition).length > 0 && <ContextMenu.Divider />}
-        {libraryItems(t, nodeId, lineage, node.definition).map(item => (
+        {library.length > 0 && <ContextMenu.Divider />}
+        {library.map(item => (
           <ContextMenu.Item
             key={item.key}
             label={item.label}

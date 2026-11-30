@@ -52,6 +52,7 @@ export function StatusGlyph({
       return <Warning color={colors.error} />;
     // A limit; a parameter's refused text (the output isn't what the field shows)
     case 'limitError':
+    case 'chainSourceUnreadable':
     case 'draft':
       return <Warning color={colors.warning} />;
     // A cut; an op stopped at its own most, a cut too

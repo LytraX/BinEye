@@ -121,7 +121,10 @@ export function DialogSystem() {
             mt: 1,
             display: 'flex',
             gap: 1,
-            flexDirection: { xs: 'column', sm: 'row-reverse' },
+            flexDirection: { xs: 'column', sm: 'row' },
+            flexWrap: 'wrap',
+            justifyContent: 'flex-end',
+            '& button': { whiteSpace: 'nowrap', flexShrink: 0 },
           }}
         >
           {onConfirm && (
@@ -133,18 +136,6 @@ export function DialogSystem() {
               loading={isLoading}
             >
               {confirmText || 'Confirm'}
-            </Button>
-          )}
-
-          {(onCancel || showCancel) && (
-            <Button
-              variant="outlined"
-              color="neutral"
-              {...cancelButtonProps}
-              onClick={handleCancel}
-              disabled={isLoading}
-            >
-              {cancelText || 'Cancel'}
             </Button>
           )}
 
@@ -160,6 +151,18 @@ export function DialogSystem() {
               {action.text}
             </Button>
           ))}
+
+          {(onCancel || showCancel) && (
+            <Button
+              variant="outlined"
+              color="neutral"
+              {...cancelButtonProps}
+              onClick={handleCancel}
+              disabled={isLoading}
+            >
+              {cancelText || 'Cancel'}
+            </Button>
+          )}
         </Box>
       </ModalDialog>
     </Modal>

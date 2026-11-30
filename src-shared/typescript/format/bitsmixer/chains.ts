@@ -117,8 +117,8 @@ export function canonicalJson(value: unknown): string {
   return sortedJson(value);
 }
 
-/** The compact, key-sorted JSON whose UTF-8 bytes name a definition's version. */
-export function canonicalChain(chain: ChainDoc): string {
+/** The definition fields used to identify a version. */
+export function canonicalChainFields(chain: ChainDoc) {
   const nodes = chain.sheet.nodes
     .filter(node => node.type !== 'reroute')
     .sort((a, b) => compare(a.id, b.id))
@@ -131,7 +131,7 @@ export function canonicalChain(chain: ChainDoc): string {
         (a, b) => compare(a.node, b.node) || compare(a.param, b.param)
       ),
     }));
-  return sortedJson({
+  return {
     nodes,
     wires: canonicalWires(chain.sheet),
     inputs: [...chain.inputs].sort((a, b) => compare(a.port, b.port)),
@@ -141,7 +141,12 @@ export function canonicalChain(chain: ChainDoc): string {
     sources: [...chain.sources]
       .sort((a, b) => compare(a.id, b.id))
       .map(source => without(source, ['view', 'name', 'origin'])),
-  });
+  };
+}
+
+/** The compact, key-sorted JSON whose UTF-8 bytes name a definition's version. */
+export function canonicalChain(chain: ChainDoc): string {
+  return sortedJson(canonicalChainFields(chain));
 }
 
 export function hashChain(chain: ChainDoc): string {
@@ -463,6 +468,7 @@ export function readChains(
     const version = {
       ...definition,
       hash,
+      ...(hash !== local.hash ? { editedOutside: true } : {}),
       history:
         hash === local.hash
           ? local.history.slice(0, CHAIN_HISTORY_LIMIT)
@@ -481,7 +487,7 @@ export function readChains(
     return {
       raw,
       definition,
-      ...(definition.hash === fields(raw)?.hash ? {} : { changedOutside: notice('outside', name) }),
+      ...(definition.editedOutside ? { changedOutside: notice('outside', name) } : {}),
     };
   });
   const currentKeys = new Map<string, number>();
@@ -562,7 +568,9 @@ export function latestVersions(
   return definitions.filter(
     d =>
       !superseded(d) &&
-      !definitions.some(o => o !== d && o.id === d.id && o.history.includes(d.hash))
+      !definitions.some(
+        o => o !== d && !superseded(o) && o.id === d.id && o.history.includes(d.hash)
+      )
   );
 }
 

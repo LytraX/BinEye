@@ -9,10 +9,12 @@ import { createElement } from 'react';
 import i18n from 'i18next';
 import { isBuiltInChainId, type ChainDoc } from '@shared/format/bitsmixer/schema';
 import {
+  chainRefOf,
+  commitDefinition,
   copyChain,
   newChainId,
   versionKey,
-  withoutKept,
+  withoutDocumentFlags,
   type ChainRef,
 } from '@shared/tools/bitsmixer/chain-edit';
 import {
@@ -34,6 +36,8 @@ import {
   ownBases,
   refuse,
   shownChain,
+  shownReadOnly,
+  useOpenChain,
   tabInstancesOf,
   takeVersionFor,
   wireWords,
@@ -47,10 +51,17 @@ import {
   useLibraryStore,
 } from '@/bitsmixer/stores/library-store';
 import { chainTitle } from '@/bitsmixer/stores/chain-interface';
-import { getLibrary, type LibraryEntry, type ReadableEntry } from './index';
+import { getLibrary, type ReadableEntry } from './index';
 import { runChecks, failedWords } from './chain-checks';
 import { ask } from './ask';
-import { AddList, ChecksFailing, UpdateDiff, valueText, type AddRow } from './library-dialogs';
+import {
+  AddList,
+  ChecksFailing,
+  UpdateDiff,
+  shortHash,
+  valueText,
+  type AddRow,
+} from './library-dialogs';
 
 function say(text: string, kind: 'info' | 'error' = 'info'): void {
   useDocStore.getState().set({ message: { kind, text } });
@@ -111,10 +122,7 @@ export function copyInstance(nodeId: string): void {
   if (!node) return;
   const copy = copyChain(node.definition, newChainId());
   const uses = nestedVersions(node.definition, useChainsStore.getState().versions);
-  const inside = isOpen();
-  takeFor(node.definition, copy, uses, (place, id) =>
-    inside ? 'shown' in place && id === nodeId : 'tab' in place && id === nodeId
-  );
+  takeFor(node.definition, copy, uses, pickInstance(nodeId));
 }
 
 // ---- Add to library and Push to library ---------------------------------------------------------
@@ -125,272 +133,388 @@ function libraryContent(
   pool: readonly ChainDoc[]
 ): { chain: ChainDoc; uses: ChainDoc[] } {
   return {
-    chain: withoutKept(version),
-    uses: nestedVersions(version, pool).map(withoutKept),
+    chain: withoutDocumentFlags(version),
+    uses: nestedVersions(version, pool).map(withoutDocumentFlags),
   };
 }
 
 interface Planned {
   version: ChainDoc;
   case: AddCase;
-  /** For both changed: what the user chose */
   choice?: 'replace' | 'keepBoth';
   entry?: ReadableEntry;
 }
 
-/** The library's readable entry of a chain, as last read */
-function entryOf(id: string): LibraryEntry | undefined {
-  return useLibraryStore.getState().entries?.find(e => e.id === id);
+type InstancePicker = (place: InstancePlace, node: string) => boolean;
+
+function pickInstance(node: string): InstancePicker {
+  const tab = useSheetsStore.getState().activeId;
+  const levels = useOpenChain.getState().levels;
+  return (place, id) =>
+    id === node &&
+    (levels.length
+      ? 'shown' in place &&
+        useSheetsStore.getState().activeId === tab &&
+        useOpenChain.getState().levels === levels
+      : 'tab' in place && place.tab === tab);
 }
 
-/**
- * *Add to library* (and *Push to library*, the same from "changed here"): the chain, its card and
- * the user chains it holds go into the library, each by its case (2.4): added, replacing the
- * library's ancestor, nothing (the library's is newer, or the same), or asked (both changed:
- * *Replace the library's*, *Keep both*, *Cancel*). The checks run first. The same hash with another
- * presentation writes the library's presentation, with no new version (8.11)
- */
+const ADD = 'tools.bitsmixer.library.add';
+
+function reasonOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function unreadable(version: ChainDoc): string {
+  const entry = useLibraryStore.getState().entries?.find(e => e.id === version.id);
+  return i18n.t(`${ADD}.unreadable`, {
+    name: chainTitle(version),
+    reason: entry && !entry.ok ? i18n.t(entry.reason.key, entry.reason.values) : '',
+  });
+}
+
+function nestedChoices(root: ChainDoc, pool: readonly ChainDoc[]): ChainDoc[][] {
+  const groups = new Map<string, ChainDoc[]>();
+  for (const version of nestedVersions(root, pool)) {
+    if (isBuiltInChainId(version.id)) continue;
+    const group = groups.get(version.id) ?? [];
+    group.push(version);
+    groups.set(version.id, group);
+  }
+  return [...groups.values()].map(group => {
+    const newest = group.filter(v => !group.some(other => other.history.includes(v.hash)));
+    return newest.length ? newest : group;
+  });
+}
+
+async function confirmChecks(
+  writes: readonly Planned[],
+  pool: readonly ChainDoc[],
+  name: string
+): Promise<boolean> {
+  const results = await Promise.all(
+    writes.map(async ({ version }) => {
+      try {
+        const result = await runChecks(version, pool);
+        return result.failing.map(f => ({
+          unavailable: f.notChecked,
+          line: i18n.t(`${ADD}.checkLine`, { name: chainTitle(version), line: failedWords(f) }),
+        }));
+      } catch (error) {
+        return [
+          {
+            unavailable: true,
+            line: i18n.t(`${ADD}.checkLine`, { name: chainTitle(version), line: reasonOf(error) }),
+          },
+        ];
+      }
+    })
+  );
+  const problems = results.flat();
+  if (!problems.length) return true;
+  const failed = problems.filter(p => !p.unavailable).length;
+  return !!(await ask({
+    title: i18n.t(`${ADD}.checksTitle`, { name }),
+    content: createElement(ChecksFailing, {
+      question: problems.some(p => p.unavailable)
+        ? i18n.t(`${ADD}.checksUnavailable`)
+        : i18n.t(`${ADD}.checks`, { count: failed }),
+      lines: problems.map(p => p.line),
+    }),
+    icon: 'warning',
+    buttons: [{ label: i18n.t(`${ADD}.addAnyway`), value: true }],
+    cancel: i18n.t(`${ADD}.cancel`),
+  }));
+}
+
+/** Each file stands alone. A copied dependency must be named by every holder on its path. */
+function withCopiedUses(
+  version: ChainDoc,
+  pool: ChainDoc[],
+  copies: ReadonlyMap<string, ChainDoc>,
+  rewritten = new Map<string, ChainDoc>()
+): ChainDoc {
+  if (!copies.size || isBuiltInChainId(version.id)) return version;
+  const key = versionKey(version);
+  const previous = rewritten.get(key);
+  if (previous) return previous;
+  const nodes = version.sheet.nodes.map(node => {
+    const ref = chainRefOf(node);
+    if (!ref) return node;
+    const child = pool.find(v => versionKey(v) === versionKey(ref));
+    if (!child) return node;
+    const next = copies.get(versionKey(ref)) ?? withCopiedUses(child, pool, copies, rewritten);
+    return child === next ? node : { ...node, chain: next.id, hash: next.hash };
+  });
+  if (nodes.every((node, i) => node === version.sheet.nodes[i])) {
+    rewritten.set(key, version);
+    return version;
+  }
+  const edited = commitDefinition(
+    { versions: pool, bases: useChainsStore.getState().bases },
+    version,
+    {
+      ...version,
+      sheet: { ...version.sheet, nodes },
+    },
+    { propagate: false }
+  ).version;
+  if (!pool.some(v => versionKey(v) === versionKey(edited))) pool.push(edited);
+  rewritten.set(key, edited);
+  return edited;
+}
+
+type WriteResult = { written: ChainDoc } | { reason: string };
+
+function copyName(version: ChainDoc, pool: readonly ChainDoc[]): string {
+  const names = new Set([
+    ...pool.map(v => v.card.name),
+    ...(useLibraryStore.getState().entries ?? []).map(e => (e.ok ? e.chain.card.name : e.id)),
+  ]);
+  for (let n = 2; ; n++) {
+    const suffix = i18n.t(`${ADD}.copySuffix`, { number: n });
+    const name = [...version.card.name].slice(0, 64 - [...suffix].length).join('') + suffix;
+    if (!names.has(name)) return name;
+  }
+}
+
 export async function addToLibrary(nodeId: string): Promise<void> {
   const node = instanceNode(nodeId);
   if (!node || isBuiltInChainId(node.definition.id)) return;
+  const picked = pickInstance(nodeId);
   const library = getLibrary();
   await readLibrary(library);
+  const { entries, failed } = useLibraryStore.getState();
+  if (failed !== null) return;
   const doc = useChainsStore.getState().versions;
   const version = versionOf(node.definition) ?? node.definition;
   const name = chainTitle(version);
   const pool = [...doc, ...builtInVersions().values()];
-  const sides = librarySides(useLibraryStore.getState().entries) ?? new Map();
-
-  // The chain and the user chains it holds, the chain first
-  const users = [version, ...nestedVersions(version, doc).filter(v => !isBuiltInChainId(v.id))];
-  const plan: Planned[] = users.map(v => {
-    const e = entryOf(v.id);
+  const sides = librarySides(entries);
+  const planFor = (v: ChainDoc): Planned => {
+    const entry = entries?.find(e => e.id === v.id);
     return {
       version: v,
-      case: addCaseOf(v, sides.get(v.id)),
-      ...(e?.ok ? { entry: e } : {}),
+      case: addCaseOf(v, sides?.get(v.id)),
+      entry: entry?.ok ? entry : undefined,
     };
-  });
-  const root = plan[0];
+  };
+  const root = planFor(version);
+  if (root.case === 'newerInLibrary') return say(i18n.t(`${ADD}.newer`, { name }));
+  if (root.case === 'unreadable') return say(unreadable(version), 'error');
 
-  // Nothing to add for the chain itself
-  if (root.case === 'newerInLibrary')
-    return say(i18n.t('tools.bitsmixer.library.add.newer', { name }));
-  if (root.case === 'unreadable') {
-    const e = entryOf(version.id);
-    return say(
-      i18n.t('tools.bitsmixer.library.add.unreadable', {
-        name,
-        reason: e && !e.ok ? i18n.t(e.reason.key, e.reason.values) : '',
-      }),
-      'error'
-    );
-  }
-  const writes = plan.filter(
-    p => p.case === 'add' || p.case === 'replace' || p.case === 'bothChanged'
-  );
-  if (root.case === 'same' && !writes.length) {
-    // Push to library with only the presentation changed: the library's takes this one's
-    if (root.entry && presentationDiffers(version, root.entry.chain)) {
-      const r = await writeOne(version, pool, root.entry.revision, name);
-      if (r) say(i18n.t('tools.bitsmixer.library.add.presentation', { name }));
-      return;
-    }
-    return say(i18n.t('tools.bitsmixer.library.add.same', { name }));
-  }
-
-  // The checks run first; failing ones ask once
-  try {
-    const checks = await runChecks(version, doc);
-    if (checks.failing.length) {
-      const go = await ask({
-        title: i18n.t('tools.bitsmixer.library.add.checksTitle', { name }),
-        content: createElement(ChecksFailing, {
-          question: i18n.t('tools.bitsmixer.library.add.checks', { count: checks.failing.length }),
-          lines: checks.failing.map(failedWords),
-        }),
-        icon: 'warning',
-        buttons: [{ label: i18n.t('tools.bitsmixer.library.add.addAnyway'), value: true }],
-        cancel: i18n.t('tools.bitsmixer.library.add.cancel'),
-      });
-      if (!go) return;
-    }
-  } catch (error) {
-    console.warn('BitsMixer: the checks could not run', error);
-  }
-
-  // Asked once: the list when it holds more than the chain, or the both-changed question
-  const both = writes.filter(p => p.case === 'bothChanged');
-  if (plan.length > 1 && writes.some(p => p !== root)) {
-    const rows: AddRow[] = plan.map(p => ({
-      key: versionKey(p.version),
-      name: chainTitle(p.version),
-      case: p.case,
-      choice: p.case === 'bothChanged' ? 'replace' : undefined,
-    }));
-    const choices = new Map<string, 'replace' | 'keepBoth'>();
-    for (const r of rows) if (r.choice) choices.set(r.key, r.choice);
-    const go = await ask({
-      title: i18n.t('tools.bitsmixer.library.add.title', { name }),
-      content: createElement(AddList, {
-        rows,
-        onChoice: (key: string, choice: 'replace' | 'keepBoth') => choices.set(key, choice),
-      }),
-      buttons: [{ label: i18n.t('tools.bitsmixer.library.add.confirm'), value: true }],
-      cancel: i18n.t('tools.bitsmixer.library.add.cancel'),
+  const groups = [[root], ...nestedChoices(version, pool).map(choices => choices.map(planFor))];
+  const willWrite = (p: Planned) =>
+    p.case === 'add' ||
+    p.case === 'replace' ||
+    p.case === 'bothChanged' ||
+    (p === root && p.case === 'same' && !!p.entry && presentationDiffers(version, p.entry.chain));
+  const selections = new Map<string, string>();
+  const choices = new Map<string, 'replace' | 'keepBoth'>();
+  const needsList = groups.slice(1).some(group => group.length > 1 || group.some(willWrite));
+  if (needsList) {
+    const rows: AddRow[] = groups.map(group => {
+      const first = group[0];
+      const key = versionKey(first.version);
+      return {
+        key,
+        name: chainTitle(first.version),
+        case: first.case,
+        holder: first === root ? undefined : name,
+        ...(group.length > 1
+          ? {
+              versions: group.map(p => ({
+                key: versionKey(p.version),
+                hash: shortHash(p.version.hash),
+                case: p.case,
+              })),
+            }
+          : {}),
+      };
     });
-    if (!go) return;
-    for (const p of both) p.choice = choices.get(versionKey(p.version)) ?? 'replace';
+    if (
+      !(await ask({
+        title: i18n.t(`${ADD}.title`, { name }),
+        content: createElement(AddList, {
+          rows,
+          onVersion: (row: string, selected: string) => selections.set(row, selected),
+          onChoice: (key: string, choice: 'replace' | 'keepBoth') => choices.set(key, choice),
+        }),
+        buttons: [{ label: i18n.t(`${ADD}.confirm`), value: true }],
+        cancel: i18n.t(`${ADD}.cancel`),
+      }))
+    )
+      return;
+  }
+  const plan = groups.map(group => {
+    const selected = selections.get(versionKey(group[0].version));
+    return group.find(p => versionKey(p.version) === selected) ?? group[0];
+  });
+  const writes = plan.filter(willWrite);
+  if (!writes.length) return say(i18n.t(`${ADD}.same`, { name }));
+
+  // Holders can change when a dependency takes a copy, so check those versions too.
+  const checking = plan.filter(
+    p =>
+      writes.includes(p) ||
+      (p.case === 'same' &&
+        nestedVersions(p.version, pool).some(v =>
+          writes.some(w => versionKey(w.version) === versionKey(v))
+        ))
+  );
+  if (!(await confirmChecks(checking, pool, name))) return;
+
+  if (needsList) {
+    for (const p of plan)
+      if (p.case === 'bothChanged') p.choice = choices.get(versionKey(p.version));
   } else if (root.case === 'bothChanged') {
-    const copy = i18n.t('tools.bitsmixer.library.add.copyName', { name });
     const choice = await ask<'replace' | 'keepBoth'>({
-      title: i18n.t('tools.bitsmixer.library.add.bothTitle', { name }),
-      content: i18n.t('tools.bitsmixer.library.add.both', { copy }),
+      title: i18n.t(`${ADD}.bothTitle`, { name }),
+      content: i18n.t(`${ADD}.both`, { copy: copyName(version, pool) }),
       icon: 'prompt',
       buttons: [
-        { label: i18n.t('tools.bitsmixer.library.add.replace'), value: 'replace' },
-        { label: i18n.t('tools.bitsmixer.library.add.keepBoth'), value: 'keepBoth' },
+        { label: i18n.t(`${ADD}.replace`), value: 'replace' },
+        { label: i18n.t(`${ADD}.keepBoth`), value: 'keepBoth' },
       ],
-      cancel: i18n.t('tools.bitsmixer.library.add.cancel'),
+      cancel: i18n.t(`${ADD}.cancel`),
     });
     if (!choice) return;
     root.choice = choice;
   }
 
-  // The chains it holds first, then the chain: a file stands alone either way (`uses`)
-  let written = 0;
-  // The chain's name in the library: its copy's, when it went in as one (Keep both)
-  let shownName = name;
-  for (const p of [...writes].reverse()) {
-    const title = chainTitle(p.version);
-    if (p.choice === 'keepBoth') {
-      const copy = await keepBoth(p.version, pool, p === root ? nodeId : null);
-      if (copy) written++;
-      if (copy && p === root) shownName = chainTitle(copy);
+  const results: WriteResult[] = [];
+  const copies = new Map<string, ChainDoc>();
+  const dependencies = (v: ChainDoc) => nestedVersions(v, pool).length;
+  // A holder is written after its dependencies, with whatever copies were written for them.
+  const ordered = [...plan.slice(1)].sort(
+    (a, b) => dependencies(a.version) - dependencies(b.version)
+  );
+  for (const p of [...ordered, root]) {
+    let body = withCopiedUses(p.version, pool, copies);
+    if (p === root && body !== p.version) {
+      const uses = nestedVersions(body, pool);
+      if (!editVersion(p.version, () => body, uses)) {
+        results.push({ reason: i18n.t(`${ADD}.holderRefused`, { name }) });
+        continue;
+      }
+      body = versionOf(body) ?? body;
+    }
+    if (!writes.includes(p) && !(body !== p.version && p.case === 'same')) {
+      if (p.case === 'unreadable') results.push({ reason: unreadable(p.version) });
       continue;
     }
-    const ok = await writeOne(
-      p.version,
-      pool,
-      p.case === 'add' ? null : (p.entry?.revision ?? null),
-      title,
-      p === root ? nodeId : null
-    );
-    if (ok) written++;
+    const instance = p === root ? picked : undefined;
+    const result =
+      p.choice === 'keepBoth'
+        ? await keepBoth(body, pool, instance)
+        : await writeOne(body, pool, p.entry?.revision ?? null, instance);
+    results.push(result);
+    if ('written' in result) {
+      if (result.written.id !== body.id) copies.set(versionKey(p.version), result.written);
+      pool.push(result.written);
+    }
   }
-  if (!written) return;
-  // The versions written are the library's now: each is its own base again
-  ownBases(writes.filter(p => p.choice !== 'keepBoth').map(p => p.version));
+  ownBases(results.flatMap(r => ('written' in r ? [r.written] : [])));
   await readLibrary(library);
-  const more = written - (writes.includes(root) ? 1 : 0);
+  const lines = results.map(r =>
+    'written' in r ? i18n.t(`${ADD}.added`, { name: chainTitle(r.written) }) : r.reason
+  );
+  const hasFailure = results.some(r => 'reason' in r);
+  const presentationOnly =
+    !hasFailure &&
+    results.length === 1 &&
+    root.case === 'same' &&
+    !copies.size &&
+    'written' in results[0] &&
+    results[0].written.hash === version.hash;
   say(
-    more > 0
-      ? i18n.t('tools.bitsmixer.library.add.addedMore', { name: shownName, count: more })
-      : i18n.t('tools.bitsmixer.library.add.added', { name: shownName })
+    presentationOnly ? i18n.t(`${ADD}.presentation`, { name }) : lines.join(' '),
+    hasFailure ? 'error' : 'info'
   );
 }
 
-/** *Push to library*: *Add to library* from "changed here" */
 export const pushToLibrary = addToLibrary;
 
-/**
- * One chain written, at the revision read (null: a chain the library doesn't have). Another
- * window's change in between asks (scenario 9): *Use that one*, *Keep both*, *Replace it with this
- * one*; a file that can't be read is said, and nothing is written. True when the library has it
- */
 async function writeOne(
   version: ChainDoc,
   pool: readonly ChainDoc[],
   revision: string | null,
-  name: string,
-  nodeId: string | null = null
-): Promise<boolean> {
+  picked?: InstancePicker
+): Promise<WriteResult> {
   const library = getLibrary();
+  const name = chainTitle(version);
+  const cancelled = { reason: i18n.t(`${ADD}.writeCancelled`, { name }) };
   let expect = revision;
   for (;;) {
     let r;
     try {
       r = await library.write(version.id, libraryContent(version, pool), expect);
     } catch (error) {
-      say(
-        i18n.t('tools.bitsmixer.library.add.failed', {
-          error: error instanceof Error ? error.message : String(error),
-        }),
-        'error'
-      );
-      return false;
+      return { reason: i18n.t(`${ADD}.invalid`, { name, reason: reasonOf(error) }) };
     }
-    if (r.ok) return true;
+    if (r.ok) return { written: version };
     if (r.code === 'invalid') {
       const reason =
         typeof r.reason === 'string' ? r.reason : i18n.t(r.reason.key, r.reason.values);
-      say(i18n.t('tools.bitsmixer.library.add.invalid', { name, reason }), 'error');
-      return false;
+      return { reason: i18n.t(`${ADD}.invalid`, { name, reason }) };
     }
     if (r.code === 'unreadable') {
       const reason = r.current.ok ? '' : i18n.t(r.current.reason.key, r.current.reason.values);
-      say(i18n.t('tools.bitsmixer.library.add.unreadable', { name, reason }), 'error');
-      return false;
+      return { reason: i18n.t(`${ADD}.unreadable`, { name, reason }) };
     }
-    // Changed in another window since this one read it
     const current = r.current;
     if (!current) {
       const again = await ask({
-        title: i18n.t('tools.bitsmixer.library.add.conflictTitle', { name }),
-        content: i18n.t('tools.bitsmixer.library.add.conflictGone'),
+        title: i18n.t(`${ADD}.conflictTitle`, { name }),
+        content: i18n.t(`${ADD}.conflictGone`),
         icon: 'prompt',
-        buttons: [{ label: i18n.t('tools.bitsmixer.library.add.addAgain'), value: true }],
-        cancel: i18n.t('tools.bitsmixer.library.add.cancel'),
+        buttons: [{ label: i18n.t(`${ADD}.addAgain`), value: true }],
+        cancel: i18n.t(`${ADD}.cancel`),
       });
-      if (!again) return false;
+      if (!again) return cancelled;
       expect = null;
       continue;
     }
     const choice = await ask<'use' | 'keepBoth' | 'replace'>({
-      title: i18n.t('tools.bitsmixer.library.add.conflictTitle', { name }),
-      content: i18n.t('tools.bitsmixer.library.add.conflict'),
+      title: i18n.t(`${ADD}.conflictTitle`, { name }),
+      content: i18n.t(`${ADD}.conflict`),
       icon: 'prompt',
       buttons: [
-        { label: i18n.t('tools.bitsmixer.library.add.replaceIt'), value: 'replace' },
-        { label: i18n.t('tools.bitsmixer.library.add.keepBoth'), value: 'keepBoth' },
-        { label: i18n.t('tools.bitsmixer.library.add.useThat'), value: 'use' },
+        { label: i18n.t(`${ADD}.replaceIt`), value: 'replace' },
+        { label: i18n.t(`${ADD}.keepBoth`), value: 'keepBoth' },
+        { label: i18n.t(`${ADD}.useThat`), value: 'use' },
       ],
-      cancel: i18n.t('tools.bitsmixer.library.add.cancel'),
+      cancel: i18n.t(`${ADD}.cancel`),
     });
-    if (!choice) return false;
+    if (!choice) return cancelled;
     if (choice === 'replace') {
       expect = current.revision ?? null;
       continue;
     }
-    if (choice === 'keepBoth') return (await keepBoth(version, pool, nodeId)) !== null;
-    // Use that one: the library's version, taken by every use of this one on the tabs
-    if (!current.ok) return false;
-    takeFor(version, current.chain, current.uses, place => 'tab' in place);
-    return false;
+    if (choice === 'keepBoth') return keepBoth(version, pool, picked);
+    if (picked && current.ok) {
+      const taken = takeFor(version, current.chain, current.uses, picked);
+      if (taken.moved) return { reason: i18n.t(`${ADD}.usedSource`, { name }) };
+    }
+    return { reason: i18n.t(`${ADD}.keptSource`, { name }) };
   }
 }
 
-/**
- * *Keep both*: this version goes into the library under a new id, its name with "(2)", its lineage
- * kept for its history only; the chain's uses on the tabs take that copy, so they match the
- * library. The copy, or null when it wasn't written
- */
 async function keepBoth(
   version: ChainDoc,
   pool: readonly ChainDoc[],
-  nodeId: string | null
-): Promise<ChainDoc | null> {
-  const name = i18n.t('tools.bitsmixer.library.add.copyName', { name: version.card.name });
+  picked?: InstancePicker
+): Promise<WriteResult> {
+  await readLibrary(getLibrary());
   const copy: ChainDoc = {
-    ...withoutKept(version),
+    ...withoutDocumentFlags(version),
     id: newChainId(),
-    card: { ...version.card, name: [...name].slice(0, 64).join('') },
+    card: { ...version.card, name: copyName(version, pool) },
   };
-  const ok = await writeOne(copy, pool, null, chainTitle(copy));
-  if (!ok) return null;
-  if (nodeId !== null)
-    takeFor(version, copy, nestedVersions(version, pool), place => 'tab' in place);
-  return copy;
+  const result = await writeOne(copy, pool, null);
+  if ('written' in result && picked)
+    takeFor(version, result.written, nestedVersions(version, pool), picked);
+  return result;
 }
 
 // ---- the update dialog's actions ----------------------------------------------------------------
@@ -401,16 +525,10 @@ export function applyUpdate(
   from: ChainRef,
   source: ChainDoc,
   uses: readonly ChainDoc[],
-  all: boolean
+  all: boolean,
+  picked = pickInstance(nodeId)
 ): void {
-  const inside = isOpen();
-  const r = takeFor(from, source, uses, (place, id) =>
-    all
-      ? 'tab' in place
-      : inside
-        ? 'shown' in place && id === nodeId
-        : 'tab' in place && id === nodeId
-  );
+  const r = takeFor(from, source, uses, all ? place => 'tab' in place : picked);
   // The wires that went are named in the message already (open-chain.ts)
   if (r.moved && !r.dropped)
     say(
@@ -426,6 +544,8 @@ export function applyUpdate(
 export async function openUpdateDialog(nodeId: string, mode: 'update' | 'revert'): Promise<void> {
   const node = instanceNode(nodeId);
   if (!node) return;
+  const picked = pickInstance(nodeId);
+  if (shownReadOnly()) return refuse();
   const here = versionOf(node.definition) ?? node.definition;
   const found = sourceOf(here);
   if (!found) return;
@@ -501,7 +621,7 @@ export async function openUpdateDialog(nodeId: string, mode: 'update' | 'revert'
       values,
       bothChanged: lineageOfVersion(here).case === 'bothChanged',
       nameOf: ref => names.get(versionKey(ref)) ?? ref.id,
-      checks: () => runChecks(source, versions),
+      checks: signal => runChecks(source, versions, signal),
     }),
     buttons: [
       { label: oneLabel, value: 'one', ...(one.wires.length ? { color: 'danger' as const } : {}) },
@@ -518,5 +638,5 @@ export async function openUpdateDialog(nodeId: string, mode: 'update' | 'revert'
     cancel: i18n.t(`${K}.cancel`),
   });
   if (!answer) return;
-  applyUpdate(nodeId, here, source, uses, answer === 'all');
+  applyUpdate(nodeId, here, source, uses, answer === 'all', picked);
 }

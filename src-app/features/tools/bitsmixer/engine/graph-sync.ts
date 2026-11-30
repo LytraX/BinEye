@@ -28,6 +28,7 @@ export class GraphSync {
   private failedLoad: BmGraph | null = null;
   private sent: BmGraph | null = null;
   private wanted: BmGraph = { nodes: {}, wires: [] };
+  private loadGraph = this.wanted;
   private running = false;
   private refusedOnce = new Set<string>();
   private disposed = false;
@@ -41,8 +42,9 @@ export class GraphSync {
   ) {}
 
   /** The graph the engine should have now */
-  update(graph: BmGraph): void {
+  update(graph: BmGraph, loadGraph = graph): void {
     this.wanted = graph;
+    this.loadGraph = loadGraph;
     void this.pump();
   }
 
@@ -50,11 +52,11 @@ export class GraphSync {
    * Another graph altogether (another sheet shown): sent as a `load`, not as edits from
    * the graph the engine has. Edits of the old one still waiting aren't sent
    */
-  reload(graph: BmGraph): void {
+  reload(graph: BmGraph, loadGraph = graph): void {
     this.failedLoad = null;
     this.reloadWanted = true;
     this.refusedOnce.clear();
-    this.update(graph);
+    this.update(graph, loadGraph);
   }
 
   /** The graph the engine has (null before the first load) */
@@ -75,11 +77,13 @@ export class GraphSync {
         if (this.disposed) return;
         const target = this.wanted;
         if (!this.sent || this.reloadWanted) {
-          if (this.failedLoad === target) return;
+          // Probes arrive as edits so a refused probe cannot refuse the sheet's load.
+          const load = this.loadGraph;
+          if (this.failedLoad === load) return;
           this.reloadWanted = false;
           let generation: number;
           try {
-            generation = await client.load(target);
+            generation = await client.load(load);
           } catch (error) {
             this.reloadWanted = true;
             if (
@@ -87,16 +91,16 @@ export class GraphSync {
               (error.code !== 'refused' && error.code !== 'bad-command')
             )
               throw error;
-            this.failedLoad = target;
-            if (this.wanted !== target) continue;
+            this.failedLoad = load;
+            if (this.loadGraph !== load || (this.reloadWanted && this.wanted !== target)) continue;
             this.listener.loadRefused?.(error);
             return;
           }
           this.failedLoad = null;
-          this.sent = target;
-          if (this.wanted === target) {
+          this.sent = load;
+          if (!this.reloadWanted && this.loadGraph === load) {
             this.listener.synced(generation);
-            return;
+            if (this.wanted === load) return;
           }
           continue;
         }

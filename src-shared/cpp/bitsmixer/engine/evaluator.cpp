@@ -343,6 +343,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // Values whose seekable whole op declined a window (readWindow false: Extract file's
     // compressed entry): their windows come from a run, not a seek
     std::unordered_map<ValueKey, bool, ValueKeyHash> declinedSeeks;
+    std::unordered_map<ValueKey, bool, ValueKeyHash> exactSeeks;
     // Values cut at a limit, by key: the limit's name and value (the cache holds the bytes)
     std::unordered_map<ValueKey, std::pair<std::string, std::string>, ValueKeyHash> cutInfo;
     std::vector<JobPtr> jobs;
@@ -2926,6 +2927,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     StepResult stepSeek(Job& j, size_t& used) {
         Stage& st = *j.stages[0];
         Rope window;
+        int64_t exactSize = -1;
         std::optional<Failure> failure;
         bool cancelled = false, declined = false;
         try {
@@ -2982,6 +2984,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 if (w->readWindow(ctx, off, buf.size(), buf.data())) {
                     sinks[0].write(buf.data(), buf.size());
                     window = sinks[0].finish();
+                    exactSize = known;
                 } else {
                     declined = true;
                 }
@@ -3016,6 +3019,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 t->status_.errorNode = failure->node;
             } else {
                 t->window_ = window;
+                if (exactSize < 0) {
+                    if (auto size = staticSize(st.node, 0)) exactSize = static_cast<int64_t>(*size);
+                }
+                t->size_ = exactSize;
+                if (exactSize >= 0) {
+                    if (auto key = valueKey(st.node, 0)) exactSeeks[*key] = true;
+                }
                 if (t->req_.format && t->req_.offset == 0) {
                     t->format_ = std::make_shared<FormatMemo>(false);
                     t->formatValue_ = window;
@@ -3205,6 +3215,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         for (auto& [np, k] : outKeys) live[k] = true;
         for (auto it = declinedSeeks.begin(); it != declinedSeeks.end();)
             it = live.count(it->first) ? std::next(it) : declinedSeeks.erase(it);
+        for (auto it = exactSeeks.begin(); it != exactSeeks.end();)
+            it = live.count(it->first) ? std::next(it) : exactSeeks.erase(it);
         // A repeating node's passes live while its value does: an edit elsewhere
         // doesn't stop them
         for (auto& j : jobs) {
@@ -3292,7 +3304,15 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             return s;
         }
         std::vector<NodeStatus> outs;
-        for (auto& [port, src] : ci.outputs) outs.push_back(status(src.node));
+        for (auto& [port, src] : ci.outputs) {
+            NodeStatus out = status(src.node);
+            const Node* node = graph.node(src.node);
+            if (node && out.state != NodeState::Error && out.state != NodeState::Cut) {
+                auto key = valueKey(src.node, portIndex(*node, src.port));
+                if (key && exactSeeks.count(*key)) out.state = NodeState::Done;
+            }
+            outs.push_back(std::move(out));
+        }
         for (auto& o : outs) {
             if (o.state != NodeState::Error) continue;
             s = o;

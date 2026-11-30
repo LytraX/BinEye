@@ -25,11 +25,20 @@ export function ask<T>(config: AskConfig<T>): Promise<T | null> {
   const { openDialog, closeDialog } = useDialogStore.getState();
   return new Promise(resolve => {
     let answered = false;
-    const answer = (value: T | null) => {
+    const settle = (value: T | null) => {
       if (answered) return;
       answered = true;
-      closeDialog();
+      unsubscribe();
       resolve(value);
+    };
+    const onClose = () => answer(null);
+    const unsubscribe = useDialogStore.subscribe(state => {
+      if (!state.open || state.onClose !== onClose) settle(null);
+    });
+    const answer = (value: T | null) => {
+      if (answered) return;
+      settle(value);
+      closeDialog();
     };
     const [main, ...others] = config.buttons;
     openDialog({
@@ -51,7 +60,7 @@ export function ask<T>(config: AskConfig<T>): Promise<T | null> {
       cancelText: config.cancel,
       onCancel: () => answer(null),
       // Escape, a click outside, the close button
-      onClose: () => answer(null),
+      onClose,
     });
   });
 }

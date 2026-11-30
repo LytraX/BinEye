@@ -5,6 +5,7 @@
  * the chains it writes with their cases, and the failing checks' question.
  */
 import { Fragment, useEffect, useState } from 'react';
+import { Option, Select } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import type { AddCase } from '@shared/tools/bitsmixer/chain-lineage';
@@ -42,19 +43,22 @@ export interface UpdateDiffProps {
   /** A nested chain's name, by the version it names */
   nameOf: (ref: ChainRef) => string;
   /** The source version's checks, run as the dialog opens */
-  checks: () => Promise<ChecksResult>;
+  checks: (signal: AbortSignal) => Promise<ChecksResult>;
 }
 
 /** The update dialog's two columns */
 export function UpdateDiff(p: UpdateDiffProps) {
   const { t } = useTranslation();
   const K = 'tools.bitsmixer.library.update';
+  const list = (items: string[]) => items.join(t(`${K}.listSeparator`));
   const none = <span className={styles.none}>{t(`${K}.noLine`)}</span>;
-  const port = (name: string, type: string) => (
-    <>
-      {name} <span className={styles.type}>· {type}</span>
-    </>
-  );
+  const port = (name: string, type: string) => t(`${K}.port`, { name, type });
+  const setting = (field: string, name: string, value: unknown) =>
+    t(`${K}.setting`, {
+      field: t(`${K}.fields.${field}`),
+      name,
+      value: valueText(value) || t(`${K}.noLine`),
+    });
   const { diff } = p;
   const portRows = [
     ...diff.ports.removed.map(x => ({
@@ -82,6 +86,11 @@ export function UpdateDiff(p: UpdateDiffProps) {
         right: port(renamed?.to ?? now?.name ?? id, retyped?.to ?? now?.valueType ?? ''),
       };
     }),
+    ...diff.ports.settings.map(x => ({
+      key: x.port + x.field,
+      left: setting(x.field, x.name, x.from),
+      right: setting(x.field, x.name, x.to),
+    })),
   ];
   const param = (doc: ChainDoc, id: string, name: string) => {
     const v = valueText(promotedDefault(doc, id));
@@ -103,11 +112,23 @@ export function UpdateDiff(p: UpdateDiffProps) {
       left: param(p.here, x.id, x.name),
       right: param(p.source, x.id, x.name),
     })),
+    ...diff.params.targetsChanged.map(x => ({
+      key: x.id + '-targets',
+      left: t(`${K}.targets`, {
+        name: x.name,
+        targets: list(x.from.map(y => `${y.node}.${y.param}`)),
+      }),
+      right: t(`${K}.targets`, {
+        name: x.name,
+        targets: list(x.to.map(y => `${y.node}.${y.param}`)),
+      }),
+    })),
   ];
   const inside = [
     diff.inside.changed ? t(`${K}.inside.changed`, { count: diff.inside.changed }) : '',
     diff.inside.added ? t(`${K}.inside.added`, { count: diff.inside.added }) : '',
     diff.inside.removed ? t(`${K}.inside.removed`, { count: diff.inside.removed }) : '',
+    diff.constantsChanged ? t(`${K}.constantsChanged`) : '',
   ].filter(Boolean);
   const nested = (ref: ChainRef | undefined) =>
     ref ? (
@@ -119,22 +140,20 @@ export function UpdateDiff(p: UpdateDiffProps) {
     );
 
   const [checks, setChecks] = useState<ChecksResult | string | null>(null);
+  const runChecks = p.checks;
   useEffect(() => {
-    let gone = false;
-    p.checks().then(
-      r => !gone && setChecks(r),
+    const controller = new AbortController();
+    setChecks(null);
+    runChecks(controller.signal).then(
+      r => !controller.signal.aborted && setChecks(r),
       (e: unknown) =>
-        !gone &&
+        !controller.signal.aborted &&
         setChecks(
           t(`${K}.checksFailedToRun`, { error: e instanceof Error ? e.message : String(e) })
         )
     );
-    return () => {
-      gone = true;
-    };
-    // Once, as the dialog opens
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    return () => controller.abort();
+  }, [runChecks, t]);
 
   const rows = (list: { key: string; left: React.ReactNode; right: React.ReactNode }[]) =>
     list.map(r => (
@@ -156,7 +175,12 @@ export function UpdateDiff(p: UpdateDiffProps) {
         <span className={styles.versionName}>{chainTitle(p.source)}</span>
         <span className={styles.hash}>{shortHash(p.source.hash)}</span>
       </div>
-      {portRows.length > 0 && <div className={styles.section}>{t(`${K}.sections.ports`)}</div>}
+      {(portRows.length > 0 || diff.ports.interfaceChanged) && (
+        <div className={styles.section}>{t(`${K}.sections.ports`)}</div>
+      )}
+      {diff.ports.interfaceChanged && !diff.ports.added.length && !diff.ports.removed.length && (
+        <div className={styles.span}>{t(`${K}.interfaceChanged`)}</div>
+      )}
       {rows(portRows)}
       {p.wires.length > 0 && (
         <div className={styles.section} data-bm-update-wires={p.wires.length}>
@@ -175,12 +199,23 @@ export function UpdateDiff(p: UpdateDiffProps) {
           {v}
         </div>
       ))}
-      {inside.length > 0 && (
+      {(inside.length > 0 || diff.outputWires.length > 0) && (
         <>
           <div className={styles.section}>{t(`${K}.sections.inside`)}</div>
-          <div className={styles.span}>{inside.join(', ')}</div>
+          {inside.length > 0 && <div className={styles.span}>{list(inside)}</div>}
+          {rows(
+            diff.outputWires.map(wire => {
+              const bound = (ends: typeof wire.from) =>
+                t(`${K}.outputWire`, {
+                  name: wire.name,
+                  from: list(ends.map(end => `${end.node}.${end.port}`)) || t(`${K}.noLine`),
+                });
+              return { key: wire.port, left: bound(wire.from), right: bound(wire.to) };
+            })
+          )}
         </>
       )}
+      {diff.pairChanged && <div className={styles.section}>{t(`${K}.pairChanged`)}</div>}
       {diff.chains.length > 0 && <div className={styles.section}>{t(`${K}.sections.chains`)}</div>}
       {rows(
         diff.chains.map(c => ({
@@ -220,47 +255,79 @@ export interface AddRow {
   key: string;
   name: string;
   case: AddCase;
-  choice?: 'replace' | 'keepBoth';
+  holder?: string;
+  versions?: readonly { key: string; hash: string; case: AddCase }[];
 }
 
 /** *Add to library*'s list: each chain it writes, its case, and the choice where both changed */
 export function AddList({
   rows,
+  onVersion,
   onChoice,
 }: {
   rows: readonly AddRow[];
+  onVersion: (row: string, version: string) => void;
   onChoice: (key: string, choice: 'replace' | 'keepBoth') => void;
 }) {
   const { t } = useTranslation();
   const K = 'tools.bitsmixer.library.add';
-  const [choices, setChoices] = useState(
-    () => new Map(rows.flatMap(r => (r.choice ? [[r.key, r.choice] as const] : [])))
-  );
+  const [versions, setVersions] = useState(new Map<string, string>());
+  const [choices, setChoices] = useState(new Map<string, 'replace' | 'keepBoth'>());
   return (
     <div className={styles.list} data-bm-add-list={rows.length}>
       <span className={styles.intro}>{t(`${K}.intro`)}</span>
-      {rows.map(r => (
-        <div key={r.key} className={styles.listRow} data-bm-add-row={r.case}>
-          <span className={styles.listName}>{r.name}</span>
-          <span className={styles.listCase}>{t(`${K}.case.${r.case}`)}</span>
-          {r.case === 'bothChanged' && (
-            <span className={styles.listChoice}>
-              <Segmented
-                label={t(`${K}.case.bothChanged`)}
-                value={choices.get(r.key) ?? 'replace'}
-                options={[
-                  { value: 'replace', label: t(`${K}.replace`) },
-                  { value: 'keepBoth', label: t(`${K}.keepBoth`), hint: t(`${K}.keepBothHint`) },
-                ]}
-                onChange={v => {
-                  setChoices(m => new Map(m).set(r.key, v));
-                  onChoice(r.key, v);
-                }}
-              />
-            </span>
-          )}
-        </div>
-      ))}
+      {rows.map(r => {
+        const key = versions.get(r.key) ?? r.key;
+        const addCase = r.versions?.find(v => v.key === key)?.case ?? r.case;
+        return (
+          <div key={r.key} className={styles.listRow} data-bm-add-row={addCase}>
+            <span className={styles.listName}>{r.name}</span>
+            <span className={styles.listCase}>{t(`${K}.case.${addCase}`)}</span>
+            {r.versions && (
+              <span className={styles.listChoice}>
+                <span className={styles.listCase}>{t(`${K}.chooseVersion`)}</span>
+                <Select
+                  size="sm"
+                  value={key}
+                  aria-label={t(`${K}.chooseVersionLabel`, { name: r.name })}
+                  onChange={(_, next) => {
+                    if (!next) return;
+                    setVersions(m => new Map(m).set(r.key, next));
+                    onVersion(r.key, next);
+                  }}
+                >
+                  {r.versions.map(v => (
+                    <Option key={v.key} value={v.key}>
+                      {v.hash}
+                    </Option>
+                  ))}
+                </Select>
+              </span>
+            )}
+            {addCase === 'bothChanged' && (
+              <span className={styles.listChoice}>
+                <Segmented
+                  label={t(`${K}.case.bothChanged`)}
+                  value={choices.get(key) ?? 'replace'}
+                  options={[
+                    { value: 'replace', label: t(`${K}.replace`) },
+                    { value: 'keepBoth', label: t(`${K}.keepBoth`), hint: t(`${K}.keepBothHint`) },
+                  ]}
+                  onChange={v => {
+                    setChoices(m => new Map(m).set(key, v));
+                    onChoice(key, v);
+                  }}
+                />
+                {r.holder && choices.get(key) === 'keepBoth' && (
+                  <span className={styles.listCase}>
+                    {t(`${K}.holderWillUseCopy`, { name: r.holder })}
+                  </span>
+                )}
+              </span>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

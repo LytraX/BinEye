@@ -104,8 +104,8 @@ describe('two versions compared', () => {
       inputs: [...s.inputs, { port: 'i2', node: 'c4' }],
       outputs: [{ port: 'o1', node: 'c2' }],
     });
-    expect(r.ports.added).toEqual([{ port: 'i2', name: 'Salt', type: 'bytes' }]);
-    expect(r.ports.removed).toEqual([{ port: 'o2', name: 'Masked', type: 'bytes' }]);
+    expect(r.ports.added).toMatchObject([{ port: 'i2', name: 'Salt', type: 'bytes' }]);
+    expect(r.ports.removed).toMatchObject([{ port: 'o2', name: 'Masked', type: 'bytes' }]);
     expect(r.ports.renamed).toEqual([
       { port: 'i1', from: 'PEM', to: 'Key text' },
       { port: 'o1', from: 'DER', to: 'Bytes' },
@@ -215,5 +215,82 @@ describe('what the instances being updated lose', () => {
       'Sheet 2 hv',
     ]);
     expect(instanceLosses(sheets, () => true, new Set())).toEqual({ wires: [], values: [] });
+  });
+});
+
+describe('the fields used to identify a version', () => {
+  const d = base();
+  const node = (id: string, patch: object) =>
+    withNodes(d, nodes => nodes.map(n => (n.id === id ? { ...n, ...patch } : n)));
+  const cases: [string, ChainDoc, (diff: ReturnType<typeof compareVersions>) => unknown][] = [
+    [
+      'input default',
+      node('c1', { default: { form: 'text', value: 'hello' } }),
+      r => r.ports.settings.length,
+    ],
+    [
+      'input test',
+      node('c1', { test: { form: 'text', value: 'test' } }),
+      r => r.ports.settings.length,
+    ],
+    [
+      'input binding',
+      { ...d, inputs: [{ port: 'i1', node: 'alternate' }] },
+      r => r.ports.interfaceChanged,
+    ],
+    [
+      'output binding',
+      { ...d, outputs: [{ port: 'o1', node: 'c3' }, d.outputs[1]] },
+      r => r.ports.interfaceChanged,
+    ],
+    [
+      'output wire',
+      withNodes(
+        d,
+        n => n,
+        d.sheet.edges.map(e => (e.to.node === 'c2' ? wire('x', 'c2') : e))
+      ),
+      r => r.outputWires.length,
+    ],
+    ['op settings', node('r', { params: { unit: 2 } }), r => r.inside.changed],
+    [
+      'retargeted parameter',
+      { ...d, params: [{ ...d.params[0], targets: [{ node: 'b', param: 'key' }] }] },
+      r => r.params.targetsChanged.length,
+    ],
+    [
+      'extra parameter target',
+      {
+        ...d,
+        params: [
+          { ...d.params[0], targets: [...d.params[0].targets, { node: 'b', param: 'key' }] },
+        ],
+      },
+      r => r.params.targetsChanged.length,
+    ],
+    [
+      'constants',
+      { ...d, sources: [{ id: 's1', kind: 'data', form: 'hex', value: '00' }] } as ChainDoc,
+      r => r.constantsChanged,
+    ],
+    ['bypass and repeat pair', { ...d, pair: { from: 'i1', to: 'o1' } }, r => r.pairChanged],
+  ];
+  it.each(cases)('reports a hash difference for %s', (_field, source, section) => {
+    const hash = hashChain(source);
+    expect(hash).not.toBe(d.hash);
+    const diff = compareVersions(d, { ...source, hash });
+    expect(diffIsEmpty(diff)).toBe(false);
+    expect(section(diff)).toBeTruthy();
+  });
+
+  it('counts a changed instance once', () => {
+    const nested = { ...xy, id: 'nested', type: 'chain', chain: ID, hash: d.hash } as Nodes[number];
+    const here = withNodes(d, n => [...n, nested]);
+    const source = withNodes(here, n =>
+      n.map(x => (x.id === nested.id ? { ...x, hash: 'sha256:' + '0'.repeat(64) } : x))
+    );
+    const diff = compareVersions(here, source);
+    expect(diff.chains).toHaveLength(1);
+    expect(diff.inside).toEqual({ added: 0, removed: 0, changed: 0 });
   });
 });

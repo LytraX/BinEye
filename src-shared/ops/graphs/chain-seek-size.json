@@ -1,0 +1,72 @@
+{
+  "source": "made: an instance output read through a Reverse window without running the full value",
+  "graph": {
+    "chains": {
+      "sha256:seek": {
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes",
+            "default": {
+              "text": "hello world"
+            }
+          },
+          "rev": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 2
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "rev.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "rev.out",
+            "valueType": "bytes"
+          }
+        ]
+      }
+    },
+    "nodes": {
+      "n2": {
+        "type": "chain",
+        "chain": "sha256:seek"
+      }
+    },
+    "wires": []
+  },
+  "steps": [
+    {
+      "name": "A seek reports the full output size and completes the instance",
+      "request": {
+        "node": "n2",
+        "port": "o1",
+        "offset": 2,
+        "length": 4
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "row "
+        },
+        "size": 11,
+        "length": 4,
+        "runs": {
+          "n2/rev": 0
+        },
+        "seeks": {
+          "n2/rev": 1
+        },
+        "status": {
+          "n2": "done"
+        }
+      }
+    }
+  ]
+}

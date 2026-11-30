@@ -79,6 +79,7 @@ import { catalogueOf, useChainsStore, versionOf } from './chains';
 import { definitionBody, definitionSheet } from './chain-sheet';
 import { useDocStore } from './doc-store';
 import { chainTitle } from './chain-interface';
+import { builtInVersions } from './builtin-versions';
 
 export interface OpenLevel {
   /** The version shown */
@@ -624,7 +625,11 @@ export function editShown(change: (body: ChainDoc) => ChainDoc): boolean {
  * sheet store, then the definition as the sheet now has it, changed by `change`, goes through the
  * edit step. Refused, the sheet is back as it was
  */
-export function editShownWith(sheet: () => void, change: (body: ChainDoc) => ChainDoc): boolean {
+export function editShownWith(
+  sheet: () => void,
+  change: (body: ChainDoc) => ChainDoc,
+  uses: readonly ChainDoc[] = []
+): boolean {
   if (!shownLevel()) return false;
   if (isBuiltInChainId((shownLevel() as OpenLevel).chain.id)) {
     refuse();
@@ -636,11 +641,11 @@ export function editShownWith(sheet: () => void, change: (body: ChainDoc) => Cha
   if (!level || !definition) return false;
   applyQuietly(sheet);
   const body = change(shownBody(level, definition));
-  if (JSON.stringify(body) === JSON.stringify(definition)) {
+  if (!uses.length && JSON.stringify(body) === JSON.stringify(definition)) {
     markCommitted();
     return true;
   }
-  return commitBody(level, definition, body, false);
+  return commitBody(level, definition, body, false, uses);
 }
 
 /** A body of the shown definition through the edit step: a new version, or refused */
@@ -648,9 +653,10 @@ function commitBody(
   level: OpenLevel,
   definition: ChainDoc,
   body: ChainDoc,
-  viewOnly: boolean
+  viewOnly: boolean,
+  uses: readonly ChainDoc[] = []
 ): boolean {
-  const chains = useChainsStore.getState();
+  const chains = withUses(uses);
   const own = chainRefusal(body, chains.versions, { isEffectOp });
   const commit = own ? null : commitDefinition(chains, level.chain, body);
   const refusal = own ?? (commit && commitRefusal(commit, chains.unreadable, { isEffectOp }));
@@ -691,9 +697,19 @@ function commitBody(
  * title): the same step as every edit; the same hash, so no new version, and every instance shows
  * it at once. The document is changed. Refused for a built-in chain
  */
-export function editVersion(ref: ChainRef, change: (version: ChainDoc) => ChainDoc): boolean {
+export function editVersion(
+  ref: ChainRef,
+  change: (version: ChainDoc) => ChainDoc,
+  uses: readonly ChainDoc[] = []
+): boolean {
   const level = shownLevel();
-  if (level && versionKey(level.chain) === versionKey(ref)) return editShown(change);
+  if (level && versionKey(level.chain) === versionKey(ref)) {
+    if (!uses.length) return editShown(change);
+    commitPendingTyping();
+    const definition = versionOf(ref);
+    if (!definition || shownReadOnly()) return false;
+    return commitBody(level, definition, change(shownBody(level, definition)), false, uses);
+  }
   const version = versionOf(ref);
   if (!version) return false;
   if (isBuiltInChainId(ref.id)) {
@@ -702,7 +718,7 @@ export function editVersion(ref: ChainRef, change: (version: ChainDoc) => ChainD
   }
   const body = change(version);
   if (JSON.stringify(body) === JSON.stringify(version)) return true;
-  const chains = useChainsStore.getState();
+  const chains = withUses(uses);
   const own = chainRefusal(body, chains.versions, { isEffectOp });
   const commit = own ? null : commitDefinition(chains, ref, body);
   const refusal = own ?? (commit && commitRefusal(commit, chains.unreadable, { isEffectOp }));
@@ -716,6 +732,15 @@ export function editVersion(ref: ChainRef, change: (version: ChainDoc) => ChainD
   settle();
   chainsChanged();
   return true;
+}
+
+function withUses(uses: readonly ChainDoc[]) {
+  const chains = useChainsStore.getState();
+  if (!uses.length) return chains;
+  const byKey = new Map(chains.versions.map(v => [versionKey(v), v]));
+  for (const version of uses) byKey.set(versionKey(version), version);
+  const versions = [...byKey.values()];
+  return { ...chains, versions };
 }
 
 /** The document hears of a change of its chains no sheet-store change carries (a Collapse) */
@@ -1363,8 +1388,28 @@ export function takeVersionFor(
   const chains = useChainsStore.getState();
   const before = chains.versions.find(v => versionKey(v) === versionKey(from));
   if (!before) return { refusal: null, moved: 0, dropped: [] };
+  const shown = useSheetStore.getState();
+  const inDefinition =
+    isOpen() &&
+    shown.nodes.some(
+      n =>
+        n.kind === 'chain' &&
+        versionKey(n.definition) === versionKey(from) &&
+        picked({ shown: true }, n.id)
+    );
+  const level = shownLevel();
+  if (inDefinition && level && shownReadOnly()) {
+    const refusal: ChainRefusal = {
+      key: 'tools.bitsmixer.chainEdit.refused.builtIn',
+      values: { name: chainTitle(versionOf(level.chain) ?? before) },
+    };
+    refuse(refusal);
+    return { refusal, moved: 0, dropped: [] };
+  }
+  if (!inDefinition && !tabInstancesOf(from).some(({ tab, node }) => picked({ tab }, node)))
+    return { refusal: null, moved: 0, dropped: [] };
   const commit = commitDefinition(chains, from, version, { take: { uses } });
-  const refusal = commitRefusal(commit, chains.unreadable, { isEffectOp });
+  const refusal = commitRefusal(commit, chains.unreadable, { isEffectOp }, builtInVersions());
   if (refusal) return { refusal, moved: 0, dropped: [] };
   const to = commit.version;
   const removed = removedPorts(before, to);
@@ -1415,47 +1460,59 @@ export function takeVersionFor(
     };
   };
 
-  chains.setVersions(commit.state);
   const sheets = useSheetsStore.getState();
   const open = useOpenChain.getState();
   const tabName = (id: string) => sheets.tabs.find(t => t.id === id)?.displayName ?? id;
-  quietly(() => {
-    const held: Record<string, HeldSheet> = {};
-    let changed = false;
-    for (const [id, h] of Object.entries(sheets.held)) {
-      held[id] = moveIn(h, { tab: id }, tabName(id));
-      changed ||= held[id] !== h;
-    }
-    if (changed) useSheetsStore.setState({ held });
-    if (open.above[0]) {
-      const root = moveIn(open.above[0], { tab: sheets.activeId }, tabName(sheets.activeId));
-      if (root !== open.above[0]) useOpenChain.setState({ above: [root, ...open.above.slice(1)] });
-    } else {
-      const shown = useSheetStore.getState();
-      const next = moveIn(
-        { nodes: shown.nodes, edges: shown.edges },
-        { tab: sheets.activeId },
-        tabName(sheets.activeId)
-      );
-      if (next.nodes !== shown.nodes)
-        useSheetStore.setState({ nodes: next.nodes, edges: next.edges });
-    }
-  });
-  // An instance inside the definition shown: that definition's edit, committed as any is
-  if (open.levels.length) {
-    const shown = useSheetStore.getState();
-    const level = open.levels[open.levels.length - 1];
+  if (inDefinition) {
+    const current = useSheetStore.getState();
+    const holder = level && versionOf(level.chain);
+    if (!holder) return { refusal: null, moved: 0, dropped: [] };
     const next = moveIn(
-      { nodes: shown.nodes, edges: shown.edges },
+      { nodes: current.nodes, edges: current.edges },
       { shown: true },
-      chainTitle(versionOf(level.chain) ?? to)
+      chainTitle(holder)
     );
-    if (next.nodes !== shown.nodes)
-      useSheetStore.setState({ nodes: next.nodes, edges: next.edges });
+    if (
+      !editShownWith(
+        () => useSheetStore.setState(next),
+        body => body,
+        [to, ...commit.state.versions.filter(v => uses.some(u => versionKey(u) === versionKey(v)))]
+      )
+    ) {
+      return { refusal: useOpenChain.getState().refusal, moved: 0, dropped: [] };
+    }
+    chains.supersede(commit.moves);
+    settle();
+  } else {
+    chains.setVersions(commit.state);
+    quietly(() => {
+      const held: Record<string, HeldSheet> = {};
+      let changed = false;
+      for (const [id, h] of Object.entries(sheets.held)) {
+        held[id] = moveIn(h, { tab: id }, tabName(id));
+        changed ||= held[id] !== h;
+      }
+      if (changed) useSheetsStore.setState({ held });
+      if (open.above[0]) {
+        const root = moveIn(open.above[0], { tab: sheets.activeId }, tabName(sheets.activeId));
+        if (root !== open.above[0])
+          useOpenChain.setState({ above: [root, ...open.above.slice(1)] });
+      } else {
+        const shown = useSheetStore.getState();
+        const next = moveIn(
+          { nodes: shown.nodes, edges: shown.edges },
+          { tab: sheets.activeId },
+          tabName(sheets.activeId)
+        );
+        if (next.nodes !== shown.nodes) useSheetStore.setState(next);
+      }
+    });
+    chains.supersede(commit.moves);
+    settle();
+    chainsChanged();
   }
-  // The version replaced is kept only while something still uses it
-  chains.supersede(commit.moves);
-  settle();
+  ownBases([to]);
+  moveVersionViews(commit.moves.map(m => ({ from: m.from.hash, to: m.to.hash })));
   if (dropped.length) {
     useDocStore.getState().set({
       message: {
@@ -1467,7 +1524,6 @@ export function takeVersionFor(
       },
     });
   }
-  chainsChanged();
   return { refusal: null, moved, dropped };
 }
 

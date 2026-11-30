@@ -5,8 +5,7 @@
  * into `tools.bitsmixer.chains.<id>` (the build's virtual module), so a folder's texts.en.json is
  * bundled once.
  *
- * - **The fixtures' probe build** (`VITE_BM_BUILTIN_FIXTURES=1` in the shell that starts Vite; the
- *   config defines `__BM_BUILTIN_FIXTURES__`): the test fixture chains of
+ * - **The fixtures' probe build** (`vite --mode builtin-fixtures`): the test fixture chains of
  *   src-shared/ops-fixtures/chains/ are built in too, with their own texts, so the lineage against
  *   BinEye can be proved while no chain ships. Without it they're not in the bundle.
  * - While no chain ships, the globs are empty and this is a few lines of code.

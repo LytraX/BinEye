@@ -1,0 +1,18 @@
+{
+  "source": "made: reverse three bytes and use lowercase hexadecimal for the output",
+  "cases": [
+    {
+      "name": "lowercase digits",
+      "in": {
+        "i1": {
+          "hex": "0a0b0c"
+        }
+      },
+      "out": {
+        "o1": {
+          "text": "0c0b0a"
+        }
+      }
+    }
+  ]
+}

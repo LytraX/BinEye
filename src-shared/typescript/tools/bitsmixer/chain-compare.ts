@@ -11,7 +11,12 @@
  * - **What an instance would lose**: the wires on its removed ports and its values of removed
  *   parameters, on the sheets the caller names.
  */
-import { canonicalJson, canonicalNode, canonicalWires } from '../../format/bitsmixer/chains';
+import {
+  canonicalChainFields,
+  canonicalJson,
+  canonicalNode,
+  canonicalWires,
+} from '../../format/bitsmixer/chains';
 import type { ChainDoc } from '../../format/bitsmixer/schema';
 import { chainRefOf, portIdsOf, type ChainRef, type EdgeEnds } from './chain-edit';
 
@@ -19,6 +24,10 @@ export interface PortFacts {
   port: string;
   name: string;
   type: string;
+  side: 'in' | 'out';
+  node: string;
+  default?: unknown;
+  test?: unknown;
 }
 
 export interface ParamFacts {
@@ -41,14 +50,29 @@ export interface VersionDiff {
     removed: PortFacts[];
     renamed: { port: string; from: string; to: string }[];
     retyped: { port: string; name: string; from: string; to: string }[];
+    settings: {
+      port: string;
+      name: string;
+      field: 'default' | 'test';
+      from: unknown;
+      to: unknown;
+    }[];
+    interfaceChanged: boolean;
   };
   params: {
     added: ParamFacts[];
     removed: ParamFacts[];
     defaultChanged: (ParamFacts & { from: unknown; to: unknown })[];
+    targetsChanged: (ParamFacts & {
+      from: ChainDoc['params'][number]['targets'];
+      to: ChainDoc['params'][number]['targets'];
+    })[];
   };
   inside: { changed: number; added: number; removed: number };
   chains: NestedChange[];
+  outputWires: { port: string; name: string; from: EdgeEnds['from'][]; to: EdgeEnds['from'][] }[];
+  constantsChanged: boolean;
+  pairChanged: boolean;
   /** The ports and parameters an instance has here and wouldn't have at the source */
   removedPorts: Set<string>;
 }
@@ -58,11 +82,14 @@ interface Boundary {
   port?: string;
   name?: string;
   valueType?: string;
+  id: string;
+  default?: unknown;
+  test?: unknown;
 }
 
 /** A version's ports, inputs then outputs, each by its id */
-export function portsOf(version: ChainDoc): Map<string, PortFacts & { side: 'in' | 'out' }> {
-  const out = new Map<string, PortFacts & { side: 'in' | 'out' }>();
+export function portsOf(version: ChainDoc): Map<string, PortFacts> {
+  const out = new Map<string, PortFacts>();
   for (const n of version.sheet.nodes as Boundary[]) {
     if ((n.type !== 'chainInput' && n.type !== 'chainOutput') || !n.port) continue;
     out.set(n.port, {
@@ -70,6 +97,9 @@ export function portsOf(version: ChainDoc): Map<string, PortFacts & { side: 'in'
       name: n.name ?? n.port,
       type: n.valueType ?? 'bytes',
       side: n.type === 'chainInput' ? 'in' : 'out',
+      node: n.id,
+      default: n.default,
+      test: n.test,
     });
   }
   return out;
@@ -91,9 +121,13 @@ function insideOf(version: ChainDoc): Map<string, string> {
   const wires = canonicalWires(version.sheet) as unknown as (EdgeEnds & { converter?: unknown })[];
   const out = new Map<string, string>();
   for (const n of version.sheet.nodes) {
-    if (n.type === 'reroute' || n.type === 'chainInput' || n.type === 'chainOutput') continue;
+    if (n.type === 'reroute' || n.type === 'chainOutput' || chainRefOf(n)) continue;
     const into = wires.filter(w => w.to.node === n.id);
-    out.set(n.id, canonicalJson({ node: canonicalNode(n), into }));
+    if (n.type === 'chainInput') {
+      out.set(n.id, canonicalJson(into));
+    } else {
+      out.set(n.id, canonicalJson({ node: canonicalNode(n), into }));
+    }
   }
   return out;
 }
@@ -102,20 +136,51 @@ function insideOf(version: ChainDoc): Map<string, string> {
 export function compareVersions(here: ChainDoc, source: ChainDoc): VersionDiff {
   const a = portsOf(here);
   const b = portsOf(source);
-  const ports: VersionDiff['ports'] = { added: [], removed: [], renamed: [], retyped: [] };
-  const facts = ({ port, name, type }: PortFacts): PortFacts => ({ port, name, type });
-  for (const [port, p] of b) if (!a.has(port)) ports.added.push(facts(p));
+  const before = canonicalChainFields(here);
+  const after = canonicalChainFields(source);
+  const differs = (from: unknown, to: unknown) => canonicalJson(from) !== canonicalJson(to);
+  const ports: VersionDiff['ports'] = {
+    added: [],
+    removed: [],
+    renamed: [],
+    retyped: [],
+    settings: [],
+    interfaceChanged: differs([before.inputs, before.outputs], [after.inputs, after.outputs]),
+  };
+  for (const [port, p] of b) if (!a.has(port)) ports.added.push(p);
   for (const [port, p] of a) {
     const q = b.get(port);
     if (!q) {
-      ports.removed.push(facts(p));
+      ports.removed.push(p);
       continue;
     }
     if (q.name !== p.name) ports.renamed.push({ port, from: p.name, to: q.name });
     if (q.type !== p.type) ports.retyped.push({ port, name: q.name, from: p.type, to: q.type });
+    for (const field of ['default', 'test'] as const) {
+      if (differs(p[field], q[field]))
+        ports.settings.push({ port, name: q.name, field, from: p[field], to: q[field] });
+    }
+    const details = (fields: typeof before, node: string) => {
+      const {
+        default: _default,
+        test: _test,
+        valueType: _type,
+        ...rest
+      } = fields.nodes.find(n => n.id === node) ?? {};
+      void _default;
+      void _test;
+      void _type;
+      return rest;
+    };
+    ports.interfaceChanged ||= differs(details(before, p.node), details(after, q.node));
   }
 
-  const params: VersionDiff['params'] = { added: [], removed: [], defaultChanged: [] };
+  const params: VersionDiff['params'] = {
+    added: [],
+    removed: [],
+    defaultChanged: [],
+    targetsChanged: [],
+  };
   for (const p of source.params)
     if (!here.params.some(x => x.id === p.id)) params.added.push({ id: p.id, name: p.name });
   for (const p of here.params) {
@@ -123,6 +188,15 @@ export function compareVersions(here: ChainDoc, source: ChainDoc): VersionDiff {
       params.removed.push({ id: p.id, name: p.name });
       continue;
     }
+    const oldTargets = before.params.find(x => 'id' in x && x.id === p.id);
+    const newTargets = after.params.find(x => 'id' in x && x.id === p.id);
+    if (oldTargets && newTargets && differs(oldTargets, newTargets))
+      params.targetsChanged.push({
+        id: p.id,
+        name: p.name,
+        from: oldTargets.targets,
+        to: newTargets.targets,
+      });
     const from = promotedDefault(here, p.id);
     const to = promotedDefault(source, p.id);
     if (canonicalJson(from ?? null) !== canonicalJson(to ?? null)) {
@@ -131,6 +205,24 @@ export function compareVersions(here: ChainDoc, source: ChainDoc): VersionDiff {
     }
   }
 
+  const outputWires: VersionDiff['outputWires'] = [];
+  const producers = (wires: typeof before.wires, id: string) =>
+    (wires as unknown as EdgeEnds[]).filter(w => w.to.node === id);
+  for (const [port, output] of b) {
+    const old = a.get(port);
+    if (output.side !== 'out' || !old) continue;
+    const from = producers(before.wires, old.node);
+    const to = producers(after.wires, output.node);
+    if (differs(from, to))
+      outputWires.push({
+        port,
+        name: output.name,
+        from: from.map(w => w.from),
+        to: to.map(w => w.from),
+      });
+  }
+  const constantsChanged = differs(before.sources, after.sources);
+  const pairChanged = differs(before.pair, after.pair);
   const ia = insideOf(here);
   const ib = insideOf(source);
   const inside = { changed: 0, added: 0, removed: 0 };
@@ -141,10 +233,18 @@ export function compareVersions(here: ChainDoc, source: ChainDoc): VersionDiff {
   for (const id of ia.keys()) if (!ib.has(id)) inside.removed++;
 
   const nestedOf = (v: ChainDoc) => {
-    const m = new Map<string, ChainRef>();
+    const m = new Map<string, { ref: ChainRef; facts: string }>();
+    const wires = canonicalWires(v.sheet) as unknown as EdgeEnds[];
     for (const n of v.sheet.nodes) {
       const r = chainRefOf(n);
-      if (r) m.set(n.id, r);
+      if (r)
+        m.set(n.id, {
+          ref: r,
+          facts: canonicalJson({
+            node: canonicalNode(n),
+            into: wires.filter(w => w.to.node === n.id),
+          }),
+        });
     }
     return m;
   };
@@ -153,15 +253,25 @@ export function compareVersions(here: ChainDoc, source: ChainDoc): VersionDiff {
   const chains: NestedChange[] = [];
   for (const [node, r] of nb) {
     const was = na.get(node);
-    if (!was) chains.push({ node, change: 'added', source: r });
-    else if (was.id !== r.id || was.hash !== r.hash)
-      chains.push({ node, change: 'changed', here: was, source: r });
+    if (!was) chains.push({ node, change: 'added', source: r.ref });
+    else if (was.facts !== r.facts)
+      chains.push({ node, change: 'changed', here: was.ref, source: r.ref });
   }
-  for (const [node, r] of na) if (!nb.has(node)) chains.push({ node, change: 'removed', here: r });
+  for (const [node, r] of na)
+    if (!nb.has(node)) chains.push({ node, change: 'removed', here: r.ref });
 
   const now = portIdsOf(source);
   const removedPorts = new Set([...portIdsOf(here)].filter(p => !now.has(p)));
-  return { ports, params, inside, chains, removedPorts };
+  return {
+    ports,
+    params,
+    inside,
+    chains,
+    outputWires,
+    constantsChanged,
+    pairChanged,
+    removedPorts,
+  };
 }
 
 /** Whether nothing an instance shows or computes differs (the presentation aside) */
@@ -171,9 +281,15 @@ export function diffIsEmpty(d: VersionDiff): boolean {
     !d.ports.removed.length &&
     !d.ports.renamed.length &&
     !d.ports.retyped.length &&
+    !d.ports.settings.length &&
+    !d.ports.interfaceChanged &&
     !d.params.added.length &&
     !d.params.removed.length &&
     !d.params.defaultChanged.length &&
+    !d.params.targetsChanged.length &&
+    !d.outputWires.length &&
+    !d.constantsChanged &&
+    !d.pairChanged &&
     !d.inside.changed &&
     !d.inside.added &&
     !d.inside.removed &&

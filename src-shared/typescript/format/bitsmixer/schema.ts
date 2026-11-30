@@ -823,6 +823,7 @@ export const ChainSchema = looseObject({
    * "changed here" mark. Outside the hash, as the card is; a new version never carries it
    */
   keptHere: optional(boolean()),
+  editedOutside: optional(boolean()),
 });
 
 export type ChainDoc = Pick<
@@ -838,6 +839,7 @@ export type ChainDoc = Pick<
   | 'pair'
   | 'view'
   | 'keptHere'
+  | 'editedOutside'
 > &
   Loose & {
     sheet: Pick<zInfer<typeof ChainSheetSchema>, 'edges' | 'convertedEdges' | 'twinSockets'> &

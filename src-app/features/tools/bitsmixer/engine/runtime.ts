@@ -13,6 +13,7 @@
  *   with `engine-gone` are asked again. Two restarts in a row with no result between show a
  *   notice (`problem: failing`).
  */
+import i18n from 'i18next';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmClientEvent, BmInputValue, BmRequest } from '@shared/tools/bitsmixer/client/types';
@@ -161,7 +162,7 @@ export function withProbes(graph: BmGraph, probes: Iterable<BmGraph>): BmGraph {
       wires: [...(out.wires ?? []), ...(p.wires ?? [])].sort((a, b) =>
         a.to < b.to ? -1 : a.to > b.to ? 1 : 0
       ),
-      ...(out.chains || p.chains ? { chains: { ...out.chains, ...p.chains } } : {}),
+      ...(out.chains || p.chains ? { chains: { ...p.chains, ...out.chains } } : {}),
     };
   }
   return out;
@@ -264,13 +265,6 @@ class Runtime {
   /** Each wait for nodes to reach the engine, checked after every sync */
   private sentWaiters = new Set<() => void>();
 
-  /** The graph the engine computes for a scope: the sheet's, with the probes */
-  private graphOf(scope: EngineScope): BmGraph {
-    return this.probes.size
-      ? withProbes(scopeGraph(scope), this.probes.values())
-      : scopeGraph(scope);
-  }
-
   /**
    * A graph the engine computes beside the sheet's, until it's set to null: its node ids must be no
    * sheet's (a prefix of its own)
@@ -288,22 +282,33 @@ class Runtime {
   }
 
   /** Resolves once the engine has every one of these nodes (a probe's, sent with the next sync) */
-  whenSent(ids: readonly string[], timeoutMs = 20000): Promise<void> {
+  whenSent(ids: readonly string[], timeoutMs = 20000, signal?: AbortSignal): Promise<void> {
     return new Promise((resolve, reject) => {
+      const cleanup = () => {
+        this.sentWaiters.delete(check);
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', abort);
+      };
+      const abort = () => {
+        cleanup();
+        const reason: unknown = signal?.reason;
+        reject(reason instanceof Error ? reason : new DOMException('Aborted', 'AbortError'));
+      };
       const check = () => {
         const nodes = this.sync?.engineGraph?.nodes;
         if (nodes && ids.every(id => id in nodes)) {
-          this.sentWaiters.delete(check);
-          clearTimeout(timer);
+          cleanup();
           resolve();
         }
       };
       const timer = setTimeout(() => {
-        this.sentWaiters.delete(check);
-        reject(new Error('the engine never took the nodes asked for'));
+        cleanup();
+        reject(new Error(i18n.t('tools.bitsmixer.library.checks.sendTimeout')));
       }, timeoutMs);
       this.sentWaiters.add(check);
-      check();
+      signal?.addEventListener('abort', abort, { once: true });
+      if (signal?.aborted) abort();
+      else check();
     });
   }
 
@@ -334,13 +339,15 @@ class Runtime {
     });
     let last = currentSheet();
     this.scope = engineScope();
-    let lastGraph = this.graphOf(this.scope);
-    this.sync.update(lastGraph);
+    let lastGraph = scopeGraph(this.scope);
+    const combined = (graph: BmGraph) =>
+      this.probes.size ? withProbes(graph, this.probes.values()) : graph;
+    this.sync.update(combined(lastGraph), lastGraph);
     // The graph follows the sheet and its sources' values (a file embedded, a link resolved)
     const changed = () => {
       const prevScope = this.scope;
       this.scope = engineScope();
-      const graph = this.graphOf(this.scope);
+      const graph = scopeGraph(this.scope);
       // Moving a node changes nothing the engine has
       if (JSON.stringify(graph) !== JSON.stringify(lastGraph)) {
         const prevGraph = lastGraph;
@@ -350,13 +357,13 @@ class Runtime {
           shownPart(prevGraph, prevScope),
           shownPart(graph, this.scope)
         );
-        this.sync?.update(graph);
+        this.sync?.update(combined(graph), graph);
       } else if (this.scope.prefix) {
         // The engine's graph is the same, the shown sheet's nodes aren't (a node added inside)
         this.refreshAll();
       }
     };
-    this.probesChanged = changed;
+    this.probesChanged = () => this.sync?.update(combined(lastGraph), lastGraph);
     let loads = useSheetStore.getState().loads;
     useSheetStore.subscribe(state => {
       if (state.loads !== loads) {
@@ -365,7 +372,7 @@ class Runtime {
         loads = state.loads;
         last = currentSheet();
         this.scope = engineScope();
-        const graph = this.graphOf(this.scope);
+        const graph = scopeGraph(this.scope);
         this.forgetNodes();
         // A definition opened from an instance: the engine keeps the same graph, its values
         // are read under the instance's path
@@ -376,7 +383,7 @@ class Runtime {
           return;
         }
         lastGraph = graph;
-        this.sync?.reload(lastGraph);
+        this.sync?.reload(combined(lastGraph), lastGraph);
         return;
       }
       if (state.nodes === last.nodes && state.edges === last.edges && state.chains === last.chains)

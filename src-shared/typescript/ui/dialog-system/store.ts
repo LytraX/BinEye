@@ -19,6 +19,16 @@ export const useDialogStore = create<DialogStore>(set => ({
 
   openDialog: config =>
     set({
+      icon: undefined,
+      showCancel: undefined,
+      onConfirm: undefined,
+      onCancel: undefined,
+      onClose: undefined,
+      confirmText: undefined,
+      cancelText: undefined,
+      confirmButtonProps: undefined,
+      cancelButtonProps: undefined,
+      actions: undefined,
       ...config,
       open: true,
       isLoading: false,

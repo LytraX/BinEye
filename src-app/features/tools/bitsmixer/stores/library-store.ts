@@ -12,7 +12,6 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
-import { versionKey } from '@shared/tools/bitsmixer/chain-edit';
 import {
   keptHereOf,
   lineageOf,
@@ -42,7 +41,10 @@ export function readLibrary(library: Library): Promise<void> {
       const entries = await library.list();
       useLibraryStore.setState({ entries, failed: null });
     } catch (error) {
-      useLibraryStore.setState({ failed: error instanceof Error ? error.message : String(error) });
+      useLibraryStore.setState({
+        entries: null,
+        failed: error instanceof Error ? error.message : String(error),
+      });
     }
   });
   return reading;
@@ -84,7 +86,6 @@ export function lineageSources(
 export function lineageOfVersion(version: ChainDoc): Lineage {
   return lineageOf(version, lineageSources(), {
     keptHere: keptHereOf(version),
-    changedOutside: useChainsStore.getState().outside.has(versionKey(version)),
   });
 }
 
@@ -97,16 +98,14 @@ export function libraryEntryOf(id: string): Extract<LibraryEntry, { ok: true }> 
 /** A version's lineage, kept fresh with the library and the document */
 export function useLineage(version: ChainDoc | undefined): Lineage | null {
   const entries = useLibraryStore(s => s.entries);
-  const outside = useChainsStore(s => s.outside);
   return useMemo(
     () =>
       version
         ? lineageOf(version, lineageSources(entries), {
             keptHere: keptHereOf(version),
-            changedOutside: outside.has(versionKey(version)),
           })
         : null,
-    [version, entries, outside]
+    [version, entries]
   );
 }
 

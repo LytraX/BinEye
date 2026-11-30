@@ -49,6 +49,7 @@ function originWords(t: (key: string) => string, lineage: ReturnType<typeof useL
   if (!lineage || lineage.case === 'unknown') return '';
   if (lineage.case === 'madeByNewer') return t('tools.bitsmixer.library.mark.madeByNewer');
   if (lineage.case === 'notShipped') return t('tools.bitsmixer.library.mark.notShipped');
+  if (lineage.case === 'notInLibrary') return t('tools.bitsmixer.library.mark.notInLibrary');
   return t(`tools.bitsmixer.library.origin.${lineage.origin}`);
 }
 

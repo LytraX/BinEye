@@ -86,6 +86,40 @@ describe('GraphSync', () => {
     expect(sync.engineGraph).toBe(other);
   });
 
+  it('loads sheets independently of a probe the engine refuses', async () => {
+    const { client, sent } = fakeClient();
+    const sheet = graph({ n1: 'a' });
+    const withProbe = graph({ n1: 'a', '~probe~': 'unavailable' });
+    const other = graph({ n1: 'b' });
+    const probeAfterSwitch = graph({ n1: 'b', '~probe~': 'unavailable' });
+    const refusal = new BmError('refused', 'unsupported op');
+    const edit = jest.spyOn(client, 'edit').mockRejectedValue(refusal);
+    const loadRefused = jest.fn();
+    const refused = jest.fn();
+    const sync = new GraphSync(() => Promise.resolve(client), {
+      synced: jest.fn(),
+      loadRefused,
+      refused,
+    });
+    const log = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      sync.update(withProbe, sheet);
+      await settle();
+      expect(sync.engineGraph).toBe(sheet);
+      sync.reload(probeAfterSwitch, other);
+      await settle();
+      expect(sent).toEqual([
+        { cmd: 'load', graph: sheet },
+        { cmd: 'load', graph: other },
+      ]);
+      expect(edit).toHaveBeenCalledTimes(2);
+      expect(refused).toHaveBeenCalledTimes(2);
+      expect(loadRefused).not.toHaveBeenCalled();
+      expect(sync.engineGraph).toBe(other);
+    } finally {
+      log.mockRestore();
+    }
+  });
   it('reports a refused sheet once and can load a corrected sheet', async () => {
     jest.useFakeTimers();
     try {

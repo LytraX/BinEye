@@ -1,7 +1,10 @@
 import '@i18n';
 import { hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
-import { checksOf, checksProbe, checksWords, failedWords } from './chain-checks';
+import { checksOf, checksProbe, checksWords, failedWords, runChecks } from './chain-checks';
+
+import { runtime } from '@/bitsmixer/engine/runtime';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 
 const xy = { x: 0, y: 0 };
 const ID = `ch-${'c'.repeat(32)}`;
@@ -135,5 +138,46 @@ describe('a chain version’s checks', () => {
     const d = definition(null);
     expect(checksProbe(d, [d], '~p~', t).rows).toEqual([]);
     expect(checksWords({ total: 0, passed: 0, failing: [] })).toBe('No checks');
+  });
+});
+
+describe('running checks', () => {
+  const d = definition([sizeIs('r1', '3')]);
+  let cancel: jest.Mock;
+  let setProbe: jest.SpyInstance;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    cancel = jest.fn();
+    setProbe = jest.spyOn(runtime, 'setProbe').mockImplementation(() => undefined);
+    jest.spyOn(runtime, 'whenSent').mockResolvedValue();
+    jest.spyOn(runtime, 'engineClient').mockResolvedValue({
+      request: () => ({ result: new Promise(() => undefined), cancel }),
+    } as unknown as BmClient);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  });
+
+  it('reports an unchecked row when a cancelled request never settles', async () => {
+    const pending = runChecks(d, [d]);
+    await jest.advanceTimersByTimeAsync(30000);
+    const result = await pending;
+    expect(result.failing[0].notChecked).toBe(true);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(setProbe).toHaveBeenLastCalledWith(expect.any(String), null);
+  });
+
+  it('aborts active requests and removes the probe', async () => {
+    const controller = new AbortController();
+    const pending = runChecks(d, [d], controller.signal);
+    const refused = expect(pending).rejects.toHaveProperty('name', 'AbortError');
+    await jest.advanceTimersByTimeAsync(0);
+    controller.abort();
+    await refused;
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(setProbe).toHaveBeenLastCalledWith(expect.any(String), null);
   });
 });

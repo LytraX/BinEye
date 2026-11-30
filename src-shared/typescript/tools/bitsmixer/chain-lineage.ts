@@ -19,7 +19,7 @@
  */
 import { canonicalJson, chainLineage } from '../../format/bitsmixer/chains';
 import { isBuiltInChainId, type ChainDoc } from '../../format/bitsmixer/schema';
-import { versionKey, withoutKept } from './chain-edit';
+import { versionKey, withoutDocumentFlags } from './chain-edit';
 
 export type ChainOrigin = 'builtIn' | 'library' | 'document';
 
@@ -86,7 +86,7 @@ export function chainOrigin(
 
 /** One version of the document against its source */
 export function lineageOf(
-  version: Pick<ChainDoc, 'id' | 'hash' | 'history'>,
+  version: Pick<ChainDoc, 'id' | 'hash' | 'history' | 'editedOutside'>,
   sources: LineageSources,
   flags: LineageFlags = {}
 ): Lineage {
@@ -96,7 +96,7 @@ export function lineageOf(
     const relation = chainLineage(version, shipped);
     // A copy with this BinEye's hash in its history: made by a newer BinEye, unless the content
     // was changed outside BinEye and the history only says what it was before
-    if (relation === 'changedHere' && !flags.changedOutside)
+    if (relation === 'changedHere' && !flags.changedOutside && !version.editedOutside)
       return { origin: 'builtIn', case: 'madeByNewer', source: shipped };
     return { origin: 'builtIn', case: caseOf(relation, flags), source: shipped };
   }
@@ -181,5 +181,5 @@ export function addCaseOf(
  */
 export function presentationDiffers(here: ChainDoc, source: ChainDoc): boolean {
   if (here.hash !== source.hash) return false;
-  return canonicalJson(withoutKept(here)) !== canonicalJson(withoutKept(source));
+  return canonicalJson(withoutDocumentFlags(here)) !== canonicalJson(withoutDocumentFlags(source));
 }

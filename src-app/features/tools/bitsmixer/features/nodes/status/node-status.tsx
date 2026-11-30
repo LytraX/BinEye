@@ -40,6 +40,7 @@ import { repeating } from '@/bitsmixer/stores/repeat';
 import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import { alphabetName } from '@shared/tools/bitsmixer/alphabet';
 import { formatSize } from '@/bitsmixer/utils/format';
+import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useLineage, useLibraryStore } from '@/bitsmixer/stores/library-store';
 import {
   addToLibrary,
@@ -574,6 +575,7 @@ interface NodeStatusProps {
 }
 
 function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
+  const readOnly = useOpenChain(shownReadOnly);
   const { t } = useTranslation();
   const tt = t as unknown as (key: TranslationKey, v?: Record<string, unknown>) => string;
   const spec = opId ? specOf(opId) : undefined;
@@ -789,22 +791,26 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
                       ))}
                     </span>
                   )}
-                  {chainActions(tt, state, nodeId).length > 0 && (
+                  {chainActions(tt, state, nodeId).filter(
+                    a => !readOnly || !['review', 'revert', 'copy'].includes(a.key)
+                  ).length > 0 && (
                     <span className={styles.chainActions} data-bm-chain-mark={state.kind}>
-                      {chainActions(tt, state, nodeId).map(a => (
-                        <button
-                          key={a.key}
-                          type="button"
-                          className={styles.action}
-                          data-bm-chain-action={a.key}
-                          onClick={() => {
-                            setOpen(false);
-                            a.run();
-                          }}
-                        >
-                          {a.label}
-                        </button>
-                      ))}
+                      {chainActions(tt, state, nodeId)
+                        .filter(a => !readOnly || !['review', 'revert', 'copy'].includes(a.key))
+                        .map(a => (
+                          <button
+                            key={a.key}
+                            type="button"
+                            className={styles.action}
+                            data-bm-chain-action={a.key}
+                            onClick={() => {
+                              setOpen(false);
+                              a.run();
+                            }}
+                          >
+                            {a.label}
+                          </button>
+                        ))}
                     </span>
                   )}
                   {why === state.kind && (

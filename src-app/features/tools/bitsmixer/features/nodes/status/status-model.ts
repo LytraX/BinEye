@@ -322,7 +322,6 @@ const NO_GLYPH: ReadonlySet<StatusKind> = new Set<StatusKind>([
   'chainNotInLibrary',
   'chainMadeByNewer',
   'chainNotShipped',
-  'chainSourceUnreadable',
 ]);
 
 /** Whether a state has a glyph of its own */

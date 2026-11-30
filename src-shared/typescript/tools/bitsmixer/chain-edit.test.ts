@@ -489,6 +489,14 @@ describe('commitRefusal', () => {
     const b = { ...builtIn, hash: hashChain(builtIn) };
     const c = commitDefinition({ versions: [b], bases: {} }, b, edited(b, 1));
     expect(commitRefusal(c)?.key).toBe('tools.bitsmixer.chainEdit.refused.builtIn');
+    const taken = commitDefinition({ versions: [b], bases: {} }, b, c.version, {
+      take: { uses: [] },
+    });
+    expect(commitRefusal(taken)?.key).toBe('tools.bitsmixer.chainEdit.refused.builtIn');
+    expect(commitRefusal(taken, [], {}, new Map([[b.id, b]]))?.key).toBe(
+      'tools.bitsmixer.chainEdit.refused.builtIn'
+    );
+    expect(commitRefusal(taken, [], {}, new Map([[b.id, c.version]]))).toBeNull();
     // Layout only is no change
     const moved = commitDefinition({ versions: [b], bases: {} }, b, {
       ...b,
@@ -545,7 +553,7 @@ describe('a version taken whole from a source', () => {
     const newer = { ...edited(b, 1), history: [b.hash] };
     const shipped = { ...newer, hash: hashChain(newer) };
     const c = commitDefinition({ versions: [b], bases: {} }, b, shipped, { take: { uses: [] } });
-    expect(commitRefusal(c)).toBeNull();
+    expect(commitRefusal(c, [], {}, new Map([[shipped.id, shipped]]))).toBeNull();
   });
 });
 

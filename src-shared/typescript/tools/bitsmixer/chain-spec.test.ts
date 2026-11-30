@@ -116,11 +116,12 @@ describe('built-in chains', () => {
     expect(checkBuiltInChains(chainFolders(OPS), ops)).toEqual([]);
   });
 
-  it('has a fixture of four chains that pass, two of them nested, one promoted parameter', () => {
+  it('validates the fixture chains and their nested promoted parameter', () => {
     expect(allFixtures.map(f => f.rel)).toEqual([
       'encode/fixture-conversion',
       'encode/fixture-limited',
       INNER,
+      'encode/fixture-reverse-hex-newer',
       OUTER,
     ]);
     expect(checkBuiltInChains(allFixtures, ops)).toEqual([]);

@@ -515,7 +515,9 @@ describe('chain read and write', () => {
     ]);
     expect(read.manifest.sheets[0].edges).toEqual(m.sheets[0].edges);
     const again = opened(serializeManifest(read.manifest)).manifest;
-    expect(chainsOf(again.chains).entries.every(e => !('changedOutside' in e))).toBe(true);
+    expect(
+      chainsOf(again.chains).entries.some(e => 'definition' in e && e.definition.editedOutside)
+    ).toBe(true);
     expect(again).toEqual(read.manifest);
   });
 
@@ -558,10 +560,17 @@ describe('chain read and write', () => {
     changeNode(child, 'op', { params: { alphabet: 'url' } });
     const openedOnce = opened(m).manifest;
     const saved = JSON.parse(serializeManifest(openedOnce));
-    expect(saved.chains).toEqual([parent, { ...withHash(child), history: [child.hash] }, child]);
+    expect(saved.chains).toEqual([
+      parent,
+      { ...withHash(child), history: [child.hash], editedOutside: true },
+      child,
+    ]);
     const reopened = opened(saved).manifest;
     const read = chainsOf(reopened.chains);
-    expect(read.instance(reopened.sheets[0].nodes[1]).entry).not.toHaveProperty('changedOutside');
+    expect(read.instance(reopened.sheets[0].nodes[1]).entry).toHaveProperty(
+      'definition.editedOutside',
+      true
+    );
     expect(JSON.parse(serializeManifest(reopened))).toEqual(saved);
   });
 

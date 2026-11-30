@@ -117,31 +117,47 @@ let probes = 0;
 /** A version's checks, run now by the engine beside the sheet */
 export async function runChecks(
   version: ChainDoc,
-  versions: readonly ChainDoc[]
+  versions: readonly ChainDoc[],
+  signal?: AbortSignal
 ): Promise<ChecksResult> {
+  signal?.throwIfAborted();
   const name = `checks-${++probes}`;
   const probe = checksProbe(version, versions, `~${name}~`);
   if (!probe.rows.length) return { total: 0, passed: 0, failing: [] };
   runtime.setProbe(name, probe.graph);
   try {
     const asked = probe.rows.flatMap(r => (r.final ? [r.final.node] : []));
-    if (asked.length) await runtime.whenSent(asked);
+    if (!asked.length)
+      return checksOf(probe.rows.map(row => ({ row, passed: false, notChecked: true })));
+    await runtime.whenSent(asked, undefined, signal);
     const client = await runtime.engineClient();
+    signal?.throwIfAborted();
     const results = await Promise.all(
       probe.rows.map(async row => {
         if (!row.final) return { row, passed: false, notChecked: true };
-        const request = client.request(row.final.node, row.final.port, 0, 8, { priority: 4 });
-        const timer = setTimeout(() => request.cancel(), CHECKS_TIMEOUT_MS);
+        let stop: (() => void) | undefined;
+        let timer: ReturnType<typeof setTimeout> | undefined;
         try {
-          const w = await request.result;
-          return { row, passed: w.bytes[0] === 1, notChecked: false };
+          const request = client.request(row.final.node, row.final.port, 0, 8, { priority: 4 });
+          const stopped = new Promise<null>(resolve => {
+            stop = () => {
+              resolve(null);
+              request.cancel();
+            };
+            signal?.addEventListener('abort', stop, { once: true });
+            timer = setTimeout(stop, CHECKS_TIMEOUT_MS);
+          });
+          const w = await Promise.race([request.result, stopped]);
+          return { row, passed: w?.bytes[0] === 1, notChecked: !w };
         } catch {
-          return { row, passed: false, notChecked: false };
+          return { row, passed: false, notChecked: true };
         } finally {
+          if (stop) signal?.removeEventListener('abort', stop);
           clearTimeout(timer);
         }
       })
     );
+    signal?.throwIfAborted();
     return checksOf(results);
   } finally {
     runtime.setProbe(name, null);
