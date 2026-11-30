@@ -254,7 +254,14 @@ shares; HOST.md, "The chain library").
   answered `false` for `http://localhost` in a fresh profile (task 171): the browser decides by its
   own measures (an installed app, the site's engagement), so the library's place says what clearing
   site data does (spec 2.6), whatever the answer.
-- **Clearing site data** deletes the library with the working copies (spec 2.6).
+- **Clearing site data** deletes the library with the working copies (spec 2.6). The library's
+  place says it in a line at its foot: "Kept in this browser. Clearing this site's data deletes it:
+  export it to keep a copy."
+- **Export and import** (task 175): an export is written into a scratch file in the private file
+  system by the engine (`docCreate`, `docSave`), then into the user's file through
+  `showSaveFilePicker` (Chromium) or as a download (Firefox, Safari), as *Save the data as a file*
+  does; the scratch file goes a minute later. An import reads a `File` from `showOpenFilePicker` or
+  a file input, through the engine's `docOpen`.
 
 Proven (task 171, Chrome Beta 159, two tabs, an isolated profile): a write in one tab seen in the
 other 9.3 ms after it; a stale write answered `changed` with revision 2; two writes of one chain at

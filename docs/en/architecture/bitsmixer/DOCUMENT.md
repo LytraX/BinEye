@@ -595,7 +595,11 @@ Wires use stable port ids such as `i1` and `o1` on the instance.
   when nothing uses them** (a *New chain* is saved): among one id's readable versions, a version
   whose hash is in no other version's `history` of that id. Two that diverged are both kept. Older
   versions nothing uses are dropped, at the write and from what the page holds (one rule,
-  `keptChainEntries`, for both). Repeated references
+  `keptChainEntries`, for both). **A chain leaves the document only by *Delete chain*** (the
+  picker's entry menu, UI.md): every version of its id goes from what the page holds, through the
+  chains store's one path that drops versions (`keepOnly`), so the next write leaves them out;
+  it's refused while an instance on a sheet or a use inside another chain remains, or while it's
+  open, and never offered for a built-in chain this BinEye ships. Repeated references
   share one saved entry for the same id and hash. A copy under another chain id keeps its own
   card and lineage, even when its canonical content has the same hash.
 
@@ -701,6 +705,19 @@ The manifest stays at version 1. An older reader keeps `chains` as an unknown fi
 the instances as opaque nodes and writes their wires back. Jest archives the codec at
 `8cbb8deb`, passes it a document with a nested built-in definition and reopens its save
 with the current codec. Old documents open without an upgrade.
+
+### An export of chains (bitsmixer-chains.md 2.7)
+
+**An export is an ordinary document**: a `.bitsmixer.bineye` whose `chains` hold the exported
+versions and every version they hold (flat, as any document's), and whose one sheet, "Chains", has
+one unwired instance of each, in a row 360 apart. The format builds it
+(`format/bitsmixer/new-document.ts` `chainsDocument`), the document's own writer writes it
+(`serializeManifest`, then the engine's `docCreate` and `docSave` of a container holding only the
+manifest), and the host's save dialog says where. The document's own flags (`keptHere`,
+`editedOutside`) are left out. A BinEye that doesn't know chains opens it with opaque frames and
+writes it back as read (the archived `8cbb8deb` codec's round trip, `chains.test.ts`). An import
+reads any document the same way (`parseManifest`, the engine's `docOpen`), and offers its user chains
+to the library (UI.md, "The picker's chains, the library's place, export and import").
 
 ### Versioning (as `DOCUMENT_V2.md`)
 

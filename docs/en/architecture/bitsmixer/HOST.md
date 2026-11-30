@@ -267,6 +267,12 @@ toolbar, and ran the AES chain; this change's own Release build matched (`bindin
 
 ### The chain library (task 171)
 
+**Export and import** (task 175) add no command: an export is written as a document's Save As is
+(`showSaveDialog`, `__bmDocFile` `open` with `create`, then the engine's `docCreate` and `docSave`
+of a container holding only its manifest); an import reads the document the user picks in
+`showOpenDialog` through the engine's own read-only file open (`__bmOpenFile`, as an input's file is
+read) and `docOpen`.
+
 The library of chains (bitsmixer-chains.md 2.6) is `<app data>/BinEye/bitsmixer/library/`, beside
 `work/` and `approvals.json`, so a test profile's `APPDATA` (`HOME`, `XDG_DATA_HOME`) holds it too:
 

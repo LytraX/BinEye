@@ -59,7 +59,7 @@ which doesn't change. Every message is a `{ type, ... }` object:
 
 | Kind | Shape | |
 | --- | --- | --- |
-| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }` | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `edit`, `pick`, `pickSave`, `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal` (task 114 fix 1), `library` (task 171) |
+| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }` | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `edit`, `pick` and `pickSave` (each with `document: true` for a chain import or export, task 175), `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal` (task 114 fix 1), `library` (task 171) |
 | ask (extension → page) | `{ type: 'bmAsk', id, op, ... }`, answered by `{ type: 'bmAnswer', id, ok, ... }` | `save`, `saved`, `backup`, `revert`, `pull` (a piece of a file the page serves), `release` |
 | event (extension → page) | `{ type: 'bmEvent', event, ... }` | `trust`, `focus`, `sweep`, `library` (task 171) |
 
@@ -184,6 +184,13 @@ for the user's Insiders), one file per OPFS file.
   folders (`bm-spill-*`) are swept by each worker's start (WEB.md).
 
 ## The chain library (task 171)
+
+**Export and import** (task 175) use the editor's existing file requests, each with `document:
+true` (the dialogs' filter is the BitsMixer document's; the field is optional, so the protocol's
+version is unchanged): an export is `pickSave`, the document written by the engine into the
+editor's folder, then `writeFile` from that token, as *Save the data as a file* is; an import is
+`pick`, the file copied into the editor's folder (`copyOpened`) and read by the engine's `docOpen`.
+Neither opens an editor: an exported file opened later is a document.
 
 The library of chains (bitsmixer-chains.md 2.6) is in the extension's global storage,
 `<globalStorage>/bitsmixer/library/` beside `approvals.json`: `chains/<chain id>.json`, one file

@@ -5600,7 +5600,9 @@ with a priority, and gets a `Ticket`: the window, or an error, or *cancelled* or
   value's size, plus the bytes given. A window asked past the value's end (a Hex view still
   scrolled there after its input shrank) is an empty window, not a failure, when the value is
   within its limit; a streaming op's empty window is never a failure, the seek not learning the
-  value's size (graph scenarios `chain-seek-size`, `chain-seek-bad-crc`, `chain-seek-cancel`,
+  value's size, unless the op holds its output (a held run fails at the limit rather than cutting,
+  so its window is tested as a whole op's). A whole op over its limit asked past the value's end
+  still fails: its clamped offset is past the budget (graph scenarios `chain-seek-size`, `chain-seek-bad-crc`, `chain-seek-cancel`,
   `chain-seek-limit`, `chain-seek-past-limit`).
 - **Priorities:** the most urgent ready job runs first, and a job waiting on another lends it its
   priority. A visible monitor's request outranks one off screen.

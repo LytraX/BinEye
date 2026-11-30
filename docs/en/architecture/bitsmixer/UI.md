@@ -349,12 +349,16 @@ nodes that read it.
 
 `graph-sync.ts` sends them: `client.load` once (the first graph, often empty), then every change
 as edits, one at a time, in order. Another sheet shown (a tab, an Open) is a `load` again
-(`reload`): the edits of the graph before that still wait aren't sent. A change made while edits are under way is folded into the
-next diff, so a burst of typing sends the edits that still matter, not one per keystroke. It keeps
-`sent`, the graph the engine accepted. An edit the engine refuses (the sheet checks types and
-loops first, so it shouldn't) is logged, isn't sent again until the sheet changes, and leaves the
-rest going. A probe's refused edit (its node ids under `probePrefix`, its chains ones the sheet's
-graph doesn't have) waits for the probe's next version instead. Moving a node changes nothing the engine has, so it sends nothing.
+(`reload`): the edits of the graph before that still wait aren't sent. A change made while edits
+are under way is folded into the next diff, so a burst of typing sends the edits that still
+matter, not one per keystroke. It keeps `sent`, the graph the engine accepted. An edit the engine
+refuses (the sheet checks types and loops first, so it shouldn't) is logged, isn't sent again until
+the sheet changes, and leaves the rest going. A probe's refused edit waits for the probe's next
+version instead. An edit is a probe's when its node id is under `probePrefix`, when it sets a chain
+the sheet's graph of the batch doesn't have, or when it drops a chain only a probe contributed (the
+sync keeps those chains until neither the wanted graph nor the engine's has them); a drop the
+sheet's change made stays the sheet's however often it's refused. Moving a node changes nothing the
+engine has, so it sends nothing.
 
 The client keeps the graph and every edit for its replay; over a long session that list grows
 (see the task report's follow-ups).
@@ -398,8 +402,8 @@ definition as it edits a tab.
 - *Open at that node*, on an inner error's line in the status popover, opens the error's path
   (`chainErrorTarget`) and selects the node.
 - On its own:
-  - *New chain* (the picker's footer, until the picker's Chains group);
-  - *Open on its own* in the instance's menu (until the picker lists chains).
+  - *New chain* (the `+` on the picker's *Chains* group's title);
+  - *Open on its own* in the instance's menu, and *Open* in a picker entry's menu.
 
 **The levels.**
 - The sheet store holds the level shown, so the canvas, the picker and each node's own edits are
@@ -684,8 +688,8 @@ versions, the library's entries and the built-in chains:
 - `addCaseOf` says what *Add to library* does with one chain; `presentationDiffers`, that a same-hash
   entry's names, layout or card differ.
 
-**The page's library** (`stores/library-store.ts`): the library's entries in a store, read once the
-document holds a chain (`watchLibraryForChains`, from `bitsmixer.tsx`) and again at each `onChange`
+**The page's library** (`stores/library-store.ts`): the library's entries in a store, read as the
+tool starts (`watchLibrary`, from `bitsmixer.tsx`: the picker lists them) and again at each `onChange`
 (this window's write, another tab's or editor's, the window shown again). Every instance's mark
 reads them (`useLineage`), so a change in the library shows on every sheet at once. Until the
 library is read nothing is said of a user chain. This BinEye's built-in chains are the bundle's
@@ -809,6 +813,114 @@ Jest: `chain-lineage.test.ts` (every case for both sources, histories of length 
 codec's round trip), `features/library/chain-checks.test.ts` (a probe's test values and rows, a
 passing and a failing check, a row that can't be checked, no checks), `status-model.test.ts` (each
 mark, its place between *Bypassed* and *Spilling*, the lines without a glyph).
+
+### The picker's chains, the library's place, export and import (task 175)
+
+bitsmixer-chains.md 1.5, 1.7, 2.2, 2.4–2.7, 5.1, 5.4, 5.5.
+
+**What the picker lists** (`stores/chain-list.ts`, pure, tested): one row per chain id, with the
+version a click or a drop adds and where it goes:
+- **this BinEye's built-in chains** in their category, BinEye's version;
+- **the library's chains** in the *Chains* group, the library's version. When the document holds
+  another version, the entry says so under its title ("This document: A newer version is in the
+  library", the case's words), and still adds the library's (scenario 1);
+- **the document's chains the library doesn't have**, quietly under "In this document": the
+  user's, and an embedded built-in chain this BinEye doesn't ship (scenario 11); the document's
+  newest version. Until the library is read, every user chain of the document is here.
+
+**The entries** (`features/picker/chain-entries.ts`) are picker entries as an op's are (`key`
+`chain:<id>`, the title, the card's keywords as `aliases`, the description, the signature from the
+interface's ports), so the search (`picker-search.ts`'s rules and order), Quick add and drop-to-add
+find and offer them with no rules of their own. A built-in chain is placed among its category's
+ops before the first whose title comes after its own; the ops keep their order (by id). The
+*Chains* group comes after the monitors: the library's by title, then "In this document" by
+title. It folds like the others and stays while the search is empty though it lists nothing yet
+("No chains yet: + makes one"). Its title has *New chain* (`+`, which was the picker's footer) and
+the library's place (`⋯`). A chain open in the sheet shown, or one holding it, isn't offered (a
+chain can't hold itself).
+
+**The row** (`features/library/chain-row.tsx`): the chain mark (`LuComponent`, the title's colour at
+60 %), the name in the card's colour bar, its category, the description's line, and a quiet line
+under it. The picker's chain entries, the library's list and the import's list (Add to library's
+list) all draw it, and the origin and case words are its module's (`originText`, `caseText`),
+which the instance's mark uses too.
+
+**A chain added** is a `NewNode` of kind `chain`, with the version and the versions it holds;
+`addNode` asks the open chain's module first (`bringVersions`): the versions the document lacks
+come in as they are (each its own base) and every sheet takes the catalogue, nothing pruned until
+the instance that keeps them is there. Inside a definition that is or holds the chain it's
+refused, with the bar's flash.
+
+**The hover** (`chain-entry-hint.tsx`), on the entry laid over it: the origin ("Built in", "In the
+library", "In this document only", or "Built in to another BinEye: …"), the description and its
+longer text, the signature in words ("Data · bytes → Out · bytes"), then "3 uses in this document ·
+1 of 1 checks passed", and the document's version against the library's when it differs. The
+checks run as the hover opens (`useChainChecks` over `chain-checks.ts`), never stored; while they
+run the line says so; a press on the entry closes it.
+
+**The entry's menu** (`chain-entry-menu.tsx`; a right-click, or the `⋯` beside the pin on hover):
+*Open* (the entry's version on its own, brought in first), *Add to library* or *Review update…*
+(by the document's newest version against the library; never for a built-in chain; *Review…*
+opens the update dialog for every use on the tabs, `openUpdateDialog` given a version), *Export…*
+(the document's version when it holds the chain), *Pin* or *Unpin*, and for a chain the document
+holds (not one this BinEye ships) *Delete chain*: greyed while it has uses, its detail "Used 3
+times: Sheet 1, Sheet 2" (or "It's open"); asked first ("The library keeps its own", or "It's in
+no library: it will be gone"); then every version of its id leaves the document (`deleteChain`,
+`keepOnly`), one change of the document. An instance's own menu has *Export…* too.
+
+**Add to library, generalized** (`library-actions.ts` `addVersions`): the add of an instance, of a
+picker entry and of an import are one path, its roots and where they come from given:
+- **from the document** (`addToLibrary`, `addChainToLibrary`): as before; the instance picked is
+  checked again just before the root's write, after the dependencies' writes, with the same
+  "changed meanwhile" words;
+- **from a file** (an import): every user chain of the file is a row of the list, each ticked when
+  it would write something; a ticked chain takes the chains it holds with it (their rows ticked
+  and greyed, "Goes with a chain that uses it"); both-changed rows ask *Replace the library's* or
+  *Keep both*; the checks run on what's written; the document isn't touched.
+
+**The library's place** (`features/library/library-place.tsx`, the app's dialog, from the `⋯`): a
+search (the picker's rules), *Import…*, *Export N ticked…*, the library's chains (each with a tick
+for the export, unreadable files with their warning and the file's words), and for the chain
+chosen:
+- *Edit*: the library's version into the document (or the document's, when it has that one) and
+  opened on its own; the dialog closes;
+- *Rename and card…*: the properties' card fields (`CardFields`, shared with the chain's
+  properties) on a draft, *Save* writing the library's file for the same hash (`writeCard`): no new
+  version, no document marked. A change of that chain from another window while the draft is open
+  asks "Keep my edit" or "Take that one";
+- *Run checks*: the result now, and each failing check;
+- *Export…*, and *Remove* (asked: "Documents that use it keep their copies"), to *Removed*;
+- scenario 4: "Uses an older version of ‹inner›" (an inner user chain the library holds at a
+  version whose history has the one named), with *Update it to the library's*: the inner chain's
+  checks first, then a new version of the outer chain by `commitDefinition` over the library's
+  versions, written with the outer chain's revision (`updateInner`);
+- *Where it's used*: this document's instances by sheet, each a link that closes the dialog and
+  shows the instance (its tab, the node selected and centred), and the library's chains that hold
+  it, each a link to that chain.
+
+At its foot: *Removed* (folded), each removed chain with when it was removed and when it goes, and
+*Restore*; on the web, "Kept in this browser. Clearing this site's data deletes it: export it to
+keep a copy." What the actions say (the toolbar's message, under the dialog) is shown in it too. A
+library that can't be read says so with the reason in place of the list. The list follows the
+library store, so another window's change shows at once.
+
+**Export and import** (`features/library/chain-files.ts`; DOCUMENT.md, "An export of chains"):
+- **Export…** (the library's place, the picker entry's menu, an instance's menu): the format's
+  `chainsDocument`, written by the document's writer and the engine's container commands, to the
+  host's save dialog (the desktop's, the web's picker or a download, VS Code's `pickSave` and
+  `writeFile`). One chain's file is named after it, several "Chains".
+- **Import…** (the library's place): the host's open dialog, the document read by the engine's
+  `docOpen` and `parseManifest`; a file that can't be read says the reader's words and imports
+  nothing. Its user chains, those with an instance on a sheet first (in the sheets' order), go to
+  `addVersions` from the file; built-in chains aren't listed.
+
+**Tested** (Jest): the listing (`chain-list.test.ts`), the entries' order and search
+(`chain-entries.test.ts`), the picker's chains in Quick add and drop-to-add (`drop-add.test.tsx`),
+bringing a version in and refusing it inside itself, *Delete chain* refused while used, then
+deleted, saved and read back without it, an import's ticks and a both-changed import, what an import
+offers, an export's flags, the card's write, scenario 4's update, where a chain is used
+(`open-chain.test.ts`), and the export as an ordinary document an older reader keeps whole
+(`chains.test.ts`).
 
 ## The runtime
 
