@@ -464,7 +464,7 @@ function defaultHolder(
       id: id(),
       ...at,
       kind: 'input.number',
-      // The Number input reads an integer in decimal only: any other text is a float's
+      // In decimal, as the node writes it: the form a number was typed in isn't kept with it
       text: value.value.toString(),
       bits: widthOf(value.value),
       signed: value.value < 0n,

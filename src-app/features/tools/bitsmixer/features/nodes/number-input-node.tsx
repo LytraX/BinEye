@@ -20,6 +20,8 @@ import {
   integerText,
   INPUT_BITS,
   isFloatText,
+  toFloatText,
+  toIntegerText,
   type InputBits,
 } from '@shared/tools/bitsmixer/projection/number-input';
 import {
@@ -88,12 +90,9 @@ function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
                 value={float ? 'float' : 'integer'}
                 label={t('tools.bitsmixer.nodes.numberInput.kind')}
                 onChange={v => {
-                  // The number kept as near as the other kind holds it
-                  if (v === 'float' && !float) set({ text: `${node.text}.0` });
-                  if (v === 'integer' && float) {
-                    const d = Number(node.text);
-                    set({ text: Number.isFinite(d) ? BigInt(Math.trunc(d)).toString() : '0' });
-                  }
+                  // The number as the node reads it, kept as near as the other kind holds it
+                  if (v === 'float' && !float) set({ text: toFloatText(node) });
+                  if (v === 'integer' && float) set({ text: toIntegerText(node) });
                 }}
               />
             </span>

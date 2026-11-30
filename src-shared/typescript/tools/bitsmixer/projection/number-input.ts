@@ -5,15 +5,17 @@
  * Pure, so it's tested.
  */
 import type { NumberInputNode } from './sheet';
-import { numberConstantValue } from '../../../format/bitsmixer/chain-constants';
+import { integerConstantOf } from '../../../format/bitsmixer/chain-constants';
 
 export type InputBits = NumberInputNode['bits'];
 export const INPUT_BITS: readonly InputBits[] = [8, 16, 32, 64, 128, 256, 512, 1024];
 
-/** The integer a text holds in any form a number constant takes, or null for a float's text */
+/**
+ * The integer a text holds in any integer form a number constant takes, whatever its size (the
+ * node's width and reading decide the value), or null for a float's text
+ */
 function integerOf(text: string): bigint | null {
-  const value = numberConstantValue(text.trim(), 'dec');
-  return value?.integer ? value.value : null;
+  return integerConstantOf(text.trim(), 'dec')?.value ?? null;
 }
 
 /**
@@ -28,6 +30,32 @@ export function isFloatText(text: string): boolean {
 export function integerPattern(node: Pick<NumberInputNode, 'text' | 'bits'>): bigint {
   const value = integerOf(node.text);
   return value === null ? 0n : BigInt.asUintN(node.bits, value);
+}
+
+/**
+ * The node's number as a float's text, from the value as the node reads it (its width and
+ * reading), as near as a binary64 holds it: past its range, ±Infinity
+ */
+export function toFloatText(node: Pick<NumberInputNode, 'text' | 'bits' | 'signed'>): string {
+  if (isFloatText(node.text)) return node.text;
+  const value = integerText(integerPattern(node), node.bits, node.signed);
+  return floatText(floatPattern(value));
+}
+
+/**
+ * The node's number as an integer's text at its width and reading: a float's whole part, past the
+ * width's range its nearest end (an infinity too), NaN 0
+ */
+export function toIntegerText(node: Pick<NumberInputNode, 'text' | 'bits' | 'signed'>): string {
+  if (!isFloatText(node.text)) return integerText(integerPattern(node), node.bits, node.signed);
+  const d = Number(node.text.trim());
+  const bits = BigInt(node.bits);
+  const min = node.signed ? -(1n << (bits - 1n)) : 0n;
+  const max = node.signed ? (1n << (bits - 1n)) - 1n : (1n << bits) - 1n;
+  if (Number.isNaN(d)) return '0';
+  if (!Number.isFinite(d)) return (d > 0 ? max : min).toString();
+  const whole = BigInt(Math.trunc(d));
+  return (whole < min ? min : whole > max ? max : whole).toString();
 }
 
 /** The integer a pattern stands for, by its reading, as the node's text */

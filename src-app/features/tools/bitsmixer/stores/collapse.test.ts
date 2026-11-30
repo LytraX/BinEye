@@ -824,7 +824,7 @@ describe('Expand', () => {
     sheet.nodes.filter((n): n is OpNode => n.kind === 'op' && n.op === 'text.encoding.decode');
 
   it('keeps a text default’s leading U+FEFF: the decode back keeps it', () => {
-    const definition = textDefaultChain('﻿hi', utf16);
+    const definition = textDefaultChain('\uFEFF' + 'hi', utf16);
     const sheet = twoMonitors(definition);
     const before = readsOf(sheet, [definition], ['v1', 'v2']);
     const e = expanded(sheet, 'n5');

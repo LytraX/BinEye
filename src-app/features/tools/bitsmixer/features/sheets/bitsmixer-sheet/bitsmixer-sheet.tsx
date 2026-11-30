@@ -354,12 +354,6 @@ function useSelectionKeys() {
 }
 
 /**
- * The selection, from every mouse down on the sheet, seen before the canvas takes it
- * (a header's drag stops the event): a click on a node selects it, Shift or Ctrl (Cmd) adds it or
- * takes it away; a right-click keeps a selection the node is in, so its menu acts on the
- * selection; a click on the empty canvas clears. A pan with Space changes nothing
- */
-/**
  * In VS Code, a press on the sheet gives the page the focus when it hasn't it: the canvas's own
  * presses cancel the browser's focus move (no text selection while dragging), and the host's keys
  * for the page (Ctrl+G) go to the editor that has the focus
@@ -368,6 +362,12 @@ function takeFocus() {
   if (isVSCode && !document.hasFocus()) window.focus();
 }
 
+/**
+ * The selection, from every mouse down on the sheet, seen before the canvas takes it
+ * (a header's drag stops the event): a click on a node selects it, Shift or Ctrl (Cmd) adds it or
+ * takes it away; a right-click keeps a selection the node is in, so its menu acts on the
+ * selection; a click on the empty canvas clears. A pan with Space changes nothing
+ */
 function selectOnMouseDown(e: React.MouseEvent<HTMLElement>) {
   const target = e.target;
   // From a portal (a node's menu or popover), or off the canvas (the view bar): not a click here

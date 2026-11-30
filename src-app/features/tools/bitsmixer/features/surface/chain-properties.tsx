@@ -205,18 +205,44 @@ export function ChainProperties({
   const box = useRef<HTMLDivElement>(null);
   const shown = useOpenChain(s => s.levels[s.levels.length - 1]?.chain ?? null);
   useChainsStore(s => s.revision);
+  /** Closes once, whichever way it's asked (the window's press, the menu's own click-away, Escape) */
+  const closed = useRef(false);
+  const close = useCallback(() => {
+    if (closed.current) return;
+    closed.current = true;
+    onClose();
+  }, [onClose]);
+  /**
+   * The fields this popover holds a text in that their check refuses: what the user typed here and
+   * left wrong (a stored value that fails its check shows its problem, but is never held here)
+   */
+  const held = useRef(new Set<string>());
+  const onHeld = useCallback(
+    (field: string) => (problem: string | null) => {
+      if (problem !== null) held.current.add(field);
+      else held.current.delete(field);
+    },
+    []
+  );
   /**
    * A press outside: the field being typed in confirms on its blur, before the popover goes with
-   * it. A text its check refuses (an empty name) is kept, red, with its problem: the popover stays,
-   * as Enter leaves it, so nothing typed is lost without a word
+   * it. A text the user typed that its check refuses (an empty name) is kept, red, with its
+   * problem: the popover stays, as Enter leaves it, so nothing typed is lost without a word
    */
   const closeOutside = useCallback(() => {
     const active = document.activeElement;
     if (active instanceof HTMLElement && box.current?.contains(active)) active.blur();
     requestAnimationFrame(() => {
-      if (!box.current?.querySelector('[aria-invalid="true"]')) onClose();
+      if (!held.current.size) close();
     });
-  }, [onClose]);
+  }, [close]);
+  useEffect(
+    () => () => {
+      // Gone: a close asked before it went does nothing more
+      closed.current = true;
+    },
+    []
+  );
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing =
@@ -230,7 +256,7 @@ export function ChainProperties({
         // The popover's own Escape: the level shown stays
         e.preventDefault();
         e.stopPropagation();
-        onClose();
+        close();
       }
     };
     const onDown = (e: PointerEvent) => {
@@ -246,7 +272,7 @@ export function ChainProperties({
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('pointerdown', onDown, true);
     };
-  }, [onClose, closeOutside]);
+  }, [close, closeOutside]);
   // The focus: on the first field once open, back where it was once closed
   useEffect(() => {
     const before = document.activeElement;
@@ -314,6 +340,7 @@ export function ChainProperties({
               <TextField
                 value={card.name}
                 label={t('tools.bitsmixer.properties.name')}
+                onDraft={onHeld('name')}
                 disabled={readOnly}
                 lines={false}
                 check={v =>
@@ -339,6 +366,7 @@ export function ChainProperties({
               <TextField
                 value={card.description ?? ''}
                 label={t('tools.bitsmixer.properties.description')}
+                onDraft={onHeld('description')}
                 disabled={readOnly}
                 lines={false}
                 onChange={v => put({ description: v.replace(/\s*\n\s*/g, ' ') })}
@@ -354,6 +382,7 @@ export function ChainProperties({
               <TextField
                 value={card.detail ?? ''}
                 label={t('tools.bitsmixer.properties.detail')}
+                onDraft={onHeld('detail')}
                 disabled={readOnly}
                 lines
                 onChange={v => put({ detail: v })}
@@ -369,6 +398,7 @@ export function ChainProperties({
               <TextField
                 value={(card.aliases ?? []).join(', ')}
                 label={t('tools.bitsmixer.properties.keywords')}
+                onDraft={onHeld('keywords')}
                 disabled={readOnly}
                 lines={false}
                 onChange={v => {

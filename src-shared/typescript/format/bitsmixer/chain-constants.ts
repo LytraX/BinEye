@@ -20,8 +20,20 @@ export type NumberConstantValue =
  */
 export function numberConstantValue(value: string, form: string): NumberConstantValue | null {
   if (!numberConstantFits(value, form)) return null;
+  const integer = integerConstantOf(value, form);
+  return integer ?? { integer: false, value: Number(numberConstantText(value, form)) };
+}
+
+/**
+ * The integer a number constant's text holds in any integer form (decimal, `0x`, `0b`, `0o`, a
+ * sign, `+`), its sign read apart from the digits, whatever its size; null when the text isn't one
+ */
+export function integerConstantOf(
+  value: string,
+  form: string
+): Extract<NumberConstantValue, { integer: true }> | null {
   const text = numberConstantText(value, form);
-  if (!INTEGER_TEXT.test(text)) return { integer: false, value: Number(text) };
+  if (!INTEGER_TEXT.test(text)) return null;
   const unsigned = text.replace(/^[+-]/, '');
   const magnitude = BigInt(unsigned);
   const prefix = unsigned.slice(0, 2).toLowerCase();

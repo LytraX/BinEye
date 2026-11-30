@@ -5,6 +5,8 @@ import {
   integerText,
   isFloatText,
   numberInputHex,
+  toFloatText,
+  toIntegerText,
   type InputBits,
 } from '@shared/tools/bitsmixer/projection/number-input';
 
@@ -68,5 +70,43 @@ describe("the Number input's value", () => {
     // A real float stays a float
     expect(isFloatText('1.5e3')).toBe(true);
     expect(isFloatText('-0.0')).toBe(true);
+  });
+
+  it('switches a stored integer in any form to a float of the same value, and back', () => {
+    const max1024 = (1n << 1024n) - 1n;
+    const cases: [string, InputBits, boolean, number][] = [
+      ['0x1F', 8, false, 31],
+      ['-0x1F', 8, true, -31],
+      ['0b101', 8, false, 5],
+      ['-0o7', 8, true, -7],
+      ['0x' + max1024.toString(16), 1024, false, Number(max1024)],
+    ];
+    for (const [text, bits, signed, value] of cases) {
+      const float = toFloatText({ text, bits, signed });
+      expect([text, isFloatText(float), Number(float)]).toEqual([text, true, value]);
+      // Back: the same integer, or the width's nearest end past a binary64's range
+      const back = toIntegerText({ text: float, bits, signed });
+      expect([text, back]).toEqual([
+        text,
+        Number.isFinite(value) ? BigInt(value).toString() : max1024.toString(),
+      ]);
+    }
+    // A decimal integer's float is the same as before: its value and `.0`
+    expect(toFloatText({ text: '5', bits: 8, signed: false })).toBe('5.0');
+    // The integer as the node reads it: 255 at int8 is -1
+    expect(toFloatText({ text: '255', bits: 8, signed: true })).toBe('-1.0');
+    expect(toIntegerText({ text: '1.0e3', bits: 8, signed: false })).toBe('255');
+    expect(toIntegerText({ text: 'NaN', bits: 8, signed: false })).toBe('0');
+  });
+
+  it('keeps a decimal integer wider than 1024 bits an integer, wrapped as the node wraps it', () => {
+    const wide = (1n << 1100n) + 0x1234n;
+    const text = wide.toString();
+    expect(isFloatText(text)).toBe(false);
+    expect(integerPattern({ text, bits: 1024 })).toBe(BigInt.asUintN(1024, wide));
+    expect(integerPattern({ text, bits: 8 })).toBe(0x34n);
+    expect(integerText(integerPattern({ text, bits: 8 }), 8, true)).toBe('52');
+    expect(numberInputHex({ text, bits: 8, signed: true })).toBe('0001080034');
+    expect(numberInputHex({ text: '-' + text, bits: 8, signed: true })).toBe('00010800cc');
   });
 });
