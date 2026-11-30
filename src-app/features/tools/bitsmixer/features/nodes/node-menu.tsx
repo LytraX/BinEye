@@ -196,12 +196,11 @@ export function NodeMenu({
   ) : null;
 
   // A node of a selection of several: the item is the selection's
-  const many = several;
   const spec = node.kind === 'op' ? specOf(node.op) : undefined;
   const noPair =
     node.kind === 'chain' && !canBypass(node) ? t('tools.bitsmixer.nodes.menu.chainNoPair') : null;
   let item: { label: string; disabled: boolean; detail?: string };
-  if (many) {
+  if (several) {
     const nodes = useSheetStore.getState().nodes.filter(n => selected.includes(n.id));
     const toggle = bypassToggle(nodes);
     item = {
@@ -226,7 +225,7 @@ export function NodeMenu({
 
   // Repeat: the selection's that can, or this node, with the reason when it can't
   let repeat: { label: string; disabled: boolean; detail?: string; ids: string[]; skipped: number };
-  if (many) {
+  if (several) {
     const nodes = useSheetStore.getState().nodes.filter(n => selected.includes(n.id));
     const apply = repeatApply(nodes, true);
     repeat = {
@@ -252,7 +251,7 @@ export function NodeMenu({
       disabled={item.disabled}
       {...(item.detail !== undefined ? { detail: item.detail } : { keys: BYPASS_KEYS })}
       onAction={() => {
-        toggleBypassOf(many ? selected : [nodeId]);
+        toggleBypassOf(several ? selected : [nodeId]);
         onClose();
       }}
     />
@@ -342,8 +341,8 @@ export function NodeMenu({
       {several && <ContextMenu.Divider />}
       {collapseItem}
       {/* No fragment: the menu gives each of its children its context */}
-      {node.op === QUERY_OP && !many && <ContextMenu.Divider />}
-      {node.op === QUERY_OP && !many && (
+      {node.op === QUERY_OP && !several && <ContextMenu.Divider />}
+      {node.op === QUERY_OP && !several && (
         <ContextMenu.Item
           label={t('tools.bitsmixer.nodes.menu.resetQuery')}
           disabled={(node.params.expression ?? '') === ''}

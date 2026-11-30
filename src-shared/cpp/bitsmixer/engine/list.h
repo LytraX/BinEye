@@ -100,6 +100,8 @@ public:
     // An item [offset, offset + length) of the payload; LimitError past kMaxItems
     void add(uint64_t offset, uint64_t length);
     uint64_t count() const { return count_; }
+    uint64_t metadataSize() const;
+    uint64_t metadataSizeAfter(uint64_t offset, uint64_t length) const;
     void setSkipped(uint64_t n, uint64_t first = 0) {
         skipped_ = n;
         firstSkipped_ = first;
@@ -108,6 +110,7 @@ public:
     void finish();
 
 private:
+    bool continuesStride(uint64_t offset, uint64_t length) const;
     ChunkSink& out_;
     ChunkSink index_;
     ValueType item_;

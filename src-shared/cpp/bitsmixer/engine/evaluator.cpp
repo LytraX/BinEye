@@ -72,6 +72,7 @@ struct Run {
     bool held = false;
     Rope heldBack;
     bool failed = false;
+    bool outputBudgetFailed = false;
     Failure failure;
     uint64_t want = 0; // output bytes asked for (kAll: everything)
     std::shared_ptr<Job> job;
@@ -204,6 +205,9 @@ struct GroupJob {
     bool probe = false;
     NodeId probeNode;
     size_t probePort = 0;
+    std::string probePortName;
+    ValueKey probeGroupKey;
+    ProbeRecipes probeRecipes;
     uint64_t item = 0;               // from 0
     uint64_t pass = 0;               // from 1; 0 for none
     std::optional<ValueKey> passKey; // the pass's input's value key (pass > 1)
@@ -1194,7 +1198,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 if (givenUp(*rr.cur[to])) rr.cur = planPass(j);
                 head.main = rr.cur[to];
                 for (auto& r : rr.cur) {
-                    if (r->failed) return passFailed(j, relocated(r->failure, r->node, head.node));
+                    if (r->failed && !r->outputBudgetFailed)
+                        return passFailed(j, relocated(r->failure, r->node, head.node));
                 }
                 // The size limit: a pass after the first past it isn't kept, and one being
                 // made stops there, not at its end
@@ -1204,7 +1209,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     return finishRepeat(j, rr.prev, rr.pass - 1, "size", true);
                 }
                 for (auto& r : rr.cur) {
-                    if (r->complete) continue;
+                    if (r->complete || r->failed) continue;
                     raiseWant(r, kAll, j.priority);
                     j.waitingOn = r;
                     // The pass's output, chunk by chunk, so the size limit is seen as it's crossed
@@ -1212,6 +1217,15 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     j.fed = r->produced.size();
                     r->waiters.push_back(jobOf(j));
                     return StepResult::Waiting;
+                }
+                if (rr.cur[to]->outputBudgetFailed) {
+                    const auto& failure = rr.cur[to]->failure;
+                    if (rr.mode.until == RepeatMode::Until::Fails && rr.pass > 1)
+                        return passFailed(j, failure);
+                    rr.facts.passes = rr.pass;
+                    rr.facts.errorKey = failure.key;
+                    rr.facts.errorValues = failure.values;
+                    return finishRepeat(j, rr.cur, rr.pass, "error", false);
                 }
                 outs = rr.cur;
                 input = rr.pass == 1 ? rr.input : rr.prev[to];
@@ -1353,6 +1367,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (r->complete || r->failed) continue;
             const RunPtr& src = from[p];
             if (src->failed) {
+                r->outputBudgetFailed = src->outputBudgetFailed;
                 failRun(r, src->failure);
                 continue;
             }
@@ -1589,7 +1604,15 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         lj.count = lj.lists.empty() ? 0 : lj.lists[0].count();
         lj.begun = true;
-        if (gj.probe) return;
+        if (gj.probe) {
+            std::lock_guard<std::mutex> l(mu);
+            if (!j.cancel.cancelled()) {
+                auto& facts = liftFacts[gj.probeGroupKey];
+                facts.on = true;
+                facts.items = lj.count;
+            }
+            return;
+        }
         lj.base = groupBase(prog, singleKeys);
         lj.keyed = lj.count <= kLiftMemoItems;
         size_t outs = st.outs.size();
@@ -1618,12 +1641,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             lj.memo->items.reserve(static_cast<size_t>(lj.count));
             lj.memo->at.reserve(static_cast<size_t>(lj.count));
         }
-        // The instance's output budget is over the whole job: each output list's own bytes
-        uint64_t budget = prog.limits.outputAbsolute >= 0
-                              ? static_cast<uint64_t>(prog.limits.outputAbsolute)
-                              : UINT64_MAX;
+        // Each output's whole list counts against the instance's budget, including shared bytes,
+        // the index and the trailer.
         lj.sinks.reserve(outs);
-        for (size_t p = 0; p < outs; ++p) lj.sinks.emplace_back(store, budget);
+        for (size_t p = 0; p < outs; ++p) lj.sinks.emplace_back(store);
         for (size_t p = 0; p < outs; ++p) {
             lj.builders.push_back(
                 std::make_unique<list::Builder>(store, lj.sinks[p], lj.outItems.at(p)));
@@ -1635,11 +1656,33 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         countRun(st);
     }
 
-    void checkGroupOutput(const GroupProgram& prog, uint64_t size, uint64_t more = 0) {
-        if (prog.limits.outputAbsolute < 0) return;
-        auto budget = static_cast<uint64_t>(prog.limits.outputAbsolute);
-        if (size > budget || more > budget - size)
-            throw LimitError(engine_errors::limitOutput, {{"budget", byteCount(budget)}});
+    static bool groupOutputFits(const GroupProgram& prog, uint64_t payload, uint64_t metadata) {
+        if (prog.limits.outputAbsolute < 0) return true;
+        const auto budget = static_cast<uint64_t>(prog.limits.outputAbsolute);
+        return payload <= budget && metadata <= budget - payload;
+    }
+
+    static void dropGroupOutput(LiftJob& lj, size_t p) {
+        lj.builders[p].reset();
+        lj.sinks[p].finish();
+        lj.memo.reset();
+    }
+
+    static bool addGroupItem(const GroupProgram& prog, LiftJob& lj, size_t p, uint64_t at,
+                             uint64_t length) {
+        if (!lj.builders[p]) return false;
+        if (prog.outputs[p].second >= 0 &&
+            !groupOutputFits(prog, at + length, lj.builders[p]->metadataSizeAfter(at, length))) {
+            dropGroupOutput(lj, p);
+            return false;
+        }
+        lj.builders[p]->add(at, length);
+        return true;
+    }
+
+    static Failure groupOutputLimit(const GroupProgram& prog, const NodeId& node) {
+        return {
+            "engine.errors.limitOutput", {{"budget", byteCount(prog.limits.outputAbsolute)}}, node};
     }
 
     // An item's run is done: its outputs into the lists, or its failure, naming the item
@@ -1659,20 +1702,15 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         for (size_t p = 0; p < lj.sinks.size(); ++p) {
             uint64_t at = 0, n = 0;
-            // Written straight into the list by the last op, or appended
-            if (!r.written(p, at, n)) {
-                at = lj.sinks[p].written();
-                if (gj.program->outputs[p].second >= 0)
-                    checkGroupOutput(*gj.program, at, r.outputs()[p].size());
-                lj.sinks[p].setBudget(UINT64_MAX);
-                appendListItem(lj.sinks[p], r.outputs()[p]);
-                n = lj.sinks[p].written() - at;
-            } else {
-                checkGroupOutput(*gj.program, at, n);
+            if (r.written(p, at, n)) {
+                lj.builders[p]->add(at, n);
+                continue;
             }
-            lj.builders[p]->add(at, n);
+            const Rope& value = r.outputs()[p];
+            if (addGroupItem(*gj.program, lj, p, lj.sinks[p].written(), value.size()))
+                appendListItem(lj.sinks[p], value);
         }
-        if (!lj.builders.empty()) remember(lj, static_cast<uint32_t>(lj.builders[0]->count() - 1));
+        remember(lj, static_cast<uint32_t>(lj.next));
         ++lj.ran;
         gj.runner.reset();
         ++lj.next;
@@ -1684,17 +1722,32 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return {"engine.errors.inputMissing", {{"name", prog.outputs.at(p).first}}, st.node};
     }
 
+    void beforeGroupFinish(const NodeId& node, bool probe, bool lifted) {
+        decltype(hooks.groupFinish) hook;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            hook = hooks.groupFinish;
+        }
+        if (hook) hook(node, probe, lifted);
+    }
+
     StepResult finishGroupItems(Job& j, size_t& used, uint64_t spent, size_t feed) {
         Stage& st = *j.stages[0];
         LiftJob& lj = *j.lift;
         const GroupProgram& prog = *j.group->program;
         flushPending(lj);
-        std::vector<Rope> outs;
+        std::vector<Rope> outs(lj.sinks.size());
         for (size_t p = 0; p < lj.sinks.size(); ++p) {
-            lj.sinks[p].setBudget(UINT64_MAX);
+            if (!lj.builders[p]) continue;
+            if (prog.outputs[p].second >= 0 &&
+                !groupOutputFits(prog, lj.sinks[p].written(), lj.builders[p]->metadataSize())) {
+                dropGroupOutput(lj, p);
+                continue;
+            }
             lj.builders[p]->finish();
-            outs.push_back(lj.sinks[p].finish());
+            outs[p] = lj.sinks[p].finish();
         }
+        beforeGroupFinish(st.node, false, true);
         std::lock_guard<std::mutex> l(mu);
         if (j.cancel.cancelled()) {
             abandon(j, 0, true);
@@ -1726,6 +1779,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 failRun(st.outs[p], unwiredOutput(prog, st, p));
                 continue;
             }
+            if (!lj.builders[p]) {
+                st.outs[p]->outputBudgetFailed = true;
+                failRun(st.outs[p], groupOutputLimit(prog, st.node));
+                continue;
+            }
             st.outs[p]->produced = std::move(outs[p]);
             finishRun(st.outs[p], nullptr);
         }
@@ -1737,6 +1795,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         Stage& st = *j.stages[0];
         GroupJob& gj = *j.group;
         const GroupProgram& prog = *gj.program;
+        beforeGroupFinish(st.node, false, false);
         std::lock_guard<std::mutex> l(mu);
         if (j.cancel.cancelled()) {
             abandon(j, 0, true);
@@ -1757,9 +1816,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (prog.limits.outputAbsolute >= 0 &&
                 v.size() > static_cast<uint64_t>(prog.limits.outputAbsolute)) {
                 // The instance's output budget: its value is whole, so past it is an error
-                failRun(st.outs[p], {"engine.errors.limitOutput",
-                                     {{"budget", byteCount(prog.limits.outputAbsolute)}},
-                                     st.node});
+                st.outs[p]->outputBudgetFailed = true;
+                failRun(st.outs[p], groupOutputLimit(prog, st.node));
                 continue;
             }
             st.outs[p]->produced = v;
@@ -1892,11 +1950,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     flushPending(lj);
                     gj.runner = std::make_unique<GroupRunner>(store, gj.program,
                                                               itemPorts(gj, lj, lj.next), j.cancel);
-                    const auto& lim = gj.program->limits;
-                    gj.runner->writeOutputsTo(&lj.sinks,
-                                              lim.outputAbsolute >= 0
-                                                  ? static_cast<uint64_t>(lim.outputAbsolute)
-                                                  : UINT64_MAX);
+                    if (gj.program->limits.outputAbsolute < 0) gj.runner->writeOutputsTo(&lj.sinks);
                 }
                 if (!gj.runner->advance(budget - spent, spent)) break;
                 groupItemDone(j);
@@ -1966,6 +2020,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         const GroupProgram& prog = *gj.program;
         GroupRunner& r = *gj.runner;
+        beforeGroupFinish(st.node, true, j.lift != nullptr);
         std::lock_guard<std::mutex> l(mu);
         if (j.cancel.cancelled()) {
             abandon(j, 0, true);
@@ -1978,7 +2033,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 std::shared_ptr<const GroupFailure> bad;
                 if (step.path == gj.probeNode && p == gj.probePort) continue;
                 if (r.value(step.path, p, v, bad) && !bad)
-                    cache.put(probeKey(st.runKey, gj.item, step.path, p), v);
+                    cache.put(probeKey(st.runKey, gj.item, step.path, p,
+                                       gj.probeRecipes.at(step.path).at(p)),
+                              v);
             }
         }
         const RunPtr& out = st.outs[0];
@@ -1998,10 +2055,24 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return StepResult::Finished;
     }
 
-    ValueKey probeKey(const ValueKey& runKey, uint64_t item, const NodeId& path, size_t port) {
+    ProbeRecipes groupProbeRecipes(const NodeId& id, const GroupProgram& prog,
+                                   const std::optional<ValueKey>& passInput) {
+        std::map<std::string, ValueKey> singles;
+        for (const auto& port : prog.ports) {
+            if (liftedPortOf(prog, port)) continue;
+            auto key = passInput && port == prog.pairFrom ? passInput : portKey(id, port, prog);
+            if (key) singles.emplace(port, *key);
+        }
+        ProbeRecipes recipes;
+        probeRecipes(prog, store.hasher().algo(), singles, recipes);
+        return recipes;
+    }
+
+    ValueKey probeKey(const ValueKey& runKey, uint64_t item, const NodeId& path, size_t port,
+                      const ValueKey& recipe) {
         KeyHasher h;
         h.add(std::string("bm.group.probe")).add(runKey).add(item).add(path);
-        h.add(static_cast<uint64_t>(port));
+        h.add(static_cast<uint64_t>(port)).add(recipe);
         return h.finish();
     }
 
@@ -2040,7 +2111,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             passKey = out;
             rk = opKey(g, &out);
         }
-        ValueKey key = probeKey(rk, item, rq.node, port);
+        auto recipes = groupProbeRecipes(g, *prog, passKey);
+        ValueKey key = probeKey(rk, item, rq.node, port, recipes.at(rq.node).at(port));
         RunPtr run;
         if (auto it = runs.find(key);
             it != runs.end() && (!it->second->job || !it->second->job->cancel.cancelled())) {
@@ -2059,6 +2131,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             gj.probe = true;
             gj.probeNode = rq.node;
             gj.probePort = port;
+            gj.probePortName = rq.port;
+            gj.probeGroupKey = *runKey(g);
+            gj.probeRecipes = std::move(recipes);
             gj.item = item;
             gj.pass = pass;
             gj.passKey = passKey;
@@ -2124,9 +2199,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 if (auto it = repeatFacts.find(*runKey(id)); it != repeatFacts.end())
                     s.repeat = it->second;
             }
-        } else if (lifted(*n) && !s.lift.on) {
+        }
+        if (lifted(*n) && !s.lift.on) {
             if (auto it = liftFacts.find(*runKey(id)); it != liftFacts.end()) s.lift = it->second;
-            s.lift.on = true;
         }
         if (s.state == NodeState::Error) {
             if (auto k = valueKey(id, 0)) {
@@ -2957,7 +3032,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     void flushPending(LiftJob& lj) {
         if (!lj.pending) return;
         for (size_t p = 0; p < lj.sinks.size(); ++p) {
-            lj.sinks[p].appendShared(lj.prevLists[p].value().slice(lj.pendFrom[p], lj.pendTo[p]));
+            if (lj.builders[p])
+                lj.sinks[p].appendShared(
+                    lj.prevLists[p].value().slice(lj.pendFrom[p], lj.pendTo[p]));
         }
         lj.pending = false;
     }
@@ -2998,21 +3075,25 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         std::vector<list::Item> items(outs);
         bool next = lj.pending;
         for (size_t p = 0; p < outs; ++p) {
+            if (!lj.builders[p]) continue;
             items[p] = lj.prevLists[p].item(at);
             next = next && lj.pendTo[p] == items[p].offset;
         }
         if (!next) flushPending(lj);
         for (size_t p = 0; p < outs; ++p) {
+            if (!lj.builders[p]) continue;
             uint64_t base =
                 lj.sinks[p].written() + (lj.pending ? lj.pendTo[p] - lj.pendFrom[p] : 0);
-            if (j.group && j.group->program->outputs[p].second >= 0)
-                checkGroupOutput(*j.group->program, base, items[p].length);
-            lj.builders[p]->add(base, items[p].length);
+            if (j.group) {
+                if (!addGroupItem(*j.group->program, lj, p, base, items[p].length)) continue;
+            } else {
+                lj.builders[p]->add(base, items[p].length);
+            }
             if (!lj.pending) lj.pendFrom[p] = items[p].offset, lj.pendTo[p] = items[p].offset;
             lj.pendTo[p] += items[p].length;
         }
         lj.pending = true;
-        remember(lj, static_cast<uint32_t>(lj.builders[0]->count() - 1));
+        remember(lj, static_cast<uint32_t>(j.group ? lj.next : lj.builders[0]->count() - 1));
         ++lj.reused;
         ++lj.next;
         st.progress.set(lj.next, lj.count);
@@ -4079,16 +4160,21 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 groupOf(instances, gj.probeNode) != st.node)
                 continue;
             auto current = programOf(st.node);
-            if (!current->probePort(gj.probeNode, "") || (gj.pass != 0) != repeating(*node))
-                continue;
+            auto port = current->probePort(gj.probeNode, gj.probePortName);
+            if (!port || (gj.pass != 0) != repeating(*node)) continue;
             auto key = runKey(st.node);
             if (!key) continue;
+            std::optional<ValueKey> passInput;
             ValueKey passRun = gj.pass ? baseRunKey(st.node) : *key;
             for (uint64_t k = 1; k < gj.pass; ++k) {
-                ValueKey out = outputKey(passRun, static_cast<size_t>(current->pairTo));
-                passRun = opKey(st.node, &out);
+                passInput = outputKey(passRun, static_cast<size_t>(current->pairTo));
+                passRun = opKey(st.node, &*passInput);
             }
-            if (passRun == st.runKey) live[st.outs[0]->key] = true;
+            if (passRun != st.runKey) continue;
+            auto recipes = groupProbeRecipes(st.node, *current, passInput);
+            auto candidate =
+                probeKey(passRun, gj.item, gj.probeNode, *port, recipes.at(gj.probeNode).at(*port));
+            if (candidate == st.outs[0]->key) live[candidate] = true;
         }
         // Tickets on values that left the graph are stale (before their work is cancelled, which
         // would answer them as cancelled)

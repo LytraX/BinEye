@@ -278,6 +278,8 @@ describe('the breadcrumb’s stepper', () => {
     // Within the list's items: a shorter list keeps the stepper on its last
     act(() => setStep({ item: 99 }));
     expect(useChainStep.getState().item).toBe(40);
+    act(() => setStepCounts(undefined, undefined));
+    expect(stepper.textContent).toContain('item 40 of 40');
     act(() => setStepCounts(12, 0));
     expect(useChainStep.getState().item).toBe(12);
     expect(next.disabled).toBe(true);
@@ -337,6 +339,20 @@ describe('progress and errors in words', () => {
       0
     );
     expect(line).toBe('Strip and decode: item 312 of 10,000');
+  });
+
+  it('uses the working words for a lifted instance whose count has not arrived', () => {
+    load([list, instance('n1', decode)], [{ from: 'ls.out', to: 'n1.i1' }]);
+    expect(
+      stateLine(
+        t,
+        { kind: 'running', total: 0, items: true },
+        'n1',
+        undefined,
+        'Strip and decode',
+        0
+      )
+    ).toBe('Strip and decode: working');
   });
 
   it('names the running inner op when an inlined chain contains per-item work', () => {

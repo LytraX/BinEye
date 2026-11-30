@@ -183,6 +183,14 @@ export function withProbes(graph: BmGraph, probes: Iterable<BmGraph>): BmGraph {
   return out;
 }
 
+function levelKey(scope: EngineScope): string {
+  return `${scope.base?.hash ?? ''}:${scope.prefix}`;
+}
+
+function ancestorKey(keys: Record<string, string>, prefix: string): string | undefined {
+  return keys[prefix.split('/')[0]];
+}
+
 /** The nodes and wires of a graph the shown sheet's ids name: the graph's, or the shown version's */
 function shownPart(graph: BmGraph, scope: EngineScope): Pick<BmGraph, 'nodes' | 'wires'> {
   if (!scope.prefix || !scope.inner) return graph;
@@ -337,6 +345,8 @@ class Runtime {
     });
   }
 
+  private cancelledByLevel = new Map<string, { ids: string[]; ancestor?: string }>();
+
   start(): void {
     if (this.started) return;
     this.started = true;
@@ -377,11 +387,28 @@ class Runtime {
       if (JSON.stringify(graph) !== JSON.stringify(lastGraph)) {
         const prevGraph = lastGraph;
         lastGraph = graph;
-        this.clearCancelledOfChanged(
-          last,
-          shownPart(prevGraph, prevScope),
-          shownPart(graph, this.scope)
-        );
+        const keys = valueKeys(graph);
+        const base = `${this.scope.base?.hash ?? ''}:`;
+        for (const [level, parked] of this.cancelledByLevel) {
+          if (
+            level.startsWith(base) &&
+            parked.ancestor !== ancestorKey(keys, level.slice(base.length))
+          )
+            this.cancelledByLevel.delete(level);
+        }
+        const ancestorChanged =
+          ancestorKey(valueKeys(prevGraph), prevScope.prefix) !==
+          ancestorKey(keys, this.scope.prefix);
+        if (ancestorChanged) {
+          const engine = useEngineStore.getState();
+          engine.setCancelled(Object.keys(engine.cancelled), false);
+        } else {
+          this.clearCancelledOfChanged(
+            last,
+            shownPart(prevGraph, prevScope),
+            shownPart(graph, this.scope)
+          );
+        }
         this.sync?.update(combined(graph), graph);
       } else if (this.scope.prefix) {
         // The engine's graph is the same, the shown sheet's nodes aren't (a node added inside)
@@ -390,9 +417,7 @@ class Runtime {
     };
     this.probesChanged = () => this.sync?.update(combined(lastGraph), lastGraph);
     let loads = useSheetStore.getState().loads;
-    const cancelledByLevel = new Map<string, string[]>();
-    const levelKey = (scope: EngineScope) => `${scope.base?.hash ?? ''}:${scope.prefix}`;
-    let activeTab = useSheetsStore.getState().activeId;
+    let { activeId: activeTab, documentLoad } = useSheetsStore.getState();
     useSheetStore.subscribe(state => {
       if (state.loads !== loads) {
         // Another sheet (a tab, an Open): the engine loads its graph, and what it said about the
@@ -402,27 +427,38 @@ class Runtime {
         const previous = this.scope;
         this.scope = engineScope();
         const graph = scopeGraph(this.scope);
-        const sameGraph = JSON.stringify(graph) === JSON.stringify(lastGraph);
-        const tab = useSheetsStore.getState().activeId;
-        if (tab === activeTab && levelKey(previous) !== levelKey(this.scope)) {
-          cancelledByLevel.set(
-            levelKey(previous),
-            Object.keys(useEngineStore.getState().cancelled)
-          );
+        const tab = useSheetsStore.getState();
+        const newDocument = tab.documentLoad !== documentLoad;
+        if (
+          !newDocument &&
+          tab.activeId === activeTab &&
+          levelKey(previous) !== levelKey(this.scope)
+        ) {
+          const ids = Object.keys(useEngineStore.getState().cancelled);
+          if (ids.length) {
+            this.cancelledByLevel.set(levelKey(previous), {
+              ids,
+              ancestor: ancestorKey(valueKeys(lastGraph), previous.prefix),
+            });
+          }
         } else {
-          cancelledByLevel.clear();
+          this.cancelledByLevel.clear();
         }
-        activeTab = tab;
+        activeTab = tab.activeId;
+        documentLoad = tab.documentLoad;
         this.forgetNodes();
-        const cancelled = cancelledByLevel.get(levelKey(this.scope));
-        if (cancelled?.length) {
+        const level = levelKey(this.scope);
+        const parked = this.cancelledByLevel.get(level);
+        this.cancelledByLevel.delete(level);
+        if (parked && parked.ancestor === ancestorKey(valueKeys(graph), this.scope.prefix)) {
           const engine = useEngineStore.getState();
           engine.mergeStatus(
-            Object.fromEntries(cancelled.map(id => [id, { state: 'cancelled' }])),
+            Object.fromEntries(parked.ids.map(id => [id, { state: 'cancelled' }])),
             engine.generation
           );
-          engine.setCancelled(cancelled, true);
+          engine.setCancelled(parked.ids, true);
         }
+        const sameGraph = !newDocument && JSON.stringify(graph) === JSON.stringify(lastGraph);
         // A definition opened from an instance: the engine keeps the same graph, its values
         // are read under the instance's path
         if (sameGraph) {
@@ -556,9 +592,17 @@ class Runtime {
   /** Every engine node's status of the graph, asked once */
   private async tabStatus(): Promise<void> {
     if (!this.client) return;
+    const level = levelKey(this.scope);
+    const { activeId, documentLoad } = useSheetsStore.getState();
     try {
       const r = await this.client.status();
-      if (this.scope.prefix) return;
+      const tab = useSheetsStore.getState();
+      if (
+        levelKey(this.scope) !== level ||
+        tab.activeId !== activeId ||
+        tab.documentLoad !== documentLoad
+      )
+        return;
       useEngineStore.getState().mergeStatus(r.nodes, r.generation);
     } catch (error) {
       console.warn('BitsMixer: the statuses failed', error);
@@ -699,6 +743,8 @@ class Runtime {
       do {
         this.innerStatusAgain = false;
         const prefix = this.scope.prefix;
+        const level = levelKey(this.scope);
+        const { activeId, documentLoad } = useSheetsStore.getState();
         const ids = Object.keys(this.engineNodes() ?? {});
         if (!ids.length) break;
         // The stepped instance's items and passes, for the stepper's counts
@@ -707,15 +753,22 @@ class Runtime {
         if (stepped) asked.push(stepped.path);
         const r = await this.client.status(asked);
         // Another level shown meanwhile: its nodes are asked for, not these
-        if (this.scope.prefix !== prefix) {
+        const tab = useSheetsStore.getState();
+        if (
+          levelKey(this.scope) !== level ||
+          tab.activeId !== activeId ||
+          tab.documentLoad !== documentLoad
+        ) {
           this.innerStatusAgain = !!this.scope.prefix;
           continue;
         }
         if (stepped) {
           const st = r.nodes[stepped.path];
           // A run that failed on an item names the list's count in its error
-          const items = st?.lift?.items || Number(st?.error?.values?.items ?? 0) || 0;
-          setStepCounts(items, st?.repeat?.passes || 0);
+          const items =
+            st?.lift?.items ??
+            (st?.error?.values?.items === undefined ? undefined : Number(st.error.values.items));
+          setStepCounts(items, st?.repeat?.passes || undefined);
         }
         const nodes: Record<string, BmNodeStatus> = {};
         for (const id of ids) {
@@ -933,6 +986,12 @@ class Runtime {
   /** Run after a cancel: this node and what waits on it */
   run(id: string): void {
     const ids = [id, ...downstreamOf(currentSheet(), id)];
+    const level = levelKey(this.scope);
+    for (const n of ids) {
+      for (const parked of this.cancelledByLevel.keys()) {
+        if (parked.startsWith(`${level}${n}/`)) this.cancelledByLevel.delete(parked);
+      }
+    }
     useEngineStore.getState().setCancelled(ids, false);
     for (const n of ids) this.refreshStrip(n);
   }

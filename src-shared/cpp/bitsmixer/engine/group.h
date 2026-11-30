@@ -117,6 +117,11 @@ std::shared_ptr<const GroupProgram> compileGroup(const Graph& around, const Node
 // input's value key), down to the outputs'. Equal programs on equal inputs share it.
 ValueKey recipeKey(const GroupProgram& p, ChunkHashAlgo algo,
                    const std::map<std::string, ValueKey>& portKeys);
+// Per-address recipes include the branches a probe can read, including nested values.
+using ProbeRecipes = std::map<NodeId, std::vector<ValueKey>>;
+void probeRecipes(const GroupProgram& p, ChunkHashAlgo algo,
+                  const std::map<std::string, ValueKey>& portKeys, ProbeRecipes& recipes);
+
 // A lifted port's key in the recipe: "an item of this port"
 ValueKey itemPlaceholder(const std::string& port);
 
@@ -145,9 +150,12 @@ public:
     GroupRunner& operator=(const GroupRunner&) = delete;
 
     // The job's output lists, before the first advance: the step whose outputs are the
-    // definition's (Step::writesOutputs) writes its results there, after what they hold, with no
-    // value of its own and no copy; `budget` is the lists' own bytes the instance allows
-    void writeOutputsTo(std::vector<ChunkSink>* sinks, uint64_t budget);
+    // definition's (Step::writesOutputs) writes its results there without a copy. Bounded outputs
+    // are staged per item so their whole size, including the list index and trailer, can be
+    // checked.
+    void writeOutputsTo(std::vector<ChunkSink>* sinks);
+    // Keep only the values and failures when the work and its cancellation token are released.
+    void retainValues();
     // Once done: an output written into its list (writeOutputsTo), as its range there
     bool written(size_t output, uint64_t& at, uint64_t& length) const;
 
@@ -173,14 +181,13 @@ private:
 
     Store& store_;
     std::shared_ptr<const GroupProgram> program_;
-    const CancelToken& cancel_;
+    const CancelToken* cancel_;
     bool keep_;
     std::unique_ptr<State> state_;
     std::vector<Rope> outputs_;
     std::shared_ptr<const GroupFailure> failure_;
     NodeId at_;
     std::vector<ChunkSink>* lists_ = nullptr;
-    uint64_t listBudget_ = UINT64_MAX;
     // Each output's range in its list, when its step wrote it there
     std::vector<std::pair<uint64_t, uint64_t>> ranges_;
     std::vector<char> inLists_;

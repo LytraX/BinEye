@@ -588,8 +588,9 @@ ValueKey itemPlaceholder(const std::string& port) {
     return h.finish();
 }
 
-ValueKey recipeKey(const GroupProgram& p, ChunkHashAlgo algo,
-                   const std::map<std::string, ValueKey>& portKeys) {
+static std::vector<std::optional<ValueKey>> recipeSlots(
+    const GroupProgram& p, ChunkHashAlgo algo, const std::map<std::string, ValueKey>& portKeys,
+    bool probe = false) {
     std::vector<std::optional<ValueKey>> keys(p.slots.size());
     for (size_t i = 0; i < p.slots.size(); ++i) {
         const Slot& s = p.slots[i];
@@ -605,6 +606,9 @@ ValueKey recipeKey(const GroupProgram& p, ChunkHashAlgo algo,
         case Slot::Kind::Fail: {
             KeyHasher h;
             h.add(std::string("bm.group.fail")).add(s.failure->key).add(s.failure->node);
+            if (probe) {
+                for (auto& v : s.failure->values) h.add(v.name).add(v.value);
+            }
             keys[i] = h.finish();
             break;
         }
@@ -660,6 +664,12 @@ ValueKey recipeKey(const GroupProgram& p, ChunkHashAlgo algo,
         for (size_t o = 0; o < st.outs.size(); ++o)
             keys[static_cast<size_t>(st.outs[o])] = outputKey(run, o);
     }
+    return keys;
+}
+
+ValueKey recipeKey(const GroupProgram& p, ChunkHashAlgo algo,
+                   const std::map<std::string, ValueKey>& portKeys) {
+    auto keys = recipeSlots(p, algo, portKeys);
     KeyHasher h;
     h.add(std::string("bm.group.recipe"));
     for (auto& [port, slot] : p.outputs) {
@@ -670,6 +680,51 @@ ValueKey recipeKey(const GroupProgram& p, ChunkHashAlgo algo,
             h.add(std::string("none"));
     }
     return h.finish();
+}
+
+static void collectProbeRecipes(const GroupProgram& p, ChunkHashAlgo algo,
+                                const std::map<std::string, ValueKey>& portKeys,
+                                ProbeRecipes& recipes, const ValueKey* context) {
+    auto keys = recipeSlots(p, algo, portKeys, true);
+    for (auto& [node, outs] : p.probeOutputs) {
+        auto& ports = recipes[node];
+        for (auto& [port, slot] : outs) {
+            KeyHasher h;
+            h.add(port);
+            if (context) h.add(*context);
+            if (slot >= 0 && keys[static_cast<size_t>(slot)])
+                h.add(*keys[static_cast<size_t>(slot)]);
+            ports.push_back(h.finish());
+        }
+    }
+    for (auto& [node, f] : p.refusals) {
+        KeyHasher h;
+        h.add(f->key).add(f->node);
+        if (context) h.add(*context);
+        for (auto& v : f->values) h.add(v.name).add(v.value);
+        recipes[node] = {h.finish()};
+    }
+    for (auto& st : p.steps) {
+        if (!st.sub) continue;
+        std::map<std::string, ValueKey> sub;
+        for (auto& [port, slot] : st.ins) {
+            if (slot >= 0 && keys[static_cast<size_t>(slot)])
+                sub[port] = *keys[static_cast<size_t>(slot)];
+        }
+        if (st.sub->pairDefault && !sub.count(st.sub->pairFrom))
+            sub[st.sub->pairFrom] = st.sub->pairDefault->key;
+        KeyHasher h;
+        if (context) h.add(*context);
+        // A probe inside the step observes its selected run, including its Repeat mode.
+        if (!st.outs.empty()) h.add(*keys[static_cast<size_t>(st.outs.front())]);
+        const auto nestedContext = h.finish();
+        collectProbeRecipes(*st.sub, algo, sub, recipes, &nestedContext);
+    }
+}
+
+void probeRecipes(const GroupProgram& p, ChunkHashAlgo algo,
+                  const std::map<std::string, ValueKey>& portKeys, ProbeRecipes& recipes) {
+    collectProbeRecipes(p, algo, portKeys, recipes, nullptr);
 }
 
 const GroupProgram::Step* GroupProgram::step(const NodeId& at) const {
@@ -745,7 +800,6 @@ struct OpRun : Work {
     bool begun = false;
     // Writing into the job's lists (GroupRunner::writeOutputsTo): each output's start there
     std::vector<ChunkSink>* lists = nullptr;
-    uint64_t listBudget = UINT64_MAX;
     std::vector<uint64_t> starts;
 
     OpRun(Store& s, const Step& step, RunInputs in, const CancelToken& c)
@@ -768,15 +822,12 @@ struct OpRun : Work {
                 pr = std::make_unique<PreparedRun>(
                     prepareRun(*st.spec, st.params, given, st.limits));
                 if (lists) {
-                    // After what the lists hold: the op's own budget, within the instance's
-                    starts.resize(lists->size());
-                    for (size_t p = 0; p < lists->size(); ++p) {
-                        ChunkSink& l = (*lists)[p];
-                        starts[p] = l.written();
-                        uint64_t owned = l.ownBytes(), b = pr->limits.outputBudget;
-                        uint64_t remaining = listBudget - std::min(listBudget, starts[p]);
-                        uint64_t allowed = std::min(remaining, b);
-                        l.setBudget(allowed > UINT64_MAX - owned ? UINT64_MAX : owned + allowed);
+                    starts.reserve(lists->size());
+                    for (auto& sink : *lists) {
+                        starts.push_back(sink.written());
+                        const auto owned = sink.ownBytes();
+                        const auto budget = pr->limits.outputBudget;
+                        sink.setBudget(owned + std::min(budget, UINT64_MAX - owned));
                     }
                 } else {
                     sinks.reserve(st.spec->outputs.size());
@@ -826,15 +877,6 @@ struct OpRun : Work {
             ctx->checkCancel();
         } catch (const OpError& e) {
             cancel.check();
-            if (lists && e.id().name == std::string("limitOutput")) {
-                for (size_t p = 0; p < lists->size(); ++p) {
-                    const auto& sink = (*lists)[p];
-                    const uint64_t remaining = listBudget - std::min(listBudget, starts[p]);
-                    if (remaining <= pr->limits.outputBudget && sink.written() >= listBudget)
-                        throw LimitError(engine_errors::limitOutput,
-                                         {{"budget", byteCount(listBudget)}});
-                }
-            }
             failWith(e);
             drop();
             return true;
@@ -859,7 +901,7 @@ struct OpRun : Work {
         pr.reset();
         sinks.clear();
         if (lists) {
-            for (auto& l : *lists) l.setBudget(listBudget);
+            for (auto& l : *lists) l.setBudget(UINT64_MAX);
         }
     }
 };
@@ -976,7 +1018,10 @@ struct ListRun : Work {
 // A nested group node's one run (an item's, or a pass's): its own GroupRunner
 struct SubRun : Work {
     std::unique_ptr<GroupRunner> runner;
-    std::unique_ptr<GroupRunner> takeKept() override { return std::move(runner); }
+    std::unique_ptr<GroupRunner> takeKept() override {
+        runner->retainValues();
+        return std::move(runner);
+    }
     bool advance(uint64_t room, uint64_t& spent) override {
         if (!runner->advance(room, spent)) return false;
         out = runner->outputs();
@@ -1035,7 +1080,8 @@ struct RepeatRun : Work {
     RepeatMode mode;
     int pairOut = -1;
     bool textRule = false, list = false;
-    const Step* group = nullptr;
+    int64_t timeMs = -1;
+    std::chrono::steady_clock::time_point started;
     Rope input;
     std::function<std::unique_ptr<Work>(const Rope& main)> make;
     uint64_t pass = 0;
@@ -1065,7 +1111,10 @@ struct RepeatRun : Work {
 
     bool advance(uint64_t room, uint64_t& spent) override {
         uint64_t start = spent;
-        if (pass == 0) pass = 1;
+        if (pass == 0) {
+            pass = 1;
+            if (timeMs >= 0) started = std::chrono::steady_clock::now();
+        }
         for (;;) {
             if (!cur) cur = make(pass == 1 ? input : prev[static_cast<size_t>(pairOut)]);
             if (!cur->advance(room - std::min(room, spent - start), spent)) return false;
@@ -1074,14 +1123,6 @@ struct RepeatRun : Work {
             Failed bad;
             for (auto& f : cur->failed) {
                 if (f && !bad) bad = f;
-            }
-            if (!bad && group && group->limits.outputAbsolute >= 0) {
-                auto budget = static_cast<uint64_t>(group->limits.outputAbsolute);
-                if (std::any_of(cur->out.begin(), cur->out.end(),
-                                [budget](const Rope& v) { return v.size() > budget; })) {
-                    bad = failureOf("engine.errors.limitOutput", {{"budget", byteCount(budget)}},
-                                    group->path);
-                }
             }
             if (bad) {
                 if (mode.until == RepeatMode::Until::Fails && k > 1) return finish(prev, k - 1);
@@ -1111,7 +1152,9 @@ struct RepeatRun : Work {
             if (mode.pass && mode.pass == k - 1) selected = std::move(kept);
             kept = std::move(candidate);
             if (mode.pass == k) chosen = outs;
-            if (k >= mode.max) return finish(outs, k);
+            if (k >= mode.max || (timeMs >= 0 && std::chrono::steady_clock::now() - started >=
+                                                     std::chrono::milliseconds(timeMs)))
+                return finish(outs, k);
             prev = std::move(outs);
             pass = k + 1;
             if (spent - start >= room) return false;
@@ -1141,7 +1184,7 @@ GroupRunner::GroupRunner(Store& store, std::shared_ptr<const GroupProgram> progr
                          std::map<std::string, Rope> ports, const CancelToken& cancel, bool keep)
     : store_(store),
       program_(std::move(program)),
-      cancel_(cancel),
+      cancel_(&cancel),
       keep_(keep),
       state_(std::make_unique<State>()) {
     const GroupProgram& p = *program_;
@@ -1190,9 +1233,13 @@ GroupRunner::GroupRunner(Store& store, std::shared_ptr<const GroupProgram> progr
 
 GroupRunner::~GroupRunner() = default;
 
-void GroupRunner::writeOutputsTo(std::vector<ChunkSink>* sinks, uint64_t budget) {
+void GroupRunner::writeOutputsTo(std::vector<ChunkSink>* sinks) {
     lists_ = keep_ ? nullptr : sinks;
-    listBudget_ = budget;
+}
+
+void GroupRunner::retainValues() {
+    state_->cur.reset();
+    cancel_ = nullptr;
 }
 
 bool GroupRunner::written(size_t output, uint64_t& at, uint64_t& length) const {
@@ -1206,7 +1253,8 @@ bool GroupRunner::advance(uint64_t room, uint64_t& spent) {
     State& s = *state_;
     const GroupProgram& p = *program_;
     uint64_t start = spent;
-    cancel_.check();
+    if (!cancel_) return true;
+    cancel_->check();
     while (!s.done) {
         if (!s.cur) {
             while (s.next < p.steps.size() && !s.needed[s.next]) ++s.next;
@@ -1249,10 +1297,7 @@ bool GroupRunner::advance(uint64_t room, uint64_t& spent) {
             }
             s.cur = makeWork(st, std::move(given));
             if (lists_ && st.writesOutputs) {
-                if (auto* run = dynamic_cast<OpRun*>(s.cur.get())) {
-                    run->lists = lists_;
-                    run->listBudget = listBudget_;
-                }
+                if (auto* run = dynamic_cast<OpRun*>(s.cur.get())) run->lists = lists_;
             }
         }
         if (!s.cur->advance(room - std::min(room, spent - start), spent)) return false;
@@ -1349,18 +1394,15 @@ bool GroupRunner::value(const NodeId& path, size_t port, Rope& out, Failed& fail
 std::unique_ptr<GroupRunner::Work> GroupRunner::makeWork(const GroupProgram::Step& st,
                                                          RunInputs given) {
     Store* store = &store_;
-    std::unique_ptr<GroupLimits> limits;
-    if (st.sub && (st.limits.timeMs >= 0 || st.limits.outputAbsolute >= 0))
-        limits = std::make_unique<GroupLimits>(st, cancel_);
-    const CancelToken* cancel = limits ? &limits->token : &cancel_;
+    const CancelToken* parent = cancel_;
     const GroupProgram::Step* sp = &st;
     bool keep = keep_;
     // One run of the step on these inputs (an item's, a pass's)
-    std::function<std::unique_ptr<Work>(RunInputs)> once = [store, cancel, sp, keep](RunInputs in) {
+    std::function<std::unique_ptr<Work>(RunInputs)> once = [store, parent, sp, keep](RunInputs in) {
         const GroupProgram::Step& st = *sp;
         if (st.kind == Step::Kind::Op) {
             if (!st.lifted)
-                return std::unique_ptr<Work>(new OpRun(*store, st, std::move(in), *cancel));
+                return std::unique_ptr<Work>(new OpRun(*store, st, std::move(in), *parent));
             auto lr = std::make_unique<ListRun>(*store);
             lr->ports = st.liftedPorts;
             lr->outItems = st.outItems;
@@ -1382,20 +1424,29 @@ std::unique_ptr<GroupRunner::Work> GroupRunner::makeWork(const GroupProgram::Ste
             }
             auto shared = std::make_shared<RunInputs>(std::move(in));
             ListRun* raw = lr.get();
-            lr->make = [store, cancel, sp, shared, raw](uint64_t i) {
+            lr->make = [store, parent, sp, shared, raw](uint64_t i) {
                 RunInputs one = *shared;
                 for (size_t k = 0; k < raw->ports.size(); ++k)
                     one[raw->ports[k]] = raw->lists[k].itemRope(i);
-                return std::unique_ptr<Work>(new OpRun(*store, *sp, std::move(one), *cancel));
+                return std::unique_ptr<Work>(new OpRun(*store, *sp, std::move(one), *parent));
             };
             return std::unique_ptr<Work>(std::move(lr));
         }
+        std::unique_ptr<GroupLimits> limits;
+        if (st.limits.timeMs >= 0 || st.limits.outputAbsolute >= 0)
+            limits = std::make_unique<GroupLimits>(st, *parent);
+        const CancelToken* cancel = limits ? &limits->token : parent;
+        auto wrap = [&](std::unique_ptr<Work> work) -> std::unique_ptr<Work> {
+            if (!limits) return work;
+            limits->inner = std::move(work);
+            return std::move(limits);
+        };
         std::map<std::string, Rope> ports(in.begin(), in.end());
         if (!st.lifted) {
             auto sr = std::make_unique<SubRun>();
             sr->runner =
                 std::make_unique<GroupRunner>(*store, st.sub, std::move(ports), *cancel, keep);
-            return std::unique_ptr<Work>(std::move(sr));
+            return wrap(std::move(sr));
         }
         auto lr = std::make_unique<ListRun>(*store);
         lr->ports = st.liftedPorts;
@@ -1426,20 +1477,15 @@ std::unique_ptr<GroupRunner::Work> GroupRunner::makeWork(const GroupProgram::Ste
                                                        keep && i == 0);
             return std::unique_ptr<Work>(std::move(sr));
         };
-        return std::unique_ptr<Work>(std::move(lr));
+        return wrap(std::move(lr));
     };
-    auto wrap = [&](std::unique_ptr<Work> work) -> std::unique_ptr<Work> {
-        if (!limits) return work;
-        limits->inner = std::move(work);
-        return std::move(limits);
-    };
-    if (!st.repeat) return wrap(once(std::move(given)));
+    if (!st.repeat) return once(std::move(given));
     auto rr = std::make_unique<RepeatRun>();
     rr->mode = *st.repeat;
     rr->pairOut = st.pairOut;
     rr->textRule = st.textRule;
     rr->list = st.lifted || st.repeatList;
-    if (st.sub) rr->group = &st;
+    rr->timeMs = st.limits.timeMs;
     std::string pairPort = st.pairIn >= 0 && static_cast<size_t>(st.pairIn) < st.ins.size()
                                ? st.ins[static_cast<size_t>(st.pairIn)].first
                                : std::string();
@@ -1453,7 +1499,7 @@ std::unique_ptr<GroupRunner::Work> GroupRunner::makeWork(const GroupProgram::Ste
         in[pairPort] = main;
         return once(std::move(in));
     };
-    return wrap(std::move(rr));
+    return rr;
 }
 
 } // namespace bineye::bitsmixer

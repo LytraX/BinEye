@@ -285,6 +285,17 @@ private:
             t_.check(r.value("errorNode", std::string()) == e["errorNode"].get<std::string>(),
                      label + ": the error came from " + r.value("errorNode", std::string()));
         }
+        if (e.contains("sizeRange")) {
+            // Time stops can retain different passes on different executors.
+            const auto& range = e["sizeRange"];
+            bool within =
+                r.contains("size") && r["size"] >= range.at(0) && r["size"] <= range.at(1);
+            t_.check(within, label + ": size " + r.value("size", json()).dump() + " within " +
+                                 range.dump());
+            r.erase("size");
+            r.erase("sha256");
+            r["withinSizeRange"] = within;
+        }
         if (e.contains("cut")) {
             t_.check(r.contains("cut") && r["cut"] == e["cut"],
                      label + ": cut " + (r.contains("cut") ? r["cut"].dump() : "none") +

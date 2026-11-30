@@ -49,6 +49,7 @@ export interface SheetsState {
   tabs: SheetTab[];
   /** The sheet shown (in sheet-store.ts) */
   activeId: string;
+  documentLoad: number;
   /** Every other sheet */
   held: Record<string, HeldSheet>;
 
@@ -168,6 +169,7 @@ export function onBeforeSwitch(fn: () => void): () => void {
 export const useSheetsStore = create<SheetsState>()((set, get) => ({
   tabs: [{ id: 'sheet-1', displayName: 'Sheet 1' }],
   activeId: 'sheet-1',
+  documentLoad: 0,
   held: {},
 
   select(id) {
@@ -228,6 +230,7 @@ export const useSheetsStore = create<SheetsState>()((set, get) => ({
   },
 
   loadAll(sheets, activeId) {
+    set({ documentLoad: get().documentLoad + 1 });
     openHooks.discard();
     const list = sheets.length
       ? sheets

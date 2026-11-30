@@ -190,7 +190,7 @@ export const useEngineStore = create<EngineState>()((set, get) => ({
     let nextSeen: Record<string, number> | null = null;
     const now = performance.now();
     for (const [id, s] of Object.entries(nodes)) {
-      if (cancelled[id]) continue;
+      if (cancelled[id] && (s.state === 'running' || s.state === 'waiting')) continue;
       if (!sameStatus(status[id], s)) {
         nextStatus ??= { ...status };
         nextStatus[id] = s;

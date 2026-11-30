@@ -355,7 +355,43 @@ void perItemTarget(Tally& t, const std::string& spillRoot, std::ofstream* report
 
 } // namespace
 
+static void innerListFirstChunk(Tally& t, const std::string& spillRoot) {
+    StoreConfig config;
+    config.spillRoot = spillRoot;
+    Store store(config);
+    Graph graph = readGraph(store, json::parse(R"({
+        "chains": {"inner": {
+            "nodes": {
+                "i":{"type":"chainInput","port":"i1","valueType":"bytes"},
+                "split":{"type":"op","op":"list.split.chunk","params":{"size":1}},
+                "rev":{"type":"op","op":"bytes.order.reverse"}
+            },
+            "wires":[{"from":"i.out","to":"split.in"},{"from":"split.out","to":"rev.in"}],
+            "outputs":[{"port":"o1","from":"rev.out","valueType":"list<bytes>"}]
+        }},
+        "nodes":{
+            "g":{"type":"chain","chain":"inner"},
+            "source":{"type":"input","value":{"text":"a"}}
+        },
+        "wires":[{"from":"source.out","to":"g.i1"}]
+    })"));
+    auto program = compileGroup(graph, "g", graph.chains(), "g");
+    const std::vector<uint8_t> bytes(5000, 'a');
+    CancelToken cancel;
+    GroupRunner runner(
+        store, program,
+        {{"i1", InputValue::bytes(store, bytes.data(), bytes.size(), ValueType::Bytes)->rope}},
+        cancel);
+    uint64_t spent = 0;
+    while (!runner.advance(UINT64_MAX, spent)) {
+    }
+    const auto& output = runner.outputs().front();
+    t.check(!runner.failure() && output.pieceCount() > 1 && output.piece(0).length == 4096,
+            "an inner lifted list writes its first 4 KiB in one chunk");
+}
+
 void runChainTests(Tally& t, const std::string& spillRoot, std::ofstream* report) {
+    innerListFirstChunk(t, spillRoot);
     atTheLimit(t, spillRoot, report);
     editInside(t, spillRoot, report);
     perItemTarget(t, spillRoot, report);

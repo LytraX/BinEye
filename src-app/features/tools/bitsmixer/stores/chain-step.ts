@@ -11,6 +11,7 @@ import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { baseLevel, useOpenChain } from './open-chain';
 import { flowOf } from './ports';
 import { repeating } from './repeat';
+import { isBypassed } from './bypass';
 
 export interface ChainStep {
   /** The item shown, from 1 */
@@ -34,15 +35,15 @@ export function setStep(step: Partial<Pick<ChainStep, 'item' | 'pass'>>): void {
 }
 
 /** The engine's counts for the stepped instance: a step past them comes back within them */
-export function setStepCounts(items: number, passes: number): void {
+export function setStepCounts(items: number | undefined, passes: number | undefined): void {
   const now = useChainStep.getState();
-  if (items === now.items && passes === now.passes) return;
-  useChainStep.setState({
-    items,
-    passes,
-    item: items > 0 ? Math.min(now.item, items) : now.item,
-    pass: passes > 0 ? Math.min(now.pass, passes) : now.pass,
-  });
+  const item = items === undefined ? now.item : Math.min(now.item, Math.max(items, 1));
+  const pass = passes === undefined ? now.pass : Math.min(now.pass, Math.max(passes, 1));
+  items ??= now.items;
+  passes ??= now.passes;
+  if (items === now.items && passes === now.passes && item === now.item && pass === now.pass)
+    return;
+  useChainStep.setState({ items, passes, item, pass });
 }
 
 /** Back to the first item and pass (the levels left, or another instance stepped) */
@@ -69,7 +70,7 @@ export function steppedInstance(): SteppedInstance | null {
     if (!id || !sheet) return null;
     path.push(id);
     const node = sheet.nodes.find(n => n.id === id);
-    if (node?.kind !== 'chain' || node.raw.bypass === true) continue;
+    if (node?.kind !== 'chain' || isBypassed(node)) continue;
     const passes = repeating(node);
     const t = flowOf(sheet, id).typing;
     const items = !!t && t.ok && t.lifted;

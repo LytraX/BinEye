@@ -32,7 +32,7 @@ import { openPath } from '@/bitsmixer/stores/open-chain';
 import { setStep } from '@/bitsmixer/stores/chain-step';
 import { flowOf, liftedPorts, missingInput } from '@/bitsmixer/stores/ports';
 import { useCheckResults } from '@/bitsmixer/stores/check-results';
-import { passingPair } from '@/bitsmixer/stores/bypass';
+import { isBypassed, passingPair } from '@/bitsmixer/stores/bypass';
 import {
   REPEAT_MAX_LIMIT,
   REPEAT_SIZE_LIMIT,
@@ -350,17 +350,18 @@ export function stateLine(
       const typing = shown?.kind === 'chain' ? flowOf(sheet, nodeId).typing : undefined;
       const group =
         shown?.kind === 'chain' &&
-        shown.raw.bypass !== true &&
+        !isBypassed(shown) &&
         (repeating(shown) || (typing?.ok && typing.lifted));
       const inner = group ? null : chainPath(sheet, nodeId, state.inner, state.innerOp);
       if (inner) title = inner.titles.join(' › ');
       if (group) {
-        const item = state.items
-          ? t('tools.bitsmixer.list.chainProgress' as TranslationKey, {
-              item: Math.min(done + 1, Math.max(total, 1)).toLocaleString('en-US'),
-              items: total.toLocaleString('en-US'),
-            })
-          : '';
+        const item =
+          state.items && total > 0
+            ? t('tools.bitsmixer.list.chainProgress' as TranslationKey, {
+                item: Math.min(done + 1, Math.max(total, 1)).toLocaleString('en-US'),
+                items: total.toLocaleString('en-US'),
+              })
+            : '';
         if (state.repeat) {
           const pass = t('tools.bitsmixer.repeat.running', {
             node: title,
@@ -368,7 +369,9 @@ export function stateLine(
           });
           return item ? `${pass}, ${item}` : pass;
         }
-        return `${title}: ${item}`;
+        return item
+          ? `${title}: ${item}`
+          : t('tools.bitsmixer.status.runningUnknown', { node: title });
       }
       // A repeat: the pass under way, with that pass's progress
       if (state.repeat) {

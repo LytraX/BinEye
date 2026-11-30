@@ -186,13 +186,25 @@ void Builder::add(uint64_t offset, uint64_t length) {
     if (count_ == 0) {
         base_ = offset;
         stride_ = length;
-    } else if (strided_) {
-        bool next = offset == prevEnd_ && last_ == stride_;
-        if (!next || length > stride_) strided_ = false;
+    } else {
+        strided_ = continuesStride(offset, length);
     }
     last_ = length;
     prevEnd_ = offset + length;
     ++count_;
+}
+
+bool Builder::continuesStride(uint64_t offset, uint64_t length) const {
+    return strided_ && offset == prevEnd_ && last_ == stride_ && length <= stride_;
+}
+
+uint64_t Builder::metadataSize() const {
+    return kTrailer + (strided_ && stride_ > 0 ? 0 : count_ * kEntry);
+}
+
+uint64_t Builder::metadataSizeAfter(uint64_t offset, uint64_t length) const {
+    const bool packed = count_ == 0 ? length > 0 : stride_ > 0 && continuesStride(offset, length);
+    return kTrailer + (packed ? 0 : (count_ + 1) * kEntry);
 }
 
 void Builder::finish() {

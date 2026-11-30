@@ -167,6 +167,8 @@ using TicketPtr = std::shared_ptr<Ticket>;
 // stages. A test blocks in them to drive threads into an order it wants.
 struct EvaluatorHooks {
     std::function<void(const std::vector<NodeId>& nodes)> sliceStart, sliceEnd;
+    // The group has computed its values and is about to publish them under the evaluator lock.
+    std::function<void(const NodeId& node, bool probe, bool lifted)> groupFinish;
 };
 
 struct EvaluatorCounters {

@@ -5,6 +5,6 @@ import type { Tr } from '@/bitsmixer/utils/tr';
 /** A type's words on a row: "text", or a list's "list of texts" */
 export function typeWords(t: Tr, type: string) {
   const item = itemOf(type);
-  if (!item) return t(`tools.bitsmixer.types.${type}`);
+  if (!item) return t(`tools.bitsmixer.types.${type}`, { defaultValue: type });
   return t('tools.bitsmixer.types.listOf', { items: t(`tools.bitsmixer.types.plural.${item}`) });
 }

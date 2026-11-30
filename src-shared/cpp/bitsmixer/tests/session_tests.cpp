@@ -131,30 +131,25 @@ void chainDefaults(Tally& t, Session& s, const std::string& mode) {
 }
 
 void groupFinishAfterEdit(Tally& t, const std::string& spillRoot) {
-    struct DuringRead : ChunkSource {
-        mutable std::function<void()> callback;
-        uint64_t size() const override { return 3; }
-        bool readAt(uint64_t offset, uint8_t* data, size_t count) const override {
-            if (offset > size() || count > size() - offset) return false;
-            if (auto edit = std::exchange(callback, {})) edit();
-            constexpr char bytes[] = "abc";
-            std::copy_n(&bytes[offset], count, data);
-            return true;
-        }
-    };
-    for (int test = 0; test < 3; ++test) {
-        const bool probe = test != 0;
-        const bool remove = test != 2;
+    enum class EditCase { Once, Probe, Lifted, Unrelated, SideParam };
+    for (auto test : {EditCase::Once, EditCase::Probe, EditCase::Lifted, EditCase::Unrelated,
+                      EditCase::SideParam}) {
+        const bool lifted = test == EditCase::Lifted;
+        const bool probe = test != EditCase::Once && !lifted;
+        const bool remove = test != EditCase::Unrelated && test != EditCase::SideParam;
         Session s(sessionConfig(spillRoot, true));
-        auto source = std::make_shared<DuringRead>();
-        s.addFile("late", source, "late:1");
         auto graph = json::parse(R"({
             "chains": {"def": {
                 "nodes": {
                     "i": {"type":"chainInput","port":"i1","valueType":"bytes"},
-                    "rev": {"type":"op","op":"bytes.order.reverse"}
+                    "rev": {"type":"op","op":"bytes.order.reverse"},
+                    "constant": {"type":"input","value":{"text":"abcd"}},
+                    "side": {"type":"op","op":"bytes.order.reverse","params":{"unit":1}}
                 },
-                "wires": [{"from":"i.out","to":"rev.in"}],
+                "wires": [
+                    {"from":"i.out","to":"rev.in"},
+                    {"from":"constant.out","to":"side.in"}
+                ],
                 "outputs": [
                     {"port":"o1","from":"rev.out","valueType":"bytes"},
                     {"port":"o2","valueType":"bytes"}
@@ -162,37 +157,58 @@ void groupFinishAfterEdit(Tally& t, const std::string& spillRoot) {
                 "pair": {"from":"i1","to":"o1"}
             }},
             "nodes": {
-                "source": {"type":"input","value":{"file":"late"}},
+                "source": {"type":"input","value":{"text":"abc"}},
                 "g": {"type":"chain","chain":"def","repeat":{"until":"count","max":1}}
             },
             "wires": [{"from":"source.out","to":"g.i1"}]
         })");
+        if (lifted) {
+            graph["nodes"]["g"].erase("repeat");
+            graph["nodes"]["chunks"] =
+                json::parse(R"({"type":"op","op":"list.split.chunk","params":{"size":3}})");
+            graph["wires"] = json::parse(R"([
+                {"from":"source.out","to":"chunks.in"},
+                {"from":"chunks.out","to":"g.i1"}
+            ])");
+        }
         s.command({{"cmd", "load"}, {"graph", graph}});
         Request request;
-        request.node = probe ? "g/i" : "g";
+        request.node = probe ? "g/side" : "g";
         request.pass = probe ? 1 : 0;
         bool edited = false;
-        source->callback = [&] {
+        EvaluatorHooks hooks;
+        hooks.groupFinish = [&](const NodeId& node, bool finishingProbe, bool finishingLifted) {
+            if (edited || node != "g" || finishingProbe != probe || finishingLifted != lifted)
+                return;
+            edited = true;
             if (remove) {
                 graph["nodes"].erase("g");
                 graph["wires"] = json::array();
+            } else if (test == EditCase::SideParam) {
+                graph["chains"]["def"]["nodes"]["side"]["params"]["unit"] = 2;
             } else {
                 graph["nodes"]["other"] = {{"type", "input"}, {"value", {{"text", "independent"}}}};
             }
             s.command({{"cmd", "load"}, {"graph", graph}});
-            edited = true;
         };
+        s.evaluator().setHooks(std::move(hooks));
         s.request(1, request, 0);
         Completion result;
         const bool got = waitFor(s, 1, result, 5000);
-        if (remove) {
-            t.check(edited && got && result.outcome == Ticket::Outcome::Stale,
-                    probe ? "session: an edited probe completes stale"
-                          : "session: an edited group with an unwired output completes stale");
-        } else {
+        if (test == EditCase::Unrelated) {
             t.check(edited && got && result.outcome == Ticket::Outcome::Value &&
-                        text(result.window) == "abc",
-                    "session: a probe survives an unrelated edit");
+                        text(result.window) == "dcba",
+                    "session: a probe survives an unrelated edit before publication");
+        } else {
+            const char* name = lifted ? "lifted group" : probe ? "probe" : "whole group";
+            t.check(edited && got && result.outcome == Ticket::Outcome::Stale,
+                    std::string("session: an edited ") + name + " completes stale");
+        }
+        if (test == EditCase::SideParam) {
+            s.request(2, request, 0);
+            t.check(waitFor(s, 2, result, 5000) && result.outcome == Ticket::Outcome::Value &&
+                        text(result.window) == "cdab",
+                    "session: a probe reads the changed side branch after the old work finishes");
         }
     }
 }

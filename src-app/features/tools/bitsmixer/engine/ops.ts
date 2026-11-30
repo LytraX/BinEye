@@ -173,7 +173,11 @@ export function errorText(
     });
   }
   // An item's error in a run per item, or a match's in Values: "Item 7 of 12: ..."
-  if (values.item !== undefined && values.items !== undefined) {
+  if (
+    error.key !== 'engine.errors.chainNoItem' &&
+    values.item !== undefined &&
+    values.items !== undefined
+  ) {
     return i18n.t('tools.bitsmixer.list.itemError', {
       item: Number(values.item).toLocaleString('en-US'),
       items: Number(values.items).toLocaleString('en-US'),

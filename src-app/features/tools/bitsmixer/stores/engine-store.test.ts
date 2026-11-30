@@ -88,4 +88,14 @@ describe('a run ends whatever order the messages come in', () => {
     s.endRuns(['a'], 'cancelled');
     expect(useEngineStore.getState().status.a).toEqual(error);
   });
+  it('keeps a done status after cancel and ignores a late running status', () => {
+    const store = useEngineStore.getState();
+    store.mergeStatus({ a: running }, 1);
+    store.endRuns(['a'], 'cancelled');
+    store.setCancelled(['a'], true);
+    store.mergeStatus({ a: running }, 1);
+    expect(useEngineStore.getState().status.a?.state).toBe('cancelled');
+    store.mergeStatus({ a: done }, 1);
+    expect(useEngineStore.getState().status.a).toEqual(done);
+  });
 });

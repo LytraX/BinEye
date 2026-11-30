@@ -26,6 +26,8 @@ import {
 import { writeDetected } from '@/bitsmixer/features/text/use-auto-encoding';
 import type { BmGraph } from '@shared/tools/bitsmixer/client/types';
 import { runtime, scopeGraph, shownErrorNode, withProbes } from './runtime';
+import { chainErrorText } from './chain-path';
+import { i18n } from '@i18n';
 
 /** The engine client's status calls, each answered when the test says */
 const statusCalls: { nodes?: string[]; answer: (s: Record<string, BmNodeStatus>) => void }[] = [];
@@ -144,7 +146,7 @@ const inner = definition(
 );
 const outer = definition(
   2,
-  [instance(inner, 'part')],
+  [instance(inner, 'part'), instance(inner, 'n5')],
   [edge('c1', 'part', 'out', 'i1'), edge('part', 'c2', 'o1')]
 );
 
@@ -363,6 +365,76 @@ it('keeps a cancelled tab node cancelled when an instance is opened and left', a
   expect(useEngineStore.getState().cancelled.rev).toBe(true);
   expect(useEngineStore.getState().status.rev?.state).toBe('cancelled');
   useEngineStore.getState().setCancelled(['rev'], false);
+});
+
+it('clears cancellations on a document load with the same sheet and node IDs', async () => {
+  goTo(0);
+  const { nodes, edges, viewport, hideSpeedNotes } = useSheetStore.getState();
+  const sheet = { id: 'sheet-1', displayName: 'Sheet 1', nodes, edges, viewport, hideSpeedNotes };
+  runtime.cancel('n5');
+  openInstance('n5');
+  await ticks();
+  useSheetsStore.getState().loadAll([sheet], sheet.id);
+  await ticks();
+  expect(useEngineStore.getState().cancelled.n5).toBeUndefined();
+  expect(useEngineStore.getState().status.n5?.state).not.toBe('cancelled');
+});
+
+it('keeps Run in effect across level changes and clears descendants when an instance runs', async () => {
+  goTo(0);
+  runtime.cancel('rev');
+  openInstance('n5');
+  await ticks();
+  goTo(0);
+  expect(useEngineStore.getState().cancelled.rev).toBe(true);
+  runtime.run('rev');
+  openInstance('n5');
+  openInstance('part');
+  runtime.cancel('rev');
+  goTo(0);
+  runtime.run('n5');
+  openInstance('n5');
+  openInstance('part');
+  expect(useEngineStore.getState().cancelled.rev).toBeUndefined();
+  goTo(0);
+  expect(useEngineStore.getState().cancelled.rev).toBeUndefined();
+});
+
+it('drops parked inner cancellations after an upstream edit', async () => {
+  goTo(0);
+  const sheet = useSheetStore.getState();
+  const input = { node: 'n5', port: 'i1' };
+  expect(sheet.connect({ node: 'rev', port: 'out' }, input)).toBe(true);
+  openInstance('n5');
+  openInstance('part');
+  runtime.cancel('rev');
+  goTo(0);
+  useSheetStore.getState().setParam('rev', 'unit', 4);
+  await ticks();
+  openInstance('n5');
+  openInstance('part');
+  expect(useEngineStore.getState().cancelled.rev).toBeUndefined();
+  goTo(0);
+  useSheetStore.getState().disconnect(input);
+});
+
+it('names the nested chain from the engine scope when the shown sheet has the same root ID', () => {
+  goTo(0);
+  openInstance('n5');
+  i18n.addResource(
+    'en',
+    'translation',
+    'tools.bitsmixer.engine.errors.chainNoItem',
+    '{{node}} has no item {{item}}: its list has {{items}}'
+  );
+  expect(
+    chainErrorText(useSheetStore.getState(), 'part', {
+      key: 'engine.errors.chainNoItem',
+      node: 'part',
+      values: { node: 'n5/part', item: '3', items: '1' },
+    })
+  ).toBe('Chain 2 › Chain 1 has no item 3: its list has 1');
+  goTo(0);
 });
 
 it('keeps a failed third pass selected when status reports two successful passes', async () => {
