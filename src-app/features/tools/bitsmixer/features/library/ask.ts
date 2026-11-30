@@ -21,7 +21,10 @@ export interface AskConfig<T> {
   icon?: 'info' | 'warning' | 'error' | 'success' | 'prompt';
   buttons: readonly AskButton<T>[];
   cancel: string;
-  /** The main button's work, done before the dialog closes */
+  /**
+   * The main button's work, done before the dialog closes. It must not reject: it reports its own
+   * failure (the dialog would otherwise never answer)
+   */
   running?: (signal: AbortSignal) => Promise<void>;
   /** The work starts as the dialog opens, the main button showing it runs */
   runAtOnce?: boolean;

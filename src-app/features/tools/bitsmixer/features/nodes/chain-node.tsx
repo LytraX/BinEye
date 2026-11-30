@@ -26,6 +26,7 @@ import {
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { chainColor } from './node-look';
 import { useLineage } from '@/bitsmixer/stores/library-store';
+import { originText } from '@/bitsmixer/features/library/chain-row';
 import { InputType, OP_NODE_MIN_WIDTH } from './op-node';
 import { ParamRow } from './param-row';
 import { ResultStrip } from './result-strip';
@@ -42,15 +43,6 @@ export function ChainMark({ hint }: { hint?: () => string }) {
       {hint && <HoverHint hint={hint} placement="top" />}
     </>
   );
-}
-
-/** An instance's origin in words, from its lineage */
-function originWords(t: (key: string) => string, lineage: ReturnType<typeof useLineage>): string {
-  if (!lineage || lineage.case === 'unknown') return '';
-  if (lineage.case === 'madeByNewer') return t('tools.bitsmixer.library.mark.madeByNewer');
-  if (lineage.case === 'notShipped') return t('tools.bitsmixer.library.mark.notShipped');
-  if (lineage.case === 'notInLibrary') return t('tools.bitsmixer.library.mark.notInLibrary');
-  return t(`tools.bitsmixer.library.origin.${lineage.origin}`);
 }
 
 /**
@@ -115,7 +107,7 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
   useRenameAsked(node.id, rename);
   const lineage = useLineage(definition);
   const originHint = useCallback(
-    () => originWords(t as unknown as (key: string) => string, lineage),
+    () => originText(t as unknown as Parameters<typeof originText>[0], lineage),
     [t, lineage]
   );
   const { inputs, outputs } = useMemo(() => chainPorts(definition), [definition]);

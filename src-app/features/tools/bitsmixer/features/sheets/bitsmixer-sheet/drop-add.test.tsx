@@ -17,6 +17,7 @@ import { useEntries } from '@/bitsmixer/features/picker/picker';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { goTo, openInstance } from '@/bitsmixer/stores/open-chain';
+import { searchEntries } from '@/bitsmixer/features/picker/picker-search';
 import { dropCandidates, everyCandidate, firstOutput, type DropCandidate } from './drop-add';
 
 void i18n;
@@ -231,6 +232,26 @@ describe('Quick add offers what the picker lists', () => {
     }
   });
 
+  it('lists the document’s chain in the Chains group, offered where its ports fit', () => {
+    const entries = pickerEntries();
+    const chain = entries.find(e => e.key === `chain:ch-${'c'.repeat(32)}`);
+    expect(chain).toMatchObject({ group: 'chains', inDocument: true, title: 'Keyed' });
+    // A bytes wire lands on its bytes input, as on an op's
+    const c = dropCandidates(entries, { direction: 'output', carried: 'bytes' }, tr);
+    expect(find(c, chain?.key ?? '')?.landing).toBe('i1');
+    // From an empty bytes input: its bytes output feeds it
+    const back = dropCandidates(entries, { direction: 'input', port: keyPort }, tr);
+    expect(find(back, chain?.key ?? '')?.landing).toBe('o1');
+    // Quick add has it, and the picker's search finds it by its name
+    expect(everyCandidate(entries).map(x => x.entry.key)).toContain(chain?.key);
+    expect(searchEntries(entries, 'keyed').map(e => e.key)).toContain(chain?.key);
+  });
+
+  it('offers no chain inside its own definition', () => {
+    expect(openInstance('n1')).toBe(true);
+    expect(pickerEntries().some(e => e.key.startsWith('chain:'))).toBe(false);
+  });
+
   it('offers no Chain input or output on a sheet', () => {
     const entries = pickerEntries();
     const c = [
@@ -282,13 +303,13 @@ describe('Quick add offers what the picker lists', () => {
     const offered = everyCandidate(entries).map(c => c.entry.key);
     // Every entry, each made as the picker makes it
     expect([...offered].sort()).toEqual([...listed].sort());
-    // In the picker's grouped order: the inputs, wiring, monitors, then the categories in theirs,
-    // each group whole
+    // In the picker's grouped order: the inputs, wiring, monitors, the chains, then the categories
+    // in theirs, each group whole
     const groupOf = new Map(entries.map(e => [e.key, e.group as string]));
     const runs = offered
       .map(k => groupOf.get(k) as string)
       .filter((g, k, all) => k === 0 || all[k - 1] !== g);
-    const order = ['inputs', 'wiring', 'monitors', ...CATEGORY_ORDER];
+    const order = ['inputs', 'wiring', 'monitors', 'chains', ...CATEGORY_ORDER];
     expect(runs).toEqual(order.filter(g => runs.includes(g)));
     // The inputs first: the Input, the Number and List inputs, a definition's ports among them
     const first = everyCandidate(entries)

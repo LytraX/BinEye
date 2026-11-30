@@ -15,12 +15,19 @@
  * hover, or P on a focused row; pinned entries are a group at the top, in the order they were
  * pinned, while the search is empty, and keep their pin mark in a search's results. Nothing is
  * pinned by default; the pins are a preference too (`bm-settings`'s `picker.pinned`).
+ *
+ * Chains (bitsmixer-chains.md 5.1, chain-entries.ts): a built-in chain in its category among the
+ * ops; the *Chains* group, after the monitors, with the library's chains and, quietly, "In this
+ * document"; its title's `+` is *New chain*, its `⋯` the library's place. A chain entry has the
+ * chain mark before its title, its hover (chain-entry-hint.tsx, the checks run as it opens) and its
+ * menu (a right-click, or its `⋯`: chain-entry-menu.tsx).
  */
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import {
   LuChevronDown,
+  LuEllipsis,
   LuPanelLeftClose,
   LuPanelLeftOpen,
   LuPin,
@@ -28,9 +35,16 @@ import {
   LuSearch,
   LuX,
 } from 'react-icons/lu';
-import Button from '@mui/joy/Button';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { newChain, useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { useChainsStore } from '@/bitsmixer/stores/chains';
+import { lineageSources, useLibraryStore } from '@/bitsmixer/stores/library-store';
+import { listChains, type ListedChain } from '@/bitsmixer/stores/chain-list';
+import { ChainRow } from '@/bitsmixer/features/library/chain-row';
+import { openLibraryPlace } from '@/bitsmixer/features/library/library-place';
+import { chainEntry, chainsGroup, withBuiltInChains } from './chain-entries';
+import { ChainEntryHint } from './chain-entry-hint';
+import { ChainEntryMenu } from './chain-entry-menu';
 import { chainColor } from '@/bitsmixer/features/nodes/node-look';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { FlexyScrollbar } from '@ui/flexy-scrollbar/flexy-scrollbar';
@@ -80,11 +94,15 @@ export interface Entry extends PickerEntry {
   /** Its signature: the inputs' and outputs' glyphs, each with its hover */
   inputs: SignaturePort[];
   outputs: SignaturePort[];
+  /** A chain's entry: the chain as listed (chain-list.ts) */
+  chain?: ListedChain;
+  /** Listed quietly under "In this document" in the *Chains* group */
+  inDocument?: boolean;
 }
 
-export type Group = OpCategory | 'inputs' | 'wiring' | 'monitors' | 'pinned';
+export type Group = OpCategory | 'inputs' | 'wiring' | 'monitors' | 'chains' | 'pinned';
 
-const GROUP_ORDER: readonly Group[] = ['inputs', 'wiring', 'monitors', ...CATEGORY_ORDER];
+const GROUP_ORDER: readonly Group[] = ['inputs', 'wiring', 'monitors', 'chains', ...CATEGORY_ORDER];
 
 /** The entries in the order the picker lists them with no search: its groups, each in its order */
 export function pickerOrder(entries: readonly Entry[]): Entry[] {
@@ -98,6 +116,18 @@ export function useEntries(): Entry[] {
   const { t } = useTranslation();
   // Inside a chain's definition: its ports are offered, and File isn't (a definition holds none)
   const inDefinition = useOpenChain(s => s.levels.length > 0);
+  const openIds = useOpenChain(s => s.levels.map(l => l.chain.id).join(' '));
+  const versions = useChainsStore(s => s.versions);
+  const library = useLibraryStore(s => s.entries);
+  const chains = useMemo(
+    () =>
+      listChains(
+        versions,
+        library?.flatMap(e => (e.ok ? [{ chain: e.chain, uses: e.uses }] : [])) ?? null,
+        lineageSources(library)
+      ),
+    [versions, library]
+  );
   return useMemo(() => {
     const parsers = parserTitles();
     const ports: Entry[] = inDefinition
@@ -298,8 +328,15 @@ export function useEntries(): Entry[] {
           )
       );
     const shown = inDefinition ? sources.filter(e => e.node.kind !== 'file') : sources;
-    return [...shown, ...ports, ...ops, ...picks];
-  }, [t, inDefinition]);
+    // A chain open here, or one holding it, can't go inside it: not offered while it's open
+    const open = new Set(openIds.split(' ').filter(Boolean));
+    const listed = chains
+      .filter(c => !open.has(c.id) && !c.uses.some(u => open.has(u.id)))
+      .map(c => chainEntry(t as unknown as Parameters<typeof chainEntry>[0], c));
+    const builtIn = listed.filter(e => e.group !== 'chains');
+    const own = chainsGroup(listed.filter(e => e.group === 'chains'));
+    return [...shown, ...ports, ...own, ...withBuiltInChains(ops, builtIn), ...picks];
+  }, [t, inDefinition, chains, openIds]);
 }
 
 /**
@@ -340,6 +377,11 @@ export function Picker() {
   const focusSearch = useRef(false);
   const [query, setQuery] = useState('');
   const [ghost, setGhost] = useState<{ entry: Entry; x: number; y: number } | null>(null);
+  // A chain entry's menu: the entry, and where it opens (its `⋯`, or the right-click's point)
+  const [menu, setMenu] = useState<{
+    entry: Entry;
+    at: HTMLElement | { x: number; y: number };
+  } | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   // The list scrolls inside the column, with the app's scrollbar shown while it overflows and a
   // fade at its bottom while there's more below
@@ -372,6 +414,16 @@ export function Picker() {
   // each keeps the search's order inside it, and all are open; the folding comes back after
   const groups = useMemo(() => {
     const list = pickerGroups<Entry, Group>(entries, query, GROUP_ORDER, folded);
+    // The Chains group stays while the search is empty, its + and ⋯ on its title, though it lists
+    // nothing yet
+    if (!searching && !list.some(g => g.group === 'chains')) {
+      const at = list.findIndex(g => GROUP_ORDER.indexOf(g.group) > GROUP_ORDER.indexOf('chains'));
+      list.splice(at < 0 ? list.length : at, 0, {
+        group: 'chains',
+        entries: [],
+        open: !folded.includes('chains'),
+      });
+    }
     // The pinned entries on top while the search is empty
     const pins = searching ? [] : pinnedEntries(entries, pinned);
     return pins.length > 0
@@ -548,7 +600,11 @@ export function Picker() {
                 group !== 'inputs' &&
                 group !== 'wiring' &&
                 group !== 'monitors' &&
+                group !== 'chains' &&
                 group !== 'pinned';
+              const isChains = group === 'chains';
+              // The first of the document's own chains: "In this document" goes before it
+              const firstOwn = isChains ? list.find(e => e.inDocument) : undefined;
               const name = isOps
                 ? t(`tools.bitsmixer.picker.categories.${group}`)
                 : t(`tools.bitsmixer.picker.groups.${group}`);
@@ -562,7 +618,13 @@ export function Picker() {
                     </h3>
                   ) : (
                     // The title is the group's toggle; folded, it shows its count
-                    <h3 className={cc([styles.groupTitle, styles.groupTitleToggle])}>
+                    <h3
+                      className={cc([
+                        styles.groupTitle,
+                        styles.groupTitleToggle,
+                        isChains && styles.groupTitleTools,
+                      ])}
+                    >
                       <button
                         type="button"
                         className={styles.groupToggle}
@@ -595,101 +657,183 @@ export function Picker() {
                           aria-hidden
                         />
                       </button>
+                      {isChains && (
+                        <>
+                          <button
+                            type="button"
+                            className={styles.iconButton}
+                            aria-label={t('tools.bitsmixer.chainEdit.newChain')}
+                            data-bm-new-chain
+                            onClick={() => newChain()}
+                          >
+                            <LuPlus aria-hidden />
+                            <HoverHint
+                              hint={() => t('tools.bitsmixer.chainEdit.newChainHint')}
+                              placement="top"
+                            />
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.iconButton}
+                            aria-label={t('tools.bitsmixer.picker.chains.library')}
+                            data-bm-library-open
+                            onClick={() => openLibraryPlace()}
+                          >
+                            <LuEllipsis aria-hidden />
+                            <HoverHint
+                              hint={() => t('tools.bitsmixer.picker.chains.library')}
+                              placement="top"
+                            />
+                          </button>
+                        </>
+                      )}
                     </h3>
+                  )}
+                  {isChains && groupOpen && !searching && list.length === 0 && (
+                    <div className={styles.chainsEmpty} data-bm-chains-empty>
+                      {t('tools.bitsmixer.picker.chains.empty')}
+                    </div>
                   )}
                   {groupOpen &&
                     list.map(entry => {
                       const isPinned = pinnedSet.has(entry.key);
+                      const chain = entry.chain;
                       return (
-                        <div
-                          key={entry.key}
-                          role="listitem"
-                          tabIndex={-1}
-                          className={cc([
-                            styles.entry,
-                            isMonitorKind(entry.node.kind) && styles.monitorEntry,
-                          ])}
-                          title={[
-                            entry.description,
-                            entry.noteHint ?? entry.note,
-                            t('tools.bitsmixer.picker.addHint'),
-                            t(
-                              isPinned
-                                ? 'tools.bitsmixer.picker.unpinHint'
-                                : 'tools.bitsmixer.picker.pinHint'
-                            ),
-                          ]
-                            .filter(Boolean)
-                            .join('\n')}
-                          style={{ '--entry-color': entry.color } as React.CSSProperties}
-                          data-picker-entry={entry.key}
-                          data-picker-pinned={isPinned || undefined}
-                          data-picker-nav
-                          onMouseDown={e => onEntryDown(e, entry)}
-                          onKeyDown={e => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              add(entry);
-                            }
-                            // P pins or unpins the focused entry
-                            if (
-                              (e.key === 'p' || e.key === 'P') &&
-                              !e.ctrlKey &&
-                              !e.metaKey &&
-                              !e.altKey
-                            ) {
-                              e.preventDefault();
-                              togglePin(entry.key);
-                            }
-                          }}
-                        >
-                          {/* A monitor shows its own icon in place of the colour bar */}
-                          {isMonitorKind(entry.node.kind) ? (
-                            <MonitorIcon kind={entry.node.kind} className={styles.monitorIcon} />
-                          ) : (
-                            <span className={styles.swatch} />
+                        <React.Fragment key={entry.key}>
+                          {entry === firstOwn && (
+                            <div className={styles.subgroup} data-picker-subgroup="document">
+                              {t('tools.bitsmixer.picker.chains.inDocument')}
+                            </div>
                           )}
-                          <span className={styles.titles}>
-                            <span className={styles.title}>{entry.title}</span>
-                            {entry.note && <span className={styles.note}>{entry.note}</span>}
-                          </span>
-                          <span className={styles.ports}>
-                            {entry.inputs.map((port, i) => (
-                              <Glyph key={`i${i}`} port={port} />
-                            ))}
-                            {(entry.inputs.length > 0 || entry.outputs.length > 0) && (
-                              <span className={styles.arrow}>→</span>
-                            )}
-                            {entry.outputs.map((port, i) => (
-                              <Glyph key={`o${i}`} port={port} />
-                            ))}
-                          </span>
-                          {/* The pin: on the row's hover, and always on a pinned row (its mark) */}
-                          <button
-                            type="button"
+                          <div
+                            role="listitem"
                             tabIndex={-1}
-                            className={cc([styles.pin, isPinned && styles.pinOn])}
-                            aria-pressed={isPinned}
-                            aria-label={t(
-                              isPinned
-                                ? 'tools.bitsmixer.picker.unpin'
-                                : 'tools.bitsmixer.picker.pin'
-                            )}
-                            title={t(
-                              isPinned
-                                ? 'tools.bitsmixer.picker.unpin'
-                                : 'tools.bitsmixer.picker.pin'
-                            )}
-                            data-picker-pin={entry.key}
-                            onMouseDown={e => e.stopPropagation()}
-                            onClick={e => {
-                              e.stopPropagation();
-                              togglePin(entry.key);
+                            className={cc([
+                              styles.entry,
+                              isMonitorKind(entry.node.kind) && styles.monitorEntry,
+                              chain && styles.chainEntry,
+                            ])}
+                            title={
+                              chain
+                                ? undefined
+                                : [
+                                    entry.description,
+                                    entry.noteHint ?? entry.note,
+                                    t('tools.bitsmixer.picker.addHint'),
+                                    t(
+                                      isPinned
+                                        ? 'tools.bitsmixer.picker.unpinHint'
+                                        : 'tools.bitsmixer.picker.pinHint'
+                                    ),
+                                  ]
+                                    .filter(Boolean)
+                                    .join('\n')
+                            }
+                            style={{ '--entry-color': entry.color } as React.CSSProperties}
+                            data-picker-entry={entry.key}
+                            data-picker-pinned={isPinned || undefined}
+                            data-picker-nav
+                            onMouseDown={e => onEntryDown(e, entry)}
+                            onContextMenu={
+                              chain
+                                ? e => {
+                                    e.preventDefault();
+                                    setMenu({ entry, at: { x: e.clientX, y: e.clientY } });
+                                  }
+                                : undefined
+                            }
+                            onKeyDown={e => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                add(entry);
+                              }
+                              // P pins or unpins the focused entry
+                              if (
+                                (e.key === 'p' || e.key === 'P') &&
+                                !e.ctrlKey &&
+                                !e.metaKey &&
+                                !e.altKey
+                              ) {
+                                e.preventDefault();
+                                togglePin(entry.key);
+                              }
                             }}
                           >
-                            <LuPin aria-hidden />
-                          </button>
-                        </div>
+                            {/* A monitor shows its own icon in place of the colour bar */}
+                            {isMonitorKind(entry.node.kind) ? (
+                              <MonitorIcon kind={entry.node.kind} className={styles.monitorIcon} />
+                            ) : (
+                              <span className={styles.swatch} />
+                            )}
+                            {chain ? (
+                              <ChainRow
+                                card={{ ...chain.version.card, name: entry.title }}
+                                bar={false}
+                                note={entry.note}
+                              />
+                            ) : (
+                              <span className={styles.titles}>
+                                <span className={styles.title}>{entry.title}</span>
+                                {entry.note && <span className={styles.note}>{entry.note}</span>}
+                              </span>
+                            )}
+                            <span className={styles.ports}>
+                              {entry.inputs.map((port, i) => (
+                                <Glyph key={`i${i}`} port={port} />
+                              ))}
+                              {(entry.inputs.length > 0 || entry.outputs.length > 0) && (
+                                <span className={styles.arrow}>→</span>
+                              )}
+                              {entry.outputs.map((port, i) => (
+                                <Glyph key={`o${i}`} port={port} />
+                              ))}
+                            </span>
+                            {/* The pin: on the row's hover, and always on a pinned row (its mark) */}
+                            <button
+                              type="button"
+                              tabIndex={-1}
+                              className={cc([styles.pin, isPinned && styles.pinOn])}
+                              aria-pressed={isPinned}
+                              aria-label={t(
+                                isPinned
+                                  ? 'tools.bitsmixer.picker.unpin'
+                                  : 'tools.bitsmixer.picker.pin'
+                              )}
+                              title={t(
+                                isPinned
+                                  ? 'tools.bitsmixer.picker.unpin'
+                                  : 'tools.bitsmixer.picker.pin'
+                              )}
+                              data-picker-pin={entry.key}
+                              onMouseDown={e => e.stopPropagation()}
+                              onClick={e => {
+                                e.stopPropagation();
+                                togglePin(entry.key);
+                              }}
+                            >
+                              <LuPin aria-hidden />
+                            </button>
+                            {/* A chain's menu: on the row's hover, beside the pin */}
+                            {chain && (
+                              <button
+                                type="button"
+                                tabIndex={-1}
+                                className={styles.pin}
+                                aria-label={t('tools.bitsmixer.picker.chains.menu')}
+                                title={t('tools.bitsmixer.picker.chains.menu')}
+                                data-picker-menu={entry.key}
+                                onMouseDown={e => e.stopPropagation()}
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  setMenu({ entry, at: e.currentTarget });
+                                }}
+                              >
+                                <LuEllipsis aria-hidden />
+                              </button>
+                            )}
+                            {chain && <ChainEntryHint chain={chain} />}
+                          </div>
+                        </React.Fragment>
                       );
                     })}
                 </section>
@@ -706,21 +850,6 @@ export function Picker() {
           backgroundColor="transparent"
         />
       </div>
-      {/* New chain: an empty definition opened on its own */}
-      <div className={styles.footer}>
-        <Button
-          size="sm"
-          variant="plain"
-          color="neutral"
-          className={styles.footerButton}
-          startDecorator={<LuPlus aria-hidden />}
-          data-bm-new-chain
-          onClick={() => newChain()}
-        >
-          {t('tools.bitsmixer.chainEdit.newChain')}
-          <HoverHint hint={() => t('tools.bitsmixer.chainEdit.newChainHint')} placement="top" />
-        </Button>
-      </div>
       <Splitter
         value={width}
         min={PICKER_WIDTH.min}
@@ -731,6 +860,15 @@ export function Picker() {
         controls={panelId}
         onChange={value => setPicker('width', value)}
       />
+      {menu?.entry.chain && (
+        <ChainEntryMenu
+          chain={menu.entry.chain}
+          at={menu.at}
+          pinned={pinnedSet.has(menu.entry.key)}
+          onPin={() => togglePin(menu.entry.key)}
+          onClose={() => setMenu(null)}
+        />
+      )}
       {ghost && (
         <div
           className={styles.ghost}

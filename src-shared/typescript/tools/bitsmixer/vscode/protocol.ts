@@ -69,10 +69,16 @@ export type BmRequest =
   | { op: 'close'; token: string }
   /** The sheet changed: VS Code marks the document dirty */
   | { op: 'edit' }
-  /** The open dialog: a file for a File node, an Input node, or a link's Locate… */
-  | { op: 'pick'; title: string }
-  /** The save dialog, for *Save the data as a file…* */
-  | { op: 'pickSave'; suggestedName: string }
+  /**
+   * The open dialog: a file for a File node, an Input node, or a link's Locate…; with `document`,
+   * a BitsMixer document (a chain import), its filter the documents'
+   */
+  | { op: 'pick'; title: string; document?: true }
+  /**
+   * The save dialog, for *Save the data as a file…*; with `document`, a BitsMixer document (a
+   * chain export), its filter the documents'
+   */
+  | { op: 'pickSave'; suggestedName: string; document?: true }
   /** Writes a file the page serves (`src`, `size` bytes) to a save dialog's token */
   | { op: 'writeFile'; token: string; src: string; size: number }
   /**
@@ -219,9 +225,17 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
       case 'edit':
         return true;
       case 'pick':
-        return typeof v.title === 'string' && v.title.length <= 200;
+        return (
+          typeof v.title === 'string' &&
+          v.title.length <= 200 &&
+          (v.document === undefined || v.document === true)
+        );
       case 'pickSave':
-        return typeof v.suggestedName === 'string' && v.suggestedName.length <= 260;
+        return (
+          typeof v.suggestedName === 'string' &&
+          v.suggestedName.length <= 260 &&
+          (v.document === undefined || v.document === true)
+        );
       case 'writeFile':
         return isBmToken(v.token) && isBmToken(v.src) && isBmOffset(v.size);
       case 'resolve':

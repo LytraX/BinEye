@@ -33,14 +33,15 @@ function editTarget(edit: BmEdit): { node: string } | { chain: string } {
 }
 
 /**
- * A probe's edit: about a node by a probe's id, or a chain only probes have. A chain set is the
- * probe's when the sheet's graph of the batch doesn't have it; a chain dropped, when the sheet's
- * graph sent before didn't have it either (a chain the sheet drops was the sheet's)
+ * A probe's edit: about a node by a probe's id, or a chain only probes contributed. A chain set is
+ * the probe's when the sheet's graph of the batch doesn't have it; a chain dropped, when it came
+ * from a probe and never from the sheet (a drop the sheet's change made stays the sheet's, however
+ * often it's refused)
  */
-function isProbeEdit(edit: BmEdit, sheet: BmGraph, sheetBefore: BmGraph): boolean {
+function isProbeEdit(edit: BmEdit, sheet: BmGraph, probeChains: ReadonlySet<string>): boolean {
   const target = editTarget(edit);
   if ('node' in target) return isProbeNode(target.node);
-  return 'dropChain' in edit ? !sheetBefore.chains?.[target.chain] : !sheet.chains?.[target.chain];
+  return 'dropChain' in edit ? probeChains.has(target.chain) : !sheet.chains?.[target.chain];
 }
 
 export interface GraphSyncListener {
@@ -59,8 +60,11 @@ export class GraphSync {
   private sent: BmGraph | null = null;
   private wanted: BmGraph = { nodes: {}, wires: [] };
   private loadGraph = this.wanted;
-  /** The sheet's graph of the last load or batch sent */
-  private sentSheet: BmGraph = this.wanted;
+  /**
+   * The chains a probe contributed and the sheet didn't, kept until neither the wanted graph nor
+   * the engine's has them: a refused drop of one is the probe's
+   */
+  private probeChains = new Set<string>();
   private running = false;
   /** The sheet's refused edits, sent again with the next batch */
   private refusedSheet = new Set<string>();
@@ -82,6 +86,11 @@ export class GraphSync {
   update(graph: BmGraph, loadGraph = graph): void {
     this.wanted = graph;
     this.loadGraph = loadGraph;
+    for (const hash of Object.keys(graph.chains ?? {})) {
+      if (loadGraph.chains?.[hash]) this.probeChains.delete(hash);
+      else this.probeChains.add(hash);
+    }
+    for (const hash of Object.keys(loadGraph.chains ?? {})) this.probeChains.delete(hash);
     void this.pump();
   }
 
@@ -105,6 +114,12 @@ export class GraphSync {
 
   dispose(): void {
     this.disposed = true;
+  }
+
+  /** A probe's chain neither wanted nor in the engine any more is no one's */
+  private forgetProbeChains(): void {
+    for (const hash of this.probeChains)
+      if (!this.wanted.chains?.[hash] && !this.sent?.chains?.[hash]) this.probeChains.delete(hash);
   }
 
   private async pump(): Promise<void> {
@@ -139,7 +154,6 @@ export class GraphSync {
           }
           this.failedLoad = null;
           this.sent = load;
-          this.sentSheet = load;
           // The probes come as edits next: the graph is synced once, after them
           if (!this.reloadWanted && this.loadGraph === load) {
             if (this.wanted === load) {
@@ -182,7 +196,7 @@ export class GraphSync {
               error instanceof BmError &&
               (error.code === 'refused' || error.code === 'bad-command')
             ) {
-              const probe = isProbeEdit(edit, sheet, this.sentSheet);
+              const probe = isProbeEdit(edit, sheet, this.probeChains);
               (probe ? this.refusedProbe : this.refusedSheet).add(JSON.stringify(edit));
               console.warn('BitsMixer: the engine refused an edit', edit, error);
               this.listener.refused?.(edit, error);
@@ -193,7 +207,7 @@ export class GraphSync {
         }
         // The sheet's refusals go with the batch: its next change may have fixed what they were about
         this.refusedSheet.clear();
-        if (!this.reloadWanted) this.sentSheet = sheet;
+        this.forgetProbeChains();
         if (this.wanted === target) {
           this.retryMs = 50;
           this.loadUnsynced = false;

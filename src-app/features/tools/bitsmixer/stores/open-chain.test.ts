@@ -5,7 +5,17 @@ import { fromManifest } from '@/bitsmixer/features/document/manifest-glue';
 import { useSheetStore } from './sheet-store';
 import { allSheets, useSheetsStore } from './sheets-store';
 import { chainsForManifest, useChainsStore } from './chains';
-import { addToLibrary } from '@/bitsmixer/features/library/library-actions';
+import { addToLibrary, addVersions } from '@/bitsmixer/features/library/library-actions';
+import { exportManifest, exportName, importable } from '@/bitsmixer/features/library/chain-files';
+import {
+  olderInners,
+  showInstance,
+  updateInner,
+  whereUsed,
+  writeCard,
+} from '@/bitsmixer/features/library/library-place-actions';
+import { readLibrary } from './library-store';
+import * as builtinVersionsModule from './builtin-versions';
 import { libraryItems } from '@/bitsmixer/features/nodes/node-menu';
 import { lineageOf } from '@shared/tools/bitsmixer/chain-lineage';
 import * as libraryModule from '@/bitsmixer/features/library';
@@ -34,6 +44,8 @@ import {
   openInstance,
   openPath,
   copyHere,
+  deleteChain,
+  deleteRefusal,
   isScopedSource,
   scratchSource,
   dropScratch,
@@ -1523,6 +1535,35 @@ describe('writing a chain and its dependencies', () => {
     });
   });
 
+  it('stops the root’s write when the instance picked moves while a dependency is written', async () => {
+    const outerOther = definition(
+      2,
+      'Strip PEM and decode',
+      [instance(inner, 'part'), reverse('rev2')],
+      [edge('c1', 'part', 'out', 'i1'), edge('part', 'rev2', 'o1'), edge('rev2', 'c2')]
+    );
+    const originalWrite = write.getMockImplementation();
+    if (!originalWrite) throw new Error('The library write mock is missing');
+    write.mockImplementation((id, data) => {
+      // While the inner chain is written, the instance picked takes another version
+      if (id === inner.id)
+        expect(takeVersionFor(outer, outerOther, [inner], (_, node) => node === 'n5').moved).toBe(
+          1
+        );
+      return originalWrite(id, data);
+    });
+    const writing = addToLibrary('n5');
+    await tick();
+    await useDialogStore.getState().onConfirm?.();
+    await writing;
+    expect(entries.map(e => e.id)).toEqual([inner.id]);
+    expect(useDocStore.getState().message?.text).toContain('Base64 part is in the library');
+    expect(useDocStore.getState().message).toMatchObject({
+      kind: 'error',
+      text: expect.stringContaining('changed while the checks ran'),
+    });
+  });
+
   it('writes when only a document flag of the version changed during the checks', async () => {
     const finish: ((r: Awaited<ReturnType<typeof checkModule.runChecks>>) => void)[] = [];
     jest
@@ -1753,5 +1794,263 @@ describe('writing a chain and its dependencies', () => {
     }
     log.mockRestore();
     expect(write).not.toHaveBeenCalled();
+  });
+});
+
+describe('the picker’s chains and the library’s place', () => {
+  const published = (chain: ChainDoc, uses: ChainDoc[] = []): libraryModule.ReadableEntry => ({
+    id: chain.id,
+    ok: true,
+    revision: 'r',
+    chain,
+    uses,
+  });
+  const tick = async () => {
+    for (let n = 0; n < 30; n++) await Promise.resolve();
+  };
+  let entries: libraryModule.LibraryEntry[];
+  let write: jest.Mock;
+
+  beforeEach(() => {
+    entries = [];
+    write = jest.fn((_id, data) => {
+      const at = entries.findIndex(e => e.id === data.chain.id);
+      const entry = {
+        ...published(data.chain),
+        uses: data.uses,
+        revision: `r${write.mock.calls.length}`,
+      };
+      if (at >= 0) entries[at] = entry;
+      else entries.push(entry);
+      return Promise.resolve({ ok: true, entry });
+    });
+    jest.spyOn(libraryModule, 'getLibrary').mockReturnValue({
+      list: () => Promise.resolve(entries.slice()),
+      write,
+    } as unknown as libraryModule.Library);
+    jest.spyOn(checkModule, 'runChecks').mockResolvedValue({ total: 0, passed: 0, failing: [] });
+  });
+
+  afterEach(() => {
+    useDialogStore.getState().closeDialog();
+    jest.restoreAllMocks();
+  });
+
+  it('adds a library chain the document lacks, bringing its version and those it holds', () => {
+    const libOuter = definition(
+      21,
+      'Library outer',
+      [instance(inner, 'part')],
+      [edge('c1', 'part', 'out', 'i1'), edge('part', 'c2', 'o1')]
+    );
+    const id = useSheetStore
+      .getState()
+      .addNode({ kind: 'chain', version: libOuter, uses: [inner] }, xy());
+    expect(id).not.toBe('');
+    const added = useSheetStore.getState().nodes.find(n => n.id === id);
+    expect(added).toMatchObject({ kind: 'chain', definition: { hash: libOuter.hash } });
+    settle();
+    const keys = useChainsStore.getState().versions.map(chainEdit.versionKey);
+    expect(keys).toContain(chainEdit.versionKey(libOuter));
+    expect(keys).toContain(chainEdit.versionKey(inner));
+    // The sheet resolves it from the catalogue at once
+    expect(useSheetStore.getState().chains?.graph[libOuter.hash]).toBeDefined();
+  });
+
+  it('refuses a chain inside its own definition, bringing nothing', () => {
+    expect(openInstance('n10')).toBe(true);
+    const before = useChainsStore.getState().versions;
+    const id = useSheetStore.getState().addNode({ kind: 'chain', version: tag, uses: [] }, xy());
+    expect(id).toBe('');
+    expect(useChainsStore.getState().versions).toBe(before);
+    goTo(0);
+  });
+
+  it('deletes a chain only once nothing uses it, every version, and the save leaves it out', () => {
+    const refusal = deleteRefusal(tag.id);
+    expect(refusal).toEqual({ kind: 'used', count: 5, places: ['Sheet 1', 'Sheet 2'] });
+    expect(deleteChain(tag.id)).toBe(false);
+    for (const id of ['n10', 'n11', 'n12', 'n13']) useSheetStore.getState().removeNode(id);
+    useSheetsStore.getState().select('sheet-2');
+    useSheetStore.getState().removeNode('n20');
+    useSheetsStore.getState().select('sheet-1');
+    settle();
+    // The latest versions stay though nothing uses them, until Delete chain
+    expect(useChainsStore.getState().versions.some(v => v.id === tag.id)).toBe(true);
+    const told = jest.fn();
+    const stop = onChainsChanged(told);
+    try {
+      expect(deleteRefusal(tag.id)).toBeNull();
+      expect(deleteChain(tag.id)).toBe(true);
+    } finally {
+      stop();
+    }
+    expect(told).toHaveBeenCalledTimes(1);
+    // Saved, then reopened: no version of the chain is left
+    const saved = JSON.parse(JSON.stringify(chainsForManifest(undefined) ?? [])) as unknown[];
+    const reopened = chainsOf(saved);
+    expect(reopened.entries.some(e => 'definition' in e && e.definition.id === tag.id)).toBe(false);
+    expect(reopened.entries.some(e => 'definition' in e && e.definition.id === outer.id)).toBe(
+      true
+    );
+  });
+
+  it('never deletes a built-in chain this BinEye ships, nor one that’s open', () => {
+    jest
+      .spyOn(builtinVersionsModule, 'builtInVersions')
+      .mockReturnValue(new Map([[builtIn.id, builtIn]]));
+    expect(deleteRefusal(builtIn.id)).toEqual({ kind: 'builtIn' });
+    jest.restoreAllMocks();
+    expect(openInstance('n10')).toBe(true);
+    expect(deleteRefusal(tag.id)).toEqual({ kind: 'open' });
+    goTo(0);
+  });
+
+  it('imports a file’s chains as Add to library does, those ticked and what they hold', async () => {
+    entries.push(published(tagOther));
+    const file = { versions: [outer, inner, tag, builtIn], name: 'shared.bitsmixer.bineye' };
+    const importing = addVersions([tag, outer, inner], { file });
+    await tick();
+    const content = useDialogStore.getState().content as {
+      props: {
+        rows: { key: string; case: string; tick?: { can: boolean; holds: string[] } }[];
+        onTick: (key: string, on: boolean) => void;
+      };
+    };
+    expect(useDialogStore.getState().title).toBe('Import chains from shared.bitsmixer.bineye');
+    const rows = content.props.rows;
+    expect(rows.map(r => [r.key, r.case])).toEqual([
+      [chainEdit.versionKey(tag), 'bothChanged'],
+      [chainEdit.versionKey(outer), 'add'],
+      [chainEdit.versionKey(inner), 'add'],
+    ]);
+    // The outer holds the inner: ticking it takes the inner along
+    expect(rows[1].tick).toEqual({ can: true, holds: [chainEdit.versionKey(inner)] });
+    content.props.onTick(chainEdit.versionKey(tag), false);
+    content.props.onTick(chainEdit.versionKey(inner), false);
+    await useDialogStore.getState().onConfirm?.();
+    await importing;
+    // The inner first, then the outer; the unticked Tag stays the library's
+    expect(write.mock.calls.map(([id]) => id)).toEqual([inner.id, outer.id]);
+    expect(entries.find(e => e.id === tag.id)).toMatchObject({ chain: { hash: tagOther.hash } });
+    // The document isn't touched by an import
+    expect(useChainsStore.getState().versions.some(v => v.id === tagOther.id)).toBe(true);
+    expect(useDocStore.getState().message?.text).toContain(
+      'Strip PEM and decode is in the library'
+    );
+  });
+
+  it('asks a both-changed import as Add to library does, and replaces the library’s', async () => {
+    entries.push(published(tagOther));
+    const importing = addVersions([tag], {
+      file: { versions: [tag], name: 'tag.bitsmixer.bineye' },
+    });
+    await tick();
+    const content = useDialogStore.getState().content as {
+      props: { onChoice: (key: string, choice: 'replace' | 'keepBoth') => void };
+    };
+    content.props.onChoice(chainEdit.versionKey(tag), 'replace');
+    await useDialogStore.getState().onConfirm?.();
+    await importing;
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(write.mock.calls[0][2]).toBe('r');
+    expect(entries.find(e => e.id === tag.id)).toMatchObject({ chain: { hash: tag.hash } });
+  });
+
+  it('offers a file’s user chains, those on a sheet first, never a built-in one', () => {
+    const manifest = {
+      tool: 'bitsmixer',
+      version: 1,
+      id: 'doc-' + '2'.repeat(32),
+      sources: [],
+      sheets: [
+        {
+          id: 'sheet-1',
+          displayName: 'Chains',
+          zoom: 1,
+          pan: xy(),
+          nodes: [instance(outer, 'n1'), instance(builtIn, 'n2')],
+          edges: [],
+        },
+      ],
+      chains: [tag, inner, outer, builtIn],
+    } as unknown as ManifestDoc;
+    const { roots, versions } = importable(manifest);
+    expect(roots.map(v => v.id)).toEqual([outer.id, tag.id, inner.id]);
+    expect(versions.map(v => v.id)).toContain(builtIn.id);
+  });
+
+  it('exports a version as a document without the document’s own flags', () => {
+    const kept = { ...tag, keptHere: true } as ChainDoc;
+    const m = exportManifest([kept], []);
+    expect(m.sheets[0].displayName).toBe('Chains');
+    expect((m.chains?.[0] as { keptHere?: boolean }).keptHere).toBeUndefined();
+    expect(exportName([tag])).toBe('Tag.bitsmixer.bineye');
+  });
+
+  it('writes a renamed card to the library as the same version, the document unchanged', async () => {
+    entries.push(published(tag));
+    await readLibrary(libraryModule.getLibrary());
+    const revision = useChainsStore.getState().revision;
+    expect(await writeCard(published(tag), { ...tag.card, name: 'Renamed' })).toBe(true);
+    expect(write).toHaveBeenCalledTimes(1);
+    const [id, data, expected] = write.mock.calls[0];
+    expect([id, data.chain.hash, data.chain.card.name, expected]).toEqual([
+      tag.id,
+      tag.hash,
+      'Renamed',
+      'r',
+    ]);
+    expect(useChainsStore.getState().revision).toBe(revision);
+  });
+
+  it('updates a library chain to the library’s newer inner version, its checks first', async () => {
+    const newerBody = {
+      ...inner,
+      history: [inner.hash],
+      sheet: {
+        ...inner.sheet,
+        nodes: inner.sheet.nodes.map(n => (n.id === 'rev' ? { ...n, params: { unit: 2 } } : n)),
+      },
+    };
+    const newer = { ...newerBody, hash: hashChain(newerBody) };
+    const outerEntry = published(outer, [inner]);
+    const innerEntry = published(newer);
+    entries.push(outerEntry, innerEntry);
+    const older = olderInners(outerEntry, [outerEntry, innerEntry]);
+    expect(older.map(o => [o.used.hash, o.inner.chain.hash])).toEqual([[inner.hash, newer.hash]]);
+    // Nothing older for the inner itself
+    expect(olderInners(innerEntry, [outerEntry, innerEntry])).toEqual([]);
+    await updateInner(outerEntry, older[0]);
+    expect(jest.mocked(checkModule.runChecks).mock.calls[0][0].hash).toBe(newer.hash);
+    expect(write).toHaveBeenCalledTimes(1);
+    const [id, data, expected] = write.mock.calls[0];
+    expect([id, expected]).toEqual([outer.id, 'r']);
+    expect(data.chain.hash).not.toBe(outer.hash);
+    expect(data.chain.history[0]).toBe(outer.hash);
+    expect(data.chain.sheet.nodes.find((n: { id: string }) => n.id === 'part')).toMatchObject({
+      hash: newer.hash,
+    });
+    expect(data.uses.map((v: ChainDoc) => v.hash)).toEqual([newer.hash]);
+    expect(useDocStore.getState().message?.text).toBe(
+      'Strip PEM and decode uses the library’s Base64 part now'
+    );
+  });
+
+  it('says where a chain is used: by sheet, and in the library’s other chains', () => {
+    const used = whereUsed(tag.id, []);
+    expect(used.sheets.map(u => [u.place, u.node])).toEqual([
+      ['Sheet 1', 'n10'],
+      ['Sheet 1', 'n11'],
+      ['Sheet 1', 'n12'],
+      ['Sheet 1', 'n13'],
+      ['Sheet 2', 'n20'],
+    ]);
+    const holder = published(outer, [inner]);
+    expect(whereUsed(inner.id, [holder]).library.map(e => e.id)).toEqual([outer.id]);
+    // A link shows the instance: its sheet, the node selected
+    showInstance(used.sheets[4]);
+    expect(useSheetsStore.getState().activeId).toBe('sheet-2');
+    expect(useSheetStore.getState().selected).toEqual(['n20']);
   });
 });

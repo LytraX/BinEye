@@ -5,7 +5,9 @@
  * the chains it writes with their cases, and the failing checks' question.
  */
 import { Fragment, useEffect, useState } from 'react';
+import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
+import Checkbox from '@mui/joy/Checkbox';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import type { AddCase } from '@shared/tools/bitsmixer/chain-lineage';
 import { promotedDefault, type VersionDiff } from '@shared/tools/bitsmixer/chain-compare';
@@ -14,6 +16,7 @@ import { Segmented } from '@ui/controls/segmented/segmented';
 import { useDialogStore } from '@shared/ui/dialog-system/store';
 import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import { checksWords, failedWords, type ChecksResult } from './chain-checks';
+import { ChainRow } from './chain-row';
 import styles from './library-dialogs.module.scss';
 
 /** A hash as the dialog names a version: its first 8 hex digits */
@@ -270,6 +273,8 @@ export function UpdateDiff(p: UpdateDiffProps) {
 export interface AddRow {
   key: string;
   name: string;
+  /** Its card, for the row's mark and colour (its name is `name`) */
+  card?: ChainDoc['card'];
   case: AddCase;
   /** The chains that hold it directly, by name (a nested row's) */
   holder?: string;
@@ -278,6 +283,24 @@ export interface AddRow {
    * the chains that hold that version directly
    */
   versions?: readonly { key: string; label: string; case: AddCase; holder?: string }[];
+  /**
+   * An import's tick: `can` when it would write something; `holds`, the rows of the chains it holds,
+   * which go with it while it's ticked
+   */
+  tick?: { can: boolean; holds: readonly string[] };
+}
+
+/** The rows that go with the ones ticked: those ticked and every row a ticked one holds */
+export function rowsGoing(rows: readonly AddRow[], ticked: ReadonlySet<string>): Set<string> {
+  const going = new Set<string>();
+  const byKey = new Map(rows.map(r => [r.key, r]));
+  const visit = (key: string) => {
+    if (going.has(key)) return;
+    going.add(key);
+    for (const held of byKey.get(key)?.tick?.holds ?? []) visit(held);
+  };
+  for (const key of ticked) visit(key);
+  return going;
 }
 
 /**
@@ -286,30 +309,76 @@ export interface AddRow {
  */
 export function AddList({
   rows,
+  intro,
   onVersion,
   onChoice,
+  onTick,
 }: {
   rows: readonly AddRow[];
+  /** The line above the rows (an add's own when not given) */
+  intro?: string;
   onVersion: (row: string, version: string) => void;
   onChoice: (key: string, choice: 'replace' | 'keepBoth') => void;
+  /** An import's row ticked or not */
+  onTick?: (key: string, on: boolean) => void;
 }) {
   const { t } = useTranslation();
   const K = 'tools.bitsmixer.library.add';
   const [versions, setVersions] = useState(new Map<string, string>());
   const [choices, setChoices] = useState(new Map<string, 'replace' | 'keepBoth'>());
+  const [ticked, setTicked] = useState(
+    () => new Set(rows.flatMap(r => (r.tick?.can ? [r.key] : [])))
+  );
   const running = useDialogStore(s => s.isLoading);
+  const going = rowsGoing(rows, ticked);
   return (
     <div className={styles.list} data-bm-add-list={rows.length}>
-      <span className={styles.intro}>{t(`${K}.intro`)}</span>
+      <span className={styles.intro}>{intro ?? t(`${K}.intro`)}</span>
       {rows.map(r => {
         const key = versions.get(r.key) ?? r.key;
         const chosen = r.versions?.find(v => v.key === key);
         const addCase = chosen?.case ?? r.case;
         const holder = chosen ? chosen.holder : r.holder;
+        // Held by a ticked chain: it goes with it, whatever its own tick
+        const held = !ticked.has(r.key) && going.has(r.key);
         return (
-          <div key={r.key} className={styles.listRow} data-bm-add-row={addCase}>
-            <span className={styles.listName}>{r.name}</span>
-            <span className={styles.listCase}>{t(`${K}.case.${addCase}`)}</span>
+          <div
+            key={r.key}
+            className={cc([styles.listRow, r.tick && styles.listRowTicked])}
+            data-bm-add-row={addCase}
+            data-bm-add-going={r.tick ? going.has(r.key) : undefined}
+          >
+            {r.tick && (
+              <Checkbox
+                size="sm"
+                className={styles.listTick}
+                checked={going.has(r.key)}
+                disabled={running || !r.tick.can || held}
+                slotProps={{
+                  input: { 'aria-label': r.name, 'data-bm-add-tick': r.key } as Record<
+                    string,
+                    string
+                  >,
+                }}
+                onChange={e => {
+                  const on = e.target.checked;
+                  setTicked(s => {
+                    const next = new Set(s);
+                    if (on) next.add(r.key);
+                    else next.delete(r.key);
+                    return next;
+                  });
+                  onTick?.(r.key, on);
+                }}
+              />
+            )}
+            <ChainRow
+              card={r.card ?? { name: r.name }}
+              note={
+                held ? t('tools.bitsmixer.library.importing.goesWith') : t(`${K}.case.${addCase}`)
+              }
+              className={styles.listMain}
+            />
             {r.versions && (
               <span className={styles.listVersions} data-bm-add-versions={r.versions.length}>
                 <span className={styles.listCase}>{t(`${K}.chooseVersion`)}</span>

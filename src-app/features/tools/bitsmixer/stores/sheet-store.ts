@@ -71,7 +71,11 @@ import {
   type EdgeSockets,
 } from '@features/node-canvas/graph/edges';
 import type { BmEdge, RerouteNode } from '@shared/tools/bitsmixer/projection/sheet';
-import type { ChainInputNodeDoc, ChainOutputNodeDoc } from '@shared/format/bitsmixer/schema';
+import type {
+  ChainDoc,
+  ChainInputNodeDoc,
+  ChainOutputNodeDoc,
+} from '@shared/format/bitsmixer/schema';
 
 export interface Viewport {
   x: number;
@@ -99,7 +103,10 @@ export type NewNode =
   | { kind: 'monitor.entropy' }
   // A chain's port, inside a definition (open-chain.ts gives its port id)
   | { kind: 'chainInput' }
-  | { kind: 'chainOutput' };
+  | { kind: 'chainOutput' }
+  // A chain's instance (the picker's chains): the version it names, with the versions it holds,
+  // brought into the document as it's added
+  | { kind: 'chain'; version: ChainDoc; uses: readonly ChainDoc[] };
 
 /** A sheet as a document gives it (features/document/manifest-glue.ts) */
 export interface LoadedSheet extends BmSheet {
@@ -277,6 +284,8 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
         size: 0,
       });
     }
+    // A chain's version comes into the document first: the instance names a version it holds
+    if (node.kind === 'chain' && !chainBringer(node.version, node.uses)) return '';
     const created = newNodeOf(node, { id, at, nodes: get().nodes, source });
     if (!created) return '';
     set(s => ({
@@ -951,6 +960,13 @@ function newBoundary(kind: 'chainInput' | 'chainOutput', nodes: readonly BmUiNod
   return boundaryMaker(kind, nodes);
 }
 
+/** A chain's version and those it holds into the document's chains (open-chain.ts); false: refused */
+let chainBringer: (version: ChainDoc, uses: readonly ChainDoc[]) => boolean = () => true;
+
+export function setChainBringer(fn: typeof chainBringer): void {
+  chainBringer = fn;
+}
+
 /** What a chain's port may carry (bitsmixer-chains.md 1.1): no `any` */
 /**
  * The node a picker entry makes, as the sheet holds it (no side effects): what `addNode` adds, and
@@ -1011,6 +1027,25 @@ export function newNodeOf(
       kind: node.kind,
       raw: { ...raw, id, x: at.x, y: at.y },
     } as BmUiNode;
+  } else if (node.kind === 'chain') {
+    const { version } = node;
+    created = {
+      id,
+      x: at.x,
+      y: at.y,
+      kind: 'chain',
+      raw: {
+        id,
+        type: 'chain',
+        x: at.x,
+        y: at.y,
+        chain: version.id,
+        hash: version.hash,
+        params: {},
+      },
+      definition: version,
+      params: {},
+    };
   } else if (node.kind === 'reroute') {
     created = { id, x: at.x, y: at.y, kind: 'reroute', ...DEFAULT_JUNCTION_DIRECTIONS };
   } else if (node.kind === 'monitor.text') {

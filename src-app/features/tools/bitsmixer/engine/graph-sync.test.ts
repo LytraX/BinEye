@@ -287,6 +287,40 @@ describe('GraphSync', () => {
     }
   });
 
+  it('sends a sheet chain’s drop refused twice again with the next change of the sheet', async () => {
+    const { client, sent } = fakeClient();
+    const original = client.edit.bind(client);
+    let refuse = true;
+    jest.spyOn(client, 'edit').mockImplementation(edit => {
+      if ('dropChain' in edit && refuse)
+        return Promise.reject(new BmError('refused', 'still in use'));
+      return original(edit);
+    });
+    const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });
+    const log = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const chain = { nodes: {}, wires: [], outputs: [] } as unknown as NonNullable<
+      BmGraph['chains']
+    >[string];
+    try {
+      sync.update({ ...graph({ n1: 'a' }), chains: { 'sha256:s': chain } });
+      await settle();
+      // The sheet drops its chain: refused with this change, and again with the next one
+      sync.update(graph({ n1: 'a' }));
+      await settle();
+      sync.update(graph({ n1: 'a', n2: 'b' }));
+      await settle();
+      expect(sync.engineGraph?.chains).toHaveProperty(['sha256:s']);
+      refuse = false;
+      sync.update(graph({ n1: 'a', n2: 'b', n3: 'c' }));
+      await settle();
+      const drops = sent.flatMap(s => (s.cmd === 'edit' && 'dropChain' in s.edit ? [s.edit] : []));
+      expect(drops).toEqual([{ dropChain: 'sha256:s' }]);
+      expect(sync.engineGraph?.chains ?? {}).toEqual({});
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it('sends a refused drop of a sheet chain again, and keeps a probe chain’s refused', async () => {
     const { client, sent } = fakeClient();
     const original = client.edit.bind(client);

@@ -16,7 +16,7 @@ import { listenForOpenRequests } from '@/bitsmixer/features/document/open';
 import { Surface } from '@/bitsmixer/features/surface/surface';
 import { markLoad } from '@utils/load-marks';
 import { getLibrary } from '@/bitsmixer/features/library';
-import { watchLibraryForChains } from '@/bitsmixer/stores/library-store';
+import { watchLibrary } from '@/bitsmixer/stores/library-store';
 import { installE2eHandle } from './e2e-handle';
 
 markLoad('bm-chunk');
@@ -30,7 +30,8 @@ export function BitsMixer() {
   useEffect(() => {
     runtime.start();
     documents.start();
-    const stopLibrary = watchLibraryForChains(getLibrary);
+    // The picker lists the library's chains: it's read as the tool starts, and at each change
+    const stopLibrary = watchLibrary(getLibrary());
     const stopOpen = listenForOpenRequests();
     return () => {
       stopLibrary();

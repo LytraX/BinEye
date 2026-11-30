@@ -108,7 +108,8 @@ import {
   setTrusted,
 } from './links';
 
-function parseManifest(input: unknown) {
+/** A manifest read as a document's is (an Open's, an import's) */
+export function parseManifest(input: unknown) {
   return readManifest(input, { isEffectOp: op => specOf(op)?.purity === 'effect' });
 }
 
@@ -183,7 +184,8 @@ function baseName(path: string): string {
   return path.split(/[\\/]/).pop() || path;
 }
 
-function readError(e: ManifestReadError): string {
+/** Why a manifest can't be read, in the document's words */
+export function readError(e: ManifestReadError): string {
   switch (e.code) {
     case 'newerVersion':
       return i18n.t('tools.bitsmixer.document.errors.newerVersion', { version: e.version });

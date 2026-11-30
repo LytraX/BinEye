@@ -41,6 +41,12 @@ import { changesLibrary, parseLibraryOp } from '@shared/tools/bitsmixer/library/
 /** The editor's view type (package.json `customEditors`) */
 export const BM_VIEW_TYPE = 'bineye.bitsmixer.editor';
 export const BM_EXTENSION = '.bitsmixer.bineye';
+/**
+ * The dialogs' filter for a BitsMixer document (a chain import or export): its file type's name. The
+ * dialogs take a name's last part as its extension, so the filter's is `bineye`: a two-part one
+ * would be added again to a name that has it
+ */
+const DOCUMENT_FILTERS = { 'BinEye BitsMixer Sheet': ['bineye'] };
 
 export class BmDocument implements vscode.CustomDocument {
   /** The editor's page (one editor per document) */
@@ -221,6 +227,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
           title: req.title,
           canSelectMany: false,
           defaultUri: doc.file ? vscode.Uri.file(path.dirname(doc.file)) : undefined,
+          ...(req.document ? { filters: DOCUMENT_FILTERS } : {}),
         });
         const uri = picked?.[0];
         if (!uri) return { cancelled: true };
@@ -237,6 +244,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
               path.basename(req.suggestedName)
             )
           ),
+          ...(req.document ? { filters: DOCUMENT_FILTERS } : {}),
         });
         if (!target) return { cancelled: true };
         if (target.scheme !== 'file') throw new BmHostError('unsupported', 'only local files');

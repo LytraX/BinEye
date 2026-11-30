@@ -59,6 +59,7 @@ import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import {
   flushShownSheet,
   setBoundaryMaker,
+  setChainBringer,
   setEditGuard,
   useSheetStore,
   type SheetAction,
@@ -437,6 +438,11 @@ export function settle(): void {
     chains.superseded
   );
   if (kept.length !== chains.versions.length) chains.keepOnly(kept);
+  spreadCatalogue();
+}
+
+/** Every sheet (the shown one, the held tabs, the held levels) takes the store's catalogue */
+function spreadCatalogue(): void {
   const catalogue = catalogueOf(useChainsStore.getState().versions);
   quietly(() => {
     if (useSheetStore.getState().chains !== catalogue)
@@ -450,6 +456,86 @@ export function settle(): void {
     if (useOpenChain.getState().above.some(h => h.chains !== catalogue))
       useOpenChain.setState(s => ({ above: s.above.map(h => ({ ...h, chains: catalogue })) }));
   });
+}
+
+/**
+ * A version and those it holds into the document (an instance added from the picker, *Edit* in the
+ * library's place): the ones it lacks are added as they are, each its own base, and every sheet
+ * takes the catalogue. Nothing is pruned here: the instance that keeps the version comes next.
+ * Refused, with the bar's flash, inside a definition the version is or holds (a chain can't hold
+ * itself)
+ */
+export function bringVersions(version: ChainDoc, uses: readonly ChainDoc[]): boolean {
+  const ids = new Set([version, ...uses].map(v => v.id));
+  if (useOpenChain.getState().levels.some(l => ids.has(l.chain.id))) {
+    refuse();
+    return false;
+  }
+  const chains = useChainsStore.getState();
+  const have = new Set(chains.versions.map(versionKey));
+  const missing: ChainDoc[] = [];
+  for (const v of [version, ...uses]) {
+    if (have.has(versionKey(v))) continue;
+    have.add(versionKey(v));
+    missing.push(v);
+  }
+  if (!missing.length) return true;
+  chains.setVersions({ versions: [...chains.versions, ...missing], bases: chains.bases });
+  spreadCatalogue();
+  return true;
+}
+
+setChainBringer(bringVersions);
+
+/**
+ * Why a chain can't leave the document now, or null: it's built in to this BinEye (not the
+ * document's to delete), its instances on the sheets and its uses inside other chains (how many
+ * and where), or it's open
+ */
+export function deleteRefusal(
+  id: string
+):
+  | { kind: 'builtIn' }
+  | { kind: 'open' }
+  | { kind: 'used'; count: number; places: string[] }
+  | null {
+  if (isBuiltInChainId(id) && builtInVersions().has(id)) return { kind: 'builtIn' };
+  const open = useOpenChain.getState();
+  if (open.levels.some(l => l.chain.id === id)) return { kind: 'open' };
+  const places: string[] = [];
+  let count = 0;
+  for (const tab of documentTabs()) {
+    const n = tab.nodes.filter(x => x.kind === 'chain' && x.definition.id === id).length;
+    if (n) {
+      count += n;
+      places.push(tab.place);
+    }
+  }
+  for (const v of useChainsStore.getState().versions) {
+    if (v.id === id) continue;
+    const n = v.sheet.nodes.filter(x => chainRefOf(x)?.id === id).length;
+    if (n) {
+      count += n;
+      places.push(chainTitle(v));
+    }
+  }
+  return count ? { kind: 'used', count, places: [...new Set(places)] } : null;
+}
+
+/**
+ * *Delete chain* (2.2): every version of the id leaves the document, through the store's one path
+ * that drops versions; one change of the document, and the next write leaves them out. False
+ * when it's refused (`deleteRefusal`)
+ */
+export function deleteChain(id: string): boolean {
+  if (deleteRefusal(id)) return false;
+  const chains = useChainsStore.getState();
+  const kept = chains.versions.filter(v => v.id !== id);
+  if (kept.length === chains.versions.length) return false;
+  chains.keepOnly(kept);
+  spreadCatalogue();
+  chainsChanged();
+  return true;
 }
 
 /** What the sheets use changed (a node gone, a tab closed): what nothing keeps goes, once per task */

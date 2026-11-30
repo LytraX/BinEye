@@ -1,6 +1,6 @@
 /**
  * The chain library as the page knows it (bitsmixer-chains.md 2.3, 2.6): its entries, read when the
- * tool opens and again whenever the library says it changed (this window's own write, another
+ * tool starts (the picker lists them) and again whenever the library says it changed (this window's own write, another
  * window's, this window shown again). Every instance's mark is worked out from them, so a change in
  * the library shows on every sheet at once.
  *
@@ -23,7 +23,6 @@ import {
 } from '@shared/tools/bitsmixer/chain-lineage';
 import type { Library, LibraryEntry } from '@/bitsmixer/features/library/library';
 import { builtInVersions } from './builtin-versions';
-import { useChainsStore } from './chains';
 
 export interface LibraryState {
   /** Every chain the library holds, readable or not; null until it's read */
@@ -127,22 +126,4 @@ export function useLineage(version: ChainDoc | undefined): Lineage | null {
         : null,
     [version, entries]
   );
-}
-
-/**
- * Watches the library from the first time the document holds a chain: a page that never shows one
- * never opens the library. The stop
- */
-export function watchLibraryForChains(library: () => Library): () => void {
-  let stop: (() => void) | null = null;
-  const start = () => {
-    if (stop || !useChainsStore.getState().versions.length) return;
-    stop = watchLibrary(library());
-  };
-  const unsubscribe = useChainsStore.subscribe(start);
-  start();
-  return () => {
-    unsubscribe();
-    stop?.();
-  };
 }

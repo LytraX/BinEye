@@ -431,34 +431,34 @@
   }
 }
 
-// The footer: New chain, quiet, under the list
-.footer {
-  flex: none;
+// The Chains group's title: its toggle, then New chain (+) and the library's place (⋯)
+.groupTitleTools {
   display: flex;
-  padding: 4px 6px;
-  border-top: 1px solid var(--joy-palette-neutral-800);
+  align-items: center;
+  gap: 2px;
+  padding-right: 4px;
+
+  .groupToggle {
+    flex: 1;
+    min-width: 0;
+  }
 }
 
-.footerButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 26px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
+// "In this document": the document's own chains under the library's, quietly
+.subgroup {
+  padding: 6px 8px 2px;
+  font-size: 0.6875rem;
   color: var(--joy-palette-text-tertiary);
-  font: inherit;
-  font-size: 0.8125rem;
-  cursor: pointer;
+}
 
-  &:hover {
-    background: var(--joy-palette-neutral-800);
-    color: var(--joy-palette-text-primary);
-  }
+// The Chains group with nothing in it yet
+.chainsEmpty {
+  padding: 2px 8px 6px;
+  font-size: 0.6875rem;
+  color: var(--joy-palette-text-tertiary);
+}
 
-  &:focus-visible {
-    outline: 1px solid var(--joy-palette-primary-400);
-  }
+// A chain entry: its hover is laid over it
+.chainEntry {
+  position: relative;
 }

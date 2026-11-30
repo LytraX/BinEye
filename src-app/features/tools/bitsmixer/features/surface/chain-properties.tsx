@@ -191,6 +191,150 @@ function ColourSwatches({
   );
 }
 
+/**
+ * The card's fields (1.5): the name, the description's line and its longer text, the keywords, the
+ * category, the colour. Each change gives the whole card, its empty fields left out; `onHeld`
+ * hears a field whose typed text its check refuses. The chain's properties and the library's place
+ * both edit a card with them
+ */
+export function CardFields({
+  card,
+  readOnly,
+  onChange,
+  onHeld,
+}: {
+  card: Card;
+  readOnly: boolean;
+  onChange: (card: Card) => void;
+  onHeld?: (field: string) => (problem: string | null) => void;
+}) {
+  const { t } = useTranslation();
+  const put = (patch: Partial<Card>) => {
+    const next: Card = { ...card, ...patch };
+    for (const key of Object.keys(next))
+      if (next[key] === undefined || next[key] === '') delete next[key];
+    onChange(next);
+  };
+  return (
+    <>
+      <div className={styles.row} data-bm-prop="name">
+        <span className={styles.label}>{t('tools.bitsmixer.properties.name')}</span>
+        <span className={styles.control}>
+          <TextField
+            value={card.name}
+            label={t('tools.bitsmixer.properties.name')}
+            onDraft={onHeld?.('name')}
+            disabled={readOnly}
+            lines={false}
+            check={v =>
+              !v.trim()
+                ? t('tools.bitsmixer.properties.nameNeeded')
+                : [...v.trim()].length > 64
+                  ? t('tools.bitsmixer.properties.nameLong')
+                  : null
+            }
+            onChange={v => {
+              const name = v.trim();
+              if (name && [...name].length <= 64 && name !== card.name) put({ name });
+            }}
+          />
+        </span>
+      </div>
+      <div className={styles.row} data-bm-prop="description">
+        <span className={styles.label}>
+          {t('tools.bitsmixer.properties.description')}
+          <HoverHint hint={() => t('tools.bitsmixer.properties.descriptionHint')} />
+        </span>
+        <span className={styles.control}>
+          <TextField
+            value={card.description ?? ''}
+            label={t('tools.bitsmixer.properties.description')}
+            onDraft={onHeld?.('description')}
+            disabled={readOnly}
+            lines={false}
+            onChange={v => put({ description: v.replace(/\s*\n\s*/g, ' ') })}
+          />
+        </span>
+      </div>
+      <div className={styles.row} data-bm-prop="detail">
+        <span className={styles.label}>
+          {t('tools.bitsmixer.properties.detail')}
+          <HoverHint hint={() => t('tools.bitsmixer.properties.detailHint')} />
+        </span>
+        <span className={styles.control}>
+          <TextField
+            value={card.detail ?? ''}
+            label={t('tools.bitsmixer.properties.detail')}
+            onDraft={onHeld?.('detail')}
+            disabled={readOnly}
+            lines
+            onChange={v => put({ detail: v })}
+          />
+        </span>
+      </div>
+      <div className={styles.row} data-bm-prop="keywords">
+        <span className={styles.label}>
+          {t('tools.bitsmixer.properties.keywords')}
+          <HoverHint hint={() => t('tools.bitsmixer.properties.keywordsHint')} />
+        </span>
+        <span className={styles.control}>
+          <TextField
+            value={(card.aliases ?? []).join(', ')}
+            label={t('tools.bitsmixer.properties.keywords')}
+            onDraft={onHeld?.('keywords')}
+            disabled={readOnly}
+            lines={false}
+            onChange={v => {
+              const aliases = v
+                .split(',')
+                .map(x => x.trim())
+                .filter(Boolean);
+              put({ aliases: aliases.length ? aliases : undefined });
+            }}
+          />
+        </span>
+      </div>
+      <div className={styles.row} data-bm-prop="category">
+        <span className={styles.label}>{t('tools.bitsmixer.properties.category')}</span>
+        <span className={styles.control}>
+          <ChoiceChip
+            label={
+              card.category
+                ? t(`tools.bitsmixer.picker.categories.${card.category}`)
+                : t('tools.bitsmixer.properties.noCategory')
+            }
+            choices={[
+              { value: 'none', label: t('tools.bitsmixer.properties.noCategory') },
+              ...CATEGORIES.map(c => ({
+                value: c,
+                label: t(`tools.bitsmixer.picker.categories.${c}`),
+              })),
+            ]}
+            current={card.category ?? 'none'}
+            disabled={readOnly}
+            data="category"
+            onPick={v => {
+              if (v === 'none') put({ category: undefined, colour: card.colour ?? undefined });
+              // A category gives its colour, unless one of the eight is chosen
+              else put({ category: v as Card['category'] });
+            }}
+          />
+        </span>
+      </div>
+      <div className={styles.row} data-bm-prop="colour">
+        <span className={styles.label}>{t('tools.bitsmixer.properties.colour')}</span>
+        <span className={styles.control}>
+          <ColourSwatches
+            card={card}
+            readOnly={readOnly}
+            onPick={colour => put({ colour: colour ?? undefined })}
+          />
+        </span>
+      </div>
+    </>
+  );
+}
+
 export function ChainProperties({
   anchorEl,
   returnFocus = null,
@@ -294,12 +438,6 @@ export function ChainProperties({
   const readOnly = isBuiltInChainId(version.id);
   const card = version.card;
   const ref = { id: version.id, hash: version.hash };
-  const put = (patch: Partial<Card>) => {
-    const next: Card = { ...card, ...patch };
-    for (const key of Object.keys(next))
-      if (next[key] === undefined || next[key] === '') delete next[key];
-    setCard(ref, next);
-  };
   const { inputs, outputs } = chainPorts(version);
   // An absent order is the parameter's place
   const params = version.params
@@ -334,120 +472,12 @@ export function ChainProperties({
             )}
           </div>
           <div className={styles.section}>{t('tools.bitsmixer.properties.card')}</div>
-          <div className={styles.row} data-bm-prop="name">
-            <span className={styles.label}>{t('tools.bitsmixer.properties.name')}</span>
-            <span className={styles.control}>
-              <TextField
-                value={card.name}
-                label={t('tools.bitsmixer.properties.name')}
-                onDraft={onHeld('name')}
-                disabled={readOnly}
-                lines={false}
-                check={v =>
-                  !v.trim()
-                    ? t('tools.bitsmixer.properties.nameNeeded')
-                    : [...v.trim()].length > 64
-                      ? t('tools.bitsmixer.properties.nameLong')
-                      : null
-                }
-                onChange={v => {
-                  const name = v.trim();
-                  if (name && [...name].length <= 64 && name !== card.name) put({ name });
-                }}
-              />
-            </span>
-          </div>
-          <div className={styles.row} data-bm-prop="description">
-            <span className={styles.label}>
-              {t('tools.bitsmixer.properties.description')}
-              <HoverHint hint={() => t('tools.bitsmixer.properties.descriptionHint')} />
-            </span>
-            <span className={styles.control}>
-              <TextField
-                value={card.description ?? ''}
-                label={t('tools.bitsmixer.properties.description')}
-                onDraft={onHeld('description')}
-                disabled={readOnly}
-                lines={false}
-                onChange={v => put({ description: v.replace(/\s*\n\s*/g, ' ') })}
-              />
-            </span>
-          </div>
-          <div className={styles.row} data-bm-prop="detail">
-            <span className={styles.label}>
-              {t('tools.bitsmixer.properties.detail')}
-              <HoverHint hint={() => t('tools.bitsmixer.properties.detailHint')} />
-            </span>
-            <span className={styles.control}>
-              <TextField
-                value={card.detail ?? ''}
-                label={t('tools.bitsmixer.properties.detail')}
-                onDraft={onHeld('detail')}
-                disabled={readOnly}
-                lines
-                onChange={v => put({ detail: v })}
-              />
-            </span>
-          </div>
-          <div className={styles.row} data-bm-prop="keywords">
-            <span className={styles.label}>
-              {t('tools.bitsmixer.properties.keywords')}
-              <HoverHint hint={() => t('tools.bitsmixer.properties.keywordsHint')} />
-            </span>
-            <span className={styles.control}>
-              <TextField
-                value={(card.aliases ?? []).join(', ')}
-                label={t('tools.bitsmixer.properties.keywords')}
-                onDraft={onHeld('keywords')}
-                disabled={readOnly}
-                lines={false}
-                onChange={v => {
-                  const aliases = v
-                    .split(',')
-                    .map(x => x.trim())
-                    .filter(Boolean);
-                  put({ aliases: aliases.length ? aliases : undefined });
-                }}
-              />
-            </span>
-          </div>
-          <div className={styles.row} data-bm-prop="category">
-            <span className={styles.label}>{t('tools.bitsmixer.properties.category')}</span>
-            <span className={styles.control}>
-              <ChoiceChip
-                label={
-                  card.category
-                    ? t(`tools.bitsmixer.picker.categories.${card.category}`)
-                    : t('tools.bitsmixer.properties.noCategory')
-                }
-                choices={[
-                  { value: 'none', label: t('tools.bitsmixer.properties.noCategory') },
-                  ...CATEGORIES.map(c => ({
-                    value: c,
-                    label: t(`tools.bitsmixer.picker.categories.${c}`),
-                  })),
-                ]}
-                current={card.category ?? 'none'}
-                disabled={readOnly}
-                data="category"
-                onPick={v => {
-                  if (v === 'none') put({ category: undefined, colour: card.colour ?? undefined });
-                  // A category gives its colour, unless one of the eight is chosen
-                  else put({ category: v as Card['category'] });
-                }}
-              />
-            </span>
-          </div>
-          <div className={styles.row} data-bm-prop="colour">
-            <span className={styles.label}>{t('tools.bitsmixer.properties.colour')}</span>
-            <span className={styles.control}>
-              <ColourSwatches
-                card={card}
-                readOnly={readOnly}
-                onPick={colour => put({ colour: colour ?? undefined })}
-              />
-            </span>
-          </div>
+          <CardFields
+            card={card}
+            readOnly={readOnly}
+            onHeld={onHeld}
+            onChange={next => setCard(ref, next)}
+          />
 
           <div className={styles.section}>
             {t('tools.bitsmixer.properties.order')}

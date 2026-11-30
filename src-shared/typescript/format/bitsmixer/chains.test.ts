@@ -14,7 +14,7 @@ import {
   readChains,
   type ChainReadOptions,
 } from './chains';
-import { createManifest } from './new-document';
+import { chainsDocument, createManifest } from './new-document';
 import { parseManifest } from './parse';
 import {
   ChainInputNodeSchema,
@@ -625,61 +625,99 @@ describe('chain read and write', () => {
     m.sheets[0].edges = [wire('built-in', 'instance', 'o1', 'i1')];
     m.sheets[0].twinSockets = [{ ...m.sheets[0].edges[0], fromTwin: true }];
     const text = serializeManifest(m);
-    const scratch = mkdtempSync(
-      join(process.env.BINEYE_ARCHIVE_SCRATCH ?? tmpdir(), 'bitsmixer-codec-')
+    const saved = throughOlderCodec(text, 2);
+    expect(JSON.parse(saved)).toEqual(JSON.parse(text));
+    const read = opened(saved);
+    expect(read.opaque.nodes).toBe(0);
+    expect(read.manifest).toEqual(m);
+  });
+
+  it('writes an export as an ordinary document an older reader keeps whole', () => {
+    const inner = withHash({ ...definition(2), card: { name: 'Inner' } });
+    const outer = nested(definition(), inner);
+    const other = withHash({ ...definition(3), card: { name: 'Other' } });
+    const m = chainsDocument([outer, other], [inner], 'Chains', 'doc-' + 'a'.repeat(32));
+    expect(m.sheets).toHaveLength(1);
+    expect(m.sheets[0].displayName).toBe('Chains');
+    expect(m.sheets[0].edges).toEqual([]);
+    // One unwired instance of each, in a row
+    expect(m.sheets[0].nodes.map(n => [n.type, (n as { chain?: string }).chain, n.y])).toEqual([
+      ['chain', outer.id, 0],
+      ['chain', other.id, 0],
+    ]);
+    expect(m.sheets[0].nodes[1].x).toBeGreaterThan(m.sheets[0].nodes[0].x);
+    const text = serializeManifest(m);
+    const read = opened(text);
+    expect(read.opaque.nodes).toBe(0);
+    // The nested chain goes in as a document's do
+    expect(read.manifest.chains?.map(c => (c as { id: string }).id).sort()).toEqual(
+      [outer.id, inner.id, other.id].sort()
     );
-    try {
-      const archiveName = 'codec.tar';
-      const archive = join(scratch, archiveName);
-      const format = 'src-shared/typescript/format';
-      execFileSync('git', [
-        'archive',
-        '--output',
-        archive,
-        '8cbb8debbf85f31b2f765eb05cb4f211a9aa568a',
-        `${format}/bitsmixer`,
-        `${format}/common`,
-      ]);
-      execFileSync('tar', ['-xf', archiveName], { cwd: scratch });
-      writeFileSync(join(scratch, 'package.json'), '{"type":"commonjs"}');
-      for (const path of [
-        'bitsmixer/parse',
-        'bitsmixer/schema',
-        'bitsmixer/serialize',
-        'common/int-schema',
-        'common/int-value',
-      ]) {
-        const base = join(scratch, format, path);
-        const result = ts.transpileModule(readFileSync(`${base}.ts`, 'utf8'), {
-          compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-        });
-        writeFileSync(`${base}.js`, result.outputText);
-      }
-      const saved = execFileSync(
-        process.execPath,
-        [
-          '-e',
-          `
-        const { parseManifest } = require('./${format}/bitsmixer/parse.js');
-        const { serializeManifest } = require('./${format}/bitsmixer/serialize.js');
-        const read = parseManifest(require('node:fs').readFileSync(0, 'utf8'));
-        require('node:assert/strict').equal(read.success && read.opaque.nodes, 2);
-        process.stdout.write(serializeManifest(read.manifest));
-      `,
-        ],
-        {
-          cwd: scratch,
-          input: text,
-          encoding: 'utf8',
-          env: { ...process.env, NODE_PATH: join(process.cwd(), 'node_modules') },
-        }
-      );
-      expect(JSON.parse(saved)).toEqual(JSON.parse(text));
-      const read = opened(saved);
-      expect(read.opaque.nodes).toBe(0);
-      expect(read.manifest).toEqual(m);
-    } finally {
-      rmSync(scratch, { recursive: true, force: true });
-    }
+    const saved = throughOlderCodec(text, 2);
+    expect(JSON.parse(saved)).toEqual(JSON.parse(text));
   });
 });
+
+/**
+ * A manifest's text read and written back by the archived older codec (`8cbb8deb`, the last build
+ * before chains), which keeps every instance as an opaque node (`opaqueNodes` of them)
+ */
+function throughOlderCodec(text: string, opaqueNodes: number): string {
+  const scratch = mkdtempSync(
+    join(process.env.BINEYE_ARCHIVE_SCRATCH ?? tmpdir(), 'bitsmixer-codec-')
+  );
+  try {
+    const archiveName = 'codec.tar';
+    const archive = join(scratch, archiveName);
+    const format = 'src-shared/typescript/format';
+    execFileSync('git', [
+      'archive',
+      '--output',
+      archive,
+      '8cbb8debbf85f31b2f765eb05cb4f211a9aa568a',
+      `${format}/bitsmixer`,
+      `${format}/common`,
+    ]);
+    execFileSync('tar', ['-xf', archiveName], { cwd: scratch });
+    writeFileSync(join(scratch, 'package.json'), '{"type":"commonjs"}');
+    for (const path of [
+      'bitsmixer/parse',
+      'bitsmixer/schema',
+      'bitsmixer/serialize',
+      'common/int-schema',
+      'common/int-value',
+    ]) {
+      const base = join(scratch, format, path);
+      const result = ts.transpileModule(readFileSync(`${base}.ts`, 'utf8'), {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+      });
+      writeFileSync(`${base}.js`, result.outputText);
+    }
+    const saved = execFileSync(
+      process.execPath,
+      [
+        '-e',
+        `
+      const { parseManifest } = require('./${format}/bitsmixer/parse.js');
+      const { serializeManifest } = require('./${format}/bitsmixer/serialize.js');
+      const read = parseManifest(require('node:fs').readFileSync(0, 'utf8'));
+      require('node:assert/strict').equal(read.success && read.opaque.nodes, Number(process.env.BM_OPAQUE));
+      process.stdout.write(serializeManifest(read.manifest));
+    `,
+      ],
+      {
+        cwd: scratch,
+        input: text,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          NODE_PATH: join(process.cwd(), 'node_modules'),
+          BM_OPAQUE: String(opaqueNodes),
+        },
+      }
+    );
+    return saved;
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}

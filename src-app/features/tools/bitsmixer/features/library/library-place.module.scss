@@ -1,0 +1,271 @@
+// The library's place (library-place.tsx): the app's dialog, wide, a list beside the chain chosen
+.dialog {
+  width: min(880px, 94vw);
+  max-height: min(720px, 92vh);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 12px;
+  height: min(460px, 60vh);
+
+  @media (max-width: 600px) {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+}
+
+.list {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 4px;
+  border-right: 1px solid var(--joy-palette-divider);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--joy-palette-text-primary);
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--joy-palette-focusVisible);
+    outline-offset: -2px;
+  }
+}
+
+.rowOn {
+  background-color: var(--joy-palette-neutral-plainActiveBg);
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-plainActiveBg);
+  }
+}
+
+.side {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.detailHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.hash {
+  flex: none;
+  font-family: var(--joy-fontFamily-code);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+// The card's fields: the properties' rows, in the dialog's width
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--joy-palette-divider);
+  border-radius: 8px;
+}
+
+.cardButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.checks {
+  color: var(--joy-palette-text-secondary);
+}
+
+.lines {
+  margin: 4px 0 0;
+  padding-inline-start: 18px;
+}
+
+// Scenario 4: an inner chain at an older version than the library's
+.older {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background-color: var(--joy-palette-warning-softBg);
+  color: var(--joy-palette-warning-softColor);
+}
+
+.section {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.used {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.usedHead {
+  font-size: 12px;
+  color: var(--joy-palette-text-secondary);
+}
+
+.usedSheet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  padding-inline-start: 8px;
+}
+
+.usedPlace {
+  color: var(--joy-palette-text-tertiary);
+}
+
+// A link that shows an instance, or another chain of the library
+.link {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--joy-palette-primary-plainColor);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 2px;
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--joy-palette-focusVisible);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.none {
+  color: var(--joy-palette-text-tertiary);
+  padding-inline-start: 8px;
+}
+
+.failed {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background-color: var(--joy-palette-warning-softBg);
+  color: var(--joy-palette-warning-softColor);
+}
+
+// What the last action said
+.message {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background-color: var(--joy-palette-neutral-softBg);
+  color: var(--joy-palette-text-secondary);
+}
+
+.messageError {
+  background-color: var(--joy-palette-danger-softBg);
+  color: var(--joy-palette-danger-softColor);
+}
+
+.removed {
+  border-top: 1px solid var(--joy-palette-divider);
+  padding-top: 6px;
+}
+
+.removedToggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--joy-palette-text-tertiary);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--joy-palette-text-secondary);
+  }
+}
+
+.chevron {
+  transition: transform 0.15s;
+}
+
+.chevronFolded {
+  transform: rotate(-90deg);
+}
+
+.removedList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 160px;
+  overflow-y: auto;
+  margin-top: 4px;
+}
+
+.removedRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px;
+}
+
+.webLine {
+  font-size: 12px;
+  color: var(--joy-palette-text-tertiary);
+}

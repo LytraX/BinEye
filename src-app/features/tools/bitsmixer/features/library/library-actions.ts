@@ -70,7 +70,7 @@ import {
   type AddRow,
 } from './library-dialogs';
 
-function say(text: string, kind: 'info' | 'error' = 'info'): void {
+export function say(text: string, kind: 'info' | 'error' = 'info'): void {
   useDocStore.getState().set({ message: { kind, text } });
 }
 
@@ -203,28 +203,37 @@ function unreadable(version: ChainDoc): string {
   });
 }
 
-function nestedChoices(root: ChainDoc, pool: readonly ChainDoc[]): ChainDoc[][] {
+/**
+ * The user chains the roots hold, by id (an id's versions that changed separately are choices),
+ * the newest of each id: built-in chains and the ids in `skip` (the roots') aren't listed
+ */
+function nestedChoices(
+  roots: readonly ChainDoc[],
+  pool: readonly ChainDoc[],
+  skip: ReadonlySet<string> = new Set()
+): ChainDoc[][] {
   const groups = new Map<string, ChainDoc[]>();
-  for (const version of nestedVersions(root, pool)) {
-    if (isBuiltInChainId(version.id)) continue;
-    const group = groups.get(version.id) ?? [];
-    group.push(version);
-    groups.set(version.id, group);
-  }
+  for (const root of roots)
+    for (const version of nestedVersions(root, pool)) {
+      if (isBuiltInChainId(version.id) || skip.has(version.id)) continue;
+      const group = groups.get(version.id) ?? [];
+      if (!group.some(v => versionKey(v) === versionKey(version))) group.push(version);
+      groups.set(version.id, group);
+    }
   return [...groups.values()].map(group => {
     const newest = group.filter(v => !group.some(other => other.history.includes(v.hash)));
     return newest.length ? newest : group;
   });
 }
 
-interface CheckProblem {
+export interface CheckProblem {
   /** The check couldn't run (the engine didn't load it, a row it can't check) */
   unavailable: boolean;
   line: string;
 }
 
 /** The checks of each version to write, run together: what fails or can't run, in words */
-async function checkProblems(
+export async function checkProblems(
   versions: readonly ChainDoc[],
   pool: readonly ChainDoc[],
   signal?: AbortSignal
@@ -251,7 +260,10 @@ async function checkProblems(
 }
 
 /** The checks' question when some fail or couldn't run: true to add anyway */
-async function confirmChecks(problems: readonly CheckProblem[], name: string): Promise<boolean> {
+export async function confirmChecks(
+  problems: readonly CheckProblem[],
+  name: string
+): Promise<boolean> {
   if (!problems.length) return true;
   const failed = problems.filter(p => !p.unavailable).length;
   const unchecked = problems.length - failed;
@@ -315,7 +327,7 @@ function withCopiedUses(
  * A write's outcome: the version written, or why it wasn't, `chosen` when that was the user's
  * answer (*Use that one*), not a failure
  */
-type WriteResult = { written: ChainDoc } | { reason: string; chosen?: boolean };
+export type WriteResult = { written: ChainDoc } | { reason: string; chosen?: boolean };
 
 function copyName(
   version: ChainDoc,
@@ -356,15 +368,48 @@ function holdersOf(version: ChainDoc, plan: readonly Planned[]): string {
 export async function addToLibrary(nodeId: string): Promise<void> {
   const node = instanceNode(nodeId);
   if (!node || isBuiltInChainId(node.definition.id)) return;
-  const picked = pickInstance(nodeId);
+  const version = versionOf(node.definition) ?? node.definition;
+  await addVersions([version], { document: { picked: pickInstance(nodeId) } });
+}
+
+/** *Add to library* from the picker's entry: the document's version, no instance picked */
+export async function addChainToLibrary(ref: ChainRef): Promise<void> {
+  if (isBuiltInChainId(ref.id)) return;
+  const version = versionOf(ref);
+  if (version) await addVersions([version], { document: {} });
+}
+
+/** Where an add's versions come from */
+export type AddFrom =
+  /**
+   * The document's: a holder rewritten for a copy is committed in it, the instance picked (if any)
+   * takes a copy, and a change of what's written meanwhile stops the add
+   */
+  | { document: { picked?: InstancePicker } }
+  /**
+   * A file's (an import): every chain listed, the user ticking what goes; the document isn't
+   * touched. `versions`: every version the file holds; `name`: the file's
+   */
+  | { file: { versions: readonly ChainDoc[]; name: string } };
+
+/**
+ * The add (2.4): each chain's case against the library, the list when it writes more than one or
+ * one changed separately (always for a file), the both-changed choice, the checks of what's
+ * written, then the writes, dependencies first. The library's answers are asked about as they come
+ * (`writeOne`), and the toolbar says what was written
+ */
+export async function addVersions(roots: readonly ChainDoc[], from: AddFrom): Promise<void> {
+  if (!roots.length) return;
+  const inDocument = 'document' in from;
+  const picked = 'document' in from ? from.document.picked : undefined;
   const library = getLibrary();
   await readLibrary(library);
   const { entries, failed } = useLibraryStore.getState();
   if (failed !== null) return say(i18n.t(`${ADD}.libraryUnreadable`, { reason: failed }), 'error');
-  const doc = useChainsStore.getState().versions;
-  const version = versionOf(node.definition) ?? node.definition;
-  const name = chainTitle(version);
-  const pool = [...doc, ...builtInVersions().values()];
+  const own = 'document' in from ? useChainsStore.getState().versions : from.file.versions;
+  const version = roots[0];
+  const name = 'document' in from ? chainTitle(version) : from.file.name;
+  const pool = [...own, ...builtInVersions().values()];
   const sides = librarySides(entries);
   const planFor = (v: ChainDoc): Planned => {
     const entry = entries?.find(e => e.id === v.id);
@@ -374,30 +419,50 @@ export async function addToLibrary(nodeId: string): Promise<void> {
       entry: entry?.ok ? entry : undefined,
     };
   };
-  const root = planFor(version);
-  if (root.case === 'newerInLibrary') return say(i18n.t(`${ADD}.newer`, { name }));
-  if (root.case === 'unreadable') return say(unreadable(version), 'error');
+  const rootGroups = groupById(roots).map(group => group.map(planFor));
+  const root = rootGroups[0][0];
+  if (inDocument && root.case === 'newerInLibrary') return say(i18n.t(`${ADD}.newer`, { name }));
+  if (inDocument && root.case === 'unreadable') return say(unreadable(version), 'error');
 
-  const groups = [[root], ...nestedChoices(version, pool).map(choices => choices.map(planFor))];
-  const willWrite = (p: Planned) =>
+  const rootIds = new Set(roots.map(v => v.id));
+  const groups = [
+    ...rootGroups,
+    ...nestedChoices(roots, pool, rootIds).map(choices => choices.map(planFor)),
+  ];
+  // A file's rows the user ticked (by the row's key); the rows those hold go with them
+  const ticked = new Set<string>();
+  const rowOf = (p: Planned) =>
+    versionKey(groups.find(g => g.includes(p))?.[0].version ?? p.version);
+  const writes = (p: Planned) =>
     p.case === 'add' ||
     p.case === 'replace' ||
     p.case === 'bothChanged' ||
-    (p === root && p.case === 'same' && !!p.entry && presentationDiffers(version, p.entry.chain));
+    (inDocument &&
+      p === root &&
+      p.case === 'same' &&
+      !!p.entry &&
+      presentationDiffers(version, p.entry.chain));
+  const holdsOf = (v: ChainDoc) => new Set(nestedVersions(v, pool).map(n => n.id));
+  const wanted = (p: Planned, plan: readonly Planned[]) => {
+    if (inDocument || ticked.has(rowOf(p))) return true;
+    // Held by a ticked one: it goes with its holder, as a document's nested chain does
+    return plan.some(h => h !== p && ticked.has(rowOf(h)) && holdsOf(h.version).has(p.version.id));
+  };
+  const willWriteIn = (plan: readonly Planned[]) => (p: Planned) => wanted(p, plan) && writes(p);
   const selections = new Map<string, string>();
   const choices = new Map<string, 'replace' | 'keepBoth'>();
-  const needsList = groups.slice(1).some(group => group.length > 1 || group.some(willWrite));
+  const needsList =
+    !inDocument || groups.slice(1).some(group => group.length > 1 || group.some(writes));
   const planOf = () =>
     groups.map(group => {
       const selected = selections.get(versionKey(group[0].version));
       return group.find(p => versionKey(p.version) === selected) ?? group[0];
     });
   const dependencies = (v: ChainDoc) => nestedVersions(v, pool).length;
-  // A holder is written after its dependencies, with whatever copies were written for them
-  const writeOrder = (plan: readonly Planned[]) => [
-    ...[...plan.slice(1)].sort((a, b) => dependencies(a.version) - dependencies(b.version)),
-    plan[0],
-  ];
+  // A holder is written after its dependencies, with whatever copies were written for them; the
+  // sort is stable, and a document's root holds more than any chain inside it, so it comes last
+  const writeOrder = (plan: readonly Planned[]) =>
+    [...plan].sort((a, b) => dependencies(a.version) - dependencies(b.version));
   // Each *Keep both*'s copy, its id and name fixed before the checks: they run on what's written
   const planned = new Map<string, ChainDoc>();
   const planCopies = (plan: readonly Planned[]) => {
@@ -405,7 +470,7 @@ export async function addToLibrary(nodeId: string): Promise<void> {
     const names = new Set<string>();
     const scratch = [...pool];
     for (const p of writeOrder(plan)) {
-      if (p.choice !== 'keepBoth') continue;
+      if (p.choice !== 'keepBoth' || !wanted(p, plan)) continue;
       const body = withCopiedUses(p.version, scratch, planned);
       const copy = copyOf(body, newChainId(), copyName(p.version, pool, names));
       names.add(copy.card.name);
@@ -414,16 +479,17 @@ export async function addToLibrary(nodeId: string): Promise<void> {
   };
   /** The checks of every version to write, each as it will be written */
   const runAll = (plan: readonly Planned[], signal?: AbortSignal) => {
-    const writes = plan.filter(willWrite);
+    const written = plan.filter(willWriteIn(plan));
     const scratch = [...pool];
     // Holders can change when a dependency takes a copy, so check those versions too
     const checked = plan
       .filter(
         p =>
-          writes.includes(p) ||
+          written.includes(p) ||
           (p.case === 'same' &&
+            wanted(p, plan) &&
             nestedVersions(p.version, pool).some(v =>
-              writes.some(w => versionKey(w.version) === versionKey(v))
+              written.some(w => versionKey(w.version) === versionKey(v))
             ))
       )
       .map(p => {
@@ -453,14 +519,26 @@ export async function addToLibrary(nodeId: string): Promise<void> {
   };
   if (needsList) {
     const all = groups.flat();
+    const keys = new Map(groups.map(g => [g[0].version.id, versionKey(g[0].version)]));
     const rows: AddRow[] = groups.map(group => {
       const first = group[0];
       const key = versionKey(first.version);
       return {
         key,
         name: chainTitle(first.version),
+        card: first.version.card,
         case: first.case,
-        holder: first === root ? undefined : holdersOf(first.version, all),
+        holder:
+          first === root && inDocument ? undefined : holdersOf(first.version, all) || undefined,
+        ...(inDocument
+          ? {}
+          : {
+              tick: {
+                // A chain that writes nothing (the library's is the same or newer) isn't ticked
+                can: group.some(writes),
+                holds: [...holdsOf(first.version)].flatMap(id => keys.get(id) ?? []),
+              },
+            }),
         ...(group.length > 1
           ? {
               versions: group.map(p => ({
@@ -476,20 +554,32 @@ export async function addToLibrary(nodeId: string): Promise<void> {
           : {}),
       };
     });
+    if (!inDocument) for (const r of rows) if (r.tick?.can) ticked.add(r.key);
     const listed = await ask({
-      title: i18n.t(`${ADD}.title`, { name }),
+      title: inDocument
+        ? i18n.t(`${ADD}.title`, { name })
+        : i18n.t('tools.bitsmixer.library.importing.title', { name }),
       content: createElement(AddList, {
         rows,
+        ...(inDocument ? {} : { intro: i18n.t('tools.bitsmixer.library.importing.intro') }),
         onVersion: (row: string, selected: string) => selections.set(row, selected),
         onChoice: (key: string, choice: 'replace' | 'keepBoth') => choices.set(key, choice),
+        onTick: (key: string, on: boolean) => void (on ? ticked.add(key) : ticked.delete(key)),
       }),
-      buttons: [{ label: i18n.t(`${ADD}.confirm`), value: true }],
+      buttons: [
+        {
+          label: inDocument
+            ? i18n.t(`${ADD}.confirm`)
+            : i18n.t('tools.bitsmixer.library.importing.confirm'),
+          value: true,
+        },
+      ],
       cancel: i18n.t(`${ADD}.cancel`),
       // The list stays open while the checks run, its Cancel stopping them
       running: async signal => {
         const now = planOf();
         choose(now);
-        if (now.some(willWrite)) await checking(now, signal);
+        if (now.some(willWriteIn(now))) await checking(now, signal);
       },
     });
     if (!listed) return;
@@ -497,7 +587,7 @@ export async function addToLibrary(nodeId: string): Promise<void> {
     choose(plan);
   } else {
     plan = planOf();
-    if (!plan.some(willWrite)) return say(i18n.t(`${ADD}.same`, { name }));
+    if (!plan.some(willWriteIn(plan))) return say(i18n.t(`${ADD}.same`, { name }));
     // Both changed: the choice first, as the list asks it, then the checks on what's written
     if (root.case === 'bothChanged') {
       planCopies([{ ...root, choice: 'keepBoth' }]);
@@ -528,13 +618,14 @@ export async function addToLibrary(nodeId: string): Promise<void> {
     if (!checked) return;
   }
   if (runFailed) return say(i18n.t(`${ADD}.checksFailed`, { reason: runFailed }), 'error');
-  const writes = plan.filter(willWrite);
-  if (!writes.length) return say(i18n.t(`${ADD}.same`, { name }));
+  const toWrite = plan.filter(willWriteIn(plan));
+  if (!toWrite.length) return say(i18n.t(inDocument ? `${ADD}.same` : `${ADD}.nothing`, { name }));
   if (!(await confirmChecks(problems, name))) return;
 
   // What was checked is what's written: a change of a version the add writes, or of one that holds
   // it, stops the add, and so does the instance picked leaving the version it was picked at. Any
-  // other change of the document doesn't, nor does a document flag of a version (not written)
+  // other change of the document doesn't, nor does a document flag of a version (not written). A
+  // file's versions are the file's: nothing changes them
   const unchanged = (p: Planned) => {
     const now = versionOf(p.version);
     return (
@@ -542,14 +633,22 @@ export async function addToLibrary(nodeId: string): Promise<void> {
       canonicalJson(withoutDocumentFlags(now)) === canonicalJson(withoutDocumentFlags(p.version))
     );
   };
-  if (!plan.every(unchanged) || !pickedAt(plan[0].version, picked))
+  if (inDocument && (!plan.every(unchanged) || (picked && !pickedAt(plan[0].version, picked))))
     return say(i18n.t(`${ADD}.changedMeanwhile`), 'error');
 
   const results: WriteResult[] = [];
   const copies = new Map<string, ChainDoc>();
   for (const p of writeOrder(plan)) {
+    if (!wanted(p, plan)) continue;
+    const documentRoot = inDocument && p === plan[0];
+    // The dependencies' writes wait on the library: the instance picked may have moved meanwhile,
+    // and the root's take would then name an instance that isn't at the version written
+    if (documentRoot && picked && !pickedAt(p.version, picked)) {
+      results.push({ reason: i18n.t(`${ADD}.changedMeanwhile`) });
+      continue;
+    }
     let body = withCopiedUses(p.version, pool, copies);
-    if (p === plan[0] && body !== p.version) {
+    if (documentRoot && body !== p.version) {
       const uses = nestedVersions(body, pool);
       if (!editVersion(p.version, () => body, uses)) {
         results.push({ reason: i18n.t(`${ADD}.holderRefused`, { name }) });
@@ -557,11 +656,11 @@ export async function addToLibrary(nodeId: string): Promise<void> {
       }
       body = versionOf(body) ?? body;
     }
-    if (!writes.includes(p) && !(body !== p.version && p.case === 'same')) {
+    if (!toWrite.includes(p) && !(body !== p.version && p.case === 'same')) {
       if (p.case === 'unreadable') results.push({ reason: unreadable(p.version) });
       continue;
     }
-    const instance = p === plan[0] ? picked : undefined;
+    const instance = documentRoot ? picked : undefined;
     const copy = planned.get(versionKey(p.version));
     const result =
       p.choice === 'keepBoth'
@@ -573,7 +672,7 @@ export async function addToLibrary(nodeId: string): Promise<void> {
       pool.push(result.written);
     }
   }
-  ownBases(results.flatMap(r => ('written' in r ? [r.written] : [])));
+  if (inDocument) ownBases(results.flatMap(r => ('written' in r ? [r.written] : [])));
   await readLibrary(library);
   const lines = results.map(r =>
     'written' in r ? i18n.t(`${ADD}.added`, { name: chainTitle(r.written) }) : r.reason
@@ -581,6 +680,7 @@ export async function addToLibrary(nodeId: string): Promise<void> {
   // *Use that one* is the user's choice, not a failure
   const hasFailure = results.some(r => 'reason' in r && !r.chosen);
   const presentationOnly =
+    inDocument &&
     !results.some(r => 'reason' in r) &&
     results.length === 1 &&
     root.case === 'same' &&
@@ -593,9 +693,20 @@ export async function addToLibrary(nodeId: string): Promise<void> {
   );
 }
 
+/** Versions grouped by chain id, in the order their ids first come: an id's versions are choices */
+function groupById(versions: readonly ChainDoc[]): ChainDoc[][] {
+  const groups = new Map<string, ChainDoc[]>();
+  for (const v of versions) {
+    const group = groups.get(v.id) ?? [];
+    if (!group.some(x => versionKey(x) === versionKey(v))) group.push(v);
+    groups.set(v.id, group);
+  }
+  return [...groups.values()];
+}
+
 export const pushToLibrary = addToLibrary;
 
-async function writeOne(
+export async function writeOne(
   version: ChainDoc,
   pool: readonly ChainDoc[],
   revision: string | null,
@@ -736,14 +847,21 @@ function endWords(
 /**
  * The update dialog (5.2), or *Revert* (the same, with the source's version): this document's
  * version against the source's, then *Update this node*, *Update all N uses* (every tab), *Cancel*.
- * With wires to drop, a button says how many it drops
+ * With wires to drop, a button says how many it drops. From the picker's entry (`target` a
+ * version), there's no node of its own: only *Update all N uses*
  */
-export async function openUpdateDialog(nodeId: string, mode: 'update' | 'revert'): Promise<void> {
-  const node = instanceNode(nodeId);
-  if (!node) return;
-  const picked = pickInstance(nodeId);
-  if (shownReadOnly()) return refuse();
-  const here = versionOf(node.definition) ?? node.definition;
+export async function openUpdateDialog(
+  target: string | ChainRef,
+  mode: 'update' | 'revert'
+): Promise<void> {
+  const byVersion = typeof target !== 'string';
+  const nodeId = byVersion ? '' : target;
+  const node = byVersion ? undefined : instanceNode(target);
+  const start = byVersion ? versionOf(target) : node?.definition;
+  if (!start) return;
+  const picked: InstancePicker = byVersion ? () => false : pickInstance(nodeId);
+  if (!byVersion && shownReadOnly()) return refuse();
+  const here = versionOf(start) ?? start;
   const found = sourceOf(here);
   if (!found) return;
   const { source, uses, origin } = found;
@@ -767,13 +885,14 @@ export async function openUpdateDialog(nodeId: string, mode: 'update' | 'revert'
     : tabs.map(t => facts(t.nodes, t.edges, t.place));
   const one = instanceLosses(
     oneSheets,
-    (k, id) => id === nodeId && (inside || tabs[k].id === activeId),
+    (k, id) => !byVersion && id === nodeId && (inside || tabs[k].id === activeId),
     diff.removedPorts
   );
   const allTabs = tabs.map(t => facts(t.nodes, t.edges, t.place));
   const all = instanceLosses(allTabs, (k, id) => isUse(tabs[k].nodes, id), diff.removedPorts);
   const usesOnTabs = tabInstancesOf(here).length;
-  const several = !inside && usesOnTabs > 1;
+  const several = byVersion ? usesOnTabs > 0 : !inside && usesOnTabs > 1;
+  if (byVersion && !several) return;
   const shownLosses = several ? all : one;
 
   // The words, as the toolbar's message says them after
@@ -822,7 +941,15 @@ export async function openUpdateDialog(nodeId: string, mode: 'update' | 'revert'
       checks: signal => runChecks(source, versions, signal),
     }),
     buttons: [
-      { label: oneLabel, value: 'one', ...(one.wires.length ? { color: 'danger' as const } : {}) },
+      ...(byVersion
+        ? []
+        : [
+            {
+              label: oneLabel,
+              value: 'one' as const,
+              ...(one.wires.length ? { color: 'danger' as const } : {}),
+            },
+          ]),
       ...(several
         ? [
             {

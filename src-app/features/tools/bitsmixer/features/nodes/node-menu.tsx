@@ -13,7 +13,7 @@
  *   a chain's instance (bitsmixer-chains.md 1.6).
  * - On a chain's instance, its mark's actions by its case against its source (5.2): *Review
  *   update…*, *Push to library*, *Keep it here*, *Revert*, *Add to library* (never for a built-in
- *   chain), *Use a copy here*.
+ *   chain), *Use a copy here*; and *Export…*, its version as a document (2.7).
  */
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
@@ -40,6 +40,16 @@ import {
   openUpdateDialog,
   pushToLibrary,
 } from '@/bitsmixer/features/library/library-actions';
+import { exportChains } from '@/bitsmixer/features/library/chain-files';
+import { versionOf, useChainsStore } from '@/bitsmixer/stores/chains';
+import { builtInVersions, nestedVersions } from '@/bitsmixer/stores/builtin-versions';
+
+/** *Export…* on an instance: its version, from the document, with the versions it holds */
+function exportInstance(definition: ChainDoc): void {
+  const version = versionOf(definition) ?? definition;
+  const pool = [...useChainsStore.getState().versions, ...builtInVersions().values()];
+  void exportChains([version], nestedVersions(version, pool));
+}
 
 /** An instance's library actions in its menu, by its lineage's case */
 export function libraryItems(
@@ -237,6 +247,13 @@ export function NodeMenu({
             }}
           />
         ))}
+        <ContextMenu.Item
+          label={t('tools.bitsmixer.picker.chains.export')}
+          onAction={() => {
+            onClose();
+            exportInstance(node.definition);
+          }}
+        />
         <ContextMenu.Divider />
         <ContextMenu.Item label={t('tools.bitsmixer.nodes.menu.bypass')} disabled detail={detail} />
         <ContextMenu.Item label={t('tools.bitsmixer.nodes.menu.repeat')} disabled detail={detail} />

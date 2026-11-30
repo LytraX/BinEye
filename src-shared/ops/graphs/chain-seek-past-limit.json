@@ -24,6 +24,12 @@
         "chain": "sha256:rev",
         "limits": { "outputBudget": { "absolute": 4 } }
       },
+      "rev2": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 2,
+        "limits": { "outputBudget": { "absolute": 4 } }
+      },
       "rot": { "type": "op", "op": "bits.rotate.bytes", "opVersion": 1 },
       "hex2": {
         "type": "op",
@@ -42,6 +48,7 @@
       { "from": "in.out", "to": "rev.in" },
       { "from": "in.out", "to": "n2.i1" },
       { "from": "in.out", "to": "hex.in" },
+      { "from": "in.out", "to": "rev2.in" },
       { "from": "in.out", "to": "rot.in" },
       { "from": "in.out", "to": "hex2.in" }
     ]
@@ -84,6 +91,16 @@
       "expect": {
         "runs": { "hex": 1 },
         "status": { "hex": "cut" }
+      }
+    },
+    {
+      "name": "A whole op over its limit, a window past the value's end: it fails on the limit",
+      "request": { "node": "rev2", "offset": 20, "length": 2 },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.limitOutput",
+        "runs": { "rev2": 0 },
+        "status": { "rev2": "error" }
       }
     },
     {

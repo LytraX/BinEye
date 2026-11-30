@@ -2998,8 +2998,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             // The sink counts only the window's bytes: a window that ends past the output limit
             // is one a run never gives, so it fails on the limit as the run does. The test is on
             // the window's real end. A streaming op's empty window lies past the value's end,
-            // whose size the seek doesn't learn: it is an empty window, not a failure
-            bool past = window.size() == 0 && st.spec->shape == Shape::Streaming;
+            // whose size the seek doesn't learn: it is an empty window, not a failure. An op that
+            // holds its output fails a run over the limit rather than cutting it, so its window is
+            // tested as a whole op's
+            bool past = window.size() == 0 && st.spec->shape == Shape::Streaming &&
+                        !st.spec->holdsFor(st.params);
             if (!declined && !past && start + window.size() > budget)
                 throw LimitError(engine_errors::limitOutput, {{"budget", byteCount(budget)}});
         } catch (const Cancelled&) {

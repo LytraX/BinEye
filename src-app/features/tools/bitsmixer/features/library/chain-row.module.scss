@@ -1,0 +1,78 @@
+// A chain's row (chain-row.tsx): in the picker, the library's place and the import's list. The
+// mark before the name at the title's colour, 60 %; the lines under it quiet
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+// The card's colour: the picker's short bar
+.bar {
+  flex: none;
+  align-self: stretch;
+  width: 4px;
+  min-height: 14px;
+  max-height: 28px;
+  margin: auto 0;
+  border-radius: 2px;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 4px;
+}
+
+.mark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  opacity: 0.6;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.strong {
+  font-weight: 600;
+}
+
+.category {
+  flex: none;
+  margin-inline-start: 2px;
+  font-size: 0.6875rem;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.description,
+.note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.6875rem;
+  color: var(--joy-palette-text-tertiary);
+}
+
+.description {
+  color: var(--joy-palette-text-secondary);
+}
+
+.warning {
+  color: var(--joy-palette-warning-plainColor);
+  white-space: normal;
+}
