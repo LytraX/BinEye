@@ -22,6 +22,7 @@ import {
   commitPendingTyping,
   editVersion,
   takeVersionFor,
+  tabInstancesOf,
   copyOffered,
   onChainViewChanged,
   onChainsChanged,
@@ -1499,6 +1500,40 @@ describe('writing a chain and its dependencies', () => {
     await confirmed;
     await writing;
     expect(entries.map(e => e.id)).toContain(outer.id);
+    expect(useDocStore.getState().message?.kind).toBe('info');
+  });
+
+  it('stops when the instance picked leaves the version during the checks', async () => {
+    const finish: ((r: Awaited<ReturnType<typeof checkModule.runChecks>>) => void)[] = [];
+    jest
+      .mocked(checkModule.runChecks)
+      .mockImplementation(() => new Promise(resolve => finish.push(resolve)));
+    const writing = addToLibrary('n10');
+    await tick();
+    expect(useDialogStore.getState()).toMatchObject({ open: true, cancelWhileLoading: true });
+    // The instance picked takes another version; the tab's other instances keep this one
+    expect(takeVersionFor(tag, tagOther, [], (place, node) => node === 'n10').moved).toBe(1);
+    expect(tabInstancesOf(tag).length).toBeGreaterThan(0);
+    for (const done of finish) done({ total: 0, passed: 0, failing: [] });
+    await writing;
+    expect(write).not.toHaveBeenCalled();
+    expect(useDocStore.getState().message).toMatchObject({
+      kind: 'error',
+      text: expect.stringContaining('changed while the checks ran'),
+    });
+  });
+
+  it('writes when only a document flag of the version changed during the checks', async () => {
+    const finish: ((r: Awaited<ReturnType<typeof checkModule.runChecks>>) => void)[] = [];
+    jest
+      .mocked(checkModule.runChecks)
+      .mockImplementation(() => new Promise(resolve => finish.push(resolve)));
+    const writing = addToLibrary('n10');
+    await tick();
+    expect(editVersion(tag, v => ({ ...v, keptHere: true }))).toBe(true);
+    for (const done of finish) done({ total: 0, passed: 0, failing: [] });
+    await writing;
+    expect(write).toHaveBeenCalledTimes(1);
     expect(useDocStore.getState().message?.kind).toBe('info');
   });
 

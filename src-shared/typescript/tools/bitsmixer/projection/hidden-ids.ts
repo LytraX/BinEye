@@ -107,6 +107,19 @@ export function isPinNode(id: string): boolean {
   return id.includes('~pin~');
 }
 
+/**
+ * The prefix of a probe's node ids: a graph computed beside the sheet's (`runtime.setProbe`). A
+ * sheet's ids, and the hidden ones its projection adds, never start with a `~`
+ */
+export function probePrefix(name: string): string {
+  return `~${name}~`;
+}
+
+/** A probe's node, by its id (`probePrefix`) */
+export function isProbeNode(id: string): boolean {
+  return id.startsWith('~');
+}
+
 /** A node the page added to the engine's graph, not one of the sheet's */
 export function isHiddenNode(id: string): boolean {
   return id.includes('~');

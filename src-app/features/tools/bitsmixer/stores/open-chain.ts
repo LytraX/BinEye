@@ -1364,6 +1364,32 @@ export function tabInstancesOf(ref: ChainRef): { tab: string; node: string }[] {
 /** Where a node an action names is: a tab's (`tab`), or inside the definition shown */
 export type InstancePlace = { tab: string } | { shown: true };
 
+/** Names the instances an action takes, by place and node id */
+export type InstancePicker = (place: InstancePlace, node: string) => boolean;
+
+/** Whether an instance `picked` names is at `ref` inside the definition shown */
+function pickedShown(ref: ChainRef, picked: InstancePicker): boolean {
+  const key = versionKey(ref);
+  return (
+    isOpen() &&
+    useSheetStore
+      .getState()
+      .nodes.some(
+        n => n.kind === 'chain' && versionKey(n.definition) === key && picked({ shown: true }, n.id)
+      )
+  );
+}
+
+/** Whether an instance `picked` names is at `ref` on the document's tabs */
+function pickedOnTabs(ref: ChainRef, picked: InstancePicker): boolean {
+  return tabInstancesOf(ref).some(({ tab, node }) => picked({ tab }, node));
+}
+
+/** Whether an instance `picked` names is at `ref`, inside the definition shown or on a tab */
+export function pickedAt(ref: ChainRef, picked: InstancePicker): boolean {
+  return pickedShown(ref, picked) || pickedOnTabs(ref, picked);
+}
+
 export interface TakeResult {
   refusal: ChainRefusal | null;
   /** The instances that took it */
@@ -1383,20 +1409,12 @@ export function takeVersionFor(
   from: ChainRef,
   version: ChainDoc,
   uses: readonly ChainDoc[],
-  picked: (place: InstancePlace, node: string) => boolean
+  picked: InstancePicker
 ): TakeResult {
   const chains = useChainsStore.getState();
   const before = chains.versions.find(v => versionKey(v) === versionKey(from));
   if (!before) return { refusal: null, moved: 0, dropped: [] };
-  const shown = useSheetStore.getState();
-  const inDefinition =
-    isOpen() &&
-    shown.nodes.some(
-      n =>
-        n.kind === 'chain' &&
-        versionKey(n.definition) === versionKey(from) &&
-        picked({ shown: true }, n.id)
-    );
+  const inDefinition = pickedShown(from, picked);
   const level = shownLevel();
   if (inDefinition && level && shownReadOnly()) {
     const refusal: ChainRefusal = {
@@ -1406,8 +1424,7 @@ export function takeVersionFor(
     refuse(refusal);
     return { refusal, moved: 0, dropped: [] };
   }
-  if (!inDefinition && !tabInstancesOf(from).some(({ tab, node }) => picked({ tab }, node)))
-    return { refusal: null, moved: 0, dropped: [] };
+  if (!inDefinition && !pickedOnTabs(from, picked)) return { refusal: null, moved: 0, dropped: [] };
   const commit = commitDefinition(chains, from, version, { take: { uses } });
   const refusal = commitRefusal(commit, chains.unreadable, { isEffectOp }, builtInVersions());
   if (refusal) return { refusal, moved: 0, dropped: [] };

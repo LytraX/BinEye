@@ -8,6 +8,7 @@
 import { createElement } from 'react';
 import i18n from 'i18next';
 import { isBuiltInChainId, type ChainDoc, type NodeDoc } from '@shared/format/bitsmixer/schema';
+import { canonicalJson } from '@shared/format/bitsmixer/chains';
 import {
   chainReadOf,
   chainRefOf,
@@ -37,6 +38,7 @@ import {
   editVersion,
   isOpen,
   ownBases,
+  pickedAt,
   refuse,
   shownChain,
   shownReadOnly,
@@ -44,6 +46,7 @@ import {
   tabInstancesOf,
   takeVersionFor,
   wireWords,
+  type InstancePicker,
   type InstancePlace,
 } from '@/bitsmixer/stores/open-chain';
 import { builtInUses, nestedVersions, builtInVersions } from '@/bitsmixer/stores/builtin-versions';
@@ -162,8 +165,6 @@ interface Planned {
   choice?: 'replace' | 'keepBoth';
   entry?: ReadableEntry;
 }
-
-type InstancePicker = (place: InstancePlace, node: string) => boolean;
 
 /** The open definitions by place: each level's instance and chain id, never its hash */
 function scopeOf(levels: readonly { instance: string | null; chain: ChainRef }[]): string {
@@ -439,7 +440,8 @@ export async function addToLibrary(nodeId: string): Promise<void> {
 
   let problems: CheckProblem[] = [];
   let plan: Planned[];
-  // A failure of the checks' own run (not a check's): the add stops and says why
+  // A failure of the checks' own run (not a check's): the add stops and says why. The work a
+  // dialog runs reports its own failure this way and never rejects
   let runFailed: string | null = null;
   const checking = async (now: Planned[], signal: AbortSignal) => {
     try {
@@ -531,12 +533,17 @@ export async function addToLibrary(nodeId: string): Promise<void> {
   if (!(await confirmChecks(problems, name))) return;
 
   // What was checked is what's written: a change of a version the add writes, or of one that holds
-  // it, stops the add; any other change of the document doesn't
+  // it, stops the add, and so does the instance picked leaving the version it was picked at. Any
+  // other change of the document doesn't, nor does a document flag of a version (not written)
   const unchanged = (p: Planned) => {
     const now = versionOf(p.version);
-    return !!now && JSON.stringify(now) === JSON.stringify(p.version);
+    return (
+      !!now &&
+      canonicalJson(withoutDocumentFlags(now)) === canonicalJson(withoutDocumentFlags(p.version))
+    );
   };
-  if (!plan.every(unchanged)) return say(i18n.t(`${ADD}.changedMeanwhile`), 'error');
+  if (!plan.every(unchanged) || !pickedAt(plan[0].version, picked))
+    return say(i18n.t(`${ADD}.changedMeanwhile`), 'error');
 
   const results: WriteResult[] = [];
   const copies = new Map<string, ChainDoc>();

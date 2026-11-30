@@ -257,4 +257,71 @@ describe('GraphSync', () => {
       log.mockRestore();
     }
   });
+
+  it('sends a refused removal of a sheet node again with the next change of the sheet', async () => {
+    const { client, sent } = fakeClient();
+    const original = client.edit.bind(client);
+    let refuse = true;
+    jest.spyOn(client, 'edit').mockImplementation(edit => {
+      if ('removeNode' in edit && refuse)
+        return Promise.reject(new BmError('refused', 'still in use'));
+      return original(edit);
+    });
+    const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });
+    const log = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      sync.update(graph({ n1: 'a', n2: 'b' }));
+      await settle();
+      // The node is deleted: the sheet's graph no longer has it, and its removal is refused
+      sync.update(graph({ n1: 'a' }));
+      await settle();
+      expect(sync.engineGraph?.nodes).toHaveProperty('n2');
+      refuse = false;
+      sync.update(graph({ n1: 'a', n3: 'c' }));
+      await settle();
+      const removals = sent.filter(s => s.cmd === 'edit' && 'removeNode' in s.edit);
+      expect(removals).toHaveLength(1);
+      expect(Object.keys(sync.engineGraph?.nodes ?? {}).sort()).toEqual(['n1', 'n3']);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('sends a refused drop of a sheet chain again, and keeps a probe chain’s refused', async () => {
+    const { client, sent } = fakeClient();
+    const original = client.edit.bind(client);
+    let refuse = true;
+    jest.spyOn(client, 'edit').mockImplementation(edit => {
+      if ('dropChain' in edit && refuse)
+        return Promise.reject(new BmError('refused', 'still in use'));
+      return original(edit);
+    });
+    const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });
+    const log = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const chain = { nodes: {}, wires: [], outputs: [] } as unknown as NonNullable<
+      BmGraph['chains']
+    >[string];
+    const withChains = (g: BmGraph, ...hashes: string[]): BmGraph => ({
+      ...g,
+      chains: Object.fromEntries(hashes.map(h => [h, chain])),
+    });
+    try {
+      const sheet = withChains(graph({ n1: 'a' }), 'sha256:s');
+      sync.update(withChains(graph({ n1: 'a', '~probe~': 'x' }), 'sha256:s', 'sha256:p'), sheet);
+      await settle();
+      // The sheet's chain and the probe's both go: each drop is refused
+      sync.update(graph({ n1: 'a' }));
+      await settle();
+      expect(Object.keys(sync.engineGraph?.chains ?? {}).sort()).toEqual(['sha256:p', 'sha256:s']);
+      refuse = false;
+      sync.update(graph({ n1: 'a', n2: 'b' }));
+      await settle();
+      const drops = sent.flatMap(s => (s.cmd === 'edit' && 'dropChain' in s.edit ? [s.edit] : []));
+      // The sheet's drop is sent again with the change; the probe's waits for the probe
+      expect(drops).toEqual([{ dropChain: 'sha256:s' }]);
+      expect(Object.keys(sync.engineGraph?.chains ?? {})).toEqual(['sha256:p']);
+    } finally {
+      log.mockRestore();
+    }
+  });
 });

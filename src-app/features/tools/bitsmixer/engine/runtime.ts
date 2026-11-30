@@ -267,7 +267,7 @@ class Runtime {
 
   /**
    * A graph the engine computes beside the sheet's, until it's set to null: its node ids must be no
-   * sheet's (a prefix of its own)
+   * sheet's (under `probePrefix`, which the sync tells its edits by)
    */
   setProbe(name: string, graph: BmGraph | null): void {
     if (graph) this.probes.set(name, graph);

@@ -16,6 +16,7 @@ import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
 import type { BmGraph, BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+import { probePrefix } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { checkGraphsOf, projectAlone } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { catalogueOf } from '@/bitsmixer/stores/chains';
@@ -122,7 +123,7 @@ export async function runChecks(
 ): Promise<ChecksResult> {
   signal?.throwIfAborted();
   const name = `checks-${++probes}`;
-  const probe = checksProbe(version, versions, `~${name}~`);
+  const probe = checksProbe(version, versions, probePrefix(name));
   if (!probe.rows.length) return { total: 0, passed: 0, failing: [] };
   runtime.setProbe(name, probe.graph);
   try {

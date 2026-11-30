@@ -1,5 +1,5 @@
 {
-  "source": "made: windows that end past a node's output limit: a whole op's (on the sheet and through an instance's limit) fails on the limit as its run does, the failure the node's state; a streaming op's comes from its run, cut at the limit",
+  "source": "made: windows that end past a node's output limit: a whole op's (on the sheet and through an instance's limit) fails on the limit as its run does, the failure the node's state; a streaming op's comes from its run, cut at the limit; a window past the value's end, the value within its limit, is an empty window, not a failure",
   "graph": {
     "chains": {
       "sha256:rev": {
@@ -24,6 +24,13 @@
         "chain": "sha256:rev",
         "limits": { "outputBudget": { "absolute": 4 } }
       },
+      "rot": { "type": "op", "op": "bits.rotate.bytes", "opVersion": 1 },
+      "hex2": {
+        "type": "op",
+        "op": "encode.hex.encode",
+        "opVersion": 1,
+        "limits": { "outputBudget": { "absolute": 4194304 } }
+      },
       "hex": {
         "type": "op",
         "op": "encode.hex.encode",
@@ -34,7 +41,9 @@
     "wires": [
       { "from": "in.out", "to": "rev.in" },
       { "from": "in.out", "to": "n2.i1" },
-      { "from": "in.out", "to": "hex.in" }
+      { "from": "in.out", "to": "hex.in" },
+      { "from": "in.out", "to": "rot.in" },
+      { "from": "in.out", "to": "hex2.in" }
     ]
   },
   "steps": [
@@ -75,6 +84,38 @@
       "expect": {
         "runs": { "hex": 1 },
         "status": { "hex": "cut" }
+      }
+    },
+    {
+      "name": "A whole op's window past the value's end, the value within its limit: an empty window, no failure",
+      "request": { "node": "rot", "offset": 20, "length": 2 },
+      "expect": {
+        "outcome": "value",
+        "out": { "hex": "" },
+        "runs": { "rot": 0 },
+        "seeks": { "rot": 1 },
+        "status": { "rot": "idle" }
+      }
+    },
+    {
+      "name": "Its whole value runs, with no failure kept from the window",
+      "request": { "node": "rot" },
+      "expect": {
+        "outcome": "value",
+        "out": { "hex": "656c6c6f20776f726c6468" },
+        "runs": { "rot": 1 },
+        "status": { "rot": "done" }
+      }
+    },
+    {
+      "name": "A streaming op's window past the value's end, its offset past the limit: an empty window, no failure",
+      "request": { "node": "hex2", "offset": 8388608, "length": 2 },
+      "expect": {
+        "outcome": "value",
+        "out": { "hex": "" },
+        "runs": { "hex2": 0 },
+        "seeks": { "hex2": 1 },
+        "status": { "hex2": "idle" }
       }
     }
   ]

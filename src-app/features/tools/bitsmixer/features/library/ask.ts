@@ -3,7 +3,7 @@
  * pressed, or null for *Cancel*, Escape or a click outside. The first button is the dialog's main
  * one. With `running`, the main button's work runs with the dialog still open, the button showing
  * it runs and *Cancel* still there: the answer comes when the work ends, null when it's cancelled
- * (its signal aborts) or fails. With `runAtOnce`, the work starts as the dialog opens.
+ * (its signal aborts). With `runAtOnce`, the work starts as the dialog opens.
  */
 import type { ReactNode } from 'react';
 import type { ButtonProps } from '@mui/joy';
@@ -52,11 +52,9 @@ export function ask<T>(config: AskConfig<T>): Promise<T | null> {
     };
     const confirm = (value: T) => {
       if (!config.running) return answer(value);
-      // A failed work answers as a cancel: the work says why itself
-      return config.running(controller.signal).then(
-        () => answer(controller.signal.aborted ? null : value),
-        () => answer(null)
-      );
+      return config
+        .running(controller.signal)
+        .then(() => answer(controller.signal.aborted ? null : value));
     };
     const [main, ...others] = config.buttons;
     openDialog({

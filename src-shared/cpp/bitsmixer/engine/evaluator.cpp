@@ -2931,6 +2931,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         uint64_t budget = UINT64_MAX;
         std::optional<Failure> failure;
         bool cancelled = false, declined = false, overLimit = false;
+        // Where the window starts in the value: a whole op's offset is clamped to the value's size
+        uint64_t start = j.offset;
         try {
             RunInputs given;
             for (auto& [port, r] : st.sides) given[port] = r->produced;
@@ -2979,6 +2981,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 }
                 uint64_t size = static_cast<uint64_t>(std::max<int64_t>(0, known));
                 uint64_t off = std::min(j.offset, size);
+                start = off;
                 uint64_t n = std::min(j.length, size - off);
                 std::vector<uint8_t> buf(static_cast<size_t>(n));
                 // An op may decline a window for this run (its contract): the value is run
@@ -2993,8 +2996,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 used = static_cast<size_t>(n / store.config().chunkSize) + 1;
             }
             // The sink counts only the window's bytes: a window that ends past the output limit
-            // is one a run never gives, so it fails on the limit as the run does
-            if (!declined && j.offset + window.size() > budget)
+            // is one a run never gives, so it fails on the limit as the run does. The test is on
+            // the window's real end. A streaming op's empty window lies past the value's end,
+            // whose size the seek doesn't learn: it is an empty window, not a failure
+            bool past = window.size() == 0 && st.spec->shape == Shape::Streaming;
+            if (!declined && !past && start + window.size() > budget)
                 throw LimitError(engine_errors::limitOutput, {{"budget", byteCount(budget)}});
         } catch (const Cancelled&) {
             cancelled = true;
