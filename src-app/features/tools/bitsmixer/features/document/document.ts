@@ -1070,6 +1070,7 @@ export class Documents {
     // of the origin's (`edit-*.bin`): this sweep removes any left in a user's origin, and goes
     // with BitsMixer's first release (no released build ever wrote them)
     if (this.host === 'web') await web.sweepEdits().catch(() => undefined);
+    if (this.host === 'web') await web.sweepExports().catch(() => undefined);
     const session = this.readSession();
     if (!session) {
       await this.reset(createManifest());

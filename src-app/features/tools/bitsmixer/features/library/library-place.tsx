@@ -22,10 +22,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import cc from 'classcat';
+import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { LuChevronDown, LuSearch, LuX } from 'react-icons/lu';
 import { Button, Checkbox, Modal, ModalClose, ModalDialog, Typography } from '@mui/joy';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
+import { canonicalJson } from '@shared/format/bitsmixer/chains';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { searchEntries } from '@/bitsmixer/features/picker/picker-search';
 import { CardFields } from '@/bitsmixer/features/surface/chain-properties';
@@ -39,8 +41,8 @@ import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { documentTabs } from '@/bitsmixer/stores/open-chain';
 import { getLibrary, type LibraryEntry, type ReadableEntry, type RemovedEntry } from './index';
 import { ChainRow } from './chain-row';
-import { useChainChecks } from './use-chain-checks';
-import { checksWords, failedWords } from './chain-checks';
+import { checksLine, useChainChecks } from './use-chain-checks';
+import { failedWords } from './chain-checks';
 import { ask } from './ask';
 import { exportChains, importChains } from './chain-files';
 import { shortHash } from './library-dialogs';
@@ -93,11 +95,14 @@ function Detail({
   readable,
   onShow,
   onFocus,
+  onEditing,
 }: {
   entry: ReadableEntry;
   readable: readonly ReadableEntry[];
   onShow: (use: UseOnSheet) => void;
   onFocus: (id: string) => void;
+  /** The card's draft has changes (the chain's name), or not (null) */
+  onEditing: (name: string | null) => void;
 }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<ChainDoc['card'] | null>(null);
@@ -111,6 +116,11 @@ function Detail({
   const name = chainTitle(entry.chain);
   const used = whereUsed(entry.id, readable);
   const older = olderInners(entry, readable);
+  const changed = !!draft && canonicalJson(draft) !== canonicalJson(entry.chain.card);
+  useEffect(() => {
+    onEditing(changed ? name : null);
+  }, [changed, name, onEditing]);
+  useEffect(() => () => onEditing(null), [onEditing]);
 
   useEffect(() => {
     setChecking(false);
@@ -240,11 +250,7 @@ function Detail({
       )}
       {checks.state !== 'idle' && (
         <div className={styles.checks} data-bm-library-checks={checks.state}>
-          {checks.state === 'running'
-            ? t('tools.bitsmixer.library.update.checksRunning')
-            : checks.state === 'failed'
-              ? t('tools.bitsmixer.library.update.checksFailedToRun', { error: checks.reason })
-              : checksWords(checks.result)}
+          {checksLine(t as unknown as Parameters<typeof checksLine>[0], checks)}
           {checks.state === 'done' && checks.result.failing.length > 0 && (
             <ul className={styles.lines}>
               {checks.result.failing.map(f => (
@@ -382,6 +388,26 @@ export function LibraryPlace() {
   const [shownFrom, setShownFrom] = useState<typeof message>(null);
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState<string | null>(null);
+  // The chain whose card draft has changes, by name: it stays shown until they're saved or dropped
+  const [editing, setEditing] = useState<string | null>(null);
+  /** Another chain shown: a card draft with changes is dropped only when the user says so */
+  const choose = useCallback(
+    async (id: string) => {
+      if (id === focused) return;
+      if (editing) {
+        const discard = await ask({
+          title: i18n.t(`${K}.discardTitle`, { name: editing }),
+          content: i18n.t(`${K}.discardQuestion`),
+          icon: 'warning',
+          buttons: [{ label: i18n.t(`${K}.discard`), value: true, color: 'danger' }],
+          cancel: i18n.t(`${K}.keepEditing`),
+        });
+        if (!discard) return;
+      }
+      setFocused(id);
+    },
+    [focused, editing]
+  );
   const [ticked, setTicked] = useState(new Set<string>());
   const readable = useMemo(() => (entries ?? []).flatMap(e => (e.ok ? [e] : [])), [entries]);
   const rows = useMemo(() => {
@@ -405,10 +431,12 @@ export function LibraryPlace() {
   }, [open]);
   useEffect(() => {
     if (!open) return;
-    // The chain shown is one the list shows: a search that hides it shows its first match
+    // The chain shown is one the list shows: a search that hides it shows its first match, unless
+    // its card has changes not saved (they're never dropped without asking)
     if (focused && rows.some(r => r.entry.id === focused)) return;
+    if (editing && entries?.some(e => e.id === focused)) return;
     setFocused(rows[0]?.entry.id ?? null);
-  }, [open, entries, rows, focused]);
+  }, [open, entries, rows, focused, editing]);
   const current = entries?.find(e => e.id === focused) ?? null;
   // A link to an instance: its sheet shown, the node selected and centred, the dialog closed
   const show = (use: UseOnSheet) => {
@@ -529,11 +557,11 @@ export function LibraryPlace() {
                   tabIndex={0}
                   className={cc([styles.row, focused === e.id && styles.rowOn])}
                   data-bm-library-row={e.id}
-                  onClick={() => setFocused(e.id)}
+                  onClick={() => void choose(e.id)}
                   onKeyDown={ev => {
                     if (ev.key === 'Enter' || ev.key === ' ') {
                       ev.preventDefault();
-                      setFocused(e.id);
+                      void choose(e.id);
                     }
                   }}
                 >
@@ -586,7 +614,8 @@ export function LibraryPlace() {
                   entry={current}
                   readable={readable}
                   onShow={show}
-                  onFocus={setFocused}
+                  onFocus={id => void choose(id)}
+                  onEditing={setEditing}
                 />
               )}
               {current && !current.ok && (

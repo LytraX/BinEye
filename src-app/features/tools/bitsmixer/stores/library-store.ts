@@ -1,8 +1,8 @@
 /**
  * The chain library as the page knows it (bitsmixer-chains.md 2.3, 2.6): its entries, read when the
- * tool starts (the picker lists them) and again whenever the library says it changed (this window's own write, another
- * window's, this window shown again). Every instance's mark is worked out from them, so a change in
- * the library shows on every sheet at once.
+ * tool starts (the picker lists them) and again whenever the library says it changed (this
+ * window's own write, another window's, this window shown again). Every instance's mark is worked
+ * out from them, so a change in the library shows on every sheet at once.
  *
  * - **The lineage** of a version (`lineageOfVersion`, `useLineage`) is the shared pure rule
  *   (chain-lineage.ts) over the document's version, these entries and this BinEye's built-in

@@ -1,5 +1,9 @@
+import { hashChain } from '@shared/format/bitsmixer/chains';
+import { CATEGORIES } from '@shared/tools/bitsmixer/op-spec';
+import { CATEGORY_ORDER } from '@/bitsmixer/engine/ops';
+import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import type { Entry } from './picker';
-import { chainsGroup, withBuiltInChains } from './chain-entries';
+import { chainEntry, chainsGroup, withBuiltInChains } from './chain-entries';
 import { searchEntries } from './picker-search';
 
 const entry = (key: string, title: string, group: string, extra: Partial<Entry> = {}): Entry =>
@@ -48,6 +52,39 @@ describe('the picker’s chain entries', () => {
       entry('chain:x', 'Xray', 'chains'),
     ]);
     expect(list.map(e => e.title)).toEqual(['Xray', 'Yankee', 'Alpha', 'Beta']);
+  });
+
+  it('lists every category a built-in chain may name (the chain folder checks it is one)', () => {
+    expect([...CATEGORY_ORDER].sort()).toEqual([...CATEGORIES].sort());
+  });
+
+  it('finds a built-in chain by its id, as an op is found', () => {
+    const d = {
+      id: 'encode.fixture.reverse-hex',
+      defVersion: 1,
+      hash: '',
+      history: [],
+      card: { name: 'Reverse to hex', category: 'encode' },
+      inputs: [],
+      outputs: [],
+      params: [],
+      pair: null,
+      sheet: { nodes: [], edges: [] },
+      sources: [],
+      view: { zoom: 1, pan: { x: 0, y: 0 } },
+    } as unknown as ChainDoc;
+    const version = { ...d, hash: hashChain(d) };
+    const e = chainEntry((k: string) => k, {
+      key: `chain:${version.id}`,
+      id: version.id,
+      origin: 'builtIn',
+      place: 'category',
+      version,
+      uses: [],
+      inDocument: [],
+      lineage: null,
+    });
+    expect(searchEntries([e], 'fixture').map(x => x.key)).toEqual([e.key]);
   });
 
   it('is found as an op is: by name and keywords first, then by description', () => {

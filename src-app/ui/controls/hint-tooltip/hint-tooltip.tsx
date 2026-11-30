@@ -1,4 +1,4 @@
-import { CSSProperties, useEffect, useRef, useState } from 'react';
+import React, { CSSProperties, useEffect, useRef, useState } from 'react';
 import { Tooltip, TooltipProps } from '@mui/joy';
 
 /**
@@ -13,7 +13,7 @@ const HINT_TOOLTIP_SX = {
 } as const;
 
 /** The pause before a hover text shows (Joy's own default) */
-const HINT_DELAY_MS = 100;
+export const HINT_DELAY_MS = 100;
 
 const OVERLAY_STYLE: CSSProperties = {
   position: 'absolute',
@@ -59,12 +59,15 @@ interface HoverHintProps {
 }
 
 /**
- * The hover text of the (positioned) element it is rendered in. It listens to that element itself,
- * so an element without a hover text (most of the bits sheet's) renders nothing more than before.
+ * Whether the hover of a marker's parent element is open: after the hint delay on the pointer's
+ * entry (and, with `focus`, on the element's focus), closed on its leave, its blur, or a press on
+ * it. The listening is on that element itself, so it adds nothing to its render
  */
-export function HoverHint({ hint, disabled = false, placement }: HoverHintProps) {
+export function useHoverOpen(
+  marker: React.RefObject<HTMLElement | null>,
+  { focus = false, closeOnPress = false }: { focus?: boolean; closeOnPress?: boolean } = {}
+): boolean {
   const [open, setOpen] = useState(false);
-  const marker = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
     const element = marker.current?.parentElement;
@@ -88,17 +91,42 @@ export function HoverHint({ hint, disabled = false, placement }: HoverHintProps)
       clear();
       setOpen(false);
     };
+    // The focus of the element itself, not of a control inside it
+    const focused = (e: FocusEvent) => {
+      if (e.target === element) enter();
+    };
+    const blurred = (e: FocusEvent) => {
+      if (e.target === element) leave();
+    };
 
     element.addEventListener('mouseenter', enter);
     element.addEventListener('mouseleave', leave);
+    if (focus) {
+      element.addEventListener('focusin', focused);
+      element.addEventListener('focusout', blurred);
+    }
+    if (closeOnPress) element.addEventListener('mousedown', leave);
 
     return () => {
       clear();
       element.removeEventListener('mouseenter', enter);
       element.removeEventListener('mouseleave', leave);
+      element.removeEventListener('focusin', focused);
+      element.removeEventListener('focusout', blurred);
+      element.removeEventListener('mousedown', leave);
     };
-  }, []);
+  }, [marker, focus, closeOnPress]);
 
+  return open;
+}
+
+/**
+ * The hover text of the (positioned) element it is rendered in. It listens to that element itself,
+ * so an element without a hover text (most of the bits sheet's) renders nothing more than before.
+ */
+export function HoverHint({ hint, disabled = false, placement }: HoverHintProps) {
+  const marker = useRef<HTMLSpanElement | null>(null);
+  const open = useHoverOpen(marker);
   const text = open && !disabled ? hint() : null;
 
   return (

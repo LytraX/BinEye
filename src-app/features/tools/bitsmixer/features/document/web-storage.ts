@@ -61,6 +61,19 @@ export async function sweepEdits(): Promise<number> {
   return names.length;
 }
 
+/**
+ * The scratch files chain exports were written to (`chains-export-*`), removed at a start: an
+ * export removes its own a minute after the user's file is written, and one left by a page closed
+ * meanwhile goes here
+ */
+export async function sweepExports(): Promise<number> {
+  const dir = (await docsDir()) as FileSystemDirectoryHandle & { keys(): AsyncIterable<string> };
+  const names: string[] = [];
+  for await (const name of dir.keys()) if (name.startsWith('chains-export-')) names.push(name);
+  for (const name of names) await removeEntry(name);
+  return names.length;
+}
+
 /** The working copies here: document ids */
 export async function listWork(): Promise<string[]> {
   const dir = (await docsDir()) as FileSystemDirectoryHandle & {

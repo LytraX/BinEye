@@ -31,7 +31,7 @@ import type {
   SourceDoc,
 } from '@shared/format/bitsmixer/schema';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
-import { hashChain } from '@shared/format/bitsmixer/chains';
+import { hashChain, nestedRefs } from '@shared/format/bitsmixer/chains';
 import { chainInputDefaultEnd } from '@shared/tools/bitsmixer/projection';
 import {
   chainReadOf,
@@ -505,7 +505,14 @@ export function deleteRefusal(
   const places: string[] = [];
   let count = 0;
   for (const tab of documentTabs()) {
-    const n = tab.nodes.filter(x => x.kind === 'chain' && x.definition.id === id).length;
+    // An instance drawn opaque (its definition unreadable here) names the chain all the same
+    const n = tab.nodes.filter(
+      x =>
+        (x.kind === 'chain' && x.definition.id === id) ||
+        (x.kind === 'opaque' &&
+          (x.raw as { type?: string; chain?: unknown }).type === 'chain' &&
+          (x.raw as { chain?: unknown }).chain === id)
+    ).length;
     if (n) {
       count += n;
       places.push(tab.place);
@@ -517,6 +524,15 @@ export function deleteRefusal(
     if (n) {
       count += n;
       places.push(chainTitle(v));
+    }
+  }
+  // An entry this BinEye can't read keeps what it names (the write keeps its targets)
+  for (const raw of useChainsStore.getState().unreadable) {
+    if ((raw as { id?: unknown } | null)?.id === id) continue;
+    const n = nestedRefs(raw).filter(r => r.chain === id).length;
+    if (n) {
+      count += n;
+      places.push(i18n.t('tools.bitsmixer.picker.chains.unreadableHolder'));
     }
   }
   return count ? { kind: 'used', count, places: [...new Set(places)] } : null;
@@ -531,8 +547,10 @@ export function deleteChain(id: string): boolean {
   if (deleteRefusal(id)) return false;
   const chains = useChainsStore.getState();
   const kept = chains.versions.filter(v => v.id !== id);
-  if (kept.length === chains.versions.length) return false;
+  const unreadable = chains.unreadable.some(raw => (raw as { id?: unknown } | null)?.id === id);
+  if (kept.length === chains.versions.length && !unreadable) return false;
   chains.keepOnly(kept);
+  useChainsStore.getState().forgetChain(id);
   spreadCatalogue();
   chainsChanged();
   return true;

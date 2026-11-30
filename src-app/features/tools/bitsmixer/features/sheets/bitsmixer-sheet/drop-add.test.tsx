@@ -247,6 +247,14 @@ describe('Quick add offers what the picker lists', () => {
     expect(searchEntries(entries, 'keyed').map(e => e.key)).toContain(chain?.key);
   });
 
+  it('finds a user chain by its name, never by its id', () => {
+    const entries = pickerEntries();
+    const key = `chain:ch-${'c'.repeat(32)}`;
+    for (const query of ['ch', 'in', 'cc', 'ch-ccc'])
+      expect(searchEntries(entries, query).map(e => e.key)).not.toContain(key);
+    expect(searchEntries(entries, 'key').map(e => e.key)).toContain(key);
+  });
+
   it('offers no chain inside its own definition', () => {
     expect(openInstance('n1')).toBe(true);
     expect(pickerEntries().some(e => e.key.startsWith('chain:'))).toBe(false);

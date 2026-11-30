@@ -193,7 +193,12 @@ export async function exportChains(
 }
 
 /** A document the user picks with the host's open dialog: what the engine opens, and its name */
-async function pickDocument(): Promise<{ source: string | BmFileSource; name: string } | null> {
+async function pickDocument(): Promise<{
+  source: string | BmFileSource;
+  name: string;
+  /** VS Code: the copy in the editor's folder the engine reads, removed after the read */
+  copy?: string;
+} | null> {
   const where = await host();
   if (where === 'desktop') {
     const w = globalThis as unknown as Partial<DesktopBindings>;
@@ -213,8 +218,8 @@ async function pickDocument(): Promise<{ source: string | BmFileSource; name: st
     });
     if (r.cancelled) return null;
     const o = r as unknown as { token: string; size: number; name: string };
-    const { handle } = await copyOpened(o, 'import');
-    return { source: handle, name: o.name };
+    const { handle, name } = await copyOpened(o, 'import');
+    return { source: handle, name: o.name, copy: name };
   }
   if (web.hasFilePickers()) {
     try {
@@ -262,6 +267,8 @@ async function manifestOf(source: string | BmFileSource): Promise<string> {
 export function importable(manifest: ManifestDoc): {
   roots: ChainDoc[];
   versions: ChainDoc[];
+  /** The names of the file's user chains this BinEye can't read */
+  unreadable: string[];
 } {
   const read = readChains(manifest.chains ?? [], {
     isEffectOp: op => specOf(op)?.purity === 'effect',
@@ -284,7 +291,15 @@ export function importable(manifest: ManifestDoc): {
   const keyOf = (v: ChainDoc) => `${v.id}@${v.hash}`;
   const first = onSheets.flatMap(k => user.filter(v => keyOf(v) === k));
   const rest = user.filter(v => !onSheets.includes(keyOf(v)));
-  return { roots: [...first, ...rest], versions };
+  const unreadable = read.entries.flatMap(e => {
+    if (!('reason' in e)) return [];
+    const raw = e.raw as { id?: unknown; card?: { name?: unknown } } | null;
+    const id = typeof raw?.id === 'string' ? raw.id : '';
+    if (id && isBuiltInChainId(id)) return [];
+    const name = typeof raw?.card?.name === 'string' ? raw.card.name : id;
+    return [name];
+  });
+  return { roots: [...first, ...rest], versions, unreadable };
 }
 
 /** *Import…*: a document picked, read, and its chains offered to the library */
@@ -305,11 +320,23 @@ export async function importChains(): Promise<void> {
     text = await manifestOf(picked.source);
   } catch (error) {
     return say(i18n.t(`${K}.importFailed`, { reason: docErrorText(error) }), 'error');
+  } finally {
+    if (picked.copy) await web.removeEditorEntry(picked.copy).catch(() => undefined);
   }
   const parsed = parseManifest(text);
   if (!parsed.success)
     return say(i18n.t(`${K}.importFailed`, { reason: readError(parsed.error) }), 'error');
-  const { roots, versions } = importable(parsed.manifest);
-  if (!roots.length) return say(i18n.t(`${K}.importNone`, { name: picked.name }));
-  await addVersions(roots, { file: { versions, name: picked.name } });
+  const { roots, versions, unreadable } = importable(parsed.manifest);
+  // The chains this BinEye can't read: counted and named, left out of the import
+  const cantRead = unreadable.length
+    ? i18n.t(`${K}.cantRead`, {
+        count: unreadable.length,
+        chains: unreadable.join(i18n.t('tools.bitsmixer.library.update.listSeparator')),
+      })
+    : undefined;
+  if (!roots.length)
+    return cantRead
+      ? say(cantRead, 'error')
+      : say(i18n.t(`${K}.importNone`, { name: picked.name }));
+  await addVersions(roots, { file: { versions, name: picked.name, footer: cantRead } });
 }

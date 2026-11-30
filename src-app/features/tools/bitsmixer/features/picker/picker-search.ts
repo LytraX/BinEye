@@ -1,6 +1,7 @@
 /**
  * The picker's search (bitsmixer-nodes.md 4.6): an entry matches when every word typed is in its
- * title, its id or its aliases; then, after those, when the words are in its description. Pure.
+ * title, its id or its aliases; then, after those, when the words are in its description. A user
+ * chain has no id to find it by: its name and keywords, then its description. Pure.
  */
 
 export interface PickerEntry {
@@ -11,6 +12,11 @@ export interface PickerEntry {
   description: string;
   /** Listed only while searching: an op's operation, found by its names */
   searchOnly?: boolean;
+  /**
+   * The id it's found by, as a name: the key when not given; empty for one with no id of meaning
+   * to the user (a user chain's random id)
+   */
+  searchId?: string;
 }
 
 function words(query: string): string[] {
@@ -48,7 +54,7 @@ export function searchEntries<E extends PickerEntry>(entries: readonly E[], quer
   const strong: { e: E; rank: number; i: number }[] = [];
   const weak: E[] = [];
   entries.forEach((e, i) => {
-    const names = [e.title, e.key, ...e.aliases].join('\n').toLowerCase();
+    const names = [e.title, e.searchId ?? e.key, ...e.aliases].join('\n').toLowerCase();
     if (hasAll(names, ws)) strong.push({ e, rank: rank(e, q), i });
     else if (hasAll(e.description.toLowerCase(), ws)) weak.push(e);
   });

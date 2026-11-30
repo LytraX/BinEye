@@ -107,7 +107,10 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
   useRenameAsked(node.id, rename);
   const lineage = useLineage(definition);
   const originHint = useCallback(
-    () => originText(t as unknown as Parameters<typeof originText>[0], lineage),
+    () =>
+      lineage
+        ? originText(t as unknown as Parameters<typeof originText>[0], lineage.origin, lineage.case)
+        : '',
     [t, lineage]
   );
   const { inputs, outputs } = useMemo(() => chainPorts(definition), [definition]);

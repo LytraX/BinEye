@@ -1,11 +1,11 @@
 /**
  * A chain version's checks (bitsmixer-chains.md 5.4), run when asked and never stored: while
  * they run, their result, or why they couldn't run. Asked again for another version; a version
- * no longer shown stops its run.
+ * that isn't shown stops its run.
  */
 import { useEffect, useState } from 'react';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
-import { runChecks, type ChecksResult } from './chain-checks';
+import { checksWords, runChecks, type ChecksResult } from './chain-checks';
 
 export type ChecksState =
   | { state: 'idle' }
@@ -48,4 +48,16 @@ export function useChainChecks(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, run]);
   return state;
+}
+
+/** The checks' words: running, the count, or why they couldn't run */
+export function checksLine(
+  t: (key: string, values?: Record<string, unknown>) => string,
+  s: ChecksState
+): string {
+  if (s.state === 'running') return t('tools.bitsmixer.library.update.checksRunning');
+  if (s.state === 'failed')
+    return t('tools.bitsmixer.library.update.checksFailedToRun', { error: s.reason });
+  if (s.state === 'done') return checksWords(s.result);
+  return '';
 }

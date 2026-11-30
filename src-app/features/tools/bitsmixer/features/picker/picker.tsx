@@ -37,12 +37,10 @@ import {
 } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { newChain, useOpenChain } from '@/bitsmixer/stores/open-chain';
-import { useChainsStore } from '@/bitsmixer/stores/chains';
-import { lineageSources, useLibraryStore } from '@/bitsmixer/stores/library-store';
-import { listChains, type ListedChain } from '@/bitsmixer/stores/chain-list';
+import type { ListedChain } from '@/bitsmixer/stores/chain-list';
 import { ChainRow } from '@/bitsmixer/features/library/chain-row';
 import { openLibraryPlace } from '@/bitsmixer/features/library/library-place';
-import { chainEntry, chainsGroup, withBuiltInChains } from './chain-entries';
+import { chainsGroup, useChainEntries, withBuiltInChains } from './chain-entries';
 import { ChainEntryHint } from './chain-entry-hint';
 import { ChainEntryMenu } from './chain-entry-menu';
 import { chainColor } from '@/bitsmixer/features/nodes/node-look';
@@ -117,17 +115,7 @@ export function useEntries(): Entry[] {
   // Inside a chain's definition: its ports are offered, and File isn't (a definition holds none)
   const inDefinition = useOpenChain(s => s.levels.length > 0);
   const openIds = useOpenChain(s => s.levels.map(l => l.chain.id).join(' '));
-  const versions = useChainsStore(s => s.versions);
-  const library = useLibraryStore(s => s.entries);
-  const chains = useMemo(
-    () =>
-      listChains(
-        versions,
-        library?.flatMap(e => (e.ok ? [{ chain: e.chain, uses: e.uses }] : [])) ?? null,
-        lineageSources(library)
-      ),
-    [versions, library]
-  );
+  const { entries: chains } = useChainEntries();
   return useMemo(() => {
     const parsers = parserTitles();
     const ports: Entry[] = inDefinition
@@ -330,9 +318,9 @@ export function useEntries(): Entry[] {
     const shown = inDefinition ? sources.filter(e => e.node.kind !== 'file') : sources;
     // A chain open here, or one holding it, can't go inside it: not offered while it's open
     const open = new Set(openIds.split(' ').filter(Boolean));
-    const listed = chains
-      .filter(c => !open.has(c.id) && !c.uses.some(u => open.has(u.id)))
-      .map(c => chainEntry(t as unknown as Parameters<typeof chainEntry>[0], c));
+    const listed = chains.filter(
+      e => !!e.chain && !open.has(e.chain.id) && !e.chain.uses.some(u => open.has(u.id))
+    );
     const builtIn = listed.filter(e => e.group !== 'chains');
     const own = chainsGroup(listed.filter(e => e.group === 'chains'));
     return [...shown, ...ports, ...own, ...withBuiltInChains(ops, builtIn), ...picks];
@@ -370,6 +358,8 @@ export function Picker() {
   const { t } = useTranslation();
   const engine = useNodeCanvasEngine();
   const entries = useEntries();
+  const { rows: chainRows } = useChainEntries();
+  const anyChains = chainRows.some(r => r.place !== 'category');
   const panelId = useId();
   const { width, open, folded, pinned } = useBmSettings(s => s.picker);
   const setPicker = useBmSettings(s => s.setPickerSetting);
@@ -414,14 +404,24 @@ export function Picker() {
   // each keeps the search's order inside it, and all are open; the folding comes back after
   const groups = useMemo(() => {
     const list = pickerGroups<Entry, Group>(entries, query, GROUP_ORDER, folded);
-    // The Chains group stays while the search is empty, its + and ⋯ on its title, though it lists
-    // nothing yet
-    if (!searching && !list.some(g => g.group === 'chains')) {
-      const at = list.findIndex(g => GROUP_ORDER.indexOf(g.group) > GROUP_ORDER.indexOf('chains'));
-      list.splice(at < 0 ? list.length : at, 0, {
+    const at = list.findIndex(g => g.group === 'chains');
+    if (at >= 0 && searching) {
+      // The library's first, then the document's own under their line, each in the search's order
+      const found = list[at].entries;
+      list[at] = {
+        ...list[at],
+        entries: [...found.filter(e => !e.inDocument), ...found.filter(e => e.inDocument)],
+      };
+    } else if (at < 0) {
+      // The Chains group stays, its + and ⋯ on its title, though it lists nothing: in its place
+      // without a search, after the matches with one
+      const next = list.findIndex(
+        g => GROUP_ORDER.indexOf(g.group) > GROUP_ORDER.indexOf('chains')
+      );
+      list.splice(searching || next < 0 ? list.length : next, 0, {
         group: 'chains',
         entries: [],
-        open: !folded.includes('chains'),
+        open: searching || !folded.includes('chains'),
       });
     }
     // The pinned entries on top while the search is empty
@@ -431,6 +431,12 @@ export function Picker() {
       : list;
   }, [entries, query, folded, pinned, searching]);
   const pinnedSet = useMemo(() => new Set(pinned), [pinned]);
+  // The open menu's chain as listed now, so its items follow a change of the library or the
+  // document while it's open; a chain no longer listed closes it
+  const menuChain = menu ? entries.find(e => e.key === menu.entry.key)?.chain : undefined;
+  useEffect(() => {
+    if (menu && !menuChain) setMenu(null);
+  }, [menu, menuChain]);
   const togglePin = (key: string) => setPicker('pinned', togglePinned(pinned, key));
   // A new search changes the list's height
   useEffect(measure, [groups, measure]);
@@ -592,7 +598,7 @@ export function Picker() {
           onKeyDown={onListKeyDown}
         >
           <div className={styles.listContent}>
-            {groups.length === 0 && (
+            {groups.every(g => g.entries.length === 0) && searching && (
               <div className={styles.noMatch}>{t('tools.bitsmixer.picker.noMatch', { query })}</div>
             )}
             {groups.map(({ group, entries: list, open: groupOpen }) => {
@@ -603,6 +609,36 @@ export function Picker() {
                 group !== 'chains' &&
                 group !== 'pinned';
               const isChains = group === 'chains';
+              const chainTools = isChains && (
+                <>
+                  <button
+                    type="button"
+                    className={styles.iconButton}
+                    aria-label={t('tools.bitsmixer.chainEdit.newChain')}
+                    data-bm-new-chain
+                    onClick={() => newChain()}
+                  >
+                    <LuPlus aria-hidden />
+                    <HoverHint
+                      hint={() => t('tools.bitsmixer.chainEdit.newChainHint')}
+                      placement="top"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.iconButton}
+                    aria-label={t('tools.bitsmixer.picker.chains.library')}
+                    data-bm-library-open
+                    onClick={() => openLibraryPlace()}
+                  >
+                    <LuEllipsis aria-hidden />
+                    <HoverHint
+                      hint={() => t('tools.bitsmixer.picker.chains.library')}
+                      placement="top"
+                    />
+                  </button>
+                </>
+              );
               // The first of the document's own chains: "In this document" goes before it
               const firstOwn = isChains ? list.find(e => e.inDocument) : undefined;
               const name = isOps
@@ -613,8 +649,12 @@ export function Picker() {
               return (
                 <section key={group} className={styles.group} data-picker-group={group}>
                   {searching ? (
-                    <h3 className={styles.groupTitle} title={hint}>
-                      {name}
+                    <h3
+                      className={cc([styles.groupTitle, isChains && styles.groupTitleTools])}
+                      title={hint}
+                    >
+                      {isChains ? <span className={styles.groupName}>{name}</span> : name}
+                      {chainTools}
                     </h3>
                   ) : (
                     // The title is the group's toggle; folded, it shows its count
@@ -657,39 +697,10 @@ export function Picker() {
                           aria-hidden
                         />
                       </button>
-                      {isChains && (
-                        <>
-                          <button
-                            type="button"
-                            className={styles.iconButton}
-                            aria-label={t('tools.bitsmixer.chainEdit.newChain')}
-                            data-bm-new-chain
-                            onClick={() => newChain()}
-                          >
-                            <LuPlus aria-hidden />
-                            <HoverHint
-                              hint={() => t('tools.bitsmixer.chainEdit.newChainHint')}
-                              placement="top"
-                            />
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.iconButton}
-                            aria-label={t('tools.bitsmixer.picker.chains.library')}
-                            data-bm-library-open
-                            onClick={() => openLibraryPlace()}
-                          >
-                            <LuEllipsis aria-hidden />
-                            <HoverHint
-                              hint={() => t('tools.bitsmixer.picker.chains.library')}
-                              placement="top"
-                            />
-                          </button>
-                        </>
-                      )}
+                      {chainTools}
                     </h3>
                   )}
-                  {isChains && groupOpen && !searching && list.length === 0 && (
+                  {isChains && groupOpen && !searching && list.length === 0 && !anyChains && (
                     <div className={styles.chainsEmpty} data-bm-chains-empty>
                       {t('tools.bitsmixer.picker.chains.empty')}
                     </div>
@@ -747,6 +758,14 @@ export function Picker() {
                                 e.preventDefault();
                                 add(entry);
                               }
+                              // A chain's menu: the context menu key, or Shift+F10
+                              if (
+                                chain &&
+                                (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))
+                              ) {
+                                e.preventDefault();
+                                setMenu({ entry, at: e.currentTarget });
+                              }
                               // P pins or unpins the focused entry
                               if (
                                 (e.key === 'p' || e.key === 'P') &&
@@ -799,11 +818,15 @@ export function Picker() {
                                   ? 'tools.bitsmixer.picker.unpin'
                                   : 'tools.bitsmixer.picker.pin'
                               )}
-                              title={t(
-                                isPinned
-                                  ? 'tools.bitsmixer.picker.unpin'
-                                  : 'tools.bitsmixer.picker.pin'
-                              )}
+                              title={
+                                chain
+                                  ? undefined
+                                  : t(
+                                      isPinned
+                                        ? 'tools.bitsmixer.picker.unpin'
+                                        : 'tools.bitsmixer.picker.pin'
+                                    )
+                              }
                               data-picker-pin={entry.key}
                               onMouseDown={e => e.stopPropagation()}
                               onClick={e => {
@@ -818,9 +841,8 @@ export function Picker() {
                               <button
                                 type="button"
                                 tabIndex={-1}
-                                className={styles.pin}
+                                className={styles.entryMenu}
                                 aria-label={t('tools.bitsmixer.picker.chains.menu')}
-                                title={t('tools.bitsmixer.picker.chains.menu')}
                                 data-picker-menu={entry.key}
                                 onMouseDown={e => e.stopPropagation()}
                                 onClick={e => {
@@ -831,7 +853,12 @@ export function Picker() {
                                 <LuEllipsis aria-hidden />
                               </button>
                             )}
-                            {chain && <ChainEntryHint chain={chain} />}
+                            {chain && (
+                              <ChainEntryHint
+                                chain={chain}
+                                hidden={menu?.entry.key === entry.key}
+                              />
+                            )}
                           </div>
                         </React.Fragment>
                       );
@@ -860,9 +887,9 @@ export function Picker() {
         controls={panelId}
         onChange={value => setPicker('width', value)}
       />
-      {menu?.entry.chain && (
+      {menuChain && menu && (
         <ChainEntryMenu
-          chain={menu.entry.chain}
+          chain={menuChain}
           at={menu.at}
           pinned={pinnedSet.has(menu.entry.key)}
           onPin={() => togglePin(menu.entry.key)}

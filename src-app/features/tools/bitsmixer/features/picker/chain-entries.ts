@@ -10,11 +10,16 @@
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import type { OpCategory } from '@/bitsmixer/engine/ops';
 import { portsOf } from '@shared/tools/bitsmixer/chain-compare';
-import type { ListedChain } from '@/bitsmixer/stores/chain-list';
+import { useTranslation } from 'react-i18next';
+import { listChains, type ListedChain } from '@/bitsmixer/stores/chain-list';
+import { useChainsStore } from '@/bitsmixer/stores/chains';
+import { lineageSources, useLibraryStore } from '@/bitsmixer/stores/library-store';
+import { builtInVersions } from '@/bitsmixer/stores/builtin-versions';
+import type { LibraryEntry } from '@/bitsmixer/features/library/library';
 import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import { chainColor } from '@/bitsmixer/features/nodes/node-look';
 import { kindSignature, type SignaturePort } from '@/bitsmixer/features/nodes/port-hover';
-import { caseText } from '@/bitsmixer/features/library/chain-row';
+import { lineageText } from '@/bitsmixer/features/library/chain-row';
 import type { Entry } from './picker';
 
 type Tr = (key: string, values?: Record<string, unknown>) => string;
@@ -44,7 +49,7 @@ export function chainSignature(version: ChainDoc): {
 function otherVersionNote(t: Tr, c: ListedChain): string | undefined {
   if (c.place === 'document' || !c.inDocument.length) return undefined;
   if (c.inDocument.every(v => v.hash === c.version.hash)) return undefined;
-  const words = caseText(t, c.lineage);
+  const words = lineageText(t, c.lineage);
   return t('tools.bitsmixer.picker.chains.otherVersion', {
     words: words ?? t('tools.bitsmixer.picker.chains.anotherVersion'),
   });
@@ -56,6 +61,8 @@ export function chainEntry(t: Tr, c: ListedChain): Entry {
   const category = version.card.category as OpCategory | undefined;
   return {
     key: c.key,
+    // A built-in chain is found by its id as an op is; a user chain's id is random, never searched
+    searchId: c.origin === 'builtIn' ? version.id : '',
     title: chainTitle(version),
     aliases: version.card.aliases ?? [],
     description: version.card.description ?? '',
@@ -95,4 +102,49 @@ export function chainsGroup(entries: readonly Entry[]): Entry[] {
   const library = entries.filter(e => !e.inDocument).sort(byTitle);
   const own = entries.filter(e => e.inDocument).sort(byTitle);
   return [...library, ...own];
+}
+
+let made: {
+  versions: readonly ChainDoc[];
+  library: readonly LibraryEntry[] | null;
+  builtIn: ReadonlyMap<string, ChainDoc>;
+  t: Tr;
+  rows: ListedChain[];
+  entries: Entry[];
+} | null = null;
+
+/**
+ * The chains the picker lists and their entries, worked out once for every reader (the picker, the
+ * sheet's Quick add and drop-to-add): again only when the document's chains, the library's entries,
+ * the built-in chains or the language change
+ */
+export function chainEntriesOf(
+  t: Tr,
+  versions: readonly ChainDoc[],
+  library: readonly LibraryEntry[] | null
+): { rows: ListedChain[]; entries: Entry[] } {
+  const builtIn = builtInVersions();
+  if (
+    made &&
+    made.versions === versions &&
+    made.library === library &&
+    made.builtIn === builtIn &&
+    made.t === t
+  )
+    return made;
+  const rows = listChains(
+    versions,
+    library?.flatMap(e => (e.ok ? [{ chain: e.chain, uses: e.uses }] : [])) ?? null,
+    lineageSources(library)
+  );
+  made = { versions, library, builtIn, t, rows, entries: rows.map(c => chainEntry(t, c)) };
+  return made;
+}
+
+/** The chains the picker lists and their entries, kept fresh with the document and the library */
+export function useChainEntries(): { rows: ListedChain[]; entries: Entry[] } {
+  const { t } = useTranslation();
+  const versions = useChainsStore(s => s.versions);
+  const library = useLibraryStore(s => s.entries);
+  return chainEntriesOf(t as unknown as Tr, versions, library);
 }

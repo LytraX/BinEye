@@ -1,7 +1,9 @@
 import '@i18n';
 import { chainHistory, chainsForWrite, chainsOf, hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc, ManifestDoc } from '@shared/format/bitsmixer/schema';
-import { fromManifest } from '@/bitsmixer/features/document/manifest-glue';
+import { fromManifest, toManifest } from '@/bitsmixer/features/document/manifest-glue';
+import { parseManifest } from '@shared/format/bitsmixer/parse';
+import { serializeManifest } from '@shared/format/bitsmixer/serialize';
 import { useSheetStore } from './sheet-store';
 import { allSheets, useSheetsStore } from './sheets-store';
 import { chainsForManifest, useChainsStore } from './chains';
@@ -145,6 +147,7 @@ const outer = definition(
   [instance(inner, 'part')],
   [edge('c1', 'part', 'out', 'i1'), edge('part', 'c2', 'o1')]
 );
+const unused = definition(70, 'Unused here', [reverse()], [edge('c1', 'rev'), edge('rev', 'c2')]);
 const builtIn = (() => {
   const d = definition(9, 'Reverse to hex', [reverse()], [edge('c1', 'rev'), edge('rev', 'c2')]);
   const b = {
@@ -1895,6 +1898,82 @@ describe('the picker’s chains and the library’s place', () => {
     );
   });
 
+  describe('a chain named by an entry this BinEye can’t read', () => {
+    /** An entry of a newer definition format: unreadable here, its nodes still name chains */
+    const unreadableOf = (id: string, names: ChainDoc | null) => ({
+      ...definition(60, 'From a newer BinEye', names ? [instance(names, 'n')] : [], []),
+      id,
+      defVersion: 99,
+    });
+    const read = (extra: unknown[]) => {
+      const all = [tag, tagOther, outer, inner, builtIn, ...extra];
+      useChainsStore.getState().loadRead(chainsOf(all));
+      return all;
+    };
+    /** The document written as a save writes it, then read again */
+    const saveAndReopen = (readChains: unknown[]) => {
+      const base = {
+        tool: 'bitsmixer',
+        version: 1,
+        id: 'doc-' + '3'.repeat(32),
+        sheets: [],
+        sources: [],
+      } as unknown as ManifestDoc;
+      const m = toManifest(
+        base,
+        allSheets() as unknown as Parameters<typeof toManifest>[1],
+        useSheetsStore.getState().activeId,
+        []
+      );
+      const chains = chainsForManifest(readChains);
+      if (chains) m.chains = chains;
+      const reopened = parseManifest(serializeManifest(m));
+      if (!reopened.success) throw new Error(JSON.stringify(reopened.error));
+      return (reopened.manifest.chains ?? []) as { id: string; defVersion: number }[];
+    };
+    const dropTabUses = () => {
+      for (const id of ['n10', 'n11', 'n12', 'n13']) useSheetStore.getState().removeNode(id);
+      useSheetsStore.getState().select('sheet-2');
+      useSheetStore.getState().removeNode('n20');
+      useSheetsStore.getState().select('sheet-1');
+      settle();
+    };
+
+    it('counts its references as uses, and the write keeps what it names', () => {
+      const holder = unreadableOf(chainId(61), tag);
+      const all = read([holder]);
+      dropTabUses();
+      expect(deleteRefusal(tag.id)).toEqual({
+        kind: 'used',
+        count: 1,
+        places: ['a chain this BinEye can’t read'],
+      });
+      expect(deleteChain(tag.id)).toBe(false);
+      const chains = saveAndReopen(all);
+      expect(chains.some(c => c.id === tag.id)).toBe(true);
+      expect(chains.some(c => c.id === holder.id && c.defVersion === 99)).toBe(true);
+    });
+
+    it('takes every entry of the chain deleted, unreadable ones and what it remembered', () => {
+      const mine = unreadableOf(unused.id, null);
+      const all = read([unused, mine]);
+      useChainsStore.setState({
+        remembered: new Map([[chainEdit.versionKey(unused), { hash: unused.hash, history: [] }]]),
+        superseded: new Map([[chainEdit.versionKey(unused), 'sha256:' + 'a'.repeat(64)]]),
+      });
+      expect(deleteRefusal(unused.id)).toBeNull();
+      expect(deleteChain(unused.id)).toBe(true);
+      const after = useChainsStore.getState();
+      expect(
+        [...(after.remembered ?? new Map()).keys()].some(k => String(k).startsWith(unused.id))
+      ).toBe(false);
+      expect([...after.superseded.keys()].some(k => k.startsWith(unused.id))).toBe(false);
+      const chains = saveAndReopen(all);
+      expect(chains.some(c => c.id === unused.id)).toBe(false);
+      expect(chains.some(c => c.id === tag.id)).toBe(true);
+    });
+  });
+
   it('never deletes a built-in chain this BinEye ships, nor one that’s open', () => {
     jest
       .spyOn(builtinVersionsModule, 'builtInVersions')
@@ -1973,9 +2052,11 @@ describe('the picker’s chains and the library’s place', () => {
           edges: [],
         },
       ],
-      chains: [tag, inner, outer, builtIn],
+      chains: [tag, inner, outer, builtIn, { ...unused, defVersion: 99 }],
     } as unknown as ManifestDoc;
-    const { roots, versions } = importable(manifest);
+    const { roots, versions, unreadable } = importable(manifest);
+    // A chain of a newer format: named, with why, never offered
+    expect(unreadable).toEqual([unused.card.name]);
     expect(roots.map(v => v.id)).toEqual([outer.id, tag.id, inner.id]);
     expect(versions.map(v => v.id)).toContain(builtIn.id);
   });
@@ -2002,6 +2083,57 @@ describe('the picker’s chains and the library’s place', () => {
       'r',
     ]);
     expect(useChainsStore.getState().revision).toBe(revision);
+  });
+
+  describe('a card written while another window wrote the chain', () => {
+    // Another window's newer version of Tag (other content, its own revision)
+    const theirs = (card: ChainDoc['card']) => {
+      const body = { ...tagOther, history: [tag.hash], card };
+      return { ...published({ ...body, hash: hashChain(body) }), revision: 'r-theirs' };
+    };
+    /** The library answers the first write `changed`, with `current`; then writes as asked */
+    const meet = (current: libraryModule.ReadableEntry) => {
+      const plain = write.getMockImplementation();
+      if (!plain) throw new Error('The library write mock is missing');
+      write.mockImplementationOnce(() => Promise.resolve({ ok: false, code: 'changed', current }));
+      write.mockImplementation(plain);
+    };
+
+    it('puts the card on the newer version, its hash kept, when only the content changed', async () => {
+      const current = theirs(tag.card);
+      meet(current);
+      expect(await writeCard(published(tag), { ...tag.card, name: 'Renamed' })).toBe(true);
+      expect(write).toHaveBeenCalledTimes(2);
+      const [, data, expected] = write.mock.calls[1];
+      expect([data.chain.hash, data.chain.card.name, expected]).toEqual([
+        current.chain.hash,
+        'Renamed',
+        'r-theirs',
+      ]);
+    });
+
+    it.each(['use', 'replace'] as const)(
+      'asks whose card stays when the card changed there too: %s',
+      async answer => {
+        const current = theirs({ ...tag.card, name: 'Their name' });
+        meet(current);
+        const writing = writeCard(published(tag), { ...tag.card, name: 'My name' });
+        for (let k = 0; k < 30 && !useDialogStore.getState().open; k++) await Promise.resolve();
+        expect(useDialogStore.getState().title).toBe('Their name’s card changed in another window');
+        if (answer === 'use') await useDialogStore.getState().onConfirm?.();
+        else await useDialogStore.getState().actions?.[0]?.onAction();
+        expect(await writing).toBe(answer === 'replace');
+        expect(write).toHaveBeenCalledTimes(answer === 'replace' ? 2 : 1);
+        if (answer === 'replace') {
+          const [, data, expected] = write.mock.calls[1];
+          expect([data.chain.hash, data.chain.card.name, expected]).toEqual([
+            current.chain.hash,
+            'My name',
+            'r-theirs',
+          ]);
+        }
+      }
+    );
   });
 
   it('updates a library chain to the library’s newer inner version, its checks first', async () => {
@@ -2035,6 +2167,151 @@ describe('the picker’s chains and the library’s place', () => {
     expect(useDocStore.getState().message?.text).toBe(
       'Strip PEM and decode uses the library’s Base64 part now'
     );
+  });
+
+  describe('an inner chain updated to the library’s, deeper than one level', () => {
+    const out2 = {
+      id: 'c3',
+      type: 'chainOutput' as const,
+      port: 'o2',
+      name: 'Second',
+      order: 1,
+      valueType: 'bytes',
+      ...xy(600, 200),
+    };
+    const twoOuts = {
+      outputs: [
+        { port: 'o1', node: 'c2' },
+        { port: 'o2', node: 'c3' },
+      ],
+    };
+    // The leaf at i1 (two outputs), and the library's i2 that came from it
+    const i1 = definition(
+      51,
+      'Leaf',
+      [reverse(), out2],
+      [edge('c1', 'rev'), edge('rev', 'c2'), edge('rev', 'c3')],
+      twoOuts
+    );
+    const fromI1 = (body: ChainDoc) => {
+      const v = { ...body, id: i1.id, history: [i1.hash] };
+      return { ...v, hash: hashChain(v) };
+    };
+    const holder = (
+      n: number,
+      name: string,
+      inner: ChainDoc,
+      extra: ChainDoc['sheet']['nodes'] = []
+    ) =>
+      definition(
+        n,
+        name,
+        [instance(inner, 'part'), ...extra],
+        [edge('c1', 'part', 'out', 'i1'), edge('part', 'c2', 'o1')]
+      );
+    const leafRef = (v: ChainDoc) =>
+      v.sheet.nodes.flatMap(n => {
+        const r = chainEdit.chainRefOf(n);
+        return r ? [`${n.id}@${r.hash}`] : [];
+      });
+
+    async function update(outer: ChainDoc, uses: ChainDoc[], inner: ChainDoc, confirm = false) {
+      const outerEntry = published(outer, uses);
+      const innerEntry = published(inner);
+      entries.push(outerEntry, innerEntry);
+      const [older] = olderInners(outerEntry, [outerEntry, innerEntry]);
+      expect(older?.used.hash).toBe(i1.hash);
+      const updating = updateInner(outerEntry, older);
+      if (confirm) {
+        for (let k = 0; k < 30 && !useDialogStore.getState().open; k++) await Promise.resolve();
+        await useDialogStore.getState().onConfirm?.();
+      }
+      await updating;
+      expect(write).toHaveBeenCalledTimes(1);
+      const [id, data, expected] = write.mock.calls[0];
+      expect([id, expected]).toEqual([outer.id, 'r']);
+      return data as { chain: ChainDoc; uses: ChainDoc[] };
+    }
+
+    it('rebuilds every holder on the path, the library’s own entries left', async () => {
+      const i2body = {
+        ...i1,
+        sheet: {
+          ...i1.sheet,
+          nodes: i1.sheet.nodes.map(n => (n.id === 'rev' ? { ...n, params: { unit: 2 } } : n)),
+        },
+      };
+      const leaf2 = fromI1(i2body);
+      const mid = holder(52, 'Mid', i1);
+      const outer = holder(53, 'Outer', mid);
+      const { chain, uses } = await update(outer, [mid, i1], leaf2);
+      const mid2 = uses.find(v => v.id === mid.id);
+      expect(mid2?.hash).not.toBe(mid.hash);
+      expect(mid2?.history[0]).toBe(mid.hash);
+      expect(leafRef(mid2 as ChainDoc)).toEqual([`part@${leaf2.hash}`]);
+      expect(leafRef(chain)).toEqual([`part@${mid2?.hash}`]);
+      expect(chain.history[0]).toBe(outer.hash);
+      expect(uses.find(v => v.id === i1.id)).toEqual(leaf2);
+      // The library's Mid isn't written; the line is gone from the outer as written
+      expect(write.mock.calls.map(([w]) => w)).toEqual([outer.id]);
+      const written = published(chain, uses);
+      expect(olderInners(written, [written, published(leaf2)])).toEqual([]);
+    });
+
+    it('updates an inner chain named directly and through a chain between', async () => {
+      const i2body = {
+        ...i1,
+        sheet: {
+          ...i1.sheet,
+          nodes: i1.sheet.nodes.map(n => (n.id === 'rev' ? { ...n, params: { unit: 2 } } : n)),
+        },
+      };
+      const leaf2 = fromI1(i2body);
+      const mid = holder(54, 'Mid', i1);
+      const outer = definition(
+        55,
+        'Outer',
+        [instance(mid, 'm'), instance(i1, 'direct')],
+        [edge('c1', 'm', 'out', 'i1'), edge('m', 'direct', 'o1', 'i1'), edge('direct', 'c2', 'o1')]
+      );
+      const { chain, uses } = await update(outer, [mid, i1], leaf2);
+      const mid2 = uses.find(v => v.id === mid.id) as ChainDoc;
+      expect(leafRef(chain).sort()).toEqual([`direct@${leaf2.hash}`, `m@${mid2.hash}`].sort());
+      expect(leafRef(mid2)).toEqual([`part@${leaf2.hash}`]);
+      expect(uses.some(v => v.hash === i1.hash)).toBe(false);
+    });
+
+    it('drops a wire on a port the inner version removed, after the update dialog', async () => {
+      // i2 has no second output; Mid wires the leaf's second output to its own
+      const removed = (() => {
+        const v = {
+          ...i1,
+          history: [i1.hash],
+          outputs: [{ port: 'o1', node: 'c2' }],
+          sheet: {
+            ...i1.sheet,
+            nodes: i1.sheet.nodes.filter(n => n.id !== 'c3'),
+            edges: i1.sheet.edges.filter(e => e.to.node !== 'c3'),
+          },
+        };
+        return { ...v, hash: hashChain(v) };
+      })();
+      const mid = definition(
+        56,
+        'Mid',
+        [instance(i1, 'part'), { ...out2 }],
+        [edge('c1', 'part', 'out', 'i1'), edge('part', 'c2', 'o1'), edge('part', 'c3', 'o2')],
+        twoOuts
+      );
+      const outer = holder(57, 'Outer', mid);
+      const { uses } = await update(outer, [mid, i1], removed, true);
+      expect(useDialogStore.getState().open).toBe(false);
+      const mid2 = uses.find(v => v.id === mid.id) as ChainDoc;
+      expect(mid2.sheet.edges.some(e => e.from.node === 'part' && e.from.port === 'o2')).toBe(
+        false
+      );
+      expect(mid2.sheet.edges.some(e => e.from.node === 'part' && e.from.port === 'o1')).toBe(true);
+    });
   });
 
   it('says where a chain is used: by sheet, and in the library’s other chains', () => {

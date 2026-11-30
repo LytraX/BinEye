@@ -55,6 +55,11 @@ export interface ChainsState extends ChainVersions {
    * a change here again. Another lineage of the chain keeps its own
    */
   forgetKept(id: string, hashes: readonly string[]): void;
+  /**
+   * What the store still holds of a chain deleted from the document: its unreadable entries, its
+   * remembered *Keep it here* entries and what its versions superseded all go
+   */
+  forgetChain(id: string): void;
   reset(): void;
 }
 
@@ -131,6 +136,14 @@ export const useChainsStore = create<ChainsState>()((set, get) => ({
     const remembered = new Map(get().remembered);
     for (const hash of hashes) remembered.delete(versionKey({ id, hash }));
     if (remembered.size !== get().remembered?.size) set({ remembered });
+  },
+
+  forgetChain(id) {
+    const ofId = (key: string) => key.startsWith(`${id} `);
+    const remembered = new Map([...(get().remembered ?? [])].filter(([k]) => !ofId(k)));
+    const superseded = new Map([...get().superseded].filter(([k]) => !ofId(k)));
+    const unreadable = get().unreadable.filter(raw => (raw as { id?: unknown } | null)?.id !== id);
+    set({ remembered, superseded, unreadable, edited: true, revision: get().revision + 1 });
   },
 
   reset() {

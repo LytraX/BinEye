@@ -48,6 +48,7 @@ export default {
       deleteUsed_one: 'Used once: {{places}}',
       deleteUsed_other: 'Used {{count}} times: {{places}}',
       deleteOpen: 'It’s open: close it first',
+      unreadableHolder: 'a chain this BinEye can’t read',
       deleteTitle: 'Delete {{name}}',
       deleteLibraryKeeps: 'Delete {{name}} from this document? The library keeps its own.',
       deleteGone: 'Delete {{name}} from this document? It’s in no library: it will be gone.',
@@ -1685,7 +1686,9 @@ export default {
       transport: 'The connection to BinEye failed. Try again.',
       other: 'The details are in the log.',
     },
-    mark: {
+    // A case, in one vocabulary (chain-row.tsx `caseText`): an instance's mark against its source,
+    // the picker's lines, and what Add to library and an import would do with a chain
+    case: {
       newer: {
         library: 'A newer version is in the library',
         builtIn: 'A newer version is in BinEye',
@@ -1698,12 +1701,15 @@ export default {
         library: 'Changed here and in the library',
         builtIn: 'Changed here and in BinEye',
       },
-      notInLibrary: 'Not in the library: this document’s own chain',
       kept: 'Changed here, kept as it is',
-      unreadableShort: 'The library’s copy can’t be read',
+      notInLibrary: 'Not in the library: this document’s own chain',
       madeByNewer: 'Made by a newer BinEye: the document’s own copy is used',
       notShipped: 'Built in to another BinEye: the document’s own copy is used',
-      unreadable: 'The library’s copy can’t be read, so it isn’t compared: {{reason}}',
+      unreadable: 'The library’s copy can’t be read',
+      unreadableWhy: 'The library’s copy can’t be read, so it isn’t compared: {{reason}}',
+      add: 'New in the library',
+      replace: 'Replaces the library’s older version',
+      same: 'The library has this version',
     },
     action: {
       reviewUpdate: 'Review update…',
@@ -1774,14 +1780,6 @@ export default {
     add: {
       title: 'Add {{name}} to the library',
       intro: 'It uses other chains of yours: each goes into the library as its own entry.',
-      case: {
-        add: 'New in the library',
-        replace: 'Replaces the library’s older version',
-        newerInLibrary: 'The library’s version is newer: it stays',
-        same: 'The library has this version',
-        bothChanged: 'Changed here and in the library',
-        unreadable: 'The library’s file can’t be read: it stays as it is',
-      },
       replace: 'Replace the library’s',
       keepBoth: 'Keep both',
       keepBothHint: 'The copy gets a new id and the first free numbered name.',
@@ -1850,6 +1848,11 @@ export default {
       importTitle: 'Import chains',
       importFailed: 'Nothing was imported: {{reason}}',
       importNone: '{{name}} holds no chains of yours to import',
+      // a chain of a newer definition format, or one damaged: this BinEye can't import it
+      cantRead_one:
+        '{{count}} chain in this file can’t be read by this BinEye, so it isn’t imported: {{chains}}',
+      cantRead_other:
+        '{{count}} chains in this file can’t be read by this BinEye, so they aren’t imported: {{chains}}',
     },
     // The library's place (5.5)
     place: {
@@ -1869,14 +1872,29 @@ export default {
       save: 'Save',
       cancel: 'Cancel',
       cardWritten: '{{name}}: the library’s card is changed',
+      cardChangedTitle: '{{name}}’s card changed in another window',
+      cardChangedQuestion:
+        'Another window changed this chain’s card after you began editing it. Use that one, or replace it with yours?',
+      cardKept: '{{name}}: the card from the other window stays',
+      cardGone: '{{name}} was removed from the library in another window: the card wasn’t written',
+      cardFailed: '{{name}}’s card wasn’t written: {{reason}}',
       changedTitle: '{{name}} changed in another window',
       changedQuestion:
         'The library’s copy changed while you edited its card here. Keep your edit, or take that one?',
       keepEdit: 'Keep my edit',
+      discardTitle: 'Discard the changes to {{name}}’s card?',
+      discardQuestion: 'The card’s changes aren’t saved. Discard them, or keep editing?',
+      discard: 'Discard',
+      keepEditing: 'Keep editing',
       takeThat: 'Take that one',
       olderInner: 'Uses an older version of {{name}}',
       updateInner: 'Update it to the library’s',
       updated: '{{name}} uses the library’s {{inner}} now',
+      updateTitle: 'Update {{inner}} inside {{name}}',
+      updateDrop_one: 'Update and drop {{count}} wire',
+      updateDrop_other: 'Update and drop {{count}} wires',
+      updateApply: 'Update it',
+      updateNothing: '{{name}} doesn’t use {{inner}} any more: nothing was written',
       updateFailed: '{{name}} wasn’t updated: {{reason}}',
       whereUsed: 'Where it’s used',
       inDocument: 'In this document',

@@ -16,7 +16,7 @@ import { Segmented } from '@ui/controls/segmented/segmented';
 import { useDialogStore } from '@shared/ui/dialog-system/store';
 import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import { checksWords, failedWords, type ChecksResult } from './chain-checks';
-import { ChainRow } from './chain-row';
+import { ChainRow, caseText } from './chain-row';
 import styles from './library-dialogs.module.scss';
 
 /** A hash as the dialog names a version: its first 8 hex digits */
@@ -310,6 +310,7 @@ export function rowsGoing(rows: readonly AddRow[], ticked: ReadonlySet<string>):
 export function AddList({
   rows,
   intro,
+  footer,
   onVersion,
   onChoice,
   onTick,
@@ -317,6 +318,8 @@ export function AddList({
   rows: readonly AddRow[];
   /** The line above the rows (an add's own when not given) */
   intro?: string;
+  /** A quiet line under the rows (an import's chains that can't be read here) */
+  footer?: string;
   onVersion: (row: string, version: string) => void;
   onChoice: (key: string, choice: 'replace' | 'keepBoth') => void;
   /** An import's row ticked or not */
@@ -375,7 +378,9 @@ export function AddList({
             <ChainRow
               card={r.card ?? { name: r.name }}
               note={
-                held ? t('tools.bitsmixer.library.importing.goesWith') : t(`${K}.case.${addCase}`)
+                held
+                  ? t('tools.bitsmixer.library.importing.goesWith')
+                  : caseText(t as unknown as Parameters<typeof caseText>[0], addCase)
               }
               className={styles.listMain}
             />
@@ -397,7 +402,9 @@ export function AddList({
             {addCase === 'bothChanged' && (
               <span className={styles.listChoice}>
                 <Segmented
-                  label={t(`${K}.case.bothChanged`)}
+                  label={
+                    caseText(t as unknown as Parameters<typeof caseText>[0], 'bothChanged') ?? ''
+                  }
                   disabled={running}
                   value={choices.get(key) ?? 'replace'}
                   options={[
@@ -419,6 +426,11 @@ export function AddList({
           </div>
         );
       })}
+      {footer && (
+        <span className={styles.listFooter} data-bm-add-footer>
+          {footer}
+        </span>
+      )}
       {running && (
         <span className={styles.none} data-bm-add-checks="running">
           {t(`${K}.checksRunning`)}

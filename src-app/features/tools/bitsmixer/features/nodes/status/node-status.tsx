@@ -64,6 +64,7 @@ import {
   type ParamDraft,
   type StatusState,
 } from './status-model';
+import { caseText } from '@/bitsmixer/features/library/chain-row';
 import styles from './status.module.scss';
 
 /** A run shows its bar and ring only after this long, so a fast one never flickers (4.5) */
@@ -335,6 +336,7 @@ export function stateLine(
   title: string,
   elapsedMs: number
 ): string {
+  const tr = t as unknown as Parameters<typeof caseText>[0];
   switch (state.kind) {
     case 'chainOpaque':
     case 'chainChanged':
@@ -434,32 +436,36 @@ export function stateLine(
     case 'bypassed':
       return t('tools.bitsmixer.status.bypassed');
     case 'chainNewer':
-      return t(`tools.bitsmixer.library.mark.newer.${sourceName(state)}` as TranslationKey);
     case 'chainChangedHere':
-      return t(`tools.bitsmixer.library.mark.changed.${sourceName(state)}` as TranslationKey);
     case 'chainBothChanged':
-      return t(`tools.bitsmixer.library.mark.both.${sourceName(state)}` as TranslationKey);
     case 'chainNotInLibrary':
-      return t('tools.bitsmixer.library.mark.notInLibrary');
     case 'chainMadeByNewer':
-      return t('tools.bitsmixer.library.mark.madeByNewer');
     case 'chainNotShipped':
-      return t('tools.bitsmixer.library.mark.notShipped');
+      return caseText(tr, MARK_CASES[state.kind], sourceName(state)) ?? '';
     case 'chainSourceUnreadable': {
       const node = currentSheet().nodes.find(n => n.id === nodeId);
       const entry =
         node?.kind === 'chain'
           ? useLibraryStore.getState().entries?.find(e => e.id === node.definition.id)
           : undefined;
-      return t('tools.bitsmixer.library.mark.unreadable', {
-        reason:
-          entry && !entry.ok ? t(entry.reason.key as TranslationKey, entry.reason.values) : '',
-      });
+      const reason =
+        entry && !entry.ok ? t(entry.reason.key as TranslationKey, entry.reason.values) : '';
+      return caseText(tr, 'sourceUnreadable', 'library', reason) ?? '';
     }
     default:
       return '';
   }
 }
+
+/** The case each mark's state says, in the one vocabulary of cases */
+const MARK_CASES = {
+  chainNewer: 'newerAtSource',
+  chainChangedHere: 'changedHere',
+  chainBothChanged: 'bothChanged',
+  chainNotInLibrary: 'notInLibrary',
+  chainMadeByNewer: 'madeByNewer',
+  chainNotShipped: 'notShipped',
+} as const;
 
 /** The source a chain's mark names: BinEye for a built-in chain, else the library */
 function sourceName(state: StatusState): 'library' | 'builtIn' {

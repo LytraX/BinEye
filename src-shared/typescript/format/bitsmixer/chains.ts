@@ -380,7 +380,8 @@ function entryKey(raw: unknown): string | undefined {
     return refKey({ chain: entry.id, hash: entry.hash });
 }
 
-function nestedRefs(raw: unknown): Ref[] {
+/** The chain references a definition's nodes hold, read from its raw entry (readable or not) */
+export function nestedRefs(raw: unknown): Ref[] {
   const nodes = fields(fields(raw)?.sheet)?.nodes;
   return Array.isArray(nodes) ? nodes.flatMap(node => refOf(node) ?? []) : [];
 }

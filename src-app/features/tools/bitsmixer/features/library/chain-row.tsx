@@ -9,7 +9,12 @@ import type { ReactNode } from 'react';
 import cc from 'classcat';
 import { LuComponent } from 'react-icons/lu';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
-import type { ChainOrigin, Lineage } from '@shared/tools/bitsmixer/chain-lineage';
+import type {
+  AddCase,
+  ChainOrigin,
+  Lineage,
+  LineageCase,
+} from '@shared/tools/bitsmixer/chain-lineage';
 import { chainColor } from '@/bitsmixer/features/nodes/node-look';
 import styles from './chain-row.module.scss';
 
@@ -18,40 +23,64 @@ type Tr = (key: string, values?: Record<string, unknown>) => string;
 const L = 'tools.bitsmixer.library';
 
 /**
- * Where a chain comes from, in words (1.7): built in, in the library, in this document only; a
- * built-in chain this BinEye ships at another version, or doesn't ship, says whose copy is used.
- * Empty while it's unknown (the library isn't read)
+ * Where a chain comes from, in words (1.7): built in, in the library, in this document only. A
+ * built-in chain whose copy a newer BinEye made, or that this BinEye doesn't ship, says whose copy
+ * is used. Empty while it's unknown (the library isn't read)
  */
-export function originText(t: Tr, lineage: Lineage | null, origin?: ChainOrigin): string {
-  if (!lineage) return origin ? t(`${L}.origin.${origin}`) : '';
-  if (lineage.case === 'unknown') return '';
-  if (lineage.case === 'madeByNewer') return t(`${L}.mark.madeByNewer`);
-  if (lineage.case === 'notShipped') return t(`${L}.mark.notShipped`);
-  if (lineage.case === 'notInLibrary') return t(`${L}.mark.notInLibrary`);
-  return t(`${L}.origin.${lineage.origin}`);
+export function originText(t: Tr, origin: ChainOrigin, kase?: LineageCase | null): string {
+  if (kase === 'unknown') return '';
+  if (kase === 'madeByNewer') return t(`${L}.case.madeByNewer`);
+  if (kase === 'notShipped') return t(`${L}.case.notShipped`);
+  return t(`${L}.origin.${origin}`);
 }
 
 /**
- * A version's case against its source, in words: newer at the source, changed here, both, kept
- * here, the source unreadable; null when there's nothing to say (the same version, or unknown)
+ * A case in words, one vocabulary for every place that says one: an instance's mark (a version
+ * against its source), the picker's lines, and what *Add to library* and an import would do. The
+ * source is the library, or BinEye for a built-in chain. Null when there's nothing to say (the
+ * library isn't read)
  */
-export function caseText(t: Tr, lineage: Lineage | null): string | null {
-  if (!lineage) return null;
-  const source = lineage.origin === 'builtIn' ? 'builtIn' : 'library';
-  switch (lineage.case) {
+export function caseText(
+  t: Tr,
+  kase: LineageCase | AddCase,
+  source: 'library' | 'builtIn' = 'library',
+  reason?: string
+): string | null {
+  switch (kase) {
     case 'newerAtSource':
-      return t(`${L}.mark.newer.${source}`);
+      return t(`${L}.case.newer.${source}`);
+    case 'newerInLibrary':
+      return t(`${L}.case.newer.library`);
     case 'changedHere':
-      return t(`${L}.mark.changed.${source}`);
+      return t(`${L}.case.changed.${source}`);
     case 'bothChanged':
-      return t(`${L}.mark.both.${source}`);
+      return t(`${L}.case.both.${source}`);
     case 'kept':
-      return t(`${L}.mark.kept`);
+      return t(`${L}.case.kept`);
+    case 'notInLibrary':
+      return t(`${L}.case.notInLibrary`);
+    case 'madeByNewer':
+      return t(`${L}.case.madeByNewer`);
+    case 'notShipped':
+      return t(`${L}.case.notShipped`);
     case 'sourceUnreadable':
-      return t(`${L}.mark.unreadableShort`);
+    case 'unreadable':
+      return reason ? t(`${L}.case.unreadableWhy`, { reason }) : t(`${L}.case.unreadable`);
+    case 'add':
+      return t(`${L}.case.add`);
+    case 'replace':
+      return t(`${L}.case.replace`);
+    case 'same':
+      return t(`${L}.case.same`);
     default:
       return null;
   }
+}
+
+/** A version's case against its source, from its lineage: nothing for the same version */
+export function lineageText(t: Tr, lineage: Lineage | null): string | null {
+  if (!lineage || lineage.case === 'same') return null;
+  return caseText(t, lineage.case, lineage.origin === 'builtIn' ? 'builtIn' : 'library');
 }
 
 export interface ChainRowProps {

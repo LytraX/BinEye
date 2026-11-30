@@ -390,7 +390,14 @@ export type AddFrom =
    * A file's (an import): every chain listed, the user ticking what goes; the document isn't
    * touched. `versions`: every version the file holds; `name`: the file's
    */
-  | { file: { versions: readonly ChainDoc[]; name: string } };
+  | {
+      file: {
+        versions: readonly ChainDoc[];
+        name: string;
+        /** A line under the list: the file's chains this BinEye can't read */
+        footer?: string;
+      };
+    };
 
 /**
  * The add (2.4): each chain's case against the library, the list when it writes more than one or
@@ -561,7 +568,9 @@ export async function addVersions(roots: readonly ChainDoc[], from: AddFrom): Pr
         : i18n.t('tools.bitsmixer.library.importing.title', { name }),
       content: createElement(AddList, {
         rows,
-        ...(inDocument ? {} : { intro: i18n.t('tools.bitsmixer.library.importing.intro') }),
+        ...('file' in from
+          ? { intro: i18n.t('tools.bitsmixer.library.importing.intro'), footer: from.file.footer }
+          : {}),
         onVersion: (row: string, selected: string) => selections.set(row, selected),
         onChoice: (key: string, choice: 'replace' | 'keepBoth') => choices.set(key, choice),
         onTick: (key: string, on: boolean) => void (on ? ticked.add(key) : ticked.delete(key)),
@@ -817,7 +826,7 @@ export function applyUpdate(
  * A node of a version and its port or parameter, as the dialog words it: the node's title (as the
  * wires that drop name it), with the parameter's label, or the port's where the node has several
  */
-function endWords(
+export function endWords(
   version: ChainDoc,
   pool: readonly ChainDoc[],
   end: { node: string; port: string },

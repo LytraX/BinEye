@@ -462,3 +462,39 @@
 .chainEntry {
   position: relative;
 }
+
+// A chain row's pin keeps its room: its menu comes after it
+.chainEntry .pin {
+  margin-right: 0;
+}
+
+// A chain row's menu (⋯): beside the pin, on the row's hover, in the panel's quiet icon buttons'
+// colours
+.entryMenu {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--joy-palette-text-tertiary);
+  cursor: pointer;
+  font-size: 12px;
+  visibility: hidden;
+
+  &:hover {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-primary);
+  }
+}
+
+.entry:hover .entryMenu,
+.entry:focus-visible .entryMenu,
+.entry:focus-within .entryMenu {
+  visibility: visible;
+}
