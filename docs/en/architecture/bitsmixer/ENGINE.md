@@ -5585,6 +5585,10 @@ with a priority, and gets a `Ticket`: the window, or an error, or *cancelled* or
   chunks). A window computed this way isn't a value, so it isn't cached. A whole op that declines
   the window (`readWindow` false, task 141) has its ticket joined to a run of the value, and the
   value's later windows don't seek (`declinedSeeks`).
+  A successful seek whose output size is exact includes that full size in the window reply.
+  An instance's output can report done from the exact seek for its expanded value key. The
+  evaluator keeps this fact while the key is live. The window itself is still computed without
+  materializing the full output.
 - **Priorities:** the most urgent ready job runs first, and a job waiting on another lends it its
   priority. A visible monitor's request outranks one off screen.
 - **Pins:** a request with `pin` keeps its window's chunks in memory while its ticket lives, and

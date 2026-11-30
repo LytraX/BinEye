@@ -629,18 +629,29 @@ moved, reroutes, twin sockets, the viewport, a port's name) keeps the version's 
 **A version from a source** (task 174): an update to the library's or BinEye's version, *Revert*,
 *Keep both* and *Use that one* take the source's version whole, its hash, history and layout as the
 source has them, through the same edit step (`commitDefinition` with `take`); it's its own base,
-so a later edit records it. Only the instances the user names move to it (*Update this node*, or
-every use on the tabs); the others keep their version, and both are embedded while used. The
+so a later edit records it. *Update this node* moves the selected instance on the sheet or
+definition where the dialog opened. *Update all* moves the matching uses on the tabs.
+Both versions are embedded while used. A reverted version remains the latest even after its
+instances are deleted. A built-in definition is read-only. A built-in instance can take the
+version shipped under its id. The
 versions it holds come with it where the document hasn't them. The wires on its removed ports and
 the instances' values of its removed parameters go. *Add to library* makes the document's version
-its own base too (nothing in the file changes).
+its own base once the write succeeds. Nested rows select one version per id by lineage or by
+an explicit choice. When a nested row takes a copy, the outer is committed with a reference to
+the copy, and its library file embeds that copy. Copies receive the first free numbered name
+in the library and document, with room reserved for the suffix.
 
 **`keptHere`** (optional, `true`): *Keep it here* on a version that changed here from its
 source's. The "changed here" mark isn't shown for it; a later change at the source still shows "both
 changed". Outside the hash, as the card is: it's kept by a change of presentation (a name, the
-layout), and a new version (an edit) never carries it. It's a change to the document. Never written
+layout). An edit returning to the same hash restores it. It's a change to the document. Never written
 to the library. An older reader keeps it as any field it doesn't know (Jest: the archived codec's
 round trip carries it).
+
+**`editedOutside`** (optional, `true`): a repaired definition carries this flag when its
+recorded hash differs from its content. The flag is outside the hash and survives a save and
+reopen. A built-in version with this flag and the shipped hash in its history is classified as
+changed here. Taking a version or making a copy clears the flag from the new entry.
 
 **`lastPorts`** (optional, `{ "i": 3, "o": 1, "p": 2 }`): the highest input, output and promoted
 parameter numbers the chain has given, so a port or a promoted parameter removed is never given
