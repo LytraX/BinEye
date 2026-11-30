@@ -545,8 +545,9 @@ Undo isn't built (5.6).
 
 **Collapse selection into a chain** (the node menu with several selected, Ctrl+G; in VS Code the
 extension's keybinding, Ctrl+G or Cmd+G while a BitsMixer editor has the focus (not the sidebar, a
-panel, the quick input or a text box), sends the page its `collapse` command, and elsewhere Ctrl+G
-stays *Go to Line*):
+panel, the quick input or one of VS Code's own text boxes), sends the page its `collapse` command,
+and elsewhere Ctrl+G stays *Go to Line*; a field inside the page is the page's own check, as for
+the key on the web: nothing collapses while typing):
 - the selected nodes move into a new definition at their places; File nodes stay outside, and so do
   a definition's own Chain inputs and outputs;
 - one Chain input per outside port wired in (one source into three selected inputs is one Chain
@@ -641,8 +642,9 @@ label, `promote-menu.tsx`):
   header shows the change at once, the document is marked. The pair is in the hash: a new version;
 - a built-in chain's are shown, every control greyed; Escape (outside a field) closes them and
   leaves the level shown; a press outside closes them too, the field being typed in confirmed first
-  (its blur); a text its check refuses (an empty name) keeps them open, red, with its problem, as
-  Enter does. They take the focus when they open (the first field; a built-in chain's popover
+  (its blur); a text typed there that its check refuses (an empty name) keeps them open, red, with
+  its problem, as Enter does. A stored value that fails its check (a description with a line
+  break) shows its problem but never keeps them open, and a close asked several ways closes once. They take the focus when they open (the first field; a built-in chain's popover
   itself) and give it back to the `⋯` when they close. A handle moves its row with ↑ and ↓, or with
   Alt, never with Ctrl, Shift or Meta. The popover is at most as wide as its menu surface.
 - A refused edit inside a definition puts the sheet store back as it was before it: nodes, wires,
@@ -2372,7 +2374,10 @@ says what each does. Their hovers say a character is a code point and that no lo
   chip (8 to 1024 bits; typing adapts it), its sign chip (a toggle) and its base chip (10 or 16;
   `0x`, `0b`, `0o` typed are read too); a float as a 64-bit one. A stored text in any integer form a
   number constant takes (`0x1F`, `-0x1F`, `+5`, `0b101`, `-0o7`) is an integer, its sign read apart
-  from its digits; only a text that isn't one is a float. The node keeps the number as text,
+  from its digits, whatever its size (the node's width and reading decide the value); only a text
+  that isn't one is a float. *Kind* switches from the value as the node reads it: Float takes that
+  integer as near as a 64-bit float holds it (past its range, an infinity), Integer a float's whole
+  part at the node's width and reading (past the range, its nearest end). The node keeps the number as text,
   its width and its reading (`stores/number-input.ts` makes the engine's value; DOCUMENT.md). Its
   strip shows the value as a number's strip does.
 - **The List input** (`features/nodes/list-input-node.tsx`, kind `input.list`): *Items* (a select:
