@@ -59,7 +59,7 @@ which doesn't change. Every message is a `{ type, ... }` object:
 
 | Kind | Shape | |
 | --- | --- | --- |
-| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }` | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `edit`, `pick` and `pickSave` (each with `document: true` for a chain import or export, task 175), `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal` (task 114 fix 1), `library` (task 171) |
+| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }` | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `edit`, `pick` and `pickSave` (each with `document`, the dialog filter's name in the page's words, for a chain import or export, task 175), `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal` (task 114 fix 1), `library` (task 171) |
 | ask (extension → page) | `{ type: 'bmAsk', id, op, ... }`, answered by `{ type: 'bmAnswer', id, ok, ... }` | `save`, `saved`, `backup`, `revert`, `pull` (a piece of a file the page serves), `release` |
 | event (extension → page) | `{ type: 'bmEvent', event, ... }` | `trust`, `focus`, `sweep`, `library` (task 171) |
 

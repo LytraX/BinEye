@@ -843,14 +843,18 @@ matches with one. "No chains yet: + makes one" shows only when neither the libra
 document has a chain. A chain open in the sheet shown, or one holding it, isn't offered (a chain
 can't hold itself). The entries are worked out once for the picker and the sheet's Quick add
 (`chainEntriesOf`), again only when the document's chains, the library's entries, the built-in
-chains or the language change.
+chains or the language change; kept by the language, not by a reader's own `t`, so every reader
+gets the same arrays.
 
 **The row** (`features/library/chain-row.tsx`): the chain mark (`LuComponent`, the title's colour at
 60 %), the name in the card's colour bar, its category, the description's line, and a quiet line
 under it. The picker's chain entries, the library's list and the import's list (Add to library's
 list) all draw it. The words are its module's, one of each: `originText` (the picker's hover and the
 node's mark), and `caseText`, one vocabulary of cases (`library.case.*`) for the instances' status
-marks, the picker's lines, and what *Add to library* and an import would do.
+marks, the picker's lines, and what *Add to library* and an import would do. The add's list puts
+its own short result after a case where it writes nothing (`addCaseLine`: "A newer version is in
+the library: it stays", "The library's copy can't be read: it stays as it is", "The library has
+this version: nothing to write").
 
 **A chain added** is a `NewNode` of kind `chain`, with the version and the versions it holds;
 `addNode` asks the open chain's module first (`bringVersions`): the versions the document lacks
@@ -869,7 +873,8 @@ is open. The checks start once it has shown for
 stored; while they run the line says so.
 
 **The entry's menu** (`chain-entry-menu.tsx`; a right-click, the `⋯` beside the pin on hover, or the
-context menu key or Shift+F10 on a focused entry). It reads the entry as listed now, so a change of
+context menu key or Shift+F10 on a focused entry, opened at the row; the `contextmenu` event
+Chrome sends after the context menu key doesn't move it). It reads the entry as listed now, so a change of
 the library or the document while it's open shows in its items. The pin and the `⋯` have no native
 titles under the chain's hover:
 *Open* (the entry's version on its own, brought in first), *Add to library* or *Review update…*
@@ -899,29 +904,37 @@ search (the picker's rules), *Import…*, *Export N ticked…*, the library's ch
 for the export, unreadable files with their warning and the file's words), and for the chain
 chosen:
 - *Edit*: the library's version into the document (or the document's, when it has that one) and
-  opened on its own; the dialog closes;
+  opened on its own; the dialog closes (a card draft with changes asks first);
 - *Rename and card…*: the properties' card fields (`CardFields`, shared with the chain's
   properties) on a draft, *Save* writing the library's file for the same hash (`writeCard`): no new
-  version, no document marked. The card goes on the chain as the library holds it when written: a
-  newer version from another window keeps its hash and content and gets the card; when that window
-  changed the card too, it asks "*Use that one*" or "*Replace it with this one*". A change of that
-  chain from another window while the draft is open asks "Keep my edit" or "Take that one". A draft
-  with changes stays shown while a search hides its chain, and showing another chain asks first
-  ("Discard the changes to ‹name›'s card?");
+  version, no document marked. The write starts from the entry as it was when the edit began, so
+  another window's change meanwhile is met there, the one place that asks: the card goes on the
+  chain as the library holds it when written (a newer version keeps its hash and content and gets
+  the card), and each time the card there differs from the one the write began from, it asks
+  "*Use that one*" or "*Replace it with this one*". The draft stays until the card is written or
+  *Use that one* is chosen; Cancel or a failure leaves it as typed. A draft with changes stays
+  shown while a search hides its chain, and showing another chain, closing the dialog, *Edit* or a
+  where-used link asks first ("Discard the changes to ‹name›'s card?");
 - *Run checks*: the result now, and each failing check;
 - *Export…*, and *Remove* (asked: "Documents that use it keep their copies"), to *Removed*;
 - scenario 4: "Uses an older version of ‹inner›" (an inner user chain the library holds at a
   version whose history has the one named), with *Update it to the library's*: the inner chain's
-  checks first; then the library's inner version is taken through `commitDefinition` with its
+  checks, run once (their result is the question's and the dialog's); then the update is worked
+  out (`planUpdate`): the library's inner version taken through `commitDefinition` with its
   propagation, so every holder on the path (a chain between them, then the outer chain) gets a new
-  version, as an edit inside a nested definition does. A port or parameter the inner version
-  removed drops the wires and values that used it (the same step as the update dialog's take), and
-  with any to drop that dialog's comparison is shown first. The outer chain's new version is written
-  with its revision and the versions it holds now; the library's entries of the chains between are
-  left (`updateInner`);
+  version, as an edit inside a nested definition does. What goes is read from that same commit: its
+  dropped wires, plain and converted (a twin socket's entry goes with its wire), and the values of
+  removed parameters it took off the instances, each holder named by its version and its nodes by
+  their titles. With any to drop, the update dialog's comparison is shown first ("In ‹outer›"
+  against the library), its button counting those wires. The outer chain's new version is written
+  with its revision and the versions it holds now. When another window wrote the outer chain
+  meanwhile, the update is worked out again on it as it is now and written, asking again only for
+  drops not yet agreed; when it no longer uses that inner version it asks to update the older one it
+  uses, or says there's nothing to do. The library's entries of the chains between are left
+  (`updateInner`);
 - *Where it's used*: this document's instances by sheet, each a link that closes the dialog and
-  shows the instance (its tab, the node selected and centred), and the library's chains that hold
-  it, each a link to that chain.
+  shows the instance (its tab, the node selected and centred; a card draft with changes asks
+  first), and the library's chains that hold it, each a link to that chain.
 
 At its foot: *Removed* (folded), each removed chain with when it was removed and when it goes, and
 *Restore*; on the web, "Kept in this browser. Clearing this site's data deletes it: export it to
@@ -938,9 +951,13 @@ library store, so another window's change shows at once.
   `docOpen` and `parseManifest`; a file that can't be read says the reader's words and imports
   nothing. Its user chains, those with an instance on a sheet first (in the sheets' order), go to
   `addVersions` from the file; built-in chains aren't listed. Its entries this BinEye can't read are
-  counted and named under the list, left out of the import ("2 chains in this file can't be read by
-  this BinEye, so they aren't imported: …"), and a file with only those says so. VS Code's copy of the file in the editor's folder is removed after the
-  read; the web's export scratch files are also swept at the tool's start.
+  counted and named under the list, each with the reader's reason in a few words of the import's
+  own (`cantReadWhy`), left out of the import ("2 chains in this file can't be read by this BinEye,
+  so they aren't imported: From the future (made by a newer BinEye), …"), and a file with only
+  those says so. VS Code's copy of the file in the editor's folder is removed after the read. The
+  web's export scratch files (`chains-export-<time>-<n>`) older than 10 minutes, by the time in
+  their names, are swept at the tool's start; a newer one may be another tab's export in progress.
+  In VS Code the dialogs' filter is named by the page (`document` in `pick` and `pickSave`).
 
 **Tested** (Jest): the listing (`chain-list.test.ts`), the entries' order and search
 (`chain-entries.test.ts`), the picker's chains in Quick add and drop-to-add (`drop-add.test.tsx`),
