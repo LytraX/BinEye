@@ -6096,9 +6096,10 @@ runs its program once and gives its outputs as they are.
 - **No fusion across it, no seeking into it:** its value is whole (`fusable`, `staticSize`,
   `sizeBound` say so).
 - **The limits:** the inner ops keep their own output budgets; the instance's output budget is over
-  each whole output list, its time over the whole job (the job's token's deadline), and Repeat's
-  time over all its passes. Each inner op's own time limit applies to one item or pass.
-  A nested instance has its own deadline over its whole run and a budget for each whole output.
+  each whole output list, including shared bytes, its index and trailer. A budget failure belongs
+  to that output. The instance's deadline is over its job. A repeating node at any depth keeps the
+  completed pass when the elapsed time reaches its limit, after the other stop rules. An inner op
+  or a nested chain also has its own deadline for one pass, and its own output budget.
 - **Short values:** an item's intermediate value is written into a sink whose first chunk is 4 KiB
   (`ChunkSink`'s `firstChunk`), and a chunk under 64 KiB comes from the heap (`kHeapChunk`,
   `platform_win.cpp`, `platform_posix.cpp`; the web's chunks already did): a page mapping per value,

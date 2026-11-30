@@ -424,7 +424,8 @@ a failed run's `items`). Every value asked for under its path names the item and
 (`stepOptions`, on the scoped client's requests and the strips'), and the shown nodes' value keys
 carry them (`stepKey`), so a step asks again only what's under the instance; a Chain input there
 shows its item's (or its pass's) value. Nested instances that run per item show their first item.
-A step past the count comes back within it; another instance stepped starts at its first item.
+The stepper keeps the latest known count while the next run is preparing its input. When the new
+count arrives, a step past it moves within it. Another instance stepped starts at its first item.
 
 ### A chain's definition opened (task 172)
 
@@ -972,9 +973,9 @@ chosen:
   meanwhile, the update is worked out again on it as it is now, with the library's inner chain as
   it is now too (a newer one another window wrote is taken, its checks run first, so the older one
   isn't written back over it), and written, asking again only for drops not yet agreed. If the
-  current outer chain uses an older inner version, the update asks about that version. The library's
-  entries of the chains between are left
-  (`updateInner`);
+  current outer chain uses an older inner version, the update asks about that version. When the
+  inner version is already current, the dialog says there's nothing to do. The library's entries
+  of the chains between are left (`updateInner`);
 - *Where it's used*: this document's instances by sheet, each a link that closes the dialog and
   shows the instance (its tab, the node selected and centred; a card draft with changes asks
   first), and the library's chains that hold it, each a link to that chain.
