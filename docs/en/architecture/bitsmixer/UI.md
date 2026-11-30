@@ -831,19 +831,26 @@ version a click or a drop adds and where it goes:
 **The entries** (`features/picker/chain-entries.ts`) are picker entries as an op's are (`key`
 `chain:<id>`, the title, the card's keywords as `aliases`, the description, the signature from the
 interface's ports), so the search (`picker-search.ts`'s rules and order), Quick add and drop-to-add
-find and offer them with no rules of their own. A built-in chain is placed among its category's
-ops before the first whose title comes after its own; the ops keep their order (by id). The
-*Chains* group comes after the monitors: the library's by title, then "In this document" by
-title. It folds like the others and stays while the search is empty though it lists nothing yet
-("No chains yet: + makes one"). Its title has *New chain* (`+`, which was the picker's footer) and
-the library's place (`⋯`). A chain open in the sheet shown, or one holding it, isn't offered (a
-chain can't hold itself).
+find and offer them with no rules of their own. A user chain is found by its name and keywords,
+then its description, never by its random id (`searchId` empty); a built-in chain by the same fields
+as an op, its id included. A built-in chain is placed among its category's ops before the first
+whose title comes after its own; the ops keep their order (by id); the chain folder's checks refuse
+a category that isn't one of the picker's. The *Chains* group comes after the monitors: the
+library's by title, then "In this document" by title; while searching, the two parts stay apart,
+each in the search's order. It folds like the others and stays, its title with *New chain* (`+`) and
+the library's place (`⋯`), though it lists nothing: in its place without a search, after the
+matches with one. "No chains yet: + makes one" shows only when neither the library nor the
+document has a chain. A chain open in the sheet shown, or one holding it, isn't offered (a chain
+can't hold itself). The entries are worked out once for the picker and the sheet's Quick add
+(`chainEntriesOf`), again only when the document's chains, the library's entries, the built-in
+chains or the language change.
 
 **The row** (`features/library/chain-row.tsx`): the chain mark (`LuComponent`, the title's colour at
 60 %), the name in the card's colour bar, its category, the description's line, and a quiet line
 under it. The picker's chain entries, the library's list and the import's list (Add to library's
-list) all draw it, and the origin and case words are its module's (`originText`, `caseText`),
-which the instance's mark uses too.
+list) all draw it. The words are its module's, one of each: `originText` (the picker's hover and the
+node's mark), and `caseText`, one vocabulary of cases (`library.case.*`) for the instances' status
+marks, the picker's lines, and what *Add to library* and an import would do.
 
 **A chain added** is a `NewNode` of kind `chain`, with the version and the versions it holds;
 `addNode` asks the open chain's module first (`bringVersions`): the versions the document lacks
@@ -854,19 +861,28 @@ refused, with the bar's flash.
 **The hover** (`chain-entry-hint.tsx`), on the entry laid over it: the origin ("Built in", "In the
 library", "In this document only", or "Built in to another BinEye: …"), the description and its
 longer text, the signature in words ("Data · bytes → Out · bytes"), then "3 uses in this document ·
-1 of 1 checks passed", and the document's version against the library's when it differs. The
-checks run as the hover opens (`useChainChecks` over `chain-checks.ts`), never stored; while they
-run the line says so; a press on the entry closes it.
+1 of 1 checks passed", and the document's version against the library's when it differs. It opens
+on the pointer or the entry's keyboard focus, with the app's hover delay (`useHoverOpen`, which
+`HoverHint` uses too); a press on the entry closes it, and it stays closed while the entry's menu
+is open. The checks start once it has shown for
+300 ms (a pass down the list runs none), through `useChainChecks` over `chain-checks.ts`, never
+stored; while they run the line says so.
 
-**The entry's menu** (`chain-entry-menu.tsx`; a right-click, or the `⋯` beside the pin on hover):
+**The entry's menu** (`chain-entry-menu.tsx`; a right-click, the `⋯` beside the pin on hover, or the
+context menu key or Shift+F10 on a focused entry). It reads the entry as listed now, so a change of
+the library or the document while it's open shows in its items. The pin and the `⋯` have no native
+titles under the chain's hover:
 *Open* (the entry's version on its own, brought in first), *Add to library* or *Review update…*
 (by the document's newest version against the library; never for a built-in chain; *Review…*
 opens the update dialog for every use on the tabs, `openUpdateDialog` given a version), *Export…*
 (the document's version when it holds the chain), *Pin* or *Unpin*, and for a chain the document
 holds (not one this BinEye ships) *Delete chain*: greyed while it has uses, its detail "Used 3
-times: Sheet 1, Sheet 2" (or "It's open"); asked first ("The library keeps its own", or "It's in
+times: Sheet 1, Sheet 2" (or "It's open"). Uses are the sheets' instances (an opaque one too), the
+other chains' instances, and the references of an entry this BinEye can't read ("a chain this
+BinEye can't read"). Asked first ("The library keeps its own", or "It's in
 no library: it will be gone"); then every version of its id leaves the document (`deleteChain`,
-`keepOnly`), one change of the document. An instance's own menu has *Export…* too.
+`keepOnly`), its unreadable entries with them, and what the store remembered of the id (*Keep it
+here*, superseded versions) is forgotten; one change of the document. An instance's own menu has *Export…* too.
 
 **Add to library, generalized** (`library-actions.ts` `addVersions`): the add of an instance, of a
 picker entry and of an import are one path, its roots and where they come from given:
@@ -886,14 +902,23 @@ chosen:
   opened on its own; the dialog closes;
 - *Rename and card…*: the properties' card fields (`CardFields`, shared with the chain's
   properties) on a draft, *Save* writing the library's file for the same hash (`writeCard`): no new
-  version, no document marked. A change of that chain from another window while the draft is open
-  asks "Keep my edit" or "Take that one";
+  version, no document marked. The card goes on the chain as the library holds it when written: a
+  newer version from another window keeps its hash and content and gets the card; when that window
+  changed the card too, it asks "*Use that one*" or "*Replace it with this one*". A change of that
+  chain from another window while the draft is open asks "Keep my edit" or "Take that one". A draft
+  with changes stays shown while a search hides its chain, and showing another chain asks first
+  ("Discard the changes to ‹name›'s card?");
 - *Run checks*: the result now, and each failing check;
 - *Export…*, and *Remove* (asked: "Documents that use it keep their copies"), to *Removed*;
 - scenario 4: "Uses an older version of ‹inner›" (an inner user chain the library holds at a
   version whose history has the one named), with *Update it to the library's*: the inner chain's
-  checks first, then a new version of the outer chain by `commitDefinition` over the library's
-  versions, written with the outer chain's revision (`updateInner`);
+  checks first; then the library's inner version is taken through `commitDefinition` with its
+  propagation, so every holder on the path (a chain between them, then the outer chain) gets a new
+  version, as an edit inside a nested definition does. A port or parameter the inner version
+  removed drops the wires and values that used it (the same step as the update dialog's take), and
+  with any to drop that dialog's comparison is shown first. The outer chain's new version is written
+  with its revision and the versions it holds now; the library's entries of the chains between are
+  left (`updateInner`);
 - *Where it's used*: this document's instances by sheet, each a link that closes the dialog and
   shows the instance (its tab, the node selected and centred), and the library's chains that hold
   it, each a link to that chain.
@@ -912,7 +937,10 @@ library store, so another window's change shows at once.
 - **Import…** (the library's place): the host's open dialog, the document read by the engine's
   `docOpen` and `parseManifest`; a file that can't be read says the reader's words and imports
   nothing. Its user chains, those with an instance on a sheet first (in the sheets' order), go to
-  `addVersions` from the file; built-in chains aren't listed.
+  `addVersions` from the file; built-in chains aren't listed. Its entries this BinEye can't read are
+  counted and named under the list, left out of the import ("2 chains in this file can't be read by
+  this BinEye, so they aren't imported: …"), and a file with only those says so. VS Code's copy of the file in the editor's folder is removed after the
+  read; the web's export scratch files are also swept at the tool's start.
 
 **Tested** (Jest): the listing (`chain-list.test.ts`), the entries' order and search
 (`chain-entries.test.ts`), the picker's chains in Quick add and drop-to-add (`drop-add.test.tsx`),
