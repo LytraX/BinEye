@@ -165,6 +165,9 @@ uint32_t processId() {
 }
 
 uint8_t* chunkAlloc(size_t n) {
+    // A short chunk (an item's value in a chain run per item) from the heap: a mapping of its own
+    // each, its system calls and its first touch, cost more than the work on it
+    if (n < kHeapChunk) return static_cast<uint8_t*>(std::malloc(n));
     // Straight from the OS, so a freed chunk's memory is back at once (glibc keeps large freed
     // blocks once its mmap threshold has grown)
     void* p = mmap(nullptr, n, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
@@ -172,7 +175,11 @@ uint8_t* chunkAlloc(size_t n) {
 }
 
 void chunkFree(uint8_t* p, size_t n) {
-    if (p) munmap(p, n);
+    if (!p) return;
+    if (n < kHeapChunk)
+        std::free(p);
+    else
+        munmap(p, n);
 }
 
 } // namespace bineye::plat

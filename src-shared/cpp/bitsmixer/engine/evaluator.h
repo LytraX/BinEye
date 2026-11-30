@@ -112,6 +112,11 @@ struct Request {
     int priority = 0;             // higher runs first: a visible monitor over one off screen
     bool pin = false;             // keep the window's chunks in memory while the ticket lives
     bool format = false;          // include format evidence for the available value
+    // A node inside a chain instance that runs per item or repeats (a path under its group node,
+    // "n5/n2"): the item (from 1) and the pass (from 1) whose run gives its value; 0 for the first
+    // item and the first pass. The group job runs that item's chain with its values kept.
+    uint64_t item = 0;
+    uint64_t pass = 0;
 };
 
 class Evaluator;

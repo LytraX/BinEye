@@ -4,12 +4,7 @@ import { i18n } from '@i18n';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { chainPortLabel } from '@/bitsmixer/stores/chain-interface';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
-import {
-  canConnect,
-  chainListInputLabel,
-  dropRefusal,
-  missingInput,
-} from '@/bitsmixer/stores/ports';
+import { canConnect, dropRefusal, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
 import { chainErrorTarget, chainErrorText, chainNameAt, chainPath } from './chain-path';
 import { valueKeys, windowValueKey } from './value-keys';
 
@@ -182,7 +177,7 @@ it('walks nested version hashes and uses the shipped title for each level and ea
   );
 });
 
-it('connects the chain output, refuses a list at the scalar port by label, and uses a default only with no wire', () => {
+it('connects the chain output, takes a list at a single-value port (the chain runs per item), and uses a default only with no wire', () => {
   const sheet: BmSheet = {
     nodes: [
       instance,
@@ -210,18 +205,19 @@ it('connects the chain output, refuses a list at the scalar port by label, and u
   );
   expect(canConnect(sheet, from, input)).toBe(true);
   expect(dropRefusal(sheet, from, input)).toBeNull();
-  expect(canConnect(sheet, list, input)).toBe(false);
-  expect(dropRefusal(sheet, list, input)).toEqual({ kind: 'chainPerItem', port: 'PEM' });
+  expect(canConnect(sheet, list, input)).toBe(true);
+  expect(dropRefusal(sheet, list, input)).toBeNull();
   expect(missingInput(sheet, 'instance', new Set(), () => false)).toBeNull();
   expect(
     missingInput({ ...sheet, edges: [{ from, to: input }] }, 'instance', new Set(), () => false)
   ).toBe('i1');
-  expect(chainListInputLabel({ ...sheet, edges: [{ from: list, to: input }] }, instance)).toBe(
-    'PEM'
-  );
+  // Per item: each output a list of its type
+  const perItem = { ...sheet, edges: [{ from: list, to: input }] };
+  expect(outputTypeOf(perItem, { node: 'instance', port: 'o1' })).toBe('list<bytes>');
+  expect(missingInput(perItem, 'instance', new Set(), () => true)).toBeNull();
 });
 
-it('uses the same localized input label in the port and its per-item refusal', () => {
+it('takes a list on a port with a localized label, with no refusal to name it', () => {
   const id = 'encode.proof.labels';
   const chain = { ...instance, definition: { ...outerDoc, id } };
   const port = { port: 'i1', name: 'PEM' };
@@ -250,5 +246,5 @@ it('uses the same localized input label in the port and its per-item refusal', (
       { node: list.id, port: 'out' },
       { node: chain.id, port: 'i1' }
     )
-  ).toEqual({ kind: 'chainPerItem', port: 'Localized input' });
+  ).toBeNull();
 });

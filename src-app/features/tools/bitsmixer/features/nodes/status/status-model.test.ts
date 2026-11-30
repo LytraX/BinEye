@@ -167,25 +167,25 @@ describe('secondsLeft', () => {
   });
 });
 
-it('keeps a changed-outside notice alongside a refused list on a chain', () => {
+it('keeps a changed-outside notice alongside an item’s failure inside a chain', () => {
   const notice = {
     key: 'tools.bitsmixer.document.chain.outside' as const,
     values: { name: 'Example' },
+  };
+  const error = {
+    key: 'encode.base64.decode.errors.invalidCharacter',
+    node: 'n1/dec',
+    values: { byte: '21', offset: '0', item: '7', items: '12' },
   };
   const states = statusStates(
     facts({
       isChain: true,
       chainNotice: notice,
-      chainListInput: 'PEM',
-      missingInput: 'out',
+      status: { state: 'error', error, innerOp: 'encode.base64.decode' },
     })
   );
   expect(states).toEqual([
-    {
-      kind: 'inputError',
-      error: { key: 'engine.errors.chainPerItem', node: 'n1', values: { port: 'PEM' } },
-      innerOp: undefined,
-    },
+    { kind: 'inputError', error, innerOp: 'encode.base64.decode' },
     { kind: 'chainChanged', notice },
   ]);
   expect(iconState(states)?.kind).toBe('inputError');

@@ -1,0 +1,434 @@
+{
+  "source": "made: a chain run per item (bitsmixer-chains.md 3.2): one list, two lists paired, a single value applied to every item, a wired promoted parameter given a list, lists of different lengths, lists inside an item, a nested group node, an inlined instance inside a group job, an item's failure with its item, a list or a record per item refused, an item's inner values by its number, an edit that keeps the form and one that changes it; expected values from scripts/bitsmixer/graph-oracle.mjs (chains.perItem)",
+  "graph": {
+    "chains": {
+      "sha256:b64rev": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "b64": { "type": "op", "op": "encode.base64.encode", "opVersion": 1 },
+          "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "b64.in" },
+          { "from": "b64.out", "to": "rev.in" }
+        ],
+        "outputs": [{ "port": "o1", "from": "rev.out", "valueType": "bytes" }]
+      },
+      "sha256:xorp": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "x": { "type": "op", "op": "bits.logic.xor", "opVersion": 1 },
+          "hex": { "type": "op", "op": "encode.hex.encode", "opVersion": 1 }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "x.in" },
+          { "from": "x.out", "to": "hex.in" }
+        ],
+        "outputs": [{ "port": "o1", "from": "hex.out", "valueType": "bytes" }],
+        "params": [{ "id": "p1", "targets": ["x.key"] }]
+      },
+      "sha256:splitjoin": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "sp": {
+            "type": "op",
+            "op": "list.split.split",
+            "opVersion": 4,
+            "params": { "by": "separator" }
+          },
+          "jn": {
+            "type": "op",
+            "op": "list.join.join",
+            "opVersion": 1,
+            "params": { "separator": { "hex": "2d" } }
+          }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "sp.in" },
+          { "from": "sp.out", "to": "jn.in" }
+        ],
+        "outputs": [{ "port": "o1", "from": "jn.out", "valueType": "bytes" }]
+      },
+      "sha256:outer": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "sp": {
+            "type": "op",
+            "op": "list.split.split",
+            "opVersion": 4,
+            "params": { "by": "separator" }
+          },
+          "nb": { "type": "chain", "chain": "sha256:b64rev" },
+          "jn": {
+            "type": "op",
+            "op": "list.join.join",
+            "opVersion": 1,
+            "params": { "separator": { "hex": "2b" } }
+          }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "sp.in" },
+          { "from": "sp.out", "to": "nb.i1" },
+          { "from": "nb.o1", "to": "jn.in" }
+        ],
+        "outputs": [{ "port": "o1", "from": "jn.out", "valueType": "bytes" }]
+      },
+      "sha256:inl": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "nb": { "type": "chain", "chain": "sha256:b64rev" },
+          "hex": { "type": "op", "op": "encode.hex.encode", "opVersion": 1 }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "nb.i1" },
+          { "from": "nb.o1", "to": "hex.in" }
+        ],
+        "outputs": [{ "port": "o1", "from": "hex.out", "valueType": "bytes" }]
+      },
+      "sha256:dec": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "dec": {
+            "type": "op",
+            "op": "encode.base64.decode",
+            "opVersion": 1,
+            "params": { "strict": true }
+          },
+          "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "dec.in" },
+          { "from": "dec.out", "to": "rev.in" }
+        ],
+        "outputs": [{ "port": "o1", "from": "rev.out", "valueType": "bytes" }]
+      },
+      "sha256:split": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "sp": { "type": "op", "op": "list.split.split", "opVersion": 4 }
+        },
+        "wires": [{ "from": "i1.out", "to": "sp.in" }],
+        "outputs": [{ "port": "o1", "from": "sp.out", "valueType": "list<bytes>" }]
+      },
+      "sha256:json": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "pj": { "type": "op", "op": "parse.json.parse", "opVersion": 1 }
+        },
+        "wires": [{ "from": "i1.out", "to": "pj.in" }],
+        "outputs": [{ "port": "o1", "from": "pj.out", "valueType": "record" }]
+      }
+    },
+    "nodes": {
+      "items": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [{ "text": "a" }, { "text": "bc" }, { "text": "def" }]
+          }
+        }
+      },
+      "two": {
+        "type": "input",
+        "value": { "list": { "type": "bytes", "items": [{ "text": "x" }, { "text": "yz" }] } }
+      },
+      "keys": {
+        "type": "input",
+        "value": {
+          "list": { "type": "bytes", "items": [{ "hex": "01" }, { "hex": "02" }, { "hex": "03" }] }
+        }
+      },
+      "key": { "type": "input", "value": { "hex": "20" } },
+      "lines": {
+        "type": "input",
+        "value": { "list": { "type": "bytes", "items": [{ "text": "a,b" }, { "text": "c,d,e" }] } }
+      },
+      "bad": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [{ "text": "aGk=" }, { "text": "!!" }, { "text": "eW8=" }]
+          }
+        }
+      },
+      "n5": { "type": "chain", "chain": "sha256:b64rev" },
+      "hx": { "type": "op", "op": "encode.hex.encode", "opVersion": 1 },
+      "nx": { "type": "chain", "chain": "sha256:xorp" },
+      "ny": { "type": "chain", "chain": "sha256:xorp" },
+      "nz": { "type": "chain", "chain": "sha256:xorp" },
+      "nj": { "type": "chain", "chain": "sha256:splitjoin" },
+      "no": { "type": "chain", "chain": "sha256:outer" },
+      "ni": { "type": "chain", "chain": "sha256:inl" },
+      "nd": { "type": "chain", "chain": "sha256:dec" },
+      "ns": { "type": "chain", "chain": "sha256:split" },
+      "nr": { "type": "chain", "chain": "sha256:json" }
+    },
+    "wires": [
+      { "from": "items.out", "to": "n5.i1" },
+      { "from": "n5.o1", "to": "hx.in" },
+      { "from": "items.out", "to": "nx.i1" },
+      { "from": "keys.out", "to": "nx.p1" },
+      { "from": "items.out", "to": "ny.i1" },
+      { "from": "key.out", "to": "ny.p1" },
+      { "from": "two.out", "to": "nz.i1" },
+      { "from": "keys.out", "to": "nz.p1" },
+      { "from": "lines.out", "to": "nj.i1" },
+      { "from": "lines.out", "to": "no.i1" },
+      { "from": "items.out", "to": "ni.i1" },
+      { "from": "bad.out", "to": "nd.i1" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "one list: the whole chain per item, the outputs a list",
+      "request": { "node": "n5" },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [{ "text": "==QY" }, { "text": "=MmY" }, { "text": "mVGZ" }]
+        },
+        "lift": { "items": 3, "done": 3 },
+        "runs": { "n5": 1 },
+        "status": { "n5": "done" }
+      }
+    },
+    {
+      "name": "what reads the instance's list runs per item as after any op",
+      "request": { "node": "hx" },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [{ "text": "3d3d5159" }, { "text": "3d4d6d59" }, { "text": "6d56475a" }]
+        },
+        "runs": { "n5": 0 }
+      }
+    },
+    {
+      "name": "two lists pair by position: the data and a wired promoted key",
+      "request": { "node": "nx" },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [{ "text": "60" }, { "text": "6061" }, { "text": "676665" }]
+        }
+      }
+    },
+    {
+      "name": "a single value applies to every item",
+      "request": { "node": "ny" },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [{ "text": "41" }, { "text": "4243" }, { "text": "444546" }]
+        }
+      }
+    },
+    {
+      "name": "lists of different lengths: the instance's error, naming both",
+      "request": { "node": "nz" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.listLengths",
+        "errorNode": "nz",
+        "errorValues": { "a": "i1", "aCount": "2", "b": "p1", "bCount": "3" },
+        "status": { "nz": "error" }
+      }
+    },
+    {
+      "name": "lists inside an item are the definition's: split and joined in each item's run",
+      "request": { "node": "nj" },
+      "expect": {
+        "outcome": "value",
+        "list": { "type": "bytes", "items": [{ "text": "a-b" }, { "text": "c-d-e" }] }
+      }
+    },
+    {
+      "name": "a nested group node: the inner chain per part of each item",
+      "request": { "node": "no" },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [{ "text": "==QY+==gY" }, { "text": "==wY+==AZ+==QZ" }]
+        }
+      }
+    },
+    {
+      "name": "an instance on single values inside a group job is inlined into its program",
+      "request": { "node": "ni" },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [{ "text": "3d3d5159" }, { "text": "3d4d6d59" }, { "text": "6d56475a" }]
+        }
+      }
+    },
+    {
+      "name": "an item's failure stops the instance, naming the item and the inner node",
+      "request": { "node": "nd" },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base64.decode.errors.invalidCharacter",
+        "errorNode": "nd/dec",
+        "errorValues": { "byte": "21", "offset": "0", "item": "2", "items": "3" },
+        "status": { "nd": "error" }
+      }
+    },
+    {
+      "name": "an inner node's value for item 2",
+      "request": { "node": "n5/b64", "item": 2 },
+      "expect": { "outcome": "value", "out": { "text": "YmM=" } }
+    },
+    {
+      "name": "the last inner node's value for item 3, and a Chain input's",
+      "requests": [
+        { "node": "n5/rev", "item": 3 },
+        { "node": "n5/i1", "item": 2 }
+      ],
+      "expectEach": [
+        { "outcome": "value", "out": { "text": "mVGZ" } },
+        { "outcome": "value", "out": { "text": "bc" } }
+      ]
+    },
+    {
+      "name": "the same item's other inner value was kept by the run that made it",
+      "request": { "node": "n5/rev", "item": 2 },
+      "expect": { "outcome": "value", "out": { "text": "=MmY" } }
+    },
+    {
+      "name": "an item past the list",
+      "request": { "node": "n5/b64", "item": 9 },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainNoItem",
+        "errorValues": { "node": "n5", "item": "9", "items": "3" }
+      }
+    },
+    {
+      "name": "inside a nested group node: its first part of item 2",
+      "request": { "node": "no/nb/b64", "item": 2 },
+      "expect": { "outcome": "value", "out": { "text": "Yw==" } }
+    },
+    {
+      "name": "an item's failing inner node, by its item",
+      "request": { "node": "nd/dec", "item": 2 },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base64.decode.errors.invalidCharacter",
+        "errorNode": "nd/dec",
+        "errorValues": { "byte": "21", "offset": "0", "item": "2", "items": "3" }
+      }
+    },
+    {
+      "name": "an edit inside that leaves the engine form as it was: the items' values stay",
+      "edit": {
+        "setChain": {
+          "hash": "sha256:b64rev",
+          "chain": {
+            "nodes": {
+              "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+              "b64": { "type": "op", "op": "encode.base64.encode", "opVersion": 1 },
+              "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 },
+              "spare": { "type": "op", "op": "encode.hex.encode", "opVersion": 1 }
+            },
+            "wires": [
+              { "from": "i1.out", "to": "b64.in" },
+              { "from": "b64.out", "to": "rev.in" },
+              { "from": "i1.out", "to": "spare.in" }
+            ],
+            "outputs": [{ "port": "o1", "from": "rev.out", "valueType": "bytes" }]
+          }
+        }
+      },
+      "expect": {}
+    },
+    {
+      "name": "the instance's value is found, nothing runs",
+      "request": { "node": "n5" },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [{ "text": "==QY" }, { "text": "=MmY" }, { "text": "mVGZ" }]
+        },
+        "runs": { "n5": 0 },
+        "hits": { "n5": 1 }
+      }
+    },
+    {
+      "name": "one item changed",
+      "edit": {
+        "setInput": {
+          "node": "items",
+          "value": {
+            "list": {
+              "type": "bytes",
+              "items": [{ "text": "a" }, { "text": "bc" }, { "text": "XYZ" }]
+            }
+          }
+        }
+      },
+      "expect": {}
+    },
+    {
+      "name": "the other items are found by their own keys: one item runs",
+      "request": { "node": "n5" },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [{ "text": "==QY" }, { "text": "=MmY" }, { "text": "alFW" }]
+        },
+        "lift": { "items": 3, "reused": 2 },
+        "runs": { "n5": 1 }
+      }
+    },
+    {
+      "name": "an edit that changes the form: Reverse taken out",
+      "edit": {
+        "setChain": {
+          "hash": "sha256:b64rev",
+          "chain": {
+            "nodes": {
+              "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+              "b64": { "type": "op", "op": "encode.base64.encode", "opVersion": 1 }
+            },
+            "wires": [{ "from": "i1.out", "to": "b64.in" }],
+            "outputs": [{ "port": "o1", "from": "b64.out", "valueType": "bytes" }]
+          }
+        }
+      },
+      "expect": {}
+    },
+    {
+      "name": "every item runs again",
+      "request": { "node": "n5" },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [{ "text": "YQ==" }, { "text": "YmM=" }, { "text": "WFla" }]
+        },
+        "lift": { "items": 3, "done": 3 },
+        "runs": { "n5": 1 }
+      }
+    },
+    {
+      "name": "a chain that gives a list per item: refused on the wire",
+      "edit": { "connect": { "from": "items.out", "to": "ns.i1" } },
+      "expect": { "refused": "engine.errors.listOfLists" }
+    },
+    {
+      "name": "a chain that gives a record per item: refused on the wire",
+      "edit": { "connect": { "from": "items.out", "to": "nr.i1" } },
+      "expect": { "refused": "engine.errors.listOfRecords" }
+    }
+  ]
+}

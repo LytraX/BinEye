@@ -6,7 +6,6 @@
  * The states the page reaches are marked; the others are here so their features slot in (a
  * glyph, a priority, a line), and nothing gives them yet.
  */
-import { chainPerItemError } from '@/bitsmixer/stores/chain-interface';
 import { converterReceiver } from '@shared/tools/bitsmixer/projection/converters';
 import type {
   BmErrorInfo,
@@ -132,7 +131,6 @@ export interface StatusFacts {
   chainNotice?: ChainNotice;
   /** A chain instance's version against its source */
   lineage?: { case: LineageCase; origin: ChainOrigin } | null;
-  chainListInput?: string;
   isChain?: boolean;
   status?: BmNodeStatus;
   result?: StripResult;
@@ -219,7 +217,7 @@ export function statusStates(f: StatusFacts): StatusState[] {
   // Bypassed: it doesn't run, so nothing about running holds (speed, desktop only)
   if (f.bypassed || s?.state === 'bypassed') {
     states.push({ kind: 'bypassed' });
-    if (f.missingInput && !f.chainListInput) states.push({ kind: 'noInput', port: f.missingInput });
+    if (f.missingInput) states.push({ kind: 'noInput', port: f.missingInput });
     return byPriority(states);
   }
   const running = s?.state === 'running';
@@ -247,11 +245,7 @@ export function statusStates(f: StatusFacts): StatusState[] {
   // The node's own error: the engine's status, or the strip's request (the same error); an
   // error that came from upstream is that node's to show; a converter's on a wire into this node
   // is this node's too: the chip belongs to its wire
-  const error = f.chainListInput
-    ? chainPerItemError(f.chainListInput, f.nodeId)
-    : s?.state === 'error'
-      ? s.error
-      : f.result?.error;
+  const error = s?.state === 'error' ? s.error : f.result?.error;
   if (
     error &&
     (error.node === undefined ||
@@ -274,7 +268,7 @@ export function statusStates(f: StatusFacts): StatusState[] {
 
   if (f.failingChecks?.length) states.push({ kind: 'checksFailed', checks: f.failingChecks });
 
-  if (f.missingInput && !f.chainListInput) states.push({ kind: 'noInput', port: f.missingInput });
+  if (f.missingInput) states.push({ kind: 'noInput', port: f.missingInput });
 
   const cut = s?.cut ?? f.result?.cut;
   // A repeat stopped at its pass limit (2.7's limit error): the last pass kept, Run with 10×

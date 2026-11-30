@@ -13,6 +13,10 @@ class ChunkSink {
 public:
     // budget: the most bytes this output may hold; UINT64_MAX for none
     ChunkSink(Store& store, uint64_t budget = UINT64_MAX);
+    // firstChunk: the first chunk's room, when it's less than the store's chunk size; the chunks
+    // after it are whole. For many short values (an item's values in a chain's run per item), each
+    // of which would otherwise reserve a whole chunk.
+    ChunkSink(Store& store, uint64_t budget, size_t firstChunk);
 
     // Room to write into, in the current chunk (a new one when it's full); avail > 0. Write up to
     // avail bytes there, then commit(n).
@@ -50,6 +54,8 @@ private:
     uint64_t budget_;
     std::unique_ptr<ChunkWriter> writer_;
     size_t fill_ = 0;
+    size_t cap_ = 0;        // the chunk being written's room
+    size_t firstChunk_ = 0; // the first chunk's room (0: a whole chunk)
     uint64_t written_ = 0;
     uint64_t shared_ = 0; // of written_, the bytes appendShared added
     Rope out_;

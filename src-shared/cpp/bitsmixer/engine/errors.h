@@ -44,30 +44,32 @@ inline constexpr ErrorId listLengths{"listLengths", true};
 inline constexpr ErrorId listOfLists{"listOfLists", true};
 inline constexpr ErrorId listOfRecords{"listOfRecords", true};
 // Chains (engine/chain.h): an instance whose definition contains itself by id, is nested past
-// the depth limit, would pass the expanded graph's size limit, or isn't in the graph; and what
-// comes with the per-item build (a list into a single-value Chain input, repeat, bypass)
+// the depth limit, would pass the expanded graph's size limit, or isn't in the graph; repeat or
+// bypass on an instance whose definition has no pair; an item or a pass a request names that the
+// instance's run doesn't have
 inline constexpr ErrorId chainCycle{"chainCycle", true};
 inline constexpr ErrorId chainTooDeep{"chainTooDeep", true};
 inline constexpr ErrorId chainTooLarge{"chainTooLarge", true};
 inline constexpr ErrorId chainDefaultInvalid{"chainDefaultInvalid", true};
 inline constexpr ErrorId chainInvalid{"chainInvalid", true};
 inline constexpr ErrorId chainUnknown{"chainUnknown", true};
-inline constexpr ErrorId chainPerItem{"chainPerItem", true};
 inline constexpr ErrorId chainRepeat{"chainRepeat", true};
 inline constexpr ErrorId chainBypass{"chainBypass", true};
+inline constexpr ErrorId chainNoItem{"chainNoItem", true};
+inline constexpr ErrorId chainNoPass{"chainNoPass", true};
 
 // Every engine error, for the check that each has its text
 inline constexpr ErrorId all[] = {
-    limitMemory,      limitSpill,     limitSpillOff,     limitOutput,        limitInput,
-    outOfMemory,      ioError,        cancelled,         constraintLen,      constraintMultipleOf,
-    paramUnknown,     paramType,      paramValue,        paramRange,         inputMissing,
-    limitTime,        graphCycle,     graphTypeMismatch, graphUnknownNode,   graphDuplicateNode,
-    graphUnknownPort, graphPortTaken, bypassNoPair,      bypassChip,         bypassNoValue,
-    opUnknown,        limitUnknown,   repeatNoPair,      repeatChip,         repeatNeverFails,
-    limitVisits,      listInvalid,    limitItems,        listLengths,        listOfLists,
-    listOfRecords,    numberKind,     numberInvalid,     wiredFloat,         wiredRange,
-    chainCycle,       chainTooDeep,   chainTooLarge,     chainUnknown,       chainPerItem,
-    chainRepeat,      chainBypass,    chainInvalid,      chainDefaultInvalid};
+    limitMemory,      limitSpill,     limitSpillOff,       limitOutput,      limitInput,
+    outOfMemory,      ioError,        cancelled,           constraintLen,    constraintMultipleOf,
+    paramUnknown,     paramType,      paramValue,          paramRange,       inputMissing,
+    limitTime,        graphCycle,     graphTypeMismatch,   graphUnknownNode, graphDuplicateNode,
+    graphUnknownPort, graphPortTaken, bypassNoPair,        bypassChip,       bypassNoValue,
+    opUnknown,        limitUnknown,   repeatNoPair,        repeatChip,       repeatNeverFails,
+    limitVisits,      listInvalid,    limitItems,          listLengths,      listOfLists,
+    listOfRecords,    numberKind,     numberInvalid,       wiredFloat,       wiredRange,
+    chainCycle,       chainTooDeep,   chainTooLarge,       chainUnknown,     chainRepeat,
+    chainBypass,      chainInvalid,   chainDefaultInvalid, chainNoItem,      chainNoPass};
 } // namespace engine_errors
 
 } // namespace bineye::bitsmixer

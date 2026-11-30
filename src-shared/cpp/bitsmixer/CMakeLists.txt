@@ -88,8 +88,8 @@ add_custom_target(bm_ops_generated DEPENDS "${BM_GEN_DIR}/bm_ops_gen.h" "${BM_GE
 
 set(BM_CORE_SOURCES
   engine/cache.cpp engine/chain.cpp engine/container.cpp engine/evaluator.cpp engine/executor.cpp
-  engine/graph.cpp engine/item_order.cpp engine/list.cpp engine/params.cpp engine/patch.cpp
-  engine/record_values.cpp engine/run.cpp engine/value_pool.cpp)
+  engine/graph.cpp engine/group.cpp engine/item_order.cpp engine/list.cpp engine/params.cpp
+  engine/patch.cpp engine/record_values.cpp engine/run.cpp engine/value_pool.cpp)
 
 add_library(bm_engine_core STATIC ${BM_CORE_SOURCES})
 if(EMSCRIPTEN)

@@ -33,7 +33,7 @@ import {
 import { type ConverterOp } from '@shared/tools/bitsmixer/projection/sheet';
 import { useBmSettings } from './bm-settings';
 import { chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
-import { chainPortLabel } from './chain-interface';
+import { chainPortLabel, chainTitle } from './chain-interface';
 import { portRules, type BmPort, type FlowSheet } from '@shared/tools/bitsmixer/projection/ports';
 
 const rules = portRules(specOf);
@@ -80,7 +80,9 @@ export function portOf(node: BmUiNode, portId: string): BmPort | undefined {
  */
 export function inputTakes(inp: BmPort, type: string): boolean {
   if (inp.type === 'any') return true;
-  if (inp.chainInput && (isList(inp.type) || isList(type))) return inp.type === type;
+  // A Chain input of a list type takes that list exactly; a single-value one takes a list of what
+  // it takes, as an op's port does (the chain runs per item)
+  if (inp.chainInput && isList(inp.type)) return inp.type === type;
   if (inp.type === 'record' && inp.id === MONITOR_IN && isList(type)) return true;
   return howTaken(inp, type) !== null;
 }
@@ -231,13 +233,15 @@ export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean 
       const node = sheet.nodes.find(n => n.id === t.node);
       const port = node && portOf(node, t.port);
       if (!port) return false;
-      if (port.chainInput && isList(carried)) return port.type === carried;
+      // A Chain input of a list type takes that list exactly; a single-value one, a list of its
+      // type: the chain runs per item
+      if (port.chainInput && isList(carried) && isList(port.type)) return port.type === carried;
       if (insertingConverters() && converterOpFor(carried, port.type) === DECODE_TEXT) return true;
       return inputTakes(port, carried);
     });
   }
   if (carried === 'any') return true;
-  if (inp.chainInput && isList(carried) && inp.type !== carried) return false;
+  if (inp.chainInput && isList(carried) && isList(inp.type) && inp.type !== carried) return false;
   // Bytes into a text port gets a Decode text chip, unless the setting is off
   const decoded = insertingConverters() && converterOpFor(carried, inp.type) === DECODE_TEXT;
   if (!decoded && !inputTakes(inp, carried)) return false;
@@ -256,7 +260,6 @@ export function canConnect(sheet: BmSheet, from: PortRef, to: PortRef): boolean 
  * - `loop`: the wire would close a loop.
  */
 export type DropRefusal =
-  | { kind: 'chainPerItem'; port: string }
   | { kind: 'parseJson' }
   | { kind: 'tree'; carries: string }
   | { kind: 'decode' }
@@ -272,8 +275,11 @@ export type DropRefusal =
    * per item); `bools` when it takes bools
    */
   | { kind: 'perItem'; bools: boolean }
-  /** a list would reach an op that gives a list (Split) or a record (a parser) per item */
-  | { kind: 'listOfLists' | 'listOfRecords'; op: string };
+  /**
+   * a list would reach an op that gives a list (Split) or a record (a parser) per item, or a chain
+   * that does (`name`: the chain's)
+   */
+  | { kind: 'listOfLists' | 'listOfRecords'; op: string; name?: string };
 
 export function dropRefusal(sheet: BmSheet, from: PortRef, to: PortRef): DropRefusal | null {
   if (canConnect(sheet, from, to)) return null;
@@ -284,8 +290,6 @@ export function dropRefusal(sheet: BmSheet, from: PortRef, to: PortRef): DropRef
   if (!a || !b || !out || !inp || out.direction !== 'out' || inp.direction !== 'in') return null;
   if (from.node === to.node) return { kind: 'loop' };
   const carried = outputTypeOf(sheet, from);
-  if (inp.chainInput && isList(carried) && !isList(inp.type))
-    return { kind: 'chainPerItem', port: inp.label ?? inp.id };
   if (!inputTakes(inp, carried)) {
     if (b.kind === 'monitor.tree') {
       return carried === 'bytes' || carried === 'text'
@@ -302,7 +306,11 @@ export function dropRefusal(sheet: BmSheet, from: PortRef, to: PortRef): DropRef
   const broken = brokenFrom(withWire(sheet, from, to), to.node);
   if (broken && !broken.typing.ok && broken.typing.error !== 'types') {
     const n = sheet.nodes.find(x => x.id === broken.node);
-    return { kind: broken.typing.error, op: n?.kind === 'op' ? n.op : '' };
+    return {
+      kind: broken.typing.error,
+      op: n?.kind === 'op' ? n.op : '',
+      ...(n?.kind === 'chain' ? { name: chainTitle(n.definition) } : {}),
+    };
   }
   return { kind: 'loop' };
 }
@@ -428,10 +436,4 @@ export function missingInput(
   hasValue: (source: string | null) => boolean = s => sourceValue(s) !== null
 ): string | null {
   return rules.missingInput(sheet, nodeId, seen, hasValue, pinHasValue, boundaryHasValue);
-}
-
-/** The label of the first saved chain port that refuses a per-item wire. */
-export function chainListInputLabel(sheet: FlowSheet, node: BmUiNode): string | undefined {
-  const id = chainListInput(sheet, node);
-  return id === undefined ? undefined : (portOf(node, id)?.label ?? id);
 }

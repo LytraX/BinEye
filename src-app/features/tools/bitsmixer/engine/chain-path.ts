@@ -45,7 +45,7 @@ export function chainErrorText(
   innerOp?: string
 ): string {
   const values = { ...error.values };
-  for (const field of ['chain', 'through', 'in']) {
+  for (const field of ['chain', 'through', 'in', 'op']) {
     const name = chainNameAt(sheet, values[field]);
     if (name) values[field] = name;
   }

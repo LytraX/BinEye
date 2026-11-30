@@ -19,7 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
 import { bypassReason, repeatReason, specOf } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { bypassToggle, canBypass } from '@/bitsmixer/stores/bypass';
+import { bypassToggle, canBypass, isBypassed } from '@/bitsmixer/stores/bypass';
 import { canRepeat, repeatApply } from '@/bitsmixer/stores/repeat';
 import { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
 import { resetQuery } from '@/bitsmixer/features/query/query-field';
@@ -196,7 +196,11 @@ export function NodeMenu({
   ) : null;
 
   if (node.kind === 'chain') {
-    const detail = t('tools.bitsmixer.nodes.menu.chainNextBuild');
+    // Bypass and Repeat need the definition's pair (its properties' Main input and Main output,
+    // or its one input and one output of one type): greyed with the reason without one
+    const noPair = canBypass(node) ? null : t('tools.bitsmixer.nodes.menu.chainNoPair');
+    const bypassed = isBypassed(node);
+    const bypassOff = noPair !== null && !bypassed;
     return (
       <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
         <ContextMenu.Item
@@ -255,8 +259,27 @@ export function NodeMenu({
           }}
         />
         <ContextMenu.Divider />
-        <ContextMenu.Item label={t('tools.bitsmixer.nodes.menu.bypass')} disabled detail={detail} />
-        <ContextMenu.Item label={t('tools.bitsmixer.nodes.menu.repeat')} disabled detail={detail} />
+        <ContextMenu.Item
+          label={t(
+            bypassed ? 'tools.bitsmixer.nodes.menu.turnOn' : 'tools.bitsmixer.nodes.menu.bypass'
+          )}
+          disabled={bypassOff}
+          {...(bypassOff && noPair !== null ? { detail: noPair } : { keys: BYPASS_KEYS })}
+          onAction={() => {
+            toggleBypassOf([nodeId]);
+            onClose();
+          }}
+        />
+        <ContextMenu.Item
+          label={t('tools.bitsmixer.nodes.menu.repeat')}
+          disabled={noPair !== null}
+          {...(noPair !== null ? { detail: noPair } : {})}
+          onAction={() => {
+            // The popover only: nothing changes until its Repeat or Apply
+            onClose();
+            onRepeat?.([nodeId], 0);
+          }}
+        />
       </ContextMenu>
     );
   }

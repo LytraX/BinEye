@@ -147,6 +147,13 @@ export function errorText(
   }
   const key = errorKey(error.key);
   const text = decorate(i18n.exists(key) ? i18n.t(key, values) : error.key);
+  // A chain's pass that failed: "Pass 4: ..."
+  if (values.pass !== undefined && values.items === undefined) {
+    return i18n.t('tools.bitsmixer.repeat.passError', {
+      pass: Number(values.pass).toLocaleString('en-US'),
+      text,
+    });
+  }
   // An item's error in a run per item, or a match's in Values: "Item 7 of 12: ..."
   if (values.item !== undefined && values.items !== undefined) {
     return i18n.t('tools.bitsmixer.list.itemError', {

@@ -7,6 +7,9 @@ namespace bineye {
 
 ChunkSink::ChunkSink(Store& store, uint64_t budget) : store_(store), budget_(budget) {}
 
+ChunkSink::ChunkSink(Store& store, uint64_t budget, size_t firstChunk)
+    : store_(store), budget_(budget), firstChunk_(firstChunk) {}
+
 void ChunkSink::checkBudget(uint64_t more) const {
     uint64_t own = written_ - shared_;
     if (more > budget_ - std::min(own, budget_)) {
@@ -16,13 +19,15 @@ void ChunkSink::checkBudget(uint64_t more) const {
 
 uint8_t* ChunkSink::space(size_t& avail) {
     checkBudget(1);
-    size_t chunk = store_.config().chunkSize;
-    if (writer_ && fill_ == chunk) sealCurrent();
+    if (writer_ && fill_ == cap_) sealCurrent();
     if (!writer_) {
-        writer_ = std::make_unique<ChunkWriter>(store_, chunk);
+        size_t chunk = store_.config().chunkSize;
+        cap_ = firstChunk_ && firstChunk_ < chunk ? firstChunk_ : chunk;
+        firstChunk_ = 0;
+        writer_ = std::make_unique<ChunkWriter>(store_, cap_);
         fill_ = 0;
     }
-    avail = chunk - fill_;
+    avail = cap_ - fill_;
     // Never offer more room than the budget allows
     uint64_t left = budget_ - (written_ - shared_);
     if (avail > left) avail = static_cast<size_t>(left);

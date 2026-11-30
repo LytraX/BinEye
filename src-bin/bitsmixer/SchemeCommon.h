@@ -51,7 +51,8 @@ inline std::string requestFromQuery(const std::string& query) {
             std::string k = pair.substr(0, eq), v = percentDecode(pair.substr(eq + 1));
             if (k == "node" || k == "port") {
                 json_object_object_add(o, k.c_str(), json_object_new_string(v.c_str()));
-            } else if (k == "rid" || k == "offset" || k == "length" || k == "priority") {
+            } else if (k == "rid" || k == "offset" || k == "length" || k == "priority" ||
+                       k == "item" || k == "pass") {
                 char* end = nullptr;
                 long long n = std::strtoll(v.c_str(), &end, 10);
                 if (end && *end == '\0' && !v.empty()) {

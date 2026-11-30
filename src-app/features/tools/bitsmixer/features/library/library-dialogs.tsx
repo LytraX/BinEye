@@ -20,7 +20,7 @@ import { asTr, type Tr } from '@/bitsmixer/utils/tr';
 import { ChainRow, caseText } from './chain-row';
 import styles from './library-dialogs.module.scss';
 
-/** The cases where the add writes nothing, each with what that means for the library's copy */
+/** The add's cases that write nothing: their line adds the add's result to the case's words */
 const RESULTS: ReadonlySet<AddCase> = new Set(['newerInLibrary', 'unreadable', 'same']);
 
 /** An add's case in the list: the case's words, then what the add does when it writes nothing */

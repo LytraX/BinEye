@@ -9,7 +9,8 @@
 //     "load": { "refused": "<error key>" }   (the graph must be refused; no steps), or
 //     "steps": [ { "name": "...", <action>, "expect": {...} } ] }
 // Actions:
-//   "request": { "node", "port", "offset", "length", "priority", "pin" }
+//   "request": { "node", "port", "offset", "length", "priority", "pin", "item", "pass" } (item
+//                and pass: a node inside a chain instance run per item or repeating)
 //   "requests": [ ... ]              several at once; "expectEach" lists each one's expectations
 //   "edit": { <edit> }               graph_json.h; "expect": { "refused": key } if it must fail
 //   "cancel": { "request": {...}, "afterMs": n }   cancelled after n ms of running
@@ -79,6 +80,8 @@ Request readRequest(const json& r) {
     q.length = r.contains("length") ? r["length"].get<uint64_t>() : UINT64_MAX;
     q.priority = r.value("priority", 0);
     q.pin = r.value("pin", false);
+    q.item = r.value("item", uint64_t{0});
+    q.pass = r.value("pass", uint64_t{0});
     return q;
 }
 

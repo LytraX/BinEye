@@ -193,6 +193,55 @@ out.cancel = {
       hexCut4: hex('hello').slice(0, 4),
     },
   };
+  // Per item, Repeat and Bypass on a chain (graphs/chain-per-item.json, chain-repeat.json,
+  // chain-bypass.json): each item through the whole chain, by the same definitions
+  const b64rev = x => text(rev(b64(x)));
+  const items = ['a', 'bc', 'def'];
+  const keys = ['01', '02', '03'].map(k => Buffer.from(k, 'hex'));
+  const lines = ['a,b', 'c,d,e'];
+  const layers = (s, n) => {
+    let v = Buffer.from(s);
+    for (let i = 0; i < n; ++i) v = Buffer.from(b64(v));
+    return text(v);
+  };
+  out.chains.perItem = {
+    b64rev: items.map(b64rev),
+    hex: items.map(x => hex(b64rev(x))),
+    paired: items.map((x, i) => hex(xor(Buffer.from(x), keys[i]))),
+    single: items.map(x => hex(xor(Buffer.from(x), Buffer.from('20', 'hex')))),
+    splitJoin: lines.map(l => l.split(',').join('-')),
+    nested: lines.map(l => l.split(',').map(b64rev).join('+')),
+    inlined: items.map(x => hex(b64rev(x))),
+    probe: { b64Item2: b64('bc'), revItem3: b64rev('def'), nestedFirst: b64('c') },
+    changed: ['a', 'bc', 'XYZ'].map(b64rev),
+    noReverse: ['a', 'bc', 'XYZ'].map(b64),
+  };
+  out.chains.repeat = {
+    // Base64 decode until it fails, over 3 layers of "hello"
+    layered: layers('hello', 3),
+    decoded: 'hello',
+    pass2: layers('hello', 1),
+    // Reverse then Hex encode, 2 passes
+    count2: hex(rev(hex(rev(Buffer.from('ab'))))),
+    perItem: ['hi', 'yo'].map(w => layers(w, 2)),
+    // A lenient decode over 2 layers of "test": "test" itself decodes to bytes that aren't text
+    textRule: {
+      input: layers('test', 2),
+      out: 'test',
+      overDecoded: hex(Buffer.from('test', 'base64')),
+    },
+    // Base64 encode of "ab", 50 passes asked, the size limit at 100 bytes
+    sizes: (() => {
+      const all = [];
+      let v = Buffer.from('ab');
+      for (let i = 0; i < 12; ++i) {
+        v = Buffer.from(b64(v));
+        all.push(v.length);
+      }
+      const last = all.findIndex(n => n > 100);
+      return { lastUnder: last, value: layers('ab', last) };
+    })(),
+  };
 }
 
 console.log(JSON.stringify(out, null, 2));

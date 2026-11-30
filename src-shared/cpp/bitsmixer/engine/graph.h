@@ -271,6 +271,12 @@ public:
     // own, its chain inputs giving their declared types; its outputs, promoted parameters and
     // pair. Nested instances are checked at their interface, by this graph's definitions.
     void checkChain(const ChainDef& def) const;
+    // A definition's nodes and wires as a graph of their own (trusted: checked when it joined),
+    // each Chain input a node of its declared type: its inner nodes' types, independent of where
+    // it's used
+    Graph chainBody(const ChainDef& def) const;
+    // Takes these definitions as they are, unchecked (a graph made from checked pieces)
+    void useChains(const ChainMap& chains);
     // Connects wires sources first: a wire's types are checked against what its source gives
     // once the source's own inputs are wired (a node run per item gives a list only then)
     void connectAll(const std::vector<Wire>& wires);
@@ -316,8 +322,9 @@ private:
     Typing computeTyping(const Node& n, int depth) const;
     // An instance's types at its interface: its ports' from its definition
     Typing chainTyping(const Node& n) const;
-    // An instance's own checks: repeat and bypass on one come with the per-item build, refused
-    // when `strict` (the edits); a graph loaded with them loads, the instance giving no value
+    // An instance's own checks when `strict` (the edits): repeat and bypass need its definition's
+    // pair (chainRepeat, chainBypass), and repeating until it fails an inner op some inputs fail
+    // (repeatNeverFails). A graph loaded with them loads, the instance giving no value.
     void checkInstance(const Node& n, bool strict) const;
     // Every instance takes its definition again, after the chains changed
     void relink();
@@ -337,6 +344,10 @@ private:
     mutable std::map<PortRef, size_t> into_;
     mutable std::map<NodeId, std::vector<size_t>> out_, in_;
 };
+
+// Whether a definition holds an op some inputs fail (failsOnInput), at any depth: what repeating
+// a chain until it fails needs
+bool chainFailsOnInput(const ChainDef& def, const ChainMap& chains);
 
 // Throws the OpError a graph check raises
 [[noreturn]] void graphError(ErrorId id, std::vector<ErrorValue> values);

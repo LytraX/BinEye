@@ -1,10 +1,11 @@
 /** The Check monitor's words (design section 5): what a failing row says */
 import { i18n } from '@i18n';
 import type { CheckRow } from '@shared/tools/bitsmixer/projection/check';
-import { failureWords, hexWords, operandWords, textWords, valueWords, type T } from './check-words';
+import { failureWords, hexWords, operandWords, textWords, valueWords } from './check-words';
+import type { Tr } from '@/bitsmixer/utils/tr';
 
 /** The app's own texts, its plurals and interpolation */
-const t: T = (key, values) => i18n.t(key as never, values as never) as unknown as string;
+const t: Tr = (key, values) => i18n.t(key as never, values as never) as unknown as string;
 
 const num = (n: number) => {
   const b = new Uint8Array(12);

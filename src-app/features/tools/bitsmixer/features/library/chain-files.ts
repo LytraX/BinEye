@@ -15,6 +15,9 @@ import i18n from 'i18next';
 import {
   BITSMIXER_EXTENSION,
   BITSMIXER_MIMETYPE,
+  CHAIN_CONSTANT_MAX_BYTES,
+  CHAIN_CONSTANTS_MAX_BYTES,
+  CHAIN_MAX_DEPTH,
   chainsDocument,
   isBuiltInChainId,
   readChains,
@@ -28,6 +31,7 @@ import type { BmFileSource } from '@shared/tools/bitsmixer/client/types';
 import type { DesktopBindings } from '@shared/host/bindings';
 import { withoutDocumentFlags } from '@shared/tools/bitsmixer/chain-edit';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import { formatSize } from '@/bitsmixer/utils/format';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { specOf } from '@/bitsmixer/engine/ops';
 import { chainTitle } from '@/bitsmixer/stores/chain-interface';
@@ -314,7 +318,15 @@ export function importable(manifest: ManifestDoc): {
 export function cantReadWhy(reason: ChainNotice): string {
   const code = reason.key.slice(reason.key.lastIndexOf('.') + 1);
   const key = `${K}.cantReadWhy.${code}`;
-  return i18n.exists(key) ? i18n.t(key, reason.values) : i18n.t(reason.key, reason.values);
+  // The format's limits, as the words name them
+  const limits = {
+    depth: CHAIN_MAX_DEPTH,
+    constantMax: formatSize(CHAIN_CONSTANT_MAX_BYTES),
+    constantsMax: formatSize(CHAIN_CONSTANTS_MAX_BYTES),
+  };
+  return i18n.exists(key)
+    ? i18n.t(key, { ...limits, ...reason.values })
+    : i18n.t(reason.key, reason.values);
 }
 
 /** *Import…*: a document picked, read, and its chains offered to the library */

@@ -16,7 +16,20 @@
 import i18n from 'i18next';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
-import type { BmClientEvent, BmInputValue, BmRequest } from '@shared/tools/bitsmixer/client/types';
+import type {
+  BmClientEvent,
+  BmInputValue,
+  BmRequest,
+  BmRequestOptions,
+} from '@shared/tools/bitsmixer/client/types';
+import {
+  resetStep,
+  setStepCounts,
+  stepKey,
+  stepOptions,
+  steppedInstance,
+  useChainStep,
+} from '@/bitsmixer/stores/chain-step';
 import { useSheetStore, currentSheet } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 
@@ -206,6 +219,10 @@ function shownStatus(prefix: string, st: BmNodeStatus): BmNodeStatus {
 function engineEnd(prefix: string, node: string, port: string | undefined) {
   if (!prefix) return { node, port };
   const shown = useSheetStore.getState().nodes.find(n => n.id === node);
+  // Under an instance run per item or repeating, a Chain input's value is its item's (or its
+  // pass's): the engine gives it by the node's own path
+  if (shown?.kind === 'chainInput' && Object.keys(stepOptions(prefix + node)).length)
+    return { node: prefix + node, port };
   if (shown?.kind === 'chainInput') {
     const end = chainInputEnd(node);
     if (end) return { node: end.node, port: end.port === 'out' ? undefined : end.port };
@@ -217,14 +234,19 @@ function scopedClient(client: BmClient, prefix: () => string): BmClient {
   return new Proxy(client, {
     get(target, prop, receiver) {
       if (prop === 'request')
-        return (node: string, port: string | undefined, ...rest: unknown[]) => {
+        return (
+          node: string,
+          port: string | undefined,
+          offset: number,
+          length: number,
+          options: BmRequestOptions = {}
+        ) => {
           const end = engineEnd(prefix(), node, port);
-          return (target.request as (...a: unknown[]) => unknown).call(
-            target,
-            end.node,
-            end.port,
-            ...rest
-          );
+          // Under an instance run per item or repeating: the item and pass the stepper shows
+          return target.request(end.node, end.port, offset, length, {
+            ...options,
+            ...stepOptions(end.node),
+          });
         };
       if (prop === 'cancelNode') return (node: string) => target.cancelNode(prefix() + node);
       const value = Reflect.get(target, prop, receiver) as unknown;
@@ -424,6 +446,19 @@ class Runtime {
     useChainsStore.subscribe((state, prev) => {
       if (state.revision !== prev.revision) changed();
     });
+    // Another item or pass in the stepper: what's under the instance is asked for again; another
+    // instance stepped (or none) starts at its first
+    let steppedPath = steppedInstance()?.path ?? '';
+    useOpenChain.subscribe(() => {
+      const now = steppedInstance()?.path ?? '';
+      if (now !== steppedPath) {
+        steppedPath = now;
+        resetStep();
+      }
+    });
+    useChainStep.subscribe((state, prev) => {
+      if (state.item !== prev.item || state.pass !== prev.pass) this.refreshAll();
+    });
     // A pin's path being typed: the engine checks it (projection/hidden-ids.ts, `~check`); a copy's probe
     let drafts = usePinDrafts.getState().drafts;
     let probes = usePinDrafts.getState().probes;
@@ -618,7 +653,8 @@ class Runtime {
     if (!prefix) return keys;
     const out: Record<string, string> = {};
     for (const id of Object.keys(this.engineNodes() ?? {})) {
-      const key = windowValueKey(keys, prefix + id, 'value');
+      // Under a stepped instance, the item and pass shown are part of the value
+      const key = windowValueKey(keys, prefix + id, 'value' + stepKey(prefix + id));
       if (key !== undefined) out[id] = key;
     }
     return out;
@@ -638,7 +674,17 @@ class Runtime {
         const prefix = this.scope.prefix;
         const ids = Object.keys(this.engineNodes() ?? {});
         if (!ids.length) break;
-        const r = await this.client.status(ids.map(id => prefix + id));
+        // The stepped instance's items and passes, for the stepper's counts
+        const stepped = steppedInstance();
+        const asked = ids.map(id => prefix + id);
+        if (stepped) asked.push(stepped.path);
+        const r = await this.client.status(asked);
+        if (stepped) {
+          const st = r.nodes[stepped.path];
+          // A run that failed on an item names the list's count in its error
+          const items = st?.lift?.items || Number(st?.error?.values?.items ?? 0) || 0;
+          setStepCounts(items, st?.repeat?.last || st?.repeat?.passes || 0);
+        }
         // Another level shown meanwhile: its nodes are asked for, not these
         if (this.scope.prefix !== prefix) {
           this.innerStatusAgain = !!this.scope.prefix;
@@ -731,6 +777,7 @@ class Runtime {
     const r = client.request(end.node, end.port, 0, STRIP_WINDOW, {
       priority: STRIP_PRIORITY,
       ...(format ? { format: true } : {}),
+      ...stepOptions(end.node),
     });
     const key = useEngineStore.getState().keys[id];
     this.strips.set(id, r);

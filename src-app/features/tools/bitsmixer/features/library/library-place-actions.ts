@@ -357,15 +357,15 @@ export function planUpdate(
  * *Update it to the library's* (scenario 4): the inner chain's checks, run once, first; then the
  * update worked out (`planUpdate`), its comparison shown when it drops wires or values, and the
  * outer chain's new version written with its revision. When another window wrote the outer chain
- * meanwhile, the update is worked out again on it as it is now; it asks only when that version no
- * longer uses the inner version this began from. The library's own entries of the chains between
+ * meanwhile, the update is worked out again on it as it is now, with the library's inner chain as
+ * it is now too; it asks only when that version no longer uses the inner version this began from. The library's own entries of the chains between
  * are left as they are
  */
 export async function updateInner(entry: ReadableEntry, older: OlderInner): Promise<void> {
-  const { inner } = older;
-  const innerName = chainTitle(inner.chain);
+  let { inner } = older;
+  let innerName = chainTitle(inner.chain);
   const name = chainTitle(entry.chain);
-  const outcome = await checksOutcome(inner.chain, poolOf(inner));
+  let outcome = await checksOutcome(inner.chain, poolOf(inner));
   if (!(await confirmChecks(problemsOf(inner.chain, outcome), innerName))) return;
   const library = getLibrary();
   // The drops the user has agreed to: a plan worked out again asks only for new ones
@@ -428,6 +428,16 @@ export async function updateInner(entry: ReadableEntry, older: OlderInner): Prom
     }
     if (r.code !== 'changed') return say(writeFailure(r, name), 'error');
     await readLibrary(library);
+    // The inner chain as the library holds it now: another window may have written a newer
+    // version meanwhile, which the update takes (its checks run first), so the version this began
+    // from isn't written back over it
+    const fresh = readableEntries().find(e => e.id === inner.id);
+    if (fresh && fresh.chain.hash !== inner.chain.hash) {
+      inner = fresh;
+      innerName = chainTitle(inner.chain);
+      outcome = await checksOutcome(inner.chain, poolOf(inner));
+      if (!(await confirmChecks(problemsOf(inner.chain, outcome), innerName))) return;
+    }
     const current = r.current;
     if (!current) return say(i18n.t(`${K}.updateGone`, { name }), 'error');
     if (!current.ok)

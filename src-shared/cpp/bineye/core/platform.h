@@ -58,8 +58,10 @@ uint32_t processId();
 
 // ---- the chunk pool -----------------------------------------------------------------------------
 
-// Memory for one chunk, aligned to 4096; nullptr when the system refuses. The store reserves the
-// bytes from its budget before it asks.
+// Memory for one chunk; nullptr when the system refuses. The store reserves the bytes from its
+// budget before it asks. Below kHeapChunk it comes from the heap, else from the OS (a page
+// mapping, aligned to 4096, back to the OS when freed).
+inline constexpr size_t kHeapChunk = 64 * 1024;
 uint8_t* chunkAlloc(size_t n);
 void chunkFree(uint8_t* p, size_t n);
 

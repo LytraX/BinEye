@@ -5,6 +5,7 @@
 
 #include <windows.h>
 
+#include <cstdlib>
 #include <filesystem>
 #include <system_error>
 
@@ -182,13 +183,20 @@ uint32_t processId() {
 }
 
 uint8_t* chunkAlloc(size_t n) {
+    // A short chunk (an item's value in a chain run per item) from the heap: a page of the OS's
+    // each, its system calls and its first touch, cost more than the work on it
+    if (n < kHeapChunk) return static_cast<uint8_t*>(std::malloc(n));
     // Straight from the OS, so a freed chunk's memory is back at once
     return static_cast<uint8_t*>(
         VirtualAlloc(nullptr, n, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
 }
 
-void chunkFree(uint8_t* p, size_t) {
-    if (p) VirtualFree(p, 0, MEM_RELEASE);
+void chunkFree(uint8_t* p, size_t n) {
+    if (!p) return;
+    if (n < kHeapChunk)
+        std::free(p);
+    else
+        VirtualFree(p, 0, MEM_RELEASE);
 }
 
 } // namespace bineye::plat

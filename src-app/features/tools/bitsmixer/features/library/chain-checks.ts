@@ -23,7 +23,8 @@ import { catalogueOf } from '@/bitsmixer/stores/chains';
 import { definitionSheet } from '@/bitsmixer/stores/chain-sheet';
 import { outputTypeOf } from '@/bitsmixer/stores/ports';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
-import { rowLine, type T } from '@/bitsmixer/features/check/check-words';
+import { rowLine } from '@/bitsmixer/features/check/check-words';
+import type { Tr } from '@/bitsmixer/utils/tr';
 
 /** One check that didn't pass: its monitor's title and its row's words */
 export interface FailedCheck {
@@ -71,7 +72,7 @@ export function checksProbe(
   version: ChainDoc,
   versions: readonly ChainDoc[],
   prefix: string,
-  t: T = i18n.t.bind(i18n) as unknown as T
+  t: Tr = i18n.t.bind(i18n) as unknown as Tr
 ): ChecksProbe {
   const all = versions.some(v => v.id === version.id && v.hash === version.hash)
     ? versions

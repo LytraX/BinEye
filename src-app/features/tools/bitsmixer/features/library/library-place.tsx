@@ -42,7 +42,7 @@ import { documentTabs } from '@/bitsmixer/stores/open-chain';
 import { getLibrary, type LibraryEntry, type ReadableEntry, type RemovedEntry } from './index';
 import { ChainRow } from './chain-row';
 import { checksLine, useChainChecks } from './use-chain-checks';
-import { asTr } from '@/bitsmixer/utils/tr';
+import { asTr, type Tr } from '@/bitsmixer/utils/tr';
 import { failedWords } from './chain-checks';
 import { ask } from './ask';
 import { exportChains, importChains } from './chain-files';
@@ -76,10 +76,7 @@ function closeLibraryPlace(): void {
 }
 
 /** The words of an unreadable file */
-function unreadableWords(
-  t: (k: string, v?: Record<string, unknown>) => string,
-  e: Extract<LibraryEntry, { ok: false }>
-): string {
+function unreadableWords(t: Tr, e: Extract<LibraryEntry, { ok: false }>): string {
   return t(e.reason.key, e.reason.values);
 }
 

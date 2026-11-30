@@ -660,13 +660,20 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
     if (!editable('setBypass')) return;
     const change = new Set(ids);
     const nodes = get().nodes;
+    // A chain instance keeps the flag on its document node
+    const flag = (n: BmUiNode) =>
+      n.kind === 'op' ? (n.bypass ?? false) : n.kind === 'chain' ? n.raw.bypass === true : on;
     // Nothing changes: the nodes stay the same array, so nothing marks the document
-    if (!nodes.some(n => n.kind === 'op' && change.has(n.id) && (n.bypass ?? false) !== on)) {
-      return;
-    }
+    if (!nodes.some(n => change.has(n.id) && flag(n) !== on)) return;
     set({
       nodes: nodes.map(n => {
-        if (n.kind !== 'op' || !change.has(n.id) || (n.bypass ?? false) === on) return n;
+        if (!change.has(n.id) || flag(n) === on) return n;
+        if (n.kind === 'chain') {
+          const { bypass: _was, ...raw } = n.raw;
+          void _was;
+          return { ...n, raw: on ? { ...raw, bypass: true } : raw };
+        }
+        if (n.kind !== 'op') return n;
         if (on) return { ...n, bypass: true };
         const { bypass: _off, ...rest } = n;
         void _off;
@@ -681,7 +688,7 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
     const nodes = get().nodes;
     let changed = false;
     const next = nodes.map(n => {
-      if (n.kind !== 'op' || !change.has(n.id)) return n;
+      if ((n.kind !== 'op' && n.kind !== 'chain') || !change.has(n.id)) return n;
       if (mode === null) {
         if (!n.repeat) return n;
         changed = true;

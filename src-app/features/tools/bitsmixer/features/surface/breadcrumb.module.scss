@@ -130,6 +130,12 @@
   flex: 1 1 auto;
 }
 
+// On a short row the bar's lines are cut (the whole line on hover) before its stepper and its
+// buttons are: nothing in the bar reaches over the breadcrumb's parts
+.bar .note {
+  flex: 0 1 auto;
+}
+
 .noteIcon {
   flex: none;
   font-size: 14px;
@@ -175,4 +181,46 @@
     background: rgba(255, 255, 255, 0.08);
     color: #fff;
   }
+}
+
+// The stepper of an instance run per item or repeating: "‹ item 1 of 40 ›", on the row's dark
+// ground as the parts are
+.stepper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+  height: 28px;
+  padding: 0 2px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.root .stepButton,
+.bar .stepButton {
+  --IconButton-size: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  border-radius: 4px;
+  color: rgba(255, 255, 255, 0.72);
+
+  &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
+
+  &:disabled {
+    color: rgba(255, 255, 255, 0.25);
+  }
+}
+
+// Positioned: its hover text is anchored over it (HoverHint's contract)
+.stepText {
+  position: relative;
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
 }

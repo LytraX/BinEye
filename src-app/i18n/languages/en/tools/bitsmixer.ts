@@ -246,6 +246,8 @@ export default {
     eachHint:
       'Runs once per item: {{ports}} gets a list, so this runs on each item and gives a list on each output. Single values apply to every item; two lists pair by position and must be the same length. An item’s error stops it and names the item',
     progress: '{{done}} of {{items}} items',
+    // A chain run per item, on its ring and bar: "Strip PEM and decode: item 312 of 10,000"
+    chainProgress: 'item {{item}} of {{items}}',
     // The Hex and Text views on a list: one item at a time
     stepper: '{{item}} / {{n}}',
     previous: 'The item before',
@@ -279,7 +281,9 @@ export default {
     fewerOptions: 'Fewer options',
     // A node's menu: its More button and a right-click on its header
     menu: {
-      chainNextBuild: 'Comes with the next build',
+      // Bypass and Repeat on a chain whose definition has no pair (bitsmixer-chains.md 3.3)
+      chainNoPair:
+        'Needs the chain’s main input and output, of one type: name them in its properties',
       label: 'Node menu',
       bypass: 'Bypass',
       turnOn: 'Turn on',
@@ -1053,6 +1057,10 @@ export default {
       'Pass {{pass}} would be over {{size}}, this node’s size limit, so pass {{last}} is the last',
     // until it fails, only on an op that can fail
     neverFails: '{{op}} accepts any input, so it never fails',
+    // A chain with nothing inside that fails on its input
+    chainNeverFails: 'Nothing inside {{chain}} fails on its input, so it never fails',
+    // A pass's error in a chain repeating, before the error's words
+    passError: 'Pass {{pass}}: {{text}}',
     failsWith: 'Again until a pass gives an error. {{param}} decides which inputs fail',
     neverFailsBroken:
       'Repeats until it fails, but {{op}} accepts any input, so it never fails: it gives no value until repeat is changed',
@@ -1507,6 +1515,19 @@ export default {
   },
   // A chain's definition opened and edited (bitsmixer-chains.md 1.6, 5.3)
   chainEdit: {
+    // The breadcrumb's stepper, on a definition opened from an instance run per item or repeating
+    step: {
+      item: 'item {{at}}',
+      itemOf: 'item {{at}} of {{of}}',
+      itemPrevious: 'Previous item',
+      itemNext: 'Next item',
+      itemHint: 'The chain runs once per item of its list: the nodes here show this item’s values',
+      pass: 'pass {{at}}',
+      passOf: 'pass {{at}} of {{of}}',
+      passPrevious: 'Previous pass',
+      passNext: 'Next pass',
+      passHint: 'The chain repeats: the nodes here show this pass’s values',
+    },
     open: 'Open',
     openAlone: 'Open on its own',
     openAloneDetail: 'With its test values',
@@ -1867,14 +1888,14 @@ export default {
         newerVersion: 'made by a newer BinEye',
         file: 'it holds a File node',
         inline: 'a constant that isn’t inline',
-        constant: 'a constant past 64 KiB',
-        constants: 'constants past 1 MiB',
+        constant: 'a constant past {{constantMax}}',
+        constants: 'constants past {{constantsMax}}',
         effect: 'it uses an effect: {{op}}',
         missingSource: 'a node names a constant it doesn’t have',
         missing: 'it uses {{nested}} at a version the file doesn’t have',
         nested: 'it uses {{nested}}, which can’t be read',
         cycle: 'it contains itself',
-        depth: 'nested deeper than 16',
+        depth: 'nested deeper than {{depth}}',
         outside: 'changed outside BinEye',
       },
     },

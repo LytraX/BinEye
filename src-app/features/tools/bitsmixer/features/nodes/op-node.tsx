@@ -182,7 +182,7 @@ function isBypassed(nodes: ReturnType<typeof useSheetStore.getState>['nodes'], i
  * input's row at the left edge to its output's row at the right edge, under the rows, so the value
  * is seen going around. Measured from the rows' boxes, again when the node's size changes
  */
-function PassLine({
+export function PassLine({
   fromRef,
   toRef,
 }: {

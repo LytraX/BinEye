@@ -11,8 +11,17 @@ import {
   type OpSpec,
 } from '@shared/tools/bitsmixer/op-spec';
 import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
+import type { ChainDoc } from '@shared/format/bitsmixer/schema';
+import { chainPair } from '@shared/tools/bitsmixer/projection/chain-interface';
 import { specOf } from '@/bitsmixer/engine/ops';
-import type { BmUiNode, OpNode, RepeatMode } from '@shared/tools/bitsmixer/projection/sheet';
+import { useChainsStore } from '@/bitsmixer/stores/chains';
+import { builtInVersions, nestedVersions } from '@/bitsmixer/stores/builtin-versions';
+import type {
+  BmUiNode,
+  ChainNode,
+  OpNode,
+  RepeatMode,
+} from '@shared/tools/bitsmixer/projection/sheet';
 
 import { DEFAULT_REPEAT } from '@shared/tools/bitsmixer/projection/repeat-form';
 
@@ -30,8 +39,34 @@ export function untilFailsOffered(spec: OpSpec | undefined): boolean {
   return !spec || spec.failsOnInput;
 }
 
+/**
+ * A chain fails on some inputs: an op inside it, at any depth, does (`failsOnInput`), and isn't
+ * bypassed. What *Until it fails* on a chain needs (bitsmixer-chains.md 3.3), the engine's
+ * `chainFailsOnInput`
+ */
+export function chainFailsOnInput(definition: ChainDoc): boolean {
+  const pool = [...useChainsStore.getState().versions, ...builtInVersions().values()];
+  return [definition, ...nestedVersions(definition, pool)].some(v =>
+    v.sheet.nodes.some(
+      n =>
+        n.type === 'op' &&
+        typeof n.op === 'string' &&
+        (n as { bypass?: boolean }).bypass !== true &&
+        specOf(n.op)?.failsOnInput === true
+    )
+  );
+}
+
+/** *Repeat…*'s first mode on a chain: until it fails when something inside fails, else 2 times */
+export function defaultChainRepeat(definition: ChainDoc): RepeatMode {
+  if (chainFailsOnInput(definition)) return DEFAULT_REPEAT;
+  return { ...DEFAULT_REPEAT, until: 'count', max: 2 };
+}
+
 /** Why the node's op can't repeat; null when it can, or for a node that isn't an op */
 export function noRepeatOf(node: BmUiNode | undefined): NoRepeat | null {
+  // A chain: its definition's pair (bypass's), named in its properties or inferred
+  if (node?.kind === 'chain') return chainPair(node.definition) ? null : { kind: 'ports' };
   if (node?.kind !== 'op') return null;
   const spec = specOf(node.op);
   if (!spec) return { kind: 'ports' };
@@ -39,19 +74,25 @@ export function noRepeatOf(node: BmUiNode | undefined): NoRepeat | null {
   return isBypassPair(p) ? null : p;
 }
 
-/** The node is an op that can repeat */
-export function canRepeat(node: BmUiNode | undefined): node is OpNode {
+/** The node is an op or a chain instance that can repeat */
+export function canRepeat(node: BmUiNode | undefined): node is OpNode | ChainNode {
+  if (node?.kind === 'chain') return noRepeatOf(node) === null;
   return node?.kind === 'op' && specOf(node.op) !== undefined && noRepeatOf(node) === null;
 }
 
 /** A node repeating that can't (a hand edit, a later spec): it shows the engine's error */
 export function brokenRepeat(node: BmUiNode | undefined): boolean {
-  return node?.kind === 'op' && node.repeat !== undefined && !canRepeat(node);
+  return (
+    (node?.kind === 'op' || node?.kind === 'chain') && node.repeat !== undefined && !canRepeat(node)
+  );
 }
 
 /** The node repeats, and it can: bypass wins, so a bypassed node doesn't */
-export function repeating(node: BmUiNode | undefined): node is OpNode & { repeat: RepeatMode } {
-  return canRepeat(node) && node.repeat !== undefined && node.bypass !== true;
+export function repeating(
+  node: BmUiNode | undefined
+): node is (OpNode | ChainNode) & { repeat: RepeatMode } {
+  if (!canRepeat(node) || node.repeat === undefined) return false;
+  return node.kind === 'op' ? node.bypass !== true : node.raw.bypass !== true;
 }
 
 /** What applying repeat to a set of nodes does: the ones changed, and those skipped */
@@ -70,7 +111,9 @@ export function repeatApply(nodes: readonly BmUiNode[], on: boolean): RepeatAppl
     const able = nodes.filter(canRepeat);
     return { ids: able.map(n => n.id), skipped: nodes.length - able.length };
   }
-  const ids = nodes.filter(n => n.kind === 'op' && n.repeat !== undefined).map(n => n.id);
+  const ids = nodes
+    .filter(n => (n.kind === 'op' || n.kind === 'chain') && n.repeat !== undefined)
+    .map(n => n.id);
   return { ids, skipped: 0 };
 }
 

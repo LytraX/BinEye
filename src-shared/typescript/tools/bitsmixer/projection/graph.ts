@@ -90,8 +90,7 @@ function usedDefinitions(
 }
 
 export function graphProjection(specOf: OpLookup) {
-  const { chainListInput, flowOf, outputTypeOf, missingInput, converterOf, passingPair } =
-    portRules(specOf);
+  const { flowOf, outputTypeOf, missingInput, converterOf, passingPair } = portRules(specOf);
   /**
    * The engine's graph of a sheet; `valueOf` gives a source's engine value (the source store's)
    *
@@ -129,7 +128,6 @@ export function graphProjection(specOf: OpLookup) {
           ...(n.repeat ? { repeat: engineRepeat(n.repeat) } : {}),
         };
       } else if (n.kind === 'chain') {
-        if (chainListInput(sheet, n) && !outputs) continue;
         nodes[n.id] = {
           type: 'chain',
           chain: n.definition.hash,
@@ -315,8 +313,6 @@ export function graphProjection(specOf: OpLookup) {
     for (const [id, d] of Object.entries(drafts)) if (isCheckQuery(id)) pathCheck(id, d);
     for (const e of sheet.edges) {
       if (!endOf(e.from) || !nodes[e.to.node]) continue;
-      const receiver = sheet.nodes.find(n => n.id === e.to.node);
-      if (outputs && receiver && chainListInput(sheet, receiver) === e.to.port) continue;
       // A newer BinEye's converter: not this build's to run, so what it feeds waits as for
       // an unplugged input
       if (e.converter?.raw) continue;

@@ -1,0 +1,334 @@
+/**
+ * A chain run per item, repeating or bypassed, on the page (bitsmixer-chains.md 3.2 to 3.5): the
+ * node menu's Bypass and Repeat… on an instance, greyed with the reason when its definition has no
+ * pair; the Repeat popover's Until it fails on a chain; the breadcrumb's stepper and what it asks
+ * of the engine; the progress and the errors in words.
+ */
+import { i18n } from '@i18n';
+import { act, fireEvent, render } from '@testing-library/react';
+import { hashChain } from '@shared/format/bitsmixer/chains';
+import type { ChainDoc } from '@shared/format/bitsmixer/schema';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useChainsStore } from '@/bitsmixer/stores/chains';
+import { goTo, openInstance } from '@/bitsmixer/stores/open-chain';
+import {
+  resetStep,
+  setStep,
+  setStepCounts,
+  stepKey,
+  stepOptions,
+  steppedInstance,
+  useChainStep,
+} from '@/bitsmixer/stores/chain-step';
+import { canBypass, isBypassed } from '@/bitsmixer/stores/bypass';
+import {
+  canRepeat,
+  chainFailsOnInput,
+  defaultChainRepeat,
+  repeating,
+} from '@/bitsmixer/stores/repeat';
+import { DEFAULT_REPEAT } from '@shared/tools/bitsmixer/projection/repeat-form';
+import { chainErrorText } from '@/bitsmixer/engine/chain-path';
+import { NodeMenu } from '@/bitsmixer/features/nodes/node-menu';
+import { RepeatPopover } from '@/bitsmixer/features/nodes/repeat-popover';
+import { stateLine } from '@/bitsmixer/features/nodes/status/node-status';
+import { BreadcrumbBar } from './breadcrumb';
+
+const xy = (x = 0) => ({ x, y: 0 });
+
+// The op texts the page loads with the engine's bundle: here, the two the words name
+beforeAll(() => {
+  const add = (key: string, text: string) => i18n.addResource('en', 'translation', key, text);
+  add('tools.bitsmixer.ops.encode.base64.decode.title', 'Base64 decode');
+  add(
+    'tools.bitsmixer.ops.encode.base64.decode.errors.invalidCharacter',
+    'Not Base64: the byte 0x{{byte}} at offset {{offset}}'
+  );
+});
+
+/** A definition: Chain inputs and outputs of these types, with an op between the first two */
+function definition(n: number, name: string, ins: string[], outs: string[], op: string): ChainDoc {
+  const nodes = [
+    ...ins.map((t, k) => ({
+      id: `c${k + 1}`,
+      type: 'chainInput',
+      port: `i${k + 1}`,
+      name: `In ${k + 1}`,
+      order: k,
+      valueType: t,
+      ...xy(),
+    })),
+    { id: 'inner', type: 'op', op, params: {}, ...xy(200) },
+    ...outs.map((t, k) => ({
+      id: `o${k + 1}`,
+      type: 'chainOutput',
+      port: `o${k + 1}`,
+      name: `Out ${k + 1}`,
+      order: k,
+      valueType: t,
+      ...xy(400),
+    })),
+  ];
+  const d = {
+    id: `ch-${String(n).repeat(32).slice(0, 32)}`,
+    defVersion: 1,
+    hash: '',
+    history: [],
+    card: { name },
+    inputs: ins.map((_, k) => ({ port: `i${k + 1}`, node: `c${k + 1}` })),
+    outputs: outs.map((_, k) => ({ port: `o${k + 1}`, node: `o${k + 1}` })),
+    params: [],
+    pair: null,
+    sheet: {
+      nodes,
+      edges: [
+        { from: { node: 'c1', port: 'out' }, to: { node: 'inner', port: 'in' } },
+        { from: { node: 'inner', port: 'out' }, to: { node: 'o1', port: 'in' } },
+      ],
+    },
+    sources: [],
+    view: { zoom: 1, pan: xy() },
+  } as unknown as ChainDoc;
+  return { ...d, hash: hashChain(d) };
+}
+
+const decode = definition(1, 'Strip and decode', ['bytes'], ['bytes'], 'encode.base64.decode');
+const encode = definition(2, 'Wrap', ['bytes'], ['bytes'], 'encode.base64.encode');
+const twoIn = definition(3, 'Two in', ['bytes', 'bytes'], ['bytes'], 'bytes.order.reverse');
+
+function instance(id: string, d: ChainDoc, extra: Record<string, unknown> = {}): BmUiNode {
+  return {
+    id,
+    kind: 'chain' as const,
+    ...xy(),
+    raw: { id, type: 'chain', chain: d.id, hash: d.hash, params: {}, ...xy(), ...extra },
+    definition: d,
+    params: {},
+    ...(extra.repeat ? { repeat: { ...DEFAULT_REPEAT, ...(extra.repeat as object) } } : {}),
+  } as BmUiNode;
+}
+
+const list: BmUiNode = {
+  id: 'ls',
+  kind: 'input.list',
+  source: 'ls',
+  itemType: 'bytes',
+  mark: 'dot',
+  group: 'none',
+  as: 'automatic',
+  ...xy(),
+};
+
+function load(nodes: BmUiNode[], edges: { from: string; to: string }[] = []): void {
+  useChainsStore.getState().setVersions({ versions: [decode, encode, twoIn], bases: {} });
+  useSheetStore.setState({
+    nodes,
+    edges: edges.map(e => {
+      const [fn, fp] = e.from.split('.');
+      const [tn, tp] = e.to.split('.');
+      return { from: { node: fn, port: fp }, to: { node: tn, port: tp } };
+    }),
+    selected: [],
+  });
+}
+
+describe('Bypass and Repeat… on a chain instance', () => {
+  let anchor: HTMLElement;
+  beforeEach(() => {
+    goTo(0);
+    anchor = document.createElement('div');
+    document.body.append(anchor);
+  });
+  afterEach(() => anchor.remove());
+
+  // A menu item: its row, by its label
+  const item = (label: string) =>
+    [...document.querySelectorAll('div')].find(
+      e => e.querySelector(':scope > span')?.textContent === label
+    ) as HTMLElement | undefined;
+
+  it('offers both on a chain with a pair (inferred: one input and one output of one type)', () => {
+    load([instance('n1', decode)]);
+    const node = useSheetStore.getState().nodes[0];
+    expect(canBypass(node)).toBe(true);
+    expect(canRepeat(node)).toBe(true);
+    const onRepeat = jest.fn();
+    render(<NodeMenu nodeId="n1" at={{ anchor }} onClose={() => undefined} onRepeat={onRepeat} />);
+    const repeat = item('Repeat…') as HTMLElement;
+    fireEvent.click(repeat);
+    expect(onRepeat).toHaveBeenCalledWith(['n1'], 0);
+    render(<NodeMenu nodeId="n1" at={{ anchor }} onClose={() => undefined} />);
+    fireEvent.click(item('Bypass') as HTMLElement);
+    expect(isBypassed(useSheetStore.getState().nodes[0])).toBe(true);
+  });
+
+  it('greys both with the reason when the definition has no pair', () => {
+    load([instance('n1', twoIn)]);
+    expect(canBypass(useSheetStore.getState().nodes[0])).toBe(false);
+    const onRepeat = jest.fn();
+    render(<NodeMenu nodeId="n1" at={{ anchor }} onClose={() => undefined} onRepeat={onRepeat} />);
+    const reason =
+      'Needs the chain’s main input and output, of one type: name them in its properties';
+    for (const label of ['Bypass', 'Repeat…']) {
+      const el = item(label) as HTMLElement;
+      expect(el.textContent).toContain(reason);
+      // Greyed: a click does nothing
+      fireEvent.click(el);
+    }
+    expect(onRepeat).not.toHaveBeenCalled();
+    expect(isBypassed(useSheetStore.getState().nodes[0])).toBe(false);
+  });
+
+  it('bypasses on the document node, and repeats as an op does', () => {
+    load([instance('n1', decode)]);
+    act(() => useSheetStore.getState().setBypass(['n1'], true));
+    const bypassed = useSheetStore.getState().nodes[0];
+    expect(isBypassed(bypassed)).toBe(true);
+    expect(bypassed.kind === 'chain' && bypassed.raw.bypass).toBe(true);
+    act(() => useSheetStore.getState().setBypass(['n1'], false));
+    act(() => useSheetStore.getState().setRepeat(['n1'], { until: 'count', max: 3 }));
+    const n = useSheetStore.getState().nodes[0];
+    expect(repeating(n)).toBe(true);
+    expect(n.kind === 'chain' && n.repeat?.max).toBe(3);
+  });
+
+  it('offers Until it fails only when something inside fails on its input', () => {
+    expect(chainFailsOnInput(decode)).toBe(true);
+    expect(chainFailsOnInput(encode)).toBe(false);
+    expect(defaultChainRepeat(decode)).toEqual(DEFAULT_REPEAT);
+    expect(defaultChainRepeat(encode)).toEqual({ ...DEFAULT_REPEAT, until: 'count', max: 2 });
+    load([instance('n1', encode)]);
+    render(<RepeatPopover nodeId="n1" ids={['n1']} anchorEl={anchor} onClose={() => undefined} />);
+    const fails = [...document.querySelectorAll('[role=radio]')].find(e =>
+      e.textContent?.startsWith('It fails')
+    ) as HTMLElement;
+    expect(fails.getAttribute('aria-disabled')).toBe('true');
+  });
+});
+
+describe('the breadcrumb’s stepper', () => {
+  beforeEach(() => {
+    goTo(0);
+    resetStep();
+  });
+
+  it('steps through the items of an instance run per item, and asks for them', () => {
+    load([list, instance('n1', decode)], [{ from: 'ls.out', to: 'n1.i1' }]);
+    act(() => {
+      openInstance('n1');
+    });
+    expect(steppedInstance()).toMatchObject({ path: 'n1', items: true, passes: false });
+    render(<BreadcrumbBar />);
+    const stepper = document.querySelector('[data-bm-chain-stepper=item]') as HTMLElement;
+    expect(stepper.textContent).toContain('item 1');
+    act(() => setStepCounts(40, 0));
+    expect(stepper.textContent).toContain('item 1 of 40');
+    const prev = stepper.querySelector('[data-bm-step=previous]') as HTMLButtonElement;
+    const next = stepper.querySelector('[data-bm-step=next]') as HTMLButtonElement;
+    expect(prev.disabled).toBe(true);
+    fireEvent.click(next);
+    fireEvent.click(next);
+    expect(stepper.textContent).toContain('item 3 of 40');
+    // What's under the instance names its item; the rest of the sheet doesn't
+    expect(stepOptions('n1/inner')).toEqual({ item: 3 });
+    expect(stepOptions('ls')).toEqual({});
+    expect(stepKey('n1/inner')).toBe('@3.0');
+    // Within the list's items: a shorter list keeps the stepper on its last
+    act(() => setStep({ item: 99 }));
+    expect(useChainStep.getState().item).toBe(40);
+    act(() => setStepCounts(12, 0));
+    expect(useChainStep.getState().item).toBe(12);
+    expect(next.disabled).toBe(true);
+  });
+
+  it('steps through the passes of a repeating instance', () => {
+    load([instance('n1', decode, { repeat: { until: 'fails' } })]);
+    act(() => {
+      openInstance('n1');
+    });
+    expect(steppedInstance()).toMatchObject({ path: 'n1', items: false, passes: true });
+    render(<BreadcrumbBar />);
+    act(() => setStepCounts(0, 5));
+    const stepper = document.querySelector('[data-bm-chain-stepper=pass]') as HTMLElement;
+    expect(stepper.textContent).toContain('pass 1 of 5');
+    expect(document.querySelector('[data-bm-chain-stepper=item]')).toBeNull();
+    expect(stepOptions('n1/inner')).toEqual({ pass: 1 });
+  });
+
+  it('shows no stepper on an instance inlined (single values, not repeating)', () => {
+    load([instance('n1', decode)]);
+    act(() => {
+      openInstance('n1');
+    });
+    expect(steppedInstance()).toBeNull();
+    render(<BreadcrumbBar />);
+    expect(document.querySelector('[data-bm-chain-stepper]')).toBeNull();
+    expect(stepOptions('n1/inner')).toEqual({});
+  });
+});
+
+describe('progress and errors in words', () => {
+  beforeEach(() => goTo(0));
+  const t = ((key: string, v?: Record<string, unknown>) =>
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require('i18next').t(key, v)) as Parameters<typeof stateLine>[0];
+
+  it('says the item a run per item is at, on the instance', () => {
+    load([list, instance('n1', decode)], [{ from: 'ls.out', to: 'n1.i1' }]);
+    const line = stateLine(
+      t,
+      { kind: 'running', done: 311, total: 10000, items: true, inner: 'n1/inner' },
+      'n1',
+      undefined,
+      'Strip and decode',
+      0
+    );
+    expect(line).toBe('Strip and decode: item 312 of 10,000');
+  });
+
+  it('names the item, then the chain and the inner node, on an item’s failure', () => {
+    load([list, instance('n1', decode)], [{ from: 'ls.out', to: 'n1.i1' }]);
+    const sheet = {
+      ...useSheetStore.getState(),
+      chains: {
+        graph: {
+          [decode.hash]: {
+            id: decode.id,
+            nodes: { inner: { type: 'op' as const, op: 'encode.base64.decode' } },
+            wires: [],
+            outputs: [],
+            params: [],
+          },
+        },
+        names: { [decode.hash]: 'Strip and decode' },
+      },
+    };
+    const text = chainErrorText(
+      sheet,
+      'n1',
+      {
+        key: 'encode.base64.decode.errors.invalidCharacter',
+        node: 'n1/inner',
+        values: { byte: '21', offset: '3', item: '7', items: '12' },
+      },
+      'encode.base64.decode'
+    );
+    expect(text).toBe(
+      'Item 7 of 12: Strip and decode › Base64 decode: Not Base64: the byte 0x21 at offset 3'
+    );
+    const pass = chainErrorText(
+      sheet,
+      'n1',
+      {
+        key: 'encode.base64.decode.errors.invalidCharacter',
+        node: 'n1/inner',
+        values: { byte: '21', offset: '3', pass: '4', passes: '4' },
+      },
+      'encode.base64.decode'
+    );
+    expect(pass).toBe(
+      'Pass 4: Strip and decode › Base64 decode: Not Base64: the byte 0x21 at offset 3'
+    );
+  });
+});

@@ -247,15 +247,13 @@ struct Expander {
                 break;
             case Node::Kind::Chain: {
                 if (r.failure) break;
-                if (n.repeat || n.bypass) {
-                    r.failure =
-                        failure(n.repeat ? engine_errors::chainRepeat : engine_errors::chainBypass,
-                                {{"node", id}, {"chain", name}});
-                    break;
-                }
                 if (!g.chain(n.chain)) {
                     r.failure =
                         failure(engine_errors::chainUnknown, {{"chain", n.chain}, {"in", name}});
+                    break;
+                }
+                if (auto why = modeRefusal(n, id, name)) {
+                    r.failure = std::move(why);
                     break;
                 }
                 if (facts[n.chain].state == Facts::State::Visiting) {
@@ -293,12 +291,27 @@ struct Expander {
         Scope* parent = nullptr;
         const Node* instance = nullptr; // a node of the parent's
         const ChainDef* def = nullptr;
+        std::string chainName; // the definition's name
         NodeLimits caps;
         ChainInstance* info = nullptr;
         std::map<NodeId, std::unique_ptr<Scope>> children; // by the instance's id here
+        std::set<NodeId> kept; // the instances here kept as one node (group or bypassed)
         // The promoted values for each inner node: (parameter, value)
         std::map<NodeId, std::vector<std::pair<std::string, RawParam>>> promoted;
     };
+
+    // How an instance runs: kept as one node when it's bypassed, repeats, or runs per item (its
+    // ports' types, from the sheet's graph or from its definition's own)
+    ChainInstance::Mode modeOf(const Scope& s, const Node& n) {
+        if (n.bypass) return ChainInstance::Mode::Bypassed;
+        if (n.repeat) return ChainInstance::Mode::Group;
+        const Graph& types = s.def ? bodyOf(s.chainName) : g;
+        if (const Node* own = types.node(n.id)) {
+            const Typing& t = types.typing(*own);
+            if (t.ok && t.lifted) return ChainInstance::Mode::Group;
+        }
+        return ChainInstance::Mode::Inlined;
+    }
 
     void indexWires(Scope& s) {
         for (auto& w : *s.wires) s.into.emplace(w.to, &w);
@@ -308,11 +321,37 @@ struct Expander {
         for (Scope* p = &s; p && p->info; p = p->parent) p->info->inner.push_back(id);
     }
 
+    // Repeat or bypass on an instance whose definition has no pair; repeating until it fails a
+    // definition no input fails. `in`: the definition holding it, "" on the sheet.
+    std::optional<ChainFailure> modeRefusal(const Node& n, const NodeId& id,
+                                            const std::string& in) {
+        const ChainDef* def = g.chain(n.chain);
+        if (!def || def->failure || (!n.repeat && !n.bypass)) return std::nullopt;
+        std::vector<ErrorValue> where{{"node", id}, {"chain", n.chain}};
+        if (!in.empty()) where.push_back({"in", in});
+        if (def->pairFrom.empty())
+            return failure(n.bypass ? engine_errors::chainBypass : engine_errors::chainRepeat,
+                           where);
+        if (!n.bypass && n.repeat->until == RepeatMode::Until::Fails &&
+            !chainFailsOnInput(*def, g.chains())) {
+            where[1] = {"op", n.chain};
+            return failure(engine_errors::repeatNeverFails, where);
+        }
+        return std::nullopt;
+    }
+
+    // Each definition's own graph (Graph::chainBody), for its inner instances' types
+    std::map<std::string, Graph> bodies;
+    const Graph& bodyOf(const std::string& name) {
+        auto it = bodies.find(name);
+        if (it == bodies.end()) it = bodies.emplace(name, g.chainBody(*g.chain(name))).first;
+        return it->second;
+    }
+
     // An instance on the sheet: why it can't be expanded, or nothing
     std::optional<ChainFailure> refusal(const Node& n, uint64_t& total) {
-        if (n.repeat) return failure(engine_errors::chainRepeat, {{"node", n.id}});
-        if (n.bypass) return failure(engine_errors::chainBypass, {{"node", n.id}});
         if (!g.chain(n.chain)) return failure(engine_errors::chainUnknown, {{"chain", n.chain}});
+        if (auto why = modeRefusal(n, n.id, "")) return why;
         const Facts& f = factsOf(n.chain);
         if (f.failure) return f.failure;
         if (f.height > kChainMaxDepth) {
@@ -381,8 +420,24 @@ struct Expander {
                         break;
                     }
                 }
+                ChainInstance::Mode mode = modeOf(s, n);
+                if (mode != ChainInstance::Mode::Inlined) {
+                    // One node: its definition runs in its group job, or its pair passes through
+                    Node c = n;
+                    c.id = path;
+                    c.def = g.chains().at(n.chain);
+                    c.failure = nullptr;
+                    c.limits = capsOf(s.caps, n.limits);
+                    info.mode = mode;
+                    for (auto& o : c.def->outputs) info.outputs[o.port] = PortRef{path, o.port};
+                    out.graph.addExpanded(std::move(c));
+                    record(s, path);
+                    s.kept.insert(id);
+                    break;
+                }
                 auto child = std::make_unique<Scope>();
                 child->def = g.chain(n.chain);
+                child->chainName = n.chain;
                 child->nodes = &child->def->nodes;
                 child->wires = &child->def->wires;
                 child->prefix = path + "/";
@@ -438,7 +493,14 @@ struct Expander {
     void addWires(Scope& s) {
         for (auto& w : *s.wires) {
             auto t = s.nodes->find(w.to.node);
-            if (t == s.nodes->end() || t->second.kind != Node::Kind::Op) continue;
+            if (t == s.nodes->end()) continue;
+            if (t->second.kind == Node::Kind::Chain && s.kept.count(w.to.node)) {
+                // Into a kept instance's port or promoted parameter, from its real source
+                if (auto src = source(s, w.from))
+                    out.graph.wireExpanded({*src, {s.prefix + w.to.node, w.to.port}});
+                continue;
+            }
+            if (t->second.kind != Node::Kind::Op) continue;
             if (!s.def) {
                 // On the sheet: an op's wire as it is, unless it reads an instance
                 auto from = s.nodes->find(w.from.node);
@@ -468,6 +530,16 @@ struct Expander {
 };
 
 } // namespace
+
+std::string groupOf(const std::map<NodeId, ChainInstance>& instances, const NodeId& path) {
+    // The outermost group node on the path: what's inside it runs in its job
+    for (size_t at = path.find('/'); at != std::string::npos; at = path.find('/', at + 1)) {
+        auto it = instances.find(path.substr(0, at));
+        if (it != instances.end() && it->second.mode == ChainInstance::Mode::Group)
+            return it->first;
+    }
+    return "";
+}
 
 Expansion expand(const Graph& graph) {
     Expansion out;

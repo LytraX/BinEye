@@ -1,0 +1,58 @@
+{
+  "source": "made: a cancel on a long run per item of a chain (bitsmixer-chains.md 3.6): 65,536 items of 64 bytes (List chunk of 4 MiB generated), Base64 encode then Reverse per item; the run lands between items; asked again, it runs to its end; expected values: the run's item count and the 4 MiB's chunking",
+  "graph": {
+    "chains": {
+      "sha256:b64rev": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "b64": { "type": "op", "op": "encode.base64.encode", "opVersion": 1 },
+          "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "b64.in" },
+          { "from": "b64.out", "to": "rev.in" }
+        ],
+        "outputs": [{ "port": "o1", "from": "rev.out", "valueType": "bytes" }]
+      }
+    },
+    "nodes": {
+      "mix": {
+        "type": "input",
+        "value": { "lazy": { "pattern": "mix", "size": 4194304, "seed": 7 } }
+      },
+      "chunks": {
+        "type": "op",
+        "op": "list.split.chunk",
+        "opVersion": 1,
+        "params": { "size": 64 }
+      },
+      "n5": { "type": "chain", "chain": "sha256:b64rev" }
+    },
+    "wires": [
+      { "from": "mix.out", "to": "chunks.in" },
+      { "from": "chunks.out", "to": "n5.i1" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the list first",
+      "request": { "node": "chunks", "length": 16 },
+      "expect": { "outcome": "value" }
+    },
+    {
+      "name": "65,536 items, cancelled after 5 ms",
+      "cancel": { "request": { "node": "n5" }, "afterMs": 5 },
+      "expect": { "outcome": "cancelled", "status": { "n5": "cancelled" } }
+    },
+    {
+      "name": "asked again: every item, each 88 bytes (Base64 of 64, reversed)",
+      "request": { "node": "n5", "offset": 0, "length": 16 },
+      "expect": {
+        "outcome": "value",
+        "size": 5767232,
+        "lift": { "items": 65536, "done": 65536 },
+        "status": { "n5": "done" }
+      }
+    }
+  ]
+}

@@ -9,6 +9,9 @@
  * - "Built in: read-only", with *Use a copy here*, or, inside another built-in chain, "Copy the
  *   outer chain first";
  * - "On its own: test values", with its hint on hover;
+ * - opened from an instance that runs per item or repeats, its stepper, "item 1 of 40 ‹ ›" or
+ *   "pass 3 of 5 ‹ ›" (`ChainStepper`, bitsmixer-chains.md 3.5): the inner nodes show that item's
+ *   or that pass's values;
  * - an edit the definition can't take, in words, beside the level's line. Each refusal flashes
  *   its line once, when it comes; the bar drawn again never flashes.
  */
@@ -16,6 +19,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
 import {
+  LuChevronLeft,
   LuChevronRight,
   LuComponent,
   LuEllipsis,
@@ -35,6 +39,7 @@ import { useChainsStore, versionOf } from '@/bitsmixer/stores/chains';
 import { copyHere, copyOffered, goTo, useOpenChain, usesOf } from '@/bitsmixer/stores/open-chain';
 import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import { chainColor } from '@/bitsmixer/features/nodes/node-look';
+import { setStep, steppedInstance, useChainStep } from '@/bitsmixer/stores/chain-step';
 import styles from './breadcrumb.module.scss';
 
 /** A line's flash, from its start: once, for one refusal */
@@ -197,6 +202,57 @@ export function BreadcrumbParts() {
   );
 }
 
+/**
+ * The stepper of the instance opened that runs per item or repeats: "item 1 of 40 ‹ ›", or
+ * "pass 3 of 5 ‹ ›". Before the engine has said how many, the count is left out
+ */
+export function ChainStepper({ kind }: { kind: 'item' | 'pass' }) {
+  const { t } = useTranslation();
+  const at = useChainStep(s => (kind === 'item' ? s.item : s.pass));
+  const of = useChainStep(s => (kind === 'item' ? s.items : s.passes));
+  const go = (v: number) => setStep(kind === 'item' ? { item: v } : { pass: v });
+  const n = (v: number) => v.toLocaleString('en-US');
+  const words =
+    of > 0
+      ? t(`tools.bitsmixer.chainEdit.step.${kind}Of`, { at: n(at), of: n(of) })
+      : t(`tools.bitsmixer.chainEdit.step.${kind}`, { at: n(at) });
+  return (
+    <span className={styles.stepper} data-bm-chain-stepper={kind}>
+      <IconButton
+        size="sm"
+        variant="plain"
+        color="neutral"
+        className={styles.stepButton}
+        disabled={at <= 1}
+        aria-label={t(`tools.bitsmixer.chainEdit.step.${kind}Previous`)}
+        data-bm-step="previous"
+        onClick={() => go(at - 1)}
+      >
+        <LuChevronLeft aria-hidden />
+      </IconButton>
+      <span className={styles.stepText} data-bm-step-at={at}>
+        {words}
+        <HoverHint
+          hint={() => t(`tools.bitsmixer.chainEdit.step.${kind}Hint`)}
+          placement="bottom"
+        />
+      </span>
+      <IconButton
+        size="sm"
+        variant="plain"
+        color="neutral"
+        className={styles.stepButton}
+        disabled={of > 0 && at >= of}
+        aria-label={t(`tools.bitsmixer.chainEdit.step.${kind}Next`)}
+        data-bm-step="next"
+        onClick={() => go(at + 1)}
+      >
+        <LuChevronRight aria-hidden />
+      </IconButton>
+    </span>
+  );
+}
+
 /** What an edit does on the level shown, and a refused edit's words beside it */
 export function BreadcrumbBar() {
   const { t } = useTranslation();
@@ -204,6 +260,9 @@ export function BreadcrumbBar() {
   const refusal = useOpenChain(s => s.refusal);
   const flash = useOpenChain(s => s.flash);
   useChainsStore(s => s.revision);
+  // The sheet above changing (a list wired in, repeat turned on) can start or end a stepper
+  useOpenChain(s => s.above);
+  useSheetsStore(s => s.activeId);
   // Each refusal flashes its line once, when it comes: the refusal's words, else the level's line.
   // The bar drawn again (a level left and opened, a slow render) flashes nothing
   const lineRef = useRef<HTMLSpanElement>(null);
@@ -253,8 +312,11 @@ export function BreadcrumbBar() {
       </>
     );
   }
+  const stepped = level.instance ? steppedInstance() : null;
   return (
     <div className={styles.bar} data-bm-breadcrumb-bar>
+      {stepped?.items && <ChainStepper kind="item" />}
+      {stepped?.passes && <ChainStepper kind="pass" />}
       {refusal && (
         <Note tone="refused" lineRef={lineRef}>
           {t(refusal.key as TranslationKey, refusal.values)}

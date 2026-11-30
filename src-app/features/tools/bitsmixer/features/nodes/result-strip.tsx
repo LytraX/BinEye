@@ -5,7 +5,6 @@
  * strip dimmed, 4.5), cancelled (with Run), an error here or upstream. A repeating node's strip
  * says which pass it shows when it isn't the last ("pass 2 of 3").
  */
-import { chainPerItemError } from '@/bitsmixer/stores/chain-interface';
 import { chainErrorText } from '@/bitsmixer/engine/chain-path';
 import { converterReceiver } from '@shared/tools/bitsmixer/projection/converters';
 import React, { forwardRef, memo } from 'react';
@@ -15,12 +14,7 @@ import { errorKind, errorText, opTitle, specOf } from '@/bitsmixer/engine/ops';
 import { runtime, STRIP_BYTES } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import {
-  converterOpAt,
-  chainListInputLabel,
-  missingInput,
-  outputTypeOf,
-} from '@/bitsmixer/stores/ports';
+import { converterOpAt, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { isList } from '@shared/tools/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
@@ -169,8 +163,6 @@ const ResultStripComponent = forwardRef<HTMLDivElement, ResultStripProps>(functi
   const chainError = useSheetStore(s => {
     const node = s.nodes.find(n => n.id === nodeId);
     if (node?.kind !== 'chain' || unwired) return null;
-    const port = chainListInputLabel(s, node);
-    if (port) return errorText(chainPerItemError(port));
     if (!error || errorKind(error.key) === 'noInput') return null;
     if (error.node && error.node !== nodeId && !error.node.startsWith(nodeId + '/')) return null;
     return chainErrorText(s, nodeId, error, status?.innerOp);

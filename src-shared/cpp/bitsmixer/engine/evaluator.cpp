@@ -1,5 +1,7 @@
 #include "evaluator.h"
 
+#include "group.h"
+
 #include "chain.h"
 #include "list.h"
 
@@ -190,8 +192,27 @@ struct LiftJob {
     std::vector<LiftSkip> skippedList;
 };
 
+// A chain instance run per item or repeating (group.h): its definition's program, run once per
+// item (the items' lists and keys in the job's LiftJob) or once (a pass, or a run on single values)
+struct GroupJob {
+    std::shared_ptr<const GroupProgram> program;
+    bool begun = false;
+    std::map<std::string, Rope> singles; // the ports that aren't run per item
+    std::unique_ptr<GroupRunner> runner; // the item (or the run) under way
+    NodeId at;                           // its inner node running, for the status (under mu)
+    // A request on an inner node: one item's (or pass's) run, its values kept
+    bool probe = false;
+    NodeId probeNode;
+    size_t probePort = 0;
+    uint64_t item = 0;               // from 0
+    uint64_t pass = 0;               // from 1; 0 for none
+    std::optional<ValueKey> passKey; // the pass's input's value key (pass > 1)
+    RunPtr passInput;
+    bool waitedRepeat = false;
+};
+
 struct Job {
-    enum class Kind : uint8_t { Fused, Whole, Seek, Repeat, Lift } kind = Kind::Fused;
+    enum class Kind : uint8_t { Fused, Whole, Seek, Repeat, Lift, Group } kind = Kind::Fused;
     enum class Phase : uint8_t {
         Ready,
         Running,
@@ -222,6 +243,8 @@ struct Job {
     std::unique_ptr<RepeatJob> repeat;
     // A node run per item: its items
     std::unique_ptr<LiftJob> lift;
+    // A chain instance run per item or repeating
+    std::unique_ptr<GroupJob> group;
 };
 using JobPtr = std::shared_ptr<Job>;
 
@@ -236,84 +259,6 @@ struct StageError {
 };
 
 enum class StepResult : uint8_t { Ready, Waiting, Suspended, Finished };
-
-// Repeat's text rule: valid UTF-8 (no overlongs, surrogates or code points past
-// U+10FFFF) with no control characters but tab, LF and CR (C0, DEL and C1 are refused)
-bool readableText(const Rope& v) {
-    std::vector<uint8_t> buf(64 * 1024);
-    int need = 0;
-    uint32_t cp = 0, min = 0;
-    for (uint64_t at = 0; at < v.size();) {
-        size_t n = v.read(at, buf.size(), buf.data());
-        if (!n) return false;
-        at += n;
-        for (size_t i = 0; i < n; ++i) {
-            uint8_t b = buf[i];
-            if (need == 0) {
-                if (b < 0x80) {
-                    if ((b < 0x20 && b != 0x09 && b != 0x0a && b != 0x0d) || b == 0x7f)
-                        return false;
-                } else if ((b & 0xe0) == 0xc0) {
-                    need = 1, cp = b & 0x1fu, min = 0x80;
-                } else if ((b & 0xf0) == 0xe0) {
-                    need = 2, cp = b & 0x0fu, min = 0x800;
-                } else if ((b & 0xf8) == 0xf0) {
-                    need = 3, cp = b & 0x07u, min = 0x10000;
-                } else {
-                    return false;
-                }
-                continue;
-            }
-            if ((b & 0xc0) != 0x80) return false;
-            cp = cp << 6 | (b & 0x3fu);
-            if (--need) continue;
-            if (cp < min || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) return false;
-            if (cp >= 0x80 && cp <= 0x9f) return false;
-        }
-    }
-    return need == 0;
-}
-
-// Two values' bytes are equal (repeat's `same`)
-bool sameBytes(const Rope& a, const Rope& b) {
-    if (a.size() != b.size()) return false;
-    std::vector<uint8_t> x(64 * 1024), y(64 * 1024);
-    for (uint64_t at = 0; at < a.size();) {
-        size_t n = a.read(at, x.size(), x.data());
-        if (!n || b.read(at, n, y.data()) != n || std::memcmp(x.data(), y.data(), n) != 0)
-            return false;
-        at += n;
-    }
-    return true;
-}
-
-// A list's items are each readable text (repeat's text rule on a list)
-bool readableItems(const Rope& v) {
-    try {
-        list::Reader r(v);
-        for (uint64_t i = 0; i < r.count(); ++i) {
-            if (!readableText(r.itemRope(i))) return false;
-        }
-        return true;
-    } catch (const OpError&) {
-        return false;
-    }
-}
-
-// Two lists have the same items (repeat's `same` on a list): their layouts may differ (a
-// Split's list shares its input, a list made per item holds its items)
-bool sameItems(const Rope& a, const Rope& b) {
-    try {
-        list::Reader x(a), y(b);
-        if (x.count() != y.count() || x.itemType() != y.itemType()) return false;
-        for (uint64_t i = 0; i < x.count(); ++i) {
-            if (!sameBytes(x.itemRope(i), y.itemRope(i))) return false;
-        }
-        return true;
-    } catch (const OpError&) {
-        return false;
-    }
-}
 
 } // namespace
 
@@ -381,6 +326,17 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     std::unordered_map<ValueKey, std::shared_ptr<const LiftMemo>, ValueKeyHash> liftMemos;
     std::vector<ValueKey> liftMemoOrder; // oldest first
 
+    // Group nodes' programs (group.h), compiled when first asked for in a generation
+    std::map<NodeId, std::shared_ptr<const GroupProgram>> programs;
+
+    // A failure made by another node's run of the same value (equal keys are shared: two chain
+    // instances on the same inputs): its inner path, under the node asking
+    static Failure relocated(Failure f, const NodeId& ranAs, const NodeId& as) {
+        if (ranAs != as && f.node.compare(0, ranAs.size() + 1, ranAs + "/") == 0)
+            f.node = as + f.node.substr(ranAs.size());
+        return f;
+    }
+
     // Tickets or the jobs changed: wakes the waiters, and tells the host's listener
     void notifyAll() {
         cv.notify_all();
@@ -394,11 +350,14 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         outKeys.clear();
         keyNodes.clear();
         baseKeys.clear();
+        programs.clear();
         for (auto& [id, n] : graph.nodes()) {
             if (n.kind == Node::Kind::Op && n.spec) {
                 for (size_t p = 0; p < n.spec->outputs.size(); ++p) valueKey(id, p);
             } else if (n.kind == Node::Kind::Input) {
                 valueKey(id, 0);
+            } else if (keptChain(n)) {
+                for (size_t p = 0; p < n.def->outputs.size(); ++p) valueKey(id, p);
             }
         }
         for (auto& [np, k] : outKeys) {
@@ -415,6 +374,26 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 return false;
             }
             if (n->kind == Node::Kind::Input) return true;
+            if (keptChain(*n) && !n->bypass) return true; // a group node: its job makes it
+            if (keptChain(*n)) {
+                // Bypassed: the pair's output is its input's value; the others give none
+                const ChainDef& d = *n->def;
+                if (d.outputs.size() <= port || d.outputs[port].port != d.pairTo) {
+                    if (why) {
+                        std::string out = port < d.outputs.size() ? d.outputs[port].port : "";
+                        *why = {"engine.errors.bypassNoValue", {{"port", out}}, node};
+                    }
+                    return false;
+                }
+                const Wire* w = graph.wireInto(node, d.pairFrom);
+                if (!w) {
+                    if (why) *why = {"engine.errors.inputMissing", {{"name", d.pairFrom}}, node};
+                    return false;
+                }
+                node = w->from.node;
+                port = portIndex(*graph.node(node), w->from.port);
+                continue;
+            }
             if (n->kind == Node::Kind::Chain) {
                 // An instance whose expansion was refused: no value, and why
                 if (why) {
@@ -488,7 +467,18 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return false;
     }
 
+    // A chain instance kept as one node of the expanded graph: a group node or a bypassed one
+    static bool keptChain(const Node& n) {
+        return n.kind == Node::Kind::Chain && n.def && !n.failure;
+    }
+
     size_t portIndex(const Node& n, const std::string& port) const {
+        if (keptChain(n)) {
+            for (size_t i = 0; i < n.def->outputs.size(); ++i) {
+                if (n.def->outputs[i].port == port) return i;
+            }
+            return 0;
+        }
         if (n.kind == Node::Kind::Input || !n.spec) return 0;
         int i = n.spec->outputIndex(port);
         return i < 0 ? 0 : static_cast<size_t>(i);
@@ -518,6 +508,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // A node that repeats: an op with a repeat pair, repeat on, not bypassed (bypass
     // wins)
     static bool repeating(const Node& n) {
+        // A repeating instance: the expansion refused it without a pair, or until it fails with
+        // nothing inside that fails
+        if (keptChain(n)) return !n.bypass && n.repeat;
         int from, to;
         return n.kind == Node::Kind::Op && n.spec && !n.bypass && n.repeat &&
                n.spec->repeatPair(from, to) && neverFailsOk(n);
@@ -525,6 +518,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     // A node run per item: an op whose single-value ports get a list, not bypassed
     bool lifted(const Node& n) const {
+        if (keptChain(n) && !n.bypass) {
+            const Typing& t = graph.typing(n);
+            return t.ok && t.lifted;
+        }
         if (n.kind != Node::Kind::Op || !n.spec || n.bypass) return false;
         const Typing& t = graph.typing(n);
         return t.ok && t.lifted;
@@ -537,8 +534,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     // `until: fails` needs an op some inputs fail
     static bool neverFailsOk(const Node& n) {
-        return !n.repeat || n.repeat->until != RepeatMode::Until::Fails || !n.spec ||
-               n.spec->failsOnInput;
+        return !n.repeat || n.kind != Node::Kind::Op ||
+               n.repeat->until != RepeatMode::Until::Fails || !n.spec || n.spec->failsOnInput;
     }
 
     // A node's run key: its op's, or, for a repeating node, its passes' recipe: the
@@ -573,6 +570,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // value in its repeat pair's input instead (a pass after the first)
     ValueKey opKey(const NodeId& id, const ValueKey* main) {
         const Node& n = *graph.node(id);
+        if (keptChain(n)) return groupKey(id, main);
         int pairIn = -1, pairOut = -1;
         if (main) n.spec->repeatPair(pairIn, pairOut);
         std::vector<KeyInput> inputs;
@@ -639,6 +637,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (!n.value) return std::nullopt;
             return n.value->rope.size();
         }
+        if (n.kind == Node::Kind::Chain) return std::nullopt; // a group node's value is whole
         if (repeating(n)) return std::nullopt; // its passes' sizes aren't known up front
         if (lifted(n)) return std::nullopt;    // a list's size isn't known up front
         // outputSize is the first output's (an AEAD's tag isn't its ciphertext's size)
@@ -665,7 +664,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         size_t p = port;
         if (!resolve(node, p, nullptr)) return kAll;
         const Node& n = *graph.node(node);
-        if (n.kind == Node::Kind::Input || n.spec->inputs.empty() || repeating(n) || lifted(n))
+        if (n.kind == Node::Kind::Input || n.kind == Node::Kind::Chain || n.spec->inputs.empty() ||
+            repeating(n) || lifted(n))
             return kAll;
         const Wire* w = graph.wireInto(node, n.spec->inputs[0].id);
         if (!w) return kAll;
@@ -867,6 +867,18 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     RunPtr newJob(const NodeId& id, size_t port) {
         const Node& n = *graph.node(id);
         auto vk = *valueKey(id, port);
+        if (keptChain(n)) {
+            const Typing& ty = graph.typing(n);
+            if (!ty.ok) {
+                auto r = failedRun(vk, id,
+                                   {std::string("engine.errors.") + ty.error->name, ty.values, id});
+                runs[vk] = r;
+                return r;
+            }
+            if (repeating(n)) return newRepeatJob(id, port);
+            auto outs = newGroupJob(id, *runKey(id), nullptr, std::nullopt, 0);
+            return outs.at(port);
+        }
         // Types that don't hold (a wire whose type changed upstream after it was made: an item
         // type set, a wire taken away): the node's error, with no run
         if (n.kind == Node::Kind::Op && n.spec && !n.bypass) {
@@ -988,12 +1000,35 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         job->repeat = std::make_unique<RepeatJob>();
         RepeatJob& rr = *job->repeat;
         rr.mode = *n.repeat;
-        n.spec->repeatPair(rr.from, rr.to);
-        ValueType t = n.spec->outputs[static_cast<size_t>(rr.to)].type;
-        rr.textRule = rr.mode.text && (t == ValueType::Bytes || t == ValueType::Text);
-        rr.list = lifted(n); // a list's passes: the text rule and `same` look at its items
+        std::unique_ptr<Stage> st;
+        if (keptChain(n)) {
+            // A chain's pair: its main input's port, its main output's index
+            auto prog = programOf(id);
+            rr.from = 0;
+            rr.to = prog->pairTo;
+            VType t = n.def->outputs[static_cast<size_t>(rr.to)].valueType;
+            rr.list = lifted(n) || t.list;
+            rr.textRule = rr.mode.text && (t.base == ValueType::Bytes || t.base == ValueType::Text);
+            st = std::make_unique<Stage>();
+            st->node = id;
+            st->runKey = *runKey(id);
+            st->limits = prog->limits;
+            for (size_t p = 0; p < n.def->outputs.size(); ++p) {
+                auto r = std::make_shared<Run>();
+                r->serial = nextRun++;
+                r->key = *valueKey(id, p);
+                r->node = id;
+                r->port = p;
+                st->outs.push_back(r);
+            }
+        } else {
+            n.spec->repeatPair(rr.from, rr.to);
+            ValueType t = n.spec->outputs[static_cast<size_t>(rr.to)].type;
+            rr.textRule = rr.mode.text && (t == ValueType::Bytes || t == ValueType::Text);
+            rr.list = lifted(n); // a list's passes: the text rule and `same` look at its items
+            st = makeStage(id);
+        }
         rr.facts.on = true;
-        auto st = makeStage(id);
         st->mainIndex = rr.from;
         for (auto& r : st->outs) {
             r->job = job;
@@ -1014,15 +1049,24 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         ValueKey rk;
         if (rr.pass == 1) {
             rk = baseRunKey(head.node);
-            const std::string& port = n.spec->inputs[static_cast<size_t>(rr.from)].id;
-            if (const Wire* w = graph.wireInto(head.node, port))
+            const std::string port = pairInPort(n, rr);
+            if (const Wire* w = graph.wireInto(head.node, port)) {
                 mainRun = plan(w->from.node, portIndex(*graph.node(w->from.node), w->from.port));
+            } else if (keptChain(n)) {
+                // Nothing wired into a chain's main input: its default, else no input
+                auto prog = programOf(head.node);
+                if (prog->pairDefault) {
+                    mainRun =
+                        completeRun(prog->pairDefault->key, head.node, 0, prog->pairDefault->rope);
+                    mainRun->input = true;
+                }
+            }
             rr.input = mainRun;
         } else {
             mainRun = rr.prev[static_cast<size_t>(rr.to)];
             rk = opKey(head.node, &mainRun->key);
         }
-        size_t outs = n.spec->outputs.size();
+        size_t outs = outCount(n);
         std::vector<RunPtr> found(outs);
         bool hits = true, all = true;
         for (size_t p = 0; p < outs; ++p) {
@@ -1057,10 +1101,23 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     // Under mu. A pass's own job: the node's op on the pass before's output (or the node's input),
     // the other inputs as the graph wires them. Never fused: the pass needs its whole input.
+    // A repeat's pair input port: the op's, or the chain's main input
+    std::string pairInPort(const Node& n, const RepeatJob& rr) {
+        if (keptChain(n)) return programOf(n.id)->pairFrom;
+        return n.spec->inputs[static_cast<size_t>(rr.from)].id;
+    }
+
+    static size_t outCount(const Node& n) {
+        if (keptChain(n)) return n.def->outputs.size();
+        return n.spec ? n.spec->outputs.size() : 0;
+    }
+
     std::vector<RunPtr> newPassJob(Job& coord, const ValueKey& rk, const RunPtr& mainRun) {
         Stage& head = *coord.stages[0];
         const RepeatJob& rr = *coord.repeat;
         const Node& n = *graph.node(head.node);
+        // A chain's pass: a group job's run of its definition on the pass before's output
+        if (keptChain(n)) return newGroupJob(head.node, rk, mainRun, head.runKey, coord.priority);
         auto job = std::make_shared<Job>();
         job->order = nextOrder++;
         job->priority = coord.priority;
@@ -1137,7 +1194,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 if (givenUp(*rr.cur[to])) rr.cur = planPass(j);
                 head.main = rr.cur[to];
                 for (auto& r : rr.cur) {
-                    if (r->failed) return passFailed(j, r->failure);
+                    if (r->failed) return passFailed(j, relocated(r->failure, r->node, head.node));
                 }
                 // The size limit: a pass after the first past it isn't kept, and one being
                 // made stops there, not at its end
@@ -1245,7 +1302,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             rk = opKey(head.node, &out);
         }
         std::vector<RunPtr> outs;
-        for (size_t p = 0; p < n.spec->outputs.size(); ++p) {
+        for (size_t p = 0; p < outCount(n); ++p) {
             ValueKey vk = outputKey(rk, p);
             Rope v;
             if (!cache.get(vk, v)) return std::nullopt;
@@ -1321,6 +1378,20 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         f.errorValues = failure.values;
         if (rr.mode.until == RepeatMode::Until::Fails && rr.pass > 1)
             return finishRepeat(j, rr.prev, rr.pass - 1, "fails", false);
+        if (const Node* n = graph.node(head.node); n && keptChain(*n)) {
+            // A chain's pass failing: the inner node's error, with the pass
+            Failure named = failure;
+            named.values.push_back({"pass", std::to_string(rr.pass)});
+            named.values.push_back({"passes", std::to_string(rr.pass)});
+            f.stop = rr.mode.until == RepeatMode::Until::Fails ? "fails" : "error";
+            f.last = rr.pass - 1;
+            repeatFacts[head.runKey] = f;
+            head.main.reset();
+            for (auto& r : head.outs) {
+                if (!r->complete && !r->failed) failRun(r, named);
+            }
+            return StepResult::Finished;
+        }
         f.stop = rr.mode.until == RepeatMode::Until::Fails ? "fails" : "error";
         f.last = rr.pass - 1;
         repeatFacts[head.runKey] = f;
@@ -1351,6 +1422,724 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         auto it = liftFacts.find(*runKey(r.node));
         if (it == liftFacts.end()) return std::nullopt;
         return it->second;
+    }
+
+    // ---- chains run per item or repeating: the group job ---------------------------------------
+
+    // A group node's program, compiled once a generation (its wires and its definition decide it)
+    std::shared_ptr<const GroupProgram> programOf(const NodeId& id) {
+        auto it = programs.find(id);
+        if (it != programs.end()) return it->second;
+        auto p = compileGroup(graph, id, doc.chains(), id);
+        programs[id] = p;
+        return p;
+    }
+
+    // The key of what a group node's port reads: what's wired into it, or the main input's default
+    std::optional<ValueKey> portKey(const NodeId& id, const std::string& port,
+                                    const GroupProgram& p) {
+        if (const Wire* w = graph.wireInto(id, port)) {
+            const Node* from = graph.node(w->from.node);
+            if (auto k = valueKey(w->from.node, portIndex(*from, w->from.port))) return k;
+            KeyHasher h;
+            h.add(std::string("bm.novalue")).add(w->from.node).add(w->from.port);
+            return h.finish();
+        }
+        if (port == p.pairFrom && p.pairDefault) return p.pairDefault->key;
+        return std::nullopt;
+    }
+
+    static bool liftedPortOf(const GroupProgram& p, const std::string& port) {
+        return std::find(p.liftedPorts.begin(), p.liftedPorts.end(), port) != p.liftedPorts.end();
+    }
+
+    // The recipe an item's key starts from: the definition's engine form with the single inputs'
+    // keys put in and the items as placeholders, and the instance's limits
+    ValueKey groupBase(const GroupProgram& p, const std::map<std::string, ValueKey>& singles) {
+        KeyHasher h;
+        h.add(std::string("bm.group.base")).add(recipeKey(p, store.hasher().algo(), singles));
+        h.add(static_cast<uint64_t>(p.limits.outputAbsolute));
+        h.add(static_cast<uint64_t>(p.limits.timeMs));
+        return h.finish();
+    }
+
+    // A group node's run key: its recipe with its lists' keys; `main`, when given, is the key of
+    // its pair input's value instead (a pass after the first)
+    ValueKey groupKey(const NodeId& id, const ValueKey* main) {
+        auto p = programOf(id);
+        std::map<std::string, ValueKey> singles;
+        KeyHasher h;
+        h.add(std::string("bm.group.run"));
+        for (auto& port : p->ports) {
+            std::optional<ValueKey> k = main && port == p->pairFrom ? std::optional<ValueKey>(*main)
+                                                                    : portKey(id, port, *p);
+            if (!k) continue;
+            if (liftedPortOf(*p, port))
+                h.add(port).add(*k);
+            else
+                singles[port] = *k;
+        }
+        h.add(groupBase(*p, singles));
+        return h.finish();
+    }
+
+    // Under mu. A group node's job, for its value (`rk` its run key) or for a pass of its repeat
+    // (`rk` the pass's key, `mainRun` the pass before's output in its main input). Every input is
+    // read whole before it starts; the items run in stepGroup.
+    std::vector<RunPtr> newGroupJob(const NodeId& id, const ValueKey& rk, RunPtr mainRun,
+                                    std::optional<ValueKey> alsoCount, int priority) {
+        const Node& n = *graph.node(id);
+        auto prog = programOf(id);
+        auto job = std::make_shared<Job>();
+        job->kind = Job::Kind::Group;
+        job->order = nextOrder++;
+        job->priority = priority;
+        job->group = std::make_unique<GroupJob>();
+        job->group->program = prog;
+        auto st = std::make_unique<Stage>();
+        st->node = id;
+        st->runKey = rk;
+        st->alsoCount = alsoCount;
+        st->limits = prog->limits;
+        std::vector<RunPtr> outs;
+        for (size_t p = 0; p < n.def->outputs.size(); ++p) {
+            auto r = std::make_shared<Run>();
+            r->serial = nextRun++;
+            r->key = outputKey(rk, p);
+            r->node = id;
+            r->port = p;
+            r->job = job;
+            runs[r->key] = r;
+            st->outs.push_back(r);
+            outs.push_back(r);
+        }
+        planGroupSides(*st, *prog, mainRun, false);
+        if (!prog->liftedPorts.empty()) {
+            job->lift = std::make_unique<LiftJob>();
+            job->lift->ports = prog->liftedPorts;
+            for (auto& t : prog->outTypes) job->lift->outItems.push_back(t.base);
+        }
+        job->stages.push_back(std::move(st));
+        jobs.push_back(job);
+        return outs;
+    }
+
+    // The runs a group node's ports read: what's wired, the pass before's output in the main
+    // input (`mainRun`), or the main input's default; `skipPair`: the main input comes later
+    void planGroupSides(Stage& st, const GroupProgram& prog, const RunPtr& mainRun, bool skipPair) {
+        for (auto& port : prog.ports) {
+            if (port == prog.pairFrom && (mainRun || skipPair)) {
+                if (mainRun) st.sides[port] = mainRun;
+                continue;
+            }
+            if (const Wire* w = graph.wireInto(st.node, port)) {
+                st.sides[port] =
+                    plan(w->from.node, portIndex(*graph.node(w->from.node), w->from.port));
+            } else if (port == prog.pairFrom && prog.pairDefault) {
+                auto r = completeRun(prog.pairDefault->key, st.node, 0, prog.pairDefault->rope);
+                r->input = true;
+                st.sides[port] = r;
+            }
+        }
+    }
+
+    // The ports' values for one item's run: the single ones, and item `i` of each list
+    std::map<std::string, Rope> itemPorts(const GroupJob& gj, const LiftJob& lj, uint64_t i) {
+        std::map<std::string, Rope> ports = gj.singles;
+        for (size_t k = 0; k < lj.ports.size(); ++k) ports[lj.ports[k]] = lj.lists[k].itemRope(i);
+        return ports;
+    }
+
+    // Reads the inputs, pairs the lists, finds the recipe's run before (as a node run per item)
+    void beginGroup(Job& j) {
+        Stage& st = *j.stages[0];
+        GroupJob& gj = *j.group;
+        const GroupProgram& prog = *gj.program;
+        std::map<std::string, ValueKey> singleKeys;
+        for (auto& [port, r] : st.sides) {
+            if (liftedPortOf(prog, port)) continue;
+            gj.singles[port] = r->produced;
+            singleKeys[port] = r->key;
+        }
+        // A probe of a pass after the first: its main input is the pass before's output
+        bool passIn = gj.probe && gj.passInput;
+        if (passIn && !liftedPortOf(prog, prog.pairFrom))
+            gj.singles[prog.pairFrom] = gj.passInput->produced;
+        gj.begun = true;
+        st.begun = true;
+        if (!j.lift) {
+            st.progress.set(0, 0);
+            if (!gj.probe) countRun(st);
+            return;
+        }
+        LiftJob& lj = *j.lift;
+        for (auto& port : lj.ports) {
+            lj.lists.emplace_back(passIn && port == prog.pairFrom ? gj.passInput->produced
+                                                                  : st.sides.at(port)->produced);
+        }
+        for (size_t k = 1; k < lj.lists.size(); ++k) {
+            if (lj.lists[k].count() != lj.lists[0].count()) {
+                throw LiftFailure{{"engine.errors.listLengths",
+                                   {{"a", lj.ports[0]},
+                                    {"aCount", std::to_string(lj.lists[0].count())},
+                                    {"b", lj.ports[k]},
+                                    {"bCount", std::to_string(lj.lists[k].count())}},
+                                   st.node}};
+            }
+        }
+        lj.count = lj.lists.empty() ? 0 : lj.lists[0].count();
+        lj.begun = true;
+        if (gj.probe) return;
+        lj.base = groupBase(prog, singleKeys);
+        lj.keyed = lj.count <= kLiftMemoItems;
+        size_t outs = st.outs.size();
+        if (lj.keyed) {
+            std::shared_ptr<const LiftMemo> prev;
+            {
+                std::lock_guard<std::mutex> l(mu);
+                if (auto it = liftMemos.find(lj.base); it != liftMemos.end()) prev = it->second;
+            }
+            if (prev && prev->outs.size() == outs) {
+                std::vector<list::Reader> found;
+                for (size_t p = 0; p < outs && prev; ++p) {
+                    Rope v;
+                    if (!cache.get(prev->outs[p], v)) {
+                        prev.reset();
+                        break;
+                    }
+                    found.emplace_back(v);
+                }
+                if (prev) {
+                    lj.prev = prev;
+                    lj.prevLists = std::move(found);
+                }
+            }
+            lj.memo = std::make_shared<LiftMemo>();
+            lj.memo->items.reserve(static_cast<size_t>(lj.count));
+            lj.memo->at.reserve(static_cast<size_t>(lj.count));
+        }
+        // The instance's output budget is over the whole job: each output list's own bytes
+        uint64_t budget = prog.limits.outputAbsolute >= 0
+                              ? static_cast<uint64_t>(prog.limits.outputAbsolute)
+                              : UINT64_MAX;
+        lj.sinks.reserve(outs);
+        for (size_t p = 0; p < outs; ++p) lj.sinks.emplace_back(store, budget);
+        for (size_t p = 0; p < outs; ++p) {
+            lj.builders.push_back(
+                std::make_unique<list::Builder>(store, lj.sinks[p], lj.outItems.at(p)));
+        }
+        lj.starts.assign(outs, 0);
+        lj.pendFrom.assign(outs, 0);
+        lj.pendTo.assign(outs, 0);
+        st.progress.set(0, lj.count);
+        countRun(st);
+    }
+
+    // An item's run is done: its outputs into the lists, or its failure, naming the item
+    void groupItemDone(Job& j) {
+        Stage& st = *j.stages[0];
+        GroupJob& gj = *j.group;
+        LiftJob& lj = *j.lift;
+        GroupRunner& r = *gj.runner;
+        if (const auto& f = r.failure()) {
+            Failure fl{f->key, f->values, f->node};
+            for (auto it = fl.values.begin(); it != fl.values.end();) {
+                it =
+                    it->name == "item" || it->name == "items" ? fl.values.erase(it) : std::next(it);
+            }
+            gj.runner.reset();
+            throw LiftFailure{withItem(lj, std::move(fl))};
+        }
+        for (size_t p = 0; p < lj.sinks.size(); ++p) {
+            uint64_t at = 0, n = 0;
+            // Written straight into the list by the last op, or appended
+            if (!r.written(p, at, n)) {
+                at = lj.sinks[p].written();
+                appendListItem(lj.sinks[p], r.outputs()[p]);
+                n = lj.sinks[p].written() - at;
+            }
+            lj.builders[p]->add(at, n);
+        }
+        if (!lj.builders.empty()) remember(lj, static_cast<uint32_t>(lj.builders[0]->count() - 1));
+        ++lj.ran;
+        gj.runner.reset();
+        ++lj.next;
+        st.progress.set(lj.next, lj.count);
+    }
+
+    // An output the definition leaves unwired gives no value
+    Failure unwiredOutput(const Stage& st, size_t p) {
+        const GroupProgram& prog = *programOf(st.node);
+        return {"engine.errors.inputMissing", {{"name", prog.outputs.at(p).first}}, st.node};
+    }
+
+    StepResult finishGroupItems(Job& j, size_t& used, uint64_t spent, size_t feed) {
+        Stage& st = *j.stages[0];
+        LiftJob& lj = *j.lift;
+        const GroupProgram& prog = *j.group->program;
+        flushPending(lj);
+        std::vector<Rope> outs;
+        for (size_t p = 0; p < lj.sinks.size(); ++p) {
+            lj.sinks[p].setBudget(UINT64_MAX);
+            lj.builders[p]->finish();
+            outs.push_back(lj.sinks[p].finish());
+        }
+        std::lock_guard<std::mutex> l(mu);
+        LiftStatus f;
+        f.on = true;
+        f.items = lj.count;
+        f.done = lj.count;
+        f.reused = lj.reused;
+        liftFacts[st.runKey] = f;
+        if (lj.memo) {
+            for (auto& r : st.outs) lj.memo->outs.push_back(r->key);
+            keepMemo(lj.base, lj.memo);
+        }
+        for (size_t p = 0; p < st.outs.size(); ++p) {
+            if (prog.outputs.at(p).second < 0) {
+                failRun(st.outs[p], unwiredOutput(st, p));
+                continue;
+            }
+            st.outs[p]->produced = std::move(outs[p]);
+            finishRun(st.outs[p], nullptr);
+        }
+        used = slicesUsed(spent, feed);
+        return StepResult::Finished;
+    }
+
+    StepResult finishGroupOnce(Job& j, size_t& used, uint64_t spent, size_t feed) {
+        Stage& st = *j.stages[0];
+        GroupJob& gj = *j.group;
+        const GroupProgram& prog = *gj.program;
+        std::lock_guard<std::mutex> l(mu);
+        GroupRunner& r = *gj.runner;
+        if (const auto& f = r.failure()) {
+            failFrom(j, 0, {f->key, f->values, f->node}, false);
+            used = slicesUsed(spent, feed);
+            return StepResult::Finished;
+        }
+        for (size_t p = 0; p < st.outs.size(); ++p) {
+            if (prog.outputs.at(p).second < 0) {
+                failRun(st.outs[p], unwiredOutput(st, p));
+                continue;
+            }
+            const Rope& v = r.outputs()[p];
+            if (prog.limits.outputAbsolute >= 0 &&
+                v.size() > static_cast<uint64_t>(prog.limits.outputAbsolute)) {
+                // The instance's output budget: its value is whole, so past it is an error
+                failRun(st.outs[p], {"engine.errors.limitOutput",
+                                     {{"budget", byteCount(prog.limits.outputAbsolute)}},
+                                     st.node});
+                continue;
+            }
+            st.outs[p]->produced = v;
+            finishRun(st.outs[p], nullptr);
+        }
+        gj.runner.reset();
+        used = slicesUsed(spent, feed);
+        return StepResult::Finished;
+    }
+
+    void noteAt(Job& j) {
+        GroupJob& gj = *j.group;
+        NodeId at = gj.runner ? gj.runner->at() : NodeId();
+        std::lock_guard<std::mutex> l(mu);
+        gj.at = std::move(at);
+    }
+
+    // Under mu. A probe for pass `pass` > 1 needs that pass's input: the pass before's output,
+    // which the node's repeat made. Nothing when it's there; else waits on the repeat, once.
+    std::optional<StepResult> probePassInput(Job& j) {
+        GroupJob& gj = *j.group;
+        Stage& st = *j.stages[0];
+        if (gj.pass <= 1 || gj.passInput) return std::nullopt;
+        RunPtr found;
+        if (auto it = runs.find(*gj.passKey); it != runs.end() && it->second->complete)
+            found = it->second;
+        Rope v;
+        if (!found && cache.get(*gj.passKey, v)) found = completeRun(*gj.passKey, st.node, 0, v);
+        if (found) {
+            gj.passInput = found;
+            return std::nullopt;
+        }
+        RunPtr node = plan(st.node, 0);
+        if (!gj.waitedRepeat && !node->complete && !node->failed) {
+            gj.waitedRepeat = true;
+            raiseWant(node, kAll, j.priority);
+            j.waitingOn = node;
+            j.waitingMain = false;
+            node->waiters.push_back(jobOf(j));
+            return StepResult::Waiting;
+        }
+        if (!gj.waitedRepeat) {
+            gj.waitedRepeat = true;
+            return probePassInput(j);
+        }
+        uint64_t ran = 0;
+        if (auto it = repeatFacts.find(*runKey(st.node)); it != repeatFacts.end())
+            ran = it->second.last;
+        failFrom(j, 0,
+                 {"engine.errors.chainNoPass",
+                  {{"node", st.node},
+                   {"pass", std::to_string(gj.pass)},
+                   {"passes", std::to_string(ran)}},
+                  st.node},
+                 false);
+        return StepResult::Finished;
+    }
+
+    // A chain instance's group job (group.h): its definition's program once per item, about a
+    // slice's budget of work a slice, so a cancel or an edit lands within an item; an item found
+    // by its own key (unchanged since the recipe's run before) isn't run. An item's failure stops
+    // the instance, naming the item and the inner node.
+    StepResult stepGroup(Job& j, size_t maxChunks, size_t& used) {
+        used = 1;
+        Stage& st = *j.stages[0];
+        GroupJob& gj = *j.group;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            if (j.cancel.cancelled()) {
+                abandon(j, 0, true);
+                return StepResult::Finished;
+            }
+            if (!gj.begun) {
+                for (auto& [port, r] : st.sides) {
+                    if (!refresh(r)) {
+                        abandon(j, 0, true);
+                        return StepResult::Finished;
+                    }
+                }
+                for (auto& [port, r] : st.sides) {
+                    if (r->failed) {
+                        failFrom(j, 0, r->failure, true);
+                        return StepResult::Finished;
+                    }
+                }
+                for (auto& [port, r] : st.sides) {
+                    if (r->complete) continue;
+                    raiseWant(r, kAll, j.priority);
+                    j.waitingOn = r;
+                    j.waitingMain = false;
+                    r->waiters.push_back(jobOf(j));
+                    return StepResult::Waiting;
+                }
+                if (gj.probe) {
+                    if (auto res = probePassInput(j)) return *res;
+                } else if (wantsMet(j)) {
+                    return StepResult::Suspended;
+                }
+                // The instance's time is over the whole job (all its items)
+                if (st.limits.timeMs >= 0) j.cancel.setDeadline(st.limits.timeMs);
+            }
+        }
+        size_t chunk = store.config().chunkSize;
+        size_t feed = exec.pieceBytes() ? std::min(exec.pieceBytes(), chunk) : chunk;
+        uint64_t budget = static_cast<uint64_t>(std::max<size_t>(maxChunks, 1)) * feed;
+        uint64_t spent = 0;
+        try {
+            if (!gj.begun) beginGroup(j);
+            if (gj.probe) return stepProbe(j, budget, used, feed);
+            if (!j.lift) {
+                if (!gj.runner)
+                    gj.runner =
+                        std::make_unique<GroupRunner>(store, gj.program, gj.singles, j.cancel);
+                if (!gj.runner->advance(budget, spent)) {
+                    noteAt(j);
+                    used = slicesUsed(spent, feed);
+                    return StepResult::Ready;
+                }
+                return finishGroupOnce(j, used, spent, feed);
+            }
+            LiftJob& lj = *j.lift;
+            while (spent < budget) {
+                if (j.cancel.cancelled()) throw Cancelled();
+                if (!gj.runner) {
+                    if (lj.next == lj.count) return finishGroupItems(j, used, spent, feed);
+                    if (reuseItem(j)) {
+                        spent += 64;
+                        continue;
+                    }
+                    flushPending(lj);
+                    gj.runner = std::make_unique<GroupRunner>(store, gj.program,
+                                                              itemPorts(gj, lj, lj.next), j.cancel);
+                    const auto& lim = gj.program->limits;
+                    gj.runner->writeOutputsTo(&lj.sinks,
+                                              lim.outputAbsolute >= 0
+                                                  ? static_cast<uint64_t>(lim.outputAbsolute)
+                                                  : UINT64_MAX);
+                }
+                if (!gj.runner->advance(budget - spent, spent)) break;
+                groupItemDone(j);
+            }
+            noteAt(j);
+            used = slicesUsed(spent, feed);
+            return StepResult::Ready;
+        } catch (const Cancelled&) {
+            std::lock_guard<std::mutex> l(mu);
+            abandon(j, 0, true);
+            return StepResult::Finished;
+        } catch (const LiftFailure& f) {
+            std::lock_guard<std::mutex> l(mu);
+            failFrom(j, 0, f.failure, false);
+            return StepResult::Finished;
+        } catch (const OpError& e) {
+            // The instance's own: its time over the job, its output budget, a list it can't read
+            std::lock_guard<std::mutex> l(mu);
+            if (e.kind() == OpError::Kind::Cancelled)
+                abandon(j, 0, true);
+            else
+                failFrom(j, 0, {e.key(""), e.values(), st.node}, false);
+            return StepResult::Finished;
+        }
+    }
+
+    // A probe's run: its item (or pass), every inner value kept; the one asked for is its value,
+    // and the others are cached under their own probe keys for the monitors beside it
+    StepResult stepProbe(Job& j, uint64_t budget, size_t& used, size_t feed) {
+        Stage& st = *j.stages[0];
+        GroupJob& gj = *j.group;
+        uint64_t spent = 0;
+        auto withWhere = [&](std::vector<ErrorValue> values) {
+            for (auto it = values.begin(); it != values.end();) {
+                it = it->name == "item" || it->name == "items" ? values.erase(it) : std::next(it);
+            }
+            if (j.lift) {
+                values.push_back({"item", std::to_string(gj.item + 1)});
+                values.push_back({"items", std::to_string(j.lift->count)});
+            }
+            if (gj.pass) values.push_back({"pass", std::to_string(gj.pass)});
+            return values;
+        };
+        if (!gj.runner) {
+            std::map<std::string, Rope> ports = gj.singles;
+            if (j.lift) {
+                if (gj.item >= j.lift->count) {
+                    std::lock_guard<std::mutex> l(mu);
+                    failFrom(j, 0,
+                             {"engine.errors.chainNoItem",
+                              {{"node", st.node},
+                               {"item", std::to_string(gj.item + 1)},
+                               {"items", std::to_string(j.lift->count)}},
+                              st.node},
+                             false);
+                    return StepResult::Finished;
+                }
+                ports = itemPorts(gj, *j.lift, gj.item);
+            }
+            gj.runner = std::make_unique<GroupRunner>(store, gj.program, ports, j.cancel, true);
+            gj.singles = std::move(ports);
+        }
+        if (!gj.runner->advance(budget, spent)) {
+            noteAt(j);
+            used = slicesUsed(spent, feed);
+            return StepResult::Ready;
+        }
+        const GroupProgram& prog = *gj.program;
+        GroupRunner& r = *gj.runner;
+        std::lock_guard<std::mutex> l(mu);
+        // The values beside it, for the other monitors of this item
+        for (const auto& step : prog.steps) {
+            for (size_t p = 0; p < step.outs.size(); ++p) {
+                Rope v;
+                std::shared_ptr<const GroupFailure> bad;
+                if (step.path == gj.probeNode && p == gj.probePort) continue;
+                if (r.value(step.path, p, v, bad) && !bad)
+                    cache.put(probeKey(st.runKey, gj.item, step.path, p), v);
+            }
+        }
+        const RunPtr& out = st.outs[0];
+        Rope v;
+        std::shared_ptr<const GroupFailure> bad;
+        bool have = r.value(gj.probeNode, gj.probePort, v, bad);
+        if (!have) {
+            // A Chain input inside: the item's (or pass's) value of its port
+            const ChainDef* def = graph.node(st.node)->def.get();
+            std::string local = gj.probeNode.substr(st.node.size() + 1);
+            auto in = def->nodes.find(local);
+            if (in != def->nodes.end() && in->second.kind == Node::Kind::ChainInput) {
+                auto it = gj.singles.find(in->second.port);
+                if (it != gj.singles.end()) {
+                    v = it->second;
+                    have = true;
+                } else if (in->second.value) {
+                    v = in->second.value->rope;
+                    have = true;
+                }
+            }
+        }
+        if (bad) {
+            failRun(out, {bad->key, withWhere(bad->values), bad->node});
+        } else if (!have) {
+            failRun(out, {"engine.errors.inputMissing", {{"name", gj.probeNode}}, gj.probeNode});
+        } else {
+            out->produced = v;
+            finishRun(out, nullptr);
+        }
+        gj.runner.reset();
+        used = slicesUsed(spent, feed);
+        return StepResult::Finished;
+    }
+
+    ValueKey probeKey(const ValueKey& runKey, uint64_t item, const NodeId& path, size_t port) {
+        KeyHasher h;
+        h.add(std::string("bm.group.probe")).add(runKey).add(item).add(path);
+        h.add(static_cast<uint64_t>(port));
+        return h.finish();
+    }
+
+    // Under mu. A request on a node inside group node `g`: the run of its item (or pass) gives its
+    // value. The pass's key is worked out through the passes before it (their recipes, no values).
+    void probeRequest(const TicketPtr& t, const NodeId& g) {
+        const Request& rq = t->req_;
+        const Node& gn = *graph.node(g);
+        auto prog = programOf(g);
+        auto fail = [&](Failure f) {
+            t->outcome_ = Ticket::Outcome::Error;
+            t->status_.state = NodeState::Error;
+            t->status_.errorKey = f.key;
+            t->status_.errorValues = f.values;
+            t->status_.errorNode = f.node;
+        };
+        size_t port = 0;
+        if (const GroupProgram::Step* step = prog->step(rq.node)) {
+            if (!rq.port.empty()) {
+                int i = -1;
+                if (step->spec) {
+                    i = step->spec->outputIndex(rq.port);
+                } else {
+                    for (size_t k = 0; k < step->sub->outputs.size(); ++k) {
+                        if (step->sub->outputs[k].first == rq.port) i = static_cast<int>(k);
+                    }
+                }
+                if (i < 0) {
+                    fail({"engine.errors.graphUnknownPort",
+                          {{"node", rq.node}, {"port", rq.port}},
+                          rq.node});
+                    return;
+                }
+                port = static_cast<size_t>(i);
+            }
+        } else {
+            std::string local = rq.node.substr(g.size() + 1);
+            auto in = gn.def->nodes.find(local);
+            if (in == gn.def->nodes.end() || in->second.kind != Node::Kind::ChainInput) {
+                fail({"engine.errors.graphUnknownNode", {{"node", rq.node}}, rq.node});
+                return;
+            }
+        }
+        uint64_t item = rq.item ? rq.item - 1 : 0;
+        uint64_t pass = repeating(gn) ? std::max<uint64_t>(rq.pass, 1) : 0;
+        // The pass's run key, through the passes before it
+        ValueKey rk = repeating(gn) ? baseRunKey(g) : *runKey(g);
+        std::optional<ValueKey> passKey;
+        for (uint64_t k = 1; k < pass; ++k) {
+            ValueKey out = outputKey(rk, static_cast<size_t>(prog->pairTo));
+            passKey = out;
+            rk = opKey(g, &out);
+        }
+        ValueKey key = probeKey(rk, item, rq.node, port);
+        RunPtr run;
+        if (auto it = runs.find(key);
+            it != runs.end() && (!it->second->job || !it->second->job->cancel.cancelled())) {
+            run = it->second;
+        }
+        Rope v;
+        if (!run && cache.get(key, v)) run = completeRun(key, rq.node, port, std::move(v));
+        if (!run) {
+            auto job = std::make_shared<Job>();
+            job->kind = Job::Kind::Group;
+            job->order = nextOrder++;
+            job->priority = rq.priority;
+            job->group = std::make_unique<GroupJob>();
+            GroupJob& gj = *job->group;
+            gj.program = prog;
+            gj.probe = true;
+            gj.probeNode = rq.node;
+            gj.probePort = port;
+            gj.item = item;
+            gj.pass = pass;
+            gj.passKey = passKey;
+            auto st = std::make_unique<Stage>();
+            st->node = g;
+            st->runKey = rk;
+            st->limits = prog->limits;
+            run = std::make_shared<Run>();
+            run->serial = nextRun++;
+            run->key = key;
+            run->node = rq.node;
+            run->port = port;
+            run->job = job;
+            runs[key] = run;
+            st->outs.push_back(run);
+            planGroupSides(*st, *prog, nullptr, pass > 1);
+            if (!prog->liftedPorts.empty()) {
+                job->lift = std::make_unique<LiftJob>();
+                job->lift->ports = prog->liftedPorts;
+            }
+            job->stages.push_back(std::move(st));
+            jobs.push_back(job);
+        }
+        requested[t->id_] = {rq.node, port};
+        attachRun(t, run);
+    }
+
+    // An instance run per item or repeating: its own node's state, with its items or passes, and
+    // the inner node it follows (the one that runs, or the one that failed)
+    NodeStatus groupStatus(const NodeId& id) {
+        const Node* n = graph.node(id);
+        if (!n) return {};
+        NodeStatus s = statusOf(id, *n);
+        auto prog = programOf(id);
+        const GroupJob* live = nullptr;
+        if (auto k = valueKey(id, 0)) {
+            if (auto it = runs.find(*k); it != runs.end() && it->second->job) {
+                const Job& j = *it->second->job;
+                if (j.kind == Job::Kind::Group) {
+                    live = j.group.get();
+                    if (j.lift && j.lift->begun) {
+                        s.lift.on = true;
+                        s.lift.items = j.lift->count;
+                        s.lift.done = j.lift->next;
+                        s.lift.reused = j.lift->reused;
+                    }
+                } else if (j.kind == Job::Kind::Repeat && !j.repeat->cur.empty()) {
+                    const RunPtr& cur = j.repeat->cur[static_cast<size_t>(j.repeat->to)];
+                    if (cur && cur->job && cur->job->kind == Job::Kind::Group) {
+                        live = cur->job->group.get();
+                        if (cur->job->lift && cur->job->lift->begun) {
+                            s.lift.on = true;
+                            s.lift.items = cur->job->lift->count;
+                            s.lift.done = cur->job->lift->next;
+                        }
+                    }
+                }
+            }
+        }
+        if (repeating(*n)) {
+            s.repeat.on = true;
+            if (s.repeat.passes == 0) {
+                if (auto it = repeatFacts.find(*runKey(id)); it != repeatFacts.end())
+                    s.repeat = it->second;
+            }
+        } else if (lifted(*n) && !s.lift.on) {
+            if (auto it = liftFacts.find(*runKey(id)); it != liftFacts.end()) s.lift = it->second;
+            s.lift.on = true;
+        }
+        if (s.state == NodeState::Error) {
+            if (auto k = valueKey(id, 0)) {
+                if (auto it = runs.find(*k); it != runs.end() && it->second->failed)
+                    s.errorNode = relocated(it->second->failure, it->second->node, id).node;
+            }
+        }
+        if (s.state == NodeState::Error && s.errorNode != id && !s.errorNode.empty()) {
+            s.inner = s.errorNode;
+            s.innerOp = prog->opOf(s.inner);
+        } else if (live && !live->at.empty() &&
+                   (s.state == NodeState::Running || s.state == NodeState::Waiting)) {
+            s.inner = live->at;
+            s.innerOp = prog->opOf(s.inner);
+        }
+        return s;
     }
 
     // ---- demand -------------------------------------------------------------------------------
@@ -1613,7 +2402,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 t->status_.state = NodeState::Error;
                 t->status_.errorKey = f->key;
                 t->status_.errorValues = f->values;
-                t->status_.errorNode = f->node;
+                t->status_.errorNode = relocated(*f, r.node, t->req_.node).node;
                 if (auto facts = factsFor(r)) t->status_.repeat = *facts;
                 if (auto facts = liftFactsFor(r)) t->status_.lift = *facts;
             } else {
@@ -1792,8 +2581,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (j.kind == Job::Kind::Whole && !j.stages.empty() && j.stages[0]->begun) return false;
         // So is a repeating node's run, once its first pass is planned
         if (j.kind == Job::Kind::Repeat && j.repeat->begun) return false;
-        // And a node run per item's, once its items are read
+        // And a node run per item's, once its items are read; and a chain's group job, once begun
         if (j.kind == Job::Kind::Lift && j.lift->begun) return false;
+        if (j.kind == Job::Kind::Group && j.group->begun) return false;
         for (auto& st : j.stages) {
             for (size_t p = 0; p < st->outs.size(); ++p) {
                 const Run& r = *st->outs[p];
@@ -1842,6 +2632,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     }
 
     StepResult step(Job& j, size_t maxChunks, size_t& used) {
+        if (j.kind == Job::Kind::Group) return stepGroup(j, maxChunks, used);
         if (j.kind == Job::Kind::Seek) return stepSeek(j, used);
         if (j.kind == Job::Kind::Repeat) return stepRepeat(j, used);
         // A node run per item reads its lists and every other input whole
@@ -3162,11 +3953,20 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         t->req_ = rq;
         if (!known) return t;
         const Node* n = graph.node(rq.node);
+        if (!n) {
+            // Inside a group node: one item's (or pass's) run gives it
+            NodeId g = groupOf(instances, rq.node);
+            if (!g.empty() && graph.node(g)) {
+                probeRequest(t, g);
+                return t;
+            }
+        }
         size_t port = 0;
         bool badPort = false;
         if (n && !rq.port.empty()) {
             badPort = (n->kind == Node::Kind::Op && n->spec && n->spec->outputIndex(rq.port) < 0) ||
-                      (n->kind == Node::Kind::Input && rq.port != kInputPort);
+                      (n->kind == Node::Kind::Input && rq.port != kInputPort) ||
+                      (keptChain(*n) && !n->def->output(rq.port));
             if (!badPort) port = portIndex(*n, rq.port);
         }
         if (!n || badPort) {
@@ -3206,9 +4006,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     // A ticket on a run of its value: planned (in progress, cached, or a new job), and its window
     // wanted from it
-    void attach(const TicketPtr& t, size_t port) {
+    void attach(const TicketPtr& t, size_t port) { attachRun(t, plan(t->req_.node, port)); }
+
+    void attachRun(const TicketPtr& t, RunPtr run) {
         const Request& rq = t->req_;
-        RunPtr run = plan(rq.node, port);
         ticketRuns[t->id_] = run;
         run->tickets.push_back(t->id_);
         if (run->failed) {
@@ -3338,6 +4139,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             s.errorNode = id;
             return s;
         }
+        if (ci.mode == ChainInstance::Mode::Bypassed) {
+            s.state = NodeState::Bypassed;
+            return s;
+        }
+        if (ci.mode == ChainInstance::Mode::Group) return groupStatus(id);
         std::vector<NodeStatus> outs;
         for (auto& [port, src] : ci.outputs) {
             NodeStatus out = status(src.node);
@@ -3629,6 +4435,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                                : j->kind == Job::Kind::Whole  ? "whole"
                                : j->kind == Job::Kind::Repeat ? "repeat"
                                : j->kind == Job::Kind::Lift   ? "lift"
+                               : j->kind == Job::Kind::Group  ? "group"
                                                               : "seek";
             std::string l =
                 "  job " + jobName(j.get()) + " " + kind + " [" + stages +
@@ -3820,12 +4627,13 @@ uint64_t Evaluator::edit(const Edit& edit) {
         // node's failed runs, which a limit may have decided; an instance's, its inner nodes'
         auto& c = *core_;
         std::vector<NodeId> nodes{edit.nodeId};
-        if (auto it = c.instances.find(edit.nodeId); it != c.instances.end())
+        if (auto it = c.instances.find(edit.nodeId);
+            it != c.instances.end() && it->second.mode == ChainInstance::Mode::Inlined)
             nodes = it->second.inner;
         for (auto& id : nodes) {
             const Node* n = c.graph.node(id);
-            if (!n || !n->spec) continue;
-            for (size_t p = 0; p < n->spec->outputs.size(); ++p) {
+            if (!n || (!n->spec && !EvalCore::keptChain(*n))) continue;
+            for (size_t p = 0; p < EvalCore::outCount(*n); ++p) {
                 if (auto k = c.valueKey(id, p)) {
                     auto it = c.runs.find(*k);
                     if (it != c.runs.end() && (it->second->failed || it->second->cut))

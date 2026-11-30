@@ -156,6 +156,8 @@ export class WorkerTransport implements BmTransport {
         ...(req.priority !== undefined ? { priority: req.priority } : {}),
         ...(req.pin !== undefined ? { pin: req.pin } : {}),
         ...(req.format ? { format: true } : {}),
+        ...(req.item ? { item: req.item } : {}),
+        ...(req.pass ? { pass: req.pass } : {}),
       }),
       req.rid
     );

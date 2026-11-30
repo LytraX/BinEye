@@ -1,6 +1,6 @@
 import type { Edge, PortRef } from '../../../format/words';
 import type { OpSpec } from '../op-spec';
-import { isList, itemOf, typing, type Typing } from '../list-types';
+import { isList, itemOf, listOf, typing, type Typing } from '../list-types';
 import { bypassRules } from './bypass';
 import { chainPorts, promotedParams } from './chain-interface';
 import { CHECK_FAILURES, CHECK_PASSED, nextLetter } from './check';
@@ -225,6 +225,11 @@ export function portRules(specOf: OpLookup) {
       const item = e ? itemOf(outputTypeOf(sheet, e.from, seen)) : null;
       if (item) for (const p of node.pins) fixed.outputs[p.id] = item;
     }
+    if (node.kind === 'chain') {
+      const flow = chainFlow(sheet, node, fixed, seen);
+      memo.set(nodeId, flow);
+      return flow;
+    }
     if (node.kind !== 'op') {
       memo.set(nodeId, fixed);
       return fixed;
@@ -254,6 +259,44 @@ export function portRules(specOf: OpLookup) {
     return flow;
   }
 
+  /**
+   * A chain instance's flow (bitsmixer-chains.md 3.2), the lifting rule at its ports: a list into a
+   * single-value Chain input or a wired promoted parameter runs the whole chain per item, and every
+   * output gives a list; an output that's a list or a record per item is refused, as for an op. A
+   * bypassed instance's pair gives what its input gets.
+   */
+  function chainFlow(
+    sheet: FlowSheet,
+    node: Extract<BmUiNode, { kind: 'chain' }>,
+    fixed: NodeFlow,
+    seen: Set<string>
+  ): NodeFlow {
+    const ports = portsOf(node);
+    const inputs: Record<string, string> = {};
+    const liftedPorts: string[] = [];
+    for (const e of sheet.edges) {
+      if (e.to.node !== node.id) continue;
+      const carried = outputTypeOf(sheet, e.from, seen);
+      inputs[e.to.port] = carried;
+      const port = ports.find(p => p.id === e.to.port && p.direction === 'in');
+      if (port && !isList(port.type) && itemOf(carried) !== null) liftedPorts.push(e.to.port);
+    }
+    const outputs: Record<string, string> = { ...fixed.outputs };
+    let t: Typing = { ok: true, lifted: liftedPorts.length > 0, liftedPorts, outputs };
+    if (liftedPorts.length) {
+      for (const o of chainPorts(node.definition).outputs) {
+        if (isList(o.valueType) || o.valueType === 'record') {
+          t = { ok: false, error: isList(o.valueType) ? 'listOfLists' : 'listOfRecords' };
+          break;
+        }
+        outputs[o.port] = listOf(o.valueType);
+      }
+    }
+    const pair = passingPair(node);
+    if (pair && inputs[pair.from] !== undefined) outputs[pair.to] = inputs[pair.from];
+    return { typing: t, outputs: t.ok ? outputs : fixed.outputs };
+  }
+
   /** The type an output port gives in this sheet (`flowOf`) */
   function outputTypeOf(sheet: FlowSheet, from: PortRef, seen?: Set<string>): string {
     return flowOf(sheet, from.node, seen).outputs[from.port] ?? 'bytes';
@@ -278,7 +321,7 @@ export function portRules(specOf: OpLookup) {
     return op ? activeConverter(edge, op) : null;
   }
 
-  /** The saved wire that needs a run per item at a single-value chain port. */
+  /** The first single-value chain port a list is wired into: the instance runs per item */
   function chainListInput(sheet: FlowSheet, node: BmUiNode): string | undefined {
     if (node.kind !== 'chain') return undefined;
     return portsOf(node).find(port => {
@@ -323,10 +366,10 @@ export function portRules(specOf: OpLookup) {
         ? 'in'
         : null;
     }
-    if (node.kind === 'opaque' || chainListInput(sheet, node)) return FILE_OUT;
+    if (node.kind === 'opaque') return FILE_OUT;
     // The Check monitor's outputs always have a value: a row without one counts as not passed
     if (node.kind === 'monitor.check') return null;
-    // Bypassed: only the input it passes on
+    // Bypassed (an op, or a chain): only the input it passes on
     const pair = passingPair(node);
     const inputs =
       node.kind === 'monitor.hex' ||
@@ -334,12 +377,14 @@ export function portRules(specOf: OpLookup) {
       node.kind === 'monitor.tree' ||
       node.kind === 'monitor.entropy'
         ? [MONITOR_IN]
-        : node.kind === 'chain'
-          ? chainPorts(node.definition)
-              .inputs.filter(p => !p.default || edgeTo(sheet.edges, { node: nodeId, port: p.port }))
-              .map(p => p.port)
-          : pair
-            ? [pair.from]
+        : pair
+          ? [pair.from]
+          : node.kind === 'chain'
+            ? chainPorts(node.definition)
+                .inputs.filter(
+                  p => !p.default || edgeTo(sheet.edges, { node: nodeId, port: p.port })
+                )
+                .map(p => p.port)
             : (specOf(node.op)?.inputs ?? []).filter(p => !p.optional).map(p => p.id);
     for (const port of inputs) {
       const edge = edgeTo(sheet.edges, { node: nodeId, port });

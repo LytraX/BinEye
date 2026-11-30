@@ -200,6 +200,12 @@ export interface BmRequestOptions {
   pin?: boolean;
   format?: boolean;
   signal?: AbortSignal;
+  /**
+   * A node inside a chain instance that runs per item or repeats (a path under it): the item and
+   * the pass (from 1) whose run gives its value
+   */
+  item?: number;
+  pass?: number;
 }
 
 /** A window of a node's output */
@@ -346,6 +352,8 @@ export interface BmPieceRequest {
   priority?: number;
   pin?: boolean;
   format?: boolean;
+  item?: number;
+  pass?: number;
 }
 
 /** The engine's reply to a window request (the host's own errors share the shape) */

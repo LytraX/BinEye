@@ -37,16 +37,21 @@ export const sheetFromDoc = documentSheetReader(specOf);
 /** The sheet's node as the manifest's */
 export function nodeToDoc(n: BmUiNode): NodeDoc {
   switch (n.kind) {
-    case 'chain':
+    case 'chain': {
+      // Its repeat is the sheet's (setRepeat), as an op's is; bypass is on its document node
+      const { repeat: _was, ...raw } = n.raw;
+      void _was;
       return {
-        ...n.raw,
+        ...raw,
         x: n.x,
         y: n.y,
         chain: n.definition.id,
         hash: n.definition.hash,
         params: n.params,
         ...(n.forms ? { forms: n.forms } : {}),
+        ...(n.repeat ? { repeat: manifestRepeat(n.repeat) } : {}),
       };
+    }
     case 'chainInput':
     case 'chainOutput':
       return { ...n.raw, x: n.x, y: n.y };

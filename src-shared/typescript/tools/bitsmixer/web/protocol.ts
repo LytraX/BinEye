@@ -65,6 +65,9 @@ export type ToWorker =
       priority?: number;
       pin?: boolean;
       format?: boolean;
+      /** A node inside a chain run per item or repeating: its item and pass (from 1) */
+      item?: number;
+      pass?: number;
     }
   | { t: 'cancel'; id: number; rid: number }
   /**

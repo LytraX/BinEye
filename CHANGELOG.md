@@ -14,6 +14,14 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Added
 
+- BitsMixer: chains, your own ops made from a sheet. Select some nodes and collapse them into a
+  chain: it becomes one node with the inputs, outputs and parameters you choose, and opens back
+  into its sheet to edit, with a breadcrumb back out. Edits change every use in the document, or
+  keep one as a copy. Chains go into a library shared by your documents, with marks that say when
+  a document's copy is older or changed, an update that shows what it changes, and export and
+  import of chains as files. Wire a list into a chain and it runs on each item; repeat a chain
+  until it fails, until nothing changes or a set number of times, and step through its items or
+  passes inside; bypass it to pass its main input on.
 - BitsMixer: Detect format identifies binaries from their signatures and exposes matches as a
   record. Bytes outputs show the matches in a badge with signature offsets and shortcuts to the
   op that reads them: Parse media, List archive, or the gzip, zlib, bzip2, XZ, LZMA and Zstandard

@@ -7,6 +7,28 @@ import type { OpParam } from '../op-spec';
 import { defaultParam } from './op-defaults';
 import type { OpLookup } from './ports';
 
+/**
+ * Bypass's and Repeat's pair on a chain (bitsmixer-chains.md 3.3), the engine's rule
+ * (`finishChain`): the definition's `pair` when its two ports have one type, else its one Chain
+ * input and its one Chain output when they have the same type; null when there's none
+ */
+export function chainPair(
+  definition: ChainDoc
+): { from: string; to: string; declared: boolean } | null {
+  const { inputs, outputs } = chainPorts(definition);
+  if (definition.pair) {
+    const from = inputs.find(p => p.port === definition.pair?.from);
+    const to = outputs.find(p => p.port === definition.pair?.to);
+    return from && to && from.valueType === to.valueType
+      ? { from: from.port, to: to.port, declared: true }
+      : null;
+  }
+  if (inputs.length !== 1 || outputs.length !== 1) return null;
+  const [from] = inputs;
+  const [to] = outputs;
+  return from.valueType === to.valueType ? { from: from.port, to: to.port, declared: false } : null;
+}
+
 export function chainPorts(definition: ChainDoc) {
   return {
     inputs: definition.sheet.nodes

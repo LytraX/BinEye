@@ -28,7 +28,8 @@ import { chainColor } from './node-look';
 import { useLineage } from '@/bitsmixer/stores/library-store';
 import { originText } from '@/bitsmixer/features/library/chain-row';
 import { asTr } from '@/bitsmixer/utils/tr';
-import { InputType, OP_NODE_MIN_WIDTH } from './op-node';
+import { InputType, OP_NODE_MIN_WIDTH, PassLine } from './op-node';
+import { isBypassed, passingPair } from '@/bitsmixer/stores/bypass';
 import { ParamRow } from './param-row';
 import { ResultStrip } from './result-strip';
 import styles from './bm-node.module.scss';
@@ -191,6 +192,14 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
       anchorRefs={anchorRefs}
       connectionDefinitions={connectionDefinitions}
       menu
+      // Bypassed (its definition's pair): drawn as a bypassed op is, the pair's line across
+      bypassed={isBypassed(node)}
+      underlay={(() => {
+        const pair = passingPair(node);
+        return pair ? (
+          <PassLine fromRef={anchorRefs.get(pair.from)} toRef={anchorRefs.get(pair.to)} />
+        ) : undefined;
+      })()}
       corner={<OpenCorner nodeId={node.id} />}
       onHeaderDoubleClick={e => {
         e.stopPropagation();

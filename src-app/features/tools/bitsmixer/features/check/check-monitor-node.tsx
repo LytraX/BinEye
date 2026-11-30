@@ -96,9 +96,9 @@ import {
   rowTypes,
   typedWords,
   valueWords,
-  type T,
   type Typing,
 } from './check-words';
+import type { Tr } from '@/bitsmixer/utils/tr';
 import { useRowFacts } from './use-row-facts';
 import { useQueryCount } from '@/bitsmixer/features/query/use-query-count';
 import styles from './check.module.scss';
@@ -165,7 +165,7 @@ interface RowInfo {
   why?: NotChecked;
 }
 
-function useRowResult(t: T, check: string, row: CheckRow, info: RowInfo): RowResult {
+function useRowResult(t: Tr, check: string, row: CheckRow, info: RowInfo): RowResult {
   const ends = info.ends;
   const final = useEngineStore(s => (ends ? s.results[ends.final] : undefined));
   const running = useEngineStore(s => (ends ? s.status[ends.final]?.state === 'running' : false));
@@ -202,7 +202,7 @@ function useRowResult(t: T, check: string, row: CheckRow, info: RowInfo): RowRes
     : { state: 'failed', line: null, error: false };
 }
 
-function whyValues(t: T, v: Record<string, string>): Record<string, string> {
+function whyValues(t: Tr, v: Record<string, string>): Record<string, string> {
   const out = { ...v };
   if (v.test) out.test = t(`${K}.tests.${v.test}`);
   if (v.prop) out.prop = t(`${K}.props.${v.prop}`, { n: '' }).trim();
@@ -212,7 +212,7 @@ function whyValues(t: T, v: Record<string, string>): Record<string, string> {
   return out;
 }
 
-function typeWords(t: T, type: string): string {
+function typeWords(t: Tr, type: string): string {
   const item = itemOf(type);
   if (item)
     return t('tools.bitsmixer.types.listOf', { items: t(`tools.bitsmixer.types.plural.${item}`) });
@@ -244,7 +244,7 @@ export function letterPorts(letters: readonly string[]): ConnectionPointDefiniti
 function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
   const { node } = props;
   const { t: tr } = useTranslation();
-  const t = tr as unknown as T;
+  const t = tr as unknown as Tr;
   const nodes = useSheetStore(s => s.nodes);
   const edges = useSheetStore(s => s.edges);
   const graph = useMemo(
@@ -591,7 +591,7 @@ function InputRow({
   anchorRef: React.RefObject<HTMLElement | null>;
 }) {
   const { t: tr } = useTranslation();
-  const t = tr as unknown as T;
+  const t = tr as unknown as Tr;
   // The wired output's own value: another output than the source's first (ML-KEM
   // encapsulate's secret, AES encrypt's Tag) by its own window, as an op's input row reads it
   const { source: src, result, value } = useWiredSource(check, letter);
@@ -649,7 +649,7 @@ function OutputsSection({
   anchors: Map<string, React.RefObject<HTMLElement | null>>;
 }) {
   const { t: tr } = useTranslation();
-  const t = tr as unknown as T;
+  const t = tr as unknown as Tr;
   const sum = useEngineStore(s => s.results[summaryId(check)]);
   const failures = useFailuresCount(check);
   const passed = sum && !sum.error ? (sum.head[0] === 1 ? 'true' : 'false') : '…';
@@ -761,7 +761,7 @@ function CheckRowComponent({
   onGrip,
 }: CheckRowProps) {
   const { t: tr } = useTranslation();
-  const t = tr as unknown as T;
+  const t = tr as unknown as Tr;
   const result = useRowResult(t, check, row, info);
   const ends = info.ends;
   const { leftType, subject } = rowTypes(row, typing);
@@ -1196,7 +1196,7 @@ function useRowHighlight(
 
 /** The choices of *what*: every input's properties, grouped by letter */
 function operandChoices(
-  t: T,
+  t: Tr,
   letters: readonly string[],
   typing: Typing,
   only?: string
@@ -1259,7 +1259,7 @@ function WhatChip({
   onRename: () => void;
 }) {
   const { t: tr } = useTranslation();
-  const t = tr as unknown as T;
+  const t = tr as unknown as Tr;
   const choices = operandChoices(t, letters, typing);
   const set = (what: CheckOperand) => {
     const tests = testsFor(what, typing);
@@ -1345,7 +1345,7 @@ function IsChip({
   openRequest?: number;
 }) {
   const { t: tr } = useTranslation();
-  const t = tr as unknown as T;
+  const t = tr as unknown as Tr;
   const tests = testsFor(row.what, typing);
   return (
     <ChoiceChip<CheckTest>
@@ -1367,7 +1367,7 @@ function IsChip({
 
 function QuantChip({ row, update }: { row: CheckRow; update: (p: Partial<CheckRow>) => void }) {
   const { t: tr } = useTranslation();
-  const t = tr as unknown as T;
+  const t = tr as unknown as Tr;
   const quant = row.quant ?? 'all';
   return (
     <ChoiceChip<CheckQuant>
@@ -1434,7 +1434,7 @@ function AgainstChip({
   update: (p: Partial<CheckRow>) => void;
 }) {
   const { t: tr } = useTranslation();
-  const t = tr as unknown as T;
+  const t = tr as unknown as Tr;
   void leftType;
   const a = row.against ?? { kind: 'typed' as const, text: '' };
   // The record an against path runs on (its letter's wire, as the engine has it)
@@ -1573,7 +1573,7 @@ function TypedEditor({
   update: (p: Partial<CheckRow>) => void;
 }) {
   const { t: tr } = useTranslation();
-  const t = tr as unknown as T;
+  const t = tr as unknown as Tr;
   const a = row.against?.kind === 'typed' ? row.against : { kind: 'typed' as const, text: '' };
   if (row.test === 'matches') {
     return (
@@ -1671,7 +1671,7 @@ function CaseToggle({
   update: (p: Partial<CheckRow>) => void;
 }) {
   const { t: tr } = useTranslation();
-  const t = tr as unknown as T;
+  const t = tr as unknown as Tr;
   const fold = caseFold(row.test, subject);
   if (!fold) return null;
   const ascii = fold === 'ascii';
@@ -1696,7 +1696,7 @@ function CaseToggle({
  */
 function ReaderChoices({ row, update }: { row: CheckRow; update: (p: Partial<CheckRow>) => void }) {
   const { t: tr } = useTranslation();
-  const t = tr as unknown as T;
+  const t = tr as unknown as Tr;
   const reader = row.reader ?? {};
   const P = 'tools.bitsmixer.ops.bridge.text.to-number.params';
   const set = (patch: Partial<CheckReader>) => {

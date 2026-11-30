@@ -29,7 +29,8 @@ import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { chainErrorTarget, chainErrorText, chainPath } from '@/bitsmixer/engine/chain-path';
 import { openPath } from '@/bitsmixer/stores/open-chain';
-import { chainListInputLabel, liftedPorts, missingInput } from '@/bitsmixer/stores/ports';
+import { setStep } from '@/bitsmixer/stores/chain-step';
+import { liftedPorts, missingInput } from '@/bitsmixer/stores/ports';
 import { useCheckResults } from '@/bitsmixer/stores/check-results';
 import { passingPair } from '@/bitsmixer/stores/bypass';
 import {
@@ -180,7 +181,6 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   });
   const bypassed = useSheetStore(s => passingPair(s.nodes.find(n => n.id === nodeId)) !== null);
   const repeats = useSheetStore(s => repeating(s.nodes.find(n => n.id === nodeId)));
-  const listInput = useSheetStore(s => (chain ? chainListInputLabel(s, chain) : undefined));
   // A readable instance against its source: the library, or this BinEye
   const lineage = useLineage(chain?.kind === 'chain' ? chain.definition : undefined);
   const mark = useMemo(
@@ -211,7 +211,6 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
         isChain: !!chain,
         chainNotice: chain?.chainNotice,
         lineage: mark,
-        chainListInput: listInput,
         status: shownStatus,
         result,
         spec,
@@ -231,7 +230,6 @@ function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
       nodeId,
       chain,
       mark,
-      listInput,
       shownStatus,
       result,
       spec,
@@ -343,10 +341,30 @@ export function stateLine(
     case 'chainChanged':
       return state.notice ? t(state.notice.key, state.notice.values) : '';
     case 'running': {
-      const inner = chainPath(currentSheet(), nodeId, state.inner, state.innerOp);
-      if (inner) title = inner.titles.join(' › ');
       const done = state.done ?? 0;
       const total = state.total ?? 0;
+      // A chain run per item or repeating: its own name, with the item ("item 312 of 10,000")
+      // or the pass; inlined, the inner node that runs
+      const shown = currentSheet().nodes.find(n => n.id === nodeId);
+      const group = shown?.kind === 'chain' && (state.items || state.repeat);
+      const inner = group ? null : chainPath(currentSheet(), nodeId, state.inner, state.innerOp);
+      if (inner) title = inner.titles.join(' › ');
+      if (group) {
+        const item = state.items
+          ? t('tools.bitsmixer.list.chainProgress' as TranslationKey, {
+              item: Math.min(done + 1, Math.max(total, 1)).toLocaleString('en-US'),
+              items: total.toLocaleString('en-US'),
+            })
+          : '';
+        if (state.repeat) {
+          const pass = t('tools.bitsmixer.repeat.running', {
+            node: title,
+            pass: state.repeat.passes || 1,
+          });
+          return item ? `${pass}, ${item}` : pass;
+        }
+        return `${title}: ${item}`;
+      }
       // A repeat: the pass under way, with that pass's progress
       if (state.repeat) {
         const pass = state.repeat.passes || 1;
@@ -837,7 +855,13 @@ function NodeStatusComponent({ nodeId, opId, title }: NodeStatusProps) {
                       onClick={() => {
                         const target = errorTarget(nodeId, state);
                         setOpen(false);
-                        if (target) openPath(target.path, target.node);
+                        if (!target) return;
+                        openPath(target.path, target.node);
+                        // On the item (or the pass) that failed, in the breadcrumb's stepper
+                        const values = (state as { error?: { values?: Record<string, string> } })
+                          .error?.values;
+                        if (values?.item) setStep({ item: Number(values.item) });
+                        if (values?.pass) setStep({ pass: Number(values.pass) });
                       }}
                     >
                       {t('tools.bitsmixer.chainEdit.openAt')}

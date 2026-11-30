@@ -2494,6 +2494,74 @@ describe('the picker’s chains and the library’s place', () => {
       expect(leafRef(data.chain)).toEqual([`part@${leaf2.hash}`]);
     });
 
+    // The leaf with Reverse's unit set: a version made from i1, or from i1 then `after`
+    const leafWith = (unit: number, after?: ChainDoc) => {
+      const body = {
+        ...i1,
+        sheet: {
+          ...i1.sheet,
+          nodes: i1.sheet.nodes.map(n => (n.id === 'rev' ? { ...n, params: { unit } } : n)),
+        },
+      };
+      if (!after) return fromI1(body);
+      const v = { ...body, id: i1.id, history: [i1.hash, after.hash] };
+      return { ...v, hash: hashChain(v) };
+    };
+
+    it('asks again when the outer chain another window wrote holds another older leaf', async () => {
+      const leafB = leafWith(2);
+      const leaf3 = leafWith(4, leafB);
+      const outer = holder(65, 'Outer', i1);
+      // Theirs: Outer on leafB, older than the library's leaf3 too
+      const theirs = { ...published(holder(65, 'Outer', leafB), [leafB]), revision: 'r-theirs' };
+      const plainWrite = write.getMockImplementation();
+      if (!plainWrite) throw new Error('The library write mock is missing');
+      write.mockImplementationOnce(() =>
+        Promise.resolve({ ok: false, code: 'changed', current: theirs })
+      );
+      write.mockImplementation(plainWrite);
+      const outerEntry = published(outer, [i1]);
+      const [older] = olderInners(outerEntry, [outerEntry, published(leaf3)]);
+      const updating = updateInner(outerEntry, older);
+      for (let k = 0; k < 60 && !useDialogStore.getState().open; k++) await Promise.resolve();
+      expect(useDialogStore.getState().title).toBe('Outer changed in another window');
+      expect(useDialogStore.getState().content).toBe(
+        'It now uses another older version of Leaf. Update that one to the library’s?'
+      );
+      await useDialogStore.getState().onConfirm?.();
+      await updating;
+      expect(write).toHaveBeenCalledTimes(2);
+      const [, data, expected] = write.mock.calls[1];
+      expect(expected).toBe('r-theirs');
+      expect(data.chain.history[0]).toBe(theirs.chain.hash);
+      expect(leafRef(data.chain)).toEqual([`part@${leaf3.hash}`]);
+    });
+
+    it('takes the library’s newer leaf another window wrote while the update was out', async () => {
+      const leaf2 = leafWith(2);
+      const leaf3 = leafWith(4, leaf2);
+      const outer = holder(66, 'Outer', i1);
+      // The outer chain written again meanwhile (another revision), and the library's leaf newer
+      const theirs = { ...published(outer, [i1]), revision: 'r-theirs' };
+      entries.push(published(leaf3));
+      const plainWrite = write.getMockImplementation();
+      if (!plainWrite) throw new Error('The library write mock is missing');
+      write.mockImplementationOnce(() =>
+        Promise.resolve({ ok: false, code: 'changed', current: theirs })
+      );
+      write.mockImplementation(plainWrite);
+      const outerEntry = published(outer, [i1]);
+      const [older] = olderInners(outerEntry, [outerEntry, published(leaf2)]);
+      expect(older.inner.chain.hash).toBe(leaf2.hash);
+      await updateInner(outerEntry, older);
+      expect(write).toHaveBeenCalledTimes(2);
+      const [, data, expected] = write.mock.calls[1];
+      expect(expected).toBe('r-theirs');
+      // Not leaf2 written back over the library's leaf3
+      expect(leafRef(data.chain)).toEqual([`part@${leaf3.hash}`]);
+      expect(useDocStore.getState().message?.text).toBe('Outer uses the library’s Leaf now');
+    });
+
     it('writes nothing when the outer chain another window wrote no longer uses an older leaf', async () => {
       const i2body = {
         ...i1,

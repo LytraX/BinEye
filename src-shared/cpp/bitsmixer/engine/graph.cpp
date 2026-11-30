@@ -127,6 +127,15 @@ std::optional<VType> Graph::outputType(const Node& n, const std::string& port) c
         if (!n.def) return std::nullopt;
         const ChainOutput* o = n.def->output(port);
         if (!o) graphError(engine_errors::graphUnknownPort, {{"node", n.id}, {"port", port}});
+        // Bypassed: the pair's output is the value its input gets, list or not
+        if (n.bypass && !n.def->pairFrom.empty() && n.def->pairTo == port) {
+            if (auto t = inputType(n.id, n.def->pairFrom)) return t;
+        }
+        const Typing& ty = typing(n);
+        if (!ty.ok) return std::nullopt;
+        for (size_t i = 0; i < n.def->outputs.size() && i < ty.outputs.size(); ++i) {
+            if (n.def->outputs[i].port == port) return ty.outputs[i];
+        }
         return o->valueType;
     }
     if (!n.spec) return std::nullopt; // opaque: its ports are unknown here
@@ -204,19 +213,22 @@ Typing Graph::chainTyping(const Node& n) const {
               {"toType", takes}});
     };
     // A Chain input takes its declared type, and what a port of that type takes as it is (text
-    // into bytes); a list exactly. A list into a single-value input is the run per item, not
-    // built yet.
+    // into bytes); a list exactly. A list of what a single-value input takes runs the whole chain
+    // per item (the lifting rule at the instance's ports), and so does a list into a wired
+    // promoted parameter.
     for (auto& [id, in] : n.def->nodes) {
         if (in.kind != Node::Kind::ChainInput) continue;
         t.inputs.push_back(in.valueType.base);
         auto got = inputType(n.id, in.port);
         if (!got || *got == in.valueType) continue;
-        if (!in.valueType.list && !got->list && portTakes(in.valueType.base, got->base)) continue;
-        if (!in.valueType.list && got->list && portTakes(in.valueType.base, got->base)) {
-            fail(engine_errors::chainPerItem, {{"node", n.id}, {"port", in.port}});
-        } else {
-            mismatch(in.port, *got, typeName(in.valueType));
+        if (!in.valueType.list && portTakes(in.valueType.base, got->base)) {
+            if (got->list) {
+                t.lifted = true;
+                t.liftedPorts.push_back(in.port);
+            }
+            continue;
         }
+        mismatch(in.port, *got, typeName(in.valueType));
         return t;
     }
     // A wired promoted parameter takes what its targets' ports take
@@ -229,11 +241,25 @@ Typing Graph::chainTyping(const Node& n) const {
             return t;
         }
         if (got->list) {
-            fail(engine_errors::chainPerItem, {{"node", n.id}, {"port", p.id}});
-            return t;
+            t.lifted = true;
+            t.liftedPorts.push_back(p.id);
         }
     }
-    for (auto& o : n.def->outputs) t.outputs.push_back(o.valueType);
+    for (auto& o : n.def->outputs) {
+        VType one = o.valueType;
+        if (t.lifted) {
+            // Per item: a list on each output, as for an op; a list or a record per item is refused
+            if (one.list || one.base == ValueType::Record) {
+                t.ok = false;
+                t.error = one.list ? &engine_errors::listOfLists : &engine_errors::listOfRecords;
+                t.values = {{"node", n.id}, {"op", n.chain}, {"chain", n.chain}};
+                t.outputs.clear();
+                return t;
+            }
+            one = VType::listOf(one.base);
+        }
+        t.outputs.push_back(one);
+    }
     return t;
 }
 
@@ -377,9 +403,55 @@ void Graph::checkRepeat(const Node& n, bool strict) const {
 }
 
 void Graph::checkInstance(const Node& n, bool strict) const {
-    if (n.kind != Node::Kind::Chain || !strict) return;
-    if (n.repeat) graphError(engine_errors::chainRepeat, {{"node", n.id}});
-    if (n.bypass) graphError(engine_errors::chainBypass, {{"node", n.id}});
+    if (n.kind != Node::Kind::Chain || !strict || !n.def) return;
+    // Repeat and bypass need the definition's pair; repeating until it fails needs an inner op
+    // some inputs fail, at any depth
+    if (n.repeat && n.def->pairFrom.empty())
+        graphError(engine_errors::chainRepeat, {{"node", n.id}, {"chain", n.chain}});
+    if (n.bypass && n.def->pairFrom.empty())
+        graphError(engine_errors::chainBypass, {{"node", n.id}, {"chain", n.chain}});
+    if (n.repeat && n.repeat->until == RepeatMode::Until::Fails &&
+        !chainFailsOnInput(*n.def, chains_)) {
+        graphError(engine_errors::repeatNeverFails, {{"node", n.id}, {"op", n.chain}});
+    }
+}
+
+bool chainFailsOnInput(const ChainDef& def, const ChainMap& chains) {
+    std::set<const ChainDef*> seen;
+    std::function<bool(const ChainDef&)> walk = [&](const ChainDef& d) {
+        if (!seen.insert(&d).second) return false;
+        for (auto& [id, n] : d.nodes) {
+            if (n.kind == Node::Kind::Op && n.spec && n.spec->failsOnInput && !n.bypass)
+                return true;
+            if (n.kind == Node::Kind::Chain && !n.bypass) {
+                auto it = chains.find(n.chain);
+                if (it != chains.end() && !it->second->failure && walk(*it->second)) return true;
+            }
+        }
+        return false;
+    };
+    return walk(def);
+}
+
+Graph Graph::chainBody(const ChainDef& def) const {
+    // Trusted: the definition was checked as it joined the graph (checkChain)
+    Graph body;
+    body.chains_ = chains_;
+    for (auto& [id, n] : def.nodes) {
+        Node c = n;
+        if (c.kind == Node::Kind::Chain) {
+            auto it = chains_.find(c.chain);
+            c.def = it == chains_.end() || it->second->failure ? nullptr : it->second;
+        }
+        body.addExpanded(std::move(c));
+    }
+    for (auto& w : def.wires) body.wireExpanded(w);
+    return body;
+}
+
+void Graph::useChains(const ChainMap& chains) {
+    chains_ = chains;
+    relink();
 }
 
 namespace {

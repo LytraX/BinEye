@@ -241,6 +241,13 @@ EMSCRIPTEN_KEEPALIVE const char* bm_request(double rid, const char* text) {
                 throw bineye::bitsmixer::FormError("request: pin must be a bool");
             rq.pin = j["pin"].get<bool>();
         }
+        // A node inside a chain run per item or repeating: the item and the pass (from 1)
+        for (const char* k : {"item", "pass"}) {
+            if (!j.contains(k)) continue;
+            uint64_t v = 0;
+            if (!getU64(j, k, v)) throw bineye::bitsmixer::FormError(std::string("request: ") + k);
+            (k[0] == 'i' ? rq.item : rq.pass) = v;
+        }
         rq.offset = offset;
         rq.length = length;
         auto id = static_cast<uint64_t>(rid);

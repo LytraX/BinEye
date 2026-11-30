@@ -23,7 +23,14 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import { isBypassPair, repeatPair } from '@shared/tools/bitsmixer/op-spec';
 import { opText, opTitle, specOf } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { defaultRepeat, untilFailsOffered } from '@/bitsmixer/stores/repeat';
+import {
+  chainFailsOnInput,
+  defaultChainRepeat,
+  defaultRepeat,
+  untilFailsOffered,
+} from '@/bitsmixer/stores/repeat';
+import { chainPair, chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
+import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import {
   DEFAULT_REPEAT,
   REPEAT_DEFAULT_SIZE,
@@ -63,9 +70,15 @@ export function RepeatPopover({
   const box = useRef<HTMLDivElement>(null);
   const opId = node?.kind === 'op' ? node.op : undefined;
   const spec = opId ? specOf(opId) : undefined;
-  const mode = node?.kind === 'op' ? node.repeat : undefined;
+  // A chain instance repeats as an op does, on its definition's pair
+  const definition = node?.kind === 'chain' ? node.definition : undefined;
+  const mode = node?.kind === 'op' || node?.kind === 'chain' ? node.repeat : undefined;
   const [draft, setDraft] = useState<RepeatMode>(() =>
-    mode ? { ...DEFAULT_REPEAT, ...mode } : defaultRepeat(spec)
+    mode
+      ? { ...DEFAULT_REPEAT, ...mode }
+      : definition
+        ? defaultChainRepeat(definition)
+        : defaultRepeat(spec)
   );
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -84,16 +97,22 @@ export function RepeatPopover({
       window.removeEventListener('pointerdown', onDown, true);
     };
   }, [onClose]);
-  if (node?.kind !== 'op' || !anchorEl) return null;
+  if ((node?.kind !== 'op' && node?.kind !== 'chain') || !anchorEl) return null;
   const pair = spec ? repeatPair(spec) : null;
-  const outType =
-    spec && pair && isBypassPair(pair) ? spec.outputs.find(p => p.id === pair.to)?.type : undefined;
+  const chainTo = definition ? chainPair(definition)?.to : undefined;
+  const outType = definition
+    ? chainPorts(definition).outputs.find(p => p.port === chainTo)?.valueType
+    : spec && pair && isBypassPair(pair)
+      ? spec.outputs.find(p => p.id === pair.to)?.type
+      : undefined;
   const textRule = outType === 'bytes' || outType === 'text';
   const stop = (e: React.MouseEvent) => e.stopPropagation();
   const set = (patch: Partial<RepeatMode>) => setDraft(d => ({ ...d, ...patch }));
-  const failsOffered = untilFailsOffered(spec);
+  const failsOffered = definition ? chainFailsOnInput(definition) : untilFailsOffered(spec);
   const failsHint = !failsOffered
-    ? t('tools.bitsmixer.repeat.neverFails', { op: opId ? opTitle(opId) : '' })
+    ? definition
+      ? t('tools.bitsmixer.repeat.chainNeverFails', { chain: chainTitle(definition) })
+      : t('tools.bitsmixer.repeat.neverFails', { op: opId ? opTitle(opId) : '' })
     : spec?.failsWith && opId
       ? t('tools.bitsmixer.repeat.failsWith', {
           param: opText(opId, `params.${spec.failsWith}.label`),

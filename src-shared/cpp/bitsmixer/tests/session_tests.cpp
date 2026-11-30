@@ -382,6 +382,89 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
                             "encode.base64.decode.errors.invalidCharacter" &&
                         st6.value("innerOp", "") == "encode.base64.decode",
                     "session " + mode + ": an inner error names its path: " + st6.dump());
+            // A group job's status: its progress by items, its passes, and an item's failure
+            // with the item, then the inner node
+            {
+                json pg = json::parse(R"({
+                    "nodes": { "in": { "type": "input", "value": { "file": "big2" } },
+                               "chunks": { "type": "op", "op": "list.split.chunk",
+                                           "params": { "size": 1024 } },
+                               "words": { "type": "input", "value": { "text": "aGk=,!!,eW8=" } },
+                               "split": { "type": "op", "op": "list.split.split",
+                                          "opVersion": 4, "params": { "by": "separator" } },
+                               "n7": { "type": "chain", "chain": "sha256:d" },
+                               "n8": { "type": "chain", "chain": "sha256:d" },
+                               "n9": { "type": "chain", "chain": "sha256:d",
+                                       "repeat": { "until": "count", "max": 2 } },
+                               "two": { "type": "input", "value": { "text": "YUdrPQ==" } } },
+                    "wires": [ { "from": "in.out", "to": "chunks.in" },
+                               { "from": "chunks.out", "to": "n7.i1" },
+                               { "from": "words.out", "to": "split.in" },
+                               { "from": "split.out", "to": "n8.i1" },
+                               { "from": "two.out", "to": "n9.i1" } ] })");
+                pg["chains"]["sha256:d"] = json::parse(def);
+                s.command({{"cmd", "load"}, {"graph", pg}});
+                Request gq;
+                gq.node = "n7";
+                s.request(40, gq, 0);
+                json st7;
+                for (int i = 0; i < 20000; ++i) {
+                    if (sliced)
+                        s.pump(1);
+                    else
+                        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                    st7 = s.command({{"cmd", "status"}, {"nodes", {"n7"}}})["nodes"]["n7"];
+                    if (st7.value("state", "") == "running" && st7.contains("lift") &&
+                        st7["lift"].value("done", uint64_t{0}) > 0)
+                        break;
+                }
+                t.check(st7.value("state", "") == "running" &&
+                            st7["lift"].value("items", uint64_t{0}) == (1ull << 30) / 1024 &&
+                            st7["lift"].value("done", uint64_t{0}) > 0,
+                        "session " + mode +
+                            ": a chain run per item gives its items done: " + st7.dump());
+                s.command({{"cmd", "cancelNode"}, {"node", "n7"}});
+                waitFor(s, 40, c, 5000);
+                gq.node = "n8";
+                s.request(41, gq, 0);
+                got = waitFor(s, 41, c, 5000);
+                json st8 = s.command({{"cmd", "status"}, {"nodes", {"n8"}}})["nodes"]["n8"];
+                const json& v8 = st8["error"]["values"];
+                t.check(got && c.outcome == Ticket::Outcome::Error &&
+                            st8["error"].value("node", "") == "n8/dec" &&
+                            v8.value("item", "") == "2" && v8.value("items", "") == "3" &&
+                            st8.value("inner", "") == "n8/dec" &&
+                            st8.value("innerOp", "") == "encode.base64.decode",
+                        "session " + mode +
+                            ": an item's failure names the item and its inner "
+                            "node: " +
+                            st8.dump());
+                gq.node = "n9";
+                s.request(42, gq, 0);
+                got = waitFor(s, 42, c, 5000);
+                json st9 = s.command({{"cmd", "status"}, {"nodes", {"n9"}}})["nodes"]["n9"];
+                // Decode then Reverse: pass 2 decodes the reversed text, and fails; N times, so
+                // that's the instance's error, naming the pass
+                t.check(got && c.outcome == Ticket::Outcome::Error &&
+                            st9["repeat"].value("passes", uint64_t{0}) == 2 &&
+                            st9["repeat"].value("stop", "") == "error" &&
+                            st9["error"].value("node", "") == "n9/dec" &&
+                            st9["error"]["values"].value("pass", "") == "2",
+                        "session " + mode +
+                            ": a repeating chain gives its passes and the pass "
+                            "that failed: " +
+                            st9.dump());
+                // A request on a node inside, for item 3
+                Request iq;
+                iq.node = "n8/dec";
+                iq.item = 3;
+                s.request(43, iq, 0);
+                got = waitFor(s, 43, c, 5000);
+                t.check(got && c.outcome == Ticket::Outcome::Value,
+                        "session " + mode + ": a node inside a chain run per item, by its item");
+                r = s.command({{"cmd", "load"}, {"graph", g}});
+                gen0 = r.value("generation", uint64_t{0});
+            }
             json next = json::parse(def);
             next["nodes"]["dec"]["params"]["strict"] = false;
             r = s.command({{"cmd", "edit"},

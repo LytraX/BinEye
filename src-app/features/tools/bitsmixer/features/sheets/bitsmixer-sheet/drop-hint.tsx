@@ -3,7 +3,6 @@
  * fits: "This takes bytes or text; this wire carries a record", "Tree view takes
  * parsed data: drop here to add Parse JSON between them". It sits over the canvas, by the port.
  */
-import { chainPerItemError } from '@/bitsmixer/stores/chain-interface';
 import { useLayoutEffect, useRef } from 'react';
 import cc from 'classcat';
 import i18n from 'i18next';
@@ -12,7 +11,7 @@ import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context
 import { twinPortId } from '@features/node-canvas/geometry/ports';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { dropRefusal, portByKey, type DropRefusal } from '@/bitsmixer/stores/ports';
-import { errorText, opText, opTitle } from '@/bitsmixer/engine/ops';
+import { opText, opTitle } from '@/bitsmixer/engine/ops';
 import styles from './bitsmixer-sheet.module.scss';
 
 type T = ReturnType<typeof useTranslation>['t'];
@@ -31,8 +30,6 @@ export function fromRecordText(op: string, param: string): string | null {
 export function dropHintText(t: T, refusal: DropRefusal, target: string): string {
   const base = 'tools.bitsmixer.sheet.drop';
   switch (refusal.kind) {
-    case 'chainPerItem':
-      return errorText(chainPerItemError(refusal.port));
     case 'parseJson':
       return t(`${base}.parseJson`, { target });
     case 'tree':
@@ -45,7 +42,9 @@ export function dropHintText(t: T, refusal: DropRefusal, target: string): string
       return t(`${base}.${refusal.bools ? 'perItemBool' : 'perItem'}`, { target });
     case 'listOfLists':
     case 'listOfRecords':
-      return t(`${base}.${refusal.kind}`, { op: refusal.op ? opTitle(refusal.op) : '' });
+      return t(`${base}.${refusal.kind}`, {
+        op: refusal.name ?? (refusal.op ? opTitle(refusal.op) : ''),
+      });
     case 'loop':
       return t(`${base}.loop`);
     case 'types': {

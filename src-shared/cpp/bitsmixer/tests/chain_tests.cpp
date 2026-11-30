@@ -1,13 +1,18 @@
-// Chains at their sizes (engine/chain.h): a graph at the expanded limit loaded and edited, and an
-// edit inside a definition used 50 times, which recomputes the changed inner nodes only. Their
-// times are printed (natively and in WebAssembly, the same code); the report has the counts.
+// Chains at their sizes (engine/chain.h): a graph at the expanded limit loaded and edited, an
+// edit inside a definition used 50 times, which recomputes the changed inner nodes only, and a
+// chain of 3 ops run per item over 100,000 items against the same 3 ops each run per item on its
+// own (bitsmixer-chains.md 3.1's target: at most 2 times their time, the longest slice within the
+// 10 ms rule). Their times are printed (natively and in WebAssembly, the same code); the report
+// has the counts.
 #include "check.h"
 #include "engine/chain.h"
 #include "engine/evaluator.h"
+#include "engine/group.h"
 #include "graph_json.h"
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <string>
 #include <vector>
@@ -220,11 +225,140 @@ void editInside(Tally& t, const std::string& spillRoot, std::ofstream* report) {
                 << "\n";
 }
 
+// 100,000 items of 16 bytes (List chunk of 1.6 MB of letters in memory, as a typed or pasted value
+// is) through Base64 encode, Reverse and Hex encode: as one chain run per item (`n`), and as the 3
+// ops each run per item (`a`, `b`, `c`)
+json perItemGraph(uint64_t items) {
+    std::string text(static_cast<size_t>(items * 16), 'a');
+    uint32_t x = 11;
+    for (char& c : text) {
+        x = x * 1103515245u + 12345u;
+        c = static_cast<char>('a' + (x >> 16) % 26);
+    }
+    json def = {{"nodes",
+                 {{"i1", chainInput()},
+                  {"b64", op("encode.base64.encode")},
+                  {"rev", op("bytes.order.reverse")},
+                  {"hex", op("encode.hex.encode")}}},
+                {"wires",
+                 {{{"from", "i1.out"}, {"to", "b64.in"}},
+                  {{"from", "b64.out"}, {"to", "rev.in"}},
+                  {{"from", "rev.out"}, {"to", "hex.in"}}}},
+                {"outputs", {{{"port", "o1"}, {"from", "hex.out"}, {"valueType", "bytes"}}}}};
+    json nodes = {{"src", {{"type", "input"}, {"value", {{"text", text}}}}},
+                  {"chunks", op("list.split.chunk", {{"size", 16}})},
+                  {"n", {{"type", "chain"}, {"chain", "sha256:three"}}},
+                  {"a", op("encode.base64.encode")},
+                  {"b", op("bytes.order.reverse")},
+                  {"c", op("encode.hex.encode")}};
+    json wires = {{{"from", "src.out"}, {"to", "chunks.in"}},
+                  {{"from", "chunks.out"}, {"to", "n.i1"}},
+                  {{"from", "chunks.out"}, {"to", "a.in"}},
+                  {{"from", "a.out"}, {"to", "b.in"}},
+                  {{"from", "b.out"}, {"to", "c.in"}}};
+    return {{"chains", {{"sha256:three", def}}}, {"nodes", nodes}, {"wires", wires}};
+}
+
+struct Timed {
+    double ms = 0;
+    double longestSlice = 0;
+    std::vector<uint8_t> value; // copied out: the store goes with the run
+    bool ok = false;
+};
+
+// One run on a fresh evaluator: the list made first (not timed), then `node`'s value whole
+Timed timeRun(const std::string& spillRoot, const json& g, const char* node, const char* port,
+              size_t sliceChunks, size_t pieceBytes) {
+    StoreConfig c = config(spillRoot);
+    Store store(c);
+    SlicedExecutor exec(sliceChunks, pieceBytes);
+    Evaluator ev(store, exec);
+    ev.load(readGraph(store, g));
+    Request list;
+    list.node = "chunks";
+    TicketPtr lt = ev.request(list);
+    Timed out;
+    if (!lt->wait(120000) || lt->outcome() != Ticket::Outcome::Value) return out;
+    Clock::time_point sliceAt;
+    double longest = 0;
+    EvaluatorHooks hooks;
+    hooks.sliceStart = [&](const std::vector<NodeId>&) { sliceAt = Clock::now(); };
+    hooks.sliceEnd = [&](const std::vector<NodeId>&) {
+        longest = std::max(longest, msSince(sliceAt));
+    };
+    ev.setHooks(hooks);
+    Request q;
+    q.node = node;
+    q.port = port;
+    auto t0 = Clock::now();
+    TicketPtr tk = ev.request(q);
+    out.ok = tk->wait(600000) && tk->outcome() == Ticket::Outcome::Value;
+    out.ms = msSince(t0);
+    ev.setHooks({});
+    out.longestSlice = longest;
+    Rope w = tk->window();
+    out.value.resize(static_cast<size_t>(w.size()));
+    if (!out.value.empty()) w.read(0, out.value.size(), out.value.data());
+    return out;
+}
+
+double median3(std::vector<double> v) {
+    std::sort(v.begin(), v.end());
+    return v[v.size() / 2];
+}
+
+void perItemTarget(Tally& t, const std::string& spillRoot, std::ofstream* report) {
+    const uint64_t items = 100000;
+    json g = perItemGraph(items);
+    // Natively, slices of 4 chunks; and the web worker's, one 256 KiB piece a slice
+    struct Mode {
+        const char* name;
+        size_t chunks, piece;
+    };
+    for (Mode m : {Mode{"native slices", 4, 0}, Mode{"the web worker's slices", 1, 256 << 10}}) {
+        std::vector<double> chain, lifted, chainSlice, liftSlice;
+        bool same = true, ok = true;
+        Store check(config(spillRoot));
+        auto listOf = [&](const std::vector<uint8_t>& b) {
+            return ropeFromBytes(check, b.data(), b.size());
+        };
+        for (int run = 0; run < 3; ++run) {
+            Timed a = timeRun(spillRoot, g, "n", "o1", m.chunks, m.piece);
+            Timed b = timeRun(spillRoot, g, "c", "", m.chunks, m.piece);
+            ok = ok && a.ok && b.ok;
+            same = same && a.ok && b.ok && sameItems(listOf(a.value), listOf(b.value));
+            chain.push_back(a.ms);
+            lifted.push_back(b.ms);
+            chainSlice.push_back(a.longestSlice);
+            liftSlice.push_back(b.longestSlice);
+        }
+        double c = median3(chain), l = median3(lifted);
+        double ratio = l > 0 ? c / l : 0;
+        t.check(ok && same,
+                std::string("chains: a chain of 3 ops per item over 100,000 items gives "
+                            "what the 3 ops per item give (") +
+                    m.name + ")");
+        std::printf(
+            "chains: 3 ops per item over %llu items, %s, the median of 3: as a chain %.0f ms "
+            "(longest slice %.2f ms), as 3 ops %.0f ms (longest slice %.2f ms): %.2f times\n",
+            static_cast<unsigned long long>(items), m.name, c, median3(chainSlice), l,
+            median3(liftSlice), ratio);
+        if (report && *report)
+            *report << json{{"op", "chains"},
+                            {"case", std::string("per item over 100,000 items, ") + m.name},
+                            {"result", {{"items", items}}},
+                            {"checks", {{"ok", ok && same}}}}
+                           .dump()
+                    << "\n";
+    }
+}
+
 } // namespace
 
 void runChainTests(Tally& t, const std::string& spillRoot, std::ofstream* report) {
     atTheLimit(t, spillRoot, report);
     editInside(t, spillRoot, report);
+    perItemTarget(t, spillRoot, report);
 }
 
 } // namespace bineye::bitsmixer::test

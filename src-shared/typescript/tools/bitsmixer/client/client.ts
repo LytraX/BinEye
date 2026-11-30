@@ -260,6 +260,8 @@ export class BmClient {
           priority: options.priority,
           pin: options.pin,
           ...(options.format ? { format: true } : {}),
+          ...(options.item ? { item: options.item } : {}),
+          ...(options.pass ? { pass: options.pass } : {}),
         });
         const err = errorOfReply(reply);
         if (err) {

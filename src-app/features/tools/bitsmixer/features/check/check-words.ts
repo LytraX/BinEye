@@ -14,8 +14,7 @@ import {
   type CheckTest,
 } from '@shared/tools/bitsmixer/projection/check';
 import { boolShown, numberValueShown } from '@/bitsmixer/utils/value-text';
-
-export type T = (key: string, values?: Record<string, unknown>) => string;
+import type { Tr } from '@/bitsmixer/utils/tr';
 
 const K = 'tools.bitsmixer.nodes.check';
 
@@ -70,18 +69,18 @@ export function valueWords(v: ReadValue): string {
 }
 
 /** A test's words in a sentence ("> 5", "contains “x”") */
-export function testWords(t: T, test: CheckTest): string {
+export function testWords(t: Tr, test: CheckTest): string {
   return t(`${K}.tests.${test}`);
 }
 
 /** A test with its value, as a phrase ("is > 5", "contains “x”", "matches ^\d+$") */
-export function testPhrase(t: T, test: CheckTest, right: string): string {
+export function testPhrase(t: Tr, test: CheckTest, right: string): string {
   const relation = ['eq', 'ne', 'lt', 'le', 'gt', 'ge'].includes(test);
   return `${relation ? `${t(`${K}.words.is`)} ` : ''}${testWords(t, test)} ${right}`.trim();
 }
 
 /** What an operand is in a row's words: `a`, `a size`, `a item 3`, `a $.price` */
-export function operandWords(t: T, op: CheckOperand): string {
+export function operandWords(t: Tr, op: CheckOperand): string {
   switch (op.prop) {
     case 'value':
     case 'items':
@@ -139,7 +138,7 @@ export interface RowFacts {
  * A failing row's line under it: what was expected and what was found. `subject` is the type the
  * test sees (an item's, for a list's items); `typed` the typed value's words
  */
-export function failureWords(t: T, row: CheckRow, subject: string, facts: RowFacts): string {
+export function failureWords(t: Tr, row: CheckRow, subject: string, facts: RowFacts): string {
   const quant = row.quant ?? 'all';
   const left = facts.left ? valueWords(facts.left) : '…';
   const typed = typedWords(row, subject);
@@ -183,7 +182,7 @@ export function failureWords(t: T, row: CheckRow, subject: string, facts: RowFac
 }
 
 function oneWords(
-  t: T,
+  t: Tr,
   row: CheckRow,
   subject: string,
   left: string,
@@ -239,7 +238,7 @@ function oneWords(
  * Where two values differ (Equal's Same for): `left` and `right` are read from that offset, so the
  * words show what each has there; one that is the start of the other says the sizes
  */
-function differWords(t: T, subject: string, facts: RowFacts): string {
+function differWords(t: Tr, subject: string, facts: RowFacts): string {
   const same = facts.same ?? 0;
   const a = facts.left;
   const b = facts.right;
@@ -276,7 +275,7 @@ export function rowTypes(row: CheckRow, typing: Typing) {
 }
 
 /** A row in words ("A's size > 16"): its line, and its name's hover where it has a name */
-export function rowLine(t: T, row: CheckRow, typing: Typing): string {
+export function rowLine(t: Tr, row: CheckRow, typing: Typing): string {
   const { subject } = rowTypes(row, typing);
   const parts = [operandWords(t, row.what)];
   if (quantified(row.what, row.test) && (row.quant ?? 'all') !== 'all')

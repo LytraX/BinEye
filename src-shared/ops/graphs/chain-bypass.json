@@ -1,0 +1,129 @@
+{
+  "source": "made: Bypass on a chain (bitsmixer-chains.md 3.3): the pair passes its input on, no copy and no run; the other outputs give no value; a list passes through as it is; bypass wins over repeat; with no pair, refused; expected values: the inputs themselves, and Node's hex of them",
+  "graph": {
+    "chains": {
+      "sha256:two": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "dec": {
+            "type": "op",
+            "op": "encode.base64.decode",
+            "opVersion": 1,
+            "params": { "strict": true }
+          },
+          "hex": { "type": "op", "op": "encode.hex.encode", "opVersion": 1 }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "dec.in" },
+          { "from": "i1.out", "to": "hex.in" }
+        ],
+        "outputs": [
+          { "port": "o1", "from": "dec.out", "valueType": "bytes" },
+          { "port": "o2", "from": "hex.out", "valueType": "bytes" }
+        ],
+        "pair": { "from": "i1", "to": "o1" }
+      },
+      "sha256:nopair": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "i2": { "type": "chainInput", "port": "i2", "valueType": "bytes" },
+          "rev": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 }
+        },
+        "wires": [{ "from": "i1.out", "to": "rev.in" }],
+        "outputs": [{ "port": "o1", "from": "rev.out", "valueType": "bytes" }]
+      }
+    },
+    "nodes": {
+      "src": { "type": "input", "value": { "text": "aGk=" } },
+      "lst": {
+        "type": "input",
+        "value": { "list": { "type": "bytes", "items": [{ "text": "aGk=" }, { "text": "eW8=" }] } }
+      },
+      "nb": { "type": "chain", "chain": "sha256:two", "bypass": true },
+      "after": { "type": "op", "op": "encode.hex.encode", "opVersion": 1 },
+      "nl": { "type": "chain", "chain": "sha256:two", "bypass": true },
+      "both": {
+        "type": "chain",
+        "chain": "sha256:two",
+        "bypass": true,
+        "repeat": { "until": "fails" }
+      },
+      "np": { "type": "chain", "chain": "sha256:nopair", "bypass": true },
+      "other": { "type": "chain", "chain": "sha256:nopair" }
+    },
+    "wires": [
+      { "from": "src.out", "to": "nb.i1" },
+      { "from": "nb.o1", "to": "after.in" },
+      { "from": "lst.out", "to": "nl.i1" },
+      { "from": "src.out", "to": "both.i1" },
+      { "from": "src.out", "to": "np.i1" },
+      { "from": "src.out", "to": "other.i1" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the pair's output is its input, with no run",
+      "request": { "node": "nb", "port": "o1" },
+      "expect": {
+        "outcome": "value",
+        "out": { "text": "aGk=" },
+        "status": { "nb": "bypassed" },
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "the other output gives no value",
+      "request": { "node": "nb", "port": "o2" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.bypassNoValue",
+        "errorNode": "nb",
+        "errorValues": { "port": "o2" }
+      }
+    },
+    {
+      "name": "what reads the pair reads the input",
+      "request": { "node": "after" },
+      "expect": { "outcome": "value", "out": { "text": "61476b3d" } }
+    },
+    {
+      "name": "a list passes through as it is",
+      "request": { "node": "nl", "port": "o1" },
+      "expect": {
+        "outcome": "value",
+        "list": { "type": "bytes", "items": [{ "text": "aGk=" }, { "text": "eW8=" }] },
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "bypass wins over repeat",
+      "request": { "node": "both", "port": "o1" },
+      "expect": { "outcome": "value", "out": { "text": "aGk=" }, "status": { "both": "bypassed" } }
+    },
+    {
+      "name": "loaded bypassed with no pair: no value, and why",
+      "request": { "node": "np" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainBypass",
+        "errorNode": "np",
+        "errorValues": { "node": "np", "chain": "sha256:nopair" }
+      }
+    },
+    {
+      "name": "bypass asked of a chain with no pair: refused",
+      "edit": { "setBypass": { "node": "other", "bypass": true } },
+      "expect": { "refused": "engine.errors.chainBypass" }
+    },
+    {
+      "name": "bypass off",
+      "edit": { "setBypass": { "node": "nb", "bypass": false } },
+      "expect": {}
+    },
+    {
+      "name": "the chain runs again: Base64 decode",
+      "request": { "node": "nb", "port": "o1" },
+      "expect": { "outcome": "value", "out": { "text": "hi" }, "status": { "nb": "done" } }
+    }
+  ]
+}
