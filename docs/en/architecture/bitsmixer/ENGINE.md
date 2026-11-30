@@ -6097,7 +6097,8 @@ runs its program once and gives its outputs as they are.
   `sizeBound` say so).
 - **The limits:** the inner ops keep their own output budgets; the instance's output budget is over
   each whole output list, its time over the whole job (the job's token's deadline), and Repeat's
-  time over all its passes. An inner op's own time limit isn't applied on its own inside a group job.
+  time over all its passes. Each inner op's own time limit applies to one item or pass.
+  A nested instance has its own deadline over its whole run and a budget for each whole output.
 - **Short values:** an item's intermediate value is written into a sink whose first chunk is 4 KiB
   (`ChunkSink`'s `firstChunk`), and a chunk under 64 KiB comes from the heap (`kHeapChunk`,
   `platform_win.cpp`, `platform_posix.cpp`; the web's chunks already did): a page mapping per value,

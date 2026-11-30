@@ -426,8 +426,6 @@ carry them (`stepKey`), so a step asks again only what's under the instance; a C
 shows its item's (or its pass's) value. Nested instances that run per item show their first item.
 A step past the count comes back within it; another instance stepped starts at its first item.
 
-
-
 ### A chain's definition opened (task 172)
 
 bitsmixer-chains.md 1.6 and 5.3. `stores/open-chain.ts` holds the levels; the canvas edits a
@@ -973,8 +971,9 @@ chosen:
   with its revision and the versions it holds now. When another window wrote the outer chain
   meanwhile, the update is worked out again on it as it is now, with the library's inner chain as
   it is now too (a newer one another window wrote is taken, its checks run first, so the older one
-  isn't written back over it), and written, asking again only for drops not yet agreed; when it no longer uses that inner version it asks to update the older one it
-  uses, or says there's nothing to do. The library's entries of the chains between are left
+  isn't written back over it), and written, asking again only for drops not yet agreed. If the
+  current outer chain uses an older inner version, the update asks about that version. The library's
+  entries of the chains between are left
   (`updateInner`);
 - *Where it's used*: this document's instances by sheet, each a link that closes the dialog and
   shows the instance (its tab, the node selected and centred; a card draft with changes asks
