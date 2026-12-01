@@ -53,7 +53,8 @@ src-app/features/tools/bitsmixer/features/document/
 - **Undo after Collapse:** Ctrl+Z (Cmd+Z on macOS) in the focused BitsMixer editor forwards a page
   command. The page applies the Collapse checkpoint outside fields and menus. The checkpoint lasts
   until undo, a document load, or another Collapse, and applies while the collapsed graph is intact.
-  General undo/redo will take over this first step (see UI.md).
+  **Edit › Undo** in the menu bar invokes the workbench's Undo command. Use the shortcut in the
+  focused sheet for the checkpoint. General undo/redo will take over this first step (see UI.md).
 
 ## The messages (protocol 2)
 

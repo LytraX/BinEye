@@ -573,7 +573,8 @@ definition as it edits a tab.
   - the Input node's field (bytes, text);
   - Words' number input, at the Number input's widths (up to 1024 bits, signed or not, its chips);
   - a segmented control (bool);
-  - the List input's lines field (`ListLinesField`), the refused line marked.
+  - the List input's lines field (`ListLinesField`), the refused line marked. A numeric list's saved
+    decimal mark, grouping and number mode apply when a line is checked and when it runs.
 - A value that doesn't fit (`constantFits`) is said on its field and isn't committed.
 - A new port takes the next id never given in the chain (`lastPorts`, DOCUMENT.md) and the end of
   the order.
@@ -632,7 +633,8 @@ boundary inference, opens the card for naming and writing details, and passes th
 
 **Duplicate chain** copies the chosen version and its card under a new document id, then opens it
 on its own with an empty history. It takes the first free name among document and library chains
-using " copy", " copy 2", and so on. It is available on an instance, in the picker and library,
+using " copy", " copy 2", and so on. The comparison ignores case, and duplicating "X copy" stays
+in the "X copy" series. It is available on an instance, in the picker and library,
 and from the breadcrumb. The copy can be added to the library from its chain actions.
 
 **Expand** (the instance's menu): its definition's nodes under new ids, the definition's top left on
@@ -945,8 +947,9 @@ brought in first), *Properties…*, *Duplicate chain*, *Add to library* or *Revi
 (by the document's newest version against the library; never for a built-in chain; *Review…*
 opens the update dialog for every use on the tabs, `openUpdateDialog` given a version), *Export…*
 (the document's version when it holds the chain), *Pin* or *Unpin*, and for a chain the document
-holds (not one this BinEye ships) *Delete chain*: greyed while it has uses, its detail "Used 3
-times: Sheet 1, Sheet 2" (or "It's open"). Uses are the sheets' instances (an opaque one too), the
+holds (not one this BinEye ships) *Delete chain*. The item is greyed while the chain is open or
+in use. Its detail asks to close the chain first when both apply. Otherwise it gives the uses,
+for example "Used 3 times: Sheet 1, Sheet 2". Uses are the sheets' instances (an opaque one too), the
 other chains' instances, and the references of an entry this BinEye can't read ("a chain this
 BinEye can't read"). Asked first ("The library keeps its own", or "It's in
 no library: it will be gone"); then every version of its id leaves the document (`deleteChain`,

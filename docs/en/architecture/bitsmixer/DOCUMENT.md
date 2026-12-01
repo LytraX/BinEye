@@ -577,8 +577,14 @@ Wires use stable port ids such as `i1` and `o1` on the instance.
   `port`, `name`, `order` and `valueType` alongside its node id and position. An input may
   have an inline `default` and `test`, for example `{ "form": "text", "value": "PEM" }`.
   Byte values can use paired hex digits, bools use a JSON boolean, and list values use
-  one item per line. Records take wires. `pair` is `null` or `{ from, to }` naming
-  an input and an output of the same type.
+  one item per line. An optional `numberReading: { bits, signed }` carries a Number input's
+  integer width (8, 16, 32, 64, 128, 256, 512 or 1024) and signedness. Without it, number
+  text uses the engine's default reading. An optional `listReading: { mark, group, as }`
+  on a numeric list gives it the List input's reader options, with `dot`, `none` and
+  `automatic` as defaults for missing options. Each line is validated with that reading.
+  These fields are part of the stored constant and enter the definition hash when present.
+  Existing constants without them keep their hashes. Records take wires.
+  `pair` is `null` or `{ from, to }` naming an input and an output of the same type.
 - Promoted parameters have `id` (`p1`, `p2`, … never reused in the chain), `name`, an optional
   `order` (their place among the instance's rows; a new one one more than the highest) and
   `targets: [{ node, param }]`, each target an op's parameter that takes a value the same way as the
