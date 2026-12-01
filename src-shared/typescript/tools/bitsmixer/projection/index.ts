@@ -1,7 +1,8 @@
+import { numberInputHex } from './number-input';
 import { numberConstantText } from '../../../format/bitsmixer/chain-constants';
 import type { ChainDoc, ChainInputNodeDoc, SheetDoc } from '../../../format/bitsmixer/schema';
 import type { ChainRead } from '../../../format/bitsmixer/chains';
-import type { BmChain, BmInputValue } from '../client/types';
+import type { BmChain, BmInputValue, BmParam } from '../client/types';
 import { itemOf } from '../list-types';
 import { documentSheetReader } from './document-sheet';
 import { graphProjection } from './graph';
@@ -17,8 +18,12 @@ export function inputDefault(node: ChainInputNodeDoc): BmInputValue | undefined 
   switch (node.valueType) {
     case 'bool':
       return { hex: data.value === true ? '01' : '00', valueType: 'bool' };
-    case 'number':
-      return { text: numberConstantText(String(data.value), data.form), valueType: 'number' };
+    case 'number': {
+      const text = numberConstantText(String(data.value), data.form);
+      return data.numberReading
+        ? { hex: numberInputHex({ text, ...data.numberReading }), valueType: 'number' }
+        : { text, valueType: 'number' };
+    }
     case 'text':
       return { text: String(data.value), valueType: 'text' };
     case 'bytes':
@@ -28,6 +33,20 @@ export function inputDefault(node: ChainInputNodeDoc): BmInputValue | undefined 
     default:
       return undefined;
   }
+}
+
+/** Carry an inferred list's reader choices into either projection of the constant. */
+export function listReadingParams(
+  data: NonNullable<ChainInputNodeDoc['default']>
+): Record<string, BmParam> {
+  const reading = data.listReading;
+  return reading
+    ? {
+        mark: reading.mark ?? 'dot',
+        group: reading.group ?? 'none',
+        as: reading.as ?? 'automatic',
+      }
+    : {};
 }
 
 /**
@@ -107,7 +126,7 @@ export function projectDefinition(
         owner: id,
         producer: end.node,
         value: { text: String(raw.default.value), valueType: 'text' },
-        params: { itemType: item },
+        params: { itemType: item, ...listReadingParams(raw.default) },
         version: specOf(LIST_LINES_OP)?.version,
       });
     }

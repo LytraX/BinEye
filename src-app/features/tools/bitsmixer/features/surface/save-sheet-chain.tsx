@@ -35,14 +35,20 @@ function SheetChainCard({
 
 /** Name the snapshot before giving it to the library's add workflow. */
 export function saveSheetChain(tabId: string): void {
-  const chain = chainFromSheet(tabId);
+  let notice: string | undefined;
+  const chain = chainFromSheet(tabId, text => (notice = text));
   if (!chain) return;
   const { openDialog, closeDialog } = useDialogStore.getState();
   const versions = useChainsStore.getState().versions;
   let card = chain.card;
   openDialog({
     title: i18n.t('tools.bitsmixer.collapse.saveAsChain'),
-    content: <SheetChainCard initial={card} onChange={next => (card = next)} />,
+    content: (
+      <>
+        {notice && <p>{notice}</p>}
+        <SheetChainCard initial={card} onChange={next => (card = next)} />
+      </>
+    ),
     confirmText: i18n.t('tools.bitsmixer.library.action.add'),
     cancelText: i18n.t('tools.bitsmixer.picker.chains.cancel'),
     onCancel: () => undefined,

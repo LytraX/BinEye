@@ -18,12 +18,18 @@ import {
   chainReadOf,
   chainRefusal,
   commitDefinition,
-  copyChain,
   newChainId,
   nextParamId,
-  withoutDocumentFlags,
   type ChainRef,
 } from '@shared/tools/bitsmixer/chain-edit';
+import {
+  integerText,
+  integerPattern,
+  isFloatText,
+  floatPattern,
+  floatText,
+} from '@shared/tools/bitsmixer/projection/number-input';
+import { estimatedSize } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
 import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { BmEdge, BmUiNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { opText, specOf } from '@/bitsmixer/engine/ops';
@@ -61,6 +67,7 @@ import {
   useOpenChain,
 } from './open-chain';
 import { collapseAllIds, collapseSelection, expandInstance, type CollapseSheet } from './collapse';
+import { newChainCopy } from './chain-copy';
 import { expandEnvOf } from './expand-env';
 
 const isEffectOp = (op: string) => specOf(op)?.purity === 'effect';
@@ -154,7 +161,8 @@ function prepareCollapse(
   sheet: CollapseSheet,
   ids: readonly string[],
   inDefinition: boolean,
-  name: string
+  name: string,
+  useMeasuredBounds = false
 ) {
   const sources = useSourceStore.getState().sources;
   const localIds = inDefinition ? shownLocalIds() : new Map<string, string>();
@@ -168,13 +176,43 @@ function prepareCollapse(
     instanceId: `n${nextId}`,
     promoted: inDefinition ? promotedTargets() : undefined,
     define: inner => newDefinition(inner, name, sources, localIds),
+    sizeOf: node => {
+      const element =
+        useMeasuredBounds && typeof document !== 'undefined'
+          ? document.getElementById(`calc-node-${node.id}`)
+          : null;
+      if (element?.offsetWidth && element.offsetHeight)
+        return { width: element.offsetWidth, height: element.offsetHeight };
+      const size = estimatedSize(node);
+      return node.kind === 'input' || node.kind === 'input.list'
+        ? { width: node.width ?? size.width, height: (node.height ?? size.height) + 60 }
+        : size;
+    },
     infer: {
       inputValue(node): ChainInputNodeDoc['default'] | null {
+        if (node.kind === 'input.number') {
+          const numberReading = { bits: node.bits, signed: node.signed };
+          const value = isFloatText(node.text)
+            ? Object.is(Number(node.text), -0)
+              ? '-0.0'
+              : floatText(floatPattern(node.text))
+            : integerText(integerPattern(node), node.bits, node.signed);
+          return { form: 'number', value, numberReading };
+        }
         const source = sources[node.source];
         if (!source) return undefined;
         const inline = InlineDataSchema.safeParse(source.ref);
         if (!inline.success) return null;
         const { form, value, encoding } = inline.data;
+        if (node.kind === 'input.list') {
+          if (form !== 'text') return null;
+          const { mark, group, as } = node;
+          return {
+            form: 'list',
+            value,
+            ...(node.itemType === 'number' ? { listReading: { mark, group, as } } : {}),
+          };
+        }
         if (form === 'text' && (!encoding || encoding === 'utf-8')) return { form, value };
         if (source.value && 'hex' in source.value) return { form: 'hex', value: source.value.hex };
         const bytes = inlineBytes(inline.data);
@@ -221,7 +259,7 @@ export function collapse(ids: readonly string[] = useSheetStore.getState().selec
   }
   commitPendingTyping();
   const store = useSheetStore.getState();
-  const result = prepareCollapse(store, ids, isOpen(), newChainName());
+  const result = prepareCollapse(store, ids, isOpen(), newChainName(), true);
   if (!result) return false;
   const checkpoint = collapseCheckpoint();
   const chains = useChainsStore.getState();
@@ -254,7 +292,7 @@ export function collapse(ids: readonly string[] = useSheetStore.getState().selec
     settle();
     tellChainsChanged();
   }
-  openInstance(result.instance.id);
+  openInstance(result.instance.id, undefined, omittedOutputText(result.omitted));
   undoLastCollapse = checkpoint(result.instance.id);
   return true;
 }
@@ -265,23 +303,30 @@ export function collapseAll(): boolean {
   return collapse(collapseAllIds(store));
 }
 
+function omittedOutputText(ports: readonly string[]): string | undefined {
+  return ports.length
+    ? i18n.t('tools.bitsmixer.collapse.omittedOutputs', { ports: ports.join(', ') })
+    : undefined;
+}
+
 /** A sheet's copy uses the same boundary inference and leaves the document graph alone. */
-export function chainFromSheet(tabId: string): ChainDoc | null {
+export function chainFromSheet(tabId: string, onOmitted?: (text: string) => void): ChainDoc | null {
   const tab = documentTabs().find(s => s.id === tabId);
   if (!tab) return null;
   const sheet = { nodes: [...tab.nodes], edges: [...tab.edges] };
   const name = [...tab.place].slice(0, 64).join('').trim() || newChainName();
-  return prepareCollapse(sheet, collapseAllIds(sheet), false, name)?.definition ?? null;
+  const shown = !isOpen() && useSheetsStore.getState().activeId === tabId;
+  const result = prepareCollapse(sheet, collapseAllIds(sheet), false, name, shown);
+  if (!result) return null;
+  const note = omittedOutputText(result.omitted);
+  if (note) onOmitted?.(note);
+  return result.definition;
 }
 
 /** Open a duplicate under its own id, with the versions its definition uses. */
 export function duplicateChain(version: ChainDoc, uses: readonly ChainDoc[] = []): boolean {
   commitPendingTyping();
-  const copy = copyChain(
-    withoutDocumentFlags(version),
-    newChainId(),
-    i18n.t('tools.bitsmixer.chainEdit.copySuffix')
-  );
+  const copy = newChainCopy(version);
   goTo(0);
   if (!bringVersions(copy, uses)) return false;
   tellChainsChanged();

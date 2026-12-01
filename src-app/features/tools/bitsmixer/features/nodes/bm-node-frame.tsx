@@ -179,7 +179,7 @@ export function BmNodeFrame({
                       id: 'more',
                       icon: <LuEllipsisVertical />,
                       hint: t('tools.bitsmixer.nodes.header.more'),
-                      pressed: menuAt !== null,
+                      menuExpanded: menuAt !== null,
                       onClick: (e: React.MouseEvent<HTMLButtonElement>) =>
                         setMenuAt({ anchor: e.currentTarget }),
                     },

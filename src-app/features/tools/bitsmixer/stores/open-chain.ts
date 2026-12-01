@@ -39,7 +39,6 @@ import {
   chainRefusal,
   commitDefinition,
   commitRefusal,
-  copyChain,
   keptVersions,
   newChainId,
   nextPortId,
@@ -80,10 +79,12 @@ import { moveVersionViews, versionViewKey } from './pin-drafts';
 import { catalogueOf, useChainsStore, versionOf } from './chains';
 import { definitionBody, definitionSheet } from './chain-sheet';
 import { useDocStore } from './doc-store';
+import { newChainCopy } from './chain-copy';
 import { chainTitle } from './chain-interface';
 import { builtInVersions } from './builtin-versions';
 
 export interface OpenLevel {
+  notice?: string;
   /** The version shown */
   chain: ChainRef;
   /** The instance on the sheet above it was opened from; null: opened on its own */
@@ -502,7 +503,6 @@ export function deleteRefusal(
   | null {
   if (isBuiltInChainId(id) && builtInVersions().has(id)) return { kind: 'builtIn' };
   const open = useOpenChain.getState();
-  if (open.levels.some(l => l.chain.id === id)) return { kind: 'open' };
   const places: string[] = [];
   let count = 0;
   for (const tab of documentTabs()) {
@@ -536,7 +536,8 @@ export function deleteRefusal(
       places.push(i18n.t('tools.bitsmixer.picker.chains.unreadableHolder'));
     }
   }
-  return count ? { kind: 'used', count, places: [...new Set(places)] } : null;
+  if (count) return { kind: 'used', count, places: [...new Set(places)] };
+  return open.levels.some(l => l.chain.id === id) ? { kind: 'open' } : null;
 }
 
 /**
@@ -1106,7 +1107,7 @@ setBoundaryMaker((kind, nodes) => {
 
 // ---- levels -------------------------------------------------------------------------------------
 
-function pushLevel(chain: ChainRef, instance: string | null): boolean {
+function pushLevel(chain: ChainRef, instance: string | null, notice?: string): boolean {
   runBeforeSwitch();
   flushShownSheet();
   commitPendingTyping();
@@ -1126,7 +1127,7 @@ function pushLevel(chain: ChainRef, instance: string | null): boolean {
     sourceIds
   );
   useOpenChain.setState(s => ({
-    levels: [...s.levels, { chain, instance, sourceIds }],
+    levels: [...s.levels, { chain, instance, sourceIds, notice }],
     above: [...s.above, held],
     refusal: null,
   }));
@@ -1179,10 +1180,11 @@ export function up(): void {
 }
 
 /** Opens an instance of the sheet shown; `select`: a node inside to select */
-export function openInstance(instance: string, select?: string): boolean {
+export function openInstance(instance: string, select?: string, notice?: string): boolean {
   const node = useSheetStore.getState().nodes.find(n => n.id === instance);
   if (node?.kind !== 'chain') return false;
-  if (!pushLevel({ id: node.definition.id, hash: node.definition.hash }, instance)) return false;
+  if (!pushLevel({ id: node.definition.id, hash: node.definition.hash }, instance, notice))
+    return false;
   if (select) useSheetStore.getState().select(select, false);
   return true;
 }
@@ -1230,7 +1232,7 @@ export function copyHere(): void {
   const level = open.levels[depth - 1];
   const definition = level && versionOf(level.chain);
   if (!level || !definition) return;
-  const copy = copyChain(definition, newChainId());
+  const copy = newChainCopy(definition);
   const chains = useChainsStore.getState();
   // A refusal puts all of it back: the versions as they were, and the levels naming the version
   const before = {

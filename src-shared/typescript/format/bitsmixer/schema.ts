@@ -129,15 +129,33 @@ const PortNode = {
   order: int().check(refine(order => order >= 0, 'expected a nonnegative order')),
   valueType: ValueType,
 };
+const NumberInputBits = union([
+  literal(8),
+  literal(16),
+  literal(32),
+  literal(64),
+  literal(128),
+  literal(256),
+  literal(512),
+  literal(1024),
+]);
+const ListReading = {
+  mark: optional(zEnum(['dot', 'comma'])),
+  group: optional(zEnum(['none', 'comma', 'dot', 'space', 'apostrophe', 'underscore'])),
+  as: optional(zEnum(['automatic', 'integer', 'floating'])),
+};
+
 const PortConstant = looseObject({
   form: zEnum(['hex', 'text', 'number', 'bool', 'list', 'bin', 'oct']),
   value: zUnknown(),
+  numberReading: optional(looseObject({ bits: NumberInputBits, signed: boolean() })),
+  listReading: optional(looseObject(ListReading)),
 });
 
 /** Whether a constant fits a port's declared type (a Chain input's default and test value) */
 export function constantFits(
   type: zInfer<typeof ValueType>,
-  { form, value }: zInfer<typeof PortConstant>
+  { form, value, numberReading, listReading }: zInfer<typeof PortConstant>
 ) {
   switch (type) {
     case 'bytes':
@@ -154,7 +172,10 @@ export function constantFits(
           form === 'bin' ||
           form === 'oct') &&
         (typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value))) &&
-        numberConstantFits(String(value), form)
+        (numberConstantFits(String(value), form) ||
+          (!!numberReading &&
+            form === 'number' &&
+            ['NaN', 'Infinity', '-Infinity'].includes(String(value))))
       );
     case 'bool':
       return form === 'bool' && typeof value === 'boolean';
@@ -164,7 +185,7 @@ export function constantFits(
       return (
         (form === 'list' || form === 'text') &&
         typeof value === 'string' &&
-        listConstantFits(type, value)
+        (type === 'list<number>' && listReading ? true : listConstantFits(type, value))
       );
   }
 }
@@ -235,16 +256,7 @@ export const NumberInputNodeSchema = looseObject({
   x: number(),
   y: number(),
   text: string(),
-  bits: union([
-    literal(8),
-    literal(16),
-    literal(32),
-    literal(64),
-    literal(128),
-    literal(256),
-    literal(512),
-    literal(1024),
-  ]),
+  bits: NumberInputBits,
   signed: boolean(),
 });
 
@@ -260,9 +272,7 @@ export const ListInputNodeSchema = looseObject({
   y: number(),
   source: Id,
   itemType: zEnum(['text', 'number', 'bool', 'bytes']),
-  mark: optional(zEnum(['dot', 'comma'])),
-  group: optional(zEnum(['none', 'comma', 'dot', 'space', 'apostrophe', 'underscore'])),
-  as: optional(zEnum(['automatic', 'integer', 'floating'])),
+  ...ListReading,
   width: optional(number()),
   height: optional(number()),
 });

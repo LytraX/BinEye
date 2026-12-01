@@ -27,7 +27,7 @@ export interface PlacementOptions {
   step?: number;
 }
 
-const DEFAULT_MARGIN = 20;
+export const DEFAULT_MARGIN = 20;
 const DEFAULT_PADDING = 30;
 const DEFAULT_STEP = 40;
 

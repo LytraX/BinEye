@@ -224,22 +224,25 @@ describe('a new chain and promoted parameters', () => {
 });
 
 describe('copyChain', () => {
-  it('gives a new id, the name with " (copy)", and the copied hash first in its history', () => {
+  it('gives a copy its own id, name and empty history', () => {
     const v = { ...definition(1), history: ['sha256:' + 'c'.repeat(64)] };
     const copyId = newChainId(b => b.fill(0xab));
     expect(copyId).toBe('ch-' + 'ab'.repeat(16));
     const copy = copyChain(v, copyId);
     expect(copy.id).toBe(copyId);
-    expect(copy.card.name).toBe('Chain 1 (copy)');
-    expect(copy.history).toEqual([v.hash, ...v.history]);
+    expect(copy.card.name).toBe('Chain 1 copy');
+    expect(copy.history).toEqual([]);
+    expect(copyChain(v, copyId, new Set(['Chain 1 copy', 'Chain 1 copy 2'])).card.name).toBe(
+      'Chain 1 copy 3'
+    );
     expect(copy.hash).toBe(v.hash);
     // A long name keeps within 64 characters
     const long = copyChain({ ...v, card: { name: 'x'.repeat(64) } }, copyId);
     expect([...long.card.name]).toHaveLength(64);
-    expect(long.card.name.endsWith(' (copy)')).toBe(true);
+    expect(long.card.name.endsWith(' copy')).toBe(true);
   });
 
-  it('a built-in chain copied: a ch- id, its history starting with the built-in hash', () => {
+  it('gives a built-in copy its own id and empty history', () => {
     const builtIn = {
       ...definition(1),
       id: 'encode.fixture.reverse',
@@ -247,7 +250,7 @@ describe('copyChain', () => {
     };
     const copy = copyChain(builtIn, newChainId());
     expect(copy.id).toMatch(/^ch-[0-9a-f]{32}$/);
-    expect(copy.history[0]).toBe(builtIn.hash);
+    expect(copy.history).toEqual([]);
   });
 });
 

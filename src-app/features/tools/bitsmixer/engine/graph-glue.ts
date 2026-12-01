@@ -16,7 +16,7 @@ import { sourceValue } from '@/bitsmixer/stores/source-store';
 import type { CheckGraph } from '@shared/tools/bitsmixer/projection/check';
 import { converterOf, pinHasValue } from '@/bitsmixer/stores/ports';
 import { specOf } from './ops';
-import { inputDefault } from '@shared/tools/bitsmixer/projection';
+import { inputDefault, listReadingParams } from '@shared/tools/bitsmixer/projection';
 import { addListProducer, LIST_LINES_OP } from '@shared/tools/bitsmixer/projection/list-producer';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 
@@ -97,7 +97,7 @@ export function projectAlone(
         owner: n.id,
         producer: n.id,
         value: { text: String(value.value), valueType: 'text' },
-        params: { itemType: item },
+        params: { itemType: item, ...listReadingParams(value) },
         version: specOf(LIST_LINES_OP)?.version,
       });
     } else if (scalar) {

@@ -13,7 +13,7 @@ export interface NodeShellProps {
 
 /**
  * Root element of every node on a node canvas. The engine owns its position (`transform`), so React
- * never re-renders a node to move it.
+ * never re-renders a node to move it. Notify on pointer down before a child editor can stop it.
  */
 export function NodeShell({ node, zIndex, style, onClick, children }: NodeShellProps) {
   const engine = useNodeCanvasEngine();
@@ -36,9 +36,7 @@ export function NodeShell({ node, zIndex, style, onClick, children }: NodeShellP
       ref={rootRef}
       id={`calc-node-${id}`}
       data-node-canvas-node={id}
-      onMouseDown={e => {
-        onClick?.(e, id);
-      }}
+      onPointerDownCapture={e => onClick?.(e, id)}
       className={nodesStyles.root}
       style={{ ...style, zIndex: zIndex ?? 0 }}
     >

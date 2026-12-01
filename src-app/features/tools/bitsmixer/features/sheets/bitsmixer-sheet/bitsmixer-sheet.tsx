@@ -274,6 +274,10 @@ function popupOpen(): boolean {
   ].some(e => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden');
 }
 
+function undoCollapseByKey(target: EventTarget | null): boolean {
+  return !isTyping(target) && !popupOpen() && undoCollapse();
+}
+
 /** Ctrl+G: the selection into one chain (the node menu's *Collapse selection into a chain*) */
 function collapseByKey(target: EventTarget | null): boolean {
   const store = useSheetStore.getState();
@@ -294,6 +298,12 @@ function useSelectionKeys() {
     () =>
       onPageCommand(command => {
         if (command === 'collapse') collapseByKey(document.activeElement);
+        if (command === 'undoCollapse' && document.hasFocus()) {
+          const field = document.activeElement;
+          // The webview leaves Undo to VS Code, which normally sends native undo to the field.
+          if (isTyping(field)) document.execCommand('undo');
+          else undoCollapseByKey(field);
+        }
       }),
     []
   );
@@ -307,12 +317,12 @@ function useSelectionKeys() {
       } else if (isCollapseKey(e)) {
         if (!isVSCode && collapseByKey(e.target)) e.preventDefault();
       } else if (
+        !isVSCode &&
         (e.ctrlKey || e.metaKey) &&
         !e.altKey &&
         !e.shiftKey &&
         e.code === 'KeyZ' &&
-        !popupOpen() &&
-        undoCollapse()
+        undoCollapseByKey(e.target)
       ) {
         e.preventDefault();
       } else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyR') {

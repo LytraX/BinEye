@@ -231,9 +231,13 @@ function ListConstant({
       onChange={setText}
       onBlur={() => {
         if (text === stored) return;
-        const bad = badLineOf(type, text);
+        const bad = value.listReading && type === 'list<number>' ? null : badLineOf(type, text);
         setBadLine(bad);
-        onCommit({ form: 'list', value: text });
+        onCommit({
+          form: 'list',
+          value: text,
+          ...(value.listReading && { listReading: value.listReading }),
+        });
       }}
     />
   );

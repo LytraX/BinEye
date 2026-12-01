@@ -471,3 +471,27 @@
   background-color: var(--joy-palette-neutral-plainHoverBg);
   color: var(--joy-palette-text-primary);
 }
+
+.entryMenuPinned {
+  visibility: visible;
+  .entryMenuIcon {
+    display: none;
+  }
+
+  .entryPinIcon {
+    color: #fbbf24;
+    fill: currentColor;
+    fill-opacity: 0.35;
+  }
+
+  .entry:hover &,
+  .entry:focus-within &,
+  &[aria-expanded='true'] {
+    .entryMenuIcon {
+      display: block;
+    }
+    .entryPinIcon {
+      display: none;
+    }
+  }
+}

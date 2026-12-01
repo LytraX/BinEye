@@ -23,7 +23,7 @@ own; their changes are listed under the release they lead to. Versions follow
   until it fails, until nothing changes or a set number of times, and step through its items or
   passes inside; bypass it to pass its main input on.
 - BitsMixer: *Save as a chain in the library…* copies a sheet into the library. *Duplicate chain*
-  opens an editable copy of any chain in the document.
+  opens an editable copy from the instance, picker, library or breadcrumb.
 - BitsMixer: Detect format identifies binaries from their signatures and exposes matches as a
   record. Bytes outputs show the matches in a badge with signature offsets and shortcuts to the
   op that reads them: Parse media, List archive, or the gzip, zlib, bzip2, XZ, LZMA and Zstandard

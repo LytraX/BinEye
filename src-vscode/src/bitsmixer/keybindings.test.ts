@@ -26,7 +26,7 @@ const inEditor = `activeCustomEditorId == '${BM_VIEW_TYPE}'`;
 // The focus in the editor itself: not in the sidebar, a panel, the quick input or a text box
 const focused = `${inEditor} && !sideBarFocus && !panelFocus && !auxiliaryBarFocus && !inQuickOpen && !inputFocus`;
 
-describe('Ctrl+G in the BitsMixer editor', () => {
+describe('Chain shortcuts in the BitsMixer editor', () => {
   it('binds Ctrl+G (Cmd+G on macOS) to Collapse, only while a BitsMixer editor has the focus', () => {
     const bindings = manifest.contributes.keybindings.filter(k => k.key === 'ctrl+g');
     expect(bindings).toEqual([
@@ -44,6 +44,12 @@ describe('Ctrl+G in the BitsMixer editor', () => {
     });
   });
 
+  it('binds Undo Collapse only in the focused BitsMixer editor', () => {
+    expect(manifest.contributes.keybindings.filter(k => k.key === 'ctrl+z')).toEqual([
+      { command: 'bineye.bitsmixer.undoCollapse', key: 'ctrl+z', mac: 'cmd+z', when: focused },
+    ]);
+  });
+
   it('sends the page a command event, which the page reads as one', async () => {
     const posted: unknown[] = [];
     const ch = new BmChannel(
@@ -53,8 +59,12 @@ describe('Ctrl+G in the BitsMixer editor', () => {
     ch.receive({ type: 'bm', id: 1, op: 'ready', protocol: BM_VSCODE_PROTOCOL });
     await new Promise(r => setTimeout(r, 0));
     ch.event({ event: 'command', command: 'collapse' });
+    ch.event({ event: 'command', command: 'undoCollapse' });
     const events = posted.filter(isBmEvent);
-    expect(events).toEqual([{ type: 'bmEvent', event: 'command', command: 'collapse' }]);
+    expect(events).toEqual([
+      { type: 'bmEvent', event: 'command', command: 'collapse' },
+      { type: 'bmEvent', event: 'command', command: 'undoCollapse' },
+    ]);
     // Only the page's commands: another name isn't an event the page takes
     expect(isBmEvent({ type: 'bmEvent', event: 'command', command: 'goToLine' })).toBe(false);
   });

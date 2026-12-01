@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { themeColor } from '@shared/theme/theme';
 import { BaseNode } from './base-node';
+import { useTranslation } from 'react-i18next';
 import { LuX } from 'react-icons/lu';
 import { NodeHeader } from './node-header';
 import { NodeShell } from './node-shell';
@@ -31,6 +32,7 @@ const UnknownNodeComponent: React.FC<UnknownNodeProps> = ({
   onClick,
   ...baseProps
 }) => {
+  const { t } = useTranslation();
   const style = useMemo(
     () =>
       ({
@@ -53,7 +55,12 @@ const UnknownNodeComponent: React.FC<UnknownNodeProps> = ({
           onDelete
             ? {
                 right: [
-                  { id: 'close', icon: <LuX />, hint: 'Close', onClick: e => onDelete(e, node.id) },
+                  {
+                    id: 'close',
+                    icon: <LuX />,
+                    hint: t('ui.close'),
+                    onClick: e => onDelete(e, node.id),
+                  },
                 ],
               }
             : undefined

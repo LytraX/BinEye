@@ -70,3 +70,28 @@ it('lights the whole parameter row from either socket and clears it on exit', ()
     height.mockRestore();
   }
 });
+
+it('raises a node before a nested editor stops the pointer event', () => {
+  const raised = jest.fn();
+  const stopped = jest.fn();
+  const { getByRole } = render(
+    <NodeCanvasEngineProvider>
+      <NodeShell node={{ id: 'back', x: 0, y: 0 }} onClick={() => raised('back')}>
+        <textarea
+          aria-label="Text"
+          onPointerDown={event => {
+            stopped();
+            event.stopPropagation();
+          }}
+        />
+      </NodeShell>
+      <NodeShell node={{ id: 'front', x: 40, y: 40 }} onClick={() => raised('front')}>
+        <button>Front</button>
+      </NodeShell>
+    </NodeCanvasEngineProvider>
+  );
+  fireEvent.pointerDown(getByRole('textbox'));
+  expect(raised).toHaveBeenCalledWith('back');
+  expect(stopped).toHaveBeenCalledTimes(1);
+  expect(raised.mock.invocationCallOrder[0]).toBeLessThan(stopped.mock.invocationCallOrder[0]);
+});

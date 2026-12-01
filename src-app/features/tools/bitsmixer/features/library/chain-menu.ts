@@ -227,7 +227,12 @@ export function chainActions(t: Tr, context: ChainMenuPlace): ChainAction[] {
         key: 'rename',
         label: t('tools.bitsmixer.library.place.rename'),
         run: context.rename,
-        disabled: context.editing,
+        disabled: builtIn || context.editing,
+        detail: builtIn
+          ? t('tools.bitsmixer.chainEdit.builtInLabel')
+          : context.editing
+            ? t('tools.bitsmixer.library.place.renameEditing')
+            : undefined,
       },
       duplicate,
       exportAction,
@@ -237,12 +242,14 @@ export function chainActions(t: Tr, context: ChainMenuPlace): ChainAction[] {
   const actions: ChainAction[] = [
     { key: 'properties', label: t('tools.bitsmixer.properties.open'), run: properties },
   ];
-  if (!builtIn && !(context.place === 'instance' && context.readOnly)) {
+  if (context.place === 'instance') {
     actions.push({
       key: 'rename',
       label: t('tools.bitsmixer.collapse.rename'),
-      run: context.place === 'instance' ? () => requestRename(context.nodeId) : properties,
-      ...(context.place === 'instance' ? { keys: ['F2'] } : {}),
+      run: () => requestRename(context.nodeId),
+      keys: ['F2'],
+      disabled: builtIn || context.readOnly,
+      detail: builtIn || context.readOnly ? t('tools.bitsmixer.chainEdit.builtInLabel') : undefined,
     });
   }
   actions.push(duplicate);
@@ -257,8 +264,8 @@ export function chainActions(t: Tr, context: ChainMenuPlace): ChainAction[] {
     actions.push(...documentLibraryItems(t, version, context.lineage));
   }
   actions.push(exportAction);
-  if (context.place === 'picker' && context.chain.inDocument.length && !builtIn) {
-    const refusal = deleteRefusal(version.id);
+  if (context.place !== 'picker' || context.chain.inDocument.length || builtIn) {
+    const refusal = builtIn ? ({ kind: 'builtIn' } as const) : deleteRefusal(version.id);
     actions.push({
       key: 'delete',
       label: t(`${K}.delete`),
@@ -269,7 +276,9 @@ export function chainActions(t: Tr, context: ChainMenuPlace): ChainAction[] {
           ? t(`${K}.deleteUsed`, { count: refusal.count, places: refusal.places.join(', ') })
           : refusal?.kind === 'open'
             ? t(`${K}.deleteOpen`)
-            : undefined,
+            : refusal?.kind === 'builtIn'
+              ? t('tools.bitsmixer.chainEdit.builtInLabel')
+              : undefined,
     });
   }
   return actions;

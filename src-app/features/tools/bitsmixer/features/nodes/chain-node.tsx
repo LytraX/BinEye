@@ -1,4 +1,4 @@
-import Button from '@mui/joy/Button';
+import { NodeActionButton } from '@features/node-canvas/nodes/node-header';
 import { memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuComponent, LuSquareArrowOutUpRight } from 'react-icons/lu';
@@ -154,6 +154,12 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
     ];
   }, [definition, inputs, outputs, visible, types, language]);
 
+  const openAction = {
+    id: 'open',
+    hint: t('tools.bitsmixer.chainEdit.open'),
+    onClick: () => openInstance(node.id),
+  };
+
   return (
     <BmNodeFrame
       {...props}
@@ -173,16 +179,7 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
           <PassLine fromRef={anchorRefs.get(pair.from)} toRef={anchorRefs.get(pair.to)} />
         ) : undefined;
       })()}
-      actions={{
-        right: [
-          {
-            id: 'open',
-            icon: <LuSquareArrowOutUpRight />,
-            hint: t('tools.bitsmixer.chainEdit.open'),
-            onClick: () => openInstance(node.id),
-          },
-        ],
-      }}
+      actions={{ right: [{ ...openAction, icon: <LuSquareArrowOutUpRight /> }] }}
       onHeaderDoubleClick={e => {
         e.stopPropagation();
         openInstance(node.id);
@@ -223,17 +220,7 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
       {!inputs.length && !outputs.length && (
         <div className={styles.emptyChain}>
           <div>{t('tools.bitsmixer.chainEdit.noPorts')}</div>
-          <Button
-            size="sm"
-            variant="plain"
-            onMouseDown={e => e.stopPropagation()}
-            onClick={e => {
-              e.stopPropagation();
-              openInstance(node.id);
-            }}
-          >
-            {t('tools.bitsmixer.chainEdit.open')}
-          </Button>
+          <NodeActionButton inline action={{ ...openAction, text: openAction.hint }} />
         </div>
       )}
       {outputs.map(p => (

@@ -64,12 +64,26 @@
 
   .root:hover &,
   &:focus-visible,
+  &[aria-expanded='true'],
   &[aria-pressed='true'] {
     opacity: 1;
   }
 
   &:hover,
+  &[aria-expanded='true'],
   &[aria-pressed='true'] {
     background-color: #0000002d;
+  }
+}
+
+.inline {
+  display: inline-flex;
+  height: auto;
+  padding: 3px 8px;
+  opacity: 1;
+  color: var(--joy-palette-text-primary);
+
+  &:hover {
+    background: var(--joy-palette-neutral-plainHoverBg);
   }
 }

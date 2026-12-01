@@ -1,4 +1,5 @@
 import React, { type ReactNode } from 'react';
+import cc from 'classcat';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import styles from './node-header.module.scss';
 
@@ -6,6 +7,7 @@ export type NodeHeaderAction = {
   id: string;
   hint: string;
   pressed?: boolean;
+  menuExpanded?: boolean;
   onClick: (e: React.MouseEvent<HTMLButtonElement>) => void;
 } & ({ icon: ReactNode; text?: never } | { text: string; icon?: never });
 
@@ -24,6 +26,36 @@ export interface NodeHeaderProps {
   actions?: NodeHeaderActions;
 }
 
+export function NodeActionButton({
+  action,
+  inline = false,
+}: {
+  action: NodeHeaderAction;
+  inline?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      className={cc([styles.button, inline && styles.inline])}
+      aria-label={action.hint}
+      aria-pressed={action.menuExpanded === undefined ? action.pressed : undefined}
+      aria-haspopup={action.menuExpanded === undefined ? undefined : 'menu'}
+      aria-expanded={action.menuExpanded}
+      data-header-action={action.id}
+      data-export="skip"
+      onMouseDown={e => e.stopPropagation()}
+      onDoubleClick={e => e.stopPropagation()}
+      onClick={e => {
+        e.stopPropagation();
+        action.onClick(e);
+      }}
+    >
+      {action.icon ?? action.text}
+      <HoverHint hint={() => action.hint} disabled={action.menuExpanded || action.pressed} />
+    </button>
+  );
+}
+
 function ActionButtons({
   actions,
   side,
@@ -35,24 +67,7 @@ function ActionButtons({
   return (
     <div className={side === 'left' ? styles.left : styles.right}>
       {actions.map(action => (
-        <button
-          key={action.id}
-          type="button"
-          className={styles.button}
-          aria-label={action.hint}
-          aria-pressed={action.pressed}
-          data-header-action={action.id}
-          data-export="skip"
-          onMouseDown={e => e.stopPropagation()}
-          onDoubleClick={e => e.stopPropagation()}
-          onClick={e => {
-            e.stopPropagation();
-            action.onClick(e);
-          }}
-        >
-          {action.icon ?? action.text}
-          <HoverHint hint={() => action.hint} disabled={action.pressed} />
-        </button>
+        <NodeActionButton key={action.id} action={action} />
       ))}
     </div>
   );

@@ -22,7 +22,8 @@ import {
   whereUsed,
   writeCard,
 } from '@/bitsmixer/features/library/library-place-actions';
-import { readLibrary } from './library-store';
+import { readLibrary, useLibraryStore } from './library-store';
+import { duplicateChain } from './chain-actions';
 import * as builtinVersionsModule from './builtin-versions';
 import { libraryItems } from '@/bitsmixer/features/library/chain-menu';
 import { lineageOf } from '@shared/tools/bitsmixer/chain-lineage';
@@ -37,6 +38,8 @@ import * as chainEdit from '@shared/tools/bitsmixer/chain-edit';
 import { usePinDrafts, versionViewKey } from './pin-drafts';
 import {
   chainInputEnd,
+  bringVersions,
+  openAlone,
   commitPendingTyping,
   editVersion,
   takeVersionFor,
@@ -278,22 +281,22 @@ describe('an edit inside an instance', () => {
 });
 
 describe('Use a copy here', () => {
-  it('gives the instance a copy, its lineage kept; the others keep the old version', () => {
+  it('gives the instance a new lineage and keeps the others on the old version', () => {
     openInstance('n11');
     copyHere();
     const level = useOpenChain.getState().levels[0];
     expect(level.chain.id).toMatch(/^ch-[0-9a-f]{32}$/);
     expect(level.chain.id).not.toBe(tag.id);
     const copy = useChainsStore.getState().versions.find(v => v.id === level.chain.id) as ChainDoc;
-    expect(copy.card.name).toBe('Tag (copy)');
-    expect(copy.history).toEqual([tag.hash, ...tag.history]);
+    expect(copy.card.name).toBe('Tag copy');
+    expect(copy.history).toEqual([]);
     // Editing goes on in the copy, its base the copy
     useSheetStore.getState().setParam('rev', 'unit', 8);
     const edited = useOpenChain.getState().levels[0].chain;
     const version = useChainsStore
       .getState()
       .versions.find(v => v.hash === edited.hash && v.id === edited.id) as ChainDoc;
-    // The copy's base: its history first, deduplicated ([the copied hash, ...])
+    // The first edit records the copy's base
     expect(version.history).toEqual(chainHistory(copy.hash, copy.history));
     goTo(0);
     const nodes = sheet('sheet-1') as { id: string; definition?: ChainDoc }[];
@@ -320,14 +323,37 @@ describe('Use a copy here', () => {
     await new Promise(r => setTimeout(r, 0));
   });
 
-  it('makes a built-in chain the document’s, its history starting with the built-in hash', () => {
+  it('uses the next name after a library copy and a document duplicate', () => {
+    const original = useLibraryStore.getState().entries;
+    const libraryCopy = { ...tagOther, card: { name: 'Tag copy' } };
+    useLibraryStore.setState({
+      entries: [{ id: libraryCopy.id, ok: true, chain: libraryCopy, uses: [], revision: 'copy' }],
+    });
+    try {
+      expect(duplicateChain(tag)).toBe(true);
+      expect(useChainsStore.getState().versions.some(v => v.card.name === 'Tag copy 2')).toBe(true);
+      goTo(0);
+      openInstance('n11');
+      expect(useOpenChain.getState().levels[0].chain.id).toBe(tag.id);
+      copyHere();
+      const level = useOpenChain.getState().levels[0];
+      expect(useChainsStore.getState().versions.find(v => v.id === level.chain.id)).toMatchObject({
+        card: { name: 'Tag copy 3' },
+        history: [],
+      });
+    } finally {
+      useLibraryStore.setState({ entries: original });
+    }
+  });
+
+  it('makes a built-in chain the document’s with an independent history', () => {
     openInstance('n6');
     copyHere();
     const level = useOpenChain.getState().levels[0];
     const copy = useChainsStore.getState().versions.find(v => v.id === level.chain.id) as ChainDoc;
     expect(copy.id).toMatch(/^ch-/);
-    expect(copy.history[0]).toBe(builtIn.hash);
-    expect(copy.card.name).toBe('Reverse to hex (copy)');
+    expect(copy.history).toEqual([]);
+    expect(copy.card.name).toBe('Reverse to hex copy');
   });
 });
 
@@ -1986,8 +2012,10 @@ describe('the picker’s chains and the library’s place', () => {
       .mockReturnValue(new Map([[builtIn.id, builtIn]]));
     expect(deleteRefusal(builtIn.id)).toEqual({ kind: 'builtIn' });
     jest.restoreAllMocks();
-    expect(openInstance('n10')).toBe(true);
-    expect(deleteRefusal(tag.id)).toEqual({ kind: 'open' });
+    const unused = { ...tag, id: chainId(77) };
+    expect(bringVersions(unused, [])).toBe(true);
+    expect(openAlone(unused)).toBe(true);
+    expect(deleteRefusal(unused.id)).toEqual({ kind: 'open' });
     goTo(0);
   });
 

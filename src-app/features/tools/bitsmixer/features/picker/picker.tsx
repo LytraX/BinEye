@@ -827,7 +827,7 @@ export function Picker() {
                                 className={cc([
                                   styles.rowAction,
                                   styles.entryMenu,
-                                  isPinned && styles.pinOn,
+                                  isPinned && styles.entryMenuPinned,
                                 ])}
                                 aria-label={t('tools.bitsmixer.picker.chains.menu')}
                                 aria-expanded={menu?.entry.key === entry.key}
@@ -838,7 +838,8 @@ export function Picker() {
                                   setMenu({ entry, at: e.currentTarget });
                                 }}
                               >
-                                <LuEllipsis aria-hidden />
+                                <LuEllipsis className={styles.entryMenuIcon} aria-hidden />
+                                {isPinned && <LuPin className={styles.entryPinIcon} aria-hidden />}
                               </button>
                             ) : (
                               <button

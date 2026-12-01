@@ -1,3 +1,4 @@
+import * as openChain from '@/bitsmixer/stores/open-chain';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { hashChain } from '@shared/format/bitsmixer/chains';
 import type { Lineage } from '@shared/tools/bitsmixer/chain-lineage';
@@ -37,10 +38,9 @@ const keys = (...args: Parameters<typeof chainActions>) => chainActions(...args)
 it('shares the chain actions and includes only actions applicable in each place', () => {
   expect(
     keys(words, { place: 'instance', version, nodeId: 'n1', lineage, readOnly: false })
-  ).toEqual(['properties', 'rename', 'duplicate', 'add', 'export']);
+  ).toEqual(['properties', 'rename', 'duplicate', 'add', 'export', 'delete']);
   expect(keys(words, { place: 'picker', chain })).toEqual([
     'properties',
-    'rename',
     'duplicate',
     'add',
     'export',
@@ -48,10 +48,10 @@ it('shares the chain actions and includes only actions applicable in each place'
   ]);
   expect(keys(words, { place: 'breadcrumb', version, lineage, properties: noop })).toEqual([
     'properties',
-    'rename',
     'duplicate',
     'add',
     'export',
+    'delete',
   ]);
   expect(
     keys(words, {
@@ -66,12 +66,62 @@ it('shares the chain actions and includes only actions applicable in each place'
   ).toEqual(['rename', 'duplicate', 'export', 'remove']);
 });
 
-it('offers Properties, Duplicate and Export for a built-in chain', () => {
+it('explains unavailable built-in actions where they apply', () => {
   const builtIn = { ...version, id: 'encode.test.chain' };
-  expect(
-    keys(words, {
-      place: 'picker',
-      chain: { ...chain, id: builtIn.id, version: builtIn, origin: 'builtIn' },
-    })
-  ).toEqual(['properties', 'duplicate', 'export']);
+  const picker = chainActions(words, {
+    place: 'picker',
+    chain: { ...chain, id: builtIn.id, version: builtIn, origin: 'builtIn' },
+  });
+  const instance = chainActions(words, {
+    place: 'instance',
+    nodeId: 'n1',
+    version: builtIn,
+    lineage: null,
+    readOnly: true,
+  });
+  expect(picker.map(a => a.key)).toEqual(['properties', 'duplicate', 'export', 'delete']);
+  const reason = { disabled: true, detail: 'tools.bitsmixer.chainEdit.builtInLabel' };
+  expect(picker.find(a => a.key === 'delete')).toMatchObject(reason);
+  expect(instance.find(a => a.key === 'rename')).toMatchObject(reason);
+});
+
+it('keeps the library rename visible with its reason while a card is being edited', () => {
+  const actions = chainActions(words, {
+    place: 'library',
+    version,
+    uses: [],
+    rename: noop,
+    remove: noop,
+    beforeDuplicate: noop,
+    editing: true,
+  });
+  expect(actions.find(a => a.key === 'rename')).toMatchObject({
+    disabled: true,
+    detail: 'tools.bitsmixer.library.place.renameEditing',
+  });
+});
+
+it('gives the same use reason for document deletion wherever it is offered', () => {
+  const refusal = jest.spyOn(openChain, 'deleteRefusal').mockReturnValue({
+    kind: 'used',
+    count: 1,
+    places: ['Sheet 1'],
+  });
+  const t = (key: string, values?: Record<string, unknown>) =>
+    key + (values ? ' ' + String(values.count) + ' ' + String(values.places) : '');
+  try {
+    const places: Parameters<typeof chainActions>[1][] = [
+      { place: 'instance', version, nodeId: 'n1', lineage, readOnly: false },
+      { place: 'breadcrumb', version, lineage, properties: noop },
+      { place: 'picker', chain },
+    ];
+    for (const context of places) {
+      expect(chainActions(t, context).find(a => a.key === 'delete')).toMatchObject({
+        disabled: true,
+        detail: 'tools.bitsmixer.picker.chains.deleteUsed 1 Sheet 1',
+      });
+    }
+  } finally {
+    refusal.mockRestore();
+  }
 });

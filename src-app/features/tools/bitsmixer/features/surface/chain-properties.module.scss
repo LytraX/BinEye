@@ -37,16 +37,6 @@
   color: var(--joy-palette-text-tertiary);
 }
 
-.section {
-  position: relative;
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--joy-palette-divider);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--joy-palette-text-secondary);
-}
-
 .group {
   font-size: 11px;
   color: var(--joy-palette-text-tertiary);
@@ -78,6 +68,12 @@
     flex: 1 1 auto;
     min-width: 0;
   }
+}
+
+.chipControl {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
 }
 
 .swatches {

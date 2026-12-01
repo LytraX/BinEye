@@ -24,7 +24,7 @@
  * nested instances stay instances.
  */
 import type { ChainDoc, ChainInputNodeDoc } from '@shared/format/bitsmixer/schema';
-import { numberConstantValue } from '@shared/format/bitsmixer/chain-constants';
+import { numberConstantText, numberConstantValue } from '@shared/format/bitsmixer/chain-constants';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import {
   convertedType,
@@ -41,9 +41,12 @@ import type {
   ChainNode,
   ConverterOp,
   InputNode,
+  ListInputNode,
   ListItemType,
   NumberInputNode,
 } from '@shared/tools/bitsmixer/projection/sheet';
+import { DEFAULT_MARGIN, type Rect } from '@features/node-canvas/placement/placement';
+import { estimatedSize } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
 import { INPUT_BITS } from '@shared/tools/bitsmixer/projection/number-input';
 
 export interface PortRef {
@@ -79,9 +82,12 @@ export interface CollapseEnv {
    * a promoted value can't reach into another chain. Empty on a tab
    */
   promoted?: ReadonlyMap<string, string>;
+  sizeOf?: (node: BmUiNode) => Pick<Rect, 'width' | 'height'>;
   infer?: {
     /** Null leaves a source in place for the definition's usual validation. */
-    inputValue: (node: InputNode) => ChainInputNodeDoc['default'] | null;
+    inputValue: (
+      node: InputNode | NumberInputNode | ListInputNode
+    ) => ChainInputNodeDoc['default'] | null;
     outputPorts: (node: BmUiNode) => readonly string[];
   };
 }
@@ -97,6 +103,7 @@ export interface Collapsed {
   instance: ChainNode;
   /** The moved nodes' ids */
   moved: string[];
+  omitted: string[];
 }
 
 /** Kinds that stay outside: their wires cross in (a linked file; a definition's own ports) */
@@ -149,9 +156,36 @@ function feedsComputation(
   return false;
 }
 
-/** Gap between the moved nodes and the Chain inputs and outputs put beside them */
-const PORT_GAP = 360;
-const PORT_STEP = 150;
+/**
+ * Keep a boundary on its own side of its wired nodes. Sweep down the column until its bounds,
+ * including the canvas gap, are clear of the moved nodes and any boundaries already placed.
+ */
+function placePort(
+  port: ChainBoundaryNode,
+  neighbors: readonly Rect[],
+  occupied: Rect[],
+  anchor: { x: number; y: number }
+): ChainBoundaryNode {
+  const size = estimatedSize(port);
+  const gap = DEFAULT_MARGIN;
+  const input = port.kind === 'chainInput';
+  const side = Math.round(
+    input
+      ? Math.min(...neighbors.map(n => n.x)) - size.width - gap
+      : Math.max(...neighbors.map(n => n.x + n.width)) + gap
+  );
+  const x = neighbors.length ? side : anchor.x;
+  let y = Math.round(neighbors.length ? Math.min(...neighbors.map(n => n.y)) : anchor.y);
+  const blocks = occupied
+    .filter(r => x + size.width + gap > r.x && x < r.x + r.width + gap)
+    .sort((a, b) => a.y - b.y);
+  for (const r of blocks) {
+    if (y + size.height + gap <= r.y) break;
+    y = Math.max(y, Math.ceil(r.y + r.height + gap));
+  }
+  occupied.push({ ...size, x, y });
+  return { ...port, x, y, raw: { ...port.raw, x, y } } as ChainBoundaryNode;
+}
 
 function refusal(code: string, values: CollapseRefusal['values'] = {}): CollapseRefusal {
   return { key: `tools.bitsmixer.collapse.refused.${code}`, values };
@@ -239,7 +273,8 @@ export function collapseSelection(
   const outerEdges: BmEdge[] = [];
   const ins = new Map<string, ChainBoundaryNode>();
   const outs = new Map<string, ChainBoundaryNode>();
-  const portNodes: BmUiNode[] = [];
+  const portNodes: ChainBoundaryNode[] = [];
+  const omitted: string[] = [];
   const instanceId = env.instanceId;
   // Two ports of a side never share a name: "Input", "Input 2"
   const inNames = new Set<string>();
@@ -335,7 +370,10 @@ export function collapseSelection(
     let inputOrder = 0;
     innerNodes = [];
     for (const node of chosen) {
-      const value = node.kind === 'input' ? inputValue(node) : null;
+      const value =
+        node.kind === 'input' || node.kind === 'input.number' || node.kind === 'input.list'
+          ? inputValue(node)
+          : null;
       if (value === null) {
         innerNodes.push(node);
         continue;
@@ -349,47 +387,56 @@ export function collapseSelection(
       );
       if ('key' in port) return { refusal: port };
       if (port.kind !== 'chainInput') throw new Error('Expected a Chain input');
-      innerNodes.push({
-        ...port,
-        x: node.x,
-        y: node.y,
-        raw: { ...port.raw, x: node.x, y: node.y, default: value, test: value },
-      });
+      portNodes.push({ ...port, raw: { ...port.raw, default: value, test: value } });
     }
     let outputOrder = 0;
     for (const node of chosen) {
-      for (const port of outputPorts(node)) {
-        const from = { node: node.id, port };
-        if (feedsComputation(from, wires, byId)) continue;
-        const made = boundary('chainOutput', from, node, outputOrder++);
-        if ('key' in made) return { refusal: made };
-        portNodes.push(made);
-        innerEdges.push({ from, to: { node: made.id, port: 'in' } });
+      const ports = outputPorts(node);
+      const first = ports[0];
+      if (!first || ports.some(port => feedsComputation({ node: node.id, port }, wires, byId)))
+        continue;
+      const from = { node: node.id, port: first };
+      const made = boundary('chainOutput', from, node, outputOrder);
+      if ('key' in made) {
+        omitted.push(
+          `${env.nodeTitle(node)} · ${env.portLabel(node, first)} (${env.outputTypeOf(sheet, from)})`
+        );
+        continue;
       }
+      outputOrder++;
+      portNodes.push(made);
+      innerEdges.push({ from, to: { node: made.id, port: 'in' } });
     }
   }
 
-  // Where things go: the moved nodes keep their places; the Chain inputs stacked a gap left of the
-  // selection's leftmost node, the outputs a gap right of its rightmost, in the order made
   const minX = Math.min(...chosen.map(n => n.x));
   const minY = Math.min(...chosen.map(n => n.y));
-  const maxX = Math.max(...chosen.map(n => n.x));
-  const place = (list: BmUiNode[], x: number) =>
-    list.map((n, i) => {
-      const y = Math.round(minY + i * PORT_STEP);
-      const raw = { ...(n as { raw: object }).raw, x, y };
-      return { ...n, x, y, raw } as BmUiNode;
+  const anchor = { x: minX, y: minY };
+  const rects = new Map(
+    innerNodes.map(n => [n.id, { x: n.x, y: n.y, ...(env.sizeOf ?? estimatedSize)(n) }])
+  );
+  const occupied = [...rects.values()];
+  const placed = portNodes.map(port => {
+    const neighbors = innerEdges.flatMap(({ from, to }) => {
+      const id =
+        port.kind === 'chainInput'
+          ? from.node === port.id
+            ? to.node
+            : null
+          : to.node === port.id
+            ? from.node
+            : null;
+      const rect = id ? rects.get(id) : undefined;
+      return rect ? [rect] : [];
     });
-  const placedIns = place(
-    portNodes.filter(n => n.kind === 'chainInput'),
-    Math.round(minX - PORT_GAP)
-  );
-  const placedOuts = place(
-    portNodes.filter(n => n.kind === 'chainOutput'),
-    Math.round(maxX + PORT_GAP)
-  );
+    return placePort(port, neighbors, occupied, byId.get(port.id) ?? anchor);
+  });
   const inner = {
-    nodes: [...placedIns, ...innerNodes, ...placedOuts],
+    nodes: [
+      ...placed.filter(n => n.kind === 'chainInput'),
+      ...innerNodes,
+      ...placed.filter(n => n.kind === 'chainOutput'),
+    ],
     edges: innerEdges,
   };
   const definition = env.define(inner);
@@ -420,6 +467,7 @@ export function collapseSelection(
     outer: { nodes, edges: outerEdges },
     instance,
     moved: chosen.map(n => n.id),
+    omitted,
   };
 }
 
@@ -517,6 +565,7 @@ function defaultHolder(
       mark: 'dot',
       group: 'none',
       as: 'automatic',
+      ...d.listReading,
     };
   }
   if (type === 'bytes') {
@@ -524,6 +573,14 @@ function defaultHolder(
     return { id: id(), ...at, kind: 'input', source: env.newSource(form, String(d.value)) };
   }
   if (type === 'number') {
+    if (d.numberReading)
+      return {
+        id: id(),
+        ...at,
+        kind: 'input.number',
+        text: numberConstantText(String(d.value), d.form),
+        ...d.numberReading,
+      };
     const value = numberConstantValue(String(d.value), d.form);
     if (!value) return null;
     if (!value.integer)

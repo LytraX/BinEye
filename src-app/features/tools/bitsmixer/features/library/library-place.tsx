@@ -30,6 +30,8 @@ import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { canonicalJson } from '@shared/format/bitsmixer/chains';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { searchEntries } from '@/bitsmixer/features/picker/picker-search';
+import { HoverHint } from '@ui/controls/hint-tooltip';
+import { SectionHeading } from '@/bitsmixer/features/surface/section-heading';
 import { CardFields } from '@/bitsmixer/features/surface/chain-properties';
 import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import { builtInVersions } from '@/bitsmixer/stores/builtin-versions';
@@ -185,18 +187,21 @@ function Detail({
             void onLeave().then(go => {
               if (go && run()) closeLibraryPlace();
             }),
-        }).map(({ key, label, disabled, run }) => (
-          <Button
-            key={key}
-            size="sm"
-            variant={key === 'remove' ? 'plain' : 'outlined'}
-            color={key === 'remove' ? 'danger' : 'neutral'}
-            data-bm-library-action={key}
-            disabled={disabled}
-            onClick={run}
-          >
-            {label}
-          </Button>
+        }).map(({ key, label, disabled, detail, run }) => (
+          <span key={key} className={styles.action}>
+            <Button
+              size="sm"
+              variant={key === 'remove' ? 'plain' : 'outlined'}
+              color={key === 'remove' ? 'danger' : 'neutral'}
+              data-bm-library-action={key}
+              disabled={disabled}
+              aria-description={detail}
+              onClick={run}
+            >
+              {label}
+            </Button>
+            {detail && <HoverHint hint={() => detail} />}
+          </span>
         ))}
       </div>
       {draft && (
@@ -263,7 +268,7 @@ function Detail({
           </Button>
         </div>
       ))}
-      <div className={styles.section}>{t(`${K}.whereUsed`)}</div>
+      <SectionHeading>{t(`${K}.whereUsed`)}</SectionHeading>
       <div className={styles.used} data-bm-library-used>
         <span className={styles.usedHead}>{t(`${K}.inDocument`)}</span>
         {tabsUses.size === 0 && <span className={styles.none}>{t(`${K}.noUses`)}</span>}

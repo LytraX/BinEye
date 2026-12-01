@@ -13,7 +13,6 @@ import {
   chainReadOf,
   chainRefOf,
   commitDefinition,
-  copyChain,
   newChainId,
   versionKey,
   withoutDocumentFlags,
@@ -56,6 +55,7 @@ import {
   readLibrary,
   useLibraryStore,
 } from '@/bitsmixer/stores/library-store';
+import { newChainCopy } from '@/bitsmixer/stores/chain-copy';
 import { chainTitle } from '@/bitsmixer/stores/chain-interface';
 import { getLibrary, type ReadableEntry, type WriteResult as LibraryWrite } from './index';
 import { runChecks, failedWords, type ChecksResult } from './chain-checks';
@@ -141,7 +141,7 @@ export function keepHere(nodeId: string): void {
 export function copyInstance(nodeId: string): void {
   const node = instanceNode(nodeId);
   if (!node) return;
-  const copy = copyChain(node.definition, newChainId());
+  const copy = newChainCopy(node.definition);
   const uses = nestedVersions(node.definition, useChainsStore.getState().versions);
   takeFor(node.definition, copy, uses, pickInstance(nodeId));
 }

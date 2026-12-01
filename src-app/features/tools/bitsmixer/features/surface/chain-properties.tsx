@@ -26,6 +26,7 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import { isBuiltInChainId, type ChainDoc } from '@shared/format/bitsmixer/schema';
 import { CATEGORIES } from '@shared/tools/bitsmixer/op-spec';
 import { chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
+import { SectionHeading } from './section-heading';
 import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
 import { categoryColor, chainColor } from '@/bitsmixer/features/nodes/node-look';
 import { useChainsStore, versionOf } from '@/bitsmixer/stores/chains';
@@ -296,7 +297,7 @@ export function CardFields({
       </div>
       <div className={styles.row} data-bm-prop="category">
         <span className={styles.label}>{t('tools.bitsmixer.properties.category')}</span>
-        <span className={styles.control}>
+        <span className={styles.chipControl}>
           <ChoiceChip
             label={
               card.category
@@ -471,7 +472,7 @@ export function ChainProperties({
               <span className={styles.readOnly}>{t('tools.bitsmixer.properties.readOnly')}</span>
             )}
           </div>
-          <div className={styles.section}>{t('tools.bitsmixer.properties.card')}</div>
+          <SectionHeading>{t('tools.bitsmixer.properties.card')}</SectionHeading>
           <CardFields
             card={card}
             readOnly={readOnly}
@@ -479,10 +480,10 @@ export function ChainProperties({
             onChange={next => setCard(ref, next)}
           />
 
-          <div className={styles.section}>
+          <SectionHeading>
             {t('tools.bitsmixer.properties.order')}
             <HoverHint hint={() => t('tools.bitsmixer.properties.orderHint')} />
-          </div>
+          </SectionHeading>
           <div className={styles.group}>{t('tools.bitsmixer.properties.inputs')}</div>
           <OrderList
             kind="inputs"
@@ -510,25 +511,22 @@ export function ChainProperties({
             rows={params.map(p => ({ id: p.id, label: label({ port: p.id, name: p.name }, true) }))}
           />
 
-          <div className={styles.section}>
+          <SectionHeading hint={() => t('tools.bitsmixer.properties.pairHint')}>
             {t('tools.bitsmixer.properties.pair')}
-            <HoverHint hint={() => t('tools.bitsmixer.properties.pairHint')} />
-          </div>
+          </SectionHeading>
           <div className={styles.row} data-bm-prop="pair">
-            <span className={styles.label}>
-              {inferred
-                ? t('tools.bitsmixer.properties.pairInferred', {
-                    from: label(pairs[0].from),
-                    to: label(pairs[0].to),
-                  })
-                : ''}
-            </span>
-            <span className={styles.control}>
+            <span className={styles.label}>{t('tools.bitsmixer.properties.pairLabel')}</span>
+            <span className={styles.chipControl}>
               <ChoiceChip
                 label={
                   version.pair
                     ? `${label(inputs.find(i => i.port === version.pair?.from) ?? { port: version.pair.from, name: version.pair.from })} → ${label(outputs.find(o => o.port === version.pair?.to) ?? { port: version.pair.to, name: version.pair.to })}`
-                    : t('tools.bitsmixer.properties.pairNone')
+                    : inferred
+                      ? t('tools.bitsmixer.properties.pairInferred', {
+                          from: label(pairs[0].from),
+                          to: label(pairs[0].to),
+                        })
+                      : t('tools.bitsmixer.properties.pairNone')
                 }
                 hint={t('tools.bitsmixer.properties.pairNewVersion')}
                 choices={[

@@ -36,6 +36,7 @@ import { ParamRow } from '@/bitsmixer/features/nodes/param-row';
 import { outputsShownOf, rowsShown } from './param-rows';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
+import * as ports from './ports';
 
 beforeAll(() => registerOpTexts());
 
@@ -512,6 +513,130 @@ describe('Collapse and Expand on the page', () => {
     expect(sheetState()).toEqual(before);
     expect(useChainsStore.getState().versions).toBe(versions);
     expect(shownVersion()).toBeUndefined();
+  });
+
+  it('gives two duplicates separate names and empty histories', () => {
+    const version = { ...keyed(), history: ['sha256:' + 'f'.repeat(64)] };
+    expect(duplicateChain(version)).toBe(true);
+    const first = shownVersion();
+    expect(duplicateChain(version)).toBe(true);
+    const second = shownVersion();
+    expect(first).toMatchObject({ card: { name: 'Keyed copy' }, history: [] });
+    expect(second).toMatchObject({ card: { name: 'Keyed copy 2' }, history: [] });
+    expect(first?.id).not.toBe(second?.id);
+  });
+
+  it('infers Number and List inputs with their default and test readings', () => {
+    useSourceStore.getState().put('list-data', {
+      ref: {
+        id: 'list-data',
+        kind: 'data',
+        kindVersion: 1,
+        mode: 'inline',
+        form: 'text',
+        value: '1,5\n2,5',
+      },
+      state: 'ready',
+      value: { text: '1,5\n2,5' },
+      size: 7,
+    });
+    useSheetStore.setState({
+      nodes: [
+        { id: 'num', x: 0, y: 0, kind: 'input.number', bits: 64, signed: true, text: '42' },
+        {
+          id: 'list',
+          x: 0,
+          y: 320,
+          kind: 'input.list',
+          itemType: 'number',
+          source: 'list-data',
+          mark: 'comma',
+          group: 'dot',
+          as: 'floating',
+        },
+        { id: 'first', x: 360, y: 320, kind: 'op', op: 'list.shape.first', params: {} },
+      ],
+      edges: [edge('list', 'first')],
+    });
+    expect(collapseAll()).toBe(true);
+    const version = shownVersion();
+    const number = { form: 'number', value: '42', numberReading: { bits: 64, signed: true } };
+    const list = {
+      form: 'list',
+      value: '1,5\n2,5',
+      listReading: { mark: 'comma', group: 'dot', as: 'floating' },
+    };
+    expect(version?.sheet.nodes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'num',
+          type: 'chainInput',
+          valueType: 'number',
+          default: number,
+          test: number,
+        }),
+        expect.objectContaining({
+          id: 'list',
+          type: 'chainInput',
+          valueType: 'list<number>',
+          default: list,
+          test: list,
+        }),
+      ])
+    );
+    expect(version?.outputs).toHaveLength(1);
+  });
+
+  it('exposes only the first output of a terminal operation and clears a neighboring monitor', () => {
+    useSheetStore.setState({
+      nodes: [
+        { id: 'equal', x: 100, y: 100, kind: 'op', op: 'bytes.test.equal', params: {} },
+        {
+          id: 'text',
+          x: 390,
+          y: 100,
+          kind: 'monitor.text',
+          encoding: 'utf-8',
+          width: 350,
+          height: 190,
+        },
+      ],
+      edges: [],
+    });
+    const check = (version: ChainDoc | undefined | null) => {
+      expect(version?.outputs).toHaveLength(1);
+      const output = version?.sheet.nodes.find(n => n.type === 'chainOutput');
+      expect(output).toMatchObject({ valueType: 'bool' });
+      expect(version?.sheet.edges).toEqual([edge('equal', output?.id ?? '')]);
+      expect(output?.x).toBeGreaterThan(100);
+      expect(output?.y).toBeGreaterThan(100 + 190);
+    };
+    check(chainFromSheet(useSheetsStore.getState().activeId));
+    expect(collapseAll()).toBe(true);
+    check(shownVersion());
+  });
+
+  it('opens and saves a chain with an unsupported inferred output and names the omission', () => {
+    useSheetStore.setState({
+      nodes: [{ id: 'first', x: 0, y: 0, kind: 'op', op: 'list.shape.first', params: {} }],
+      edges: [],
+    });
+    const note = jest.fn();
+    const outputTypeOf = ports.outputTypeOf;
+    const types = jest
+      .spyOn(ports, 'outputTypeOf')
+      .mockImplementation((sheet, from) =>
+        from.node === 'first' && from.port === 'out' ? 'any' : outputTypeOf(sheet, from)
+      );
+    try {
+      expect(chainFromSheet(useSheetsStore.getState().activeId, note)?.outputs).toEqual([]);
+      expect(note).toHaveBeenCalledWith(expect.stringMatching(/First.*\(any\)/i));
+      expect(collapseAll()).toBe(true);
+      expect(shownVersion()?.outputs).toEqual([]);
+      expect(useOpenChain.getState().levels.at(-1)?.notice).toMatch(/First.*\(any\)/i);
+    } finally {
+      types.mockRestore();
+    }
   });
 
   it.each(['document', 'built-in'])(

@@ -4,6 +4,7 @@
  * sections that differ, from the pure comparison of chain-compare.ts), *Add to library*'s list of
  * the chains it writes with their cases, and the failing checks' question.
  */
+import { SectionHeading } from '@/bitsmixer/features/surface/section-heading';
 import { Fragment, useEffect, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
@@ -207,23 +208,23 @@ export function UpdateDiff(p: UpdateDiffProps) {
         <span className={styles.hash}>{shortHash(p.source.hash)}</span>
       </div>
       {(portRows.length > 0 || diff.ports.interfaceChanged) && (
-        <div className={styles.section}>{t(`${K}.sections.ports`)}</div>
+        <SectionHeading>{t(`${K}.sections.ports`)}</SectionHeading>
       )}
       {diff.ports.interfaceChanged && !diff.ports.added.length && !diff.ports.removed.length && (
         <div className={styles.span}>{t(`${K}.interfaceChanged`)}</div>
       )}
       {rows(portRows)}
       {p.wires.length > 0 && (
-        <div className={styles.section} data-bm-update-wires={p.wires.length}>
+        <SectionHeading data-bm-update-wires={p.wires.length}>
           {t(`${K}.sections.wires`)}
-        </div>
+        </SectionHeading>
       )}
       {p.wires.map(w => (
         <div key={w} className={`${styles.span} ${styles.gone}`}>
           {w}
         </div>
       ))}
-      {paramRows.length > 0 && <div className={styles.section}>{t(`${K}.sections.params`)}</div>}
+      {paramRows.length > 0 && <SectionHeading>{t(`${K}.sections.params`)}</SectionHeading>}
       {rows(paramRows)}
       {p.values.map(v => (
         <div key={v} className={`${styles.span} ${styles.gone}`}>
@@ -232,7 +233,7 @@ export function UpdateDiff(p: UpdateDiffProps) {
       ))}
       {(inside.length > 0 || diff.outputWires.length > 0) && (
         <>
-          <div className={styles.section}>{t(`${K}.sections.inside`)}</div>
+          <SectionHeading>{t(`${K}.sections.inside`)}</SectionHeading>
           {inside.length > 0 && <div className={styles.span}>{list(inside)}</div>}
           {rows(
             diff.outputWires.map(wire => {
@@ -250,8 +251,8 @@ export function UpdateDiff(p: UpdateDiffProps) {
           )}
         </>
       )}
-      {diff.pairChanged && <div className={styles.section}>{t(`${K}.pairChanged`)}</div>}
-      {diff.chains.length > 0 && <div className={styles.section}>{t(`${K}.sections.chains`)}</div>}
+      {diff.pairChanged && <SectionHeading>{t(`${K}.pairChanged`)}</SectionHeading>}
+      {diff.chains.length > 0 && <SectionHeading>{t(`${K}.sections.chains`)}</SectionHeading>}
       {rows(
         diff.chains.map(c => ({
           key: c.node,
@@ -259,7 +260,7 @@ export function UpdateDiff(p: UpdateDiffProps) {
           right: nested(c.source),
         }))
       )}
-      <div className={styles.section}>{t(`${K}.sections.checks`)}</div>
+      <SectionHeading>{t(`${K}.sections.checks`)}</SectionHeading>
       <div className={styles.cell} />
       <div className={styles.cell} data-bm-update-checks={checks === null ? 'running' : 'done'}>
         {checks === null ? (

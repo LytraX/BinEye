@@ -152,8 +152,8 @@ export type BmAnswerMessage =
   | { type: 'bmAnswer'; id: number; ok: false; error: BmErrorBody };
 
 /** A command of the page a host's key runs (VS Code's keybinding for Ctrl+G: Collapse) */
-export type BmPageCommand = 'collapse';
-const PAGE_COMMANDS: readonly string[] = ['collapse'] satisfies BmPageCommand[];
+const PAGE_COMMANDS = ['collapse', 'undoCollapse'] as const;
+export type BmPageCommand = (typeof PAGE_COMMANDS)[number];
 
 export type BmEventMessage =
   | { type: 'bmEvent'; event: 'trust'; trusted: boolean }
@@ -325,7 +325,6 @@ export function isBmAnswer(v: unknown): v is BmAnswerMessage {
 export function isBmEvent(v: unknown): v is BmEventMessage {
   if (!isObject(v) || v.type !== 'bmEvent') return false;
   if (v.event === 'trust') return typeof v.trusted === 'boolean';
-  if (v.event === 'command')
-    return typeof v.command === 'string' && PAGE_COMMANDS.includes(v.command);
+  if (v.event === 'command') return PAGE_COMMANDS.some(command => command === v.command);
   return v.event === 'focus' || v.event === 'sweep' || v.event === 'library';
 }

@@ -398,22 +398,18 @@ function fill(bytes: Uint8Array): Uint8Array {
   return globalThis.crypto.getRandomValues(bytes);
 }
 
-/**
- * *Use a copy here*: the chain under a new id, its name with " (copy)", its history the copied
- * version's hash and then that version's history. Its hash is the same: an id isn't hashed
- */
-export function copyChain(version: ChainDoc, id: string, suffix = ' (copy)'): ChainDoc {
-  const chars = [...version.card.name];
-  const room = 64 - [...suffix].length;
-  const name = (chars.length > room ? chars.slice(0, room).join('') : version.card.name) + suffix;
-  const card = { ...version.card, name };
-  // A built-in chain's category gives its colour; the copy keeps the category, its colour too
-  return {
-    ...version,
-    id,
-    card,
-    history: chainHistory(version.hash, version.history),
-  };
+/** Give a copy its own name and lineage, keeping its definition and card. */
+export function copyChain(
+  version: ChainDoc,
+  id: string,
+  taken: ReadonlySet<string> = new Set()
+): ChainDoc {
+  const title = [...version.card.name];
+  const candidate = (suffix: string) => title.slice(0, 64 - [...suffix].length).join('') + suffix;
+  let n = 1;
+  let name = candidate(' copy');
+  while (taken.has(name)) name = candidate(` copy ${++n}`);
+  return { ...withoutDocumentFlags(version), id, card: { ...version.card, name }, history: [] };
 }
 
 /** Port ids are never reused in a chain: the next past every one it has had */

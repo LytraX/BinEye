@@ -6,11 +6,16 @@ import { useState } from 'react';
 import { CompactNumberInput } from '@ui/controls/compact-number/compact-number-input';
 import type { BitIntResolution } from '@shared/domain/blocks';
 import type { ChainInputNodeDoc } from '@shared/format/bitsmixer/schema';
-import { integerConstantText, numberConstantValue } from '@shared/format/bitsmixer/chain-constants';
+import {
+  integerConstantText,
+  numberConstantText,
+  numberConstantValue,
+} from '@shared/format/bitsmixer/chain-constants';
 import {
   floatPattern,
   floatText,
   INPUT_BITS,
+  isFloatText,
   type InputBits,
 } from '@shared/tools/bitsmixer/projection/number-input';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
@@ -61,11 +66,16 @@ export function NumberConstant({
   width: number;
   onCommit: (value: Constant) => void;
 }) {
-  const read = numberConstantValue(String(value.value), value.form) ?? {
-    integer: true as const,
-    value: 0n,
-    base: 10 as const,
-  };
+  const text = numberConstantText(String(value.value), value.form);
+  const reading = value.numberReading;
+  const read =
+    reading && isFloatText(text)
+      ? { integer: false as const, value: Number(text) }
+      : (numberConstantValue(String(value.value), value.form) ?? {
+          integer: true as const,
+          value: 0n,
+          base: 10 as const,
+        });
   const integer = read.integer ? read.value : 0n;
   const refused = useOpenChain(s => s.flash);
   const [base, setBase] = useState<number>(read.integer ? read.base : 10);
@@ -73,14 +83,14 @@ export function NumberConstant({
     const signed = integer < 0n;
     return { bits: bitsFor(integer, signed), signed };
   });
-  const { bits, signed } = integerShown(integer, chosen);
+  const { bits, signed } = integerShown(integer, reading ?? chosen);
   if (!read.integer) {
     return (
       <CompactNumberInput
         key={refused}
         type="float"
         base={10}
-        intValue={floatPattern(String(read.value))}
+        intValue={floatPattern(text)}
         bits={64}
         showBits={false}
         showBase
@@ -88,13 +98,25 @@ export function NumberConstant({
         noWrap
         onChange={pattern => {
           const next = floatText(pattern);
-          if (!Object.is(Number(next), read.value)) onCommit({ form: 'number', value: next });
+          if (pattern === floatPattern(text)) return;
+          onCommit({
+            form: 'number',
+            value: Object.is(Number(next), 0) && pattern >> 63n ? '-0.0' : next,
+            ...(reading && { numberReading: reading }),
+          });
         }}
       />
     );
   }
-  const commit = (next: bigint, inBase: number) => {
-    if (next !== integer) onCommit({ form: 'number', value: integerConstantText(next, inBase) });
+  const commit = (next: bigint, nextReading: { bits: InputBits; signed: boolean }) => {
+    const changedReading =
+      reading && (reading.bits !== nextReading.bits || reading.signed !== nextReading.signed);
+    if (next === integer && !changedReading) return;
+    onCommit({
+      form: 'number',
+      value: integerConstantText(next, base),
+      ...(reading && { numberReading: nextReading }),
+    });
   };
   const pattern = BigInt.asUintN(bits, integer);
   return (
@@ -112,7 +134,7 @@ export function NumberConstant({
       onSignChange={next => {
         setChosen({ bits, signed: next });
         // The same bits read the other way, as the Number input's sign chip does
-        commit(next ? BigInt.asIntN(bits, pattern) : pattern, base);
+        commit(next ? BigInt.asIntN(bits, pattern) : pattern, { bits, signed: next });
       }}
       onChange={(edited, meta) => {
         const width = (
@@ -120,7 +142,10 @@ export function NumberConstant({
         ) as InputBits;
         const sign = meta?.signed ?? signed;
         setChosen({ bits: width, signed: sign });
-        commit(sign ? BigInt.asIntN(width, edited) : BigInt.asUintN(width, edited), base);
+        commit(sign ? BigInt.asIntN(width, edited) : BigInt.asUintN(width, edited), {
+          bits: width,
+          signed: sign,
+        });
       }}
     />
   );

@@ -7,6 +7,7 @@
  * so the legend can't drift from the canvas. It closes on Escape, on a press anywhere else and on
  * its button, as the wire chip's popover does.
  */
+import { SectionHeading } from '@/bitsmixer/features/surface/section-heading';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@mui/joy';
@@ -136,7 +137,7 @@ export function PortLegend() {
             >
               <div className={styles.title}>{title}</div>
 
-              <div className={styles.section}>{t(`${K}.types`)}</div>
+              <SectionHeading>{t(`${K}.types`)}</SectionHeading>
               <ul className={styles.rows}>
                 {TYPES.map(x => (
                   <li key={x.type} className={styles.row} data-bm-legend-type={x.type}>
@@ -164,7 +165,7 @@ export function PortLegend() {
                 </li>
               </ul>
 
-              <div className={styles.section}>{t(`${K}.state`)}</div>
+              <SectionHeading>{t(`${K}.state`)}</SectionHeading>
               <ul className={styles.rows}>
                 <li className={styles.row} data-bm-legend-state="free">
                   <Shape glyph="square" wired={false} />
@@ -178,7 +179,7 @@ export function PortLegend() {
                 </li>
               </ul>
 
-              <div className={styles.section}>{t(`${K}.sides`)}</div>
+              <SectionHeading>{t(`${K}.sides`)}</SectionHeading>
               <ul className={styles.rows}>
                 <li className={styles.row} data-bm-legend-side="in">
                   <Shape side="receiver" glyph="circle" />
@@ -190,7 +191,7 @@ export function PortLegend() {
                 </li>
               </ul>
 
-              <div className={styles.section}>{t(`${K}.converter`)}</div>
+              <SectionHeading>{t(`${K}.converter`)}</SectionHeading>
               <div className={styles.row} data-bm-legend-converter>
                 <span className={wireChipClass()} aria-hidden>
                   {encodingOf('utf-8')?.short ?? 'UTF-8'}

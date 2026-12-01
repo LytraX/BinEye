@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { LuEllipsisVertical, LuX } from 'react-icons/lu';
 import {
   NodeHeader as CanvasNodeHeader,
@@ -16,6 +17,7 @@ export interface NodeHeaderProps extends Omit<CanvasNodeHeaderProps, 'actions'> 
  * (only the headers re-render when a menu opens or closes, not the nodes)
  */
 export const NodeHeader: React.FC<NodeHeaderProps> = ({ onMorePress, onDeletePress, ...props }) => {
+  const { t } = useTranslation();
   const { node: moreMenuNode } = useCalculatorNodeMoreMenu();
   return (
     <CanvasNodeHeader
@@ -25,9 +27,9 @@ export const NodeHeader: React.FC<NodeHeaderProps> = ({ onMorePress, onDeletePre
           ? [
               {
                 id: 'more',
-                hint: 'More',
+                hint: t('ui.more'),
                 icon: <LuEllipsisVertical />,
-                pressed: moreMenuNode?.id === props.nodeId,
+                menuExpanded: moreMenuNode?.id === props.nodeId,
                 onClick: e => onMorePress(e, props.nodeId),
               },
             ]
@@ -36,7 +38,7 @@ export const NodeHeader: React.FC<NodeHeaderProps> = ({ onMorePress, onDeletePre
           ? [
               {
                 id: 'close',
-                hint: 'Close',
+                hint: t('ui.close'),
                 icon: <LuX />,
                 onClick: e => onDeletePress(e, props.nodeId),
               },

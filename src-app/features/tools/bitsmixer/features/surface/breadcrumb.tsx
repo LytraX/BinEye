@@ -341,6 +341,7 @@ export function BreadcrumbBar() {
     <div className={styles.bar} data-bm-breadcrumb-bar>
       {stepped?.items && <ChainStepper kind="item" />}
       {stepped?.passes && <ChainStepper kind="pass" />}
+      {level.notice && <Note tone="info">{level.notice}</Note>}
       {refusal && (
         <Note tone="refused" lineRef={lineRef}>
           {t(refusal.key as TranslationKey, refusal.values)}

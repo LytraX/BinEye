@@ -1,3 +1,4 @@
+import '@i18n';
 import { act, render } from '@testing-library/react';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
@@ -37,18 +38,18 @@ describe('Words NodeHeader', () => {
       </>
     );
     const [a, b] = Array.from(container.querySelectorAll<HTMLElement>('[data-testid]'));
-    expect(moreButton(a)).toHaveAttribute('aria-pressed', 'false');
-    expect(moreButton(b)).toHaveAttribute('aria-pressed', 'false');
+    expect(moreButton(a)).toHaveAttribute('aria-expanded', 'false');
+    expect(moreButton(b)).toHaveAttribute('aria-expanded', 'false');
 
     act(() =>
       useCalculatorStore
         .getState()
         .showMoreMenu(document.body, { id: 'b', x: 0, y: 0 } as CalculatorNode)
     );
-    expect(moreButton(a)).toHaveAttribute('aria-pressed', 'false');
-    expect(moreButton(b)).toHaveAttribute('aria-pressed', 'true');
+    expect(moreButton(a)).toHaveAttribute('aria-expanded', 'false');
+    expect(moreButton(b)).toHaveAttribute('aria-expanded', 'true');
 
     act(() => useCalculatorStore.getState().hideMoreMenu());
-    expect(moreButton(b)).toHaveAttribute('aria-pressed', 'false');
+    expect(moreButton(b)).toHaveAttribute('aria-expanded', 'false');
   });
 });

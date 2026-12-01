@@ -1519,7 +1519,6 @@ export default {
   // A chain's definition opened and edited (bitsmixer-chains.md 1.6, 5.3)
   chainEdit: {
     duplicate: 'Duplicate chain',
-    copySuffix: ' copy',
     noPorts: 'No inputs or outputs yet',
     // The breadcrumb's stepper, on a definition opened from an instance run per item or repeating
     step: {
@@ -1543,6 +1542,7 @@ export default {
     useCopy: 'Use a copy here',
     // Inside a built-in chain: a copy of an inner chain would change the built-in one
     copyOuterFirst: 'Copy the outer chain first',
+    builtInLabel: 'Built in',
     builtIn: 'Built in: read-only',
     used_one: 'Used {{count}} time in this document: edits change every use',
     used_other: 'Used {{count}} times in this document: edits change every use',
@@ -1599,6 +1599,7 @@ export default {
   },
   // Collapse and Expand (bitsmixer-chains.md 1.6)
   collapse: {
+    omittedOutputs: 'Outputs left inside the chain: {{ports}}',
     selection: 'Collapse selection into a chain',
     all: 'Collapse all into a chain',
     saveAsChain: 'Save as a chain in the library…',
@@ -1663,6 +1664,7 @@ export default {
     params: 'Parameters',
     none: 'None',
     pair: 'Bypass and repeat',
+    pairLabel: 'Pair',
     pairHint:
       'Which input passes to which output when the chain is bypassed, and which output a repeat feeds back',
     pairNone: 'No pair',
@@ -1919,7 +1921,7 @@ export default {
       edit: 'Edit',
       rename: 'Rename and card…',
       runChecks: 'Run checks',
-      export: 'Export…',
+      renameEditing: 'Finish editing the card first',
       remove: 'Remove',
       save: 'Save',
       cancel: 'Cancel',

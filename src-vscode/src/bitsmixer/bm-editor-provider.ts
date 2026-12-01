@@ -8,7 +8,7 @@
  *   4 MiB at a time (`read`), as the web's copy does; the engine reads the copy. A backup the same
  *   way, when VS Code restores one.
  * - **Edits:** each change in the sheet is an `edit`: a content change event, which makes the
- *   document dirty. There's no undo yet on any host.
+ *   document dirty. Collapse undo is handled by the page.
  * - **Save and Save As:** the page compacts the sheet into a file it serves; this side pulls it
  *   into a temp file in the target's folder, flushes it and renames it over the target.
  * - **Backups:** the page's working copy, which holds the manifest and only what was embedded
