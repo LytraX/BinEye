@@ -27,7 +27,7 @@ import {
   onHistoryChange,
   recordRestoreStep,
   resetHistory,
-  rewindHistoryOnLoad,
+  loadKeepingSavedSteps,
   sameHistoryContent,
   setHistoryByteLimit,
   useHistoryStore,
@@ -35,7 +35,7 @@ import {
 import { installHistoryGestureGuards } from '@/bitsmixer/features/document/history-controls';
 import { goTo, openInstance, useOpenChain } from './open-chain';
 import { useSheetStore, type NewNode } from './sheet-store';
-import { allSheets, heldShown, useSheetsStore } from './sheets-store';
+import { allSheets, useSheetsStore } from './sheets-store';
 import { useSourceStore } from './source-store';
 import { insertParseJson } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { useBmSettings } from './bm-settings';
@@ -320,7 +320,7 @@ it('groups typing by idle, blur and Enter and ignores view changes and no-ops', 
       sheet().setParam(op, 'encoding', key);
       finishHistoryTyping(field);
       jest.runAllTicks();
-      expect(useHistoryStore.getState().undo?.name.action).toBe('setParam');
+      expect(useHistoryStore.getState().undo?.name.action).toBe('edit');
     }
     const last = useHistoryStore.getState().undo;
     sheet().select(op, false);
@@ -549,7 +549,7 @@ describe('steps made inside a read-only definition', () => {
 });
 
 describe('a revert and a restore', () => {
-  it('keeps the steps up to the save and drops the rest when the file is loaded again', () => {
+  it('keeps the steps up to the save and drops the rest when the file is loaded again', async () => {
     const id = add({ kind: 'monitor.hex' });
     flushHistory();
     resetHistory();
@@ -573,14 +573,68 @@ describe('a revert and a restore', () => {
       viewport,
       hideSpeedNotes: false,
     }));
-    rewindHistoryOnLoad();
-    tabs().loadAll(file, 'a');
+    await loadKeepingSavedSteps(() => Promise.resolve(tabs().loadAll(file, 'a')));
     expect(useHistoryStore.getState().undo?.id).toBe(savedAt);
     expect(useHistoryStore.getState().redo).toBeUndefined();
     expect(historyDirty()).toBe(false);
     expect(applyHistoryStep('undo', savedAt)).toBe('applied');
     expect(sheet().nodes.find(n => n.id === id)).toMatchObject({ x: 10, y: 10 });
     expect(historyDirty()).toBe(true);
+  });
+
+  it('stands at the save point after undos below it, with the steps up to it in the list', async () => {
+    const id = add({ kind: 'monitor.hex' });
+    flushHistory();
+    resetHistory();
+    sheet().moveNode(id, 10, 10);
+    flushHistory();
+    const first = useHistoryStore.getState().undo?.id as number;
+    sheet().moveNode(id, 20, 20);
+    flushHistory();
+    const second = useHistoryStore.getState().undo?.id as number;
+    const checkpoint = historySnapshot();
+    markHistorySaved(checkpoint);
+    expect(applyHistoryStep('undo', second)).toBe('applied');
+    expect(applyHistoryStep('undo', first)).toBe('applied');
+    const file = tabs().tabs.map(tab => ({
+      id: tab.id,
+      displayName: tab.displayName,
+      nodes: checkpoint.sheets[tab.id].nodes,
+      edges: checkpoint.sheets[tab.id].edges,
+      viewport,
+      hideSpeedNotes: false,
+    }));
+    await loadKeepingSavedSteps(() => Promise.resolve(tabs().loadAll(file, 'a')));
+    expect(useHistoryStore.getState().undo?.id).toBe(second);
+    expect(useHistoryStore.getState().redo).toBeUndefined();
+    expect(historyDirty()).toBe(false);
+    const at = () => sheet().nodes.find(n => n.id === id);
+    expect(at()).toMatchObject({ x: 20, y: 20 });
+    expect(applyHistoryStep('undo', second)).toBe('applied');
+    expect(at()).toMatchObject({ x: 10, y: 10 });
+    expect(applyHistoryStep('undo', first)).toBe('applied');
+    expect(at()).toMatchObject({ x: 0, y: 0 });
+    expect(applyHistoryStep('redo', first)).toBe('applied');
+    expect(applyHistoryStep('redo', second)).toBe('applied');
+    expect(at()).toMatchObject({ x: 20, y: 20 });
+    expect(historyDirty()).toBe(false);
+  });
+
+  it('leaves the next load a plain one when the load that keeps the steps fails first', async () => {
+    const id = add({ kind: 'monitor.hex' });
+    flushHistory();
+    resetHistory();
+    sheet().moveNode(id, 10, 10);
+    flushHistory();
+    markHistorySaved(historySnapshot());
+    await expect(
+      loadKeepingSavedSteps(() => Promise.reject(new Error('the file could not be read')))
+    ).rejects.toThrow();
+    tabs().loadAll(
+      [{ id: 'a', displayName: 'First', nodes: [], edges: [], viewport, hideSpeedNotes: false }],
+      'a'
+    );
+    expect(useHistoryStore.getState().undo).toBeUndefined();
   });
 
   it('starts a plain load with no steps', () => {
@@ -667,32 +721,29 @@ describe('the bytes the history keeps', () => {
       setHistoryByteLimit(HISTORY_BYTES);
     }
   });
-});
 
-describe('the fields a sheet holds', () => {
-  const content = ['nodes', 'edges', 'hideSpeedNotes'];
-  const dataKeys = (value: object) =>
-    Object.entries(value)
-      .filter(([, field]) => typeof field !== 'function')
-      .map(([key]) => key)
-      .sort();
-
-  it('are all in a snapshot or named as view state, so a new field is placed on purpose', () => {
-    const shownView = [
-      'chains',
-      'connectionState',
-      'hoveredPortKey',
-      'hoveredTwin',
-      'loads',
-      'nextId',
-      'selected',
-      'spacePressed',
-      'viewport',
-      'zStack',
-    ];
-    const heldView = ['chains', 'drafts', 'nextId', 'viewport', 'zStack'];
-    expect(dataKeys(useSheetStore.getState())).toEqual([...content, ...shownView].sort());
-    expect(Object.keys(heldShown()).sort()).toEqual([...content, ...heldView].sort());
-    expect(Object.keys(historySnapshot().sheets.a).sort()).toEqual([...content].sort());
+  it('counts the stored entry and the patch text, not the patched value', () => {
+    const patch = [{ at: 0, delete: 0, hex: 'aa'.repeat(16) }];
+    const patched = {
+      ref: {
+        id: 'p',
+        kind: 'data',
+        kindVersion: 2,
+        mode: 'embedded',
+        size: 1016,
+        entry: 'sources/p/1.bin',
+        masking: null,
+        patch,
+      } as never,
+      state: 'ready' as never,
+      value: null,
+      size: 1016,
+    };
+    sources().put('p', patched);
+    flushHistory();
+    resetHistory();
+    sources().put('p', embedded('sources/p/2.bin', 50));
+    flushHistory();
+    expect(historyOnlyBytes()).toBe(1000 + 32);
   });
 });

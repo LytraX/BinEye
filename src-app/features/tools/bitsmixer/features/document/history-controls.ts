@@ -90,7 +90,8 @@ export function useHistoryControls(): void {
     }
 
     const input = (event: Event) => {
-      if (typingField(event.target)) historyTyping(event.target);
+      // Only typing that changes the document is a step: a search box changes nothing
+      if (typingField(event.target)) historyTyping(event.target, undefined, true);
     };
     const blur = (event: FocusEvent) => {
       if (event.target) finishHistoryTyping(event.target);

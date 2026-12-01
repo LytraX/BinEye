@@ -1330,7 +1330,6 @@ export default {
     redoStep: 'Redo {{step}}',
     action: '{{action}}{{subject}}',
     hint: '{{label}} ({{keys}})',
-    readOnly: 'This change belongs to a read-only chain.',
     limited:
       'Older steps were dropped: the inputs they kept passed the {{limit}} the history may hold.',
     notRestored:

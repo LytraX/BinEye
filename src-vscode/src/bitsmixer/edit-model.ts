@@ -65,6 +65,14 @@ export class EditModel {
   }
 }
 
+/** A save the tracker was told of */
+export interface SaveToken {
+  id: number;
+  holding: boolean;
+  /** A Save As moves VS Code's save point whatever else is running */
+  always: boolean;
+}
+
 /** What the tracker does to VS Code */
 export interface EditSink {
   /** Reports an edit; VS Code calls back for its undo and redo with the step */
@@ -93,7 +101,14 @@ interface Reported {
  */
 export class EditTracker {
   readonly model: EditModel;
-  private saving = false;
+  /** Saves that began and have not ended; the latest one is the one VS Code keeps */
+  private open = 0;
+  private latest = 0;
+  private started = 0;
+  /** The saves that took the page's content and wait for the file */
+  private holding = 0;
+  /** A step was undone or redone while a save ran: the page no longer holds what it saves */
+  private moved = false;
   private queue: Reported[] = [];
   /** Whether the page's document differs from its file, as the page last said */
   private pageDirty = false;
@@ -109,7 +124,7 @@ export class EditTracker {
   /** The page made a step (or opened one: typing) */
   edit(step: number, label: string, dirty: boolean): void {
     const reported = { step, label, dirty };
-    if (this.saving) this.queue.push(reported);
+    if (this.holding > 0) this.queue.push(reported);
     else this.report(reported);
   }
 
@@ -127,6 +142,7 @@ export class EditTracker {
   ): Promise<void> {
     if (direction === 'undo') this.model.undo();
     else this.model.redo();
+    if (this.open > 0) this.moved = true;
     let reply: HistoryReply | undefined;
     try {
       reply = await ask();
@@ -143,18 +159,33 @@ export class EditTracker {
     this.reconcile();
   }
 
+  /**
+   * A save was asked of the document. VS Code cancels the save running when another starts and
+   * ignores the first one's result, so only the latest save moves the save point.
+   */
+  startSave(saveAs = false): SaveToken {
+    this.open += 1;
+    this.latest = ++this.started;
+    return { id: this.latest, holding: false, always: saveAs };
+  }
+
   /** The page took the content a save writes; steps after this one wait for the save */
-  beginSave(): void {
-    this.saving = true;
+  beginSave(save: SaveToken): void {
+    save.holding = true;
+    this.holding += 1;
   }
 
   /** The save resolved (or failed); the steps made meanwhile are reported now */
-  endSave(ok: boolean): void {
-    this.saving = false;
-    if (ok) {
+  endSave(save: SaveToken, ok: boolean): void {
+    if (save.holding) this.holding -= 1;
+    this.open -= 1;
+    if (ok && (save.always || save.id === this.latest)) {
       this.model.saved();
-      this.pageDirty = false;
+      this.pageDirty = this.moved;
+      this.reconcile();
     }
+    if (this.open === 0) this.moved = false;
+    if (this.holding > 0) return;
     const waiting = this.queue;
     this.queue = [];
     for (const reported of waiting) this.report(reported);

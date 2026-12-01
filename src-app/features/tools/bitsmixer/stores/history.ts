@@ -1,8 +1,9 @@
 import i18n from 'i18next';
 import { create } from 'zustand';
-import { useDocStore } from './doc-store';
 import { canonicalJson } from '@shared/format/bitsmixer/chains';
 import { isBuiltInChainId, isEmbedded, type SourceDoc } from '@shared/format/bitsmixer/schema';
+import { baseSizeOf, type PatchPiece } from '@/bitsmixer/features/input-editor/patched-bytes';
+import { patchOfRef } from '@/bitsmixer/features/input-editor/input-value';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { catalogueOf, useChainsStore, type ChainsState } from './chains';
@@ -80,7 +81,7 @@ interface Pending {
 export type HistoryDirection = 'undo' | 'redo';
 
 /** What a step request ended in: `skipped` is a step that changed nothing */
-export type HistoryOutcome = 'applied' | 'skipped' | 'missing' | 'mismatch' | 'blocked';
+export type HistoryOutcome = 'applied' | 'skipped' | 'missing' | 'mismatch';
 
 export const useHistoryStore = create<{
   undo: HistoryStep | undefined;
@@ -105,6 +106,8 @@ let savedSeq = 0;
 let lastSnapshot: { snapshot: HistorySnapshot; seq: number } | undefined;
 /** The step a field's typing has open: reported when typing starts, filled in when it commits */
 let open: HistoryStep | undefined;
+/** A field's typing waits to open its step until the document changes (a field that may only search) */
+let waitingForChange = false;
 let byteLimit = HISTORY_BYTES;
 let byteLimited = false;
 let keepOnLoad = false;
@@ -235,6 +238,7 @@ function clearPending(): void {
   typingFlush = undefined;
   pending = undefined;
   open = undefined;
+  waitingForChange = false;
   queued = false;
 }
 
@@ -251,17 +255,25 @@ export function resetHistory(): void {
 }
 
 /**
- * Loads a document again from its file while the steps up to the last save stay: a host that
- * keeps its own list of them (VS Code) can still ask for each. The steps after the save and the
- * redo list go.
+ * Runs `load`, which loads a document again from its file, while the steps up to the last save
+ * stay: a host that keeps its own list of them (VS Code) can still ask for each. The steps after
+ * the save go. Only a load that `load` makes keeps them.
  */
-export function rewindHistoryOnLoad(): void {
+export async function loadKeepingSavedSteps<T>(load: () => Promise<T>): Promise<T> {
   keepOnLoad = true;
+  try {
+    return await load();
+  } finally {
+    keepOnLoad = false;
+  }
 }
 
 function rewindHistory(): void {
   clearPending();
-  while ((past.at(-1)?.id ?? 0) > savedSeq) past.pop();
+  // The saved state can lie below the steps undone since: those are in the redo list
+  const all = [...past, ...[...future].reverse()].filter(step => step.id <= savedSeq);
+  past.length = 0;
+  past.push(...all);
   future.length = 0;
   observed = capture();
   saved = observed.content;
@@ -283,41 +295,70 @@ export function rewriteHistorySource(previous: SourceDoc, next: SourceRuntime): 
   if (previous !== next.ref) sourceRewrites.set(previous, next);
 }
 
-function embeddedSize(source: SourceRuntime): number {
+/** A source's stored entry and the patch text it holds in memory, as the bound counts them */
+function keptBytes(source: SourceRuntime): { entry?: string; bytes: number; pieces: PatchPiece[] } {
   const { ref } = sourceNow(source);
+  if (!isEmbedded(ref)) return { bytes: 0, pieces: [] };
   const size = (ref as { size?: unknown }).size;
-  return typeof size === 'number' ? size : 0;
+  const pieces = patchOfRef(ref);
+  // A patched value's size is the value's; the entry holds the base the patch is over
+  const stored = typeof size === 'number' ? baseSizeOf(size, pieces) : 0;
+  return { entry: ref.entry, bytes: Math.max(0, stored), pieces };
 }
 
-/** The bytes of the embedded entries the steps refer to and the document's own sources don't */
-export function historyOnlyBytes(): number {
+/**
+ * What the steps keep that the document's own sources don't, by the last step that refers to it:
+ * `weights[k]` is what dropping every step before k+1 would release. Entries count their stored
+ * bytes and patch pieces their hex, each once however many steps hold it.
+ */
+function keptByStep(steps: readonly HistoryStep[]): { weights: number[]; total: number } {
   const live = new Set<string>();
+  const livePieces = new Set<PatchPiece>();
   for (const source of Object.values((observed ?? capture()).content.sources)) {
-    const { ref } = sourceNow(source);
-    if (isEmbedded(ref)) live.add(ref.entry);
+    const kept = keptBytes(source);
+    if (kept.entry) live.add(kept.entry);
+    for (const piece of kept.pieces) livePieces.add(piece);
   }
-  const counted = new Set<string>();
-  let bytes = 0;
-  for (const { before, after } of [...past, ...future]) {
-    for (const snapshot of [before, after]) {
+  const last = new Map<string, { at: number; bytes: number }>();
+  const lastPiece = new Map<PatchPiece, number>();
+  steps.forEach((step, at) => {
+    for (const snapshot of [step.before, step.after]) {
       for (const source of Object.values(snapshot.sources)) {
-        const { ref } = sourceNow(source);
-        if (!isEmbedded(ref) || live.has(ref.entry) || counted.has(ref.entry)) continue;
-        counted.add(ref.entry);
-        bytes += embeddedSize(source);
+        const kept = keptBytes(source);
+        if (kept.entry && !live.has(kept.entry)) last.set(kept.entry, { at, bytes: kept.bytes });
+        for (const piece of kept.pieces) if (!livePieces.has(piece)) lastPiece.set(piece, at);
       }
     }
+  });
+  const weights = new Array<number>(steps.length).fill(0);
+  let total = 0;
+  for (const { at, bytes } of last.values()) {
+    weights[at] += bytes;
+    total += bytes;
   }
-  return bytes;
+  for (const [piece, at] of lastPiece) {
+    weights[at] += piece.hex.length;
+    total += piece.hex.length;
+  }
+  return { weights, total };
 }
 
-/** The oldest steps go while the entries only the history refers to are over the limit */
+/** The bytes the steps keep and the document's own sources don't */
+export function historyOnlyBytes(): number {
+  return keptByStep([...past, ...future]).total;
+}
+
+/** The oldest steps go until what the steps keep is within the limit; one pass over the steps */
 function boundBytes(): void {
-  if (!past.length && !future.length) return;
-  while (past.length > 1 && historyOnlyBytes() > byteLimit) {
-    past.shift();
-    byteLimited = true;
-  }
+  if (past.length < 2) return;
+  const steps = [...past, ...future];
+  const { weights, total } = keptByStep(steps);
+  if (total <= byteLimit) return;
+  let held = total;
+  let drop = 0;
+  while (drop < past.length - 1 && held > byteLimit) held -= weights[drop++];
+  past.splice(0, drop);
+  byteLimited = true;
 }
 
 export function historyEntries(): Set<string> {
@@ -356,6 +397,14 @@ function watch(): void {
   // Subscribers can enqueue a catalogue update during the original store mutation.
   queueMicrotask(() =>
     queueMicrotask(() => {
+      if (typing && waitingForChange && pending) {
+        // The document changed under a field's typing: the typing is an edit from here on
+        if (!sameHistoryContent(pending.before.content, capture().content)) {
+          waitingForChange = false;
+          openTypingStep(typing, pending);
+        } else queued = false;
+        return;
+      }
       if (queued && !typing) flushHistory();
     })
   );
@@ -507,10 +556,8 @@ export function flushHistory(): void {
     }
   }
   if (opened && past.includes(opened)) {
-    // A name taken from the first key stands; one that is only "Edit" takes the setter's
-    const name =
-      hint && opened.name.action === 'edit' ? nameWithSubject(hint, changed) : opened.name;
-    Object.assign(opened, { name, before, after, from, to, nodes: [...affected] });
+    // The step keeps the name it opened with: it is also the label VS Code holds
+    Object.assign(opened, { before, after, from, to, nodes: [...affected] });
     boundBytes();
     publishChange();
     return;
@@ -537,11 +584,16 @@ function outsideBuiltIns(place: Place): Place {
 }
 
 /** Keep the current input event and its store writes together until the field commits. */
-export function historyTyping(target: EventTarget, flush?: () => void): void {
+export function historyTyping(
+  target: EventTarget,
+  flush?: () => void,
+  opensOnChange = false
+): void {
   if (applying) return;
   if (typing !== target) {
     if (typing || pending || queued) flushHistory();
     typing = target;
+    waitingForChange = opensOnChange;
     pending = { before: observed ?? capture() };
     if (
       typeof Element !== 'undefined' &&
@@ -553,7 +605,7 @@ export function historyTyping(target: EventTarget, flush?: () => void): void {
         subject: target.getAttribute('aria-label') ?? undefined,
       };
     }
-    openTypingStep(target, pending);
+    if (!opensOnChange) openTypingStep(target, pending);
   }
   typingFlush = flush ?? typingFlush;
   clearTimeout(timer);
@@ -563,7 +615,7 @@ export function historyTyping(target: EventTarget, flush?: () => void): void {
 /** The step of a field's typing exists from the first key, so a host's list has it at once */
 function openTypingStep(target: EventTarget, started: Pending): void {
   const { content, place, shown } = started.before;
-  let name = started.name;
+  let name = started.name ? nameWithSubject(started.name, shown) : undefined;
   if (!name) {
     const id =
       typeof Element !== 'undefined' && target instanceof Element
@@ -765,12 +817,6 @@ export function applyHistoryStep(direction: HistoryDirection, id?: number): Hist
   if (!step) return 'missing';
   if (id !== undefined && step.id !== id) return 'mismatch';
   const place = direction === 'undo' ? step.from : step.to;
-  if (place.levels.some(level => isBuiltInChainId(level.chain.id))) {
-    useDocStore.getState().set({
-      message: { kind: 'error', text: i18n.t('tools.bitsmixer.history.readOnly') },
-    });
-    return 'blocked';
-  }
   applying++;
   try {
     const nodes = direction === 'redo' && !step.after.sheets[step.from.tab] ? [] : step.nodes;

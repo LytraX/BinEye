@@ -50,6 +50,7 @@ import {
 import { encodingOf, loadEncoding } from '@shared/tools/bitsmixer/encodings/encodings';
 import type { BmAsk, BmInit } from '@shared/tools/bitsmixer/vscode/protocol';
 import { hostStorage } from '@utils/store/host-storage';
+import { createRequestQueue } from './history-requests';
 import {
   forgetHistoryArchive,
   recordHistoryArchive,
@@ -88,7 +89,7 @@ import {
   markHistorySaved,
   onHistoryChange,
   recordRestoreStep,
-  rewindHistoryOnLoad,
+  loadKeepingSavedSteps,
   rewriteHistorySource,
   type HistorySnapshot,
 } from '@/bitsmixer/stores/history';
@@ -1774,7 +1775,6 @@ export class Documents {
           create: true,
         });
         file = String(opened.file);
-        recordHistoryArchive(hostStorage, owner);
       } else {
         const handle = await web.editorHandle(owner, true);
         if (!handle) throw new Error('Cannot create the document history container');
@@ -1786,6 +1786,8 @@ export class Documents {
       };
       try {
         await client.docCreate(this.historyArchive.container.doc, file);
+        // Recorded once the engine holds it open, so a sweep never takes one still being made
+        if (this.host === 'desktop') recordHistoryArchive(hostStorage, owner);
       } catch (error) {
         await this.releaseHistoryArchive().catch(() => undefined);
         throw error;
@@ -2343,7 +2345,7 @@ export class Documents {
       case 'backup':
         return this.run(() => this.vsBackup(a.have));
       case 'history':
-        return Promise.resolve(this.vsHistory(a.direction, a.step));
+        return this.vsHistory(a.direction, a.step);
       case 'revert':
         return this.run(async () => {
           await this.vsRevert();
@@ -2363,18 +2365,37 @@ export class Documents {
    * document differs from its file now, so the extension never leaves it showing clean with other
    * content.
    */
-  private vsHistory(direction: 'undo' | 'redo', step: number): Record<string, unknown> {
-    const doc = useDocStore.getState();
-    const blocked = doc.busy !== null || doc.reopen !== null || this.hostOff || this.loading > 0;
-    const outcome = blocked ? 'blocked' : applyHistoryStep(direction, step);
-    const ok = outcome === 'applied' || outcome === 'skipped';
-    if (!ok) {
-      console.warn(`bitsmixer: VS Code asked to ${direction} step ${step}: ${outcome}`);
-      useDocStore.getState().set({
-        message: { kind: 'error', text: i18n.t('tools.bitsmixer.history.notRestored') },
-      });
-    }
-    return { ok, outcome, dirty: historyDirty() };
+  private vsHistory(direction: 'undo' | 'redo', step: number): Promise<Record<string, unknown>> {
+    return this.historyRequests({ direction, step });
+  }
+
+  /** What a request for the history waits for: a save, a load or a reopen, and never a dead page */
+  private readonly historyRequests = createRequestQueue<
+    { direction: 'undo' | 'redo'; step: number },
+    Record<string, unknown>
+  >({
+    state: () => {
+      const doc = useDocStore.getState();
+      if (this.hostOff || this.retired) return 'never';
+      return doc.busy !== null || doc.reopen !== null || this.loading > 0 ? 'busy' : 'free';
+    },
+    run: ({ direction, step }) => {
+      const outcome = applyHistoryStep(direction, step);
+      const ok = outcome === 'applied' || outcome === 'skipped';
+      if (!ok) this.historyRefused(direction, step, outcome);
+      return { ok, outcome, dirty: historyDirty() };
+    },
+    refuse: ({ direction, step }) => {
+      this.historyRefused(direction, step, 'unavailable');
+      return { ok: false, outcome: 'unavailable', dirty: historyDirty() };
+    },
+  });
+
+  private historyRefused(direction: string, step: number, outcome: string): void {
+    console.warn(`bitsmixer: VS Code asked to ${direction} step ${step}: ${outcome}`);
+    useDocStore.getState().set({
+      message: { kind: 'error', text: i18n.t('tools.bitsmixer.history.notRestored') },
+    });
   }
 
   /**
@@ -2548,9 +2569,8 @@ export class Documents {
     this.homes.clear();
     this.vsBase = null;
     this.keepHistory = true;
-    rewindHistoryOnLoad();
     try {
-      await this.vsOpen(this.vsInit as BmInit);
+      await loadKeepingSavedSteps(() => this.vsOpen(this.vsInit as BmInit));
     } finally {
       this.keepHistory = false;
     }

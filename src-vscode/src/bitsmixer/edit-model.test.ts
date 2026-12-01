@@ -31,10 +31,11 @@ describe('the mirror of VS Code’s edit list', () => {
   it('reports a step made during a save after the save, so the save does not cover it', () => {
     const { tracker, edits, kept } = setup();
     tracker.edit(1, 'a', true);
-    tracker.beginSave();
+    const first = tracker.startSave();
+    tracker.beginSave(first);
     tracker.edit(2, 'during', true);
     expect(edits).toEqual([1]);
-    tracker.endSave(true);
+    tracker.endSave(first, true);
     expect(edits).toEqual([1, 2]);
     expect(tracker.model.modified).toBe(true);
     expect(tracker.model.position).toEqual({ index: 1, length: 2, savePoint: 0 });
@@ -44,9 +45,10 @@ describe('the mirror of VS Code’s edit list', () => {
   it('leaves the edits alone when a save fails', () => {
     const { tracker, edits } = setup();
     tracker.edit(1, 'a', true);
-    tracker.beginSave();
+    const first = tracker.startSave();
+    tracker.beginSave(first);
     tracker.edit(2, 'during', true);
-    tracker.endSave(false);
+    tracker.endSave(first, false);
     expect(edits).toEqual([1, 2]);
     expect(tracker.model.modified).toBe(true);
     expect(tracker.model.position.savePoint).toBe(-1);
@@ -56,8 +58,9 @@ describe('the mirror of VS Code’s edit list', () => {
     const { tracker, kept, ok } = setup();
     tracker.edit(1, 'a', true);
     tracker.edit(2, 'b', true);
-    tracker.beginSave();
-    tracker.endSave(true);
+    const first = tracker.startSave();
+    tracker.beginSave(first);
+    tracker.endSave(first, true);
     await tracker.move('undo', 2, ok(true));
     expect(tracker.model.modified).toBe(true);
     tracker.edit(3, 'c', true);
@@ -87,8 +90,9 @@ describe('the mirror of VS Code’s edit list', () => {
   it('goes back to the save point on a revert', () => {
     const { tracker } = setup();
     tracker.edit(1, 'a', true);
-    tracker.beginSave();
-    tracker.endSave(true);
+    const first = tracker.startSave();
+    tracker.beginSave(first);
+    tracker.endSave(first, true);
     tracker.edit(2, 'b', true);
     tracker.reverted();
     expect(tracker.model.position).toEqual({ index: 0, length: 1, savePoint: 0 });
@@ -112,8 +116,65 @@ describe('the mirror of VS Code’s edit list', () => {
     expect(kept()).toBe(1);
     expect(tracker.model.modified).toBe(true);
     tracker.edit(1, 'a', true);
-    tracker.beginSave();
-    tracker.endSave(true);
+    const first = tracker.startSave();
+    tracker.beginSave(first);
+    tracker.endSave(first, true);
     expect(tracker.model.modified).toBe(false);
+  });
+
+  it('moves the save point only for the latest save, the one VS Code keeps', async () => {
+    const { tracker, kept, ok } = setup();
+    tracker.edit(1, 'a', true);
+    tracker.edit(2, 'b', true);
+    const one = tracker.startSave();
+    tracker.beginSave(one);
+    const two = tracker.startSave();
+    tracker.endSave(one, true);
+    expect(tracker.model.position.savePoint).toBe(-1);
+    tracker.beginSave(two);
+    tracker.endSave(two, false);
+    expect(tracker.model.position.savePoint).toBe(-1);
+    // undone to VS Code's old save point, the file holds the first save
+    await tracker.move('undo', 2, ok(true));
+    await tracker.move('undo', 1, ok(true));
+    expect(tracker.model.position.index).toBe(-1);
+    expect(kept()).toBe(1);
+    expect(tracker.model.modified).toBe(true);
+  });
+
+  it('moves the save point for the latest save when the earlier one fails', () => {
+    const { tracker } = setup();
+    tracker.edit(1, 'a', true);
+    const one = tracker.startSave();
+    tracker.beginSave(one);
+    const two = tracker.startSave();
+    tracker.endSave(one, false);
+    tracker.beginSave(two);
+    tracker.endSave(two, true);
+    expect(tracker.model.position.savePoint).toBe(0);
+    expect(tracker.model.modified).toBe(false);
+  });
+
+  it('keeps the document modified when a step is undone while a save runs', async () => {
+    const { tracker, kept, ok } = setup();
+    tracker.edit(1, 'a', true);
+    tracker.edit(2, 'b', true);
+    const save = tracker.startSave();
+    tracker.beginSave(save);
+    await tracker.move('undo', 2, ok(true));
+    tracker.endSave(save, true);
+    expect(tracker.model.position).toMatchObject({ index: 0, savePoint: 0 });
+    expect(kept()).toBe(1);
+    expect(tracker.model.modified).toBe(true);
+  });
+
+  it('is clean after a save when nothing was undone meanwhile', () => {
+    const { tracker, kept } = setup();
+    tracker.edit(1, 'a', true);
+    const save = tracker.startSave();
+    tracker.beginSave(save);
+    tracker.endSave(save, true);
+    expect(tracker.model.modified).toBe(false);
+    expect(kept()).toBe(0);
   });
 });

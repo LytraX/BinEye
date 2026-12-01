@@ -468,8 +468,10 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     saveAs: boolean,
     cancellation: vscode.CancellationToken
   ): Promise<void> {
+    // Counted when VS Code asks, not when the queue gets to it: VS Code keeps the latest one asked
+    const save = doc.tracker?.startSave(saveAs);
     const finish = (ok: boolean): void => {
-      setTimeout(() => doc.tracker?.endSave(ok), 0);
+      setTimeout(() => save && doc.tracker?.endSave(save, ok), 0);
     };
     return doc
       .run(async () => {
@@ -478,7 +480,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
         const a = await channel.ask({ op: 'save', saveAs });
         // The page holds the steps made after the content it saved until it has answered: they are
         // reported after VS Code has moved its save point
-        doc.tracker?.beginSave();
+        if (save) doc.tracker?.beginSave(save);
         const src = String(a.src);
         const size = Number(a.size);
         const docId = typeof a.docId === 'string' ? a.docId : '';
