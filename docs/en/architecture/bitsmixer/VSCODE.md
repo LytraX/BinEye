@@ -50,7 +50,10 @@ src-app/features/tools/bitsmixer/features/document/
 - **VS Code owns the file:** the tab, its dirty dot, Save, Save As, Revert, backups and hot exit.
   The page's toolbar shows only a long copy's or save's progress and its messages, and takes no
   room otherwise.
-- **Undo:** none yet on any host (UI.md), so Ctrl+Z does nothing in a sheet.
+- **Undo after Collapse:** Ctrl+Z (Cmd+Z on macOS) in the focused BitsMixer editor forwards a page
+  command. The page applies the Collapse checkpoint outside fields and menus. The checkpoint lasts
+  until undo, a document load, or another Collapse, and applies while the collapsed graph is intact.
+  General undo/redo will take over this first step (see UI.md).
 
 ## The messages (protocol 2)
 

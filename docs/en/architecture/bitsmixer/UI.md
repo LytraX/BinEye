@@ -555,9 +555,8 @@ definition as it edits a tab.
 - A drag that moves is refused at its start, a click still selects. A wire's drag is refused too.
 - Each refused action flashes the bar's line once, however many changes it tried.
 - *Use a copy here* (`copyHere`, `copyChain`):
-  - the instance gets a copy under a new `ch-` id, its name with " (copy)", its history
-    `[the old hash, ...its history]`;
-  - the copy is its own base;
+  - the instance gets a copy under a new `ch-` id, named by the same rule as *Duplicate chain*;
+  - the copy is its own base and starts with an empty history;
   - the other instances keep the old version;
   - an instance inside a definition gives that definition a new version; when that definition
     refuses it, nothing changes (the copy, the levels and the instance as they were).
@@ -604,9 +603,12 @@ the key on the web: nothing collapses while typing):
 - one Chain output per selected port wired out, named after it;
 - a converter chip stays with its receiver: inside for a wire in, outside for a wire out; each end
   keeps its socket;
-- when nothing crosses the selection, each Input becomes a Chain input with its value as both
-  default and test. Outputs wired to no receiver or only to monitors become Chain outputs.
-  Monitors stay in the definition;
+- when nothing crosses the selection, each bytes, Number or List input becomes a Chain input of
+  its type with its value as both default and test. An operation that feeds only monitors or
+  has no receivers exposes its first output. If its type cannot be a Chain port, the chain
+  opens with a note naming the omitted output. Monitors stay in the definition;
+- port nodes use the existing nodes' bounds and the canvas gap. An input goes left of its
+  receivers and an output goes right of its source, down the column where the bounds are clear;
 - the instance takes the selection's top left with the crossing wires and opens for editing.
   The new definition is named "Chain N". A chain with no ports shows "No inputs or outputs yet"
   and an *Open* button;
@@ -620,16 +622,18 @@ the key on the web: nothing collapses while typing):
   64 KiB, 1 MiB together, 16 deep, an effect).
 
 **Collapse all into a chain** uses the same operation on a tab's nodes, with File nodes outside.
-Ctrl+Z (Cmd+Z on macOS) immediately after a collapse restores the sheet, its values and versions
-together, including the parent version when the collapse was inside a definition.
+The Collapse checkpoint restores the sheet, values and versions together, including the parent
+version when the collapse was inside a definition. See **Undo after collapse** for the shortcut and
+lifetime.
 
 **Save as a chain in the library…** is in the tab's menu. It takes a copy through the same
 boundary inference, opens the card for naming and writing details, and passes the result to
 `addVersions`. The tab, its data and the document's chain catalogue stay as they were.
 
-**Duplicate chain** copies the chosen version and its card under a new document id with the
-suffix " copy", then opens it on its own. It works for built-in chains and library chains.
-The copy can be added to the library from its chain actions.
+**Duplicate chain** copies the chosen version and its card under a new document id, then opens it
+on its own with an empty history. It takes the first free name among document and library chains
+using " copy", " copy 2", and so on. It is available on an instance, in the picker and library,
+and from the breadcrumb. The copy can be added to the library from its chain actions.
 
 **Expand** (the instance's menu): its definition's nodes under new ids, the definition's top left on
 the instance's (Chain inputs and outputs left out of that measure, so Collapse then Expand gives the
@@ -1625,7 +1629,7 @@ it too (`encoding-chip.test.tsx`).
   | Ctrl+A | selects all |
   | Ctrl+C, Ctrl+X | the selection as hex pairs (hex column) or text (text column) |
   | Ctrl+V | pastes: replaces the selection, else inserts (insert) or types over (overwrite) |
-  | Ctrl+Z, Ctrl+Y | nothing (no undo yet, on any host) |
+  | Ctrl+Z, Ctrl+Y | no undo or redo of hexadecimal edits |
   | Escape | leaves editing |
   | Tab | leaves the field |
 
@@ -3741,7 +3745,7 @@ unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
   it can't be bypassed", `bypass-notice.tsx`, 3.5 s). A node a document bypasses without a pair is
   only ever turned on.
 - **It's an edit** like a parameter's: `"bypass": true` on the node (DOCUMENT.md), marked `*`,
-  written to the working copy. The glue sends `setBypass`, never a reload. No undo yet (none on
+  written to the working copy. The glue sends `setBypass`, never a reload. Bypass has no undo (on
   any host).
 - **The look:** the header muted (`nodes.bypassedHeader`, `nodes.bypassedText`), the rows dimmed to
   42 % and brought up to 80 % under the pointer or the focus: the parameters still read and change,
@@ -4027,7 +4031,18 @@ and takes no room otherwise; the app's Open, New and the sheet's drop hint aren'
 from the extension's dialogs).
 
 **Undo after collapse** restores the pre-collapse sheet and document versions in one step.
-The canvas handles Ctrl+Z or Cmd+Z outside fields and menus while the collapse is current.
+The checkpoint survives navigation and viewport changes until it is undone, replaced by another
+collapse, or cleared by a document load. It applies while the collapsed graph is still intact.
+In the browser the canvas handles Ctrl+Z or Cmd+Z. In VS Code the focused custom editor's
+keybinding forwards the same shortcut to the page. Both paths leave fields and menus to handle
+their own keys.
+
+**Undo** after Collapse is the first step of general undo/redo. General undo belongs to the sheet
+store. The manifest's projection (`manifest-glue.ts`) is what changes, so an undo step is a manifest
+diff, and the working copy's write already follows the same changes. Its two buttons go in the
+toolbar's row after *Save As*. General undo takes over the Collapse checkpoint and gives VS Code
+an edit with undo and redo handlers (`CustomDocumentEditEvent`). BitsMixer's content changes
+(`CustomDocumentContentChangeEvent`) currently mark the document dirty.
 
 ## The canvas's rule
 
