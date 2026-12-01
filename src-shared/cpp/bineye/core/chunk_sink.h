@@ -46,12 +46,25 @@ public:
     // A new budget (a fused run learns its input's real size at its end)
     void setBudget(uint64_t budget) { budget_ = budget; }
 
+    // A whole output may also count shared bytes. A discarded output keeps its byte offsets
+    // while the same op finishes writing its other outputs.
+    void setWholeBudget(uint64_t budget, bool discard) {
+        wholeBudget_ = budget;
+        discardOverBudget_ = discard;
+    }
+    bool wholeBudgetExceeded() const { return wholeExceeded_; }
+
 private:
     void sealCurrent();
+    bool checkWholeBudget(uint64_t more);
+    uint64_t roomLeft() const;
     void checkBudget(uint64_t more) const;
 
     Store& store_;
     uint64_t budget_;
+    uint64_t wholeBudget_ = UINT64_MAX;
+    bool discardOverBudget_ = false;
+    bool wholeExceeded_ = false;
     std::unique_ptr<ChunkWriter> writer_;
     size_t fill_ = 0;
     size_t cap_ = 0;        // the chunk being written's room

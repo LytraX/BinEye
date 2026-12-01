@@ -180,6 +180,7 @@ struct LiftJob {
     std::vector<uint64_t> pendFrom, pendTo;
     // The item under way
     bool inItem = false;
+    bool budgetDropped = false;
     ValueKey itemKey;
     std::unique_ptr<Op> op;
     std::unique_ptr<PreparedRun> pr;
@@ -1208,9 +1209,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     rr.facts.passes = rr.pass;
                     return finishRepeat(j, rr.prev, rr.pass - 1, "size", true);
                 }
+                for (auto& r : rr.cur) raiseWant(r, kAll, j.priority);
                 for (auto& r : rr.cur) {
                     if (r->complete || r->failed) continue;
-                    raiseWant(r, kAll, j.priority);
                     j.waitingOn = r;
                     // The pass's output, chunk by chunk, so the size limit is seen as it's crossed
                     j.waitingMain = rr.pass > 1 && r == rr.cur[to];
@@ -1518,9 +1519,15 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         st->limits = prog->limits;
         std::vector<RunPtr> outs;
         for (size_t p = 0; p < n.def->outputs.size(); ++p) {
+            auto key = outputKey(rk, p);
+            if (auto old = runs.find(key); old != runs.end() && old->second->outputBudgetFailed) {
+                st->outs.push_back(old->second);
+                outs.push_back(old->second);
+                continue;
+            }
             auto r = std::make_shared<Run>();
             r->serial = nextRun++;
-            r->key = outputKey(rk, p);
+            r->key = key;
             r->node = id;
             r->port = p;
             r->job = job;
@@ -1665,7 +1672,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     static void dropGroupOutput(LiftJob& lj, size_t p) {
         lj.builders[p].reset();
         lj.sinks[p].finish();
+        lj.sinks[p].setWholeBudget(lj.sinks[p].written(), true);
         lj.memo.reset();
+        lj.budgetDropped = true;
     }
 
     static bool addGroupItem(const GroupProgram& prog, LiftJob& lj, size_t p, uint64_t at,
@@ -1685,12 +1694,75 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             "engine.errors.limitOutput", {{"budget", byteCount(prog.limits.outputAbsolute)}}, node};
     }
 
+    void groupItemBudgets(Job& j) {
+        const auto limit = j.group->program->limits.outputAbsolute;
+        if (limit < 0) return;
+        auto& lj = *j.lift;
+        const auto budget = static_cast<uint64_t>(limit);
+        for (size_t p = 0; p < lj.builders.size(); ++p) {
+            if (!lj.builders[p]) continue;
+            auto& sink = lj.sinks[p];
+            const auto at = sink.written();
+            const auto remaining = budget - std::min(budget, at);
+            const auto bytes = lj.builders[p]->itemCapacity(at, remaining);
+            sink.setWholeBudget(at + bytes, lj.sinks.size() > 1);
+        }
+    }
+
+    void groupLiftFacts(const Stage& st, const LiftJob& lj, uint64_t done) {
+        LiftStatus f;
+        f.on = true;
+        f.items = lj.count;
+        f.done = done;
+        f.reused = lj.reused;
+        liftFacts[st.runKey] = f;
+    }
+
+    // Budget failures are terminal even when a sibling needs more items.
+    bool stopAfterGroupBudget(Job& j, uint64_t done) {
+        auto& lj = *j.lift;
+        if (!lj.budgetDropped) return false;
+        lj.budgetDropped = false;
+        Stage& st = *j.stages[0];
+        const auto& prog = *j.group->program;
+        std::lock_guard<std::mutex> l(mu);
+        if (j.cancel.cancelled()) {
+            abandon(j, 0, true);
+            return true;
+        }
+        groupLiftFacts(st, lj, done);
+        bool wanted = false;
+        for (size_t p = 0; p < st.outs.size(); ++p) {
+            const auto& out = st.outs[p];
+            if (out->failed || out->complete) continue;
+            if (prog.outputs[p].second < 0) {
+                failRun(out, unwiredOutput(prog, st, p));
+            } else if (!lj.builders[p]) {
+                out->outputBudgetFailed = true;
+                failRun(out, groupOutputLimit(prog, st.node));
+            } else {
+                wanted = wanted || out->want != 0;
+            }
+        }
+        if (!wanted) abandon(j, 0, false);
+        return !wanted;
+    }
+
+    static void dropExceededGroupOutputs(LiftJob& lj) {
+        for (size_t p = 0; p < lj.sinks.size(); ++p) {
+            if (lj.builders[p] && lj.sinks[p].wholeBudgetExceeded()) dropGroupOutput(lj, p);
+        }
+    }
+
     // An item's run is done: its outputs into the lists, or its failure, naming the item
-    void groupItemDone(Job& j) {
+    bool groupItemDone(Job& j) {
         Stage& st = *j.stages[0];
         GroupJob& gj = *j.group;
         LiftJob& lj = *j.lift;
         GroupRunner& r = *gj.runner;
+        for (size_t p = 0; p < lj.sinks.size(); ++p) {
+            if (lj.builders[p]) lj.sinks[p].setWholeBudget(UINT64_MAX, false);
+        }
         if (const auto& f = r.failure()) {
             Failure fl{f->key, f->values, f->node};
             for (auto it = fl.values.begin(); it != fl.values.end();) {
@@ -1702,8 +1774,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         for (size_t p = 0; p < lj.sinks.size(); ++p) {
             uint64_t at = 0, n = 0;
+            if (!lj.builders[p]) continue;
             if (r.written(p, at, n)) {
-                lj.builders[p]->add(at, n);
+                addGroupItem(*gj.program, lj, p, at, n);
                 continue;
             }
             const Rope& value = r.outputs()[p];
@@ -1715,6 +1788,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         gj.runner.reset();
         ++lj.next;
         st.progress.set(lj.next, lj.count);
+        return stopAfterGroupBudget(j, lj.next);
     }
 
     // An output the definition leaves unwired gives no value
@@ -1753,12 +1827,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             abandon(j, 0, true);
             return StepResult::Finished;
         }
-        LiftStatus f;
-        f.on = true;
-        f.items = lj.count;
-        f.done = lj.count;
-        f.reused = lj.reused;
-        liftFacts[st.runKey] = f;
+        groupLiftFacts(st, lj, lj.next);
         if (lj.memo) {
             for (size_t p = 0; p < st.outs.size(); ++p) {
                 const auto& r = st.outs[p];
@@ -1775,6 +1844,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             keepMemo(lj.base, lj.memo);
         }
         for (size_t p = 0; p < st.outs.size(); ++p) {
+            if (st.outs[p]->failed || st.outs[p]->complete) continue;
             if (prog.outputs.at(p).second < 0) {
                 failRun(st.outs[p], unwiredOutput(prog, st, p));
                 continue;
@@ -1945,15 +2015,32 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     if (lj.next == lj.count) return finishGroupItems(j, used, spent, feed);
                     if (reuseItem(j)) {
                         spent += 64;
+                        if (stopAfterGroupBudget(j, lj.next)) {
+                            used = slicesUsed(spent, feed);
+                            return StepResult::Finished;
+                        }
                         continue;
                     }
                     flushPending(lj);
                     gj.runner = std::make_unique<GroupRunner>(store, gj.program,
                                                               itemPorts(gj, lj, lj.next), j.cancel);
-                    if (gj.program->limits.outputAbsolute < 0) gj.runner->writeOutputsTo(&lj.sinks);
+                    groupItemBudgets(j);
+                    gj.runner->writeOutputsTo(&lj.sinks);
                 }
-                if (!gj.runner->advance(budget - spent, spent)) break;
-                groupItemDone(j);
+                const bool done = gj.runner->advance(budget - spent, spent);
+                if (gj.program->limits.outputAbsolute >= 0) {
+                    dropExceededGroupOutputs(lj);
+                    if (stopAfterGroupBudget(j, lj.next + 1)) {
+                        gj.runner.reset();
+                        used = slicesUsed(spent, feed);
+                        return StepResult::Finished;
+                    }
+                }
+                if (!done) break;
+                if (groupItemDone(j)) {
+                    used = slicesUsed(spent, feed);
+                    return StepResult::Finished;
+                }
             }
             noteAt(j);
             used = slicesUsed(spent, feed);
@@ -1967,7 +2054,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             failFrom(j, 0, f.failure, false);
             return StepResult::Finished;
         } catch (const OpError& e) {
-            // The instance's own: its time over the job, its output budget, a list it can't read
+            // The group job's deadline or an error preparing or building its lists.
             std::lock_guard<std::mutex> l(mu);
             if (e.kind() == OpError::Kind::Cancelled)
                 abandon(j, 0, true);

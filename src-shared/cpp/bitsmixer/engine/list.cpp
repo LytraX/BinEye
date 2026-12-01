@@ -207,6 +207,16 @@ uint64_t Builder::metadataSizeAfter(uint64_t offset, uint64_t length) const {
     return kTrailer + (packed ? 0 : (count_ + 1) * kEntry);
 }
 
+uint64_t Builder::itemCapacity(uint64_t offset, uint64_t room) const {
+    const auto indexed = kTrailer + (count_ + 1) * kEntry;
+    uint64_t capacity = room - std::min(room, indexed);
+    const auto packed = room - std::min<uint64_t>(room, kTrailer);
+    if (count_ == 0) return packed;
+    if (stride_ > 0 && continuesStride(offset, stride_))
+        capacity = std::max(capacity, std::min(packed, stride_));
+    return capacity;
+}
+
 void Builder::finish() {
     Info info;
     info.item = item_;

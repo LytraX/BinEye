@@ -17,8 +17,25 @@ void ChunkSink::checkBudget(uint64_t more) const {
     }
 }
 
+bool ChunkSink::checkWholeBudget(uint64_t more) {
+    if (wholeExceeded_) return false;
+    if (more <= wholeBudget_ - std::min(written_, wholeBudget_)) return true;
+    wholeExceeded_ = true;
+    out_ = Rope();
+    fill_ = 0;
+    if (!discardOverBudget_)
+        throw LimitError(engine_errors::limitOutput, {{"budget", byteCount(wholeBudget_)}});
+    return false;
+}
+
+uint64_t ChunkSink::roomLeft() const {
+    return std::min(budget_ - std::min(ownBytes(), budget_),
+                    wholeBudget_ - std::min(written_, wholeBudget_));
+}
+
 uint8_t* ChunkSink::space(size_t& avail) {
-    checkBudget(1);
+    const bool keep = checkWholeBudget(1);
+    if (keep) checkBudget(1);
     if (writer_ && fill_ == cap_) sealCurrent();
     if (!writer_) {
         size_t chunk = store_.config().chunkSize;
@@ -29,37 +46,38 @@ uint8_t* ChunkSink::space(size_t& avail) {
     }
     avail = cap_ - fill_;
     // Never offer more room than the budget allows
-    uint64_t left = budget_ - (written_ - shared_);
-    if (avail > left) avail = static_cast<size_t>(left);
+    if (keep && avail > roomLeft()) avail = static_cast<size_t>(roomLeft());
     return writer_->data() + fill_;
 }
 
 void ChunkSink::commit(size_t n) {
-    checkBudget(n);
-    fill_ += n;
+    if (checkWholeBudget(n)) {
+        checkBudget(n);
+        fill_ += n;
+    }
     written_ += n;
 }
 
 void ChunkSink::write(const uint8_t* p, size_t n) {
-    // What fits goes in before the limit is reported: a cut output ends exactly at its budget
-    uint64_t left = budget_ - std::min(written_ - shared_, budget_);
-    bool over = n > left;
-    if (over) n = static_cast<size_t>(left);
-    while (n) {
+    // A cut output keeps the part of this write that fits within its budget.
+    while (n && !wholeExceeded_) {
         size_t avail;
         uint8_t* dst = space(avail);
+        if (wholeExceeded_) break;
         size_t take = std::min(avail, n);
         std::memcpy(dst, p, take);
         commit(take);
         p += take;
         n -= take;
     }
-    if (over) checkBudget(1);
+    written_ += n;
 }
 
 void ChunkSink::appendShared(const Rope& r) {
-    sealCurrent();
-    out_.append(r);
+    if (checkWholeBudget(r.size())) {
+        sealCurrent();
+        out_.append(r);
+    }
     written_ += r.size();
     shared_ += r.size();
 }

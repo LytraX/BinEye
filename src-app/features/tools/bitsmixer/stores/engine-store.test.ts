@@ -95,7 +95,11 @@ describe('a run ends whatever order the messages come in', () => {
     store.setCancelled(['a'], true);
     store.mergeStatus({ a: running }, 1);
     expect(useEngineStore.getState().status.a?.state).toBe('cancelled');
+    store.mergeStatus({ a: { state: 'idle' } }, 1);
+    store.mergeStatus({ a: { state: 'stale' } }, 1);
+    expect(useEngineStore.getState().status.a?.state).toBe('cancelled');
     store.mergeStatus({ a: done }, 1);
     expect(useEngineStore.getState().status.a).toEqual(done);
+    expect(useEngineStore.getState().cancelled.a).toBeUndefined();
   });
 });

@@ -103,7 +103,8 @@ export function repeatReason(spec: OpSpec): string | null {
   return bypassReason(spec);
 }
 
-let chainTitleOfDiagnostic: (id: string) => string | undefined = () => undefined;
+let chainTitleOfDiagnostic: (id: string, definition?: string) => string | undefined = () =>
+  undefined;
 
 export function setChainTitleOfDiagnostic(resolve: typeof chainTitleOfDiagnostic): void {
   chainTitleOfDiagnostic = resolve;
@@ -116,16 +117,17 @@ export function setChainTitleOfDiagnostic(resolve: typeof chainTitleOfDiagnostic
 export function errorText(
   error: BmErrorInfo,
   opId?: string,
-  decorate: (text: string) => string = text => text
+  decorate: (text: string) => string = text => text,
+  diagnosticDefinition = error.values.in
 ): string {
   const values: Record<string, string> = { ...error.values };
   if (
     values.node &&
-    ['chainRepeat', 'chainBypass', 'chainNoItem', 'chainNoPass'].some(
+    ['chainRepeat', 'chainBypass', 'chainNoItem', 'chainNoPass', 'repeatNeverFails'].some(
       key => error.key === `engine.errors.${key}`
     )
   ) {
-    values.node = chainTitleOfDiagnostic(values.node) ?? values.node;
+    values.node = chainTitleOfDiagnostic(values.node, diagnosticDefinition) ?? values.node;
   }
   const spec = opId ? specOf(opId) : undefined;
   // A document bypasses an op that can't be: why, from the op's types, not its node id

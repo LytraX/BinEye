@@ -27,6 +27,7 @@ import { writeDetected } from '@/bitsmixer/features/text/use-auto-encoding';
 import type { BmGraph } from '@shared/tools/bitsmixer/client/types';
 import { runtime, scopeGraph, shownErrorNode, withProbes } from './runtime';
 import { chainErrorText } from './chain-path';
+import { errorText } from './ops';
 import { i18n } from '@i18n';
 
 /** The engine client's status calls, each answered when the test says */
@@ -380,6 +381,37 @@ it('clears cancellations on a document load with the same sheet and node IDs', a
   expect(useEngineStore.getState().status.n5?.state).not.toBe('cancelled');
 });
 
+it('refreshes an unchanged graph when the document is reopened', async () => {
+  const { nodes, edges, viewport, hideSpeedNotes } = useSheetStore.getState();
+  const original = {
+    id: 'sheet-1',
+    displayName: 'Sheet 1',
+    nodes,
+    edges,
+    viewport,
+    hideSpeedNotes,
+  };
+  const identical = { ...original, nodes: nodes.filter(n => n.id === 'rev'), edges: [] };
+  useSheetsStore.getState().loadAll([identical], identical.id);
+  await ticks();
+  const loads = jest.spyOn(mockClient, 'load');
+  const refresh = jest.spyOn(runtime, 'refreshAll').mockClear();
+  try {
+    statusCalls.splice(0).forEach(call => call.answer({}));
+    runtime.cancel('rev');
+    useSheetsStore.getState().loadAll([identical], identical.id);
+    await ticks();
+    expect(loads).not.toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalled();
+    expect(statusCalls.some(call => call.nodes === undefined)).toBe(true);
+    expect(useEngineStore.getState().cancelled.rev).toBeUndefined();
+  } finally {
+    loads.mockRestore();
+    useSheetsStore.getState().loadAll([original], original.id);
+    await ticks();
+  }
+});
+
 it('keeps Run in effect across level changes and clears descendants when an instance runs', async () => {
   goTo(0);
   runtime.cancel('rev');
@@ -418,23 +450,158 @@ it('drops parked inner cancellations after an upstream edit', async () => {
   useSheetStore.getState().disconnect(input);
 });
 
+it('keeps an inner cancellation through text detection and clears it when its own input changes', async () => {
+  goTo(0);
+  openInstance('n5');
+  openInstance('part');
+  runtime.cancel('rev');
+  const key = pageStateKey('tv');
+  usePinDrafts.getState().setDetected(key, 'utf-16le');
+  await ticks();
+  expect(useEngineStore.getState().cancelled.rev).toBe(true);
+  useSheetStore.getState().disconnect({ node: 'rev', port: 'in' });
+  await ticks();
+  expect(useEngineStore.getState().cancelled.rev).toBeUndefined();
+  expect(
+    useSheetStore.getState().connect({ node: 'c1', port: 'out' }, { node: 'rev', port: 'in' })
+  ).toBe(true);
+  usePinDrafts.getState().setDetected(key, null);
+  goTo(0);
+});
+
+it('keeps a parked cancellation while a deeper Text view steps', async () => {
+  goTo(0);
+  openInstance('n5');
+  runtime.cancel('n5');
+  openInstance('part');
+  const key = pageStateKey('tv');
+  usePinDrafts.getState().setStep(key, 2);
+  await ticks();
+  goTo(1);
+  expect(useEngineStore.getState().cancelled.n5).toBe(true);
+  runtime.run('n5');
+  usePinDrafts.getState().setStep(key, 0);
+  goTo(0);
+});
+
+it('clears a parked tab cancellation when an upstream instance changes version', async () => {
+  goTo(0);
+  const edgeIn = { node: 'rev', port: 'in' };
+  expect(useSheetStore.getState().connect({ node: 'n5', port: 'o1' }, edgeIn)).toBe(true);
+  runtime.cancel('rev');
+  openInstance('n5');
+  openInstance('part');
+  const unit = useSheetStore.getState().nodes.find(n => n.id === 'rev');
+  const before = unit?.kind === 'op' ? unit.params?.unit : 1;
+  useSheetStore.getState().setParam('rev', 'unit', 6);
+  await ticks();
+  goTo(0);
+  expect(useEngineStore.getState().cancelled.rev).toBeUndefined();
+  useSheetStore.getState().disconnect(edgeIn);
+  openInstance('n5');
+  openInstance('part');
+  useSheetStore.getState().setParam('rev', 'unit', before ?? 1);
+  goTo(0);
+});
+
+function withErrorWords(key: string, words: string, run: () => void) {
+  const resource = 'tools.bitsmixer.' + key;
+  const previous = i18n.getResource('en', 'translation', resource);
+  i18n.addResource('en', 'translation', resource, words);
+  try {
+    run();
+  } finally {
+    if (previous === undefined) {
+      const errors = i18n.getResource('en', 'translation', 'tools.bitsmixer.engine.errors');
+      delete errors[key.split('.').at(-1) as string];
+    } else {
+      i18n.addResource('en', 'translation', resource, previous);
+    }
+  }
+}
+
 it('names the nested chain from the engine scope when the shown sheet has the same root ID', () => {
   goTo(0);
   openInstance('n5');
-  i18n.addResource(
-    'en',
-    'translation',
-    'tools.bitsmixer.engine.errors.chainNoItem',
-    '{{node}} has no item {{item}}: its list has {{items}}'
+  withErrorWords(
+    'engine.errors.chainNoItem',
+    '{{node}} has no item {{item}}: its list has {{items}}',
+    () => {
+      expect(
+        chainErrorText(useSheetStore.getState(), 'part', {
+          key: 'engine.errors.chainNoItem',
+          node: 'part',
+          values: { node: 'n5/part', item: '3', items: '1' },
+        })
+      ).toBe('Chain 2 › Chain 1 has no item 3: its list has 1');
+    }
   );
-  expect(
-    chainErrorText(useSheetStore.getState(), 'part', {
-      key: 'engine.errors.chainNoItem',
-      node: 'part',
-      values: { node: 'n5/part', item: '3', items: '1' },
-    })
-  ).toBe('Chain 2 › Chain 1 has no item 3: its list has 1');
   goTo(0);
+});
+
+it('names the refusing instance in the sheet or in its owning definition', () => {
+  goTo(0);
+  const key = 'engine.errors.repeatNeverFails';
+  const def = useChainsStore.getState().versions.find(v => v.id === outer.id)?.hash as string;
+  withErrorWords(key, '{{node}} accepts any input, so it never fails', () => {
+    expect(errorText({ key, values: { node: 'n5' } })).toBe(
+      'Chain 2 accepts any input, so it never fails'
+    );
+    expect(errorText({ key, values: { node: 'n5', in: def } })).toBe(
+      'Chain 1 accepts any input, so it never fails'
+    );
+  });
+});
+
+it('refreshes the cancelled result strip when its done status arrives', async () => {
+  goTo(0);
+  openInstance('seek');
+  await ticks();
+  runtime.cancel('rev');
+  const bytes = Uint8Array.of(10, 9);
+  const request = jest.spyOn(mockClient, 'request').mockReturnValueOnce({
+    result: Promise.resolve({ bytes, offset: 0, size: 2, state: 'done' }),
+    cancel: () => undefined,
+  });
+  try {
+    const pending = statusCalls.find(call => call.nodes?.includes('seek/rev'));
+    expect(pending).toBeDefined();
+    pending?.answer({ 'seek/rev': { state: 'done' } });
+    await ticks();
+    expect(useEngineStore.getState().cancelled.rev).toBeUndefined();
+    expect(useEngineStore.getState().results.rev).toMatchObject({ head: bytes, state: 'done' });
+  } finally {
+    request.mockRestore();
+    goTo(0);
+  }
+});
+
+it('keeps and clamps the stepper count from inner status replies', async () => {
+  goTo(0);
+  useSheetStore.getState().setRepeat(['n5'], { until: 'count', max: 3 });
+  openInstance('n5');
+  const answer = async (s: BmNodeStatus) => {
+    runtime.refreshAll();
+    await ticks();
+    const ask = statusCalls.find(call => call.nodes?.includes('n5'));
+    expect(ask).toBeDefined();
+    if (ask) statusCalls.splice(statusCalls.indexOf(ask), 1);
+    ask?.answer({ n5: s });
+    await ticks();
+  };
+  await answer({ state: 'running', lift: { items: 5, done: 1 } });
+  setStep({ item: 5 });
+  await answer({ state: 'running' });
+  expect(useChainStep.getState()).toMatchObject({ item: 5, items: 5 });
+  await answer({ state: 'done', lift: { items: 3, done: 3 } });
+  expect(useChainStep.getState()).toMatchObject({ item: 3, items: 3 });
+  await answer({
+    state: 'error',
+    error: { key: 'engine.errors.chainNoItem', values: { items: '1', item: '3' } },
+  });
+  expect(useChainStep.getState()).toMatchObject({ item: 1, items: 1 });
+  goTo(0);
+  useSheetStore.getState().setRepeat(['n5'], null);
 });
 
 it('keeps a failed third pass selected when status reports two successful passes', async () => {

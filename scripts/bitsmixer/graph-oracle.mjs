@@ -244,4 +244,31 @@ out.cancel = {
   };
 }
 
+// A list has a 64-byte trailer. Different strides need 16-byte index entries.
+{
+  const indexed = ['a', 'bb', 'c', 'dd', 'e', 'ff'];
+  const packed = indexed.map(() => ({ text: 'x' }));
+  const budget = 90;
+  const indexedBytes = 64 + indexed.reduce((n, item) => n + item.length + 16, 0);
+  if (indexedBytes <= budget || 64 + packed.length > budget)
+    throw new Error('the indexed and packed lists must straddle the budget');
+  const itemCount = 10000;
+  const sample = lazy('counter', 0, 0, 4);
+  const bytesPerItem = Buffer.from(sample.toString('base64')).length;
+  const firstOver = Math.floor((84 - 64) / bytesPerItem) + 1;
+  const changed = Buffer.from('wxyz');
+  const unit2 = Buffer.concat([changed.subarray(2), changed.subarray(0, 2)]);
+  const passes = Array.from({ length: 3 }).reduce(value => rev(value), Buffer.from('abcd'));
+  out.chainGroupLimits = {
+    packed,
+    constant: 'abcd',
+    reversed: rev(Buffer.from('abcd')).toString(),
+    changed: changed.toString(),
+    changedReversed: rev(changed).toString(),
+    unit2: unit2.toString(),
+    early: { items: itemCount, done: firstOver },
+    nestedThirdPass: passes.toString(),
+  };
+}
+
 console.log(JSON.stringify(out, null, 2));

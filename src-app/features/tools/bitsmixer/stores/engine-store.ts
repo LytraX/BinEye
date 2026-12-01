@@ -188,9 +188,14 @@ export const useEngineStore = create<EngineState>()((set, get) => ({
     let nextStatus: Record<string, BmNodeStatus> | null = null;
     let nextSince: Record<string, number> | null = null;
     let nextSeen: Record<string, number> | null = null;
+    let nextCancelled: Record<string, true> | null = null;
     const now = performance.now();
     for (const [id, s] of Object.entries(nodes)) {
-      if (cancelled[id] && (s.state === 'running' || s.state === 'waiting')) continue;
+      if (cancelled[id]) {
+        if (s.state !== 'done' && s.state !== 'cut' && s.state !== 'error') continue;
+        nextCancelled ??= { ...cancelled };
+        delete nextCancelled[id];
+      }
       if (!sameStatus(status[id], s)) {
         nextStatus ??= { ...status };
         nextStatus[id] = s;
@@ -210,9 +215,10 @@ export const useEngineStore = create<EngineState>()((set, get) => ({
         delete nextSince[id];
       }
     }
-    if (nextStatus || nextSince || generation !== get().generation) {
+    if (nextStatus || nextSince || nextCancelled || generation !== get().generation) {
       set({
         ...(nextStatus ? { status: nextStatus } : {}),
+        ...(nextCancelled ? { cancelled: nextCancelled } : {}),
         ...(nextSince ? { runningSince: nextSince } : {}),
         ...(nextSeen ? { runningSeen: nextSeen } : {}),
         generation,

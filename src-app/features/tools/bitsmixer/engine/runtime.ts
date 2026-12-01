@@ -145,7 +145,11 @@ export function downstreamOf(sheet: BmSheet, id: string): string[] {
  * is projected with it, whatever level is shown: the engine computes one definition per version,
  * so the view is the same inside every instance, and leaving a level changes nothing the engine has
  */
-export function scopeGraph(scope: EngineScope): BmGraph {
+export function scopeGraph(scope: EngineScope, withViews = true): BmGraph {
+  if (!withViews)
+    return scope.alone
+      ? projectAlone(scope.sheet, undefined, {}, false)
+      : projectGraph(scope.sheet, undefined, {}, {}, {}, {}, {}, undefined, {});
   const views = versionViews();
   const graph = scope.alone
     ? projectAlone(scope.sheet, undefined, (scope.base && views.get(scope.base.hash)) || {})
@@ -187,15 +191,24 @@ function levelKey(scope: EngineScope): string {
   return `${scope.base?.hash ?? ''}:${scope.prefix}`;
 }
 
-function ancestorKey(keys: Record<string, string>, prefix: string): string | undefined {
-  return keys[prefix.split('/')[0]];
-}
-
-/** The nodes and wires of a graph the shown sheet's ids name: the graph's, or the shown version's */
-function shownPart(graph: BmGraph, scope: EngineScope): Pick<BmGraph, 'nodes' | 'wires'> {
-  if (!scope.prefix || !scope.inner) return graph;
-  const chain = graph.chains?.[scope.inner.hash];
-  return { nodes: (chain?.nodes ?? {}) as BmGraph['nodes'], wires: chain?.wires ?? [] };
+// Within an instance, only its inputs and calling parameters affect all of its nodes.
+function cancellationKeys(graph: BmGraph, prefix: string): Record<string, string> {
+  const inputs: string[] = [];
+  let level = graph;
+  for (const id of prefix.split('/').filter(Boolean)) {
+    const instance = level.nodes[id];
+    if (instance?.type !== 'chain') return {};
+    const body = graph.chains?.[instance.chain];
+    if (!body) return {};
+    const calling = { ...instance, chain: '' };
+    inputs.push(valueKeys({ ...level, nodes: { ...level.nodes, [id]: calling } })[id]);
+    level = { ...body, nodes: body.nodes as BmGraph['nodes'], chains: graph.chains };
+  }
+  const keys = valueKeys(level);
+  if (!inputs.length) return keys;
+  return Object.fromEntries(
+    Object.entries(keys).map(([id, key]) => [id, JSON.stringify([...inputs, key])])
+  );
 }
 
 /**
@@ -203,7 +216,9 @@ function shownPart(graph: BmGraph, scope: EngineScope): Pick<BmGraph, 'nodes' | 
  * each is the engine's under the instance's path (its prefix and the id)
  */
 setWireSource(wireSource);
-setChainTitleOfDiagnostic(id => chainDiagnosticTitle(engineScope().sheet, id));
+setChainTitleOfDiagnostic((id, definition) =>
+  chainDiagnosticTitle(engineScope().sheet, id, definition)
+);
 // What a Chain input feeds inside an instance says "no input" when its port has neither a wire
 // nor a default
 setBoundaryHasValue(chainInputHasValue);
@@ -345,7 +360,7 @@ class Runtime {
     });
   }
 
-  private cancelledByLevel = new Map<string, { ids: string[]; ancestor?: string }>();
+  private cancelledByLevel = new Map<string, Record<string, string>>();
 
   start(): void {
     if (this.started) return;
@@ -375,6 +390,7 @@ class Runtime {
     let last = currentSheet();
     this.scope = engineScope();
     let lastGraph = scopeGraph(this.scope);
+    let lastWork = scopeGraph(this.scope, false);
     const combined = (graph: BmGraph) =>
       this.probes.size ? withProbes(graph, this.probes.values()) : graph;
     this.sync.update(combined(lastGraph), lastGraph);
@@ -383,32 +399,26 @@ class Runtime {
       const prevScope = this.scope;
       this.scope = engineScope();
       const graph = scopeGraph(this.scope);
-      // Moving a node changes nothing the engine has
-      if (JSON.stringify(graph) !== JSON.stringify(lastGraph)) {
-        const prevGraph = lastGraph;
-        lastGraph = graph;
-        const keys = valueKeys(graph);
+      const work = scopeGraph(this.scope, false);
+      if (JSON.stringify(work) !== JSON.stringify(lastWork)) {
+        const before = cancellationKeys(lastWork, prevScope.prefix);
+        const after = cancellationKeys(work, this.scope.prefix);
         const base = `${this.scope.base?.hash ?? ''}:`;
         for (const [level, parked] of this.cancelledByLevel) {
-          if (
-            level.startsWith(base) &&
-            parked.ancestor !== ancestorKey(keys, level.slice(base.length))
-          )
-            this.cancelledByLevel.delete(level);
+          if (!level.startsWith(base)) continue;
+          const keys = cancellationKeys(work, level.slice(base.length));
+          for (const id of Object.keys(parked)) {
+            if (parked[id] !== keys[id]) delete parked[id];
+          }
+          if (!Object.keys(parked).length) this.cancelledByLevel.delete(level);
         }
-        const ancestorChanged =
-          ancestorKey(valueKeys(prevGraph), prevScope.prefix) !==
-          ancestorKey(keys, this.scope.prefix);
-        if (ancestorChanged) {
-          const engine = useEngineStore.getState();
-          engine.setCancelled(Object.keys(engine.cancelled), false);
-        } else {
-          this.clearCancelledOfChanged(
-            last,
-            shownPart(prevGraph, prevScope),
-            shownPart(graph, this.scope)
-          );
-        }
+        const engine = useEngineStore.getState();
+        const clear = Object.keys(engine.cancelled).filter(id => before[id] !== after[id]);
+        if (clear.length) engine.setCancelled(clear, false);
+        lastWork = work;
+      }
+      if (JSON.stringify(graph) !== JSON.stringify(lastGraph)) {
+        lastGraph = graph;
         this.sync?.update(combined(graph), graph);
       } else if (this.scope.prefix) {
         // The engine's graph is the same, the shown sheet's nodes aren't (a node added inside)
@@ -436,10 +446,11 @@ class Runtime {
         ) {
           const ids = Object.keys(useEngineStore.getState().cancelled);
           if (ids.length) {
-            this.cancelledByLevel.set(levelKey(previous), {
-              ids,
-              ancestor: ancestorKey(valueKeys(lastGraph), previous.prefix),
-            });
+            const keys = cancellationKeys(lastWork, previous.prefix);
+            this.cancelledByLevel.set(
+              levelKey(previous),
+              Object.fromEntries(ids.filter(id => keys[id]).map(id => [id, keys[id]]))
+            );
           }
         } else {
           this.cancelledByLevel.clear();
@@ -450,15 +461,18 @@ class Runtime {
         const level = levelKey(this.scope);
         const parked = this.cancelledByLevel.get(level);
         this.cancelledByLevel.delete(level);
-        if (parked && parked.ancestor === ancestorKey(valueKeys(graph), this.scope.prefix)) {
+        lastWork = scopeGraph(this.scope, false);
+        if (parked) {
+          const keys = cancellationKeys(lastWork, this.scope.prefix);
+          const ids = Object.keys(parked).filter(id => parked[id] === keys[id]);
           const engine = useEngineStore.getState();
           engine.mergeStatus(
-            Object.fromEntries(parked.ids.map(id => [id, { state: 'cancelled' }])),
+            Object.fromEntries(ids.map(id => [id, { state: 'cancelled' }])),
             engine.generation
           );
-          engine.setCancelled(parked.ids, true);
+          if (ids.length) engine.setCancelled(ids, true);
         }
-        const sameGraph = !newDocument && JSON.stringify(graph) === JSON.stringify(lastGraph);
+        const sameGraph = JSON.stringify(graph) === JSON.stringify(lastGraph);
         // A definition opened from an instance: the engine keeps the same graph, its values
         // are read under the instance's path
         if (sameGraph) {
@@ -603,7 +617,7 @@ class Runtime {
         tab.documentLoad !== documentLoad
       )
         return;
-      useEngineStore.getState().mergeStatus(r.nodes, r.generation);
+      this.mergeStatus(r.nodes, r.generation);
     } catch (error) {
       console.warn('BitsMixer: the statuses failed', error);
     }
@@ -613,24 +627,14 @@ class Runtime {
    * A change upstream of a cancelled node is a Run: the shown sheet's nodes compared with
    * themselves (inside an instance, the shown version's, which the cancelled ids name)
    */
-  private clearCancelledOfChanged(
-    sheet: BmSheet,
-    prev: Pick<BmGraph, 'nodes' | 'wires'>,
-    next: Pick<BmGraph, 'nodes' | 'wires'>
-  ): void {
-    const cancelled = Object.keys(useEngineStore.getState().cancelled);
-    if (cancelled.length === 0) return;
-    const changed = Object.keys(next.nodes).filter(
-      id => JSON.stringify(prev.nodes[id]) !== JSON.stringify(next.nodes[id])
-    );
-    const wiresChanged = JSON.stringify(prev.wires) !== JSON.stringify(next.wires);
-    const affected = new Set<string>();
-    for (const id of changed) {
-      affected.add(id);
-      for (const d of downstreamOf(sheet, id)) affected.add(d);
+  private mergeStatus(nodes: Record<string, BmNodeStatus>, generation: number): void {
+    const engine = useEngineStore.getState();
+    const before = engine.cancelled;
+    engine.mergeStatus(nodes, generation);
+    const after = useEngineStore.getState().cancelled;
+    for (const id of Object.keys(nodes)) {
+      if (before[id] && !after[id]) this.refreshStrip(id);
     }
-    const clear = cancelled.filter(id => wiresChanged || affected.has(id));
-    if (clear.length) useEngineStore.getState().setCancelled(clear, false);
   }
 
   private onClientEvent(e: BmClientEvent): void {
@@ -642,7 +646,7 @@ class Runtime {
         return;
       }
       const before = store.status;
-      store.mergeStatus(e.nodes, e.generation);
+      this.mergeStatus(e.nodes, e.generation);
       for (const [id, s] of Object.entries(e.nodes)) {
         const result = useEngineStore.getState().results[id];
         // A value whose size wasn't known has finished: ask its strip again for the size
@@ -776,7 +780,7 @@ class Runtime {
           if (st) nodes[id] = shownStatus(prefix, st);
         }
         const before = useEngineStore.getState().status;
-        useEngineStore.getState().mergeStatus(nodes, r.generation);
+        this.mergeStatus(nodes, r.generation);
         // A value whose size wasn't known has finished: its strip is asked again for the size
         for (const [id, st] of Object.entries(nodes)) {
           const result = useEngineStore.getState().results[id];

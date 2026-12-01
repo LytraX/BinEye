@@ -198,6 +198,148 @@
             "valueType": "bytes"
           }
         ]
+      },
+      "encode": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "encode": {
+            "type": "op",
+            "op": "encode.base64.encode"
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "encode.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "encode.out",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "oneBadItem": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "j": {
+            "type": "chainInput",
+            "port": "i2",
+            "valueType": "text"
+          },
+          "decode": {
+            "type": "op",
+            "op": "encode.base64.decode"
+          }
+        },
+        "wires": [
+          {
+            "from": "j.out",
+            "to": "decode.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "long",
+            "from": "i.out",
+            "valueType": "bytes"
+          },
+          {
+            "port": "short",
+            "from": "decode.out",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "repeatSibling": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "long": {
+            "type": "input",
+            "value": {
+              "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            }
+          },
+          "reverse": {
+            "type": "op",
+            "op": "bytes.order.reverse"
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "reverse.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "long",
+            "from": "long.out",
+            "valueType": "bytes"
+          },
+          {
+            "port": "pair",
+            "from": "reverse.out",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "pair"
+        }
+      },
+      "repeatWrapper": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "loop": {
+            "type": "chain",
+            "chain": "repeatSibling",
+            "repeat": {
+              "until": "count",
+              "max": 3
+            },
+            "limits": {
+              "outputBudget": {
+                "absolute": 16
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "loop.i1"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "loop.pair",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
       }
     },
     "nodes": {
@@ -318,6 +460,86 @@
         "value": {
           "text": "xxxxxx"
         }
+      },
+      "bigInput": {
+        "type": "input",
+        "value": {
+          "generate": {
+            "pattern": "counter",
+            "size": 40000
+          }
+        }
+      },
+      "pieces": {
+        "type": "op",
+        "op": "list.split.chunk",
+        "params": {
+          "size": 4
+        }
+      },
+      "early": {
+        "type": "chain",
+        "chain": "encode",
+        "limits": {
+          "outputBudget": {
+            "absolute": 84
+          }
+        }
+      },
+      "badLong": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              },
+              {
+                "text": "b"
+              }
+            ]
+          }
+        }
+      },
+      "badShort": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "Zg=="
+              },
+              {
+                "text": "!!"
+              }
+            ]
+          }
+        }
+      },
+      "later": {
+        "type": "chain",
+        "chain": "oneBadItem",
+        "limits": {
+          "outputBudget": {
+            "absolute": 100
+          }
+        }
+      },
+      "repeatInput": {
+        "type": "input",
+        "value": {
+          "text": "abcd"
+        }
+      },
+      "siblingRepeat": {
+        "type": "chain",
+        "chain": "repeatWrapper",
+        "repeat": {
+          "until": "count",
+          "max": 1
+        }
       }
     },
     "wires": [
@@ -360,6 +582,26 @@
       {
         "from": "shortSource.out",
         "to": "short.in"
+      },
+      {
+        "from": "bigInput.out",
+        "to": "pieces.in"
+      },
+      {
+        "from": "pieces.out",
+        "to": "early.i1"
+      },
+      {
+        "from": "badLong.out",
+        "to": "later.i1"
+      },
+      {
+        "from": "badShort.out",
+        "to": "later.i2"
+      },
+      {
+        "from": "repeatInput.out",
+        "to": "siblingRepeat.i1"
       }
     ]
   },
@@ -662,6 +904,89 @@
         "outcome": "value",
         "out": {
           "text": "yzwx"
+        }
+      }
+    },
+    {
+      "name": "A bounded last op stops a long list at the first over-budget item",
+      "request": {
+        "node": "early",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.limitOutput",
+        "errorNode": "early",
+        "errorValues": {
+          "budget": "84"
+        },
+        "lift": {
+          "items": 10000,
+          "done": 3
+        }
+      }
+    },
+    {
+      "name": "A later item failure leaves the first output budget failure in place",
+      "requests": [
+        {
+          "node": "later",
+          "port": "short"
+        },
+        {
+          "node": "later",
+          "port": "long"
+        }
+      ],
+      "expectEach": [
+        {
+          "outcome": "error",
+          "error": "encode.base64.decode.errors.invalidCharacter",
+          "errorNode": "later/decode",
+          "errorValues": {
+            "item": "2",
+            "items": "2",
+            "byte": "21",
+            "offset": "0"
+          }
+        },
+        {
+          "outcome": "error",
+          "error": "engine.errors.limitOutput",
+          "errorNode": "later",
+          "errorValues": {
+            "budget": "100"
+          }
+        }
+      ]
+    },
+    {
+      "name": "A nested Repeat keeps running when its non-pair output exceeds budget",
+      "request": {
+        "node": "siblingRepeat",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "dcba"
+        }
+      }
+    },
+    {
+      "name": "The nested Repeat retains its selected pass failure by port",
+      "request": {
+        "node": "siblingRepeat/loop",
+        "port": "long",
+        "pass": 1
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.limitOutput",
+        "errorNode": "siblingRepeat/loop",
+        "errorValues": {
+          "budget": "16",
+          "pass": "1"
         }
       }
     }

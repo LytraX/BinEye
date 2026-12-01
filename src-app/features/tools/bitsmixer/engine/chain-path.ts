@@ -38,7 +38,17 @@ export function chainPath(sheet: BmSheet, instance: string, path?: string, inner
   return { titles, op, target };
 }
 
-export function chainDiagnosticTitle(sheet: BmSheet, id: string): string | undefined {
+export function chainDiagnosticTitle(
+  sheet: BmSheet,
+  id: string,
+  definition?: string
+): string | undefined {
+  if (definition) {
+    const local = sheet.chains?.graph[definition]?.nodes[id];
+    if (local?.type === 'chain') return chainNameAt(sheet, local.chain);
+    if (local?.type === 'op') return opTitle(local.op);
+    return undefined;
+  }
   const rootId = id.split('/')[0];
   const root = sheet.nodes.find(n => n.id === rootId);
   const path = chainPath(sheet, rootId, id);
@@ -59,6 +69,11 @@ export function chainErrorText(
     if (name) values[field] = name;
   }
   const path = chainPath(sheet, instance, error.node, innerOp);
-  if (!path) return errorText({ ...error, values });
-  return errorText({ ...error, values }, path.op, text => `${path.titles.join(' › ')}: ${text}`);
+  if (!path) return errorText({ ...error, values }, undefined, undefined, error.values.in);
+  return errorText(
+    { ...error, values },
+    path.op,
+    text => `${path.titles.join(' › ')}: ${text}`,
+    error.values.in
+  );
 }

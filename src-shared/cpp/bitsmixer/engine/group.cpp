@@ -877,7 +877,12 @@ struct OpRun : Work {
             ctx->checkCancel();
         } catch (const OpError& e) {
             cancel.check();
-            failWith(e);
+            if (lists && lists->size() == 1 && lists->front().wholeBudgetExceeded()) {
+                out.resize(1);
+                failed.resize(1);
+            } else {
+                failWith(e);
+            }
             drop();
             return true;
         }
@@ -1031,13 +1036,14 @@ struct SubRun : Work {
     }
 };
 
-// A nested instance has one deadline for all its work and a budget for each whole output.
+// A nested instance has a deadline for the run (one pass of Repeat) and a budget per whole output.
 struct GroupLimits : Work {
     const Step& st;
     const CancelToken& parent;
     CancelToken token;
     std::unique_ptr<Work> inner;
     bool started = false;
+    std::vector<bool> overBudget;
 
     GroupLimits(const Step& step, const CancelToken& cancel)
         : st(step), parent(cancel), token(&cancel) {}
@@ -1057,9 +1063,11 @@ struct GroupLimits : Work {
             out = std::move(inner->out);
             failed = std::move(inner->failed);
             own = inner->own;
+            overBudget.resize(out.size());
             for (size_t p = 0; p < out.size(); ++p) {
                 if (!failed[p] && st.limits.outputAbsolute >= 0 &&
                     out[p].size() > static_cast<uint64_t>(st.limits.outputAbsolute)) {
+                    overBudget[p] = true;
                     failed[p] =
                         failureOf("engine.errors.limitOutput",
                                   {{"budget", byteCount(st.limits.outputAbsolute)}}, st.path);
@@ -1086,7 +1094,11 @@ struct RepeatRun : Work {
     std::function<std::unique_ptr<Work>(const Rope& main)> make;
     uint64_t pass = 0;
     std::unique_ptr<Work> cur;
-    std::vector<Rope> prev, chosen;
+    struct Pass {
+        std::vector<Rope> values;
+        std::vector<Failed> failures;
+    };
+    Pass prev, chosen;
     std::unique_ptr<GroupRunner> kept, selected;
 
     std::unique_ptr<GroupRunner> takeKept() override { return std::move(kept); }
@@ -1097,15 +1109,16 @@ struct RepeatRun : Work {
         return std::max<uint64_t>(kRepeatDefaultSize, in > UINT64_MAX / 4 ? UINT64_MAX : in * 4);
     }
 
-    bool finish(const std::vector<Rope>& last, uint64_t lastPass) {
+    bool finish(const Pass& last, uint64_t lastPass) {
         bool past = mode.pass > lastPass;
         if (mode.pass == 0 || past || mode.pass == lastPass) {
-            out = last;
+            out = last.values;
+            failed = last.failures;
         } else {
-            out = chosen;
+            out = chosen.values;
+            failed = chosen.failures;
             kept = std::move(selected);
         }
-        failed.assign(out.size(), nullptr);
         return true;
     }
 
@@ -1116,13 +1129,18 @@ struct RepeatRun : Work {
             if (timeMs >= 0) started = std::chrono::steady_clock::now();
         }
         for (;;) {
-            if (!cur) cur = make(pass == 1 ? input : prev[static_cast<size_t>(pairOut)]);
+            if (!cur) cur = make(pass == 1 ? input : prev.values[static_cast<size_t>(pairOut)]);
             if (!cur->advance(room - std::min(room, spent - start), spent)) return false;
             auto candidate = cur->takeKept();
             uint64_t k = pass;
             Failed bad;
-            for (auto& f : cur->failed) {
-                if (f && !bad) bad = f;
+            const auto* limits = dynamic_cast<const GroupLimits*>(cur.get());
+            for (size_t p = 0; p < cur->failed.size(); ++p) {
+                if (cur->failed[p] &&
+                    !(limits && p < limits->overBudget.size() && limits->overBudget[p])) {
+                    bad = cur->failed[p];
+                    break;
+                }
             }
             if (bad) {
                 if (mode.until == RepeatMode::Until::Fails && k > 1) return finish(prev, k - 1);
@@ -1133,16 +1151,21 @@ struct RepeatRun : Work {
                 own = cur->own;
                 return true;
             }
-            std::vector<Rope> outs = std::move(cur->out);
+            Pass outs{std::move(cur->out), std::move(cur->failed)};
             cur.reset();
-            const Rope& v = outs[static_cast<size_t>(pairOut)];
+            if (outs.failures[static_cast<size_t>(pairOut)]) {
+                if (mode.until == RepeatMode::Until::Fails && k > 1) return finish(prev, k - 1);
+                kept = std::move(candidate);
+                return finish(outs, k);
+            }
+            const Rope& v = outs.values[static_cast<size_t>(pairOut)];
             if (k > 1 && v.size() > sizeLimit()) return finish(prev, k - 1);
             if (textRule && !(list ? readableItems(v) : readableText(v))) {
                 if (k > 1) return finish(prev, k - 1);
                 kept = std::move(candidate);
                 return finish(outs, 1);
             }
-            const Rope& before = k == 1 ? input : prev[static_cast<size_t>(pairOut)];
+            const Rope& before = k == 1 ? input : prev.values[static_cast<size_t>(pairOut)];
             if (mode.until == RepeatMode::Until::Same &&
                 (list ? sameItems(before, v) : sameBytes(before, v))) {
                 if (k > 1) return finish(prev, k - 1);

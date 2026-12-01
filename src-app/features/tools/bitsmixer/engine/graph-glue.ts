@@ -68,16 +68,17 @@ export function projectAlone(
    * The definition's own view, by node id: its Text views' items and encodings, a copy's probe, a
    * row menu's queries
    */
-  view: Partial<VersionView> = {}
+  view: Partial<VersionView> = {},
+  withViews = true
 ): BmGraph {
   const drafts = usePinDrafts.getState();
   const graph = projectGraph(
     sheet,
     valueOf,
-    drafts.drafts,
+    withViews ? drafts.drafts : {},
     view.probes ?? {},
     view.queries ?? {},
-    drafts.completes,
+    withViews ? drafts.completes : {},
     view.steps ?? {},
     undefined,
     view.detected ?? {}

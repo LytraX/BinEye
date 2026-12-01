@@ -49,6 +49,7 @@ export interface SheetsState {
   tabs: SheetTab[];
   /** The sheet shown (in sheet-store.ts) */
   activeId: string;
+  /** Changes on every document load, even when the new document uses the same sheet IDs. */
   documentLoad: number;
   /** Every other sheet */
   held: Record<string, HeldSheet>;
