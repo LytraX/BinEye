@@ -435,8 +435,9 @@ definition as it edits a tab.
 **Open.**
 - From an instance:
   - a double-click on its header;
-  - the corner button on hover, beside the header's Delete: an instance's header keeps its title
-    clear of it on both sides (the title cut letter by letter), so it covers no text or control;
+  - *Open* beside *Close* in the header's right-hand actions. *More*, *Open* and *Close* use the
+    same `NodeHeader` buttons and hints. The title reserves room for the actions. Pressing an
+    action is independent of dragging or double-clicking the title;
   - Enter on a selected one;
   - *Open* in its menu.
 - *Open at that node*, on an inner error's line in the status popover, opens the error's path
@@ -567,7 +568,9 @@ definition as it edits a tab.
   right-click on the header), or F2 on it selected;
 - a type chip (`ChoiceChip`, no `any`). The first wire made to the node sets its type (the sheet
   store's `connect`); a type changed by the chip drops the wires and values that don't fit;
-- a Chain input folds *Default and test value*, each in its type's editor:
+- a Chain input folds *Default and test value* using the same chevron control as an op's
+  *More options*. A closed fold can show *Default · Test*. Open bytes and text fields widen the
+  node to fit the offset, eight hex bytes, and the text column. Each type uses its own editor:
   - the Input node's field (bytes, text);
   - Words' number input, at the Number input's widths (up to 1024 bits, signed or not, its chips);
   - a segmented control (bool);
@@ -586,7 +589,6 @@ fixtures save only the ones they set).
 bitsmixer-chains.md 1.2, 1.5, 1.6, 5.2, 5.3. The computation is `stores/collapse.ts` (pure); the page
 applies it in `stores/chain-actions.ts`. Every change of a definition goes through
 `commitDefinition`, a new chain's first version too (`from` null: its history empty, its own base).
-Undo isn't built (5.6).
 
 **Collapse selection into a chain** (the node menu with several selected, Ctrl+G; in VS Code the
 extension's keybinding, Ctrl+G or Cmd+G while a BitsMixer editor has the focus (not the sidebar, a
@@ -602,8 +604,12 @@ the key on the web: nothing collapses while typing):
 - one Chain output per selected port wired out, named after it;
 - a converter chip stays with its receiver: inside for a wire in, outside for a wire out; each end
   keeps its socket;
-- the instance takes the selection's top left, its wires the crossing ones; it's selected, and its
-  title opens its rename at once (the new chain is "Chain N", the document's);
+- when nothing crosses the selection, each Input becomes a Chain input with its value as both
+  default and test. Outputs wired to no receiver or only to monitors become Chain outputs.
+  Monitors stay in the definition;
+- the instance takes the selection's top left with the crossing wires and opens for editing.
+  The new definition is named "Chain N". A chain with no ports shows "No inputs or outputs yet"
+  and an *Open* button;
 - one edit: the new chain's version, then the sheet; the document is marked changed. Inside a
   definition the instance is an edit of it (a new version by the history rule); refused there (16
   deep), nothing changes and the new chain goes;
@@ -613,8 +619,17 @@ the key on the web: nothing collapses while typing):
   on its chain, a wire of no type a port takes, and what 1.4 refuses (`chainRefusal`: a constant past
   64 KiB, 1 MiB together, 16 deep, an effect).
 
-**Collapse all into a chain**: a tab's menu (a right-click on it): every node of that sheet but its
-File nodes.
+**Collapse all into a chain** uses the same operation on a tab's nodes, with File nodes outside.
+Ctrl+Z (Cmd+Z on macOS) immediately after a collapse restores the sheet, its values and versions
+together, including the parent version when the collapse was inside a definition.
+
+**Save as a chain in the library…** is in the tab's menu. It takes a copy through the same
+boundary inference, opens the card for naming and writing details, and passes the result to
+`addVersions`. The tab, its data and the document's chain catalogue stay as they were.
+
+**Duplicate chain** copies the chosen version and its card under a new document id with the
+suffix " copy", then opens it on its own. It works for built-in chains and library chains.
+The copy can be added to the library from its chain actions.
 
 **Expand** (the instance's menu): its definition's nodes under new ids, the definition's top left on
 the instance's (Chain inputs and outputs left out of that measure, so Collapse then Expand gives the
@@ -674,7 +689,11 @@ label, `promote-menu.tsx`):
   target's parameter has one (a wire into it reaches each target's port: the engine routes it),
   `visibleWhen` among the promoted ones.
 
-**The chain's properties** (the breadcrumb's last part's `⋯`, or a right-click on it: *Properties…*;
+**The chain's actions** are assembled in `features/library/chain-menu.ts` for the instance, picker,
+library and breadcrumb. Each surface offers the actions it can apply there. The breadcrumb's
+*More* hint closes while the menu or properties are open.
+
+**The chain's properties** (choose *Properties…* in the chain actions;
 `chain-properties.tsx`, in the app's menu surface by the part):
 - the card: name (1 to 64 characters), the description's line, a longer text, keywords (commas),
   category (none or a built-in one), colour (the category's, or one of `c1`…`c8`, swatches);
@@ -912,12 +931,13 @@ is open. The checks start once it has shown for
 300 ms (a pass down the list runs none), through `useChainChecks` over `chain-checks.ts`, never
 stored; while they run the line says so.
 
-**The entry's menu** (`chain-entry-menu.tsx`; a right-click, the `⋯` beside the pin on hover, or the
+**The entry's menu** (`chain-entry-menu.tsx`; a right-click, the `⋯` in the op row's pin slot on
+hover or focus, or the
 context menu key or Shift+F10 on a focused entry, opened at the row; the `contextmenu` event
 Chrome sends after the context menu key doesn't move it). It reads the entry as listed now, so a change of
-the library or the document while it's open shows in its items. The pin and the `⋯` have no native
-titles under the chain's hover:
-*Open* (the entry's version on its own, brought in first), *Add to library* or *Review update…*
+the library or the document while it's open shows in its items. The port glyphs occupy the same
+column on ops and chains. The chain's actions include *Open* (the entry's version on its own,
+brought in first), *Properties…*, *Duplicate chain*, *Add to library* or *Review update…*
 (by the document's newest version against the library; never for a built-in chain; *Review…*
 opens the update dialog for every use on the tabs, `openUpdateDialog` given a version), *Export…*
 (the document's version when it holds the chain), *Pin* or *Unpin*, and for a chain the document
@@ -4006,18 +4026,15 @@ Save, Save As, Revert. The toolbar shows only a long copy's or save's progress a
 and takes no room otherwise; the app's Open, New and the sheet's drop hint aren't there (files come
 from the extension's dialogs).
 
-**Undo** (not built, on any host) belongs to the sheet store: the manifest's projection
-(`manifest-glue.ts`) is what changes, so an undo step is a manifest diff, and the working copy's
-write already follows the same changes. Its two buttons go in the toolbar's row after *Save As*.
-Until then Ctrl+Z does nothing in a sheet, in VS Code too: VS Code's undo needs an edit with its
-own undo, and BitsMixer's edits there are content changes (`CustomDocumentContentChangeEvent`), which
-only mark the document dirty.
+**Undo after collapse** restores the pre-collapse sheet and document versions in one step.
+The canvas handles Ctrl+Z or Cmd+Z outside fields and menus while the collapse is current.
 
 ## The canvas's rule
 
 The sheet is the library's `NodeCanvas` (`features/sheets/bitsmixer-sheet/bitsmixer-sheet.tsx`):
 dragging a node, panning and zooming write to the DOM through the engine, and the store hears of a
-gesture once it ends (`onNodeMove`, the viewport's commit). Task 111 counted 0 React renders during
+gesture once it ends (`onNodeMove`, the viewport's commit). The engine sheet subscription skips its
+graph projection when the node positions are the only change. Task 111 counted 0 React renders during
 each of the three.
 
 ## Tests
