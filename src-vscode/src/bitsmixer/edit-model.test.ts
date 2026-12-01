@@ -1,4 +1,4 @@
-import { EditTracker, type EditSink, type HistoryReply } from './edit-model';
+import { EditTracker, readHistoryReply, type EditSink, type HistoryReply } from './edit-model';
 
 function setup(fromBackup = false) {
   const log: string[] = [];
@@ -87,7 +87,9 @@ describe('the mirror of VS Code’s edit list', () => {
   it('keeps the document modified when the page cannot follow a request', async () => {
     const { tracker, kept, log } = setup();
     tracker.edit(1, 'a', true);
-    await tracker.move('undo', 1, () => Promise.resolve({ ok: false, dirty: true }));
+    await tracker.move('undo', 1, () =>
+      Promise.resolve(readHistoryReply({ ok: true, outcome: 'missing', dirty: true }))
+    );
     expect(kept()).toBe(1);
     expect(tracker.model.modified).toBe(true);
     expect(log.join('\n')).toMatch(/did not undo step 1/);

@@ -28,10 +28,10 @@ export class EditModel {
   constructor(private fromBackup = false) {}
 
   push(step = 0): void {
-    this.index += 1;
-    this.length = this.index + 1;
-    this.ids.length = this.index;
+    this.ids.splice(this.index + 1);
     this.ids.push(step);
+    this.length = this.ids.length;
+    this.index = this.length - 1;
   }
 
   /** The step number of the edit VS Code stands on; 0 before the first */
@@ -55,8 +55,8 @@ export class EditModel {
 
   reverted(): void {
     this.index = this.savePoint;
-    this.length = this.index + 1;
-    this.ids.length = this.length;
+    this.ids.splice(this.index + 1);
+    this.length = this.ids.length;
     this.signalled = false;
     this.fromBackup = false;
   }
@@ -90,10 +90,18 @@ export interface SaveCover {
 /** A save the tracker was told of */
 export interface SaveToken {
   cover?: SaveCover;
-  reports?: number;
+  fallbackIssued?: number;
   id: number;
   /** A Save As moves VS Code's save point whatever else is running */
   always: boolean;
+}
+
+interface SaveResult {
+  first: number;
+  last: number;
+  outsideCover: boolean;
+  signalled: boolean;
+  wasLatest: boolean;
 }
 
 /** What the tracker does to VS Code */
@@ -111,6 +119,14 @@ export interface HistoryReply {
   dirty: boolean;
 }
 
+export function readHistoryReply({ outcome, dirty }: Record<string, unknown>): HistoryReply {
+  // The channel's ok flag describes delivery. Only the outcome says the page took the request.
+  return {
+    ok: outcome === 'applied' || outcome === 'skipped' || outcome === 'superseded',
+    dirty: dirty !== false,
+  };
+}
+
 interface Reported {
   step: number;
   label: string;
@@ -125,15 +141,14 @@ interface Reported {
  */
 export class EditTracker {
   readonly model: EditModel;
-  /** Saves that began and have not ended; the latest one is the one VS Code keeps */
-  private open = 0;
+  private readonly finishing = new Map<SaveToken, SaveResult>();
   private latest = 0;
   private started = 0;
+  private possibleSavePoints?: { first: number; last: number };
   /** Whether the page's document differs from its file, as the page last said */
   private pageDirty = false;
   private keepAfterRevert = false;
-  /** Changes of the page so far, steps and undos; a save that ends after more does not hold them */
-  private reports = 0;
+  private lastReportedStep = 0;
   /** The page and VS Code no longer share their lists: nothing VS Code does is passed on */
   private apart = false;
   private reverting = false;
@@ -165,6 +180,7 @@ export class EditTracker {
   ): Promise<void> {
     if (direction === 'undo') this.model.undo();
     else this.model.redo();
+    this.observeSavePositions();
     if (this.reverting) return;
     if (this.apart) {
       this.sink.log(`the lists are apart; the page was not asked to ${direction} step ${step}`);
@@ -184,8 +200,6 @@ export class EditTracker {
       this.keep();
       return;
     }
-    // The page changed too, as a step does
-    this.reports += 1;
     this.pageDirty = reply.dirty;
     this.reconcile();
   }
@@ -195,7 +209,6 @@ export class EditTracker {
    * ignores the first one's result, so only the latest save moves the save point.
    */
   startSave(saveAs = false): SaveToken {
-    this.open += 1;
     // A Save As neither replaces nor cancels the save running, so it doesn't become the latest
     const id = ++this.started;
     if (!saveAs) this.latest = id;
@@ -205,26 +218,63 @@ export class EditTracker {
   /** The page took the content a save writes, and stood where `cover` says */
   beginSave(save: SaveToken, cover?: SaveCover): void {
     save.cover = cover;
-    save.reports = this.reports;
+    if (!cover) save.fallbackIssued = this.lastReportedStep;
   }
 
   /**
-   * The save resolved (or failed). VS Code's place in its list when a save it keeps resolves is
-   * its save point: it names what the file holds only if VS Code stands where the page did, and
-   * otherwise (a step made or undone while the save ran) the document stays modified.
+   * The provider is returning the result. VS Code can move before it takes the result, so every
+   * position observed until it acknowledges the round trip is a possible save point.
    */
+  finishSave(save: SaveToken): void {
+    const { index } = this.model.position;
+    this.finishing.set(save, {
+      first: index,
+      last: index,
+      outsideCover: !this.covers(save),
+      signalled: false,
+      wasLatest: save.id === this.latest,
+    });
+  }
+
+  /** After the workbench has had a chance to take the result, reassert any modified mark it cleared. */
   endSave(save: SaveToken, ok: boolean): void {
-    this.open -= 1;
-    if (ok && (save.always || save.id === this.latest)) {
-      const at = this.model.standingOn;
-      const cover = save.cover;
-      const limit = cover ? (cover.next ?? cover.issued + 1) : Infinity;
-      const where = !cover || (at >= cover.standing && at < limit);
+    const result = this.finishing.get(save);
+    this.finishing.delete(save);
+    if (!ok) return;
+    const { savePoint } = this.model.position;
+    if (save.always || save.id === this.latest) {
       this.model.saved();
-      // With the lists apart, VS Code's place means nothing to the page: what counts is whether
-      // the page made a step after it took the content
-      this.pageDirty = this.apart ? this.reports !== save.reports : !where;
-      this.reconcile();
+      this.possibleSavePoints =
+        result && result.first !== result.last
+          ? { first: result.first, last: result.last }
+          : undefined;
+      if (result?.signalled) this.model.signal();
+    } else if (result?.wasLatest) {
+      // Another save started while this result was crossing to VS Code. Either point may be live.
+      this.possibleSavePoints = {
+        first: Math.min(this.possibleSavePoints?.first ?? savePoint, result.first),
+        last: Math.max(this.possibleSavePoints?.last ?? savePoint, result.last),
+      };
+    }
+    // With the lists apart only the page's step numbers describe what its file contains.
+    this.pageDirty = this.apart
+      ? this.lastReportedStep > (save.cover?.issued ?? save.fallbackIssued ?? 0)
+      : (result?.outsideCover ?? false) || !this.covers(save);
+    this.reconcile();
+  }
+
+  private covers({ cover }: SaveToken): boolean {
+    if (!cover) return true;
+    const at = this.model.standingOn;
+    return at >= cover.standing && at < (cover.next ?? cover.issued + 1);
+  }
+
+  private observeSavePositions(): void {
+    const { index } = this.model.position;
+    for (const [save, result] of this.finishing) {
+      result.first = Math.min(result.first, index);
+      result.last = Math.max(result.last, index);
+      result.outsideCover ||= !this.covers(save);
     }
   }
 
@@ -236,9 +286,14 @@ export class EditTracker {
   reverted(standing?: number): void {
     this.model.reverted();
     this.pageDirty = false;
-    if (standing !== undefined && this.model.standingOn !== standing) {
+    const points = this.possibleSavePoints;
+    this.possibleSavePoints = undefined;
+    const uncertain = points && points.first !== points.last;
+    if (uncertain || (standing !== undefined && this.model.standingOn !== standing)) {
       this.sink.log(
-        `the revert left the page on step ${standing} and VS Code on ${this.model.standingOn}`
+        uncertain
+          ? 'VS Code may have reverted to a different step'
+          : `the revert left the page on step ${standing} and VS Code on ${this.model.standingOn}`
       );
       this.apart = true;
       this.pageDirty = true;
@@ -263,8 +318,9 @@ export class EditTracker {
   }
 
   private report({ step, label, dirty }: Reported): void {
-    this.reports += 1;
+    this.lastReportedStep = step;
     this.model.push(step);
+    this.observeSavePositions();
     this.pageDirty = dirty;
     this.sink.edit(step, label);
     this.reconcile();
@@ -272,43 +328,41 @@ export class EditTracker {
 
   private keep(): void {
     this.model.signal();
+    for (const result of this.finishing.values()) result.signalled = true;
     this.sink.keepModified();
   }
 
   /** VS Code must never show clean while the page's document differs from its file */
   private reconcile(): void {
-    // With the lists apart the mirror cannot be trusted to say what VS Code shows: say it again
-    if (this.pageDirty && (this.apart || !this.model.modified)) this.keep();
+    const { index } = this.model.position;
+    const points = this.possibleSavePoints;
+    const mayBeClean = points && index >= points.first && index <= points.last;
+    if (this.pageDirty && (this.apart || !this.model.modified || mayBeClean)) this.keep();
   }
 }
 
 /**
- * Runs a save the way VS Code counts it: asked now, the page's content taken when `began` is
- * called, ended after VS Code has handled the save's result (`later`), so the steps made while
- * the save ran are reported after VS Code moved its save point.
+ * Tracks the content the page describes with `began`, and the positions VS Code can save at
+ * between the returned result and a round trip started on the next turn.
  */
 export function trackedSave<T>(
   tracker: EditTracker | null,
   saveAs: boolean,
+  acknowledge: () => PromiseLike<unknown>,
   run: (began: (cover?: SaveCover) => void) => Promise<T>,
   later: (fn: () => void) => void = fn => void setTimeout(fn, 0)
 ): Promise<T> {
   const save = tracker?.startSave(saveAs);
-  const finish = (ok: boolean): void => {
-    later(() => {
-      if (save) tracker?.endSave(save, ok);
-    });
-  };
   return run(cover => {
     if (save) tracker?.beginSave(save, cover);
-  }).then(
-    value => {
-      finish(true);
-      return value;
-    },
-    error => {
-      finish(false);
-      throw error;
+  }).then(value => {
+    if (tracker && save) {
+      tracker.finishSave(save);
+      later(() => {
+        const end = () => tracker.endSave(save, true);
+        void acknowledge().then(end, end);
+      });
     }
-  );
+    return value;
+  });
 }

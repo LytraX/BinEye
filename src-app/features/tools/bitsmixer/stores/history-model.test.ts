@@ -1,6 +1,7 @@
 import '@i18n';
 import {
   EditTracker,
+  readHistoryReply,
   trackedSave,
   type SaveCover,
 } from '../../../../../src-vscode/src/bitsmixer/edit-model';
@@ -37,9 +38,8 @@ import { useSourceStore } from './source-store';
 /**
  * A model test of the two lists. The page's history (the real module, the sheet store and the
  * page's glue to VS Code) is driven with a model of the workbench's custom editor bookkeeping
- * and the extension's tracker, in seeded random orders of every kind of event. After each event,
- * once nothing is in flight, the lists, the positions, the modified mark against the file's
- * content and the redo lists are checked.
+ * and the extension's tracker, in seeded random orders. Each event checks their bookkeeping
+ * and the modified mark against the file, allowing for requests still crossing between them.
  */
 
 const SEQUENCES = Number(process.env.HISTORY_MODEL_SEQUENCES ?? 1200);
@@ -80,9 +80,18 @@ interface WorkbenchEdit {
 }
 
 interface Job {
-  saveAs: boolean;
-  token?: { cancelled: boolean };
+  phase: 'info' | 'compact' | 'write';
+  advance: () => void;
   done: (ok: boolean) => void;
+}
+
+interface SaveResult {
+  extension?: () => void;
+  workbench?: () => void;
+  acknowledge?: () => void;
+  workbenchSavedAt?: number;
+  signalled: boolean;
+  extensionFirst: boolean;
 }
 
 /** What the workbench's custom editor model and its undo service do (VS Code's own source) */
@@ -94,6 +103,7 @@ class Workbench {
   undoElements = 0;
   redoElements = 0;
   ongoing: { cancelled: boolean } | undefined;
+  unforwardedMove = false;
 
   constructor(public fromBackup = false) {}
 
@@ -117,6 +127,10 @@ class Workbench {
     if (this.index < 0) return;
     const edit = this.edits[this.index];
     this.index -= 1;
+    if (!edit) {
+      this.unforwardedMove = true;
+      return;
+    }
     await edit.undo();
   }
 
@@ -170,6 +184,11 @@ class World {
   };
   running: Job | undefined;
   diverged = false;
+  movesPending = 0;
+  reverting = false;
+  saveResults: SaveResult[] = [];
+  mirrorSaveMayDiffer = false;
+  mirrorIndexMayDiffer = false;
   violations: string[] = [];
   log: string[] = [];
   fields = [document.createElement('input'), document.createElement('input')];
@@ -194,7 +213,9 @@ class World {
           }),
         keepModified: () => {
           this.log.push('kept modified');
-          this.wb.signalled = true;
+          const result = this.saveResults.filter(result => result.workbench).at(-1);
+          if (result) result.signalled = true;
+          else this.wb.signalled = true;
         },
         log: message => {
           this.log.push(message);
@@ -227,7 +248,11 @@ class World {
     this.running = undefined;
     this.pendingJobs = 0;
     this.chain = Promise.resolve();
-    this.after = [];
+    this.saveResults = [];
+    this.mirrorSaveMayDiffer = false;
+    this.mirrorIndexMayDiffer = false;
+    this.expectedMirrorSavePoint = -1;
+    this.lastSaveRequest = undefined;
   }
 
   /** What a request still waiting for the page leaves behind goes with the document */
@@ -236,11 +261,13 @@ class World {
     for (const field of this.fields) field.remove();
   }
 
-  move(direction: 'undo' | 'redo', step: number): Promise<void> {
-    return this.tracker.move(direction, step, async () => {
+  async move(direction: 'undo' | 'redo', step: number): Promise<void> {
+    this.movesPending += 1;
+    await this.tracker.move(direction, step, async () => {
       const reply = await this.glue.request(direction, step);
-      return { ok: reply.ok === true, dirty: reply.dirty !== false };
+      return readHistoryReply({ ...reply, ok: true });
     });
+    this.movesPending -= 1;
   }
 
   // ---- the page -------------------------------------------------------------------------
@@ -262,7 +289,8 @@ class World {
 
   chain: Promise<unknown> = Promise.resolve();
   pendingJobs = 0;
-  after: (() => void)[] = [];
+  expectedMirrorSavePoint = -1;
+  lastSaveRequest: Workbench['ongoing'];
 
   startSave(saveAs: boolean): void {
     let token: { cancelled: boolean } | undefined;
@@ -270,22 +298,46 @@ class World {
       if (this.wb.ongoing) this.wb.ongoing.cancelled = true;
       token = { cancelled: false };
       this.wb.ongoing = token;
+      this.lastSaveRequest = token;
     }
     this.pendingJobs += 1;
+    const result: SaveResult = { extensionFirst: false, signalled: false };
+    let acknowledged: () => void;
     const promise = trackedSave(
       this.tracker,
       saveAs,
+      () => new Promise<void>(resolve => (acknowledged = resolve)),
       began => {
         const run = this.chain.then(() => this.runJob(began, saveAs, token));
         this.chain = run.catch(() => undefined);
         return run;
       },
-      fn => this.after.push(fn)
+      fn => {
+        result.extension = fn;
+        result.extensionFirst = this.rng.int(2) === 0;
+        this.saveResults.push(result);
+      }
     );
     this.inflight.push(
       promise.then(
-        () => this.resolved(token, saveAs, true),
-        () => this.resolved(token, saveAs, false)
+        () => {
+          result.workbench = () => {
+            result.workbenchSavedAt = this.resolved(token, saveAs, true);
+          };
+          result.acknowledge = () => {
+            const mirrorSaved = saveAs || this.lastSaveRequest === token;
+            if (mirrorSaved) this.expectedMirrorSavePoint = this.tracker.model.position.index;
+            if (mirrorSaved || result.workbenchSavedAt !== undefined) {
+              this.mirrorSaveMayDiffer =
+                !mirrorSaved || result.workbenchSavedAt !== this.expectedMirrorSavePoint;
+            }
+            acknowledged();
+          };
+        },
+        () => {
+          result.workbench = () => this.resolved(token, saveAs, false);
+          if (!result.extension) this.saveResults.push(result);
+        }
       )
     );
   }
@@ -296,12 +348,18 @@ class World {
     token?: { cancelled: boolean }
   ) {
     this.pendingJobs -= 1;
-    const job: Job = { saveAs, token, done: () => undefined };
+    const job: Job = { phase: 'info', advance: () => undefined, done: () => undefined };
     this.running = job;
-    // the page takes its content, answers, then releases the steps made after it
+    // The page takes the content before reading the container and compacting it.
     this.busy = 'saving';
     const checkpoint = historySnapshot();
     const cover = historyStanding();
+    this.log.push(`snapshot ${cover.standing}/${cover.issued}`);
+    await new Promise<void>(resolve => (job.advance = resolve));
+    job.phase = 'compact';
+    await new Promise<void>(resolve => (job.advance = resolve));
+    job.phase = 'write';
+    this.log.push(`page answered at ${historyStanding().issued}`);
     began(cover);
     const ok = await new Promise<boolean>(resolve => {
       job.done = resolve;
@@ -317,22 +375,41 @@ class World {
     this.busy = null;
   }
 
+  deliverSaveResult(): void {
+    const result = this.saveResults[0];
+    if (!result) return;
+    if (result.extension && (result.extensionFirst || !result.workbench)) {
+      this.log.push(`extension timer at index ${this.tracker.model.position.index}`);
+      result.extension();
+      result.extension = undefined;
+    } else {
+      result.workbench?.();
+      result.workbench = undefined;
+      if (result.signalled) this.wb.signalled = true;
+    }
+    if (!result.extension && !result.workbench) {
+      result.acknowledge?.();
+      this.saveResults.shift();
+    }
+  }
+
   /** VS Code handles a save's result: only the save it still keeps moves its save point */
-  private resolved(token: { cancelled: boolean } | undefined, saveAs: boolean, ok: boolean): void {
+  private resolved(
+    token: { cancelled: boolean } | undefined,
+    saveAs: boolean,
+    ok: boolean
+  ): number | undefined {
     this.log.push(
       `resolved ${saveAs ? 'saveAs' : 'save'} ${ok ? 'ok' : 'failed'} index ${this.wb.index} ongoing ${this.wb.ongoing === token}`
     );
-    if (ok) {
-      if (saveAs || this.wb.ongoing === token) {
-        this.wb.savePoint = this.wb.index;
-        this.wb.signalled = false;
-        this.wb.fromBackup = false;
-      }
+    const accepted = ok && (saveAs || this.wb.ongoing === token);
+    if (accepted) {
+      this.wb.savePoint = this.wb.index;
+      this.wb.signalled = false;
+      this.wb.fromBackup = false;
     }
     if (!saveAs && this.wb.ongoing === token) this.wb.ongoing = undefined;
-    const later = this.after;
-    this.after = [];
-    for (const fn of later) fn();
+    return accepted ? this.wb.savePoint : undefined;
   }
 
   // ---- revert and reload ------------------------------------------------------------------
@@ -340,6 +417,8 @@ class World {
   async revert(): Promise<void> {
     const wb = this.wb;
     if (wb.index === wb.savePoint && !wb.signalled && !wb.fromBackup) return;
+    this.reverting = true;
+    if (wb.savePoint !== this.tracker.model.position.savePoint) this.mirrorIndexMayDiffer = true;
     this.tracker.beginRevert();
     await this.glue.revert(() =>
       loadKeepingSavedSteps(async () => {
@@ -365,6 +444,7 @@ class World {
     wb.index = wb.savePoint;
     wb.edits.splice(wb.index + 1);
     this.tracker.endRevert();
+    this.reverting = false;
     // the lists agree again, or the tracker said they could not
     this.diverged = this.diverged && Boolean(listsDiffer(this));
   }
@@ -461,6 +541,7 @@ type Name =
   | 'redo'
   | 'save'
   | 'saveAs'
+  | 'saveAdvance'
   | 'finishOk'
   | 'finishFail'
   | 'loadingOn'
@@ -490,6 +571,7 @@ const EVENTS_WEIGHTED: readonly (readonly [Name, number])[] = [
   ['redo', 8],
   ['save', 6],
   ['saveAs', 2],
+  ['saveAdvance', 15],
   ['finishOk', 6],
   ['finishFail', 2],
   ['loadingOn', 2],
@@ -583,11 +665,16 @@ async function apply(world: World, name: Name): Promise<{ noChange?: boolean }> 
     case 'saveAs':
       world.startSave(true);
       return {};
+    case 'saveAdvance':
     case 'finishOk':
-      world.running?.done(true);
+      if (world.running?.phase === 'write') {
+        if (name === 'finishOk') world.running.done(true);
+      } else {
+        world.running?.advance();
+      }
       return {};
     case 'finishFail':
-      world.running?.done(false);
+      if (world.running?.phase === 'write') world.running.done(false);
       return {};
     case 'loadingOn':
       if (!world.busy) world.busy = 'loading';
@@ -596,18 +683,18 @@ async function apply(world: World, name: Name): Promise<{ noChange?: boolean }> 
       if (world.busy === 'loading') world.busy = null;
       return {};
     case 'revert':
-      if (world.running || world.pendingJobs || world.busy) return {};
+      if (world.running || world.pendingJobs || world.saveResults.length || world.busy) return {};
       world.inflight.push(world.revert());
       return {};
     case 'undoRevert':
       // VS Code asks for an undo and the user reverts before the page has answered
-      if (world.running || world.pendingJobs || world.busy) return {};
+      if (world.running || world.pendingJobs || world.saveResults.length || world.busy) return {};
       world.inflight.push(world.wb.userUndo());
       world.inflight.push(world.revert());
       return {};
     case 'revertUndo':
       // the undo reaches the page while the revert is still loading the file
-      if (world.running || world.pendingJobs || world.busy) return {};
+      if (world.running || world.pendingJobs || world.saveResults.length || world.busy) return {};
       world.inflight.push(world.revert());
       jest.advanceTimersByTime(10);
       await micro();
@@ -633,7 +720,14 @@ async function apply(world: World, name: Name): Promise<{ noChange?: boolean }> 
       flushHistory();
       return {};
     case 'reload':
-      if (world.running || world.pendingJobs || world.busy || world.waiting.size) return {};
+      if (
+        world.running ||
+        world.pendingJobs ||
+        world.saveResults.length ||
+        world.busy ||
+        world.waiting.size
+      )
+        return {};
       if (!world.wb.isDirty()) return {};
       world.reload();
       return {};
@@ -685,16 +779,34 @@ function checkWorld(
 ) {
   const { wb } = world;
   const page = historyStepIds();
-  if (!world.diverged) {
+  const mirror = world.tracker.model;
+  const { index, savePoint } = mirror.position;
+  if (index !== wb.index && !world.mirrorIndexMayDiffer && !wb.unforwardedMove)
+    throw new Error(`mirror index ${index}, workbench index ${wb.index}`);
+  const settlingSave = world.saveResults.length > 0;
+  const mirrorMatches = savePoint === wb.savePoint && mirror['signalled'] === wb.signalled;
+  if (!world.diverged && !world.movesPending && !world.reverting) {
     const differ = listsDiffer(world);
     if (differ) throw new Error(differ);
   }
-  if (!wb.isDirty() && !sameHistoryContent(historyContentNow(), world.file))
+  if (
+    !settlingSave &&
+    !world.movesPending &&
+    !world.reverting &&
+    !wb.isDirty() &&
+    !sameHistoryContent(historyContentNow(), world.file)
+  )
     throw new Error(
-      'the workbench shows the document clean, and it differs from its file' +
+      `the workbench shows the document clean, and it differs from its file (mirror ${index}/${savePoint}, matches ${mirrorMatches})` +
         (process.env.HISTORY_MODEL_DETAIL
           ? ` page ${JSON.stringify(historyContentNow().sheets.a.nodes)} file ${JSON.stringify(world.file.sheets.a.nodes)}`
           : '')
+    );
+  if (savePoint !== world.expectedMirrorSavePoint)
+    throw new Error(`mirror save point ${savePoint}, expected ${world.expectedMirrorSavePoint}`);
+  if (!settlingSave && !world.mirrorSaveMayDiffer && !mirrorMatches)
+    throw new Error(
+      `mirror save point ${savePoint}, signalled ${mirror['signalled']}; workbench save point ${wb.savePoint}, signalled ${wb.signalled}`
     );
   if (noChange && before) {
     if (before.redo.join() !== page.redo.join())
@@ -723,8 +835,12 @@ async function runSequence(seed: number): Promise<string | undefined> {
 `
         );
       if (world.violations.length) throw new Error(world.violations[0]);
-      if (quiet && !world.running && !world.busy)
-        checkWorld(world, redoBefore, Boolean(outcome.noChange) && !world.wb.signalled);
+      checkWorld(world, redoBefore, Boolean(outcome.noChange) && !world.wb.signalled);
+      if (world.saveResults.length) {
+        world.deliverSaveResult();
+        await micro();
+        checkWorld(world, undefined, false);
+      }
     }
     world.dispose();
     return undefined;

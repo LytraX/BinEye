@@ -33,7 +33,7 @@ import { getBinEyeContent, appRoot } from '../view';
 import { bmLog } from './bm-log';
 import { BmChannel, BmHostError } from './channel';
 import { OpenFiles, statFile, writeAtomically, writeBackup } from './files';
-import { EditTracker, trackedSave } from './edit-model';
+import { EditTracker, readHistoryReply, trackedSave } from './edit-model';
 import {
   localBackupFile,
   newSideName,
@@ -207,7 +207,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     return (doc.tracker as EditTracker).move(direction, step, async () => {
       const reply = await this.channelOf(doc).ask({ op: 'history', direction, step });
       bmLog().info(`${direction} step ${step}: ${String(reply.outcome)}`);
-      return { ok: reply.ok === true, dirty: reply.dirty !== false };
+      return readHistoryReply(reply);
     });
   }
 
@@ -468,14 +468,14 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     saveAs: boolean,
     cancellation: vscode.CancellationToken
   ): Promise<void> {
-    // Counted when VS Code asks, not when the queue gets to it
-    return trackedSave(doc.tracker, saveAs, began =>
+    // The query reaches the workbench on the same connection as the save result.
+    const acknowledge = () => vscode.commands.getCommands(true);
+    return trackedSave(doc.tracker, saveAs, acknowledge, began =>
       doc.run(async () => {
         const channel = this.channelOf(doc);
         const t0 = performance.now();
         const a = await channel.ask({ op: 'save', saveAs });
-        // The page holds the steps made after the content it saved until it has answered: they are
-        // reported after VS Code has moved its save point
+        // The cover describes the snapshot taken before compaction. Steps are reported as they occur.
         began({
           standing: Number(a.standing ?? 0),
           next: typeof a.next === 'number' ? a.next : null,
