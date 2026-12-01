@@ -22,10 +22,12 @@ import {
   ChainOutputNodeSchema,
   ChainSchema,
   isBuiltInChainId,
+  constantFits,
   type ChainDoc,
   type ChainNodeDoc,
   type ManifestDoc,
 } from './schema';
+import { badListLine } from './chain-constants';
 import { serializeManifest } from './serialize';
 import { sha256 } from './sha256';
 import { lineageOf } from '../../tools/bitsmixer/chain-lineage';
@@ -226,6 +228,42 @@ describe('chain hash', () => {
         '{"id":"out1","port":"o1","type":"chainOutput","valueType":"text"}],' +
         '"outputs":[{"node":"out1","port":"o1"}],"pair":null,"params":[],"sources":[],' +
         '"wires":[{"from":{"node":"in1","port":"out"},"to":{"node":"out1","port":"in"}}]}'
+    );
+  });
+
+  it('keeps the existing hash for a chain with a default and test value without reader metadata', () => {
+    const chain = definition();
+    chain.inputs = [{ port: 'i1', node: 'in1' }];
+    chain.outputs = [{ port: 'o1', node: 'out1' }];
+    chain.params = [];
+    chain.sources = [];
+    chain.sheet = {
+      nodes: [
+        ChainInputNodeSchema.parse({
+          id: 'in1',
+          ...xy,
+          type: 'chainInput',
+          port: 'i1',
+          name: 'In',
+          order: 0,
+          valueType: 'number',
+          default: { form: 'number', value: '42' },
+          test: { form: 'number', value: '7' },
+        }),
+        {
+          id: 'out1',
+          ...xy,
+          type: 'chainOutput',
+          port: 'o1',
+          name: 'Out',
+          order: 0,
+          valueType: 'text',
+        },
+      ],
+      edges: [wire('in1', 'out1')],
+    };
+    expect(hashChain(chain)).toBe(
+      'sha256:0251cc68996619ee72cdaa66647aac164ec7f67b5cc25ad90d0706fc4a125655'
     );
   });
 
@@ -721,3 +759,34 @@ function throughOlderCodec(text: string, opaqueNodes: number): string {
     rmSync(scratch, { recursive: true, force: true });
   }
 }
+
+describe('Chain port readers', () => {
+  it('accepts a Number constant with its reading and checks the value', () => {
+    const value = {
+      form: 'number',
+      value: '42',
+      numberReading: { bits: 64, signed: true },
+    } as const;
+    expect(constantFits('number', value)).toBe(true);
+    expect(constantFits('number', { ...value, value: 'Infinity' })).toBe(true);
+    expect(constantFits('number', { ...value, value: 'several' })).toBe(false);
+  });
+
+  it('validates List constants using the configured mark, grouping and number mode', () => {
+    const reading = { mark: 'comma', group: 'dot', as: 'floating' } as const;
+    const value = { form: 'list', value: '1.234,5\r\n-,25\r\n', listReading: reading } as const;
+    expect(constantFits('list<number>', value)).toBe(true);
+    expect(constantFits('list<number>', { ...value, value: '1.234,5\n2,3.456' })).toBe(false);
+    expect(
+      constantFits('list<number>', { ...value, listReading: { ...reading, group: 'comma' } })
+    ).toBe(false);
+    expect(badListLine('list<number>', '1.234,5\r\n2,3.456\r\n3,5', reading)).toBe(2);
+
+    const integers = { ...reading, as: 'integer' } as const;
+    expect(badListLine('list<number>', '1,5e3\n2,0\n3,5\n', integers)).toBe(3);
+    expect(badListLine('list<number>', '0x1_ff\n0b1_0', { group: 'underscore' })).toBeNull();
+    expect(badListLine('list<number>', '12 345,6', { mark: 'comma', group: 'space' })).toBeNull();
+    expect(badListLine('list<number>', '1e500', reading)).toBe(1);
+    expect(badListLine('list<number>', '1,,5', reading)).toBe(1);
+  });
+});

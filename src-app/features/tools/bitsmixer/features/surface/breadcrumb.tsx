@@ -18,21 +18,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
-import {
-  LuChevronLeft,
-  LuChevronRight,
-  LuComponent,
-  LuEllipsis,
-  LuLock,
-  LuInfo,
-  LuTriangleAlert,
-} from 'react-icons/lu';
+import { LuChevronLeft, LuChevronRight, LuComponent, LuEllipsis, LuInfo } from 'react-icons/lu';
 import Button from '@mui/joy/Button';
 import IconButton from '@mui/joy/IconButton';
 import { ContextMenu } from '@ui/menu';
 import { chainActions, usePropertiesRequest } from '@/bitsmixer/features/library/chain-menu';
 import { useLineage } from '@/bitsmixer/stores/library-store';
 import { asTr } from '@/bitsmixer/utils/tr';
+import { Note } from './note';
 import { ChainProperties } from './chain-properties';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { TranslationKey } from '@i18n';
@@ -58,31 +51,6 @@ function playFlash(el: HTMLElement): void {
       el.removeAttribute('data-bm-flashing');
     },
     { once: true }
-  );
-}
-
-function Note({
-  tone,
-  lineRef,
-  children,
-}: {
-  tone: 'info' | 'locked' | 'refused';
-  /** The line a refusal flashes */
-  lineRef?: React.Ref<HTMLSpanElement>;
-  children: React.ReactNode;
-}) {
-  const Icon = tone === 'refused' ? LuTriangleAlert : tone === 'locked' ? LuLock : LuInfo;
-  return (
-    <span
-      ref={lineRef}
-      className={cc([styles.note, tone === 'refused' && styles.refused])}
-      data-bm-breadcrumb-note={tone}
-    >
-      <Icon className={styles.noteIcon} aria-hidden />
-      <span className={styles.noteText}>{children}</span>
-      {/* Cut when the row is short: the whole line on hover */}
-      {typeof children === 'string' && <HoverHint hint={() => children} placement="bottom" />}
-    </span>
   );
 }
 

@@ -502,7 +502,7 @@ export function deleteRefusal(
   | { kind: 'used'; count: number; places: string[] }
   | null {
   if (isBuiltInChainId(id) && builtInVersions().has(id)) return { kind: 'builtIn' };
-  const open = useOpenChain.getState();
+  if (useOpenChain.getState().levels.some(l => l.chain.id === id)) return { kind: 'open' };
   const places: string[] = [];
   let count = 0;
   for (const tab of documentTabs()) {
@@ -536,8 +536,7 @@ export function deleteRefusal(
       places.push(i18n.t('tools.bitsmixer.picker.chains.unreadableHolder'));
     }
   }
-  if (count) return { kind: 'used', count, places: [...new Set(places)] };
-  return open.levels.some(l => l.chain.id === id) ? { kind: 'open' } : null;
+  return count ? { kind: 'used', count, places: [...new Set(places)] } : null;
 }
 
 /**

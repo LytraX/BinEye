@@ -185,7 +185,7 @@ export function constantFits(
       return (
         (form === 'list' || form === 'text') &&
         typeof value === 'string' &&
-        (type === 'list<number>' && listReading ? true : listConstantFits(type, value))
+        listConstantFits(type, value, listReading)
       );
   }
 }

@@ -1,7 +1,7 @@
 import { opSpecs } from 'virtual:bitsmixer-ops';
 import { readChains } from '../../../format/bitsmixer/chains';
 import { ChainInputNodeSchema, type ChainDoc } from '../../../format/bitsmixer/schema';
-import { inputDefault, projectDefinition } from './index';
+import { inputDefault, listReadingParams, projectDefinition } from './index';
 import { lineIndexId, listDefaultId, listTextId } from './hidden-ids';
 
 const specs = new Map(opSpecs.map(spec => [spec.id, spec]));
@@ -11,7 +11,10 @@ const wire = (from: string, to: string, out = 'out', input = 'in') => ({
   from: { node: from, port: out },
   to: { node: to, port: input },
 });
-const passThrough = (valueType: string, fallback: { form: string; value: unknown }) => ({
+const passThrough = (
+  valueType: string,
+  fallback: { form: string; value: unknown; numberReading?: { bits: number; signed: boolean } }
+) => ({
   id: 'ch-' + '1'.repeat(32),
   hash,
   defVersion: 1,
@@ -73,6 +76,30 @@ it('projects typed scalar forms through the corresponding input readers', () => 
   expect(inputDefault(node('text', 'text', ''))).toEqual({ text: '', valueType: 'text' });
   expect(inputDefault(node('bytes', 'hex', '00ff'))).toEqual({ hex: '00ff', valueType: 'bytes' });
   expect(inputDefault(node('list<bytes>', 'list', '00 ff'))).toBeUndefined();
+});
+
+it('projects a Number input default at its stored width and signedness', () => {
+  const node = ChainInputNodeSchema.parse(
+    passThrough('number', {
+      form: 'number',
+      value: '-42',
+      numberReading: { bits: 32, signed: true },
+    }).sheet.nodes[0]
+  );
+  expect(inputDefault(node)).toEqual({ hex: '00012000d6ffffff', valueType: 'number' });
+});
+
+it('projects the saved List reader settings and fills only absent options', () => {
+  const value = { form: 'list', value: '1.234,5' } as const;
+  expect(listReadingParams(value)).toEqual({});
+  expect(listReadingParams({ ...value, listReading: { mark: 'comma' } })).toEqual({
+    mark: 'comma',
+    group: 'none',
+    as: 'automatic',
+  });
+  expect(
+    listReadingParams({ ...value, listReading: { mark: 'comma', group: 'dot', as: 'floating' } })
+  ).toEqual({ mark: 'comma', group: 'dot', as: 'floating' });
 });
 
 it('projects list defaults, explicit sources, reroutes, converters, normalized repeat, monitors and promotions', () => {

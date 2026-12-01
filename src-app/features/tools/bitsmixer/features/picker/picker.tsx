@@ -68,7 +68,8 @@ import {
 import { PortShape } from '@features/node-canvas/ui/connection-dot';
 import { CHECK_FAILURES, CHECK_PASSED } from '@shared/tools/bitsmixer/projection/check';
 import { isMonitorKind, MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
-import { estimatedSize, freeSpot } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
+import { freeSpot } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
+import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
 import {
   pickerGroups,
   pinnedEntries,

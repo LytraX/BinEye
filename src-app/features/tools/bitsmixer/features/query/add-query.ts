@@ -13,7 +13,7 @@ import type { PortRef } from '@features/node-canvas/graph/edges';
 import { findFreeNear } from '@features/node-canvas/placement/placement';
 import { useSheetStore, type SheetState } from '@/bitsmixer/stores/sheet-store';
 import { MONITOR_IN } from '@shared/tools/bitsmixer/projection/sheet';
-import { estimatedSize } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
+import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
 import { QUERY_OP } from './use-query-count';
 import { useQueryFieldFocus } from './query-field';
 

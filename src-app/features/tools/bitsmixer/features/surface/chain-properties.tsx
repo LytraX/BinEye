@@ -480,9 +480,8 @@ export function ChainProperties({
             onChange={next => setCard(ref, next)}
           />
 
-          <SectionHeading>
+          <SectionHeading hint={() => t('tools.bitsmixer.properties.orderHint')}>
             {t('tools.bitsmixer.properties.order')}
-            <HoverHint hint={() => t('tools.bitsmixer.properties.orderHint')} />
           </SectionHeading>
           <div className={styles.group}>{t('tools.bitsmixer.properties.inputs')}</div>
           <OrderList

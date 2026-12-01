@@ -31,7 +31,7 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { MONITOR_IN, type BmEdge, type BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { converterOf } from '@/bitsmixer/stores/ports';
-import { estimatedSize } from './placement';
+import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
 
 export const PARSE_JSON = 'parse.json.parse';
 export const PARSE_YAML = 'parse.yaml.parse';

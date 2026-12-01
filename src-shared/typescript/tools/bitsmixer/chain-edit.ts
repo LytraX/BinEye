@@ -404,11 +404,17 @@ export function copyChain(
   id: string,
   taken: ReadonlySet<string> = new Set()
 ): ChainDoc {
-  const title = [...version.card.name];
-  const candidate = (suffix: string) => title.slice(0, 64 - [...suffix].length).join('') + suffix;
-  let n = 1;
-  let name = candidate(' copy');
-  while (taken.has(name)) name = candidate(` copy ${++n}`);
+  const copySuffix = / copy(?: [1-9][0-9]*)?$/i;
+  const title = [...version.card.name.replace(copySuffix, '').trimEnd()];
+  const used = new Set([...taken, version.card.name].map(name => name.toLowerCase()));
+  const candidate = (suffix: string) =>
+    title
+      .slice(0, 64 - suffix.length)
+      .join('')
+      .trimEnd() + suffix;
+  let n = copySuffix.test(version.card.name) ? 2 : 1;
+  let name = candidate(n === 1 ? ' copy' : ' copy 2');
+  while (used.has(name.toLowerCase())) name = candidate(` copy ${++n}`);
   return { ...withoutDocumentFlags(version), id, card: { ...version.card, name }, history: [] };
 }
 

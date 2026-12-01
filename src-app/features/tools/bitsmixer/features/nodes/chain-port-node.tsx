@@ -21,7 +21,7 @@ import { useEditPopper } from '@ui/edit-popper';
 import Button from '@mui/joy/Button';
 import IconButton from '@mui/joy/IconButton';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { listConstantFits } from '@shared/format/bitsmixer/chain-constants';
+import { badListLine } from '@shared/format/bitsmixer/chain-constants';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import { constantFits, type ChainInputNodeDoc } from '@shared/format/bitsmixer/schema';
 import type { ChainBoundaryNode } from '@shared/tools/bitsmixer/projection/sheet';
@@ -189,16 +189,6 @@ function BytesConstant({
   );
 }
 
-/** The first line of a list's text that doesn't fit its item type, from 1; null when all do */
-function badLineOf(type: string, text: string): number | null {
-  const lines = text.split(/\r\n|\r|\n/);
-  for (let i = 0; i < lines.length; i++) {
-    if (i === lines.length - 1 && lines[i] === '') break;
-    if (!listConstantFits(type, lines[i])) return i + 1;
-  }
-  return null;
-}
-
 /**
  * A list's lines in the List input's field, the refused line marked; committed when the field is
  * left
@@ -231,7 +221,7 @@ function ListConstant({
       onChange={setText}
       onBlur={() => {
         if (text === stored) return;
-        const bad = value.listReading && type === 'list<number>' ? null : badLineOf(type, text);
+        const bad = badListLine(type, text, value.listReading);
         setBadLine(bad);
         onCommit({
           form: 'list',

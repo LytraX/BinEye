@@ -107,6 +107,18 @@ describe('findFreeNear', () => {
     }
   });
 
+  it('moves straight down past overlapping nodes and keeps the margin', () => {
+    const rects = [
+      { x: 0, y: 185, width: 200, height: 75.5 },
+      { x: 0, y: 0, width: 200, height: 140 },
+      { x: 220, y: 0, width: 200, height: 900 },
+    ];
+    expect(findFreeNear(SIZE, rects, { x: 0, y: 0 }, { direction: 'down' })).toEqual({
+      x: 0,
+      y: 280.5,
+    });
+  });
+
   it('a spot inside the visible area first, when one is free', () => {
     const rects: Rect[] = [{ x: 0, y: 0, width: 200, height: 150 }];
     const within = { left: -20, top: -20, right: 1000, bottom: 600 };

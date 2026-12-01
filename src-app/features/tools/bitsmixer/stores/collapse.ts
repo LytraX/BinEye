@@ -45,8 +45,8 @@ import type {
   ListItemType,
   NumberInputNode,
 } from '@shared/tools/bitsmixer/projection/sheet';
-import { DEFAULT_MARGIN, type Rect } from '@features/node-canvas/placement/placement';
-import { estimatedSize } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
+import { DEFAULT_MARGIN, findFreeNear, type Rect } from '@features/node-canvas/placement/placement';
+import { estimatedSize } from './node-sizes';
 import { INPUT_BITS } from '@shared/tools/bitsmixer/projection/number-input';
 
 export interface PortRef {
@@ -169,22 +169,17 @@ function placePort(
   const size = estimatedSize(port);
   const gap = DEFAULT_MARGIN;
   const input = port.kind === 'chainInput';
-  const side = Math.round(
-    input
-      ? Math.min(...neighbors.map(n => n.x)) - size.width - gap
-      : Math.max(...neighbors.map(n => n.x + n.width)) + gap
-  );
-  const x = neighbors.length ? side : anchor.x;
-  let y = Math.round(neighbors.length ? Math.min(...neighbors.map(n => n.y)) : anchor.y);
-  const blocks = occupied
-    .filter(r => x + size.width + gap > r.x && x < r.x + r.width + gap)
-    .sort((a, b) => a.y - b.y);
-  for (const r of blocks) {
-    if (y + size.height + gap <= r.y) break;
-    y = Math.max(y, Math.ceil(r.y + r.height + gap));
-  }
-  occupied.push({ ...size, x, y });
-  return { ...port, x, y, raw: { ...port.raw, x, y } } as ChainBoundaryNode;
+  const preferred = neighbors.length
+    ? {
+        x: input
+          ? Math.floor(Math.min(...neighbors.map(n => n.x)) - size.width - gap)
+          : Math.ceil(Math.max(...neighbors.map(n => n.x + n.width)) + gap),
+        y: Math.round(Math.min(...neighbors.map(n => n.y))),
+      }
+    : anchor;
+  const at = findFreeNear(size, occupied, preferred, { direction: 'down' });
+  occupied.push({ ...size, ...at });
+  return { ...port, ...at, raw: { ...port.raw, ...at } } as ChainBoundaryNode;
 }
 
 function refusal(code: string, values: CollapseRefusal['values'] = {}): CollapseRefusal {

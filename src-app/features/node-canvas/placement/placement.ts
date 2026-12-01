@@ -116,10 +116,20 @@ export function findFreeNear(
     margin = DEFAULT_MARGIN,
     step = DEFAULT_STEP,
     within,
-  }: PlacementOptions & { within?: Bounds } = {}
+    direction,
+  }: PlacementOptions &
+    ({ direction?: undefined; within?: Bounds } | { direction: 'down'; within?: never }) = {}
 ): { x: number; y: number } {
   const isFree = (x: number, y: number) =>
     !existing.some(rect => overlaps(x, y, size, rect, margin));
+  if (direction === 'down') {
+    const { x } = preferred;
+    let { y } = preferred;
+    for (const rect of [...existing].sort((a, b) => a.y - b.y)) {
+      if (overlaps(x, y, size, rect, margin)) y = rect.y + rect.height + margin;
+    }
+    return { x, y };
+  }
   const inside = (x: number, y: number) =>
     !within ||
     (x >= within.left &&

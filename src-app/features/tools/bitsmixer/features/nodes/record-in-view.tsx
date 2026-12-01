@@ -20,7 +20,7 @@ import { findFreeNear } from '@features/node-canvas/placement/placement';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { MONITOR_IN, type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { NewNode } from '@/bitsmixer/stores/sheet-store';
-import { estimatedSize } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
+import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
 import { formatSize } from '@/bitsmixer/utils/format';
 import { FORMAT } from '@shared/tools/bitsmixer/record/record';
 import { formatName, type RecordFacts } from './record-facts';

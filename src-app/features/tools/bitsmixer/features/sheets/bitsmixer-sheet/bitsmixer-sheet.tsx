@@ -67,7 +67,7 @@ import { dropCandidates, everyCandidate, type DropCandidate, type DropDrag } fro
 import { insertParseJson, insertTextToNumber, parserFromEngine, parserNow } from './insert-parse';
 import { inField, isTyping, onControl } from './sheet-keys';
 import { DropHint } from './drop-hint';
-import { estimatedSize } from './placement';
+import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
 import { WireChip } from './wire-chip';
 import { EngineNotice } from './engine-notice';
 import { SourceNotice } from './source-notice';

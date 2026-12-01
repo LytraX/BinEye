@@ -242,6 +242,17 @@ describe('copyChain', () => {
     expect(long.card.name.endsWith(' copy')).toBe(true);
   });
 
+  it('numbers copies in the same family and checks occupied names without case', () => {
+    const v = { ...definition(1), card: { name: 'X copy' } };
+    expect(copyChain(v, newChainId()).card.name).toBe('X copy 2');
+    expect(copyChain(v, newChainId(), new Set(['x COPY 2'])).card.name).toBe('X copy 3');
+    const trimmed = { ...v, card: { name: 'a'.repeat(58) + ' tail' } };
+    expect(copyChain(trimmed, newChainId()).card.name).toBe('a'.repeat(58) + ' copy');
+    expect(
+      copyChain({ ...v, card: { name: 'X' } }, newChainId(), new Set(['x COPY'])).card.name
+    ).toBe('X copy 2');
+  });
+
   it('gives a built-in copy its own id and empty history', () => {
     const builtIn = {
       ...definition(1),

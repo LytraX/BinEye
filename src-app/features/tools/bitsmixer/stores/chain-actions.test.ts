@@ -587,10 +587,95 @@ describe('Collapse and Expand on the page', () => {
     expect(version?.outputs).toHaveLength(1);
   });
 
+  it('keeps an invalid source on its List node so Collapse preserves the draft', () => {
+    const text = '1,5\n2,3.456';
+    useSourceStore.getState().put('list-data', {
+      ref: {
+        id: 'list-data',
+        kind: 'data',
+        kindVersion: 1,
+        mode: 'inline',
+        form: 'text',
+        value: text,
+      },
+      state: 'ready',
+      value: { text },
+      size: text.length,
+    });
+    useSheetStore.setState({
+      nodes: [
+        {
+          id: 'list',
+          x: 0,
+          y: 0,
+          kind: 'input.list',
+          itemType: 'number',
+          source: 'list-data',
+          mark: 'comma',
+          group: 'dot',
+          as: 'floating',
+        },
+      ],
+      edges: [],
+    });
+    expect(collapseAll()).toBe(true);
+    expect(shownVersion()).toMatchObject({
+      inputs: [],
+      sheet: { nodes: [{ id: 'list', type: 'listInput' }] },
+      sources: [{ value: text }],
+    });
+  });
+
+  it('reserves room to unfold both fields of stacked List inputs', () => {
+    const text = '1\n2\n3\n4\n5\n6\n7\n8';
+    useSourceStore.getState().put('list-data', {
+      ref: {
+        id: 'list-data',
+        kind: 'data',
+        kindVersion: 1,
+        mode: 'inline',
+        form: 'text',
+        value: text,
+      },
+      state: 'ready',
+      value: { text },
+      size: text.length,
+    });
+    useSheetStore.setState({
+      nodes: [0, 1].flatMap(index => [
+        {
+          id: `list-${index}`,
+          x: 0,
+          y: index * 200,
+          kind: 'input.list' as const,
+          itemType: 'number' as const,
+          source: 'list-data',
+          mark: 'dot' as const,
+          group: 'none' as const,
+          as: 'automatic' as const,
+        },
+        {
+          id: `count-${index}`,
+          x: 500,
+          y: index * 200,
+          kind: 'op' as const,
+          op: 'list.shape.count',
+          params: {},
+        },
+      ]),
+      edges: [edge('list-0', 'count-0'), edge('list-1', 'count-1')],
+    });
+    expect(collapseAll()).toBe(true);
+    const inputs = shownVersion()?.sheet.nodes.filter(n => n.type === 'chainInput') ?? [];
+    expect(inputs).toHaveLength(2);
+    expect(inputs[0].x).toBe(inputs[1].x);
+    expect(inputs[1].y - inputs[0].y).toBeGreaterThanOrEqual(580);
+  });
+
   it('exposes only the first output of a terminal operation and clears a neighboring monitor', () => {
     useSheetStore.setState({
       nodes: [
-        { id: 'equal', x: 100, y: 100, kind: 'op', op: 'bytes.test.equal', params: {} },
+        { id: 'repair', x: 100, y: 100, kind: 'op', op: 'text.encoding.fix-mojibake', params: {} },
         {
           id: 'text',
           x: 390,
@@ -603,11 +688,19 @@ describe('Collapse and Expand on the page', () => {
       ],
       edges: [],
     });
+    const terminal = useSheetStore.getState().nodes.find(n => n.id === 'repair');
+    if (!terminal) throw new Error('Expected the terminal operation');
+    expect(
+      ports
+        .portsOf(terminal)
+        .filter(p => p.direction === 'out')
+        .map(p => p.id)
+    ).toEqual(['out', 'what']);
     const check = (version: ChainDoc | undefined | null) => {
       expect(version?.outputs).toHaveLength(1);
       const output = version?.sheet.nodes.find(n => n.type === 'chainOutput');
-      expect(output).toMatchObject({ valueType: 'bool' });
-      expect(version?.sheet.edges).toEqual([edge('equal', output?.id ?? '')]);
+      expect(output).toMatchObject({ valueType: 'text' });
+      expect(version?.sheet.edges).toEqual([edge('repair', output?.id ?? '')]);
       expect(output?.x).toBeGreaterThan(100);
       expect(output?.y).toBeGreaterThan(100 + 190);
     };

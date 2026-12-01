@@ -119,6 +119,13 @@
   white-space: nowrap;
 }
 
+.noteWrap {
+  align-items: flex-start;
+  white-space: normal;
+  padding-inline: 0;
+  overflow-wrap: anywhere;
+}
+
 .noteText {
   min-width: 0;
   overflow: hidden;

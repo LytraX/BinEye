@@ -208,14 +208,14 @@ export function UpdateDiff(p: UpdateDiffProps) {
         <span className={styles.hash}>{shortHash(p.source.hash)}</span>
       </div>
       {(portRows.length > 0 || diff.ports.interfaceChanged) && (
-        <SectionHeading>{t(`${K}.sections.ports`)}</SectionHeading>
+        <SectionHeading fullRow>{t(`${K}.sections.ports`)}</SectionHeading>
       )}
       {diff.ports.interfaceChanged && !diff.ports.added.length && !diff.ports.removed.length && (
         <div className={styles.span}>{t(`${K}.interfaceChanged`)}</div>
       )}
       {rows(portRows)}
       {p.wires.length > 0 && (
-        <SectionHeading data-bm-update-wires={p.wires.length}>
+        <SectionHeading fullRow data-bm-update-wires={p.wires.length}>
           {t(`${K}.sections.wires`)}
         </SectionHeading>
       )}
@@ -224,7 +224,7 @@ export function UpdateDiff(p: UpdateDiffProps) {
           {w}
         </div>
       ))}
-      {paramRows.length > 0 && <SectionHeading>{t(`${K}.sections.params`)}</SectionHeading>}
+      {paramRows.length > 0 && <SectionHeading fullRow>{t(`${K}.sections.params`)}</SectionHeading>}
       {rows(paramRows)}
       {p.values.map(v => (
         <div key={v} className={`${styles.span} ${styles.gone}`}>
@@ -233,7 +233,7 @@ export function UpdateDiff(p: UpdateDiffProps) {
       ))}
       {(inside.length > 0 || diff.outputWires.length > 0) && (
         <>
-          <SectionHeading>{t(`${K}.sections.inside`)}</SectionHeading>
+          <SectionHeading fullRow>{t(`${K}.sections.inside`)}</SectionHeading>
           {inside.length > 0 && <div className={styles.span}>{list(inside)}</div>}
           {rows(
             diff.outputWires.map(wire => {
@@ -251,8 +251,10 @@ export function UpdateDiff(p: UpdateDiffProps) {
           )}
         </>
       )}
-      {diff.pairChanged && <SectionHeading>{t(`${K}.pairChanged`)}</SectionHeading>}
-      {diff.chains.length > 0 && <SectionHeading>{t(`${K}.sections.chains`)}</SectionHeading>}
+      {diff.pairChanged && <SectionHeading fullRow>{t(`${K}.pairChanged`)}</SectionHeading>}
+      {diff.chains.length > 0 && (
+        <SectionHeading fullRow>{t(`${K}.sections.chains`)}</SectionHeading>
+      )}
       {rows(
         diff.chains.map(c => ({
           key: c.node,
@@ -260,7 +262,7 @@ export function UpdateDiff(p: UpdateDiffProps) {
           right: nested(c.source),
         }))
       )}
-      <SectionHeading>{t(`${K}.sections.checks`)}</SectionHeading>
+      <SectionHeading fullRow>{t(`${K}.sections.checks`)}</SectionHeading>
       <div className={styles.cell} />
       <div className={styles.cell} data-bm-update-checks={checks === null ? 'running' : 'done'}>
         {checks === null ? (

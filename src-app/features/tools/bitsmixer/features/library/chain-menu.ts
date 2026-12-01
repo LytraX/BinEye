@@ -236,7 +236,9 @@ export function chainActions(t: Tr, context: ChainMenuPlace): ChainAction[] {
       },
       duplicate,
       exportAction,
-      { key: 'remove', label: t('tools.bitsmixer.library.place.remove'), run: context.remove },
+      ...(!builtIn
+        ? [{ key: 'remove', label: t('tools.bitsmixer.library.place.remove'), run: context.remove }]
+        : []),
     ];
   }
   const actions: ChainAction[] = [
@@ -264,8 +266,8 @@ export function chainActions(t: Tr, context: ChainMenuPlace): ChainAction[] {
     actions.push(...documentLibraryItems(t, version, context.lineage));
   }
   actions.push(exportAction);
-  if (context.place !== 'picker' || context.chain.inDocument.length || builtIn) {
-    const refusal = builtIn ? ({ kind: 'builtIn' } as const) : deleteRefusal(version.id);
+  if (context.place === 'picker' && !builtIn && context.chain.inDocument.length) {
+    const refusal = deleteRefusal(version.id);
     actions.push({
       key: 'delete',
       label: t(`${K}.delete`),
@@ -276,9 +278,7 @@ export function chainActions(t: Tr, context: ChainMenuPlace): ChainAction[] {
           ? t(`${K}.deleteUsed`, { count: refusal.count, places: refusal.places.join(', ') })
           : refusal?.kind === 'open'
             ? t(`${K}.deleteOpen`)
-            : refusal?.kind === 'builtIn'
-              ? t('tools.bitsmixer.chainEdit.builtInLabel')
-              : undefined,
+            : undefined,
     });
   }
   return actions;

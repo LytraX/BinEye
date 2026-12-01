@@ -33,28 +33,19 @@ const chain: ListedChain = {
   inDocument: [version],
   lineage,
 };
-const keys = (...args: Parameters<typeof chainActions>) => chainActions(...args).map(a => a.key);
-
-it('shares the chain actions and includes only actions applicable in each place', () => {
-  expect(
-    keys(words, { place: 'instance', version, nodeId: 'n1', lineage, readOnly: false })
-  ).toEqual(['properties', 'rename', 'duplicate', 'add', 'export', 'delete']);
-  expect(keys(words, { place: 'picker', chain })).toEqual([
-    'properties',
-    'duplicate',
-    'add',
-    'export',
-    'delete',
-  ]);
-  expect(keys(words, { place: 'breadcrumb', version, lineage, properties: noop })).toEqual([
-    'properties',
-    'duplicate',
-    'add',
-    'export',
-    'delete',
-  ]);
-  expect(
-    keys(words, {
+function actionsFor(places: { version: ChainDoc; chain: ListedChain; lineage: Lineage | null }) {
+  const { version, chain, lineage } = places;
+  return {
+    instance: chainActions(words, {
+      place: 'instance',
+      version,
+      nodeId: 'n1',
+      lineage,
+      readOnly: false,
+    }),
+    picker: chainActions(words, { place: 'picker', chain }),
+    breadcrumb: chainActions(words, { place: 'breadcrumb', version, lineage, properties: noop }),
+    library: chainActions(words, {
       place: 'library',
       version,
       uses: [],
@@ -62,26 +53,39 @@ it('shares the chain actions and includes only actions applicable in each place'
       remove: noop,
       beforeDuplicate: noop,
       editing: false,
-    })
-  ).toEqual(['rename', 'duplicate', 'export', 'remove']);
+    }),
+  };
+}
+
+const keys = (actions: ReturnType<typeof chainActions>) => actions.map(a => a.key);
+
+it('offers document chain actions according to their four surfaces', () => {
+  const { instance, picker, breadcrumb, library } = actionsFor({ version, chain, lineage });
+  expect(keys(instance)).toEqual(['properties', 'rename', 'duplicate', 'add', 'export']);
+  expect(keys(picker)).toEqual(['properties', 'duplicate', 'add', 'export', 'delete']);
+  expect(keys(breadcrumb)).toEqual(['properties', 'duplicate', 'add', 'export']);
+  expect(keys(library)).toEqual(['rename', 'duplicate', 'export', 'remove']);
 });
 
-it('explains unavailable built-in actions where they apply', () => {
+it('offers built-in chain actions according to their four surfaces', () => {
   const builtIn = { ...version, id: 'encode.test.chain' };
-  const picker = chainActions(words, {
-    place: 'picker',
-    chain: { ...chain, id: builtIn.id, version: builtIn, origin: 'builtIn' },
-  });
-  const instance = chainActions(words, {
-    place: 'instance',
-    nodeId: 'n1',
+  const entry: ListedChain = {
+    ...chain,
+    id: builtIn.id,
     version: builtIn,
+    origin: 'builtIn',
+    inDocument: [],
+  };
+  const { instance, picker, breadcrumb, library } = actionsFor({
+    version: builtIn,
+    chain: entry,
     lineage: null,
-    readOnly: true,
   });
-  expect(picker.map(a => a.key)).toEqual(['properties', 'duplicate', 'export', 'delete']);
+  expect(keys(instance)).toEqual(['properties', 'rename', 'duplicate', 'export']);
+  expect(keys(picker)).toEqual(['properties', 'duplicate', 'export']);
+  expect(keys(breadcrumb)).toEqual(['properties', 'duplicate', 'export']);
+  expect(keys(library)).toEqual(['rename', 'duplicate', 'export']);
   const reason = { disabled: true, detail: 'tools.bitsmixer.chainEdit.builtInLabel' };
-  expect(picker.find(a => a.key === 'delete')).toMatchObject(reason);
   expect(instance.find(a => a.key === 'rename')).toMatchObject(reason);
 });
 
@@ -101,26 +105,22 @@ it('keeps the library rename visible with its reason while a card is being edite
   });
 });
 
-it('gives the same use reason for document deletion wherever it is offered', () => {
-  const refusal = jest.spyOn(openChain, 'deleteRefusal').mockReturnValue({
-    kind: 'used',
-    count: 1,
-    places: ['Sheet 1'],
-  });
+it('explains why a picker chain cannot be deleted right now', () => {
+  const refusal = jest.spyOn(openChain, 'deleteRefusal');
   const t = (key: string, values?: Record<string, unknown>) =>
     key + (values ? ' ' + String(values.count) + ' ' + String(values.places) : '');
+  const action = () => chainActions(t, { place: 'picker', chain }).find(a => a.key === 'delete');
   try {
-    const places: Parameters<typeof chainActions>[1][] = [
-      { place: 'instance', version, nodeId: 'n1', lineage, readOnly: false },
-      { place: 'breadcrumb', version, lineage, properties: noop },
-      { place: 'picker', chain },
-    ];
-    for (const context of places) {
-      expect(chainActions(t, context).find(a => a.key === 'delete')).toMatchObject({
-        disabled: true,
-        detail: 'tools.bitsmixer.picker.chains.deleteUsed 1 Sheet 1',
-      });
-    }
+    refusal.mockReturnValue({ kind: 'used', count: 1, places: ['Sheet 1'] });
+    expect(action()).toMatchObject({
+      disabled: true,
+      detail: 'tools.bitsmixer.picker.chains.deleteUsed 1 Sheet 1',
+    });
+    refusal.mockReturnValue({ kind: 'open' });
+    expect(action()).toMatchObject({
+      disabled: true,
+      detail: 'tools.bitsmixer.picker.chains.deleteOpen',
+    });
   } finally {
     refusal.mockRestore();
   }

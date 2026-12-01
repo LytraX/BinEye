@@ -5,6 +5,7 @@ import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { chainFromSheet } from '@/bitsmixer/stores/chain-actions';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { addVersions } from '@/bitsmixer/features/library/library-actions';
+import { Note } from './note';
 import { CardFields } from './chain-properties';
 
 function SheetChainCard({
@@ -45,7 +46,11 @@ export function saveSheetChain(tabId: string): void {
     title: i18n.t('tools.bitsmixer.collapse.saveAsChain'),
     content: (
       <>
-        {notice && <p>{notice}</p>}
+        {notice && (
+          <Note tone="info" wrap>
+            {notice}
+          </Note>
+        )}
         <SheetChainCard initial={card} onChange={next => (card = next)} />
       </>
     ),

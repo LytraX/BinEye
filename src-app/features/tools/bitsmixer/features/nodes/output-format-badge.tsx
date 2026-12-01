@@ -5,7 +5,7 @@ import type { FormatDetection } from '@shared/format/detection/types';
 import { readFormatId } from '@shared/tools/bitsmixer/op-spec';
 import { FormatBadge } from '@ui/controls/format-badge/format-badge';
 import { allOps, opTitle } from '@/bitsmixer/engine/ops';
-import { estimatedSize } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
+import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 
 interface Props {

@@ -12,7 +12,7 @@ import type {
   InlineDataDoc,
   SourceDoc,
 } from '@shared/format/bitsmixer/schema';
-import { InlineDataSchema, isBuiltInChainId } from '@shared/format/bitsmixer/schema';
+import { constantFits, InlineDataSchema, isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { hashChain } from '@shared/format/bitsmixer/chains';
 import {
   chainReadOf,
@@ -29,7 +29,7 @@ import {
   floatPattern,
   floatText,
 } from '@shared/tools/bitsmixer/projection/number-input';
-import { estimatedSize } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
+import { estimatedSize } from './node-sizes';
 import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { BmEdge, BmUiNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { opText, specOf } from '@/bitsmixer/engine/ops';
@@ -207,11 +207,13 @@ function prepareCollapse(
         if (node.kind === 'input.list') {
           if (form !== 'text') return null;
           const { mark, group, as } = node;
-          return {
+          const constant: NonNullable<ChainInputNodeDoc['default']> = {
             form: 'list',
             value,
             ...(node.itemType === 'number' ? { listReading: { mark, group, as } } : {}),
           };
+          const type = `list<${node.itemType}>` as const;
+          return constantFits(type, constant) ? constant : null;
         }
         if (form === 'text' && (!encoding || encoding === 'utf-8')) return { form, value };
         if (source.value && 'hex' in source.value) return { form: 'hex', value: source.value.hex };

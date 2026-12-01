@@ -1,3 +1,7 @@
+import { JUNCTION_SIZE } from '@features/node-canvas/nodes/junction';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { NewNode } from './sheet-store';
+
 /**
  * The Hex view's sizes, from its rows' layout (`hexLayout`, `hexWidth`) at the
  * widest character of its font (`HEX_CHAR_WIDTH`.23 px), offsets of up to 10 digits (1 TiB),
@@ -22,3 +26,59 @@ export const CHECK_MONITOR_MIN_SIZE = { width: 400, height: 200 };
  */
 export const INPUT_DEFAULT_SIZE = { width: 600, height: 240 };
 export const INPUT_MIN_SIZE = { width: 360, height: 60 };
+
+/** A node's size before it is measured */
+export function estimatedSize(node: BmUiNode | NewNode): { width: number; height: number } {
+  switch (node.kind) {
+    case 'op':
+    case 'chain':
+    case 'chainOutput':
+      return { width: 300, height: 170 };
+    case 'chainInput': {
+      if (!('raw' in node) || (!node.raw.default && !node.raw.test))
+        return { width: 300, height: 170 };
+      // Reserve room for both value fields when the fold is open, including eight lines in each list.
+      const type = node.raw.valueType;
+      const bytes = type === 'bytes' || type === 'text';
+      return { width: bytes ? 420 : 300, height: type.startsWith('list<') ? 560 : 460 };
+    }
+    case 'file':
+      return { width: 300, height: 130 };
+    case 'input':
+      return { width: 300, height: 150 };
+    case 'input.number':
+      return { width: 300, height: 110 };
+    case 'input.list':
+      return { width: 300, height: 220 };
+    case 'opaque':
+      return { width: 220, height: 80 };
+    case 'reroute':
+      return { width: JUNCTION_SIZE, height: JUNCTION_SIZE };
+    case 'monitor.text':
+      return 'width' in node
+        ? { width: node.width, height: node.height + 24 }
+        : { width: TEXT_MONITOR_DEFAULT_SIZE.width, height: TEXT_MONITOR_DEFAULT_SIZE.height + 24 };
+    case 'monitor.entropy':
+      return 'width' in node
+        ? { width: node.width, height: node.height + 24 }
+        : {
+            width: ENTROPY_MONITOR_DEFAULT_SIZE.width,
+            height: ENTROPY_MONITOR_DEFAULT_SIZE.height + 24,
+          };
+    case 'monitor.hex':
+      return 'width' in node
+        ? { width: node.width, height: node.height + 24 }
+        : { width: HEX_MONITOR_DEFAULT_SIZE.width, height: HEX_MONITOR_DEFAULT_SIZE.height + 24 };
+    case 'monitor.tree':
+      return 'width' in node
+        ? { width: node.width, height: node.height + 24 }
+        : { width: TREE_MONITOR_DEFAULT_SIZE.width, height: TREE_MONITOR_DEFAULT_SIZE.height + 24 };
+    case 'monitor.check':
+      return 'width' in node
+        ? { width: node.width, height: node.height + 24 }
+        : {
+            width: CHECK_MONITOR_DEFAULT_SIZE.width,
+            height: CHECK_MONITOR_DEFAULT_SIZE.height + 24,
+          };
+  }
+}

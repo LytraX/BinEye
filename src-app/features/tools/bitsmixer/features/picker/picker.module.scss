@@ -426,13 +426,14 @@
   visibility: visible;
 }
 
-.pinOn {
+@mixin pinnedIcon {
   color: #fbbf24;
+  fill: currentColor;
+  fill-opacity: 0.35;
+}
 
-  svg {
-    fill: currentColor;
-    fill-opacity: 0.35;
-  }
+.pinOn svg {
+  @include pinnedIcon;
 }
 
 // The Chains group's title: its toggle, then New chain (+) and the library's place (⋯)
@@ -479,9 +480,7 @@
   }
 
   .entryPinIcon {
-    color: #fbbf24;
-    fill: currentColor;
-    fill-opacity: 0.35;
+    @include pinnedIcon;
   }
 
   .entry:hover &,

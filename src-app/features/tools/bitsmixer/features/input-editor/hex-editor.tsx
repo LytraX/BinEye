@@ -250,7 +250,7 @@ function HexEditorComponent({
       return;
     }
     if (mod && (e.key === 'z' || e.key === 'Z' || e.key === 'y' || e.key === 'Y')) {
-      // No undo yet, on any host
+      // The sheet uses Undo for the Collapse checkpoint outside fields.
       e.preventDefault();
       return;
     }
