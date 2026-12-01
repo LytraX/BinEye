@@ -134,6 +134,7 @@ interface ChainAction {
   run: () => void;
   disabled?: boolean;
   detail?: string;
+  hint?: string;
   keys?: string[];
 }
 
@@ -223,17 +224,20 @@ export function chainActions(t: Tr, context: ChainMenuPlace): ChainAction[] {
   };
   if (context.place === 'library') {
     return [
-      {
-        key: 'rename',
-        label: t('tools.bitsmixer.library.place.rename'),
-        run: context.rename,
-        disabled: builtIn || context.editing,
-        detail: builtIn
-          ? t('tools.bitsmixer.chainEdit.builtInLabel')
-          : context.editing
-            ? t('tools.bitsmixer.library.place.renameEditing')
-            : undefined,
-      },
+      ...(!builtIn
+        ? [
+            {
+              key: 'rename',
+              label: t('tools.bitsmixer.library.place.rename'),
+              run: context.rename,
+              disabled: context.editing,
+              detail: context.editing
+                ? t('tools.bitsmixer.library.place.renameEditingShort')
+                : undefined,
+              hint: context.editing ? t('tools.bitsmixer.library.place.renameEditing') : undefined,
+            },
+          ]
+        : []),
       duplicate,
       exportAction,
       ...(!builtIn
@@ -244,14 +248,15 @@ export function chainActions(t: Tr, context: ChainMenuPlace): ChainAction[] {
   const actions: ChainAction[] = [
     { key: 'properties', label: t('tools.bitsmixer.properties.open'), run: properties },
   ];
-  if (context.place === 'instance') {
+  if (context.place === 'instance' && !builtIn) {
     actions.push({
       key: 'rename',
       label: t('tools.bitsmixer.collapse.rename'),
       run: () => requestRename(context.nodeId),
       keys: ['F2'],
-      disabled: builtIn || context.readOnly,
-      detail: builtIn || context.readOnly ? t('tools.bitsmixer.chainEdit.builtInLabel') : undefined,
+      disabled: context.readOnly,
+      detail: context.readOnly ? t('tools.bitsmixer.chainEdit.renameReadOnlyShort') : undefined,
+      hint: context.readOnly ? t('tools.bitsmixer.chainEdit.renameReadOnly') : undefined,
     });
   }
   actions.push(duplicate);
@@ -274,6 +279,12 @@ export function chainActions(t: Tr, context: ChainMenuPlace): ChainAction[] {
       run: () => void askDeleteChain(exported),
       disabled: !!refusal,
       detail:
+        refusal?.kind === 'used'
+          ? t(`${K}.deleteUsedShort`, { count: refusal.count })
+          : refusal?.kind === 'open'
+            ? t(`${K}.deleteOpenShort`)
+            : undefined,
+      hint:
         refusal?.kind === 'used'
           ? t(`${K}.deleteUsed`, { count: refusal.count, places: refusal.places.join(', ') })
           : refusal?.kind === 'open'

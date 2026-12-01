@@ -115,9 +115,22 @@ export function NodeMenu({
 
   // A node of a selection of several: the item is the selection's
   const spec = node.kind === 'op' ? specOf(node.op) : undefined;
-  const noPair =
-    node.kind === 'chain' && !canBypass(node) ? t('tools.bitsmixer.nodes.menu.chainNoPair') : null;
-  let item: { label: string; disabled: boolean; detail?: string };
+  const noPair = {
+    detail: t('tools.bitsmixer.nodes.menu.chainNoPairShort'),
+    hint: t('tools.bitsmixer.nodes.menu.chainNoPair'),
+  };
+  const refusal = (allowed: boolean, reason: typeof bypassReason) => {
+    if (allowed) return {};
+    if (!spec) return noPair;
+    return { detail: reason(spec, true) ?? undefined, hint: reason(spec, false) ?? undefined };
+  };
+  interface MenuAction {
+    label: string;
+    disabled: boolean;
+    detail?: string;
+    hint?: string;
+  }
+  let item: MenuAction;
   if (several) {
     const nodes = useSheetStore.getState().nodes.filter(n => selected.includes(n.id));
     const toggle = bypassToggle(nodes);
@@ -129,36 +142,44 @@ export function NodeMenu({
         { count: toggle.ids.length }
       ),
       disabled: toggle.ids.length === 0,
+      ...(toggle.ids.length === 0 && {
+        detail: t('tools.bitsmixer.nodes.menu.noneCanBypass'),
+        hint: t('tools.bitsmixer.nodes.menu.noneCanBypassHint'),
+      }),
     };
   } else if (isBypassed(node)) {
     item = { label: t('tools.bitsmixer.nodes.menu.turnOn'), disabled: false };
   } else {
-    const reason = spec && !canBypass(node) ? bypassReason(spec) : noPair;
+    const allowed = canBypass(node);
     item = {
       label: t('tools.bitsmixer.nodes.menu.bypass'),
-      disabled: reason !== null,
-      ...(reason !== null ? { detail: reason } : {}),
+      disabled: !allowed,
+      ...refusal(allowed, bypassReason),
     };
   }
 
   // Repeat: the selection's that can, or this node, with the reason when it can't
-  let repeat: { label: string; disabled: boolean; detail?: string; ids: string[]; skipped: number };
+  let repeat: MenuAction & { ids: string[]; skipped: number };
   if (several) {
     const nodes = useSheetStore.getState().nodes.filter(n => selected.includes(n.id));
     const apply = repeatApply(nodes, true);
     repeat = {
       label: t('tools.bitsmixer.nodes.menu.repeatSelected', { count: apply.ids.length }),
       disabled: apply.ids.length === 0,
+      ...(apply.ids.length === 0 && {
+        detail: t('tools.bitsmixer.nodes.menu.noneCanRepeat'),
+        hint: t('tools.bitsmixer.nodes.menu.noneCanRepeatHint'),
+      }),
       ids: apply.ids,
       skipped: apply.skipped,
     };
   } else {
-    const reason = spec && !canRepeat(node) ? repeatReason(spec) : noPair;
+    const allowed = canRepeat(node);
     repeat = {
       label: t('tools.bitsmixer.nodes.menu.repeat'),
-      disabled: reason !== null,
-      ...(reason !== null ? { detail: reason } : {}),
-      ids: reason === null ? [nodeId] : [],
+      disabled: !allowed,
+      ...refusal(allowed, repeatReason),
+      ids: allowed ? [nodeId] : [],
       skipped: 0,
     };
   }
@@ -167,6 +188,7 @@ export function NodeMenu({
     <ContextMenu.Item
       label={item.label}
       disabled={item.disabled}
+      hint={item.hint}
       {...(item.detail !== undefined ? { detail: item.detail } : { keys: BYPASS_KEYS })}
       onAction={() => {
         toggleBypassOf(several ? selected : [nodeId]);
@@ -178,6 +200,7 @@ export function NodeMenu({
     <ContextMenu.Item
       label={repeat.label}
       disabled={repeat.disabled}
+      hint={repeat.hint}
       {...(repeat.detail !== undefined ? { detail: repeat.detail } : {})}
       onAction={() => {
         // The popover only: nothing changes until its Repeat or Apply
@@ -251,6 +274,10 @@ export function NodeMenu({
         <ContextMenu.Item
           label={t('tools.bitsmixer.nodes.menu.resetQuery')}
           disabled={(node.params.expression ?? '') === ''}
+          detail={!node.params.expression ? t('tools.bitsmixer.nodes.menu.emptyQuery') : undefined}
+          hint={
+            !node.params.expression ? t('tools.bitsmixer.nodes.menu.emptyQueryHint') : undefined
+          }
           onAction={() => {
             resetQuery(nodeId);
             onClose();

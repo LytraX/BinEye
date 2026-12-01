@@ -1,3 +1,5 @@
+import type { ListReading } from './schema';
+
 // The default number options use a dot and no group separator. The engine reads the value.
 export function numberConstantText(value: string, form: string): string {
   const text = value.replace(/^[ \t\n\r\v\f\u00a0\u202f]+|[ \t\n\r\v\f\u00a0\u202f]+$/g, '');
@@ -67,12 +69,6 @@ export function numberConstantFits(value: string, form: string): boolean {
   );
 }
 
-export interface ListNumberReading {
-  mark?: 'dot' | 'comma';
-  group?: 'none' | 'comma' | 'dot' | 'space' | 'apostrophe' | 'underscore';
-  as?: 'automatic' | 'integer' | 'floating';
-}
-
 const GROUP_CHAR = {
   none: '',
   comma: '[,]',
@@ -89,9 +85,9 @@ function groupedDigits(digit: string, separator: string): string {
 }
 
 /** Validate the List input reader's syntax, range and integer mode. */
-function listNumberFits(
+export function listNumberFits(
   line: string,
-  { mark = 'dot', group = 'none', as = 'automatic' }: ListNumberReading
+  { mark = 'dot', group = 'none', as = 'automatic' }: ListReading
 ): boolean {
   if (mark === group) return false;
   const text = numberConstantText(line, 'number');
@@ -136,11 +132,7 @@ function listNumberFits(
 }
 
 /** The first invalid line, from 1. A trailing line break adds no item. */
-export function badListLine(
-  type: string,
-  text: string,
-  reading?: ListNumberReading
-): number | null {
+export function badListLine(type: string, text: string, reading?: ListReading): number | null {
   if (!text || type === 'list<text>') return null;
   const lines = text.split(/\r\n|[\r\n]/);
   if (lines.at(-1) === '') lines.pop();
@@ -149,7 +141,7 @@ export function badListLine(
       case 'list<bytes>':
         return !isPairedHex(line.replace(/[ \t]/g, ''));
       case 'list<number>':
-        return reading ? !listNumberFits(line, reading) : !numberConstantFits(line, 'number');
+        return !listNumberFits(line, reading ?? {});
       case 'list<bool>':
         return line !== 'true' && line !== 'false';
       default:
@@ -159,7 +151,7 @@ export function badListLine(
   return bad < 0 ? null : bad + 1;
 }
 
-export function listConstantFits(type: string, text: string, reading?: ListNumberReading): boolean {
+export function listConstantFits(type: string, text: string, reading?: ListReading): boolean {
   return badListLine(type, text, reading) === null;
 }
 

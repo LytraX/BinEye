@@ -32,9 +32,20 @@ ChunkHash Chunk::hash() {
 
 void Chunk::read(size_t offset, uint8_t* dst, size_t n) {
     if (n < size_ && fromInput() && hashed_.load()) {
-        // A pin would reload the whole source chunk and drop it as soon as the copy ends.
+        auto* scope = SourceChunkWalk::Scope::current_;
+        if (scope) {
+            std::unique_lock<std::mutex> l(store_->mutex_);
+            if (data_) {
+                std::memcpy(dst, data_ + offset, n);
+                l.unlock();
+                scope->walk_.touch(self_.lock());
+                return;
+            }
+        }
+        // A small read need only fetch the part it uses when the chunk is absent.
         if (!readInput(offset, dst, n))
             throw EngineError(engine_errors::ioError, {{"what", "reading an input"}});
+        if (scope) scope->spent_ += n;
         return;
     }
     ChunkPin pin(self_.lock());
@@ -49,7 +60,15 @@ bool Chunk::resident() const {
 // ---- ChunkPin -----------------------------------------------------------------------------------
 
 ChunkPin::ChunkPin(ChunkPtr c) : chunk_(std::move(c)) {
-    if (chunk_) data_ = chunk_->store_->pin(chunk_.get());
+    if (!chunk_) return;
+    if (auto* scope = SourceChunkWalk::Scope::current_; scope && chunk_->fromInput()) {
+        size_t loaded = 0;
+        data_ = chunk_->store_->pin(chunk_.get(), &loaded);
+        scope->spent_ += loaded;
+        scope->walk_.touch(chunk_);
+    } else {
+        data_ = chunk_->store_->pin(chunk_.get());
+    }
 }
 
 ChunkPin& ChunkPin::operator=(ChunkPin&& o) noexcept {
@@ -67,6 +86,54 @@ void ChunkPin::reset() {
     chunk_->store_->unpin(chunk_.get());
     chunk_.reset(); // may destroy it, outside the store's lock
     data_ = nullptr;
+}
+
+// ---- SourceChunkWalk ----------------------------------------------------------------------------
+
+thread_local SourceChunkWalk::Scope* SourceChunkWalk::Scope::current_ = nullptr;
+
+SourceChunkWalk::Scope::Scope(SourceChunkWalk& walk, uint64_t& spent) : walk_(walk), spent_(spent) {
+    if (!current_) current_ = this;
+}
+
+SourceChunkWalk::Scope::~Scope() {
+    if (ownsWalk()) current_ = nullptr;
+}
+
+void SourceChunkWalk::touch(const ChunkPtr& chunk) {
+    size_t oldest = 0;
+    for (size_t i = 0; i < count_; ++i) {
+        auto& e = entries_[i];
+        if (e.chunk == chunk) {
+            e.recent = ++clock_;
+            e.touched = true;
+            return;
+        }
+        if (e.recent < entries_[oldest].recent) oldest = i;
+    }
+    if (count_ == entries_.size()) drop(oldest);
+    chunk->store().retainSource(chunk.get());
+    entries_[count_++] = {chunk, ++clock_, true};
+}
+
+void SourceChunkWalk::drop(size_t at) {
+    auto chunk = std::move(entries_[at].chunk);
+    --count_;
+    if (at != count_) entries_[at] = std::move(entries_[count_]);
+    chunk->store().releaseSource(chunk.get());
+}
+
+void SourceChunkWalk::finishItem() {
+    for (size_t i = 0; i < count_;) {
+        if (entries_[i].touched)
+            entries_[i++].touched = false;
+        else
+            drop(i);
+    }
+}
+
+void SourceChunkWalk::clear() {
+    while (count_) drop(count_ - 1);
 }
 
 // ---- ChunkWriter --------------------------------------------------------------------------------
@@ -385,12 +452,12 @@ ChunkPtr Store::sourceChunk(const plat::File& f, uint64_t offset, size_t length)
     return adopt(c);
 }
 
-const uint8_t* Store::pin(Chunk* c) {
+const uint8_t* Store::pin(Chunk* c, size_t* loaded) {
     GraveyardGuard g; // before the lock: what it holds is destroyed after the lock is released
     std::unique_lock<std::mutex> l(mutex_);
     released_.wait(l, [c] { return !c->loading_; });
     if (c->data_) {
-        lruRemove(c);
+        if (!c->readers_) lruRemove(c);
         c->pins_++;
         return c->data_;
     }
@@ -438,6 +505,7 @@ const uint8_t* Store::pin(Chunk* c) {
     stats_.chunksResident++;
     if (c->fromInput()) {
         stats_.sourceReloads++;
+        if (loaded) *loaded = c->size_;
     } else {
         stats_.spillReads++;
         stats_.spillReadBytes += c->spillLength_;
@@ -448,21 +516,44 @@ const uint8_t* Store::pin(Chunk* c) {
 void Store::unpin(Chunk* c) {
     std::lock_guard<std::mutex> l(mutex_);
     if (--c->pins_ > 0 || !c->data_) return;
-    if (c->fromInput()) {
-        // An input's chunk is dropped at once: the OS's file cache keeps the file, and the budget
-        // holds only what's in use
-        plat::chunkFree(c->data_, c->reserved_);
-        c->data_ = nullptr;
-        used_ -= c->reserved_;
-        c->reserved_ = 0;
-        stats_.chunksResident--;
-        stats_.sourceDrops++;
-        released_.notify_all();
+    if (c->fromInput() && !c->readers_) {
+        dropSource(c);
+        return;
+    }
+    if (c->inLru_) {
+        lru_.splice(lru_.begin(), lru_, c->lruIt_);
         return;
     }
     lru_.push_front(c);
     c->lruIt_ = lru_.begin();
     c->inLru_ = true;
+}
+
+void Store::retainSource(Chunk* c) {
+    std::lock_guard<std::mutex> l(mutex_);
+    ++c->readers_;
+}
+
+void Store::releaseSource(Chunk* c) {
+    std::lock_guard<std::mutex> l(mutex_);
+    if (--c->readers_ == 0) {
+        if (c->pins_)
+            lruRemove(c);
+        else if (c->data_)
+            dropSource(c);
+    }
+}
+
+// With the store locked and no live pointer to the bytes.
+void Store::dropSource(Chunk* c) {
+    lruRemove(c);
+    plat::chunkFree(c->data_, c->reserved_);
+    c->data_ = nullptr;
+    used_ -= c->reserved_;
+    c->reserved_ = 0;
+    stats_.chunksResident--;
+    stats_.sourceDrops++;
+    released_.notify_all();
 }
 
 void Store::destroyed(Chunk* c) {

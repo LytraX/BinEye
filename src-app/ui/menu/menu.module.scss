@@ -164,6 +164,10 @@
   }
 }
 
+.withHint {
+  position: relative;
+}
+
 // An item with a symbol column starts its content at the left edge: the plain item's
 // `space-between` would spread the free space of the shorter rows between the column and the
 // name and misalign the labels. The name starts 10 px after the 73 px column (GATES.md, "The column").

@@ -187,7 +187,7 @@ function Detail({
             void onLeave().then(go => {
               if (go && run()) closeLibraryPlace();
             }),
-        }).map(({ key, label, disabled, detail, run }) => (
+        }).map(({ key, label, disabled, hint, run }) => (
           <span key={key} className={styles.action}>
             <Button
               size="sm"
@@ -195,12 +195,12 @@ function Detail({
               color={key === 'remove' ? 'danger' : 'neutral'}
               data-bm-library-action={key}
               disabled={disabled}
-              aria-description={detail}
+              aria-description={hint}
               onClick={run}
             >
               {label}
             </Button>
-            {detail && <HoverHint hint={() => detail} />}
+            {hint && <HoverHint hint={() => hint} />}
           </span>
         ))}
       </div>

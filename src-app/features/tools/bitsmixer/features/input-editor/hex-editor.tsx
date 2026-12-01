@@ -16,6 +16,7 @@ import {
   HEX_FONT,
   PAD_X,
   ROW_HEIGHT,
+  SCROLLBAR_WIDTH,
   type DrawnRow,
   type HexLayout,
 } from '@/bitsmixer/features/hex/hex-render';
@@ -41,7 +42,6 @@ import { hexCopyText, parseHexPaste } from './paste';
 import type { InputBytes } from './use-input-bytes';
 import styles from './input-editor.module.scss';
 
-export const SCROLLBAR_WIDTH = 10;
 /** The padding inside the field above the rows, and below them (the chips straddle the edge) */
 const PAD_Y = 4;
 export const PAD_BOTTOM = 11;

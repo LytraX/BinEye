@@ -27,6 +27,7 @@
 #include "mask.h"
 #include "platform.h"
 
+#include <array>
 #include <atomic>
 #include <condition_variable>
 #include <cstdint>
@@ -85,6 +86,7 @@ private:
     // Under Store::mutex_
     uint8_t* data_ = nullptr;
     int pins_ = 0;
+    size_t readers_ = 0; // item walks retaining this source chunk between reads
     bool inLru_ = false;
     std::list<Chunk*>::iterator lruIt_;
     bool loading_ = false; // another thread is bringing it back
@@ -122,6 +124,52 @@ private:
     friend class ChunkWriter;
     ChunkPtr chunk_;
     const uint8_t* data_ = nullptr;
+};
+
+// Retains up to four source chunks between item reads. Idle chunks remain evictable so a
+// walk does not take memory away from an active read or write.
+class SourceChunkWalk {
+public:
+    SourceChunkWalk() = default;
+    ~SourceChunkWalk() { clear(); }
+    SourceChunkWalk(const SourceChunkWalk&) = delete;
+    SourceChunkWalk& operator=(const SourceChunkWalk&) = delete;
+
+    // Sets the walk and slice counter for synchronous reads, including reads inside ops.
+    // Nested runs share the enclosing walk's bound.
+    class Scope {
+    public:
+        Scope(SourceChunkWalk& walk, uint64_t& spent);
+        ~Scope();
+        Scope(const Scope&) = delete;
+        Scope& operator=(const Scope&) = delete;
+        bool ownsWalk() const { return current_ == this; }
+
+    private:
+        friend class Chunk;
+        friend class ChunkPin;
+        static thread_local Scope* current_;
+        SourceChunkWalk& walk_;
+        uint64_t& spent_;
+    };
+
+    void finishItem();
+    void clear();
+
+private:
+    friend class Chunk;
+    friend class ChunkPin;
+    void touch(const ChunkPtr& chunk);
+    void drop(size_t at);
+
+    struct Entry {
+        ChunkPtr chunk;
+        uint64_t recent;
+        bool touched;
+    };
+    std::array<Entry, 4> entries_{};
+    size_t count_ = 0;
+    uint64_t clock_ = 0;
 };
 
 // A chunk being written: reserves `capacity` bytes; seal(size) makes it immutable and hashes it
@@ -200,6 +248,7 @@ private:
     friend class Chunk;
     friend class ChunkPin;
     friend class ChunkWriter;
+    friend class SourceChunkWalk;
 
     void reserve(size_t n, std::unique_lock<std::mutex>& l);
     bool evictOne(std::unique_lock<std::mutex>& l);
@@ -207,8 +256,11 @@ private:
     uint8_t* allocEvicting(size_t n);
     void flushGraveyard(std::unique_lock<std::mutex>& l);
     void lruRemove(Chunk* c);
-    const uint8_t* pin(Chunk* c);
+    const uint8_t* pin(Chunk* c, size_t* loaded = nullptr);
     void unpin(Chunk* c);
+    void retainSource(Chunk* c);
+    void releaseSource(Chunk* c);
+    void dropSource(Chunk* c);
     void destroyed(Chunk* c);
     void openSpill();
     // Writes a chunk's bytes masked with the launch's spill key, through a buffer of its own (the

@@ -181,6 +181,14 @@ struct LiftJob {
     // The item under way
     bool inItem = false;
     bool budgetDropped = false;
+    SourceChunkWalk inputChunks;
+    struct KeyWalk {
+        KeyHasher hash;
+        size_t port = 0, piece = 0;
+        std::optional<Rope> item;
+    };
+    std::optional<KeyWalk> keyWalk;
+    bool keyReady = false;
     ValueKey itemKey;
     std::unique_ptr<Op> op;
     std::unique_ptr<PreparedRun> pr;
@@ -1815,6 +1823,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     StepResult finishGroupItems(Job& j, size_t& used, uint64_t spent, size_t feed) {
         Stage& st = *j.stages[0];
         LiftJob& lj = *j.lift;
+        lj.inputChunks.clear();
         const GroupProgram& prog = *j.group->program;
         flushPending(lj);
         std::vector<Rope> outs(lj.sinks.size());
@@ -2007,10 +2016,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 return finishGroupOnce(j, used, spent, feed);
             }
             LiftJob& lj = *j.lift;
+            SourceChunkWalk::Scope inputScope(lj.inputChunks, spent);
             while (spent < budget) {
                 if (j.cancel.cancelled()) throw Cancelled();
                 if (!gj.runner) {
                     if (lj.next == lj.count) return finishGroupItems(j, used, spent, feed);
+                    if (!keyItem(lj, j.cancel, budget, spent)) break;
                     if (reuseItem(j)) {
                         spent += 64;
                         if (stopAfterGroupBudget(j, lj.next)) {
@@ -2035,7 +2046,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     }
                 }
                 if (!done) break;
-                if (groupItemDone(j)) {
+                const bool finished = groupItemDone(j);
+                finishItemRead(lj);
+                if (finished) {
                     used = slicesUsed(spent, feed);
                     return StepResult::Finished;
                 }
@@ -3037,19 +3050,39 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return h.finish();
     }
 
-    ValueKey itemKeyOf(const LiftJob& lj, uint64_t i) {
-        KeyHasher h;
-        h.add(std::string("bm.item")).add(lj.base);
-        for (auto& l : lj.lists) {
-            Rope item = l.itemRope(i);
-            h.add(item.size());
-            for (size_t k = 0; k < item.pieceCount(); ++k) {
-                const Piece& pc = item.piece(k);
-                ChunkPin pin(pc.chunk);
-                h.add(pin.data() + pc.offset, pc.length);
-            }
+    // Hashes at most a slice of the item so a large item can yield between source reads.
+    bool keyItem(LiftJob& lj, const CancelToken& cancel, uint64_t budget, uint64_t& spent) {
+        if (!lj.keyed || lj.keyReady) return true;
+        if (!lj.keyWalk) {
+            lj.keyWalk.emplace();
+            lj.keyWalk->hash.add(std::string("bm.item")).add(lj.base);
         }
-        return h.finish();
+        auto& key = *lj.keyWalk;
+        for (; key.port < lj.lists.size(); ++key.port) {
+            if (!key.item) {
+                key.item.emplace(lj.lists[key.port].itemRope(lj.next));
+                key.hash.add(key.item->size());
+            }
+            for (; key.piece < key.item->pieceCount(); ++key.piece) {
+                if (spent >= budget) return false;
+                cancel.check();
+                const Piece& pc = key.item->piece(key.piece);
+                ChunkPin pin(pc.chunk);
+                key.hash.add(pin.data() + pc.offset, pc.length);
+                spent += pc.length;
+            }
+            key.item.reset();
+            key.piece = 0;
+        }
+        lj.itemKey = key.hash.finish();
+        lj.keyWalk.reset();
+        lj.keyReady = true;
+        return spent < budget;
+    }
+
+    static void finishItemRead(LiftJob& lj) {
+        lj.inputChunks.finishItem();
+        lj.keyReady = false;
     }
 
     // Reads the lists, pairs them, finds the recipe's run before; nullopt when it can go on
@@ -3135,7 +3168,6 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         Stage& st = *j.stages[0];
         LiftJob& lj = *j.lift;
         uint64_t i = lj.next;
-        if (lj.keyed) lj.itemKey = itemKeyOf(lj, i);
         if (!lj.prev) return false;
         const LiftMemo& prev = *lj.prev;
         uint32_t at = UINT32_MAX;
@@ -3179,6 +3211,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         lj.pending = true;
         remember(lj, static_cast<uint32_t>(j.group ? lj.next : lj.builders[0]->count() - 1));
+        finishItemRead(lj);
         ++lj.reused;
         ++lj.next;
         st.progress.set(lj.next, lj.count);
@@ -3221,11 +3254,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
     }
 
-    // About `room` bytes of the item under way; the bytes it took
-    uint64_t advanceItem(Job& j, uint64_t room) {
+    // Feeds the item under way up to the slice's budget, including source loads.
+    void advanceItem(Job& j, uint64_t budget, uint64_t& spent) {
         Stage& st = *j.stages[0];
         LiftJob& lj = *j.lift;
-        uint64_t spent = kLiftItemCost;
+        spent += kLiftItemCost;
         try {
             if (st.spec->shape == Shape::Streaming) {
                 auto* op = static_cast<StreamingOp*>(lj.op.get());
@@ -3235,7 +3268,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                         : nullptr;
                 if (main) {
                     for (size_t k = main->findPiece(lj.fed); k < main->pieceCount(); ++k) {
-                        if (spent >= room) return spent;
+                        if (spent >= budget) return;
                         lj.ctx->checkCancel();
                         const Piece& pc = main->piece(k);
                         auto skip = static_cast<size_t>(lj.fed - main->pieceStart(k));
@@ -3254,13 +3287,17 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 lj.ctx->checkCancel();
                 uint64_t in = 0;
                 for (auto& v : lj.pr->inputs) in += v.size();
-                bool done = op->step(*lj.ctx, std::max<uint64_t>(room, 1));
-                if (!done) return room;
+                bool done =
+                    op->step(*lj.ctx, std::max<uint64_t>(budget - std::min(budget, spent), 1));
+                if (!done) {
+                    spent = std::max(spent, budget);
+                    return;
+                }
                 spent += in;
             }
         } catch (const OpError& e) {
             itemError(j, e);
-            return spent;
+            return;
         }
         // An output's own error stops the node as an item's error does
         for (size_t p = 0; p < lj.sinks.size(); ++p) {
@@ -3277,9 +3314,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         remember(lj, static_cast<uint32_t>(lj.builders[0]->count() - 1));
         ++lj.ran;
         endItem(lj);
+        finishItemRead(lj);
         ++lj.next;
         st.progress.set(lj.next, lj.count);
-        return spent;
     }
 
     void endItem(LiftJob& lj) {
@@ -3303,6 +3340,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (lj.skippedList.size() < kLiftSkipListMax)
                 lj.skippedList.push_back({i + 1, e.key(st.spec->id), e.values()});
             remember(lj, UINT32_MAX);
+            finishItemRead(lj);
             ++lj.next;
             st.progress.set(lj.next, lj.count);
             return;
@@ -3330,6 +3368,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     StepResult finishLift(Job& j, size_t& used, uint64_t spent, size_t feed) {
         Stage& st = *j.stages[0];
         LiftJob& lj = *j.lift;
+        lj.inputChunks.clear();
         flushPending(lj);
         std::vector<Rope> outs;
         for (size_t p = 0; p < lj.sinks.size(); ++p) {
@@ -3377,10 +3416,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (!lj.begun) {
                 if (auto r = beginLift(j)) return *r;
             }
+            SourceChunkWalk::Scope inputScope(lj.inputChunks, spent);
             while (spent < budget) {
                 if (j.cancel.cancelled()) throw Cancelled();
                 if (!lj.inItem) {
                     if (lj.next == lj.count) return finishLift(j, used, spent, feed);
+                    if (!keyItem(lj, j.cancel, budget, spent)) break;
                     if (reuseItem(j)) {
                         spent += 64;
                         continue;
@@ -3390,8 +3431,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                         spent += kLiftItemCost; // it failed as it began: skipped
                         continue;
                     }
+                    if (spent >= budget) break;
                 }
-                spent += advanceItem(j, budget - spent);
+                advanceItem(j, budget, spent);
             }
             used = slicesUsed(spent, feed);
             return StepResult::Ready;

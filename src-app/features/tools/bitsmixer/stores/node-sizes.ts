@@ -1,6 +1,7 @@
 import { JUNCTION_SIZE } from '@features/node-canvas/nodes/junction';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { NewNode } from './sheet-store';
+import { chainPortSize } from '../features/nodes/chain-port-layout';
 
 /**
  * The Hex view's sizes, from its rows' layout (`hexLayout`, `hexWidth`) at the
@@ -28,20 +29,18 @@ export const INPUT_DEFAULT_SIZE = { width: 600, height: 240 };
 export const INPUT_MIN_SIZE = { width: 360, height: 60 };
 
 /** A node's size before it is measured */
-export function estimatedSize(node: BmUiNode | NewNode): { width: number; height: number } {
+export function estimatedSize(
+  node: BmUiNode | NewNode,
+  valuesOpen = false
+): { width: number; height: number } {
   switch (node.kind) {
     case 'op':
     case 'chain':
-    case 'chainOutput':
       return { width: 300, height: 170 };
-    case 'chainInput': {
-      if (!('raw' in node) || (!node.raw.default && !node.raw.test))
-        return { width: 300, height: 170 };
-      // Reserve room for both value fields when the fold is open, including eight lines in each list.
-      const type = node.raw.valueType;
-      const bytes = type === 'bytes' || type === 'text';
-      return { width: bytes ? 420 : 300, height: type.startsWith('list<') ? 560 : 460 };
-    }
+    case 'chainOutput':
+      return chainPortSize('', false);
+    case 'chainInput':
+      return chainPortSize('raw' in node ? node.raw.valueType : 'bytes', valuesOpen);
     case 'file':
       return { width: 300, height: 130 };
     case 'input':

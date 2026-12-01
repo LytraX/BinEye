@@ -107,6 +107,8 @@ export function findFreePosition(
  * `existing` (with `margin`): the preferred spot itself, else the spots of a `step` grid around it,
  * in square rings, the nearest first, then the higher, then the one further left. Spots with the
  * whole node inside `within` (the visible area) come first; when none is free, any spot.
+ * With `direction: 'down'`, keep the preferred x and move below each overlapping rectangle
+ * until the node fits with the requested margin.
  */
 export function findFreeNear(
   size: { width: number; height: number },

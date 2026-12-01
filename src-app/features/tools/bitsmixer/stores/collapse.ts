@@ -166,7 +166,11 @@ function placePort(
   occupied: Rect[],
   anchor: { x: number; y: number }
 ): ChainBoundaryNode {
-  const size = estimatedSize(port);
+  // Leave room to unfold the values on inferred inputs that carry a constant.
+  const size = estimatedSize(
+    port,
+    port.kind === 'chainInput' && !!(port.raw.default || port.raw.test)
+  );
   const gap = DEFAULT_MARGIN;
   const input = port.kind === 'chainInput';
   const preferred = neighbors.length

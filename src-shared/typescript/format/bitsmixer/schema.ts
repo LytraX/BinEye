@@ -139,17 +139,19 @@ const NumberInputBits = union([
   literal(512),
   literal(1024),
 ]);
-const ListReading = {
+const ListReadingFields = {
   mark: optional(zEnum(['dot', 'comma'])),
   group: optional(zEnum(['none', 'comma', 'dot', 'space', 'apostrophe', 'underscore'])),
   as: optional(zEnum(['automatic', 'integer', 'floating'])),
 };
+const ListReadingSchema = looseObject(ListReadingFields);
+export type ListReading = zInfer<typeof ListReadingSchema>;
 
 const PortConstant = looseObject({
   form: zEnum(['hex', 'text', 'number', 'bool', 'list', 'bin', 'oct']),
   value: zUnknown(),
   numberReading: optional(looseObject({ bits: NumberInputBits, signed: boolean() })),
-  listReading: optional(looseObject(ListReading)),
+  listReading: optional(ListReadingSchema),
 });
 
 /** Whether a constant fits a port's declared type (a Chain input's default and test value) */
@@ -272,7 +274,7 @@ export const ListInputNodeSchema = looseObject({
   y: number(),
   source: Id,
   itemType: zEnum(['text', 'number', 'bool', 'bytes']),
-  ...ListReading,
+  ...ListReadingFields,
   width: optional(number()),
   height: optional(number()),
 });

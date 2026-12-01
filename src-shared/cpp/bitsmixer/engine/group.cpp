@@ -815,6 +815,7 @@ struct OpRun : Work {
     }
 
     bool advance(uint64_t room, uint64_t& spent) override {
+        uint64_t start = spent;
         try {
             if (!begun) {
                 spent += kRunCost;
@@ -842,7 +843,7 @@ struct OpRun : Work {
                 if (st.spec->shape == Shape::Streaming)
                     static_cast<StreamingOp*>(op.get())->begin(*ctx);
             }
-            uint64_t start = spent;
+            if (spent - start >= room) return false;
             if (st.spec->shape == Shape::Streaming) {
                 auto* sop = static_cast<StreamingOp*>(op.get());
                 const Rope* main =
@@ -867,9 +868,10 @@ struct OpRun : Work {
                 auto* wop = dynamic_cast<WholeOp*>(op.get());
                 if (!wop) throw std::logic_error(st.spec->id + ": a whole op must be a WholeOp");
                 ctx->checkCancel();
-                if (!wop->step(*ctx, std::max<uint64_t>(room, 1))) {
+                const uint64_t remaining = room - (spent - start);
+                if (!wop->step(*ctx, remaining)) {
                     ctx->checkCancel();
-                    spent += room;
+                    spent = std::max(spent, start + room);
                     return false;
                 }
                 for (auto& v : pr->inputs) spent += v.size();
@@ -940,6 +942,7 @@ struct ListRun : Work {
     std::vector<std::unique_ptr<list::Builder>> builders;
     std::unique_ptr<Work> cur;
     bool begun = false;
+    SourceChunkWalk inputChunks;
 
     std::unique_ptr<GroupRunner> kept;
 
@@ -947,6 +950,7 @@ struct ListRun : Work {
     std::unique_ptr<GroupRunner> takeKept() override { return std::move(kept); }
 
     bool advance(uint64_t room, uint64_t& spent) override {
+        SourceChunkWalk::Scope inputScope(inputChunks, spent);
         uint64_t start = spent;
         if (!begun) {
             begun = true;
@@ -988,6 +992,7 @@ struct ListRun : Work {
                         }
                         failed.assign(outItems.size(), withItem(f, next, count));
                         out.assign(outItems.size(), Rope());
+                        inputChunks.clear();
                         return true;
                     }
                 } else {
@@ -998,6 +1003,7 @@ struct ListRun : Work {
                     }
                 }
                 cur.reset();
+                if (inputScope.ownsWalk()) inputChunks.finishItem();
                 ++next;
                 if (spent - start >= room && next < count) return false;
             }
@@ -1016,6 +1022,7 @@ struct ListRun : Work {
             failed.assign(outItems.size(), f);
             out.assign(outItems.size(), Rope());
         }
+        inputChunks.clear();
         return true;
     }
 };

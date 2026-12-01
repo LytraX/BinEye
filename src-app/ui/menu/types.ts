@@ -28,6 +28,8 @@ export interface MenuItemProps {
    * its count); absent, the item is as it always was
    */
   detail?: ReactNode;
+  /** Full explanation shown when the pointer rests on the item. */
+  hint?: string;
   /**
    * Ticked with an SVG check (a junction's side that is). The group that holds
    * ticked items reserves the column for every one of them, so its labels line up — set by the

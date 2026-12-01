@@ -1,0 +1,38 @@
+// Positioned: a line's hover text is anchored over the line itself (HoverHint's contract)
+.note {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 8px;
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.noteWrap {
+  align-items: flex-start;
+  white-space: normal;
+  padding-inline: 0;
+  overflow-wrap: anywhere;
+}
+
+.noteText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.noteIcon {
+  flex: none;
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+.refused {
+  color: #fbbf24;
+}

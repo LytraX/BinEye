@@ -103,54 +103,19 @@
   padding-left: 12px;
 }
 
-// Positioned: a line's hover text is anchored over the line itself (HoverHint's contract)
-.note {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  min-width: 0;
-  overflow: hidden;
-  padding: 2px 8px;
-  border-radius: 6px;
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 0.8125rem;
-  white-space: nowrap;
-}
-
-.noteWrap {
-  align-items: flex-start;
-  white-space: normal;
-  padding-inline: 0;
-  overflow-wrap: anywhere;
-}
-
-.noteText {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-// A refused edit's words take the room left and are cut first; the level's line keeps its own
-.refused {
-  flex: 1 1 auto;
-}
-
-// On a short row the bar's lines are cut (the whole line on hover) before its stepper and its
-// buttons are: nothing in the bar reaches over the breadcrumb's parts
-.bar .note {
+// Allow status lines to shrink before the stepper and action buttons.
+.bar > [data-bm-breadcrumb-note] {
   flex: 0 1 auto;
 }
 
-.noteIcon {
-  flex: none;
-  font-size: 14px;
-  opacity: 0.8;
-}
-
-.refused {
-  color: #fbbf24;
+.copyOuter {
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 8px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 // A refused edit: the line flashes once

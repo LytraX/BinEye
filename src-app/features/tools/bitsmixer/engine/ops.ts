@@ -80,27 +80,34 @@ export function errorKey(key: string): TranslationKey {
 /**
  * Why an op can't be bypassed, from its ports: "bytes in, record out"; null when it can
  */
-export function bypassReason(spec: OpSpec): string | null {
+export function bypassReason(spec: OpSpec, short?: boolean): string | null {
   const p = bypassPair(spec);
   if (isBypassPair(p)) return null;
   const type = (v: string) => i18n.t(`tools.bitsmixer.types.${v}` as TranslationKey);
   if (p.kind === 'types') {
-    return i18n.t('tools.bitsmixer.bypass.types', { from: type(p.from), to: type(p.to) });
+    return i18n.t(
+      short === false ? 'tools.bitsmixer.bypass.typesHint' : 'tools.bitsmixer.bypass.types',
+      {
+        from: type(p.from),
+        to: type(p.to),
+      }
+    );
   }
-  return i18n.t(
-    p.kind === 'noInput' ? 'tools.bitsmixer.bypass.noInput' : 'tools.bitsmixer.bypass.ports'
-  );
+  if (p.kind === 'noInput')
+    return i18n.t(short ? 'tools.bitsmixer.bypass.noInputShort' : 'tools.bitsmixer.bypass.noInput');
+  return i18n.t(short ? 'tools.bitsmixer.bypass.portsShort' : 'tools.bitsmixer.bypass.ports');
 }
 
 /**
  * Why an op can't repeat: bypass's reason (it repeats on bypass's pair), or an op that
  * isn't pure; null when it can
  */
-export function repeatReason(spec: OpSpec): string | null {
+export function repeatReason(spec: OpSpec, short?: boolean): string | null {
   const p = repeatPair(spec);
   if (isBypassPair(p)) return null;
-  if (p.kind === 'impure') return i18n.t('tools.bitsmixer.repeat.impure');
-  return bypassReason(spec);
+  if (p.kind === 'impure')
+    return i18n.t(short ? 'tools.bitsmixer.repeat.impureShort' : 'tools.bitsmixer.repeat.impure');
+  return bypassReason(spec, short);
 }
 
 let chainTitleOfDiagnostic: (id: string, definition?: string) => string | undefined = () =>

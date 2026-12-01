@@ -11,8 +11,7 @@ import { converterDefaults } from './converters';
 import { converterOf, outputTypeOf, portsOf } from './ports';
 import { newNodeOf } from './sheet-store';
 import { findFreeNear } from '@features/node-canvas/placement/placement';
-import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
-import { INPUT_DEFAULT_SIZE } from './node-sizes';
+import { estimatedSize, INPUT_DEFAULT_SIZE } from './node-sizes';
 
 /** A node's size for placing: an Input or List input as wide as it's drawn (its own or the default) */
 function sizeOf(node: BmUiNode): { width: number; height: number } {

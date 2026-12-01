@@ -3,7 +3,7 @@ import { memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuComponent, LuSquareArrowOutUpRight } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { openInstance } from '@/bitsmixer/stores/open-chain';
+import { openInstance, shownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { useEditPopper } from '@ui/edit-popper';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { renameChain, sayRefused } from '@/bitsmixer/stores/chain-actions';
@@ -55,11 +55,12 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
   const { openEditPopper, closeEditPopper } = useEditPopper();
   // The chain's name, renamed in place in the title from its menu or with F2.
   const rename = useCallback(() => {
-    // A built-in chain's name is fixed: said in words, as its menu item says
+    // Built-in names are fixed, including requests made through the keyboard.
     if (isBuiltInChainId(definition.id)) {
       sayRefused(t('tools.bitsmixer.chainEdit.refused.builtIn', { name: definition.card.name }));
       return;
     }
+    if (shownReadOnly()) return;
     const title = document.querySelector(
       `[data-bm-node-header="${node.id}"] [data-node-canvas-title]`
     );

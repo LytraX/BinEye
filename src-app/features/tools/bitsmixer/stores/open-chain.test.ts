@@ -1901,6 +1901,15 @@ describe('the picker’s chains and the library’s place', () => {
     goTo(0);
   });
 
+  it('reports an open chain before its uses', () => {
+    expect(deleteRefusal(tag.id)?.kind).toBe('used');
+    expect(openInstance('n10')).toBe(true);
+    expect(deleteRefusal(tag.id)).toEqual({ kind: 'open' });
+    expect(deleteChain(tag.id)).toBe(false);
+    goTo(0);
+    expect(deleteRefusal(tag.id)?.kind).toBe('used');
+  });
+
   it('deletes a chain only once nothing uses it, every version, and the save leaves it out', () => {
     const refusal = deleteRefusal(tag.id);
     expect(refusal).toEqual({ kind: 'used', count: 5, places: ['Sheet 1', 'Sheet 2'] });

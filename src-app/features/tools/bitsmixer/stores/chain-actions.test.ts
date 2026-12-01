@@ -33,6 +33,8 @@ import { fireEvent, render, renderHook } from '@testing-library/react';
 import { createElement } from 'react';
 import { useChainValues, withChainValues } from '@/bitsmixer/features/nodes/promote-menu';
 import { ParamRow } from '@/bitsmixer/features/nodes/param-row';
+import { DEFAULT_MARGIN } from '@features/node-canvas/placement/placement';
+import { chainPortSize } from '@/bitsmixer/features/nodes/chain-port-layout';
 import { outputsShownOf, rowsShown } from './param-rows';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
@@ -669,7 +671,9 @@ describe('Collapse and Expand on the page', () => {
     const inputs = shownVersion()?.sheet.nodes.filter(n => n.type === 'chainInput') ?? [];
     expect(inputs).toHaveLength(2);
     expect(inputs[0].x).toBe(inputs[1].x);
-    expect(inputs[1].y - inputs[0].y).toBeGreaterThanOrEqual(580);
+    expect(inputs[1].y - inputs[0].y).toBeGreaterThanOrEqual(
+      chainPortSize('list<number>', true).height + DEFAULT_MARGIN
+    );
   });
 
   it('exposes only the first output of a terminal operation and clears a neighboring monitor', () => {

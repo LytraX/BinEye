@@ -12,6 +12,7 @@
 //   a list; a wired parameter from a list; the refusals; the cache per item (an item changed runs
 //   that item only); a 1 M-item list's cancel; the number value's reserved decimal kind.
 #include "check.h"
+#include "graph_json.h"
 #include "engine/evaluator.h"
 #include "engine/list.h"
 #include "core/number.h"
@@ -22,6 +23,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <filesystem>
 #include <map>
 #include <string>
 
@@ -723,6 +725,124 @@ void bigCancel(Tally& t, const std::string& spillRoot, std::ofstream* report) {
                 << "\n";
 }
 
+void sourceItems(Tally& t, const std::string& spillRoot, std::ofstream* report) {
+    constexpr size_t itemSize = 16, count = 512, chunkSize = 16384;
+    Bytes bytes(chunkSize * 6);
+    GeneratedSource::fill("mix", 19, 0, bytes.data(), bytes.size());
+    const auto path = (std::filesystem::path(spillRoot) / "lift-source.bin").generic_string();
+    {
+        std::ofstream file(path, std::ios::binary);
+        file.write(reinterpret_cast<const char*>(bytes.data()),
+                   static_cast<std::streamsize>(count * itemSize));
+        if (!file) throw std::runtime_error("could not write the lift fixture");
+    }
+
+    for (std::string mode : {"generated", "file", "unordered"}) {
+        StoreConfig cfg = liftStore(256u << 10, spillRoot);
+        cfg.chunkSize = chunkSize;
+        Store store(cfg);
+        SlicedExecutor exec(1, 4096);
+        auto source =
+            mode == "file"
+                ? InputValue::file(store, path, "lift-source")
+                : InputValue::source(
+                      store,
+                      std::make_shared<GeneratedSource>(
+                          "mix", mode == "unordered" ? bytes.size() : count * itemSize, 19),
+                      "lift-source");
+        if (!source) throw std::runtime_error("could not open the lift fixture");
+
+        std::vector<Bytes> items;
+        auto slicedList = [&](size_t adjustment) {
+            ChunkSink sink(store);
+            sink.appendShared(source->rope);
+            list::Builder builder(store, sink, ValueType::Bytes, list::kSource);
+            items.clear();
+            for (size_t i = 0; i < count; ++i) {
+                const size_t offset = mode == "unordered"
+                                          ? ((i * 5 + 2) % 6) * chunkSize + i * itemSize
+                                          : ((i + adjustment) % count) * itemSize;
+                builder.add(offset, itemSize);
+                items.emplace_back(bytes.begin() + static_cast<ptrdiff_t>(offset),
+                                   bytes.begin() + static_cast<ptrdiff_t>(offset + itemSize));
+            }
+            builder.finish();
+            return InputValue::ofRope(sink.finish(), VType::listOf(ValueType::Bytes));
+        };
+        auto residentSources = [&] {
+            size_t resident = 0;
+            for (size_t i = 0; i < source->rope.pieceCount(); ++i)
+                resident += source->rope.piece(i).chunk->resident();
+            return resident;
+        };
+        auto graph = [&](std::shared_ptr<const InputValue> input) {
+            Graph g;
+            addInputNode(g, "list", std::move(input));
+            addOpNode(g, "encode", "encode.base64.encode");
+            g.connect({{"list", "out"}, {"encode", "in"}});
+            return g;
+        };
+
+        Evaluator ev(store, exec);
+        ev.load(graph(slicedList(0)));
+        const auto before = store.stats().sourceReloads;
+        Request rq;
+        rq.node = "encode";
+        auto tk = ev.request(rq);
+        size_t maxHeld = 0;
+        while (!tk->done() && ev.status(rq.node).lift.done < count / 4) {
+            exec.pump(1);
+            maxHeld = std::max(maxHeld, residentSources());
+        }
+        bool ok = !tk->done() && maxHeld > 0 && maxHeld <= 4;
+        tk->cancel();
+        exec.pump(1);
+        ok = ok && tk->outcome() == Ticket::Outcome::Cancelled && residentSources() == 0;
+
+        const auto restart = store.stats().sourceReloads;
+        const auto done = ask(ev, rq.node);
+        const auto loads = store.stats().sourceReloads - restart;
+        ok = ok && done.outcome == Ticket::Outcome::Value && residentSources() == 0 &&
+             (mode == "unordered" || (loads == 1 && restart - before == 1));
+
+        if (mode == "generated" && done.outcome == Ticket::Outcome::Value) {
+            const auto orderedItems = items;
+            Edit edit;
+            edit.kind = Edit::Kind::SetInput;
+            edit.nodeId = "list";
+            edit.input = slicedList(1);
+            ev.edit(edit);
+            const auto reusedFrom = store.stats().sourceReloads;
+            const auto reused = ask(ev, rq.node);
+            ok = ok && reused.outcome == Ticket::Outcome::Value &&
+                 reused.status.lift.reused == count &&
+                 store.stats().sourceReloads - reusedFrom == 1 && residentSources() == 0;
+            if (reused.outcome == Ticket::Outcome::Value) {
+                auto expected = itemsOf(done.value);
+                std::rotate(expected.begin(), expected.begin() + 1, expected.end());
+                ok = ok && itemsOf(reused.value) == expected;
+            }
+            items = orderedItems;
+        }
+
+        SlicedExecutor wholeExec(1, 4096);
+        Evaluator whole(store, wholeExec);
+        whole.load(graph(listInput(store, ValueType::Bytes, items)));
+        const auto expected = ask(whole, rq.node);
+        ok = ok && expected.outcome == Ticket::Outcome::Value &&
+             itemsOf(done.value) == itemsOf(expected.value) &&
+             store.stats().peak <= cfg.memoryBudget;
+        t.check(ok, "lift reads and releases source items: " + mode);
+        if (report && *report)
+            *report << json{{"op", "lift"},
+                            {"case", "source items: " + mode},
+                            {"result", {{"items", count}, {"loads", loads}}},
+                            {"checks", {{"ok", ok}}}}
+                           .dump()
+                    << "\n";
+    }
+}
+
 } // namespace
 
 void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillRoot,
@@ -756,6 +876,7 @@ void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillR
     edges(t, spillRoot, report);
     wrappedStride(t, spillRoot, report);
     slowPerItem(t, spillRoot, report);
+    sourceItems(t, spillRoot, report);
     bigCancel(t, spillRoot, report);
 }
 

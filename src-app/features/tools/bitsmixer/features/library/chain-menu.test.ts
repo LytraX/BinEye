@@ -81,12 +81,25 @@ it('offers built-in chain actions according to their four surfaces', () => {
     chain: entry,
     lineage: null,
   });
-  expect(keys(instance)).toEqual(['properties', 'rename', 'duplicate', 'export']);
+  expect(keys(instance)).toEqual(['properties', 'duplicate', 'export']);
   expect(keys(picker)).toEqual(['properties', 'duplicate', 'export']);
   expect(keys(breadcrumb)).toEqual(['properties', 'duplicate', 'export']);
-  expect(keys(library)).toEqual(['rename', 'duplicate', 'export']);
-  const reason = { disabled: true, detail: 'tools.bitsmixer.chainEdit.builtInLabel' };
-  expect(instance.find(a => a.key === 'rename')).toMatchObject(reason);
+  expect(keys(library)).toEqual(['duplicate', 'export']);
+});
+
+it('explains why a read-only document chain cannot be renamed', () => {
+  const actions = chainActions(words, {
+    place: 'instance',
+    version,
+    nodeId: 'n1',
+    lineage,
+    readOnly: true,
+  });
+  expect(actions.find(a => a.key === 'rename')).toMatchObject({
+    disabled: true,
+    detail: 'tools.bitsmixer.chainEdit.renameReadOnlyShort',
+    hint: 'tools.bitsmixer.chainEdit.renameReadOnly',
+  });
 });
 
 it('keeps the library rename visible with its reason while a card is being edited', () => {
@@ -101,25 +114,30 @@ it('keeps the library rename visible with its reason while a card is being edite
   });
   expect(actions.find(a => a.key === 'rename')).toMatchObject({
     disabled: true,
-    detail: 'tools.bitsmixer.library.place.renameEditing',
+    detail: 'tools.bitsmixer.library.place.renameEditingShort',
+    hint: 'tools.bitsmixer.library.place.renameEditing',
   });
 });
 
 it('explains why a picker chain cannot be deleted right now', () => {
   const refusal = jest.spyOn(openChain, 'deleteRefusal');
   const t = (key: string, values?: Record<string, unknown>) =>
-    key + (values ? ' ' + String(values.count) + ' ' + String(values.places) : '');
+    [key, values?.count, values?.places]
+      .filter(x => typeof x === 'number' || typeof x === 'string')
+      .join(' ');
   const action = () => chainActions(t, { place: 'picker', chain }).find(a => a.key === 'delete');
   try {
     refusal.mockReturnValue({ kind: 'used', count: 1, places: ['Sheet 1'] });
     expect(action()).toMatchObject({
       disabled: true,
-      detail: 'tools.bitsmixer.picker.chains.deleteUsed 1 Sheet 1',
+      detail: 'tools.bitsmixer.picker.chains.deleteUsedShort 1',
+      hint: 'tools.bitsmixer.picker.chains.deleteUsed 1 Sheet 1',
     });
     refusal.mockReturnValue({ kind: 'open' });
     expect(action()).toMatchObject({
       disabled: true,
-      detail: 'tools.bitsmixer.picker.chains.deleteOpen',
+      detail: 'tools.bitsmixer.picker.chains.deleteOpenShort',
+      hint: 'tools.bitsmixer.picker.chains.deleteOpen',
     });
   } finally {
     refusal.mockRestore();

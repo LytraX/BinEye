@@ -18,7 +18,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
-import { LuChevronLeft, LuChevronRight, LuComponent, LuEllipsis, LuInfo } from 'react-icons/lu';
+import { LuChevronLeft, LuChevronRight, LuComponent, LuEllipsis } from 'react-icons/lu';
 import Button from '@mui/joy/Button';
 import IconButton from '@mui/joy/IconButton';
 import { ContextMenu } from '@ui/menu';
@@ -65,6 +65,7 @@ export function BreadcrumbParts() {
   const [menuAt, setMenuAt] = useState<HTMLElement | null>(null);
   const [propertiesAt, setPropertiesAt] = useState<HTMLElement | null>(null);
   const lastRef = useRef<HTMLLIElement>(null);
+  const moreRef = useRef<HTMLButtonElement>(null);
   const level = levels.at(-1);
   const version = level && versionOf(level.chain);
   const lineage = useLineage(version);
@@ -104,7 +105,7 @@ export function BreadcrumbParts() {
                 last
                   ? e => {
                       e.preventDefault();
-                      setMenuAt(lastRef.current);
+                      setMenuAt(moreRef.current);
                     }
                   : undefined
               }
@@ -138,6 +139,7 @@ export function BreadcrumbParts() {
               </Button>
               {last && (
                 <IconButton
+                  ref={moreRef}
                   size="sm"
                   variant="plain"
                   color="neutral"
@@ -145,7 +147,7 @@ export function BreadcrumbParts() {
                   aria-label={t('tools.bitsmixer.properties.more')}
                   aria-expanded={!!menuAt}
                   data-bm-breadcrumb-more
-                  onClick={e => setMenuAt(e.currentTarget.parentElement)}
+                  onClick={e => setMenuAt(e.currentTarget)}
                 >
                   <LuEllipsis aria-hidden />
                   <HoverHint
@@ -170,7 +172,7 @@ export function BreadcrumbParts() {
             place: 'breadcrumb',
             version,
             lineage,
-            properties: () => setPropertiesAt(menuAt),
+            properties: () => setPropertiesAt(lastRef.current),
           }).map(({ key, run, ...item }) => (
             <ContextMenu.Item
               key={key}
@@ -281,7 +283,7 @@ export function BreadcrumbBar() {
       {t('tools.bitsmixer.chainEdit.useCopy')}
     </Button>
   ) : (
-    <span className={styles.note} data-bm-copy-outer>
+    <span className={styles.copyOuter} data-bm-copy-outer>
       {t('tools.bitsmixer.chainEdit.copyOuterFirst')}
     </span>
   );
@@ -316,11 +318,9 @@ export function BreadcrumbBar() {
         </Note>
       )}
       {!level.instance && (
-        <span className={styles.note} data-bm-breadcrumb-note="alone">
-          <LuInfo className={styles.noteIcon} aria-hidden />
+        <Note tone="alone" hint={t('tools.bitsmixer.chainEdit.aloneHint')}>
           {t('tools.bitsmixer.chainEdit.alone')}
-          <HoverHint hint={() => t('tools.bitsmixer.chainEdit.aloneHint')} placement="bottom" />
-        </span>
+        </Note>
       )}
       {line}
     </div>

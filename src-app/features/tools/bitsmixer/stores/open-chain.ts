@@ -490,9 +490,8 @@ export function bringVersions(version: ChainDoc, uses: readonly ChainDoc[]): boo
 setChainBringer(bringVersions);
 
 /**
- * Why a chain can't leave the document now, or null: it's built in to this BinEye (not the
- * document's to delete), its instances on the sheets and its uses inside other chains (how many
- * and where), or it's open
+ * Why a chain can't leave the document now: it is built in, it is open, or it is used.
+ * The first reason wins. A used chain reports how many references it has and where they are.
  */
 export function deleteRefusal(
   id: string

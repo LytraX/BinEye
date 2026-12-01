@@ -9,6 +9,7 @@
 #include "engine/evaluator.h"
 #include "engine/group.h"
 #include "graph_json.h"
+#include "vectors.h"
 
 #include <nlohmann/json.hpp>
 
@@ -264,6 +265,7 @@ struct Timed {
     double longestSlice = 0;
     std::vector<uint8_t> value; // copied out: the store goes with the run
     bool ok = false;
+    uint64_t sourceLoads = 0, sourceDrops = 0;
 };
 
 // One run on a fresh evaluator: the list made first (not timed), then `node`'s value whole
@@ -290,10 +292,14 @@ Timed timeRun(const std::string& spillRoot, const json& g, const char* node, con
     Request q;
     q.node = node;
     q.port = port;
+    const auto before = store.stats();
     auto t0 = Clock::now();
     TicketPtr tk = ev.request(q);
     out.ok = tk->wait(600000) && tk->outcome() == Ticket::Outcome::Value;
     out.ms = msSince(t0);
+    const auto after = store.stats();
+    out.sourceLoads = after.sourceReloads - before.sourceReloads;
+    out.sourceDrops = after.sourceDrops - before.sourceDrops;
     ev.setHooks({});
     out.longestSlice = longest;
     Rope w = tk->window();
@@ -353,6 +359,31 @@ void perItemTarget(Tally& t, const std::string& spillRoot, std::ofstream* report
     }
 }
 
+void perItemSource(Tally& t, const std::string& spillRoot, std::ofstream* report) {
+    constexpr size_t items = 512, size = items * 16;
+    std::vector<uint8_t> bytes(size);
+    GeneratedSource::fill("mix", 19, 0, bytes.data(), bytes.size());
+    json g = perItemGraph(items);
+    g["nodes"]["src"]["value"] = {{"lazy", {{"pattern", "mix"}, {"seed", 19}, {"size", size}}}};
+    const auto source = timeRun(spillRoot, g, "n", "o1", 1, 4096);
+    g["nodes"]["src"]["value"] = {{"hex", hexOf(bytes.data(), bytes.size())}};
+    const auto whole = timeRun(spillRoot, g, "n", "o1", 1, 4096);
+    Store store(config(spillRoot));
+    const auto rope = [&](const Timed& run) {
+        return ropeFromBytes(store, run.value.data(), run.value.size());
+    };
+    const bool ok = source.ok && whole.ok && sameItems(rope(source), rope(whole)) &&
+                    source.sourceLoads == 1 && source.sourceDrops == 1;
+    t.check(ok, "group reads a generated chunk once and releases it after the items");
+    if (report && *report)
+        *report << json{{"op", "chains"},
+                        {"case", "items from a generated source"},
+                        {"result", {{"items", items}, {"loads", source.sourceLoads}}},
+                        {"checks", {{"ok", ok}}}}
+                       .dump()
+                << "\n";
+}
+
 } // namespace
 
 static void innerListFirstChunk(Tally& t, const std::string& spillRoot) {
@@ -394,6 +425,7 @@ void runChainTests(Tally& t, const std::string& spillRoot, std::ofstream* report
     innerListFirstChunk(t, spillRoot);
     atTheLimit(t, spillRoot, report);
     editInside(t, spillRoot, report);
+    perItemSource(t, spillRoot, report);
     perItemTarget(t, spillRoot, report);
 }
 

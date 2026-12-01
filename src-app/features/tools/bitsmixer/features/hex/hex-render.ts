@@ -14,6 +14,7 @@ export const ROW_HEIGHT = 17;
 export const HEADER_HEIGHT = 20;
 export const HEX_FONT = '12px ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace';
 export const PAD_X = 10;
+export const SCROLLBAR_WIDTH = 10;
 
 export const HEX_COLORS = {
   offset: themeColor('tools.bitsmixer.hex.offset'),

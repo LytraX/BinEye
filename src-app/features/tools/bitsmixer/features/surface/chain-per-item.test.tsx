@@ -5,7 +5,7 @@
  * of the engine; the progress and the errors in words.
  */
 import { i18n } from '@i18n';
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
@@ -163,7 +163,7 @@ describe('Bypass and Repeat… on a chain instance', () => {
     expect(isBypassed(useSheetStore.getState().nodes[0])).toBe(true);
   });
 
-  it('greys both with the reason when the definition has no pair', () => {
+  it('greys both with a short reason and explains it on hover when the definition has no pair', async () => {
     load([instance('n1', twoIn)]);
     expect(canBypass(useSheetStore.getState().nodes[0])).toBe(false);
     const onRepeat = jest.fn();
@@ -172,7 +172,12 @@ describe('Bypass and Repeat… on a chain instance', () => {
       'Needs the chain’s main input and output, of one type: name them in its properties';
     for (const label of ['Bypass', 'Repeat…']) {
       const el = item(label) as HTMLElement;
-      expect(el.textContent).toContain(reason);
+      expect(el.textContent).toContain('Needs a main input and output');
+      expect(el).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.mouseEnter(el);
+      expect(await screen.findByText(reason)).toBeVisible();
+      fireEvent.mouseLeave(el);
+      await waitFor(() => expect(screen.queryByText(reason)).not.toBeInTheDocument());
       // Greyed: a click does nothing
       fireEvent.click(el);
     }

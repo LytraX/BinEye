@@ -1,6 +1,7 @@
 import { Children, cloneElement, ReactElement, useEffect, useState } from 'react';
 import { LuCheck, LuChevronRight } from 'react-icons/lu';
 import { shortcutManager } from '@services/shortcut-manager';
+import { HoverHint } from '@ui/controls/hint-tooltip';
 import { formatShortcut, hasShortcutsInChildren, hasTickedInChildren } from './utils';
 import { MenuItemProps, MenuSurfaceProps, MenuDividerProps } from './types';
 import { MenuDivider } from './menu-divider';
@@ -11,6 +12,7 @@ export function MenuItem({
   label,
   symbol,
   detail,
+  hint,
   checked,
   reserveTick,
   onAction,
@@ -127,7 +129,9 @@ export function MenuItem({
     <div
       className={`${styles.menuItem} ${symbol !== undefined ? styles.withSymbol : ''} ${
         detail !== undefined ? styles.withDetail : ''
-      } ${tickCol ? styles.withTick : ''} ${disabled ? styles.disabled : ''}`}
+      } ${tickCol ? styles.withTick : ''} ${disabled ? styles.disabled : ''} ${hint ? styles.withHint : ''}`}
+      aria-disabled={disabled || undefined}
+      aria-description={hint}
       onClick={handleClick}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
@@ -143,6 +147,7 @@ export function MenuItem({
       )}
       <span>{label}</span>
       {detail !== undefined && <span className={styles.menuItemDetail}>{detail}</span>}
+      {hint && <HoverHint hint={() => hint} placement="top" />}
       <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
         {shortcutText && <span className={styles.menuItemShortcut}>{shortcutText}</span>}
         {hasChildren && <LuChevronRight className={styles.submenuArrow} size={13} />}

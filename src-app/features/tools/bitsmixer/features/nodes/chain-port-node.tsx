@@ -33,8 +33,13 @@ import { dropScratch, scratchSource, useOpenChain } from '@/bitsmixer/stores/ope
 import { useRenameAsked } from '@/bitsmixer/stores/rename-request';
 import { ListLinesField } from '@/bitsmixer/features/lists/list-lines-field';
 import { NodeFold } from './node-fold';
-import { HEX_CHAR_WIDTH, hexLayout, hexWidth } from '../hex/hex-render';
-import { SCROLLBAR_WIDTH } from '../input-editor/hex-editor';
+import {
+  chainPortSize,
+  FIELD_HEIGHT,
+  FIELD_WIDTH,
+  HEX_FIELD_WIDTH,
+  LIST_FIELD_ROWS,
+} from './chain-port-layout';
 import { InputField } from '@/bitsmixer/features/input-editor/input-field';
 import { lookOf } from '@/bitsmixer/features/input-editor/input-value';
 import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
@@ -46,14 +51,6 @@ import { ChainMark } from './chain-node';
 import { ResultStrip } from './result-strip';
 import { NumberConstant } from './chain-number-constant';
 import styles from './bm-node.module.scss';
-
-const WIDTH = 280;
-/** The value editors' width inside the body's padding */
-const BODY_PADDING = 32;
-const FIELD_WIDTH = WIDTH - BODY_PADDING;
-// A 64 KiB constant has four offset digits. The editor reserves space for its frame and scrollbar.
-const HEX_FIELD_WIDTH = Math.ceil(hexWidth(hexLayout(4, 8), HEX_CHAR_WIDTH)) + SCROLLBAR_WIDTH + 2;
-const FIELD_HEIGHT = 120;
 
 /** What a port may carry (bitsmixer-chains.md 1.1): no `any` */
 export const PORT_TYPES = [
@@ -217,7 +214,7 @@ function ListConstant({
       value={text}
       badLine={badLine}
       label={label}
-      maxRows={8}
+      maxRows={LIST_FIELD_ROWS}
       onChange={setText}
       onBlur={() => {
         if (text === stored) return;
@@ -383,11 +380,7 @@ function ChainPortNodeComponent(props: BmNodeProps<ChainBoundaryNode>) {
       icon={<ChainMark />}
       accent={chainColor({})}
       textColor="rgba(0, 0, 0, 0.82)"
-      width={
-        open && input && (type === 'bytes' || type === 'text')
-          ? HEX_FIELD_WIDTH + BODY_PADDING
-          : WIDTH
-      }
+      width={chainPortSize(type, input && open).width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
       onHeaderDoubleClick={e => {

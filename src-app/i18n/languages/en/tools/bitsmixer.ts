@@ -48,6 +48,9 @@ export default {
       deleteUsed_one: 'Used once: {{places}}',
       deleteUsed_other: 'Used {{count}} times: {{places}}',
       deleteOpen: 'It’s open: close it first',
+      deleteUsedShort_one: 'Used once',
+      deleteUsedShort_other: 'Used {{count}} times',
+      deleteOpenShort: 'Chain is open',
       unreadableHolder: 'a chain this BinEye can’t read',
       deleteTitle: 'Delete {{name}}',
       deleteLibraryKeeps: 'Delete {{name}} from this document? The library keeps its own.',
@@ -285,6 +288,13 @@ export default {
       // Bypass and Repeat on a chain whose definition has no pair (bitsmixer-chains.md 3.3)
       chainNoPair:
         'Needs the chain’s main input and output, of one type: name them in its properties',
+      chainNoPairShort: 'Needs a main input and output',
+      noneCanBypass: 'No eligible nodes',
+      noneCanBypassHint: 'None of the selected nodes has a main input and output of the same type.',
+      noneCanRepeat: 'No eligible nodes',
+      noneCanRepeatHint: 'None of the selected nodes can run again on its own output.',
+      emptyQuery: 'Query is empty',
+      emptyQueryHint: 'Enter an expression before resetting the query.',
       label: 'Node menu',
       bypass: 'Bypass',
       turnOn: 'Turn on',
@@ -991,8 +1001,11 @@ export default {
   bypass: {
     // Why an op can't be bypassed, in its greyed menu item: its types (“bytes in, record out”)
     types: '{{from}} in, {{to}} out',
+    typesHint: 'the main input takes {{from}} and the main output gives {{to}}',
     noInput: 'nothing goes in to pass on',
+    noInputShort: 'Needs an input',
     ports: 'no input and output named to pass on',
+    portsShort: 'Needs a main input and output',
     // The quiet notice after toggling a selection with nodes that can't be bypassed
     skipped_one: '1 node skipped: it can’t be bypassed',
     skipped_other: '{{count}} nodes skipped: they can’t be bypassed',
@@ -1005,6 +1018,7 @@ export default {
   repeat: {
     // Why an op can't repeat, in its greyed menu item: bypass's reasons, or this one
     impure: 'its output changes from run to run',
+    impureShort: 'Output varies',
     // A document repeats a node whose op can't (a hand edit, a later spec)
     broken: 'Repeats, but it can’t ({{reason}}): it gives no value until repeat is off',
     skipped_one: '1 node skipped: it can’t repeat',
@@ -1543,6 +1557,9 @@ export default {
     // Inside a built-in chain: a copy of an inner chain would change the built-in one
     copyOuterFirst: 'Copy the outer chain first',
     builtInLabel: 'Built in',
+    renameReadOnlyShort: 'Read only',
+    renameReadOnly:
+      'The current chain definition is read only. Open the nested chain on its own to rename it.',
     builtIn: 'Built in: read-only',
     used_one: 'Used {{count}} time in this document: edits change every use',
     used_other: 'Used {{count}} times in this document: edits change every use',
@@ -1922,6 +1939,7 @@ export default {
       rename: 'Rename and card…',
       runChecks: 'Run checks',
       renameEditing: 'Finish editing the card first',
+      renameEditingShort: 'Card is being edited',
       remove: 'Remove',
       save: 'Save',
       cancel: 'Cancel',

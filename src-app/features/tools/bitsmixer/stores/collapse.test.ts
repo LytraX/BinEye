@@ -1,7 +1,6 @@
 import '@i18n';
 import type { BmEdge, BmUiNode, ChainNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
-import { INPUT_DEFAULT_SIZE } from './node-sizes';
+import { estimatedSize, INPUT_DEFAULT_SIZE } from './node-sizes';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
 import type { ChainDoc, InlineDataDoc, SourceDoc } from '@shared/format/bitsmixer/schema';
 import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
