@@ -52,6 +52,10 @@ src-app/features/tools/bitsmixer/features/document/
 - **Document history:** Edit › Undo and Edit › Redo act on the document history.
   Ctrl+Z undoes and Ctrl+Y or Ctrl+Shift+Z redoes. On macOS use Cmd+Z and Cmd+Shift+Z. A focused
   text field continues to handle its own typing history.
+  Revert starts a fresh page history, but VS Code keeps its own undo list. Undoing a step from
+  before the Revert leaves the sheet as it is, and VS Code shows the document as modified until
+  a redo, a save or another revert. A document restored from a backup stays modified when its
+  later edits are undone, until it is saved or reverted.
 
 ## The messages (protocol 3)
 
@@ -136,7 +140,9 @@ embedded data takes about 5 s per GB to save.
 
 VS Code asks for a backup about a second after each edit (`backupCustomDocument`), **into a new
 file each time** (`<workspace storage>/lytrax.bineye/<number>`), and gives it back as `backupId` after
-a window reload and after a quit with unsaved changes (hot exit). So a backup is two files:
+a window reload and after a quit with unsaved changes (hot exit). VS Code names that location with
+`file:` or, inside its user data folder, `vscode-userdata:`; both are files on this machine when the
+extension host runs locally, and a remote host refuses the backup. So a backup is two files:
 
 - **The record:** VS Code's file, a few bytes of JSON (`backups.ts`): `{ kind:
   "bitsmixer-backup", version: 1, side, size, gen }`. `side` is a file name in the record's own
