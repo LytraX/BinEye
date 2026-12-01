@@ -146,10 +146,10 @@ it, cached ones included.
 
 The store's rules:
 
-- **Inputs** are read into budgeted chunks and hashed when first pinned. Unpinning drops an input
-  chunk. A partial rope read of an already hashed input asks the source for the requested range
-  directly. A 4-byte MP3 frame header previously reloaded up to 1 MiB from the source and, for a
-  masked document entry, unmasked that entire chunk again.
+- **Inputs** are read into budgeted chunks and hashed when first pinned. The last pin drops an
+  input chunk unless an item walk retains it in the store's LRU. A partial rope read of an already
+  hashed input takes the requested range from the source, or from the resident chunk during an
+  item walk.
 - **Web file reads** of up to 64 KiB use a 512 KiB LRU cache in WebAssembly. It holds eight aligned
   blocks shared by opened files, document containers and the spill. A hit copies from memory
   without a trip to JavaScript. A larger read goes straight to the host. Writes, truncation and
@@ -1624,8 +1624,9 @@ parameter and the page's strips all refuse kind 2; the tests say so (`lift_tests
   copy, a slice of the list. The outputs' items are written into one sink per output, back to back,
   then `list::Builder` adds the index and the trailer. A streaming op is fed its item's pieces; a
   whole op is stepped (`WholeOp::step`). A long item runs across slices, the op kept.
-- **Slices, cancel, progress:** about a slice's budget of items a slice (an item's bytes plus 256),
-  so a cancel or an edit lands between items. The node's status gives `done` and `total` in items,
+- **Slices, cancel, progress:** the budget counts item bytes, item hashing, setup (256 per op run)
+  and source reads at the size actually loaded. A long item's key can yield between pieces, as its
+  op can. The node's status gives `done` and `total` in items,
   and `lift` facts: `{ items, done, reused, skipped, skippedList }` (`Session::liftToJson`, in the
   status and in each request's completion). A 1 M-item list cancels at once (0.14 ms natively,
   0.02 ms in WebAssembly in the tests), its longest slice 1.4 to 2 ms.
@@ -1637,6 +1638,11 @@ parameter and the page's strips all refuse kind 2; the tests say so (`lift_tests
   instead of running it. Items side by side there are shared as one slice. Changing one item of a
   100 k-item list runs that item alone (99,999 found). A list past 4 M items keeps no keys. The
   list's own value key is the node's as for any value (125 fix 2), and a skipped item runs again.
+- **Source chunks across items:** the lift or group job owns a `SourceChunkWalk`, shared by
+  memo-key hashing and the item ops, including nested work. A walk retains up to four source
+  chunks. At an item boundary it releases chunks the item did not touch. Cancellation and
+  completion release the remaining chunks. Idle retained chunks count against the store budget
+  and can be evicted under pressure. An active `ChunkPin` keeps the bytes valid for its reader.
 - **Bypass** passes the list through: a bypassed node's pair output is what its input gets.
   **Repeat** runs each pass on the whole list, the pass a lifted job; its text rule and `same` look
   at the items (`readableItems`, `sameItems`).

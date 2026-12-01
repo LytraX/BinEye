@@ -401,8 +401,8 @@ an op.
 
 **Bypass and Repeat…** in an instance's menu, as on an op: offered when its definition has a pair
 (`chainPair`: the properties' main input and output, or its one input and one output of one type),
-else greyed with "Needs the chain's main input and output, of one type: name them in its
-properties". Bypass is the document node's `bypass` (`setBypass`), drawn as a bypassed op is (the
+else greyed with "Needs a main input and output". Hovering explains where to name the pair.
+Bypass is the document node's `bypass` (`setBypass`), drawn as a bypassed op is (the
 frame dimmed, the pair's line across); Repeat… opens the Repeat popover, whose *It fails* is
 offered only when an op inside, at any depth, fails on its input (`chainFailsOnInput`), with
 "Nothing inside ‹chain› fails on its input, so it never fails" otherwise, and whose first mode is
@@ -574,7 +574,9 @@ definition as it edits a tab.
   - Words' number input, at the Number input's widths (up to 1024 bits, signed or not, its chips);
   - a segmented control (bool);
   - the List input's lines field (`ListLinesField`), the refused line marked. A numeric list's saved
-    decimal mark, grouping and number mode apply when a line is checked and when it runs.
+  decimal mark, grouping and number mode apply when a line is checked and when it runs. The
+  field checks number lines with the same reader options as the List input, including the
+  defaults. Its Jest test reads the engine's number-reader vectors.
 - A value that doesn't fit (`constantFits`) is said on its field and isn't committed.
 - A new port takes the next id never given in the chain (`lastPorts`, DOCUMENT.md) and the end of
   the order.
@@ -609,7 +611,9 @@ the key on the web: nothing collapses while typing):
   has no receivers exposes its first output. If its type cannot be a Chain port, the chain
   opens with a note naming the omitted output. Monitors stay in the definition;
 - port nodes use the existing nodes' bounds and the canvas gap. An input goes left of its
-  receivers and an output goes right of its source, down the column where the bounds are clear;
+  receivers and an output goes right of its source, down the column where the bounds are clear.
+  The canvas estimates chain input bounds with the value fold closed by default. Collapse
+  reserves room to unfold the values on inferred inputs that carry a constant.
 - the instance takes the selection's top left with the crossing wires and opens for editing.
   The new definition is named "Chain N". A chain with no ports shows "No inputs or outputs yet"
   and an *Open* button;
@@ -696,8 +700,9 @@ label, `promote-menu.tsx`):
   `visibleWhen` among the promoted ones.
 
 **The chain's actions** are assembled in `features/library/chain-menu.ts` for the instance, picker,
-library and breadcrumb. Each surface offers the actions it can apply there. The breadcrumb's
-*More* hint closes while the menu or properties are open.
+library and breadcrumb. Each surface offers the actions it can apply there. Disabled menu items
+give a short reason beside the label and the full explanation on hover. The breadcrumb's menu
+opens at its *More* button, whose hint closes while the menu or properties are open.
 
 **The chain's properties** (choose *Properties…* in the chain actions;
 `chain-properties.tsx`, in the app's menu surface by the part):
@@ -720,8 +725,9 @@ library and breadcrumb. Each surface offers the actions it can apply there. The 
 - A refused edit inside a definition puts the sheet store back as it was before it: nodes, wires,
   selection, z order, the id counter. Typing not yet committed is committed on its own first, on the
   sheet as it was, so a refused change never takes it with it.
-- An instance's title renames its chain in place too (its menu's *Rename*, F2): the card's name. A
-  built-in chain's is refused in words.
+- An instance's title renames its chain in place too (its menu's *Rename*, F2): the card's name.
+  Built-in chains have fixed names. An instance inside a read-only definition gives that reason
+  next to *Rename* if its own chain is editable on its own.
 - A card, pair or promotion edit starts from the version as committed (what was typed committed
   first), never from a body rebuilt from the sheet.
 
@@ -948,8 +954,9 @@ brought in first), *Properties…*, *Duplicate chain*, *Add to library* or *Revi
 opens the update dialog for every use on the tabs, `openUpdateDialog` given a version), *Export…*
 (the document's version when it holds the chain), *Pin* or *Unpin*, and for a chain the document
 holds (not one this BinEye ships) *Delete chain*. The item is greyed while the chain is open or
-in use. Its detail asks to close the chain first when both apply. Otherwise it gives the uses,
-for example "Used 3 times: Sheet 1, Sheet 2". Uses are the sheets' instances (an opaque one too), the
+in use. The open reason comes first, and its hint asks to close the chain. For a closed chain in use,
+the menu gives the count and its hint names the places, for example "Used 3 times: Sheet 1, Sheet 2".
+Uses are the sheets' instances (an opaque one too), the
 other chains' instances, and the references of an entry this BinEye can't read ("a chain this
 BinEye can't read"). Asked first ("The library keeps its own", or "It's in
 no library: it will be gone"); then every version of its id leaves the document (`deleteChain`,
@@ -972,8 +979,9 @@ for the export, unreadable files with their warning and the file's words), and f
 chosen:
 - *Edit*: the library's version into the document (or the document's, when it has that one) and
   opened on its own; the dialog closes (a card draft with changes asks first);
-- *Rename and card…*: the properties' card fields (`CardFields`, shared with the chain's
-  properties) on a draft, *Save* writing the library's file for the same hash (`writeCard`): no new
+- *Rename and card…* for an editable library chain: the properties' card fields (`CardFields`,
+  shared with the chain's properties) on a draft, *Save* writing the library's file for the same hash
+  (`writeCard`): no new
   version, no document marked. While a card is edited, another window's change of the chain
   updates the header, the checks and where it's used at once; the draft stays as typed. The write
   starts from the entry as it was when the edit began, so that change is met at *Save*, the one
