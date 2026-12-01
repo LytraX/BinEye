@@ -51,22 +51,20 @@ src-app/features/tools/bitsmixer/features/document/
   Progress and document messages appear as needed.
 - **Document history:** Edit › Undo and Edit › Redo act on the document history.
   Ctrl+Z undoes and Ctrl+Y or Ctrl+Shift+Z redoes. On macOS use Cmd+Z and Cmd+Shift+Z. A focused
-  text field continues to handle its own typing history.
-  Revert starts a fresh page history, but VS Code keeps its own undo list. Undoing a step from
-  before the Revert leaves the sheet as it is, and VS Code shows the document as modified until
-  a redo, a save or another revert. A document restored from a backup stays modified when its
-  later edits are undone, until it is saved or reverted.
+  text field continues to handle its own typing history; the Input's hex editor has none of its
+  own, so its undo keys are the sheet's. VS Code's list of steps and the page's history are the
+  same list (see "Document history" below).
 
-## The messages (protocol 3)
+## The messages (protocol 4)
 
 `src-shared/typescript/tools/bitsmixer/vscode/protocol.ts`, beside Words' `tools/words/vscode/protocol.ts`,
 which doesn't change. Every message is a `{ type, ... }` object:
 
-| Kind | Shape | |
-| --- | --- | --- |
-| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }` | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `edit` (step ID and label), `pick` and `pickSave` (each with `document`, the dialog filter's name in the page's words, for a chain import or export, task 175), `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal` (task 114 fix 1), `library` (task 171) |
-| ask (extension → page) | `{ type: 'bmAsk', id, op, ... }`, answered by `{ type: 'bmAnswer', id, ok, ... }` | `save`, `saved`, `backup`, `revert`, `history` (step ID and direction), `pull` (a piece of a file the page serves), `release` |
-| event (extension → page) | `{ type: 'bmEvent', event, ... }` | `trust`, `focus`, `sweep`, `library` (task 171) |
+| Kind                       | Shape                                                                             |                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }`     | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `edit` (step ID, label, and whether the document differs from its file), `unsaved`, `pick` and `pickSave` (each with `document`, the dialog filter's name in the page's words, for a chain import or export, task 175), `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal` (task 114 fix 1), `library` (task 171) |
+| ask (extension → page)     | `{ type: 'bmAsk', id, op, ... }`, answered by `{ type: 'bmAnswer', id, ok, ... }` | `save`, `saved`, `backup`, `revert`, `history` (step ID and direction; answered with whether the page did it, what it did, and whether the document differs from its file), `pull` (a piece of a file the page serves), `release`                                                                                                                                                                                          |
+| event (extension → page)   | `{ type: 'bmEvent', event, ... }`                                                 | `trust`, `focus`, `sweep`, `library` (task 171)                                                                                                                                                                                                                                                                                                                                                                            |
 
 - **Hostile input:** each side checks every field before it acts. A malformed request or ask that
   has an id is answered with `bad-request` or `bad-ask`, so nothing waits forever for it. Tokens
@@ -91,14 +89,46 @@ which doesn't change. Every message is a `{ type, ... }` object:
 
 **Edits** go to the **working copy** (`work-<generation>`, a container of the page's own in the same
 folder), appended 300 ms after the last change as on the other hosts: the manifest and only the
-entries embedded since the last save. Each completed step sends `edit`. The provider fires a
-`CustomDocumentEditEvent` with that step's label and callbacks, and VS Code tracks the save point.
-The callbacks ask the page to undo or redo the given step. Revert and startup load a fresh page
-history. The workbench may still call back for an older step after the page reaches its history
-limit. The page leaves the document in place when it receives such an ID.
+entries embedded since the last save. Each step sends `edit`, and the provider fires a
+`CustomDocumentEditEvent` with that step's label and callbacks; the callbacks ask the page to undo
+or redo the given step.
+
+## Document history
+
+VS Code's custom editor model keeps the edits an extension reports, the index it is at and a save
+point. Reading the workbench's source (the custom editor model, Insiders `0d15d4d602`):
+
+- a reported edit drops the edits after the index and becomes the index; undo and redo move the
+  index before the extension's callback runs;
+- a save sets the save point to the index when the save resolves; a revert sets the index to the
+  save point and drops the edits after it;
+- the document shows modified when a content change was signalled, else, once an edit was reported,
+  when the index differs from the save point, else when it came from a backup.
+
+So the document shows clean whenever the index equals the save point, whatever it holds. The page
+and the extension keep the two lists the same, and the extension (`edit-model.ts`) mirrors VS Code's
+bookkeeping to find the cases where they could differ:
+
+- **A step is reported when it opens.** A field's typing is a step from its first key, so VS Code's
+  top is always the page's top; the page's undo of it first ends the typing. Typing that ends
+  with no change leaves no step on the page, and a request for it is answered as done.
+- **A step made while a save runs** waits: the page holds the steps made after it took the saved
+  content until it has answered the extension's Save request, and the extension reports them after
+  the save has resolved, so VS Code's save point doesn't cover them.
+- **Revert keeps the steps up to the save point** and drops the rest, as VS Code does, so later
+  undo and redo find their steps. Their embedded bytes stay in the history's archive.
+- **A restored backup is a step** over the file's content (its undo leaves the file's content,
+  clean). When the file changed since the backup, the page says so (`unsaved`) and the document
+  stays modified.
+- **A request the page can't honour** (a step past its 200 steps or its bytes bound, or a page that is
+  busy or reading another document) is logged, tells the user in words, and keeps the document
+  modified until a save or a revert. A new edit that lands on the save point's index does the same.
+  These two cases are the only content changes the extension sends; VS Code's API names one kind of
+  event for an editor, and these are the only way to keep a document modified that no edit
+  describes.
 
 **A change on disk** to an open sheet's own file isn't picked up (VS Code doesn't reload a custom
-editor's document): *Revert* reads it again. Watchers wait (DOCUMENT.md).
+editor's document): _Revert_ reads it again. Watchers wait (DOCUMENT.md).
 
 ## Saving
 
@@ -124,12 +154,12 @@ compacts and the extension writes**; there's no appended save:
 Measured (task 113, VS Code Insiders 1.147, this PC's NVMe, an installed `.vsix`; the extension's
 log):
 
-| Sheet | Bytes | Compact | Copy | Flush | Rename | All |
-| --- | --- | --- | --- | --- | --- | --- |
-| 300 KB embedded, a 2 GiB link, an Input node (Save As) | 409,838 | 85.6 ms | 23.6 ms | 1.7 ms | 1.2 ms | 112.6 ms |
-| 16 MiB embedded (Save As) | 16,778,638 | 109.2 ms | 101.1 ms | 6.6 ms | 1.2 ms | 218.6 ms |
-| 64 MiB embedded (Save As) | 67,110,824 | 183.8 ms | 322.0 ms | 23.5 ms | 1.3 ms | 531.1 ms |
-| the same, an edit, then Save | 67,111,067 | | | | | 477 ms (wall) |
+| Sheet                                                  | Bytes      | Compact  | Copy     | Flush   | Rename | All           |
+| ------------------------------------------------------ | ---------- | -------- | -------- | ------- | ------ | ------------- |
+| 300 KB embedded, a 2 GiB link, an Input node (Save As) | 409,838    | 85.6 ms  | 23.6 ms  | 1.7 ms  | 1.2 ms | 112.6 ms      |
+| 16 MiB embedded (Save As)                              | 16,778,638 | 109.2 ms | 101.1 ms | 6.6 ms  | 1.2 ms | 218.6 ms      |
+| 64 MiB embedded (Save As)                              | 67,110,824 | 183.8 ms | 322.0 ms | 23.5 ms | 1.3 ms | 531.1 ms      |
+| the same, an edit, then Save                           | 67,111,067 |          |          |         |        | 477 ms (wall) |
 
 The copy runs at about 200 MB/s (the webview's pieces to the extension), so a sheet with large
 embedded data takes about 5 s per GB to save.
@@ -145,7 +175,7 @@ a window reload and after a quit with unsaved changes (hot exit). VS Code names 
 extension host runs locally, and a remote host refuses the backup. So a backup is two files:
 
 - **The record:** VS Code's file, a few bytes of JSON (`backups.ts`): `{ kind:
-  "bitsmixer-backup", version: 1, side, size, gen }`. `side` is a file name in the record's own
+"bitsmixer-backup", version: 1, side, size, gen }`. `side` is a file name in the record's own
   folder, never a path.
 - **The side file** (`bitsmixer-<24 hex>.work`, beside the records): a mirror of the page's
   working copy, which holds the manifest and only what was embedded since the last save; the saved
@@ -198,7 +228,7 @@ for the user's Insiders), one file per OPFS file.
 **Export and import** (task 175) use the editor's existing file requests, each with `document:
 true` (the dialogs' filter is the BitsMixer document's; the field is optional, so the protocol's
 version is unchanged): an export is `pickSave`, the document written by the engine into the
-editor's folder, then `writeFile` from that token, as *Save the data as a file* is; an import is
+editor's folder, then `writeFile` from that token, as _Save the data as a file_ is; an import is
 `pick`, the file copied into the editor's folder (`copyOpened`) and read by the engine's `docOpen`.
 Neither opens an editor: an exported file opened later is a document.
 
@@ -212,7 +242,7 @@ HOST.md, "The chain library").
   by the extension (`parseLibraryOp`); the reply is `{ reply }`, that operation's own reply.
 - **A write** is `files.ts`'s `writeAtomically`, as a Save's: a temp file beside the file, written
   in full, `fsync`ed, renamed over it (`renameOver`, retried while Windows refuses it for a moment).
-  A move to or from *Removed* is a `renameOver` too. A file is read as strict UTF-8
+  A move to or from _Removed_ is a `renameOver` too. A file is read as strict UTF-8
   (`libraryTextOf`): bytes that aren't UTF-8 read as the empty text, which no check accepts.
 - **The lock** (`fileLock`): every VS Code window has its own extension host, so the lock is a
   file, `<library>/.lock`, made by an exclusive create (`open(path, 'wx')`: `O_EXCL` on POSIX,
@@ -268,7 +298,7 @@ step in `library-host.test.ts` through an injected `LockFs`.
 ## Links (bitsmixer-sources.md 6, 7)
 
 - **The rules run in the extension host,** in TypeScript: `src-shared/typescript/tools/bitsmixer/links/
-  rules.ts` is `Links.cpp`'s classify and `EngineHost.cpp`'s resolve ported, with tests
+rules.ts` is `Links.cpp`'s classify and `EngineHost.cpp`'s resolve ported, with tests
   (`rules.test.ts`) that mirror `bm-links-tests` case for case, plus the path rules and the
   resolve order. A change to one set of rules is a change to both.
   - refused (`unsupported-here`): device names, `\\.\`, `\\?\GLOBALROOT`, streams, `/proc`, `/sys`,
@@ -284,7 +314,7 @@ step in `library-host.test.ts` through an injected `LockFs`.
 - **A link's bytes are copied into the editor's folder** when it resolves (its File node's strip
   reads it at once) and the engine reads the copy, a snapshot by construction. A link whose size
   differs is `changed` before anything is copied; one of the same size but another time is copied,
-  then compared by its quick fingerprint. *Reload* and *Locate…* copy again and drop the old copy.
+  then compared by its quick fingerprint. _Reload_ and _Locate…_ copy again and drop the old copy.
 - **Change detection:** a `stat` through the extension when the window comes back (VS Code's
   window focus, sent as `focus`) and on the page's own focus and visibility. `auto-reload` and
   watchers wait.
@@ -295,19 +325,19 @@ step in `library-host.test.ts` through an injected `LockFs`.
   the extension knows (`LinksHost.known`): a file its open dialog gave or a save went to this
   session, an allowed network link, or a link this document's approvals hold. Any other path is
   refused (`not-approved`), whatever the page names (`links-host.test.ts`). Proven in Insiders: a
-  file loaded into an Input node, then *Show in folder* by a real click: Explorer opened on its
-  folder with the file selected. Since task 126 a refused path asks in the popover, and *Allow*
+  file loaded into an Input node, then _Show in folder_ by a real click: Explorer opened on its
+  folder with the file selected. Since task 126 a refused path asks in the popover, and _Allow_
   (`allow`) approves it for the document before the `reveal` is asked again.
 - **An embedded source's file read again** (task 126; DOCUMENT.md, "Embedded data read again"):
-  *Update from the file* and *Link to this file* resolve the `origin` through `resolve`, as a link,
+  _Update from the file_ and _Link to this file_ resolve the `origin` through `resolve`, as a link,
   and the file it lets through is copied in for the engine. A file picked in the extension's
   dialog to embed is approved for the document as it's picked (`linkCreated`). Proven in Insiders
   (a packaged `.vsix`): a File node embedded `pom.xml` through the dialog; the file changed,
-  *Update from the file* embedded a new entry (`sources/src-1/2.bin`, 50 B); *Show in folder*
-  opened Explorer without a question; with the origin pointed at a file never picked there, *Show
-  in folder* asked, *Allow* opened Explorer, and *Update from the file* then read it without
+  _Update from the file_ embedded a new entry (`sources/src-1/2.bin`, 50 B); _Show in folder_
+  opened Explorer without a question; with the origin pointed at a file never picked there, _Show
+  in folder_ asked, _Allow_ opened Explorer, and _Update from the file_ then read it without
   asking (`sources/src-1/3.bin`).
-- **States reached in VS Code** (task 113): `changed` (and *Reload*), `missing` (and *Locate…*
+- **States reached in VS Code** (task 113): `changed` (and _Reload_), `missing` (and _Locate…_
   through the extension's dialog), `awaiting-approval` (a foreign sheet, a copied sheet, Restricted
   Mode), `unsupported-here` (`C:\CON`), `blocked` (a file another process held exclusively; the
   network host VS Code refused).
@@ -319,7 +349,7 @@ The extension declares `untrustedWorkspaces: { supported: "limited" }`.
 - In **Restricted Mode** a sheet opens and its embedded inputs work. **Every link is
   `awaiting-approval`,** whatever the approvals say, and nothing is touched: the extension answers
   `resolve` from the path's text alone. The source's popover says why ("This window is in
-  Restricted Mode: … is read once you trust this folder") and shows *Allow* disabled; the sheet's
+  Restricted Mode: … is read once you trust this folder") and shows _Allow_ disabled; the sheet's
   line says "Restricted Mode: N linked files are read once you trust this folder". The extension
   refuses `allow` and `stat` there too.
 - **Trusting the workspace lifts it at once,** without reopening: the extension sends `trust`, and
@@ -329,7 +359,7 @@ Proven (task 113): a sheet's approved link and a foreign sheet's links waited in
 folder; a link to a nonexistent path stayed `awaiting-approval` (a stat would have made it
 `missing`), a file held exclusively by another process stayed `awaiting-approval` (an open would
 have made it `blocked`), the DNS cache gained no entry for the network host, and the private file
-system held no copy of the 64 MiB link. After *Trust*, the approved link was `ready`, and the
+system held no copy of the 64 MiB link. After _Trust_, the approved link was `ready`, and the
 foreign sheet's links asked as any foreign sheet's do.
 
 **Remote workspaces** (SSH, WSL, containers): the extension host and its paths are the remote's,
@@ -350,7 +380,7 @@ holds everything, embedded data included).
 
 - **The view** (`src-vscode/src/view/`) lists every `*.bineye` of the workspace, as before; a
   BitsMixer sheet's row has BitsMixer's icon and opens in BitsMixer's editor, anything else in
-  Words' (`editorFor` in `documents.ts`, by the name, tested). *Open Document…* chooses the same way.
+  Words' (`editorFor` in `documents.ts`, by the name, tested). _Open Document…_ chooses the same way.
 - **The file icon** is a `languages` contribution (`bineye-bitsmixer-sheet`, `.bitsmixer.bineye`,
   `assets/bitsmixericon.png`), as Words' is: VS Code shows a language's icon for its files in the
   explorer and the tab when the icon theme has none. For a binary file it is the only way short of
