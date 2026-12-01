@@ -260,6 +260,8 @@ documents" in red under the toolbar). A release embeds its own page, so the two 
     current), so only the desktop needs this.
   - 4 (task 143): the working-copy ops take the document's file (`docPath`), and `workMove`.
   - 5 (task 171): `__bmDocFile`'s `library`.
+  - 6: `__bmHistoryMenu(editing, undo, redo)` updates the macOS Edit menu. AppKit handles
+    field undo and redo when a field has focus. Otherwise the native items call the page.
 
 Proven (task 114): the page of this change under a debug build of the commit before it (which has
 `__bmDocFile` but no version) said "older", turned the four buttons off, put nothing in the

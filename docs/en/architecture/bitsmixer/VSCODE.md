@@ -48,23 +48,20 @@ src-app/features/tools/bitsmixer/features/document/
   counted 29 files) to 1,745,761 bytes (33): the `.wasm` (1,683,674 bytes; 640 KB gzipped), the
   glue (14,050), the worker (11,947) and BitsMixer's icon (121,799).
 - **VS Code owns the file:** the tab, its dirty dot, Save, Save As, Revert, backups and hot exit.
-  The page's toolbar shows only a long copy's or save's progress and its messages, and takes no
-  room otherwise.
-- **Undo after Collapse:** Ctrl+Z (Cmd+Z on macOS) in the focused BitsMixer editor forwards a page
-  command. The page applies the Collapse checkpoint outside fields and menus. The checkpoint lasts
-  until undo, a document load, or another Collapse, and applies while the collapsed graph is intact.
-  **Edit › Undo** in the menu bar invokes the workbench's Undo command. Use the shortcut in the
-  focused sheet for the checkpoint. General undo/redo will take over this first step (see UI.md).
+  The page's toolbar provides Undo and Redo and shows progress and document messages.
+- **Document history:** Edit › Undo and Edit › Redo act on the same steps as the page's toolbar.
+  Ctrl+Z undoes and Ctrl+Y or Ctrl+Shift+Z redoes. On macOS use Cmd+Z and Cmd+Shift+Z. A focused
+  text field continues to handle its own typing history.
 
-## The messages (protocol 2)
+## The messages (protocol 3)
 
 `src-shared/typescript/tools/bitsmixer/vscode/protocol.ts`, beside Words' `tools/words/vscode/protocol.ts`,
 which doesn't change. Every message is a `{ type, ... }` object:
 
 | Kind | Shape | |
 | --- | --- | --- |
-| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }` | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `edit`, `pick` and `pickSave` (each with `document`, the dialog filter's name in the page's words, for a chain import or export, task 175), `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal` (task 114 fix 1), `library` (task 171) |
-| ask (extension → page) | `{ type: 'bmAsk', id, op, ... }`, answered by `{ type: 'bmAnswer', id, ok, ... }` | `save`, `saved`, `backup`, `revert`, `pull` (a piece of a file the page serves), `release` |
+| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }` | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `edit` (step ID and label), `historyCommand`, `pick` and `pickSave` (each with `document`, the dialog filter's name in the page's words, for a chain import or export, task 175), `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal` (task 114 fix 1), `library` (task 171) |
+| ask (extension → page) | `{ type: 'bmAsk', id, op, ... }`, answered by `{ type: 'bmAnswer', id, ok, ... }` | `save`, `saved`, `backup`, `revert`, `history` (step ID and direction), `pull` (a piece of a file the page serves), `release` |
 | event (extension → page) | `{ type: 'bmEvent', event, ... }` | `trust`, `focus`, `sweep`, `library` (task 171) |
 
 - **Hostile input:** each side checks every field before it acts. A malformed request or ask that
@@ -90,8 +87,11 @@ which doesn't change. Every message is a `{ type, ... }` object:
 
 **Edits** go to the **working copy** (`work-<generation>`, a container of the page's own in the same
 folder), appended 300 ms after the last change as on the other hosts: the manifest and only the
-entries embedded since the last save. Each change also sends `edit`, a
-`CustomDocumentContentChangeEvent`: VS Code marks the document dirty.
+entries embedded since the last save. Each completed step sends `edit`. The provider fires a
+`CustomDocumentEditEvent` with that step's label and callbacks, and VS Code tracks the save point.
+The callbacks ask the page to undo or redo the given step. Revert and startup load a fresh page
+history. The workbench may still call back for an older step after the page reaches its history
+limit. The page leaves the document in place when it receives such an ID.
 
 **A change on disk** to an open sheet's own file isn't picked up (VS Code doesn't reload a custom
 editor's document): *Revert* reads it again. Watchers wait (DOCUMENT.md).

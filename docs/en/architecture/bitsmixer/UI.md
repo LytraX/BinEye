@@ -627,16 +627,15 @@ the key on the web: nothing collapses while typing):
   64 KiB, 1 MiB together, 16 deep, an effect).
 
 **Collapse all into a chain** uses the same operation on a tab's nodes, with File nodes outside.
-The Collapse checkpoint restores the sheet, values and versions together, including the parent
-version when the collapse was inside a definition. See **Undo after collapse** for the shortcut and
-lifetime.
+Undo restores the sheet, values and versions together, including the parent version when the
+collapse was inside a definition.
 
 **Save as a chain in the library…** is in the tab's menu. It takes a copy through the same
 boundary inference, opens the card for naming and writing details, and passes the result to
 `addVersions`. The tab, its data and the document's chain catalogue stay as they were.
 
 **Duplicate chain** copies the chosen version and its card under a new document id, then opens it
-on its own with an empty history. It takes the first free name among document and library chains
+on its own as a new document chain. It takes the first free name among document and library chains
 using " copy", " copy 2", and so on. The comparison ignores case, and duplicating "X copy" stays
 in the "X copy" series. It is available on an instance, in the picker and library,
 and from the breadcrumb. The copy can be added to the library from its chain actions.
@@ -3756,8 +3755,7 @@ unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
   it can't be bypassed", `bypass-notice.tsx`, 3.5 s). A node a document bypasses without a pair is
   only ever turned on.
 - **It's an edit** like a parameter's: `"bypass": true` on the node (DOCUMENT.md), marked `*`,
-  written to the working copy. The glue sends `setBypass`, never a reload. Bypass has no undo (on
-  any host).
+  written to the working copy and included in the sheet history. The glue sends `setBypass`.
 - **The look:** the header muted (`nodes.bypassedHeader`, `nodes.bypassedText`), the rows dimmed to
   42 % and brought up to 80 % under the pointer or the focus: the parameters still read and change,
   and a change is kept for when it's turned on. A quiet curve in the wire's colour goes from the
@@ -4037,23 +4035,33 @@ wire, a parameter, a value, a pin, a sheet added, renamed, reordered or closed, 
 setting.
 
 **In VS Code** (task 113, [VSCODE.md](VSCODE.md)) VS Code owns the file: its tab and dirty dot,
-Save, Save As, Revert. The toolbar shows only a long copy's or save's progress and its messages,
-and takes no room otherwise; the app's Open, New and the sheet's drop hint aren't there (files come
-from the extension's dialogs).
+Save, Save As and Revert. The toolbar shows Undo, Redo, progress and document messages. Open and
+New use VS Code's dialogs.
 
-**Undo after collapse** restores the pre-collapse sheet and document versions in one step.
-The checkpoint survives navigation and viewport changes until it is undone, replaced by another
-collapse, or cleared by a document load. It applies while the collapsed graph is still intact.
-In the browser the canvas handles Ctrl+Z or Cmd+Z. In VS Code the focused custom editor's
-keybinding forwards the same shortcut to the page. Both paths leave fields and menus to handle
-their own keys.
+### Undo and redo
 
-**Undo** after Collapse is the first step of general undo/redo. General undo belongs to the sheet
-store. The manifest's projection (`manifest-glue.ts`) is what changes, so an undo step is a manifest
-diff, and the working copy's write already follows the same changes. Its two buttons go in the
-toolbar's row after *Save As*. General undo takes over the Collapse checkpoint and gives VS Code
-an edit with undo and redo handlers (`CustomDocumentEditEvent`). BitsMixer's content changes
-(`CustomDocumentContentChangeEvent`) currently mark the document dirty.
+A document keeps its 200 most recent edits across all of its tabs. A new edit clears the redo
+branch. Saves keep the history, and opening another document or reverting starts a fresh history.
+Undoing to the saved state clears the unsaved mark. The working copy follows every undo and redo.
+
+Moving or resizing a node commits on release. Typing in a field groups changes until a pause of
+half a second, or until the field commits on blur or Enter. Operations that change several parts of
+the document, such as Collapse, Expand and closing a sheet, are single steps. A step remembers the
+document's nodes, wires, tab contents and order, chain versions, source references and speed notes
+setting. Undo and redo return to the tab and definition where the change was made, select the
+affected nodes and pan only if they are all out of view. A definition restored by undo loses the
+version created by the undone edit.
+
+Use **Undo** and **Redo** next to **Save As**, or press **Ctrl+Z** to undo and **Ctrl+Shift+Z**
+or **Ctrl+Y** to redo on Windows and Linux. On macOS press **Cmd+Z** or **Cmd+Shift+Z**.
+The buttons show the action and shortcut on hover. Text fields handle their own typing history
+while focused. VS Code also handles document history through its **Edit** menu and shows the
+history buttons in the editor. The macOS desktop **Edit** menu follows the sheet when the canvas
+has focus and the text field when it has focus. Rebuild the desktop app to update its bindings.
+
+Library writes are independent of document history. Undo restores the document's own copy of a
+chain even if the library copy has changed. Linked files remain references to their external
+files. Embedded bytes needed by retained steps stay available for the open session.
 
 ## The canvas's rule
 
