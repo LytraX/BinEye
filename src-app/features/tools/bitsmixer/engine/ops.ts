@@ -85,13 +85,10 @@ export function bypassReason(spec: OpSpec, short?: boolean): string | null {
   if (isBypassPair(p)) return null;
   const type = (v: string) => i18n.t(`tools.bitsmixer.types.${v}` as TranslationKey);
   if (p.kind === 'types') {
-    return i18n.t(
-      short === false ? 'tools.bitsmixer.bypass.typesHint' : 'tools.bitsmixer.bypass.types',
-      {
-        from: type(p.from),
-        to: type(p.to),
-      }
-    );
+    return i18n.t(short ? 'tools.bitsmixer.bypass.types' : 'tools.bitsmixer.bypass.typesHint', {
+      from: type(p.from),
+      to: type(p.to),
+    });
   }
   if (p.kind === 'noInput')
     return i18n.t(short ? 'tools.bitsmixer.bypass.noInputShort' : 'tools.bitsmixer.bypass.noInput');
@@ -139,11 +136,11 @@ export function errorText(
   const spec = opId ? specOf(opId) : undefined;
   // A document bypasses an op that can't be: why, from the op's types, not its node id
   if (error.key === 'engine.errors.bypassNoPair' && spec) {
-    return i18n.t('tools.bitsmixer.bypass.broken', { reason: bypassReason(spec) ?? '' });
+    return i18n.t('tools.bitsmixer.bypass.broken', { reason: bypassReason(spec, true) ?? '' });
   }
   // The same for repeat
   if (error.key === 'engine.errors.repeatNoPair' && spec) {
-    return i18n.t('tools.bitsmixer.repeat.broken', { reason: repeatReason(spec) ?? '' });
+    return i18n.t('tools.bitsmixer.repeat.broken', { reason: repeatReason(spec, true) ?? '' });
   }
   // Until it fails, on an op that never fails: a document's
   if (error.key === 'engine.errors.repeatNeverFails' && spec) {

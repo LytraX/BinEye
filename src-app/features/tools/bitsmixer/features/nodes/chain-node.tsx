@@ -60,7 +60,10 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
       sayRefused(t('tools.bitsmixer.chainEdit.refused.builtIn', { name: definition.card.name }));
       return;
     }
-    if (shownReadOnly()) return;
+    if (shownReadOnly()) {
+      sayRefused(t('tools.bitsmixer.chainEdit.renameReadOnly'));
+      return;
+    }
     const title = document.querySelector(
       `[data-bm-node-header="${node.id}"] [data-node-canvas-title]`
     );

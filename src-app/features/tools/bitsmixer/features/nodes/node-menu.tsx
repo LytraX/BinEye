@@ -30,7 +30,8 @@ import { collapse, expand } from '@/bitsmixer/stores/chain-actions';
 import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useLineage } from '@/bitsmixer/stores/library-store';
 import { chainActions } from '@/bitsmixer/features/library/chain-menu';
-import { asTr } from '@/bitsmixer/utils/tr';
+import { asTr, type Tr } from '@/bitsmixer/utils/tr';
+import type { ChainNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 
 /** Collapse's keys: the selection's shortcut */
 export const COLLAPSE_KEYS = ['Ctrl', 'G'];
@@ -60,6 +61,36 @@ function virtualAt(at: { x: number; y: number }) {
         toJSON: () => ({}),
       }) as DOMRect,
   };
+}
+
+interface MenuAction {
+  label: string;
+  disabled: boolean;
+  detail?: string;
+  hint?: string;
+}
+
+function refusal(
+  t: Tr,
+  node: ChainNode | OpNode,
+  allowed: boolean,
+  reason: typeof bypassReason
+): Pick<MenuAction, 'detail' | 'hint'> {
+  if (allowed) return {};
+  if (node.kind === 'chain') {
+    return {
+      detail: t('tools.bitsmixer.nodes.menu.chainNoPairShort'),
+      hint: t('tools.bitsmixer.nodes.menu.chainNoPair'),
+    };
+  }
+  const spec = specOf(node.op);
+  if (!spec) {
+    return {
+      detail: t('tools.bitsmixer.nodes.menu.unknownOpShort'),
+      hint: t('tools.bitsmixer.nodes.menu.unknownOpHint', { op: node.op }),
+    };
+  }
+  return { detail: reason(spec, true) ?? undefined, hint: reason(spec) ?? undefined };
 }
 
 export function NodeMenu({
@@ -114,22 +145,6 @@ export function NodeMenu({
   ) : null;
 
   // A node of a selection of several: the item is the selection's
-  const spec = node.kind === 'op' ? specOf(node.op) : undefined;
-  const noPair = {
-    detail: t('tools.bitsmixer.nodes.menu.chainNoPairShort'),
-    hint: t('tools.bitsmixer.nodes.menu.chainNoPair'),
-  };
-  const refusal = (allowed: boolean, reason: typeof bypassReason) => {
-    if (allowed) return {};
-    if (!spec) return noPair;
-    return { detail: reason(spec, true) ?? undefined, hint: reason(spec, false) ?? undefined };
-  };
-  interface MenuAction {
-    label: string;
-    disabled: boolean;
-    detail?: string;
-    hint?: string;
-  }
   let item: MenuAction;
   if (several) {
     const nodes = useSheetStore.getState().nodes.filter(n => selected.includes(n.id));
@@ -154,7 +169,7 @@ export function NodeMenu({
     item = {
       label: t('tools.bitsmixer.nodes.menu.bypass'),
       disabled: !allowed,
-      ...refusal(allowed, bypassReason),
+      ...refusal(asTr(t), node, allowed, bypassReason),
     };
   }
 
@@ -178,7 +193,7 @@ export function NodeMenu({
     repeat = {
       label: t('tools.bitsmixer.nodes.menu.repeat'),
       disabled: !allowed,
-      ...refusal(allowed, repeatReason),
+      ...refusal(asTr(t), node, allowed, repeatReason),
       ids: allowed ? [nodeId] : [],
       skipped: 0,
     };

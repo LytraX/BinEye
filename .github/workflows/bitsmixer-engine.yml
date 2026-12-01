@@ -399,8 +399,12 @@ jobs:
         run: |
           npm ci
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ninja-build
+          llvm_version="${CXX##*-}"
+          sudo apt-get install -y --no-install-recommends ninja-build "llvm-$llvm_version"
           "$CXX" --version
+          symbolizer="$(command -v "llvm-symbolizer-$llvm_version")"
+          "$symbolizer" --version
+          echo "ASAN_SYMBOLIZER_PATH=$symbolizer" >> "$GITHUB_ENV"
 
       - name: Setup vcpkg
         uses: ./.github/actions/setup-vcpkg
@@ -417,6 +421,7 @@ jobs:
           TSAN_OPTIONS: halt_on_error=1 second_deadlock_stack=1
           ASAN_OPTIONS: detect_leaks=1 halt_on_error=1
         run: |
+          export TSAN_OPTIONS="$TSAN_OPTIONS:external_symbolizer_path=$ASAN_SYMBOLIZER_PATH"
           node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/engine" \
             --suites core,vectors,graphs,concurrency --scale 1 --timeout 40
 

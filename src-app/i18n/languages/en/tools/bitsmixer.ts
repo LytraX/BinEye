@@ -286,9 +286,10 @@ export default {
     // A node's menu: its More button and a right-click on its header
     menu: {
       // Bypass and Repeat on a chain whose definition has no pair (bitsmixer-chains.md 3.3)
-      chainNoPair:
-        'Needs the chain’s main input and output, of one type: name them in its properties',
+      chainNoPair: 'Name a main input and output of the same type in the chain’s properties.',
       chainNoPairShort: 'Needs a main input and output',
+      unknownOpShort: 'Unknown operation',
+      unknownOpHint: 'This version of BinEye doesn’t know the operation {{op}}.',
       noneCanBypass: 'No eligible nodes',
       noneCanBypassHint: 'None of the selected nodes has a main input and output of the same type.',
       noneCanRepeat: 'No eligible nodes',
@@ -1001,10 +1002,10 @@ export default {
   bypass: {
     // Why an op can't be bypassed, in its greyed menu item: its types (“bytes in, record out”)
     types: '{{from}} in, {{to}} out',
-    typesHint: 'the main input takes {{from}} and the main output gives {{to}}',
-    noInput: 'nothing goes in to pass on',
+    typesHint: 'The main input takes {{from}} and the main output gives {{to}}.',
+    noInput: 'This operation has no input to pass on.',
     noInputShort: 'Needs an input',
-    ports: 'no input and output named to pass on',
+    ports: 'This operation needs a main input and output to pass a value through.',
     portsShort: 'Needs a main input and output',
     // The quiet notice after toggling a selection with nodes that can't be bypassed
     skipped_one: '1 node skipped: it can’t be bypassed',
@@ -1017,7 +1018,7 @@ export default {
   // Repeat ( bitsmixer-nodes.md 2.7): the op runs again on its own output
   repeat: {
     // Why an op can't repeat, in its greyed menu item: bypass's reasons, or this one
-    impure: 'its output changes from run to run',
+    impure: 'This operation can give a different output on each run.',
     impureShort: 'Output varies',
     // A document repeats a node whose op can't (a hand edit, a later spec)
     broken: 'Repeats, but it can’t ({{reason}}): it gives no value until repeat is off',

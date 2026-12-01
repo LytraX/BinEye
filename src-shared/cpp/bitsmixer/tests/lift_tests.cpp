@@ -23,9 +23,11 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstring>
 #include <filesystem>
 #include <map>
 #include <string>
+#include <thread>
 
 namespace bineye::bitsmixer::test {
 
@@ -726,30 +728,32 @@ void bigCancel(Tally& t, const std::string& spillRoot, std::ofstream* report) {
 }
 
 void sourceItems(Tally& t, const std::string& spillRoot, std::ofstream* report) {
-    constexpr size_t itemSize = 16, count = 512, chunkSize = 16384;
+    constexpr size_t chunkSize = 16384;
+    constexpr size_t orderedCount = 512, orderedItemSize = 16;
     Bytes bytes(chunkSize * 6);
     GeneratedSource::fill("mix", 19, 0, bytes.data(), bytes.size());
     const auto path = (std::filesystem::path(spillRoot) / "lift-source.bin").generic_string();
     {
         std::ofstream file(path, std::ios::binary);
         file.write(reinterpret_cast<const char*>(bytes.data()),
-                   static_cast<std::streamsize>(count * itemSize));
+                   static_cast<std::streamsize>(orderedCount * orderedItemSize));
         if (!file) throw std::runtime_error("could not write the lift fixture");
     }
 
-    for (std::string mode : {"generated", "file", "unordered"}) {
+    for (std::string mode : {"generated", "file", "alternating", "cycling", "straddling"}) {
+        const size_t count = mode == "straddling" ? 2048 : orderedCount;
+        const size_t itemSize = mode == "straddling" ? 17 : orderedItemSize;
+        const size_t cycle = mode == "cycling" ? 6 : mode == "alternating" ? 2 : 1;
+        const size_t sourceSize = cycle > 1 ? cycle * chunkSize : count * itemSize;
         StoreConfig cfg = liftStore(256u << 10, spillRoot);
         cfg.chunkSize = chunkSize;
         Store store(cfg);
         SlicedExecutor exec(1, 4096);
-        auto source =
-            mode == "file"
-                ? InputValue::file(store, path, "lift-source")
-                : InputValue::source(
-                      store,
-                      std::make_shared<GeneratedSource>(
-                          "mix", mode == "unordered" ? bytes.size() : count * itemSize, 19),
-                      "lift-source");
+        auto source = mode == "file"
+                          ? InputValue::file(store, path, "lift-source")
+                          : InputValue::source(
+                                store, std::make_shared<GeneratedSource>("mix", sourceSize, 19),
+                                "lift-source");
         if (!source) throw std::runtime_error("could not open the lift fixture");
 
         std::vector<Bytes> items;
@@ -759,9 +763,8 @@ void sourceItems(Tally& t, const std::string& spillRoot, std::ofstream* report) 
             list::Builder builder(store, sink, ValueType::Bytes, list::kSource);
             items.clear();
             for (size_t i = 0; i < count; ++i) {
-                const size_t offset = mode == "unordered"
-                                          ? ((i * 5 + 2) % 6) * chunkSize + i * itemSize
-                                          : ((i + adjustment) % count) * itemSize;
+                const size_t offset =
+                    (i % cycle) * chunkSize + ((i + adjustment) % count) * itemSize;
                 builder.add(offset, itemSize);
                 items.emplace_back(bytes.begin() + static_cast<ptrdiff_t>(offset),
                                    bytes.begin() + static_cast<ptrdiff_t>(offset + itemSize));
@@ -790,8 +793,7 @@ void sourceItems(Tally& t, const std::string& spillRoot, std::ofstream* report) 
         rq.node = "encode";
         auto tk = ev.request(rq);
         size_t maxHeld = 0;
-        while (!tk->done() && ev.status(rq.node).lift.done < count / 4) {
-            exec.pump(1);
+        while (!tk->done() && ev.status(rq.node).lift.done < count / 4 && exec.pump(1)) {
             maxHeld = std::max(maxHeld, residentSources());
         }
         bool ok = !tk->done() && maxHeld > 0 && maxHeld <= 4;
@@ -800,12 +802,19 @@ void sourceItems(Tally& t, const std::string& spillRoot, std::ofstream* report) 
         ok = ok && tk->outcome() == Ticket::Outcome::Cancelled && residentSources() == 0;
 
         const auto restart = store.stats().sourceReloads;
-        const auto done = ask(ev, rq.node);
+        tk = ev.request(rq);
+        while (!tk->done() && exec.pump(1)) {
+            maxHeld = std::max(maxHeld, residentSources());
+        }
+        const auto value = tk->window();
         const auto loads = store.stats().sourceReloads - restart;
-        ok = ok && done.outcome == Ticket::Outcome::Value && residentSources() == 0 &&
-             (mode == "unordered" || (loads == 1 && restart - before == 1));
+        const size_t expectedLoads =
+            mode == "cycling" ? count : (sourceSize + chunkSize - 1) / chunkSize;
+        ok = ok && tk->outcome() == Ticket::Outcome::Value && residentSources() == 0 &&
+             maxHeld <= 4 && loads == expectedLoads;
+        if (mode == "generated" || mode == "file") ok = ok && restart - before == 1;
 
-        if (mode == "generated" && done.outcome == Ticket::Outcome::Value) {
+        if (mode == "generated" && tk->outcome() == Ticket::Outcome::Value) {
             const auto orderedItems = items;
             Edit edit;
             edit.kind = Edit::Kind::SetInput;
@@ -818,7 +827,7 @@ void sourceItems(Tally& t, const std::string& spillRoot, std::ofstream* report) 
                  reused.status.lift.reused == count &&
                  store.stats().sourceReloads - reusedFrom == 1 && residentSources() == 0;
             if (reused.outcome == Ticket::Outcome::Value) {
-                auto expected = itemsOf(done.value);
+                auto expected = itemsOf(value);
                 std::rotate(expected.begin(), expected.begin() + 1, expected.end());
                 ok = ok && itemsOf(reused.value) == expected;
             }
@@ -830,17 +839,62 @@ void sourceItems(Tally& t, const std::string& spillRoot, std::ofstream* report) 
         whole.load(graph(listInput(store, ValueType::Bytes, items)));
         const auto expected = ask(whole, rq.node);
         ok = ok && expected.outcome == Ticket::Outcome::Value &&
-             itemsOf(done.value) == itemsOf(expected.value) &&
-             store.stats().peak <= cfg.memoryBudget;
+             itemsOf(value) == itemsOf(expected.value) && store.stats().peak <= cfg.memoryBudget;
         t.check(ok, "lift reads and releases source items: " + mode);
         if (report && *report)
             *report << json{{"op", "lift"},
                             {"case", "source items: " + mode},
-                            {"result", {{"items", count}, {"loads", loads}}},
+                            {"result", {{"items", count}, {"loads", loads}, {"maxHeld", maxHeld}}},
                             {"checks", {{"ok", ok}}}}
                            .dump()
                     << "\n";
     }
+}
+
+void itemKeyDeadline(Tally& t, const std::string& spillRoot, std::ofstream* report) {
+    constexpr size_t chunkSize = 16384;
+    struct SlowSource : ChunkSource {
+        uint64_t size() const override { return 2 * chunkSize; }
+        bool readAt(uint64_t, uint8_t* dst, size_t n) const override {
+            std::this_thread::sleep_for(std::chrono::milliseconds(30));
+            std::memset(dst, 'a', n);
+            return true;
+        }
+    };
+    auto cfg = liftStore(256u << 10, spillRoot);
+    cfg.chunkSize = chunkSize;
+    Store store(cfg);
+    SlicedExecutor exec(4);
+    Evaluator ev(store, exec);
+    Graph g;
+    auto source = std::make_shared<SlowSource>();
+    addInputNode(g, "in", InputValue::source(store, source, "slow source"));
+    addOpNode(g, "chunk", "list.split.chunk", {{"size", RawParam::ofString("32768")}});
+    Node encode;
+    encode.id = "encode";
+    encode.op = "encode.base64.encode";
+    encode.limits.timeMs = LimitOverride::of(10);
+    g.addNode(encode);
+    g.connect({{"in", "out"}, {"chunk", "in"}});
+    g.connect({{"chunk", "out"}, {"encode", "in"}});
+    ev.load(g);
+    const auto got = ask(ev, "encode");
+    const auto& values = got.status.errorValues;
+    const auto has = [&](const char* name, const char* value) {
+        return std::any_of(values.begin(), values.end(),
+                           [&](const auto& v) { return v.name == name && v.value == value; });
+    };
+    const bool ok = got.outcome == Ticket::Outcome::Error &&
+                    got.status.errorKey == "engine.errors.limitTime" && has("item", "1") &&
+                    has("items", "1");
+    t.check(ok, "the time limit while hashing an item names the item");
+    if (report && *report)
+        *report << json{{"op", "lift"},
+                        {"case", "an item's key past its time limit"},
+                        {"result", {{"error", got.status.errorKey}}},
+                        {"checks", {{"ok", ok}}}}
+                       .dump()
+                << "\n";
 }
 
 } // namespace
@@ -877,6 +931,7 @@ void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillR
     wrappedStride(t, spillRoot, report);
     slowPerItem(t, spillRoot, report);
     sourceItems(t, spillRoot, report);
+    itemKeyDeadline(t, spillRoot, report);
     bigCancel(t, spillRoot, report);
 }
 

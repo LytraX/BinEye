@@ -15,6 +15,8 @@
 
 #include <algorithm>
 #include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -269,13 +271,21 @@ struct Timed {
 };
 
 // One run on a fresh evaluator: the list made first (not timed), then `node`'s value whole
-Timed timeRun(const std::string& spillRoot, const json& g, const char* node, const char* port,
-              size_t sliceChunks, size_t pieceBytes) {
-    StoreConfig c = config(spillRoot);
+Timed timeRun(const StoreConfig& c, const json& g, const char* node, const char* port,
+              size_t sliceChunks, size_t pieceBytes, const std::string& file = {}) {
     Store store(c);
     SlicedExecutor exec(sliceChunks, pieceBytes);
     Evaluator ev(store, exec);
-    ev.load(readGraph(store, g));
+    Graph graph = readGraph(store, g);
+    if (!file.empty()) {
+        Edit edit;
+        edit.kind = Edit::Kind::SetInput;
+        edit.nodeId = "src";
+        edit.input = InputValue::file(store, file, "chain-source");
+        if (!edit.input) return {};
+        graph = graph.applied(edit);
+    }
+    ev.load(std::move(graph));
     Request list;
     list.node = "chunks";
     TicketPtr lt = ev.request(list);
@@ -329,8 +339,8 @@ void perItemTarget(Tally& t, const std::string& spillRoot, std::ofstream* report
             return ropeFromBytes(check, b.data(), b.size());
         };
         for (int run = 0; run < 3; ++run) {
-            Timed a = timeRun(spillRoot, g, "n", "o1", m.chunks, m.piece);
-            Timed b = timeRun(spillRoot, g, "c", "", m.chunks, m.piece);
+            Timed a = timeRun(config(spillRoot), g, "n", "o1", m.chunks, m.piece);
+            Timed b = timeRun(config(spillRoot), g, "c", "", m.chunks, m.piece);
             ok = ok && a.ok && b.ok;
             same = same && a.ok && b.ok && sameItems(listOf(a.value), listOf(b.value));
             chain.push_back(a.ms);
@@ -365,9 +375,9 @@ void perItemSource(Tally& t, const std::string& spillRoot, std::ofstream* report
     GeneratedSource::fill("mix", 19, 0, bytes.data(), bytes.size());
     json g = perItemGraph(items);
     g["nodes"]["src"]["value"] = {{"lazy", {{"pattern", "mix"}, {"seed", 19}, {"size", size}}}};
-    const auto source = timeRun(spillRoot, g, "n", "o1", 1, 4096);
+    const auto source = timeRun(config(spillRoot), g, "n", "o1", 1, 4096);
     g["nodes"]["src"]["value"] = {{"hex", hexOf(bytes.data(), bytes.size())}};
-    const auto whole = timeRun(spillRoot, g, "n", "o1", 1, 4096);
+    const auto whole = timeRun(config(spillRoot), g, "n", "o1", 1, 4096);
     Store store(config(spillRoot));
     const auto rope = [&](const Timed& run) {
         return ropeFromBytes(store, run.value.data(), run.value.size());
@@ -378,6 +388,38 @@ void perItemSource(Tally& t, const std::string& spillRoot, std::ofstream* report
     if (report && *report)
         *report << json{{"op", "chains"},
                         {"case", "items from a generated source"},
+                        {"result", {{"items", items}, {"loads", source.sourceLoads}}},
+                        {"checks", {{"ok", ok}}}}
+                       .dump()
+                << "\n";
+}
+
+void perItemFile(Tally& t, const std::string& spillRoot, std::ofstream* report) {
+    constexpr size_t items = 2048, itemSize = 17, chunkSize = 16384;
+    std::vector<uint8_t> bytes(items * itemSize);
+    GeneratedSource::fill("mix", 19, 0, bytes.data(), bytes.size());
+    const auto path = (std::filesystem::path(spillRoot) / "chain-source.bin").generic_string();
+    {
+        std::ofstream file(path, std::ios::binary);
+        file.write(reinterpret_cast<const char*>(bytes.data()),
+                   static_cast<std::streamsize>(bytes.size()));
+        if (!file) throw std::runtime_error("could not write the chain fixture");
+    }
+
+    auto c = config(spillRoot);
+    c.chunkSize = chunkSize;
+    json g = perItemGraph(items);
+    g["nodes"]["chunks"]["params"]["size"] = itemSize;
+    const auto source = timeRun(c, g, "n", "o1", 1, 4096, path);
+    g["nodes"]["src"]["value"] = {{"hex", hexOf(bytes.data(), bytes.size())}};
+    const auto whole = timeRun(c, g, "n", "o1", 1, 4096);
+    const size_t chunks = (bytes.size() + chunkSize - 1) / chunkSize;
+    const bool ok = source.ok && whole.ok && source.value == whole.value &&
+                    source.sourceLoads == chunks && source.sourceDrops == chunks;
+    t.check(ok, "group reads each file chunk once when items straddle chunk boundaries");
+    if (report && *report)
+        *report << json{{"op", "chains"},
+                        {"case", "straddling items from a file"},
                         {"result", {{"items", items}, {"loads", source.sourceLoads}}},
                         {"checks", {{"ok", ok}}}}
                        .dump()
@@ -426,6 +468,7 @@ void runChainTests(Tally& t, const std::string& spillRoot, std::ofstream* report
     atTheLimit(t, spillRoot, report);
     editInside(t, spillRoot, report);
     perItemSource(t, spillRoot, report);
+    perItemFile(t, spillRoot, report);
     perItemTarget(t, spillRoot, report);
 }
 

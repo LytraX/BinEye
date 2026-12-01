@@ -5,13 +5,16 @@
  * of the engine; the progress and the errors in words.
  */
 import { i18n } from '@i18n';
+import { NodeCanvasEngineProvider } from '@features/node-canvas/engine/engine-context';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
-import { goTo, openInstance } from '@/bitsmixer/stores/open-chain';
+import { goTo, openInstance, shownReadOnly } from '@/bitsmixer/stores/open-chain';
+import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import { requestRename } from '@/bitsmixer/stores/rename-request';
 import {
   resetStep,
   setStep,
@@ -30,10 +33,16 @@ import {
 } from '@/bitsmixer/stores/repeat';
 import { DEFAULT_REPEAT } from '@shared/tools/bitsmixer/projection/repeat-form';
 import { chainErrorText } from '@/bitsmixer/engine/chain-path';
+import { bypassReason, errorText, repeatReason, specOf } from '@/bitsmixer/engine/ops';
+import { ChainNode } from '@/bitsmixer/features/nodes/chain-node';
 import { NodeMenu } from '@/bitsmixer/features/nodes/node-menu';
 import { RepeatPopover } from '@/bitsmixer/features/nodes/repeat-popover';
 import { stateLine } from '@/bitsmixer/features/nodes/status/node-status';
 import { BreadcrumbBar } from './breadcrumb';
+
+jest.mock('@/bitsmixer/features/nodes/status/source-status', () => ({
+  SourceStatus: () => null,
+}));
 
 const xy = (x = 0) => ({ x, y: 0 });
 
@@ -168,8 +177,7 @@ describe('Bypass and Repeat… on a chain instance', () => {
     expect(canBypass(useSheetStore.getState().nodes[0])).toBe(false);
     const onRepeat = jest.fn();
     render(<NodeMenu nodeId="n1" at={{ anchor }} onClose={() => undefined} onRepeat={onRepeat} />);
-    const reason =
-      'Needs the chain’s main input and output, of one type: name them in its properties';
+    const reason = 'Name a main input and output of the same type in the chain’s properties.';
     for (const label of ['Bypass', 'Repeat…']) {
       const el = item(label) as HTMLElement;
       expect(el.textContent).toContain('Needs a main input and output');
@@ -183,6 +191,21 @@ describe('Bypass and Repeat… on a chain instance', () => {
     }
     expect(onRepeat).not.toHaveBeenCalled();
     expect(isBypassed(useSheetStore.getState().nodes[0])).toBe(false);
+  });
+
+  it('explains why this build cannot bypass or repeat an unknown operation', async () => {
+    load([{ id: 'op', kind: 'op', op: 'test.missing.op', params: {}, ...xy() }]);
+    render(<NodeMenu nodeId="op" at={{ anchor }} onClose={() => undefined} />);
+    const hint = 'This version of BinEye doesn’t know the operation test.missing.op.';
+    for (const label of ['Bypass', 'Repeat…']) {
+      const el = screen.getByText(label).parentElement as HTMLElement;
+      expect(el).toHaveAttribute('aria-disabled', 'true');
+      expect(el).toHaveTextContent('Unknown operation');
+      fireEvent.mouseEnter(el);
+      expect(await screen.findByText(hint)).toBeVisible();
+      fireEvent.mouseLeave(el);
+      await waitFor(() => expect(screen.queryByText(hint)).not.toBeInTheDocument());
+    }
   });
 
   it('applies menu actions to an op and a chain in the selection', () => {
@@ -251,6 +274,70 @@ describe('Bypass and Repeat… on a chain instance', () => {
     ) as HTMLElement;
     expect(fails.getAttribute('aria-disabled')).toBe('true');
   });
+});
+
+it('uses sentences for operation hints and short reasons for inline diagnostics', () => {
+  const reverse = specOf('bytes.order.reverse');
+  if (!reverse) throw new Error('Expected the Reverse operation');
+  const differentTypes = {
+    ...reverse,
+    outputs: reverse.outputs.map(port => ({ ...port, type: 'text' as const })),
+  };
+  expect(bypassReason(differentTypes)).toBe(
+    'The main input takes bytes and the main output gives text.'
+  );
+  expect(bypassReason(differentTypes, true)).toBe('bytes in, text out');
+  expect(bypassReason({ ...reverse, inputs: [], passThrough: undefined })).toBe(
+    'This operation has no input to pass on.'
+  );
+  expect(bypassReason({ ...reverse, outputs: [], passThrough: undefined })).toBe(
+    'This operation needs a main input and output to pass a value through.'
+  );
+  expect(repeatReason({ ...reverse, purity: 'seeded' })).toBe(
+    'This operation can give a different output on each run.'
+  );
+  const op = 'generate.fill.zeros';
+  expect(errorText({ key: 'engine.errors.bypassNoPair', values: {} }, op)).toContain(
+    '(Needs an input)'
+  );
+  expect(errorText({ key: 'engine.errors.repeatNoPair', values: {} }, op)).toContain(
+    '(Needs an input)'
+  );
+});
+
+it('explains an F2 rename refusal inside a read-only chain', () => {
+  goTo(0);
+  const outer = { ...encode, id: 'encode.fixture.outer' };
+  const node = instance('nested', decode);
+  if (node.kind !== 'chain') throw new Error('Expected a chain instance');
+  load([instance('outer', outer)]);
+  useChainsStore.getState().setVersions({ versions: [outer, decode], bases: {} });
+  try {
+    openInstance('outer');
+    expect(shownReadOnly()).toBe(true);
+    const { unmount } = render(
+      <NodeCanvasEngineProvider>
+        <ChainNode
+          node={node}
+          nodeId={node.id}
+          spacePressed={false}
+          hoveredPointId={null}
+          activePortKey={null}
+          invalidPorts={new Set()}
+          onDragStart={jest.fn()}
+          onConnectionMouseDown={jest.fn()}
+        />
+      </NodeCanvasEngineProvider>
+    );
+    act(() => requestRename(node.id));
+    unmount();
+    expect(useDocStore.getState().message).toEqual({
+      kind: 'error',
+      text: 'The current chain definition is read only. Open the nested chain on its own to rename it.',
+    });
+  } finally {
+    goTo(0);
+  }
 });
 
 describe('the breadcrumb’s stepper', () => {

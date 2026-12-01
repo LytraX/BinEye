@@ -1640,7 +1640,7 @@ parameter and the page's strips all refuse kind 2; the tests say so (`lift_tests
   list's own value key is the node's as for any value (125 fix 2), and a skipped item runs again.
 - **Source chunks across items:** the lift or group job owns a `SourceChunkWalk`, shared by
   memo-key hashing and the item ops, including nested work. A walk retains up to four source
-  chunks. At an item boundary it releases chunks the item did not touch. Cancellation and
+  chunks, replacing the least recently used entry when a fifth is needed. Cancellation and
   completion release the remaining chunks. Idle retained chunks count against the store budget
   and can be evicted under pressure. An active `ChunkPin` keeps the bytes valid for its reader.
 - **Bypass** passes the list through: a bypassed node's pair output is what its input gets.

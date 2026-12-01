@@ -1003,7 +1003,6 @@ struct ListRun : Work {
                     }
                 }
                 cur.reset();
-                if (inputScope.ownsWalk()) inputChunks.finishItem();
                 ++next;
                 if (spent - start >= room && next < count) return false;
             }

@@ -121,7 +121,9 @@ public:
     explicit operator bool() const { return chunk_ != nullptr; }
 
 private:
+    friend class Chunk;
     friend class ChunkWriter;
+    ChunkPin(ChunkPtr c, bool residentOnly);
     ChunkPtr chunk_;
     const uint8_t* data_ = nullptr;
 };
@@ -143,7 +145,6 @@ public:
         ~Scope();
         Scope(const Scope&) = delete;
         Scope& operator=(const Scope&) = delete;
-        bool ownsWalk() const { return current_ == this; }
 
     private:
         friend class Chunk;
@@ -153,7 +154,6 @@ public:
         uint64_t& spent_;
     };
 
-    void finishItem();
     void clear();
 
 private:
@@ -165,7 +165,6 @@ private:
     struct Entry {
         ChunkPtr chunk;
         uint64_t recent;
-        bool touched;
     };
     std::array<Entry, 4> entries_{};
     size_t count_ = 0;
@@ -256,7 +255,7 @@ private:
     uint8_t* allocEvicting(size_t n);
     void flushGraveyard(std::unique_lock<std::mutex>& l);
     void lruRemove(Chunk* c);
-    const uint8_t* pin(Chunk* c, size_t* loaded = nullptr);
+    const uint8_t* pin(Chunk* c, size_t* loaded, bool residentOnly);
     void unpin(Chunk* c);
     void retainSource(Chunk* c);
     void releaseSource(Chunk* c);
