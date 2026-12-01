@@ -640,6 +640,20 @@ function openTypingStep(target: EventTarget, started: Pending): void {
   publishChange(step);
 }
 
+/** The document's content as it is now, with no step closed or made (for checks) */
+export function historyContentNow(): HistorySnapshot {
+  return capture().content;
+}
+
+/** The step numbers of the undo list and the redo list, each oldest first, and the skipped ones */
+export function historyStepIds(): { undo: number[]; redo: number[]; skipped: ReadonlySet<number> } {
+  return {
+    undo: past.map(step => step.id),
+    redo: [...future].reverse().map(step => step.id),
+    skipped,
+  };
+}
+
 /** Whether a field's typing still fills in this step */
 export function isHistoryStepOpen(step: HistoryStep): boolean {
   return step === open;
@@ -657,17 +671,33 @@ export function finishHistoryTyping(target: EventTarget): void {
     });
 }
 
+/**
+ * The number of the step the page stands on: the top of the undo list, or, with every step
+ * undone, the one before the first of the redo list
+ */
+function standingStep(): number {
+  const top = past.at(-1);
+  if (top) return top.id;
+  const next = future.at(-1);
+  return next ? next.id - 1 : sequence;
+}
+
+/** Where the history stands now: the step it stands on and the next one a redo would make */
+export function historyStanding(): { standing: number; next: number | null; issued: number } {
+  return { standing: standingStep(), next: future.at(-1)?.id ?? null, issued: sequence };
+}
+
 export function historySnapshot(): HistorySnapshot {
   flushHistory();
   const snapshot = (observed ?? capture()).content;
-  lastSnapshot = { snapshot, seq: sequence };
+  lastSnapshot = { snapshot, seq: standingStep() };
   return snapshot;
 }
 
 /** The content the file holds (none: the file's is unknown, so the document is never clean) */
 export function markHistorySaved(snapshot: HistorySnapshot | undefined): void {
   saved = snapshot;
-  savedSeq = snapshot && lastSnapshot?.snapshot === snapshot ? lastSnapshot.seq : sequence;
+  savedSeq = snapshot && lastSnapshot?.snapshot === snapshot ? lastSnapshot.seq : standingStep();
 }
 
 /**

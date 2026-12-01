@@ -11,7 +11,6 @@ function setup(initial: RequestState = 'free') {
     },
     refuse: request => 'refused ' + request,
     pollMs: 2,
-    waitMs: 400,
   });
   return { queue, gate, done };
 }
@@ -55,12 +54,38 @@ describe('requests for the history', () => {
     expect(done).toEqual(['redo 4']);
   });
 
-  it('refuses a request the page can never honour, and one that waited too long', async () => {
+  it('refuses a request the page can never honour, and keeps waiting for one that is only busy', async () => {
     const never = setup('never');
     expect(await never.queue('undo 5')).toBe('refused undo 5');
     const stuck = setup('busy');
-    expect(await stuck.queue('undo 6')).toBe('refused undo 6');
-    expect(stuck.done).toEqual([]);
+    const answer = stuck.queue('undo 6');
+    let settled = false;
+    void answer.then(() => (settled = true));
+    await later(40);
+    expect(settled).toBe(false);
+    stuck.gate.state = 'free';
+    expect(await answer).toBe('done undo 6');
+  });
+
+  it('answers a request asked before a revert as done, without applying it', async () => {
+    const done: string[] = [];
+    let epoch = 0;
+    const queue = createRequestQueue<{ name: string; epoch: number }, string>({
+      state: () => 'free',
+      run: ({ name }) => {
+        done.push(name);
+        return 'done ' + name;
+      },
+      superseded: ({ epoch: asked }) => asked < epoch,
+      supersede: ({ name }) => 'superseded ' + name,
+      refuse: ({ name }) => 'refused ' + name,
+      pollMs: 2,
+    });
+    const first = queue({ name: 'undo 1', epoch });
+    epoch += 1;
+    expect(await first).toBe('superseded undo 1');
+    expect(await queue({ name: 'undo 2', epoch })).toBe('done undo 2');
+    expect(done).toEqual(['undo 2']);
   });
 
   it('keeps the order when an earlier request is refused', async () => {

@@ -1,8 +1,13 @@
 import '@i18n';
 import { historySnapshot } from './history';
+import { useDocStore, type DocState } from './doc-store';
+import { useOpenChain, type OpenChainState } from './open-chain';
+import { useChainsStore } from './chains';
+import { useSheetsStore } from './sheets-store';
+import { useSheetStore } from './sheet-store';
+import { useSourceStore } from './source-store';
 import type { ChainsState } from './chains';
 import type { HeldSheet, SheetsState } from './sheets-store';
-import type { useSheetStore } from './sheet-store';
 import type { SourceStoreState } from './source-store';
 
 /**
@@ -65,6 +70,94 @@ const sources: Record<DataKeys<SourceStoreState>, Placed> = {
   nextId: 'derived',
 };
 
+const openChain: Record<DataKeys<OpenChainState>, Placed> = {
+  levels: 'view',
+  above: 'derived',
+  refusal: 'view',
+  flash: 'view',
+};
+
+const docInfo: Record<DataKeys<DocState>, Placed> = {
+  docId: 'view',
+  name: 'view',
+  path: 'view',
+  hasFile: 'view',
+  dirty: 'view',
+  viewChanged: 'view',
+  busy: 'view',
+  progress: 'view',
+  lastWrite: 'view',
+  message: 'view',
+  reopen: 'view',
+  hostMatch: 'view',
+};
+
+/**
+ * The functions each store holds. A data field whose type is a function would not be a required
+ * key above, so the function-valued keys are pinned by name too: a new one, action or data, fails
+ * until it is listed here on purpose.
+ */
+const sheetActions = [
+  'addCheckRow',
+  'addNode',
+  'addPin',
+  'bringToFront',
+  'clearSelection',
+  'connect',
+  'disconnect',
+  'duplicateCheckRow',
+  'load',
+  'moveCheckRow',
+  'moveNode',
+  'removeCheckRow',
+  'removeNode',
+  'removePin',
+  'reset',
+  'resizeNode',
+  'rotateReroutes',
+  'select',
+  'setAdvanced',
+  'setBoundaries',
+  'setBoundary',
+  'setBypass',
+  'setBytesForm',
+  'setConnectionState',
+  'setConverterParam',
+  'setEntropyView',
+  'setHideSpeedNotes',
+  'setHoveredPortKey',
+  'setInputFields',
+  'setMonitorEncoding',
+  'setNumberBase',
+  'setParam',
+  'setRepeat',
+  'setRerouteDirections',
+  'setSource',
+  'setSpacePressed',
+  'setViewport',
+  'splitEdge',
+  'updateCheckRow',
+  'updatePin',
+];
+const sheetsActions = ['add', 'close', 'loadAll', 'rename', 'select'];
+const chainsActions = [
+  'forgetChain',
+  'forgetKept',
+  'keepOnly',
+  'loadRead',
+  'reset',
+  'setVersions',
+  'supersede',
+];
+const sourceActions = ['newId', 'patch', 'put', 'remove', 'replaceAll', 'reset'];
+const docActions = ['set'];
+
+const functionKeys = (state: object) =>
+  Object.entries(state)
+    .filter(([, value]) => typeof value === 'function')
+    .map(([key]) => key)
+    .sort();
+
 const saved = (fields: Record<string, Placed>) =>
   Object.keys(fields)
     .filter(key => fields[key] === 'saved')
@@ -81,5 +174,22 @@ describe('the fields the document keeps in its stores', () => {
     expect(Object.keys(snapshot.chains).sort()).toEqual(saved(chains));
     expect(saved(tabs)).toEqual(['held', 'tabs']);
     expect(saved(sources)).toEqual(['sources']);
+  });
+
+  it('pin the stores function-valued keys, so a function held as data is placed on purpose', () => {
+    expect(functionKeys(useSheetStore.getState())).toEqual(sheetActions);
+    expect(functionKeys(useSheetsStore.getState())).toEqual(sheetsActions);
+    expect(functionKeys(useChainsStore.getState())).toEqual(chainsActions);
+    expect(functionKeys(useSourceStore.getState())).toEqual(sourceActions);
+    expect(functionKeys(useOpenChain.getState())).toEqual([]);
+    expect(functionKeys(useDocStore.getState())).toEqual(docActions);
+  });
+
+  it('are placed for the open definition and the documents own information', () => {
+    expect(Object.keys(useOpenChain.getState()).sort()).toEqual(Object.keys(openChain).sort());
+    const info = Object.keys(useDocStore.getState()).filter(key => key !== 'set');
+    expect(info.sort()).toEqual(Object.keys(docInfo).sort());
+    expect(saved(openChain)).toEqual([]);
+    expect(saved(docInfo)).toEqual([]);
   });
 });

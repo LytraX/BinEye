@@ -28,18 +28,31 @@ describe('the mirror of VS Code’s edit list', () => {
     expect(tracker.model.modified).toBe(true);
   });
 
-  it('reports a step made during a save after the save, so the save does not cover it', () => {
+  it('reports a step made during a save at once and keeps the document modified after it', () => {
     const { tracker, edits, kept } = setup();
     tracker.edit(1, 'a', true);
     const first = tracker.startSave();
-    tracker.beginSave(first);
+    tracker.beginSave(first, { standing: 1, next: null, issued: 1 });
     tracker.edit(2, 'during', true);
-    expect(edits).toEqual([1]);
-    tracker.endSave(first, true);
     expect(edits).toEqual([1, 2]);
+    tracker.endSave(first, true);
     expect(tracker.model.modified).toBe(true);
-    expect(tracker.model.position).toEqual({ index: 1, length: 2, savePoint: 0 });
-    expect(kept()).toBe(0);
+    expect(kept()).toBe(1);
+  });
+
+  it('is clean after a save that covers the step VS Code stands on, skipped steps beside it', () => {
+    const { tracker, kept } = setup();
+    tracker.edit(1, 'a', true);
+    tracker.edit(3, 'b', true);
+    const save = tracker.startSave();
+    tracker.beginSave(save, { standing: 1, next: 3, issued: 3 });
+    tracker.endSave(save, true);
+    // VS Code stands on step 3 while the page's next redo is 3: the page stood on step 1
+    expect(kept()).toBe(1);
+    const again = tracker.startSave();
+    tracker.beginSave(again, { standing: 3, next: null, issued: 3 });
+    tracker.endSave(again, true);
+    expect(tracker.model.position.savePoint).toBe(1);
   });
 
   it('leaves the edits alone when a save fails', () => {
@@ -160,7 +173,7 @@ describe('the mirror of VS Code’s edit list', () => {
     tracker.edit(1, 'a', true);
     tracker.edit(2, 'b', true);
     const save = tracker.startSave();
-    tracker.beginSave(save);
+    tracker.beginSave(save, { standing: 2, next: null, issued: 2 });
     await tracker.move('undo', 2, ok(true));
     tracker.endSave(save, true);
     expect(tracker.model.position).toMatchObject({ index: 0, savePoint: 0 });

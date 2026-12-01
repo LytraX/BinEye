@@ -4,6 +4,7 @@ import { shortcutManager } from '@services/shortcut-manager';
 import {
   applyHistory,
   flushHistory,
+  historyTyping,
   onHistoryChange,
   resetHistory,
   useHistoryStore,
@@ -142,5 +143,24 @@ describe('typing that does not edit the document', () => {
     flushHistory();
     off();
     expect(seen).toHaveLength(1);
+  });
+
+  it('in a field that announces its own typing after the capture listener opens nothing until the document changes', async () => {
+    const { getByTestId } = render(<Harness />);
+    const id = twoSteps();
+    expect(applyHistory('undo')).toBe(true);
+    const before = useHistoryStore.getState();
+    const seen: number[] = [];
+    const off = onHistoryChange(step => step && seen.push(step.id));
+    const field = getByTestId('param') as HTMLInputElement;
+    // the browser runs the capture-phase listener first, then the field's own handler
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    historyTyping(field);
+    await tick();
+    flushHistory();
+    expect(seen).toEqual([]);
+    expect(useHistoryStore.getState().redo).toBe(before.redo);
+    expect(useSheetStore.getState().nodes.find(n => n.id === id)).toMatchObject({ x: 0, y: 0 });
+    off();
   });
 });

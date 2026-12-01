@@ -33,7 +33,7 @@ import { getBinEyeContent, appRoot } from '../view';
 import { bmLog } from './bm-log';
 import { BmChannel, BmHostError } from './channel';
 import { OpenFiles, statFile, writeAtomically, writeBackup } from './files';
-import { EditTracker } from './edit-model';
+import { EditTracker, trackedSave } from './edit-model';
 import {
   localBackupFile,
   newSideName,
@@ -468,19 +468,19 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     saveAs: boolean,
     cancellation: vscode.CancellationToken
   ): Promise<void> {
-    // Counted when VS Code asks, not when the queue gets to it: VS Code keeps the latest one asked
-    const save = doc.tracker?.startSave(saveAs);
-    const finish = (ok: boolean): void => {
-      setTimeout(() => save && doc.tracker?.endSave(save, ok), 0);
-    };
-    return doc
-      .run(async () => {
+    // Counted when VS Code asks, not when the queue gets to it
+    return trackedSave(doc.tracker, saveAs, began =>
+      doc.run(async () => {
         const channel = this.channelOf(doc);
         const t0 = performance.now();
         const a = await channel.ask({ op: 'save', saveAs });
         // The page holds the steps made after the content it saved until it has answered: they are
         // reported after VS Code has moved its save point
-        if (save) doc.tracker?.beginSave(save);
+        began({
+          standing: Number(a.standing ?? 0),
+          next: typeof a.next === 'number' ? a.next : null,
+          issued: Number(a.issued ?? 0),
+        });
         const src = String(a.src);
         const size = Number(a.size);
         const docId = typeof a.docId === 'string' ? a.docId : '';
@@ -530,13 +530,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
           throw e;
         }
       })
-      .then(
-        () => finish(true),
-        error => {
-          finish(false);
-          throw error;
-        }
-      );
+    );
   }
 
   /** A clean document's backups (records and side files), removed */
@@ -586,10 +580,16 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     document: BmDocument,
     _cancellation: vscode.CancellationToken
   ): Thenable<void> {
+    document.tracker?.beginRevert();
     return document.run(async () => {
-      await this.channelOf(document).ask({ op: 'revert' });
-      document.tracker?.reverted();
-      await this.discardBackups(document);
+      try {
+        const reply = await this.channelOf(document).ask({ op: 'revert' });
+        document.tracker?.reverted(typeof reply.standing === 'number' ? reply.standing : undefined);
+        await this.discardBackups(document);
+      } finally {
+        // After VS Code has handled the result: it clears what was signalled during the revert
+        setTimeout(() => document.tracker?.endRevert(), 0);
+      }
     });
   }
 

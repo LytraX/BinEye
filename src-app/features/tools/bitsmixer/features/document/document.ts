@@ -50,7 +50,7 @@ import {
 import { encodingOf, loadEncoding } from '@shared/tools/bitsmixer/encodings/encodings';
 import type { BmAsk, BmInit } from '@shared/tools/bitsmixer/vscode/protocol';
 import { hostStorage } from '@utils/store/host-storage';
-import { createRequestQueue } from './history-requests';
+import { VsHistory } from './vs-history';
 import {
   forgetHistoryArchive,
   recordHistoryArchive,
@@ -84,6 +84,7 @@ import {
   historyActionLabel,
   historyDirty,
   historyEntries,
+  historyStanding,
   historySnapshot,
   isHistoryStepOpen,
   markHistorySaved,
@@ -311,11 +312,21 @@ export class Documents {
   private manifest: ManifestDoc = createManifest();
   private openedChains: ManifestDoc['chains'];
   private historyArchive: { container: Container; owner: string } | null = null;
-  /**
-   * VS Code: the steps made after a save took its content wait here until the extension has the
-   * save's answer, so its save point never covers them
-   */
-  private heldEdits: (() => void)[] | null = null;
+  /** VS Code: the steps reported to the extension, and the requests it forwards */
+  private readonly vsHistoryGlue = new VsHistory({
+    send: edit => void vs.request({ op: 'edit', ...edit }).catch(error => this.fail(error)),
+    state: () => {
+      const doc = useDocStore.getState();
+      if (this.hostOff || this.retired) return 'never';
+      // A save leaves the history usable: an undo during it is applied at once, in the order the
+      // user made it with the edits beside it
+      const working = doc.busy !== null && doc.busy !== 'saving';
+      return working || doc.reopen !== null || this.loading > 0 ? 'busy' : 'free';
+    },
+    apply: (direction, step) => applyHistoryStep(direction, step),
+    dirty: () => historyDirty(),
+    refused: (direction, step, outcome) => this.historyRefused(direction, step, outcome),
+  });
   /** A load that leaves the history and what its steps kept in place (a revert) */
   private keepHistory = false;
   private pending = new Map<string, PendingEmbed>();
@@ -472,18 +483,11 @@ export class Documents {
       }
       if (step && this.host === 'vscode') {
         // A step that is open will change the document, whatever it shows now
-        const dirty = isHistoryStepOpen(step) || historyDirty();
-        const send = () =>
-          void vs
-            .request({
-              op: 'edit',
-              step: step.id,
-              label: historyActionLabel(step.name).slice(0, 2048),
-              dirty,
-            })
-            .catch(error => this.fail(error));
-        if (this.heldEdits) this.heldEdits.push(send);
-        else send();
+        this.vsHistoryGlue.report({
+          step: step.id,
+          label: historyActionLabel(step.name).slice(0, 2048),
+          dirty: isHistoryStepOpen(step) || historyDirty(),
+        });
       }
       this.changed(historyDirty());
     });
@@ -2349,7 +2353,7 @@ export class Documents {
       case 'revert':
         return this.run(async () => {
           await this.vsRevert();
-          return {};
+          return { standing: historyStanding().standing };
         });
       case 'release':
         // A file saved as data (links.ts) or a save that went out: gone from the folder
@@ -2366,30 +2370,8 @@ export class Documents {
    * content.
    */
   private vsHistory(direction: 'undo' | 'redo', step: number): Promise<Record<string, unknown>> {
-    return this.historyRequests({ direction, step });
+    return this.vsHistoryGlue.request(direction, step);
   }
-
-  /** What a request for the history waits for: a save, a load or a reopen, and never a dead page */
-  private readonly historyRequests = createRequestQueue<
-    { direction: 'undo' | 'redo'; step: number },
-    Record<string, unknown>
-  >({
-    state: () => {
-      const doc = useDocStore.getState();
-      if (this.hostOff || this.retired) return 'never';
-      return doc.busy !== null || doc.reopen !== null || this.loading > 0 ? 'busy' : 'free';
-    },
-    run: ({ direction, step }) => {
-      const outcome = applyHistoryStep(direction, step);
-      const ok = outcome === 'applied' || outcome === 'skipped';
-      if (!ok) this.historyRefused(direction, step, outcome);
-      return { ok, outcome, dirty: historyDirty() };
-    },
-    refuse: ({ direction, step }) => {
-      this.historyRefused(direction, step, 'unavailable');
-      return { ok: false, outcome: 'unavailable', dirty: historyDirty() };
-    },
-  });
 
   private historyRefused(direction: string, step: number, outcome: string): void {
     console.warn(`bitsmixer: VS Code asked to ${direction} step ${step}: ${outcome}`);
@@ -2410,15 +2392,20 @@ export class Documents {
           useDocStore.getState().set({ busy: 'saving', message: null });
           prepared = await this.vsPrepareSave();
         } catch (error) {
-          this.releaseHeldEdits();
           useDocStore.getState().set({ busy: null });
           reject(error instanceof Error ? error : new Error(String(error)));
           return;
         }
         const saved = new Promise<Extract<BmAsk, { op: 'saved' }>>(r => (this.vsSavedWait = r));
-        resolve({ src: prepared.src, size: prepared.size, docId: this.docId, saveAs });
-        // After the answer has gone out: the extension holds its save point for what follows it
-        setTimeout(() => this.releaseHeldEdits(), 0);
+        resolve({
+          src: prepared.src,
+          size: prepared.size,
+          docId: this.docId,
+          saveAs,
+          standing: prepared.cover.standing,
+          next: prepared.cover.next,
+          issued: prepared.cover.issued,
+        });
         try {
           await this.vsFinishSave(prepared, await saved);
         } finally {
@@ -2428,12 +2415,6 @@ export class Documents {
     });
   }
 
-  private releaseHeldEdits(): void {
-    const held = this.heldEdits;
-    this.heldEdits = null;
-    for (const send of held ?? []) send();
-  }
-
   private async vsPrepareSave(): Promise<{
     src: string;
     size: number;
@@ -2441,6 +2422,7 @@ export class Documents {
     handle: FileSystemFileHandle;
     manifest: ManifestDoc;
     checkpoint: HistorySnapshot;
+    cover: { standing: number; next: number | null; issued: number };
     add: BmDocAdd[];
     entries: { name: string; blake3?: string }[];
     t0: number;
@@ -2451,7 +2433,7 @@ export class Documents {
     const client = await this.client();
     if (!this.base && !this.work) await this.persist();
     const checkpoint = historySnapshot();
-    this.heldEdits = [];
+    const cover = historyStanding();
     const { manifest, add: waiting } = this.current('all', 'save');
     await this.preserveHistoryEntries(manifest);
     const from = (this.base ?? this.work) as Container;
@@ -2480,6 +2462,7 @@ export class Documents {
       handle,
       manifest,
       checkpoint,
+      cover,
       add,
       entries: res.entries,
       t0,
@@ -2570,7 +2553,9 @@ export class Documents {
     this.vsBase = null;
     this.keepHistory = true;
     try {
-      await loadKeepingSavedSteps(() => this.vsOpen(this.vsInit as BmInit));
+      await this.vsHistoryGlue.revert(() =>
+        loadKeepingSavedSteps(() => this.vsOpen(this.vsInit as BmInit))
+      );
     } finally {
       this.keepHistory = false;
     }

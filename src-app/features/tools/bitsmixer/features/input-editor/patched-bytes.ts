@@ -359,6 +359,11 @@ export class PatchedBytes {
     const at = Math.min(Math.max(0, offset), this.total);
     const n = Math.min(Math.max(0, count), this.total - at);
     if (n === 0 && bytes.length === 0) return;
+    // Bytes typed over themselves change nothing: no edit, no new version of the value
+    if (n === bytes.length) {
+      const current = this.read(at, at + n);
+      if (current.known.every(Boolean) && current.bytes.every((b, i) => b === bytes[i])) return;
+    }
     // One byte typed over a byte that's already an edit: changed where it is
     if (n === bytes.length && n > 0) {
       const { index, within } = this.locate(at);

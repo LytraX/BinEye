@@ -256,3 +256,17 @@ describe("the base's place in the value", () => {
     expect(baseStretches(5, [])).toEqual([{ base: 0, length: 5, value: 0 }]);
   });
 });
+
+describe('bytes typed over themselves', () => {
+  it('change nothing and leave the version alone', () => {
+    const bytes = PatchedBytes.of(Uint8Array.from([1, 2, 3, 4]));
+    bytes.replace(1, 2, Uint8Array.from([2, 3]));
+    expect(bytes.version).toBe(0);
+    expect(bytes.modified).toBe(false);
+    bytes.replace(1, 1, Uint8Array.from([9]));
+    expect(bytes.version).toBe(1);
+    bytes.replace(1, 1, Uint8Array.from([9]));
+    expect(bytes.version).toBe(1);
+    expect(bytes.toPatch()).toEqual([{ at: 1, delete: 1, hex: '09' }]);
+  });
+});

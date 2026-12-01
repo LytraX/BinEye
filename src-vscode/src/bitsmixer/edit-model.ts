@@ -22,12 +22,21 @@ export class EditModel {
   private length = 0;
   private savePoint = -1;
   private signalled = false;
+  /** The step numbers of the edits reported, in VS Code's order */
+  private ids: number[] = [];
 
   constructor(private fromBackup = false) {}
 
-  push(): void {
+  push(step = 0): void {
     this.index += 1;
     this.length = this.index + 1;
+    this.ids.length = this.index;
+    this.ids.push(step);
+  }
+
+  /** The step number of the edit VS Code stands on; 0 before the first */
+  get standingOn(): number {
+    return this.index < 0 ? 0 : this.ids[this.index];
   }
 
   undo(): void {
@@ -47,6 +56,7 @@ export class EditModel {
   reverted(): void {
     this.index = this.savePoint;
     this.length = this.index + 1;
+    this.ids.length = this.length;
     this.signalled = false;
     this.fromBackup = false;
   }
@@ -65,10 +75,23 @@ export class EditModel {
   }
 }
 
+/**
+ * Where the page stood when it took the content a save writes: the step it stood on, and the next
+ * one it could redo (none: null). VS Code's place in its list when the save resolves must be
+ * between the two, or the save point names a state the file doesn't hold.
+ */
+export interface SaveCover {
+  standing: number;
+  next: number | null;
+  /** The last step number made when the content was taken: later ones are not in the file */
+  issued: number;
+}
+
 /** A save the tracker was told of */
 export interface SaveToken {
+  cover?: SaveCover;
+  reports?: number;
   id: number;
-  holding: boolean;
   /** A Save As moves VS Code's save point whatever else is running */
   always: boolean;
 }
@@ -96,8 +119,9 @@ interface Reported {
 
 /**
  * One document's steps as VS Code holds them, and whether the page's document differs from its
- * file. A step made while a save runs is reported after the save resolves, so VS Code's save point
- * doesn't cover it.
+ * file. Every step is reported when it is made, so the two lists are the same; a step made while a
+ * save runs is not in the file, and VS Code's save point (its place when the save resolves) names
+ * it, so the tracker keeps the document modified then.
  */
 export class EditTracker {
   readonly model: EditModel;
@@ -105,13 +129,14 @@ export class EditTracker {
   private open = 0;
   private latest = 0;
   private started = 0;
-  /** The saves that took the page's content and wait for the file */
-  private holding = 0;
-  /** A step was undone or redone while a save ran: the page no longer holds what it saves */
-  private moved = false;
-  private queue: Reported[] = [];
   /** Whether the page's document differs from its file, as the page last said */
   private pageDirty = false;
+  private keepAfterRevert = false;
+  /** Changes of the page so far, steps and undos; a save that ends after more does not hold them */
+  private reports = 0;
+  /** The page and VS Code no longer share their lists: nothing VS Code does is passed on */
+  private apart = false;
+  private reverting = false;
 
   constructor(
     private readonly sink: EditSink,
@@ -123,9 +148,7 @@ export class EditTracker {
 
   /** The page made a step (or opened one: typing) */
   edit(step: number, label: string, dirty: boolean): void {
-    const reported = { step, label, dirty };
-    if (this.holding > 0) this.queue.push(reported);
-    else this.report(reported);
+    this.report({ step, label, dirty });
   }
 
   /** The page's document differs from its file in a way no step undoes */
@@ -142,7 +165,12 @@ export class EditTracker {
   ): Promise<void> {
     if (direction === 'undo') this.model.undo();
     else this.model.redo();
-    if (this.open > 0) this.moved = true;
+    if (this.reverting) return;
+    if (this.apart) {
+      this.sink.log(`the lists are apart; the page was not asked to ${direction} step ${step}`);
+      this.keep();
+      return;
+    }
     let reply: HistoryReply | undefined;
     try {
       reply = await ask();
@@ -151,10 +179,13 @@ export class EditTracker {
     }
     if (!reply || !reply.ok) {
       this.sink.log(`the page did not ${direction} step ${step}; the document stays modified`);
+      this.apart = true;
       this.pageDirty = true;
       this.keep();
       return;
     }
+    // The page changed too, as a step does
+    this.reports += 1;
     this.pageDirty = reply.dirty;
     this.reconcile();
   }
@@ -165,41 +196,75 @@ export class EditTracker {
    */
   startSave(saveAs = false): SaveToken {
     this.open += 1;
-    this.latest = ++this.started;
-    return { id: this.latest, holding: false, always: saveAs };
+    // A Save As neither replaces nor cancels the save running, so it doesn't become the latest
+    const id = ++this.started;
+    if (!saveAs) this.latest = id;
+    return { id, always: saveAs };
   }
 
-  /** The page took the content a save writes; steps after this one wait for the save */
-  beginSave(save: SaveToken): void {
-    save.holding = true;
-    this.holding += 1;
+  /** The page took the content a save writes, and stood where `cover` says */
+  beginSave(save: SaveToken, cover?: SaveCover): void {
+    save.cover = cover;
+    save.reports = this.reports;
   }
 
-  /** The save resolved (or failed); the steps made meanwhile are reported now */
+  /**
+   * The save resolved (or failed). VS Code's place in its list when a save it keeps resolves is
+   * its save point: it names what the file holds only if VS Code stands where the page did, and
+   * otherwise (a step made or undone while the save ran) the document stays modified.
+   */
   endSave(save: SaveToken, ok: boolean): void {
-    if (save.holding) this.holding -= 1;
     this.open -= 1;
     if (ok && (save.always || save.id === this.latest)) {
+      const at = this.model.standingOn;
+      const cover = save.cover;
+      const limit = cover ? (cover.next ?? cover.issued + 1) : Infinity;
+      const where = !cover || (at >= cover.standing && at < limit);
       this.model.saved();
-      this.pageDirty = this.moved;
+      // With the lists apart, VS Code's place means nothing to the page: what counts is whether
+      // the page made a step after it took the content
+      this.pageDirty = this.apart ? this.reports !== save.reports : !where;
       this.reconcile();
     }
-    if (this.open === 0) this.moved = false;
-    if (this.holding > 0) return;
-    const waiting = this.queue;
-    this.queue = [];
-    for (const reported of waiting) this.report(reported);
   }
 
-  /** The page loaded the file again, keeping the steps up to the save point */
-  reverted(): void {
+  /**
+   * The page loaded the file again, keeping the steps up to the save point, and stands on step
+   * `standing`. VS Code stands on the step its save point named: when that is a step made while
+   * the save ran, which the file does not hold, the lists differ and the document stays modified.
+   */
+  reverted(standing?: number): void {
     this.model.reverted();
-    this.queue = [];
     this.pageDirty = false;
+    if (standing !== undefined && this.model.standingOn !== standing) {
+      this.sink.log(
+        `the revert left the page on step ${standing} and VS Code on ${this.model.standingOn}`
+      );
+      this.apart = true;
+      this.pageDirty = true;
+      this.keepAfterRevert = true;
+    }
+  }
+
+  /**
+   * VS Code started a revert: it sets its place in its list to the save point when the revert ends,
+   * so a step it undoes or redoes meanwhile is not one to ask the page for
+   */
+  beginRevert(): void {
+    this.reverting = true;
+  }
+
+  /** After VS Code finished its revert, which clears what was signalled during it */
+  endRevert(): void {
+    this.reverting = false;
+    if (!this.keepAfterRevert) return;
+    this.keepAfterRevert = false;
+    this.keep();
   }
 
   private report({ step, label, dirty }: Reported): void {
-    this.model.push();
+    this.reports += 1;
+    this.model.push(step);
     this.pageDirty = dirty;
     this.sink.edit(step, label);
     this.reconcile();
@@ -212,6 +277,38 @@ export class EditTracker {
 
   /** VS Code must never show clean while the page's document differs from its file */
   private reconcile(): void {
-    if (this.pageDirty && !this.model.modified) this.keep();
+    // With the lists apart the mirror cannot be trusted to say what VS Code shows: say it again
+    if (this.pageDirty && (this.apart || !this.model.modified)) this.keep();
   }
+}
+
+/**
+ * Runs a save the way VS Code counts it: asked now, the page's content taken when `began` is
+ * called, ended after VS Code has handled the save's result (`later`), so the steps made while
+ * the save ran are reported after VS Code moved its save point.
+ */
+export function trackedSave<T>(
+  tracker: EditTracker | null,
+  saveAs: boolean,
+  run: (began: (cover?: SaveCover) => void) => Promise<T>,
+  later: (fn: () => void) => void = fn => void setTimeout(fn, 0)
+): Promise<T> {
+  const save = tracker?.startSave(saveAs);
+  const finish = (ok: boolean): void => {
+    later(() => {
+      if (save) tracker?.endSave(save, ok);
+    });
+  };
+  return run(cover => {
+    if (save) tracker?.beginSave(save, cover);
+  }).then(
+    value => {
+      finish(true);
+      return value;
+    },
+    error => {
+      finish(false);
+      throw error;
+    }
+  );
 }
