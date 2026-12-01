@@ -557,7 +557,6 @@ export function deleteChain(id: string): boolean {
   chains.keepOnly(kept);
   useChainsStore.getState().forgetChain(id);
   spreadCatalogue();
-  chainsChanged();
   return true;
 }
 
@@ -597,20 +596,6 @@ export function usesOf(ref: ChainRef): number {
 }
 
 // ---- commit -------------------------------------------------------------------------------------
-
-/** What the document hears after a change of its chains no sheet-store change carries */
-const chainListeners = new Set<() => void>();
-
-export function onChainsChanged(fn: () => void): () => void {
-  chainListeners.add(fn);
-  return () => {
-    chainListeners.delete(fn);
-  };
-}
-
-function chainsChanged(): void {
-  for (const fn of [...chainListeners]) fn();
-}
 
 /**
  * What the document hears after only a definition's view changed (a pan, a zoom): kept with the
@@ -797,7 +782,7 @@ function commitBody(
   markCommitted();
   if (useOpenChain.getState().refusal) useOpenChain.setState({ refusal: null });
   if (viewOnly) for (const fn of [...viewListeners]) fn();
-  else chainsChanged();
+
   return true;
 }
 
@@ -839,7 +824,6 @@ export function editVersion(
   chains.supersede(commit.moves);
   applyMoves(commit.moves);
   settle();
-  chainsChanged();
   return true;
 }
 
@@ -850,11 +834,6 @@ function withUses(uses: readonly ChainDoc[]) {
   for (const version of uses) byKey.set(versionKey(version), version);
   const versions = [...byKey.values()];
   return { ...chains, versions };
-}
-
-/** The document hears of a change of its chains no sheet-store change carries (a Collapse) */
-export function tellChainsChanged(): void {
-  chainsChanged();
 }
 
 /**
@@ -984,7 +963,6 @@ useSourceStore.subscribe((s, prev) => {
     }, TYPING_COMMIT_MS);
     // The document is changed now, as by typing on a sheet: its write and its prompts commit
     // what waits here first (`commitPendingTyping`, its input flush)
-    chainsChanged();
     return;
   }
 });
@@ -1218,7 +1196,6 @@ export function copyHere(): void {
     });
   }
   settle();
-  chainsChanged();
 }
 
 /** The next "Chain N" no chain of the document is named */
@@ -1279,7 +1256,6 @@ export function newChain(): void {
   const chains = useChainsStore.getState();
   chains.setVersions({ versions: [...chains.versions, version], bases: chains.bases });
   openAlone({ id: version.id, hash: version.hash });
-  chainsChanged();
 }
 
 // ---- the engine's view --------------------------------------------------------------------------
@@ -1675,7 +1651,6 @@ export function takeVersionFor(
     });
     chains.supersede(commit.moves);
     settle();
-    chainsChanged();
   }
   ownBases([to]);
   useChainsStore.getState().forgetKept(from.id, [before.hash, ...before.history]);

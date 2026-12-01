@@ -10,7 +10,7 @@ import { chainsForManifest, useChainsStore, versionOf } from './chains';
 import { useDocStore } from './doc-store';
 import { useSourceStore } from './source-store';
 import { promotedParams } from './chain-interface';
-import { goTo, onChainsChanged, openAlone, openInstance, useOpenChain } from './open-chain';
+import { goTo, openAlone, openInstance, useOpenChain } from './open-chain';
 import {
   collapse,
   collapseAll,
@@ -316,15 +316,11 @@ describe('promoted parameters', () => {
 
 describe('the chain’s properties', () => {
   it('changes the card without a new version, the document told, every instance showing it', () => {
-    const told = jest.fn();
-    const off = onChainsChanged(told);
     const k = keyed();
     expect(
       setCard({ id: k.id, hash: k.hash }, { name: 'Keyed', category: 'encode', colour: 'c4' })
     ).toBe(true);
     expect(renameChain({ id: k.id, hash: k.hash }, 'Renamed')).toBe(true);
-    off();
-    expect(told).toHaveBeenCalled();
     expect(instanceOf('n6').definition.hash).toBe(k.hash);
     expect(instanceOf('n6').definition.card).toEqual({
       name: 'Renamed',
@@ -369,12 +365,8 @@ describe('the chain’s properties', () => {
 
 describe('Collapse and Expand on the page', () => {
   it('collapses a selection into a new document chain, one edit, values unchanged', () => {
-    const told = jest.fn();
-    const off = onChainsChanged(told);
     const before = readsOf(useSheetStore.getState(), useChainsStore.getState().versions, ['hx2']);
     expect(collapse(['rev', 'rev2'])).toBe(true);
-    off();
-    expect(told).toHaveBeenCalledTimes(1);
     expect(shownVersion()?.card.name).toBe('Chain 1');
     goTo(0);
     const store = useSheetStore.getState();
@@ -942,12 +934,8 @@ describe('Expand’s sources and the version, refusals put back whole', () => {
       useSheetStore.getState().connect({ node: 'x1', port: 'out' }, { node: o.id, port: 'in' });
     const ports = (shownVersion() as ChainDoc).outputs.map(o => o.port);
     expect(ports).toHaveLength(3);
-    const told = jest.fn();
-    const off = onChainsChanged(told);
     const hash = (shownVersion() as ChainDoc).hash;
     expect(setInterfaceOrder('outputs', [...ports].reverse())).toBe(true);
-    off();
-    expect(told).toHaveBeenCalledTimes(1);
     expect((shownVersion() as ChainDoc).outputs.map(o => o.port)).toEqual([...ports].reverse());
     expect((shownVersion() as ChainDoc).hash).toBe(hash);
   });

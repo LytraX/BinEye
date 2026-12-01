@@ -50,6 +50,11 @@ import {
 import { encodingOf, loadEncoding } from '@shared/tools/bitsmixer/encodings/encodings';
 import type { BmAsk, BmInit } from '@shared/tools/bitsmixer/vscode/protocol';
 import { hostStorage } from '@utils/store/host-storage';
+import {
+  forgetHistoryArchive,
+  recordHistoryArchive,
+  sweepHistoryArchives,
+} from './history-archives';
 import { BM_SESSION_KEY, readBmSession, type BmSessionRecord } from './session-record';
 import { isVSCode } from '@utils/system';
 import { runPageCommand } from '@/bitsmixer/stores/page-commands';
@@ -73,14 +78,17 @@ import {
   type PatchPiece,
 } from '@/bitsmixer/features/input-editor/patched-bytes';
 import {
-  applyHistory,
+  applyHistoryStep,
   flushHistory,
   historyActionLabel,
   historyDirty,
   historyEntries,
   historySnapshot,
+  isHistoryStepOpen,
   markHistorySaved,
   onHistoryChange,
+  recordRestoreStep,
+  rewindHistoryOnLoad,
   rewriteHistorySource,
   type HistorySnapshot,
 } from '@/bitsmixer/stores/history';
@@ -302,6 +310,13 @@ export class Documents {
   private manifest: ManifestDoc = createManifest();
   private openedChains: ManifestDoc['chains'];
   private historyArchive: { container: Container; owner: string } | null = null;
+  /**
+   * VS Code: the steps made after a save took its content wait here until the extension has the
+   * save's answer, so its save point never covers them
+   */
+  private heldEdits: (() => void)[] | null = null;
+  /** A load that leaves the history and what its steps kept in place (a revert) */
+  private keepHistory = false;
   private pending = new Map<string, PendingEmbed>();
   /** The web: the user's file's handle (Chromium) */
   private fileHandle: FileSystemFileHandle | null = null;
@@ -385,10 +400,54 @@ export class Documents {
 
   // ---- start, and changes ----------------------------------------------------------------------
 
+  /** The desktop: the history archives an earlier window left, and this one's at its end */
+  private sweepArchives(): void {
+    if (this.host !== 'desktop') return;
+    window.addEventListener('pagehide', () => {
+      void this.releaseHistoryArchive().catch(() => undefined);
+    });
+    void (async () => {
+      const client = await this.client();
+      await sweepHistoryArchives(
+        hostStorage,
+        {
+          locate: async id => {
+            try {
+              const found = await docFile(globalThis, {
+                op: 'work',
+                doc: id,
+                docPath: '',
+                create: false,
+              });
+              return String(found.file);
+            } catch (error) {
+              if (error instanceof BmError && error.reason === 'not-found') return null;
+              throw error;
+            }
+          },
+          free: async file => {
+            try {
+              const held = await client.openFile(file, { writable: true });
+              await client.closeFile(held.file);
+              return true;
+            } catch {
+              return false;
+            }
+          },
+          remove: async id => {
+            await docFile(globalThis, { op: 'workRemove', doc: id, docPath: '', keepMeta: false });
+          },
+        },
+        this.historyArchive?.owner
+      );
+    })().catch(error => console.warn('bitsmixer: the history archive sweep', error));
+  }
+
   /** At the tool's first mount: the session's document again, or a new one */
   start(): void {
     if (this.started || this.retired) return;
     this.started = true;
+    this.sweepArchives();
     // One document per page: an older one in this page retires
     claimPage(this);
     // Real changes mark the document and go to the working copy; looking around doesn't: a pan, a
@@ -411,13 +470,19 @@ export class Documents {
         void resolveAll();
       }
       if (step && this.host === 'vscode') {
-        void vs
-          .request({
-            op: 'edit',
-            step: step.id,
-            label: historyActionLabel(step.name).slice(0, 2048),
-          })
-          .catch(error => this.fail(error));
+        // A step that is open will change the document, whatever it shows now
+        const dirty = isHistoryStepOpen(step) || historyDirty();
+        const send = () =>
+          void vs
+            .request({
+              op: 'edit',
+              step: step.id,
+              label: historyActionLabel(step.name).slice(0, 2048),
+              dirty,
+            })
+            .catch(error => this.fail(error));
+        if (this.heldEdits) this.heldEdits.push(send);
+        else send();
       }
       this.changed(historyDirty());
     });
@@ -479,6 +544,7 @@ export class Documents {
   /** Never writes again: another document started in this page */
   retire(): void {
     this.retired = true;
+    void this.releaseHistoryArchive().catch(() => undefined);
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
   }
@@ -604,7 +670,7 @@ export class Documents {
     try {
       this.manifest = m;
       this.openedChains = m.chains;
-      void this.releaseHistoryArchive().catch(error => console.warn(error));
+      if (!this.keepHistory) void this.releaseHistoryArchive().catch(error => console.warn(error));
       const read = fromManifest(m);
       const sources: Record<string, SourceRuntime> = {};
       for (const ref of read.sources) sources[ref.id] = this.runtimeOf(ref);
@@ -1677,6 +1743,7 @@ export class Documents {
         docPath: '',
         keepMeta: false,
       });
+      forgetHistoryArchive(hostStorage, archive.owner);
     } else {
       await web.removeEditorEntry(archive.owner);
     }
@@ -1707,6 +1774,7 @@ export class Documents {
           create: true,
         });
         file = String(opened.file);
+        recordHistoryArchive(hostStorage, owner);
       } else {
         const handle = await web.editorHandle(owner, true);
         if (!handle) throw new Error('Cannot create the document history container');
@@ -2212,6 +2280,7 @@ export class Documents {
     this.vsWorkSize = opened.fileSize;
     for (const e of opened.entries) this.homes.set(e.name, doc);
     let refused = false;
+    let fileManifest: ManifestDoc | undefined;
     if (vscodeBase && !init.untitled) {
       const same =
         !!init.file && init.file.size === vscodeBase.size && init.file.mtime === vscodeBase.mtime;
@@ -2219,7 +2288,7 @@ export class Documents {
         const name = this.vsName('base');
         const baseCopy = await this.vsCopy('document', name);
         if (baseCopy && baseCopy.size === vscodeBase.size && baseCopy.mtime === vscodeBase.mtime) {
-          await this.vsOpenBase(baseCopy, name);
+          fileManifest = await this.vsOpenBase(baseCopy, name);
         } else {
           if (baseCopy) await web.removeEditorEntry(name);
           refused = true;
@@ -2247,12 +2316,20 @@ export class Documents {
           }
         : null,
     });
+    // The file's own content, when it is known, so that undoing the restore leaves it
+    let fileContent: HistorySnapshot | undefined;
+    if (!refused) {
+      this.show(fileManifest ?? createManifest());
+      fileContent = historySnapshot();
+    }
     this.show(manifest);
     vs.serve(this.vsWorkName, async () => {
       const h = await web.editorHandle(this.vsWorkName, false);
       if (!h) throw new Error('the working copy is gone');
       return h.getFile();
     });
+    if (fileContent) recordRestoreStep(fileContent);
+    else void vs.request({ op: 'unsaved' }).catch(error => this.fail(error));
   }
 
   private answerVscode(a: BmAsk): Promise<Record<string, unknown>> {
@@ -2266,8 +2343,7 @@ export class Documents {
       case 'backup':
         return this.run(() => this.vsBackup(a.have));
       case 'history':
-        applyHistory(a.direction, a.step);
-        return Promise.resolve({});
+        return Promise.resolve(this.vsHistory(a.direction, a.step));
       case 'revert':
         return this.run(async () => {
           await this.vsRevert();
@@ -2283,6 +2359,25 @@ export class Documents {
   }
 
   /**
+   * VS Code asks for a step of its own list. The answer says whether the page did it and whether the
+   * document differs from its file now, so the extension never leaves it showing clean with other
+   * content.
+   */
+  private vsHistory(direction: 'undo' | 'redo', step: number): Record<string, unknown> {
+    const doc = useDocStore.getState();
+    const blocked = doc.busy !== null || doc.reopen !== null || this.hostOff || this.loading > 0;
+    const outcome = blocked ? 'blocked' : applyHistoryStep(direction, step);
+    const ok = outcome === 'applied' || outcome === 'skipped';
+    if (!ok) {
+      console.warn(`bitsmixer: VS Code asked to ${direction} step ${step}: ${outcome}`);
+      useDocStore.getState().set({
+        message: { kind: 'error', text: i18n.t('tools.bitsmixer.history.notRestored') },
+      });
+    }
+    return { ok, outcome, dirty: historyDirty() };
+  }
+
+  /**
    * Save and Save As: the sheet compacted into a file the extension pulls. The queue is held until
    * the extension says `saved`, so no change lands in a working copy the save is about to drop.
    */
@@ -2294,12 +2389,15 @@ export class Documents {
           useDocStore.getState().set({ busy: 'saving', message: null });
           prepared = await this.vsPrepareSave();
         } catch (error) {
+          this.releaseHeldEdits();
           useDocStore.getState().set({ busy: null });
           reject(error instanceof Error ? error : new Error(String(error)));
           return;
         }
         const saved = new Promise<Extract<BmAsk, { op: 'saved' }>>(r => (this.vsSavedWait = r));
         resolve({ src: prepared.src, size: prepared.size, docId: this.docId, saveAs });
+        // After the answer has gone out: the extension holds its save point for what follows it
+        setTimeout(() => this.releaseHeldEdits(), 0);
         try {
           await this.vsFinishSave(prepared, await saved);
         } finally {
@@ -2307,6 +2405,12 @@ export class Documents {
         }
       });
     });
+  }
+
+  private releaseHeldEdits(): void {
+    const held = this.heldEdits;
+    this.heldEdits = null;
+    for (const send of held ?? []) send();
   }
 
   private async vsPrepareSave(): Promise<{
@@ -2326,6 +2430,7 @@ export class Documents {
     const client = await this.client();
     if (!this.base && !this.work) await this.persist();
     const checkpoint = historySnapshot();
+    this.heldEdits = [];
     const { manifest, add: waiting } = this.current('all', 'save');
     await this.preserveHistoryEntries(manifest);
     const from = (this.base ?? this.work) as Container;
@@ -2421,7 +2526,11 @@ export class Documents {
     return { src: this.vsWorkName, gen: this.vsWorkGen, size, from };
   }
 
-  /** Revert: the document from its file again; the working copy and the base go */
+  /**
+   * Revert: the document from its file again; the working copy and the base go. VS Code keeps the
+   * steps up to its save point, so the history does too: they still find their entries in the
+   * archive of what the steps kept.
+   */
   private async vsRevert(): Promise<void> {
     if (this.timer) {
       clearTimeout(this.timer);
@@ -2434,9 +2543,19 @@ export class Documents {
       await this.closeContainer(base);
       await web.removeEditorEntry(this.vsBaseName);
     }
+    const archive = this.historyArchive?.container.doc;
+    const archived = [...this.homes].filter(([, home]) => home === archive).map(([name]) => name);
     this.homes.clear();
     this.vsBase = null;
-    await this.vsOpen(this.vsInit as BmInit);
+    this.keepHistory = true;
+    rewindHistoryOnLoad();
+    try {
+      await this.vsOpen(this.vsInit as BmInit);
+    } finally {
+      this.keepHistory = false;
+    }
+    if (archive)
+      for (const name of archived) if (!this.homes.has(name)) this.homes.set(name, archive);
   }
 
   // ---- for the links (links.ts) and the task's checks ---------------------------------------------

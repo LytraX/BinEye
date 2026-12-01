@@ -33,6 +33,7 @@ import { getBinEyeContent, appRoot } from '../view';
 import { bmLog } from './bm-log';
 import { BmChannel, BmHostError } from './channel';
 import { OpenFiles, statFile, writeAtomically, writeBackup } from './files';
+import { EditTracker } from './edit-model';
 import {
   localBackupFile,
   newSideName,
@@ -74,6 +75,8 @@ export class BmDocument implements vscode.CustomDocument {
   private queue: Promise<unknown> = Promise.resolve();
   /** The document's id, as the page last said it (approvals follow it at Save As) */
   docId = '';
+  /** VS Code's list of this document's steps, and whether it shows the document modified */
+  tracker: EditTracker | null = null;
 
   constructor(
     readonly uri: vscode.Uri,
@@ -119,8 +122,10 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     vscode.CustomDocumentEditEvent<BmDocument> | vscode.CustomDocumentContentChangeEvent<BmDocument>
   >();
   /**
-   * Edits with undo and redo, plus one content change for a document restored from a backup.
-   * VS Code tells the two apart at run time by the event's callbacks; the API's type names one.
+   * Every change is an edit with its undo and redo. The one exception is a content change, sent
+   * only when the document can no longer be told clean by VS Code's edit list (EditTracker): it
+   * stays modified until a save or a revert. VS Code tells the two apart at run time by the
+   * event's callbacks; the API's type names one.
    */
   readonly onDidChangeCustomDocument = this.changes.event as vscode.Event<
     vscode.CustomDocumentEditEvent<BmDocument>
@@ -180,7 +185,30 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       void doc.editor?.files.closeAll();
     });
     this.documents.add(doc);
+    doc.tracker = new EditTracker(
+      {
+        edit: (step, label) =>
+          this.changes.fire({
+            document: doc,
+            label,
+            undo: () => this.moveHistory(doc, 'undo', step),
+            redo: () => this.moveHistory(doc, 'redo', step),
+          }),
+        keepModified: () => this.changes.fire({ document: doc }),
+        log: message => bmLog().warn(message),
+      },
+      !!openContext.backupId
+    );
     return doc;
+  }
+
+  /** VS Code undoes or redoes a step: the page does it in its own history */
+  private moveHistory(doc: BmDocument, direction: 'undo' | 'redo', step: number): Promise<void> {
+    return (doc.tracker as EditTracker).move(direction, step, async () => {
+      const reply = await this.channelOf(doc).ask({ op: 'history', direction, step });
+      bmLog().info(`${direction} step ${step}: ${String(reply.outcome)}`);
+      return { ok: reply.ok === true, dirty: reply.dirty !== false };
+    });
   }
 
   async resolveCustomEditor(
@@ -236,9 +264,6 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
         const p = req.what === 'document' ? doc.file : doc.restoreFrom;
         if (!p) throw new BmHostError('missing', `no ${req.what} file`);
         const { token, size, mtime } = await files.open(p);
-        // A restored backup differs from the file whatever later edits are undone: VS Code keeps
-        // it dirty until a save or a revert
-        if (req.what === 'backup') this.changes.fire({ document: doc });
         return { token, size, mtime };
       }
       case 'read':
@@ -246,20 +271,13 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       case 'close':
         await files.close(req.token);
         return {};
-      case 'edit': {
-        const channel = this.channelOf(doc);
-        this.changes.fire({
-          document: doc,
-          label: req.label,
-          undo: async () => {
-            await channel.ask({ op: 'history', direction: 'undo', step: req.step });
-          },
-          redo: async () => {
-            await channel.ask({ op: 'history', direction: 'redo', step: req.step });
-          },
-        });
+      case 'edit':
+        bmLog().info(`step ${req.step}: ${req.label}${req.dirty ? '' : ' (clean)'}`);
+        doc.tracker?.edit(req.step, req.label, req.dirty);
         return {};
-      }
+      case 'unsaved':
+        doc.tracker?.unsaved();
+        return {};
       case 'pick': {
         const picked = await vscode.window.showOpenDialog({
           title: req.title,
@@ -450,59 +468,73 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     saveAs: boolean,
     cancellation: vscode.CancellationToken
   ): Promise<void> {
-    return doc.run(async () => {
-      const channel = this.channelOf(doc);
-      const t0 = performance.now();
-      const a = await channel.ask({ op: 'save', saveAs });
-      const src = String(a.src);
-      const size = Number(a.size);
-      const docId = typeof a.docId === 'string' ? a.docId : '';
-      const t1 = performance.now();
-      try {
-        const w = await writeAtomically(target, size, write =>
-          channel.pull(src, 0, size, write, () => cancellation.isCancellationRequested)
-        );
-        const t2 = performance.now();
-        if (saveAs && docId) {
-          // The user's own Save As: the document's approvals follow it (an Open never does)
-          await this.links
-            .copy(
-              await this.links.owner(docId, doc.file, doc.uri.toString()),
-              await this.links.owner(docId, target, '')
-            )
-            .catch(e => bmLog().error('the approvals did not follow the sheet', e));
-        }
-        await channel.ask({
-          op: 'saved',
-          src,
-          ok: true,
-          saveAs,
-          name: path.basename(target),
-          path: target,
-          size: w.size,
-          mtime: w.mtime,
-        });
-        // The document is clean: none of its backups is needed (VS Code doesn't always delete
-        // them: an untitled sheet's after its Save As stayed)
-        await this.discardBackups(doc);
-        bmLog().info(
-          `saved ${w.size} bytes to ${target}: compact ${(t1 - t0).toFixed(1)} ms, ` +
-            `copy ${w.ms.write.toFixed(1)} ms, flush ${w.ms.flush.toFixed(1)} ms, rename ` +
-            `${w.ms.rename.toFixed(1)} ms, all ${(t2 - t0).toFixed(1)} ms`
-        );
-      } catch (e) {
-        await channel
-          .ask({
+    const finish = (ok: boolean): void => {
+      setTimeout(() => doc.tracker?.endSave(ok), 0);
+    };
+    return doc
+      .run(async () => {
+        const channel = this.channelOf(doc);
+        const t0 = performance.now();
+        const a = await channel.ask({ op: 'save', saveAs });
+        // The page holds the steps made after the content it saved until it has answered: they are
+        // reported after VS Code has moved its save point
+        doc.tracker?.beginSave();
+        const src = String(a.src);
+        const size = Number(a.size);
+        const docId = typeof a.docId === 'string' ? a.docId : '';
+        const t1 = performance.now();
+        try {
+          const w = await writeAtomically(target, size, write =>
+            channel.pull(src, 0, size, write, () => cancellation.isCancellationRequested)
+          );
+          const t2 = performance.now();
+          if (saveAs && docId) {
+            // The user's own Save As: the document's approvals follow it (an Open never does)
+            await this.links
+              .copy(
+                await this.links.owner(docId, doc.file, doc.uri.toString()),
+                await this.links.owner(docId, target, '')
+              )
+              .catch(e => bmLog().error('the approvals did not follow the sheet', e));
+          }
+          await channel.ask({
             op: 'saved',
             src,
-            ok: false,
+            ok: true,
             saveAs,
-            error: e instanceof Error ? e.message : String(e),
-          })
-          .catch(() => undefined);
-        throw e;
-      }
-    });
+            name: path.basename(target),
+            path: target,
+            size: w.size,
+            mtime: w.mtime,
+          });
+          // The document is clean: none of its backups is needed (VS Code doesn't always delete
+          // them: an untitled sheet's after its Save As stayed)
+          await this.discardBackups(doc);
+          bmLog().info(
+            `saved ${w.size} bytes to ${target}: compact ${(t1 - t0).toFixed(1)} ms, ` +
+              `copy ${w.ms.write.toFixed(1)} ms, flush ${w.ms.flush.toFixed(1)} ms, rename ` +
+              `${w.ms.rename.toFixed(1)} ms, all ${(t2 - t0).toFixed(1)} ms`
+          );
+        } catch (e) {
+          await channel
+            .ask({
+              op: 'saved',
+              src,
+              ok: false,
+              saveAs,
+              error: e instanceof Error ? e.message : String(e),
+            })
+            .catch(() => undefined);
+          throw e;
+        }
+      })
+      .then(
+        () => finish(true),
+        error => {
+          finish(false);
+          throw error;
+        }
+      );
   }
 
   /** A clean document's backups (records and side files), removed */
@@ -554,6 +586,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
   ): Thenable<void> {
     return document.run(async () => {
       await this.channelOf(document).ask({ op: 'revert' });
+      document.tracker?.reverted();
       await this.discardBackups(document);
     });
   }

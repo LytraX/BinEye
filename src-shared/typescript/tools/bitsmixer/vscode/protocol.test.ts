@@ -19,7 +19,7 @@ describe("the page's requests", () => {
       { op: 'open', what: 'backup' },
       { op: 'read', token: 'a1b2', offset: 0, length: BM_PIECE },
       { op: 'close', token: 'a1b2' },
-      { op: 'edit', step: 1, label: 'Add node' },
+      { op: 'edit', step: 1, label: 'Add node', dirty: true },
       { op: 'pick', title: 'Choose a file' },
       { op: 'pick', title: 'Import chains', document: 'BitsMixer sheets' },
       { op: 'pickSave', suggestedName: 'key.bin' },
@@ -53,7 +53,9 @@ describe("the page's requests", () => {
       expect(parseBmRequest({ type: 'bm', id: 9, ...r })).toBeNull();
       expect(malformedBmId({ type: 'bm', id: 9, ...r })).toBe(9);
     }
-    expect(malformedBmId({ type: 'bm', id: 0, op: 'edit', step: 1, label: 'Add node' })).toBeNull();
+    expect(
+      malformedBmId({ type: 'bm', id: 0, op: 'edit', step: 1, label: 'Add node', dirty: true })
+    ).toBeNull();
     expect(malformedBmId({ type: 'bmReply', id: 3 })).toBeNull();
   });
 });

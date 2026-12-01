@@ -1331,7 +1331,12 @@ export default {
     action: '{{action}}{{subject}}',
     hint: '{{label}} ({{keys}})',
     readOnly: 'This change belongs to a read-only chain.',
+    limited:
+      'Older steps were dropped: the inputs they kept passed the {{limit}} the history may hold.',
+    notRestored:
+      'The history could not follow VS Code to that step, so the document stays unsaved.',
     actions: {
+      restore: 'Restore unsaved changes',
       edit: 'Edit',
       addNode: 'Add',
       removeNode: 'Delete',

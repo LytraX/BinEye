@@ -22,8 +22,11 @@
  * extension showed, and the page gets a token for it, not a path to use.
  */
 
-/** Raised on any change to these messages or their fields. 3: custom document edit events */
-export const BM_VSCODE_PROTOCOL = 3;
+/**
+ * Raised on any change to these messages or their fields. 4: a step is reported when it opens, with
+ * whether the document differs from its file; a history request is answered with what it did
+ */
+export const BM_VSCODE_PROTOCOL = 4;
 
 /** The largest piece of a file one message carries (as the web's copy into OPFS) */
 export const BM_PIECE = 4 << 20;
@@ -68,7 +71,12 @@ export type BmRequest =
   | { op: 'read'; token: string; offset: number; length: number }
   | { op: 'close'; token: string }
   /** The sheet changed: VS Code marks the document dirty */
-  | { op: 'edit'; step: number; label: string }
+  | { op: 'edit'; step: number; label: string; dirty: boolean }
+  /**
+   * The document differs from its file in a way no step undoes (a backup restored over a file
+   * that changed since): it stays modified until a save or a revert
+   */
+  | { op: 'unsaved' }
   /**
    * The open dialog: a file for a File node, an Input node, or a link's Locate…; with `document`,
    * a BitsMixer document (a chain import), the dialog's filter named `document` (the app's words
@@ -232,7 +240,14 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
       case 'close':
         return isBmToken(v.token);
       case 'edit':
-        return isBmId(v.step) && typeof v.label === 'string' && v.label.length <= 2048;
+        return (
+          isBmId(v.step) &&
+          typeof v.label === 'string' &&
+          v.label.length <= 2048 &&
+          typeof v.dirty === 'boolean'
+        );
+      case 'unsaved':
+        return true;
       case 'pick':
         return typeof v.title === 'string' && v.title.length <= 200 && isFilterName(v.document);
       case 'pickSave':

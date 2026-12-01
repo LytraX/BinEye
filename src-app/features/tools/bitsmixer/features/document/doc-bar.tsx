@@ -65,13 +65,18 @@ export function DocBar() {
   const confirmLeave = useConfirmLeave();
   const undo = useHistoryStore(s => s.undo);
   const redo = useHistoryStore(s => s.redo);
+  const limited = useHistoryStore(s => s.limited);
   const historyButtons = (['undo', 'redo'] as const).map(direction => {
     const step = direction === 'undo' ? undo : redo;
     const label = historyLabel(direction, step);
     return {
       key: direction,
       label,
-      hint: t('tools.bitsmixer.history.hint', { label, keys: historyKeys(direction) }),
+      hint:
+        t('tools.bitsmixer.history.hint', { label, keys: historyKeys(direction) }) +
+        (direction === 'undo' && limited
+          ? ' ' + t('tools.bitsmixer.history.limited', { limit: '1 GiB' })
+          : ''),
       disabled: !step || hostOff || reopen || busy !== null,
       icon: direction === 'undo' ? <LuUndo2 /> : <LuRedo2 />,
       data: { 'data-bm-doc': direction },

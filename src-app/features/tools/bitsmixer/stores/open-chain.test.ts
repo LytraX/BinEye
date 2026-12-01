@@ -46,7 +46,6 @@ import {
   tabInstancesOf,
   copyOffered,
   onChainViewChanged,
-  onChainsChanged,
   setWireSource,
   settle,
   engineScope,
@@ -440,8 +439,6 @@ describe('what a commit tells and keeps', () => {
     const id = useSheetStore.getState().addNode({ kind: 'input' }, xy());
     const source = (useSheetStore.getState().nodes.find(n => n.id === id) as { source: string })
       .source;
-    const told = jest.fn();
-    const off = onChainsChanged(told);
     useSourceStore.getState().put(source, {
       ref: {
         id: source,
@@ -462,27 +459,20 @@ describe('what a commit tells and keeps', () => {
     expect(after).not.toBe(before);
     const version = useChainsStore.getState().versions.find(v => v.hash === after) as ChainDoc;
     expect(version.sources.map(s => (s as { value: string }).value)).toContain('414243');
-    expect(told).toHaveBeenCalled();
-    off();
   });
 
   it('keeps a pan inside a document chain with it, as a view change only', () => {
     openInstance('n10');
-    const told = jest.fn();
     const viewed = jest.fn();
-    const offTold = onChainsChanged(told);
     const offViewed = onChainViewChanged(viewed);
     useSheetStore.getState().setViewport({ x: 40, y: 50, zoom: 1.5 });
     goTo(0);
-    expect(told).not.toHaveBeenCalled();
     expect(viewed).toHaveBeenCalled();
     const version = useChainsStore.getState().versions.find(v => v.hash === tag.hash) as ChainDoc;
     expect(version.view).toMatchObject({ zoom: 1.5, pan: { x: 40, y: 50 } });
     // With a real edit, the view goes with it
     openInstance('n10');
     useSheetStore.getState().moveNode('rev', 12, 34);
-    expect(told).toHaveBeenCalled();
-    offTold();
     offViewed();
   });
 
@@ -550,20 +540,16 @@ describe('built-in chains', () => {
     // A refusal of an earlier test's task is over
     await new Promise(r => setTimeout(r, 0));
     openInstance('n6');
-    const told = jest.fn();
-    const off = onChainsChanged(told);
     const flash = useOpenChain.getState().flash;
     useSheetStore.getState().setViewport({ x: 40, y: 50, zoom: 2 });
     useSheetStore.getState().setAdvanced('rev', true);
     expect(useSheetStore.getState().viewport.zoom).toBe(2);
     expect(useChainsStore.getState().versions.find(v => v.id === builtIn.id)?.view.zoom).toBe(1);
-    expect(told).not.toHaveBeenCalled();
     expect(useOpenChain.getState().flash).toBe(flash);
     // One action trying several changes flashes once
     useSheetStore.getState().moveNode('rev', 1, 1);
     useSheetStore.getState().setParam('rev', 'unit', 2);
     expect(useOpenChain.getState().flash).toBe(flash + 1);
-    off();
   });
 
   it('offers no copy of a chain held inside a built-in chain', () => {
@@ -1921,15 +1907,12 @@ describe('the picker’s chains and the library’s place', () => {
     settle();
     // The latest versions stay though nothing uses them, until Delete chain
     expect(useChainsStore.getState().versions.some(v => v.id === tag.id)).toBe(true);
-    const told = jest.fn();
-    const stop = onChainsChanged(told);
     try {
       expect(deleteRefusal(tag.id)).toBeNull();
       expect(deleteChain(tag.id)).toBe(true);
     } finally {
       stop();
     }
-    expect(told).toHaveBeenCalledTimes(1);
     // Saved, then reopened: no version of the chain is left
     const saved = JSON.parse(JSON.stringify(chainsForManifest(undefined) ?? [])) as unknown[];
     const reopened = chainsOf(saved);

@@ -242,16 +242,13 @@ function HexEditorComponent({
       onLeave();
       return;
     }
+    // The sheet's undo and redo keys go on to the window; the editor's other keys stay in it
+    if (mod && 'zZyY'.includes(e.key) && e.key.length === 1) return;
     // The canvas's own keys (Delete removes a node) never see the editor's
     e.stopPropagation();
     if (mod && (e.key === 'a' || e.key === 'A')) {
       e.preventDefault();
       apply(st => selectAll(st, bytes), false);
-      return;
-    }
-    if (mod && (e.key === 'z' || e.key === 'Z' || e.key === 'y' || e.key === 'Y')) {
-      // The sheet uses Undo for the Collapse checkpoint outside fields.
-      e.preventDefault();
       return;
     }
     if (e.key === 'Insert' && !mod) {

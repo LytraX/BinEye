@@ -63,7 +63,6 @@ import {
   shownChain,
   shownLocalIds,
   shownReadOnly,
-  tellChainsChanged,
   useOpenChain,
 } from './open-chain';
 import { collapseAllIds, collapseSelection, expandInstance, type CollapseSheet } from './collapse';
@@ -279,7 +278,6 @@ export function collapse(ids: readonly string[] = useSheetStore.getState().selec
     useSheetStore.setState(next);
     dropMovedSources(store.nodes.filter(n => moved.has(n.id)));
     settle();
-    tellChainsChanged();
   }
   openInstance(result.instance.id, undefined, omittedOutputText(result.omitted));
   return true;
@@ -318,7 +316,6 @@ export function duplicateChain(version: ChainDoc, uses: readonly ChainDoc[] = []
   const copy = newChainCopy(version);
   goTo(0);
   if (!bringVersions(copy, uses)) return false;
-  tellChainsChanged();
   return openAlone(copy);
 }
 

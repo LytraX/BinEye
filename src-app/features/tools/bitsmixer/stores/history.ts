@@ -28,6 +28,8 @@ import {
 import { useSourceStore, type SourceRuntime } from './source-store';
 
 export const HISTORY_LIMIT = 200;
+/** Entries only the history refers to are kept up to this many bytes; older steps go past it */
+export const HISTORY_BYTES = 1024 ** 3;
 
 type Content = Pick<HeldSheet, 'nodes' | 'edges' | 'hideSpeedNotes'>;
 type Chains = Pick<
@@ -77,10 +79,15 @@ interface Pending {
 
 export type HistoryDirection = 'undo' | 'redo';
 
+/** What a step request ended in: `skipped` is a step that changed nothing */
+export type HistoryOutcome = 'applied' | 'skipped' | 'missing' | 'mismatch' | 'blocked';
+
 export const useHistoryStore = create<{
   undo: HistoryStep | undefined;
   redo: HistoryStep | undefined;
-}>()(() => ({ undo: undefined, redo: undefined }));
+  /** The oldest step kept is the top of the undo list, after older ones went for the bytes bound */
+  limited: boolean;
+}>()(() => ({ undo: undefined, redo: undefined, limited: false }));
 
 const past: HistoryStep[] = [];
 const future: HistoryStep[] = [];
@@ -88,8 +95,19 @@ const listeners = new Set<(step: HistoryStep | undefined, restored: boolean) => 
 const restoreListeners = new Set<(ids: readonly string[]) => void>();
 const sourceRewrites = new WeakMap<SourceDoc, SourceRuntime>();
 
+/** Steps that opened and ended with no change: a host that was told of them can ask for them */
+const skipped = new Set<number>();
+
 let observed: Observed | undefined;
 let saved: HistorySnapshot | undefined;
+/** The last step number issued when `saved` was taken: the steps after it are unsaved */
+let savedSeq = 0;
+let lastSnapshot: { snapshot: HistorySnapshot; seq: number } | undefined;
+/** The step a field's typing has open: reported when typing starts, filled in when it commits */
+let open: HistoryStep | undefined;
+let byteLimit = HISTORY_BYTES;
+let byteLimited = false;
+let keepOnLoad = false;
 let pending: Pending | undefined;
 let typing: EventTarget | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -203,26 +221,103 @@ export function sameHistoryContent(a: HistorySnapshot, b: HistorySnapshot): bool
 }
 
 function publish(): void {
-  useHistoryStore.setState({ undo: past.at(-1), redo: future.at(-1) });
+  useHistoryStore.setState({
+    undo: past.at(-1),
+    redo: future.at(-1),
+    limited: byteLimited && past.length === 1,
+  });
 }
 
-export function resetHistory(): void {
+function clearPending(): void {
   clearTimeout(timer);
   timer = undefined;
   typing = undefined;
   typingFlush = undefined;
   pending = undefined;
+  open = undefined;
   queued = false;
+}
+
+export function resetHistory(): void {
+  clearPending();
   past.length = 0;
+  future.length = 0;
+  skipped.clear();
+  byteLimited = false;
+  observed = capture();
+  saved = observed.content;
+  savedSeq = sequence;
+  publish();
+}
+
+/**
+ * Loads a document again from its file while the steps up to the last save stay: a host that
+ * keeps its own list of them (VS Code) can still ask for each. The steps after the save and the
+ * redo list go.
+ */
+export function rewindHistoryOnLoad(): void {
+  keepOnLoad = true;
+}
+
+function rewindHistory(): void {
+  clearPending();
+  while ((past.at(-1)?.id ?? 0) > savedSeq) past.pop();
   future.length = 0;
   observed = capture();
   saved = observed.content;
   publish();
 }
 
+/** The step number a step made now gets, minus one: what a save made now covers */
+export function historySequence(): number {
+  return sequence;
+}
+
+/** For the bytes bound: a smaller limit than the default, and the sizes it counts */
+export function setHistoryByteLimit(bytes: number): void {
+  byteLimit = bytes;
+}
+
 /** A file representation can change when a write folds an input into an embedded entry. */
 export function rewriteHistorySource(previous: SourceDoc, next: SourceRuntime): void {
   if (previous !== next.ref) sourceRewrites.set(previous, next);
+}
+
+function embeddedSize(source: SourceRuntime): number {
+  const { ref } = sourceNow(source);
+  const size = (ref as { size?: unknown }).size;
+  return typeof size === 'number' ? size : 0;
+}
+
+/** The bytes of the embedded entries the steps refer to and the document's own sources don't */
+export function historyOnlyBytes(): number {
+  const live = new Set<string>();
+  for (const source of Object.values((observed ?? capture()).content.sources)) {
+    const { ref } = sourceNow(source);
+    if (isEmbedded(ref)) live.add(ref.entry);
+  }
+  const counted = new Set<string>();
+  let bytes = 0;
+  for (const { before, after } of [...past, ...future]) {
+    for (const snapshot of [before, after]) {
+      for (const source of Object.values(snapshot.sources)) {
+        const { ref } = sourceNow(source);
+        if (!isEmbedded(ref) || live.has(ref.entry) || counted.has(ref.entry)) continue;
+        counted.add(ref.entry);
+        bytes += embeddedSize(source);
+      }
+    }
+  }
+  return bytes;
+}
+
+/** The oldest steps go while the entries only the history refers to are over the limit */
+function boundBytes(): void {
+  if (!past.length && !future.length) return;
+  while (past.length > 1 && historyOnlyBytes() > byteLimit) {
+    past.shift();
+    byteLimited = true;
+  }
 }
 
 export function historyEntries(): Set<string> {
@@ -315,6 +410,8 @@ export function flushHistory(): void {
   clearTimeout(timer);
   timer = undefined;
   typing = undefined;
+  const opened = open;
+  open = undefined;
   const flush = typingFlush;
   typingFlush = undefined;
   applying++;
@@ -330,7 +427,16 @@ export function flushHistory(): void {
   let hint = pending?.name;
   pending = undefined;
   observed = next;
-  if (sameHistoryContent(previous.content, next.content)) return;
+  if (sameHistoryContent(previous.content, next.content)) {
+    if (opened) {
+      const at = past.lastIndexOf(opened);
+      if (at >= 0) past.splice(at, 1);
+      skipped.add(opened.id);
+      if (skipped.size > 4 * HISTORY_LIMIT) skipped.delete(skipped.values().next().value as number);
+      publishChange();
+    }
+    return;
+  }
 
   // If an operation opens a child definition, its edit belongs to the level above it.
   const before = previous.content;
@@ -339,10 +445,9 @@ export function flushHistory(): void {
   let from = previous.place;
   let to = next.place;
   if (closed) from = { tab: closed.id, levels: [] };
-  if (hint?.action === 'copyHere' && from.levels.some(level => isBuiltInChainId(level.chain.id))) {
-    const depth = from.levels.findIndex(level => isBuiltInChainId(level.chain.id));
-    from = { ...from, levels: from.levels.slice(0, depth) };
-  }
+  // A read-only definition that was open when a step was made isn't part of where it happened
+  from = outsideBuiltIns(from);
+  to = outsideBuiltIns(to);
   if (!hint && !sameList(before.tabs, after.tabs)) hint = { action: 'reorderTab' };
   let beforeNodes = previous.shown;
   let afterNodes = next.shown;
@@ -401,6 +506,15 @@ export function flushHistory(): void {
       }
     }
   }
+  if (opened && past.includes(opened)) {
+    // A name taken from the first key stands; one that is only "Edit" takes the setter's
+    const name =
+      hint && opened.name.action === 'edit' ? nameWithSubject(hint, changed) : opened.name;
+    Object.assign(opened, { name, before, after, from, to, nodes: [...affected] });
+    boundBytes();
+    publishChange();
+    return;
+  }
   const step = {
     id: ++sequence,
     name: nameWithSubject(hint, changed),
@@ -413,7 +527,13 @@ export function flushHistory(): void {
   past.push(step);
   if (past.length > HISTORY_LIMIT) past.shift();
   future.length = 0;
+  boundBytes();
   publishChange(step);
+}
+
+function outsideBuiltIns(place: Place): Place {
+  const depth = place.levels.findIndex(level => isBuiltInChainId(level.chain.id));
+  return depth < 0 ? place : { ...place, levels: place.levels.slice(0, depth) };
 }
 
 /** Keep the current input event and its store writes together until the field commits. */
@@ -433,10 +553,49 @@ export function historyTyping(target: EventTarget, flush?: () => void): void {
         subject: target.getAttribute('aria-label') ?? undefined,
       };
     }
+    openTypingStep(target, pending);
   }
   typingFlush = flush ?? typingFlush;
   clearTimeout(timer);
   timer = setTimeout(flushHistory, 500);
+}
+
+/** The step of a field's typing exists from the first key, so a host's list has it at once */
+function openTypingStep(target: EventTarget, started: Pending): void {
+  const { content, place, shown } = started.before;
+  let name = started.name;
+  if (!name) {
+    const id =
+      typeof Element !== 'undefined' && target instanceof Element
+        ? target.closest('[data-node-canvas-node]')?.getAttribute('data-node-canvas-node')
+        : null;
+    const node = shown.find(candidate => candidate.id === id);
+    name = { action: 'edit', subject: node ? nodeTitle(node) : undefined };
+  }
+  const step: HistoryStep = {
+    id: ++sequence,
+    name,
+    before: content,
+    after: content,
+    from: place,
+    to: place,
+    nodes: [],
+  };
+  open = step;
+  past.push(step);
+  if (past.length > HISTORY_LIMIT) past.shift();
+  future.length = 0;
+  publishChange(step);
+}
+
+/** Whether a field's typing still fills in this step */
+export function isHistoryStepOpen(step: HistoryStep): boolean {
+  return step === open;
+}
+
+/** The field whose typing is open */
+export function historyTypingTarget(): EventTarget | undefined {
+  return typing;
 }
 
 export function finishHistoryTyping(target: EventTarget): void {
@@ -448,11 +607,41 @@ export function finishHistoryTyping(target: EventTarget): void {
 
 export function historySnapshot(): HistorySnapshot {
   flushHistory();
-  return (observed ?? capture()).content;
+  const snapshot = (observed ?? capture()).content;
+  lastSnapshot = { snapshot, seq: sequence };
+  return snapshot;
 }
 
+/** The content the file holds (none: the file's is unknown, so the document is never clean) */
 export function markHistorySaved(snapshot: HistorySnapshot | undefined): void {
   saved = snapshot;
+  savedSeq = snapshot && lastSnapshot?.snapshot === snapshot ? lastSnapshot.seq : sequence;
+}
+
+/**
+ * A document restored over its file: the step that turns the file's content into the restored
+ * content, so undoing it leaves the file's content. Returns the step.
+ */
+export function recordRestoreStep(fileContent: HistorySnapshot): HistoryStep {
+  clearPending();
+  observed = capture();
+  const place = observed.place;
+  const step: HistoryStep = {
+    id: ++sequence,
+    name: { action: 'restore' },
+    before: fileContent,
+    after: observed.content,
+    from: place,
+    to: place,
+    nodes: [],
+  };
+  past.length = 0;
+  future.length = 0;
+  past.push(step);
+  saved = fileContent;
+  savedSeq = step.id - 1;
+  publishChange(step);
+  return step;
 }
 
 export function historyDirty(): boolean {
@@ -563,16 +752,24 @@ export function finishHistoryPlacement(id: string, place: () => void): void {
 }
 
 export function applyHistory(direction: HistoryDirection, id?: number): boolean {
+  const outcome = applyHistoryStep(direction, id);
+  return outcome === 'applied' || outcome === 'skipped';
+}
+
+/** Undoes or redoes the top step, which must be step `id` when given */
+export function applyHistoryStep(direction: HistoryDirection, id?: number): HistoryOutcome {
   flushHistory();
+  if (id !== undefined && skipped.has(id)) return 'skipped';
   const stack = direction === 'undo' ? past : future;
   const step = stack.at(-1);
-  if (!step || (id !== undefined && step.id !== id)) return false;
+  if (!step) return 'missing';
+  if (id !== undefined && step.id !== id) return 'mismatch';
   const place = direction === 'undo' ? step.from : step.to;
   if (place.levels.some(level => isBuiltInChainId(level.chain.id))) {
     useDocStore.getState().set({
       message: { kind: 'error', text: i18n.t('tools.bitsmixer.history.readOnly') },
     });
-    return false;
+    return 'blocked';
   }
   applying++;
   try {
@@ -585,7 +782,7 @@ export function applyHistory(direction: HistoryDirection, id?: number): boolean 
     applying--;
   }
   publishChange(undefined, true);
-  return true;
+  return 'applied';
 }
 
 observed = capture();
@@ -599,7 +796,12 @@ useSheetStore.subscribe((state, previous) => {
     watch();
 });
 useSheetsStore.subscribe(watch);
-onDocumentLoaded(resetHistory);
+onDocumentLoaded(() => {
+  if (keepOnLoad) {
+    keepOnLoad = false;
+    rewindHistory();
+  } else resetHistory();
+});
 useChainsStore.subscribe(watch);
 useSourceStore.subscribe((state, previous) => {
   if (state.sources !== previous.sources) watch();

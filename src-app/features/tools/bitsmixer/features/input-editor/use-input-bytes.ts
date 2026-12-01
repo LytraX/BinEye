@@ -36,6 +36,7 @@ import {
   inlineRef,
   loadedFrom,
   patchOfRef,
+  sharePatchPieces,
   refWithPatch,
   valueWithPatch,
   withLook,
@@ -364,7 +365,7 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
     const store = useSourceStore.getState();
     const cur = store.sources[sourceId];
     if (!cur || !cur.value) return;
-    const patch = hh.bytes.toPatch();
+    const patch = sharePatchPieces(hh.bytes.toPatch(), patchOfRef(cur.ref));
     if (JSON.stringify(patch) === JSON.stringify(patchOfRef(cur.ref))) return;
     // Past the engine's limit (a paste of MiBs) the engine keeps the value it has until the
     // document folds the patch, at its next write, in steps

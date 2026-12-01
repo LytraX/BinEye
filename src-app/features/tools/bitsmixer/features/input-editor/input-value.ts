@@ -163,6 +163,25 @@ export function patchOfRef(ref: SourceDoc | undefined): PatchPiece[] {
 }
 
 /**
+ * A new patch that reuses the pieces of the one before it that did not change, so the steps of a
+ * history that each hold their patch share them instead of each holding its own copy of the hex
+ */
+export function sharePatchPieces(next: PatchPiece[], before: readonly PatchPiece[]): PatchPiece[] {
+  if (!before.length) return next;
+  const earlier = new Map<number, PatchPiece[]>();
+  for (const piece of before) {
+    const same = earlier.get(piece.at);
+    if (same) same.push(piece);
+    else earlier.set(piece.at, [piece]);
+  }
+  return next.map(
+    piece =>
+      earlier.get(piece.at)?.find(old => old.delete === piece.delete && old.hex === piece.hex) ??
+      piece
+  );
+}
+
+/**
  * An embedded value's reference with this patch (`kindVersion` 2), or without one (1); `size` is
  * the patched value's
  */

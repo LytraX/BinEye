@@ -49,7 +49,6 @@ export class ShortcutManager {
   }
 
   handleKeyDown(e: KeyboardEvent): void {
-    if (e.defaultPrevented) return;
     const keys: string[] = [];
 
     if (e.ctrlKey || e.metaKey) keys.push('ctrl');

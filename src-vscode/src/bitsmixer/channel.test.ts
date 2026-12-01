@@ -13,7 +13,7 @@ function setup(handle = jest.fn(() => Promise.resolve({ done: true }))) {
 describe('BmChannel', () => {
   it('takes requests only after ready with its protocol; another protocol is refused', async () => {
     const { ch, posted, handle } = setup();
-    ch.receive({ type: 'bm', id: 1, op: 'edit', step: 1, label: 'Add node' });
+    ch.receive({ type: 'bm', id: 1, op: 'edit', step: 1, label: 'Add node', dirty: true });
     ch.receive({ type: 'bm', id: 2, op: 'ready', protocol: BM_VSCODE_PROTOCOL + 1 });
     await flush();
     expect(posted).toEqual([
@@ -30,7 +30,7 @@ describe('BmChannel', () => {
     ]);
     expect(handle).not.toHaveBeenCalled();
     ch.receive({ type: 'bm', id: 3, op: 'ready', protocol: BM_VSCODE_PROTOCOL });
-    ch.receive({ type: 'bm', id: 4, op: 'edit', step: 1, label: 'Add node' });
+    ch.receive({ type: 'bm', id: 4, op: 'edit', step: 1, label: 'Add node', dirty: true });
     await flush();
     expect(handle).toHaveBeenCalledTimes(2);
     expect(posted.slice(2)).toEqual([

@@ -14,19 +14,28 @@ import {
 import { useChainsStore } from './chains';
 import {
   applyHistory,
+  applyHistoryStep,
   finishHistoryTyping,
   flushHistory,
+  HISTORY_BYTES,
   historyDirty,
+  historyOnlyBytes,
   historySnapshot,
   historyTyping,
+  historyTypingTarget,
   markHistorySaved,
+  onHistoryChange,
+  recordRestoreStep,
   resetHistory,
+  rewindHistoryOnLoad,
   sameHistoryContent,
+  setHistoryByteLimit,
   useHistoryStore,
 } from './history';
+import { installHistoryGestureGuards } from '@/bitsmixer/features/document/history-controls';
 import { goTo, openInstance, useOpenChain } from './open-chain';
 import { useSheetStore, type NewNode } from './sheet-store';
-import { allSheets, useSheetsStore } from './sheets-store';
+import { allSheets, heldShown, useSheetsStore } from './sheets-store';
 import { useSourceStore } from './source-store';
 import { insertParseJson } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { useBmSettings } from './bm-settings';
@@ -298,8 +307,11 @@ it('groups typing by idle, blur and Enter and ignores view changes and no-ops', 
       sheet().setParam(op, 'encoding', 'secret'.slice(0, i) + value);
       jest.advanceTimersByTime(40);
     }
-    expect(useHistoryStore.getState().undo).toBeUndefined();
+    const opened = useHistoryStore.getState().undo;
+    expect(opened).toBeDefined();
     jest.advanceTimersByTime(500);
+    expect(useHistoryStore.getState().undo).toBe(opened);
+    expect(opened?.nodes).toEqual([op]);
     expect(applyHistory('undo')).toBe(true);
     expect(applyHistory('undo')).toBe(false);
     expect(applyHistory('redo')).toBe(true);
@@ -351,7 +363,7 @@ it('round trips the newest 200 of 500 seeded changes across tabs and a definitio
   const other = add({ kind: 'monitor.hex' });
   resetHistory();
   const records = [state()];
-  let seed = 179;
+  let seed = 24301;
   for (let i = 0; i < 500; i++) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     if (seed % 3 === 0) {
@@ -382,4 +394,305 @@ it('round trips the newest 200 of 500 seeded changes across tabs and a definitio
     check(records[i]);
   }
   expect(applyHistory('redo')).toBe(false);
+});
+
+describe('what the host is told and can ask for', () => {
+  const field = () => document.createElement('input');
+
+  it('opens a typing step with the first key and keeps its number when the field commits', () => {
+    jest.useFakeTimers();
+    try {
+      const op = add({ kind: 'op', op: 'text.encoding.encode' });
+      flushHistory();
+      resetHistory();
+      const seen: number[] = [];
+      const off = onHistoryChange(step => step && seen.push(step.id));
+      const target = field();
+      historyTyping(target);
+      expect(seen).toHaveLength(1);
+      sheet().setParam(op, 'encoding', 's');
+      historyTyping(target);
+      sheet().setParam(op, 'encoding', 'se');
+      jest.advanceTimersByTime(500);
+      expect(seen).toHaveLength(1);
+      expect(useHistoryStore.getState().undo?.id).toBe(seen[0]);
+      expect(applyHistoryStep('undo', seen[0])).toBe('applied');
+      off();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('answers a request for typing that changed nothing without a step', () => {
+    jest.useFakeTimers();
+    try {
+      const op = add({ kind: 'op', op: 'text.encoding.encode' });
+      flushHistory();
+      resetHistory();
+      const first = sheet().nodes.find(n => n.id === op) as unknown as {
+        params: { encoding: string };
+      };
+      const original = first.params.encoding;
+      const target = field();
+      historyTyping(target);
+      const opened = useHistoryStore.getState().undo?.id as number;
+      sheet().setParam(op, 'encoding', 'x');
+      sheet().setParam(op, 'encoding', original);
+      jest.advanceTimersByTime(500);
+      expect(useHistoryStore.getState().undo).toBeUndefined();
+      expect(applyHistoryStep('undo', opened)).toBe('skipped');
+      expect(applyHistoryStep('redo', opened)).toBe('skipped');
+      expect(applyHistoryStep('undo', opened + 1)).toBe('missing');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('refuses a request for another step than the top one, and a request with nothing to do', () => {
+    const id = add({ kind: 'monitor.hex' });
+    flushHistory();
+    resetHistory();
+    sheet().moveNode(id, 10, 10);
+    flushHistory();
+    sheet().moveNode(id, 20, 20);
+    flushHistory();
+    const top = useHistoryStore.getState().undo?.id as number;
+    expect(applyHistoryStep('undo', top - 1)).toBe('mismatch');
+    expect(applyHistoryStep('undo', top)).toBe('applied');
+    expect(applyHistoryStep('redo', top)).toBe('applied');
+    expect(applyHistoryStep('redo', top)).toBe('missing');
+  });
+
+  it('ends the typing before an action that is not typing', () => {
+    jest.useFakeTimers();
+    const off = installHistoryGestureGuards();
+    try {
+      const op = add({ kind: 'op', op: 'text.encoding.encode' });
+      const other = add({ kind: 'monitor.hex' });
+      flushHistory();
+      resetHistory();
+      const target = field();
+      document.body.append(target);
+      historyTyping(target);
+      sheet().setParam(op, 'encoding', 'typed');
+      target.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'g', ctrlKey: true, bubbles: true })
+      );
+      expect(historyTypingTarget()).toBeUndefined();
+      sheet().moveNode(other, 99, 99);
+      jest.advanceTimersByTime(500);
+      flushHistory();
+      expect(useHistoryStore.getState().undo?.name.action).toBe('moveNode');
+      expect(applyHistory('undo')).toBe(true);
+      expect(useHistoryStore.getState().undo?.nodes).toEqual([op]);
+      target.remove();
+    } finally {
+      off();
+      jest.useRealTimers();
+    }
+  });
+
+  it('ends the typing at a press elsewhere but not at a text-editing chord', () => {
+    const off = installHistoryGestureGuards();
+    try {
+      const op = add({ kind: 'op', op: 'text.encoding.encode' });
+      flushHistory();
+      resetHistory();
+      const target = field();
+      const elsewhere = document.createElement('button');
+      document.body.append(target, elsewhere);
+      historyTyping(target);
+      sheet().setParam(op, 'encoding', 'typed');
+      target.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'v', ctrlKey: true, bubbles: true })
+      );
+      expect(historyTypingTarget()).toBe(target);
+      elsewhere.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      expect(historyTypingTarget()).toBeUndefined();
+      target.remove();
+      elsewhere.remove();
+    } finally {
+      off();
+    }
+  });
+});
+
+describe('steps made inside a read-only definition', () => {
+  it('leave the older steps undoable', () => {
+    const moved = add({ kind: 'monitor.hex' });
+    const second = tabs().add();
+    tabs().select('a');
+    flushHistory();
+    resetHistory();
+    sheet().moveNode(moved, 5, 5);
+    flushHistory();
+    const levels = useOpenChain.getState().levels;
+    useOpenChain.setState({
+      levels: [
+        { chain: { id: 'text.fixture.chain' }, instance: null, sourceIds: new Map() },
+      ] as never,
+    });
+    try {
+      tabs().rename(second, 'Renamed');
+      flushHistory();
+      const step = useHistoryStore.getState().undo;
+      expect(step?.name.action).toBe('renameTab');
+      expect(step?.from.levels).toEqual([]);
+      expect(step?.to.levels).toEqual([]);
+    } finally {
+      useOpenChain.setState({ levels });
+    }
+    expect(applyHistory('undo')).toBe(true);
+    expect(applyHistory('undo')).toBe(true);
+    expect(sheet().nodes.find(n => n.id === moved)).toMatchObject({ x: 0, y: 0 });
+  });
+});
+
+describe('a revert and a restore', () => {
+  it('keeps the steps up to the save and drops the rest when the file is loaded again', () => {
+    const id = add({ kind: 'monitor.hex' });
+    flushHistory();
+    resetHistory();
+    sheet().moveNode(id, 10, 10);
+    flushHistory();
+    sheet().moveNode(id, 20, 20);
+    flushHistory();
+    const savedAt = useHistoryStore.getState().undo?.id as number;
+    const checkpoint = historySnapshot();
+    markHistorySaved(checkpoint);
+    sheet().moveNode(id, 30, 30);
+    flushHistory();
+    sheet().moveNode(id, 40, 40);
+    flushHistory();
+    expect(applyHistory('undo')).toBe(true);
+    const file = tabs().tabs.map(tab => ({
+      id: tab.id,
+      displayName: tab.displayName,
+      nodes: checkpoint.sheets[tab.id].nodes,
+      edges: checkpoint.sheets[tab.id].edges,
+      viewport,
+      hideSpeedNotes: false,
+    }));
+    rewindHistoryOnLoad();
+    tabs().loadAll(file, 'a');
+    expect(useHistoryStore.getState().undo?.id).toBe(savedAt);
+    expect(useHistoryStore.getState().redo).toBeUndefined();
+    expect(historyDirty()).toBe(false);
+    expect(applyHistoryStep('undo', savedAt)).toBe('applied');
+    expect(sheet().nodes.find(n => n.id === id)).toMatchObject({ x: 10, y: 10 });
+    expect(historyDirty()).toBe(true);
+  });
+
+  it('starts a plain load with no steps', () => {
+    const id = add({ kind: 'monitor.hex' });
+    flushHistory();
+    resetHistory();
+    sheet().moveNode(id, 10, 10);
+    flushHistory();
+    tabs().loadAll(
+      [{ id: 'a', displayName: 'First', nodes: [], edges: [], viewport, hideSpeedNotes: false }],
+      'a'
+    );
+    expect(useHistoryStore.getState().undo).toBeUndefined();
+  });
+
+  it('makes a restored document a step over the file’s content', () => {
+    const fileContent = historySnapshot();
+    const id = add({ kind: 'monitor.hex' });
+    flushHistory();
+    resetHistory();
+    const step = recordRestoreStep(fileContent);
+    expect(historyDirty()).toBe(true);
+    expect(applyHistoryStep('undo', step.id)).toBe('applied');
+    expect(sheet().nodes.find(n => n.id === id)).toBeUndefined();
+    expect(historyDirty()).toBe(false);
+    expect(applyHistoryStep('redo', step.id)).toBe('applied');
+    expect(sheet().nodes.find(n => n.id === id)).toBeDefined();
+    expect(historyDirty()).toBe(true);
+  });
+});
+
+describe('the bytes the history keeps', () => {
+  const embedded = (entry: string, size: number) => ({
+    ref: {
+      id: 'big',
+      kind: 'file',
+      kindVersion: 1,
+      mode: 'embedded',
+      name: 'big.bin',
+      size,
+      entry,
+      masking: null,
+    } as never,
+    state: 'ready' as never,
+    value: null,
+    size,
+  });
+
+  it('drops the oldest steps once the entries only they refer to pass the limit', () => {
+    setHistoryByteLimit(2500);
+    try {
+      sources().put('big', embedded('sources/big/1.bin', 1000));
+      flushHistory();
+      resetHistory();
+      for (let n = 2; n <= 7; n++) {
+        sources().put('big', embedded(`sources/big/${n}.bin`, 1000));
+        flushHistory();
+      }
+      expect(historyOnlyBytes()).toBeLessThanOrEqual(2500);
+      expect(useHistoryStore.getState().undo).toBeDefined();
+      let steps = 0;
+      while (applyHistory('undo')) steps++;
+      expect(steps).toBeLessThan(6);
+      expect(steps).toBeGreaterThanOrEqual(2);
+    } finally {
+      setHistoryByteLimit(HISTORY_BYTES);
+    }
+  });
+
+  it('says where undo stops once steps were dropped for the bytes', () => {
+    setHistoryByteLimit(1500);
+    try {
+      sources().put('big', embedded('sources/big/1.bin', 1000));
+      flushHistory();
+      resetHistory();
+      for (let n = 2; n <= 5; n++) {
+        sources().put('big', embedded(`sources/big/${n}.bin`, 1000));
+        flushHistory();
+      }
+      expect(useHistoryStore.getState().limited).toBe(true);
+      expect(applyHistory('undo')).toBe(true);
+      expect(useHistoryStore.getState().limited).toBe(false);
+    } finally {
+      setHistoryByteLimit(HISTORY_BYTES);
+    }
+  });
+});
+
+describe('the fields a sheet holds', () => {
+  const content = ['nodes', 'edges', 'hideSpeedNotes'];
+  const dataKeys = (value: object) =>
+    Object.entries(value)
+      .filter(([, field]) => typeof field !== 'function')
+      .map(([key]) => key)
+      .sort();
+
+  it('are all in a snapshot or named as view state, so a new field is placed on purpose', () => {
+    const shownView = [
+      'chains',
+      'connectionState',
+      'hoveredPortKey',
+      'hoveredTwin',
+      'loads',
+      'nextId',
+      'selected',
+      'spacePressed',
+      'viewport',
+      'zStack',
+    ];
+    const heldView = ['chains', 'drafts', 'nextId', 'viewport', 'zStack'];
+    expect(dataKeys(useSheetStore.getState())).toEqual([...content, ...shownView].sort());
+    expect(Object.keys(heldShown()).sort()).toEqual([...content, ...heldView].sort());
+    expect(Object.keys(historySnapshot().sheets.a).sort()).toEqual([...content].sort());
+  });
 });

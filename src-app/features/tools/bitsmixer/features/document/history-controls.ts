@@ -5,7 +5,9 @@ import type { DesktopBindings } from '@shared/host/bindings';
 import {
   applyHistory,
   finishHistoryTyping,
+  flushHistory,
   historyTyping,
+  historyTypingTarget,
   useHistoryStore,
   type HistoryDirection,
 } from '@/bitsmixer/stores/history';
@@ -24,7 +26,8 @@ export function runHistory(direction: HistoryDirection): void {
   applyHistory(direction);
 }
 
-function textField(target: EventTarget | null): target is HTMLElement {
+/** Fields whose typing makes one history step */
+function typingField(target: EventTarget | null): target is HTMLElement {
   return (
     target instanceof HTMLElement &&
     (target.isContentEditable ||
@@ -34,10 +37,47 @@ function textField(target: EventTarget | null): target is HTMLElement {
   );
 }
 
+/**
+ * Fields with an undo of their own. The Input's hex editor takes keys in a hidden textarea whose
+ * own undo is empty: its edits are history steps, so its undo keys are the sheet's.
+ */
+function textField(target: EventTarget | null): target is HTMLElement {
+  return typingField(target) && !target.hasAttribute('data-bm-input-keys');
+}
+
+const TEXT_EDIT_KEYS = new Set(['a', 'c', 'v', 'x', 'y', 'z']);
+
+/**
+ * A pointer press elsewhere or a command chord is an action of its own: the typing before it is
+ * a step already, so the action never joins it.
+ */
+export function installHistoryGestureGuards(): () => void {
+  const press = (event: PointerEvent) => {
+    const target = historyTypingTarget();
+    if (target && event.target !== target && !(target as Node).contains?.(event.target as Node))
+      flushHistory();
+  };
+  const chord = (event: KeyboardEvent) => {
+    if (!historyTypingTarget()) return;
+    if (!(event.ctrlKey || event.metaKey || event.altKey)) return;
+    if (!event.altKey && TEXT_EDIT_KEYS.has(event.key.toLowerCase())) return;
+    if (['Control', 'Meta', 'Alt', 'Shift'].includes(event.key)) return;
+    flushHistory();
+  };
+  document.addEventListener('pointerdown', press, true);
+  document.addEventListener('keydown', chord, true);
+  return () => {
+    document.removeEventListener('pointerdown', press, true);
+    document.removeEventListener('keydown', chord, true);
+  };
+}
+
 export function useHistoryControls(): void {
   useEffect(() => {
     const off: (() => void)[] = [];
+    off.push(installHistoryGestureGuards());
     const keyAllowed = (event: KeyboardEvent) =>
+      !event.defaultPrevented &&
       !textField(event.target) &&
       (mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey);
     if (!isVSCode) {
@@ -50,14 +90,14 @@ export function useHistoryControls(): void {
     }
 
     const input = (event: Event) => {
-      if (textField(event.target)) historyTyping(event.target);
+      if (typingField(event.target)) historyTyping(event.target);
     };
     const blur = (event: FocusEvent) => {
       if (event.target) finishHistoryTyping(event.target);
       updateMenu();
     };
     const key = (event: KeyboardEvent) => {
-      if (!textField(event.target)) return;
+      if (!typingField(event.target)) return;
       if (event.key === 'Enter' && !event.isComposing) finishHistoryTyping(event.target);
     };
     // VS Code forwards window keydowns to the workbench. Let the browser apply a
