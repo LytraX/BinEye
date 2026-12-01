@@ -109,14 +109,25 @@ So the document shows clean whenever the index equals the save point, whatever i
 and the extension keep the two lists the same, and the extension (`edit-model.ts`) mirrors VS Code's
 bookkeeping to find the cases where they could differ:
 
-- **A step is reported when it opens.** A field's typing is a step from its first key, so VS Code's
-  top is always the page's top; the page's undo of it first ends the typing. Typing that ends
+- **A step is reported when it opens.** A field's typing is a step from its first change (or its
+  first key, for the fields that keep a draft apart), so VS Code's top is always the page's top;
+  its label is the one it opened with, on both sides; the page's undo of it first ends the typing. Typing that ends
   with no change leaves no step on the page, and a request for it is answered as done.
 - **A step made while a save runs** waits: the page holds the steps made after it took the saved
   content until it has answered the extension's Save request, and the extension reports them after
   the save has resolved, so VS Code's save point doesn't cover them.
 - **Revert keeps the steps up to the save point** and drops the rest, as VS Code does, so later
-  undo and redo find their steps. Their embedded bytes stay in the history's archive.
+  undo and redo find their steps, whether they are in the undo list or, after undos below the save
+  point, in the redo list. Their embedded bytes stay in the history's archive.
+- **A request that arrives while the page is busy** (saving, loading, reading a document again)
+  waits and runs when the page is free, in the order it came; VS Code has moved its index already,
+  so turning it away would leave the lists apart. Only a request the page can never honour is
+  refused. A step undone while a save runs leaves the file without it, so the document stays
+  modified after that save.
+- **Two saves that overlap:** VS Code cancels the save running when another starts and ignores the
+  first one's result (`saveCustomEditor` keeps the latest promise and sets the save point only if it
+  is still the latest; Save As has no such check). The extension counts saves when VS Code asks and
+  moves its mirror's save point only for the latest one.
 - **A restored backup is a step** over the file's content (its undo leaves the file's content,
   clean). When the file changed since the backup, the page says so (`unsaved`) and the document
   stays modified.
