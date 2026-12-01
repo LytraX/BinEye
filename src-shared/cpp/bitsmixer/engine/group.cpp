@@ -1153,9 +1153,13 @@ struct RepeatRun : Work {
             }
             Pass outs{std::move(cur->out), std::move(cur->failed)};
             cur.reset();
+            auto keepCandidate = [&] {
+                if (mode.pass && mode.pass == k - 1) selected = std::move(kept);
+                kept = std::move(candidate);
+            };
             if (outs.failures[static_cast<size_t>(pairOut)]) {
                 if (mode.until == RepeatMode::Until::Fails && k > 1) return finish(prev, k - 1);
-                kept = std::move(candidate);
+                keepCandidate();
                 return finish(outs, k);
             }
             const Rope& v = outs.values[static_cast<size_t>(pairOut)];
@@ -1172,8 +1176,7 @@ struct RepeatRun : Work {
                 kept = std::move(candidate);
                 return finish(outs, 1);
             }
-            if (mode.pass && mode.pass == k - 1) selected = std::move(kept);
-            kept = std::move(candidate);
+            keepCandidate();
             if (mode.pass == k) chosen = outs;
             if (k >= mode.max || (timeMs >= 0 && std::chrono::steady_clock::now() - started >=
                                                      std::chrono::milliseconds(timeMs)))

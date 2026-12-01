@@ -1,7 +1,18 @@
-import React, { ReactNode, useState } from 'react';
-import cc from 'classcat';
-import { LuEllipsisVertical as MoreIcon, LuX as CloseIcon } from 'react-icons/lu';
+import React, { type ReactNode } from 'react';
+import { HoverHint } from '@ui/controls/hint-tooltip';
 import styles from './node-header.module.scss';
+
+export type NodeHeaderAction = {
+  id: string;
+  hint: string;
+  pressed?: boolean;
+  onClick: (e: React.MouseEvent<HTMLButtonElement>) => void;
+} & ({ icon: ReactNode; text?: never } | { text: string; icon?: never });
+
+export interface NodeHeaderActions {
+  left?: readonly NodeHeaderAction[];
+  right?: readonly NodeHeaderAction[];
+}
 
 export interface NodeHeaderProps {
   nodeId: string;
@@ -10,78 +21,71 @@ export interface NodeHeaderProps {
   spacePressed: boolean;
   children: ReactNode;
   onDragStart: (e: React.MouseEvent, nodeId: string) => void;
-  onMorePress?: (e: React.MouseEvent<HTMLElement>, nodeId: string) => void;
-  onDeletePress?: (e: React.MouseEvent, nodeId: string) => void;
-  /** This node's More menu is open: its button stays shown, pressed */
-  moreMenuOpen?: boolean;
+  actions?: NodeHeaderActions;
 }
 
-export const NodeHeader: React.FC<NodeHeaderProps> = ({
+function ActionButtons({
+  actions,
+  side,
+}: {
+  actions: readonly NodeHeaderAction[];
+  side: 'left' | 'right';
+}) {
+  if (!actions.length) return null;
+  return (
+    <div className={side === 'left' ? styles.left : styles.right}>
+      {actions.map(action => (
+        <button
+          key={action.id}
+          type="button"
+          className={styles.button}
+          aria-label={action.hint}
+          aria-pressed={action.pressed}
+          data-header-action={action.id}
+          data-export="skip"
+          onMouseDown={e => e.stopPropagation()}
+          onDoubleClick={e => e.stopPropagation()}
+          onClick={e => {
+            e.stopPropagation();
+            action.onClick(e);
+          }}
+        >
+          {action.icon ?? action.text}
+          <HoverHint hint={() => action.hint} disabled={action.pressed} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function NodeHeader({
   nodeId,
   backgroundColor,
   textColor,
   spacePressed,
   children,
   onDragStart,
-  onMorePress,
-  onDeletePress,
-  moreMenuOpen = false,
-}) => {
-  const [isHovered, setIsHovered] = useState(false);
-
-  const handleMoreClick = (e: React.MouseEvent<HTMLElement>) => {
-    e.stopPropagation();
-    if (onMorePress) {
-      onMorePress(e, nodeId);
-    }
-  };
-
-  const handleDeleteClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (onDeletePress) {
-      onDeletePress(e, nodeId);
-    }
-  };
-
+  actions,
+}: NodeHeaderProps) {
+  const left = actions?.left ?? [];
+  const right = actions?.right ?? [];
   return (
     <div
       onMouseDown={e => {
-        if (!spacePressed) {
-          onDragStart(e, nodeId);
-        }
+        if (!spacePressed) onDragStart(e, nodeId);
       }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
       className={styles.root}
-      style={
-        {
-          backgroundColor,
-          color: textColor,
-          cursor: spacePressed ? 'grab' : 'move',
-          borderColor: backgroundColor,
-          '--buttons-opacity': isHovered ? 1 : 0,
-        } as React.CSSProperties
-      }
+      style={{
+        backgroundColor,
+        color: textColor,
+        cursor: spacePressed ? 'grab' : 'move',
+        borderColor: backgroundColor,
+        paddingInline: 32 + 24 * Math.max(0, left.length - 1, right.length - 1),
+      }}
     >
-      {onMorePress && (
-        <span
-          onClick={handleMoreClick}
-          data-export="skip"
-          className={cc([styles.button, styles.buttonLeft, moreMenuOpen && styles.buttonActive])}
-        >
-          <MoreIcon />
-        </span>
-      )}
+      <ActionButtons actions={left} side="left" />
       <span className={styles.text}>{children}</span>
-      {onDeletePress && (
-        <span
-          onClick={handleDeleteClick}
-          data-export="skip"
-          className={cc([styles.button, styles.buttonRight])}
-        >
-          <CloseIcon />
-        </span>
-      )}
+      <ActionButtons actions={right} side="right" />
     </div>
   );
-};
+}

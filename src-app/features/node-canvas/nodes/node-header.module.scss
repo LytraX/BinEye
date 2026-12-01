@@ -1,5 +1,5 @@
 .root {
-  padding: 2px 32px;
+  padding-block: 2px;
   font-weight: 600;
   font-size: 13px;
   user-select: none;
@@ -22,38 +22,54 @@
   width: 100%;
 }
 
-$button-active-bg-color: #0000002d;
-
-.button {
+.left,
+.right {
   position: absolute;
   top: 50%;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
   transform: translateY(-50%);
+}
+
+.left {
+  left: 4px;
+}
+
+.right {
+  right: 4px;
+}
+
+.button {
+  position: relative;
   transition: opacity 0.2s;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
+  min-width: 20px;
   height: 20px;
-  font-size: 16px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   border-radius: 3px;
-  pointer-events: auto;
-  opacity: var(--buttons-opacity, 0);
+  opacity: 0;
 
-  &:hover {
-    background-color: $button-active-bg-color;
+  svg {
+    width: 16px;
+    height: 16px;
   }
 
-  &.buttonActive {
+  .root:hover &,
+  &:focus-visible,
+  &[aria-pressed='true'] {
     opacity: 1;
-    background-color: $button-active-bg-color;
   }
-}
 
-.buttonLeft {
-  left: 4px;
-}
-
-.buttonRight {
-  right: 4px;
+  &:hover,
+  &[aria-pressed='true'] {
+    background-color: #0000002d;
+  }
 }

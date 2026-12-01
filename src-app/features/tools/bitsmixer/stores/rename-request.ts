@@ -10,18 +10,10 @@ import { create } from 'zustand';
 export const useRenameRequest = create<{
   node: string | null;
   count: number;
-  /** A node made just now whose rename opens once it's drawn (a Collapse's new instance) */
-  drawn: string | null;
 }>()(() => ({
   node: null,
   count: 0,
-  drawn: null,
 }));
-
-/** A rename for a node not drawn yet: it opens when the node is first drawn, once */
-export function requestRenameWhenDrawn(node: string): void {
-  useRenameRequest.setState({ drawn: node });
-}
 
 export function requestRename(node: string): void {
   useRenameRequest.setState(s => ({ node, count: s.count + 1 }));
@@ -34,11 +26,6 @@ export function useRenameAsked(node: string, rename: () => void): void {
   const asked = useRenameRequest(s => (s.node === node ? s.count : 0));
   const latest = useRef(rename);
   latest.current = rename;
-  useEffect(() => {
-    if (useRenameRequest.getState().drawn !== node) return;
-    useRenameRequest.setState({ drawn: null });
-    latest.current();
-  }, [node]);
   useEffect(() => {
     if (asked <= seen.current) return;
     seen.current = asked;

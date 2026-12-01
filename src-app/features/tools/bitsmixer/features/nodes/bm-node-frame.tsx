@@ -12,7 +12,8 @@ import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
 import { themeColor } from '@shared/theme/theme';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
-import { NodeHeader } from '@features/node-canvas/nodes/node-header';
+import { LuEllipsisVertical, LuX } from 'react-icons/lu';
+import { NodeHeader, type NodeHeaderActions } from '@features/node-canvas/nodes/node-header';
 import { BaseNode } from '@features/node-canvas/nodes/base-node';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { NodeProps } from '@features/node-canvas/nodes/types';
@@ -62,8 +63,7 @@ interface BmNodeFrameProps extends Omit<BmNodeProps, 'node'> {
   underlay?: ReactNode;
   /** A double-click on the header (a chain instance opens; a Chain input's name is renamed) */
   onHeaderDoubleClick?: (e: React.MouseEvent) => void;
-  /** A button in the header's corner, shown on hover (a chain instance's Open) */
-  corner?: ReactNode;
+  actions?: NodeHeaderActions;
   children: ReactNode;
 }
 
@@ -93,7 +93,7 @@ export function BmNodeFrame({
   bypassed = false,
   underlay,
   onHeaderDoubleClick,
-  corner,
+  actions,
   children,
 }: BmNodeFrameProps) {
   const selected = useSheetStore(s => s.selected.includes(node.id));
@@ -143,13 +143,13 @@ export function BmNodeFrame({
       {/* A right-click on the header opens the node's menu (contents: no box of its own) */}
       <div
         ref={headerRef}
-        className={cc([styles.headerHit, corner && styles.headerHitCorner])}
+        className={styles.headerHit}
         data-bm-node-header={node.id}
+        data-bm-header-actions={actions ? '' : undefined}
         onDoubleClick={
           onHeaderDoubleClick
             ? e => {
-                // Not on the header's own controls (More, Delete, the status icon, the corner
-                // button): each is a button, or kept out of an export as controls are
+                // The header's status and actions handle their own clicks.
                 if ((e.target as Element).closest('button, [role="button"], [data-export="skip"]'))
                   return;
                 onHeaderDoubleClick(e);
@@ -171,9 +171,36 @@ export function BmNodeFrame({
           textColor="var(--node-text-color)"
           spacePressed={spacePressed}
           onDragStart={onDragStart}
-          onDeletePress={onDelete}
-          onMorePress={menu ? e => setMenuAt({ anchor: e.currentTarget }) : undefined}
-          moreMenuOpen={menuAt !== null}
+          actions={{
+            left: [
+              ...(menu
+                ? [
+                    {
+                      id: 'more',
+                      icon: <LuEllipsisVertical />,
+                      hint: t('tools.bitsmixer.nodes.header.more'),
+                      pressed: menuAt !== null,
+                      onClick: (e: React.MouseEvent<HTMLButtonElement>) =>
+                        setMenuAt({ anchor: e.currentTarget }),
+                    },
+                  ]
+                : []),
+              ...(actions?.left ?? []),
+            ],
+            right: [
+              ...(actions?.right ?? []),
+              ...(onDelete
+                ? [
+                    {
+                      id: 'close',
+                      icon: <LuX />,
+                      hint: t('tools.bitsmixer.nodes.header.close'),
+                      onClick: (e: React.MouseEvent<HTMLButtonElement>) => onDelete(e, node.id),
+                    },
+                  ]
+                : []),
+            ],
+          }}
         >
           {icon && <span className={styles.headerMark}>{icon}</span>}
           <span ref={titleRef} className={styles.headerTitle} data-node-canvas-title>
@@ -181,7 +208,6 @@ export function BmNodeFrame({
           </span>
           {sourceId !== undefined && <SourceStatus sourceId={sourceId} variant="header" />}
           <NodeStatus nodeId={node.id} opId={opId} title={title} />
-          {corner}
           <ProgressBar nodeId={node.id} />
         </NodeHeader>
       </div>

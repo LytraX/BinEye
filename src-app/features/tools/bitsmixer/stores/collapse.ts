@@ -37,8 +37,10 @@ import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import type {
   BmEdge,
   BmUiNode,
+  ChainBoundaryNode,
   ChainNode,
   ConverterOp,
+  InputNode,
   ListItemType,
   NumberInputNode,
 } from '@shared/tools/bitsmixer/projection/sheet';
@@ -77,6 +79,11 @@ export interface CollapseEnv {
    * a promoted value can't reach into another chain. Empty on a tab
    */
   promoted?: ReadonlyMap<string, string>;
+  infer?: {
+    /** Null leaves a source in place for the definition's usual validation. */
+    inputValue: (node: InputNode) => ChainInputNodeDoc['default'] | null;
+    outputPorts: (node: BmUiNode) => readonly string[];
+  };
 }
 
 export interface Collapsed {
@@ -118,6 +125,29 @@ const PORT_TYPES = new Set([
 ]);
 
 const keyOf = (p: PortRef) => `${p.node}\u0000${p.port}`;
+
+/** Follow reroutes to find whether a port feeds a node that computes with its value. */
+function feedsComputation(
+  from: PortRef,
+  wires: ReadonlyMap<string, PortRef[]>,
+  byId: ReadonlyMap<string, BmUiNode>
+): boolean {
+  const pending = [from];
+  const seen = new Set<string>();
+  while (pending.length) {
+    const port = pending.pop();
+    if (!port) break;
+    const key = keyOf(port);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    for (const to of wires.get(key) ?? []) {
+      const kind = byId.get(to.node)?.kind;
+      if (kind === 'reroute') pending.push({ node: to.node, port: 'out' });
+      else if (kind && !kind.startsWith('monitor.')) return true;
+    }
+  }
+  return false;
+}
 
 /** Gap between the moved nodes and the Chain inputs and outputs put beside them */
 const PORT_GAP = 360;
@@ -207,8 +237,8 @@ export function collapseSelection(
   const taken = new Set(inside);
   const innerEdges: BmEdge[] = [];
   const outerEdges: BmEdge[] = [];
-  const ins = new Map<string, { node: BmUiNode; from: PortRef; to: PortRef[] }>();
-  const outs = new Map<string, { node: BmUiNode; from: PortRef; to: PortRef[] }>();
+  const ins = new Map<string, ChainBoundaryNode>();
+  const outs = new Map<string, ChainBoundaryNode>();
   const portNodes: BmUiNode[] = [];
   const instanceId = env.instanceId;
   // Two ports of a side never share a name: "Input", "Input 2"
@@ -226,24 +256,24 @@ export function collapseSelection(
   const boundary = (
     kind: 'chainInput' | 'chainOutput',
     from: PortRef,
-    owner: BmUiNode
-  ): BmUiNode | CollapseRefusal => {
+    owner: BmUiNode,
+    order: number,
+    id = freshId('c', taken)
+  ): ChainBoundaryNode | CollapseRefusal => {
     const type = env.outputTypeOf(sheet, from);
     if (!PORT_TYPES.has(type)) return refusal('type', { node: env.nodeTitle(owner) });
-    const id = freshId('c', taken);
     const input = kind === 'chainInput';
-    const k = (input ? ins : outs).size + 1;
     const raw = {
       id,
       x: 0,
       y: 0,
       type: kind,
-      port: `${input ? 'i' : 'o'}${k}`,
+      port: `${input ? 'i' : 'o'}${order + 1}`,
       name: unique(env.portLabel(owner, from.port), input ? inNames : outNames),
-      order: k - 1,
-      valueType: type,
-    } as ChainInputNodeDoc;
-    return { id, x: 0, y: 0, kind, raw } as BmUiNode;
+      order,
+      valueType: type as ChainInputNodeDoc['valueType'],
+    };
+    return { id, x: 0, y: 0, kind, raw } as ChainBoundaryNode;
   };
 
   for (const e of sheet.edges) {
@@ -255,29 +285,28 @@ export function collapseSelection(
       const key = keyOf(e.from);
       let port = ins.get(key);
       if (!port) {
-        const made = boundary('chainInput', e.from, byId.get(e.from.node) as BmUiNode);
+        const made = boundary('chainInput', e.from, byId.get(e.from.node) as BmUiNode, ins.size);
         if ('key' in made) return { refusal: made };
-        port = { node: made, from: e.from, to: [] };
+        port = made;
         ins.set(key, port);
         portNodes.push(made);
         // The instance's port, wired from the outside source on the source's socket
         outerEdges.push({
           from: { ...e.from },
-          to: { node: instanceId, port: (made as { raw: { port: string } }).raw.port },
+          to: { node: instanceId, port: made.raw.port },
           ...end(e, 'from'),
         });
       }
-      port.to.push(e.to);
       // Inside: the Chain input into the receiver, the chip kept with the receiver
       // Each receiver's wire keeps both its sockets, so Expand gives them back as they were
-      innerEdges.push({ ...e, from: { node: port.node.id, port: 'out' } });
+      innerEdges.push({ ...e, from: { node: port.id, port: 'out' } });
     } else {
       const key = keyOf(e.from);
       let port = outs.get(key);
       if (!port) {
-        const made = boundary('chainOutput', e.from, byId.get(e.from.node) as BmUiNode);
+        const made = boundary('chainOutput', e.from, byId.get(e.from.node) as BmUiNode, outs.size);
         if ('key' in made) return { refusal: made };
-        port = { node: made, from: e.from, to: [] };
+        port = made;
         outs.set(key, port);
         portNodes.push(made);
         innerEdges.push({
@@ -286,11 +315,57 @@ export function collapseSelection(
           ...end(e, 'from'),
         });
       }
-      port.to.push(e.to);
       outerEdges.push({
         ...e,
-        from: { node: instanceId, port: (port.node as { raw: { port: string } }).raw.port },
+        from: { node: instanceId, port: port.raw.port },
       });
+    }
+  }
+
+  let innerNodes = chosen;
+  if (env.infer && !ins.size && !outs.size) {
+    const { inputValue, outputPorts } = env.infer;
+    const wires = new Map<string, PortRef[]>();
+    for (const { from, to } of innerEdges) {
+      const key = keyOf(from);
+      const receivers = wires.get(key);
+      if (receivers) receivers.push(to);
+      else wires.set(key, [to]);
+    }
+    let inputOrder = 0;
+    innerNodes = [];
+    for (const node of chosen) {
+      const value = node.kind === 'input' ? inputValue(node) : null;
+      if (value === null) {
+        innerNodes.push(node);
+        continue;
+      }
+      const port = boundary(
+        'chainInput',
+        { node: node.id, port: 'out' },
+        node,
+        inputOrder++,
+        node.id
+      );
+      if ('key' in port) return { refusal: port };
+      if (port.kind !== 'chainInput') throw new Error('Expected a Chain input');
+      innerNodes.push({
+        ...port,
+        x: node.x,
+        y: node.y,
+        raw: { ...port.raw, x: node.x, y: node.y, default: value, test: value },
+      });
+    }
+    let outputOrder = 0;
+    for (const node of chosen) {
+      for (const port of outputPorts(node)) {
+        const from = { node: node.id, port };
+        if (feedsComputation(from, wires, byId)) continue;
+        const made = boundary('chainOutput', from, node, outputOrder++);
+        if ('key' in made) return { refusal: made };
+        portNodes.push(made);
+        innerEdges.push({ from, to: { node: made.id, port: 'in' } });
+      }
     }
   }
 
@@ -314,7 +389,7 @@ export function collapseSelection(
     Math.round(maxX + PORT_GAP)
   );
   const inner = {
-    nodes: [...placedIns, ...chosen, ...placedOuts],
+    nodes: [...placedIns, ...innerNodes, ...placedOuts],
     edges: innerEdges,
   };
   const definition = env.define(inner);

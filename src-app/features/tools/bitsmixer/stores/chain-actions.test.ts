@@ -13,6 +13,9 @@ import { goTo, onChainsChanged, openAlone, openInstance, useOpenChain } from './
 import {
   collapse,
   collapseAll,
+  chainFromSheet,
+  duplicateChain,
+  undoCollapse,
   expand,
   joinPromoted,
   joinable,
@@ -185,6 +188,12 @@ const shownVersion = () => {
   const level = useOpenChain.getState().levels.at(-1);
   return level ? (versionOf(level.chain) as ChainDoc) : undefined;
 };
+function openedInstanceId(): string {
+  const instance = useOpenChain.getState().levels[0]?.instance;
+  if (!instance) throw new Error('an instance should be open');
+  return instance;
+}
+
 const instanceOf = (id: string) => {
   const n = useSheetStore.getState().nodes.find(x => x.id === id);
   if (n?.kind !== 'chain') throw new Error(`no instance ${id}`);
@@ -363,12 +372,13 @@ describe('Collapse and Expand on the page', () => {
     expect(collapse(['rev', 'rev2'])).toBe(true);
     off();
     expect(told).toHaveBeenCalledTimes(1);
+    expect(shownVersion()?.card.name).toBe('Chain 1');
+    goTo(0);
     const store = useSheetStore.getState();
     const instance = store.nodes.find(n => n.kind === 'chain' && n.id !== 'n5' && n.id !== 'n6');
     if (instance?.kind !== 'chain') throw new Error('instance');
     expect(instance.definition.card.name).toBe('Chain 1');
     expect(instance.definition.history).toEqual([]);
-    expect(store.selected).toEqual([instance.id]);
     expect(useChainsStore.getState().bases).toEqual({});
     expect(readsOf(store, useChainsStore.getState().versions, ['hx2'])).toEqual(before);
     // Saved with the document
@@ -394,6 +404,8 @@ describe('Collapse and Expand on the page', () => {
     openInstance('n5');
     const outer = shownVersion() as ChainDoc;
     expect(collapse(['x1', 'x2'])).toBe(true);
+    expect(useOpenChain.getState().levels).toHaveLength(2);
+    goTo(1);
     const now = shownVersion() as ChainDoc;
     expect(now.hash).not.toBe(outer.hash);
     expect(now.history).toEqual([outer.hash]);
@@ -402,6 +414,19 @@ describe('Collapse and Expand on the page', () => {
     expect(useChainsStore.getState().versions.some(v => v.hash === nested.hash)).toBe(true);
     goTo(0);
     expect(instanceOf('n6').definition.hash).toBe(now.hash);
+  });
+
+  it('undoes a nested collapse along with its parent version', () => {
+    expect(openInstance('n5')).toBe(true);
+    const before = shownVersion();
+    const nodes = useSheetStore.getState().nodes;
+    expect(collapse(['x1', 'x2'])).toBe(true);
+    expect(undoCollapse()).toBe(true);
+    expect(shownVersion()).toBe(before);
+    expect(useSheetStore.getState().nodes).toEqual(nodes);
+    goTo(0);
+    expect(instanceOf('n5').definition).toEqual(before);
+    expect(instanceOf('n6').definition).toEqual(before);
   });
 
   it('refuses a promoted target inside a definition', () => {
@@ -415,11 +440,100 @@ describe('Collapse and Expand on the page', () => {
 
   it('collapses all of a tab but its File nodes', () => {
     expect(collapseAll()).toBe(true);
+    expect(shownVersion()?.inputs).toHaveLength(1);
+    expect(shownVersion()?.outputs).toEqual([]);
+    goTo(0);
     const kinds = useSheetStore.getState().nodes.map(n => n.kind);
     expect(kinds.filter(k => k === 'file').length).toBe(2);
     expect(kinds.filter(k => k !== 'file')).toEqual(['chain']);
     expect(allSheets()[0].nodes.length).toBe(3);
   });
+
+  function plainByteRun() {
+    const { nodes, edges } = useSheetStore.getState();
+    const ids = new Set(['in', 'rev', 'rev2', 'hx2']);
+    return {
+      nodes: nodes
+        .filter(n => ids.has(n.id))
+        .map(n => (n.id === 'in' ? { ...n, kind: 'input' as const, source: 'src-1' } : n)),
+      edges: edges.filter(e => ids.has(e.from.node) && ids.has(e.to.node)),
+    };
+  }
+
+  it('infers both values on Input ports, exposes terminal outputs, and undoes the open collapse', () => {
+    const { nodes, edges } = plainByteRun();
+    const terminal = {
+      id: 'terminal',
+      kind: 'op' as const,
+      op: 'bytes.order.reverse',
+      params: {},
+      ...xy(1150, 900),
+    };
+    useSheetStore.setState({
+      nodes: [...nodes, terminal],
+      edges: [...edges, edge('in', 'terminal')],
+      selected: ['in'],
+    });
+    const before = sheetState();
+    const sources = useSourceStore.getState().sources;
+    const versions = useChainsStore.getState().versions;
+    expect(collapseAll()).toBe(true);
+    const version = shownVersion();
+    if (!version) throw new Error('the collapsed chain should be open');
+    const input = version.sheet.nodes.find(n => n.type === 'chainInput');
+    expect(input).toMatchObject({
+      id: 'in',
+      valueType: 'bytes',
+      default: { form: 'text', value: 'hi' },
+      test: { form: 'text', value: 'hi' },
+    });
+    const outputIds = version.outputs.map(o => o.node);
+    expect(
+      version.sheet.edges.filter(e => outputIds.includes(e.to.node)).map(e => e.from.node)
+    ).toEqual(['rev2', 'terminal']);
+    expect(version.sheet.nodes.some(n => n.id === 'hx2' && n.type === 'monitor')).toBe(true);
+    expect(version.sources).toEqual([]);
+    useSheetStore.getState().setViewport({ x: 25, y: 40, zoom: 0.8 });
+    expect(undoCollapse()).toBe(true);
+    expect(shownVersion()).toBeUndefined();
+    expect(sheetState()).toEqual(before);
+    expect(useSourceStore.getState().sources).toEqual(sources);
+    expect(useChainsStore.getState().versions).toEqual(versions);
+    expect(undoCollapse()).toBe(false);
+  });
+
+  it('prepares an independent library chain from a sheet without changing the document', () => {
+    useSheetStore.setState(plainByteRun());
+    const before = sheetState();
+    const versions = useChainsStore.getState().versions;
+    const copy = chainFromSheet(useSheetsStore.getState().activeId);
+    expect(copy).toMatchObject({ card: { name: 'Sheet 1' }, inputs: [{ port: 'i1', node: 'in' }] });
+    expect(copy?.outputs).toHaveLength(1);
+    expect(sheetState()).toEqual(before);
+    expect(useChainsStore.getState().versions).toBe(versions);
+    expect(shownVersion()).toBeUndefined();
+  });
+
+  it.each(['document', 'built-in'])(
+    'duplicates the %s version and opens an editable copy',
+    origin => {
+      const original = keyed();
+      const version: ChainDoc =
+        origin === 'built-in'
+          ? { ...original, id: 'encode.test.keyed', card: { ...original.card, category: 'encode' } }
+          : original;
+      expect(duplicateChain(version)).toBe(true);
+      const copy = shownVersion();
+      expect(copy).toMatchObject({
+        card: { ...version.card, name: 'Keyed copy' },
+        hash: version.hash,
+        sheet: version.sheet,
+      });
+      expect(copy?.id).toMatch(/^ch-[0-9a-f]{32}$/);
+      expect(copy?.id).not.toBe(version.id);
+      expect(useOpenChain.getState().levels.at(-1)?.instance).toBeNull();
+    }
+  );
 });
 
 describe('Expand’s sources and the version, refusals put back whole', () => {
@@ -457,7 +571,8 @@ describe('Expand’s sources and the version, refusals put back whole', () => {
     const before = readsOf(useSheetStore.getState(), useChainsStore.getState().versions, ['hc']);
     expect(before.hc[0]).toContain('in(41004200)');
     expect(collapse(['u', 'h', 'cat'])).toBe(true);
-    const instance = useSheetStore.getState().selected[0];
+    const instance = openedInstanceId();
+    goTo(0);
     expect(expand(instance)).toBe(true);
     const after = useSheetStore.getState();
     expect(readsOf(after, useChainsStore.getState().versions, ['hc'])).toEqual(before);
@@ -478,7 +593,9 @@ describe('Expand’s sources and the version, refusals put back whole', () => {
 
   it('keeps the version an expanded instance used in the chains store', () => {
     expect(collapse(['rev', 'rev2'])).toBe(true);
-    const instance = instanceOf(useSheetStore.getState().selected[0]);
+    const id = openedInstanceId();
+    goTo(0);
+    const instance = instanceOf(id);
     const key = chainEdit.versionKey(instance.definition);
     expect(expand(instance.id)).toBe(true);
     const versions = useChainsStore.getState().versions;
@@ -661,7 +778,8 @@ describe('Expand’s sources and the version, refusals put back whole', () => {
     let id = 'n5';
     for (let k = 0; k < 15; k++) {
       expect(collapse([id])).toBe(true);
-      id = useSheetStore.getState().selected[0];
+      id = openedInstanceId();
+      goTo(0);
     }
     expect(openInstance(id)).toBe(true);
     const nested = useSheetStore.getState().nodes.find(n => n.kind === 'chain') as { id: string };
@@ -676,9 +794,9 @@ describe('Expand’s sources and the version, refusals put back whole', () => {
 
   it('puts the sheet back whole after a refused Expand inside a definition', () => {
     expect(collapse(['rev', 'rev2'])).toBe(true);
-    expect(collapse(useSheetStore.getState().selected)).toBe(true);
-    const outer = useSheetStore.getState().selected[0];
-    expect(openInstance(outer)).toBe(true);
+    const id = openedInstanceId();
+    goTo(0);
+    expect(collapse([id])).toBe(true);
     const nested = useSheetStore.getState().nodes.find(n => n.kind === 'chain') as { id: string };
     useSheetStore.setState({ selected: [nested.id] });
     const state = sheetState();

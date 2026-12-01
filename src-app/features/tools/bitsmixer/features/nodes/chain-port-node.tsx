@@ -13,7 +13,7 @@
  */
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuChevronDown, LuX } from 'react-icons/lu';
+import { LuX } from 'react-icons/lu';
 import cc from 'classcat';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
@@ -32,6 +32,9 @@ import { canConnect } from '@/bitsmixer/stores/ports';
 import { dropScratch, scratchSource, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useRenameAsked } from '@/bitsmixer/stores/rename-request';
 import { ListLinesField } from '@/bitsmixer/features/lists/list-lines-field';
+import { NodeFold } from './node-fold';
+import { HEX_CHAR_WIDTH, hexLayout, hexWidth } from '../hex/hex-render';
+import { SCROLLBAR_WIDTH } from '../input-editor/hex-editor';
 import { InputField } from '@/bitsmixer/features/input-editor/input-field';
 import { lookOf } from '@/bitsmixer/features/input-editor/input-value';
 import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
@@ -46,7 +49,10 @@ import styles from './bm-node.module.scss';
 
 const WIDTH = 280;
 /** The value editors' width inside the body's padding */
-const FIELD_WIDTH = WIDTH - 32;
+const BODY_PADDING = 32;
+const FIELD_WIDTH = WIDTH - BODY_PADDING;
+// A 64 KiB constant has four offset digits. The editor reserves space for its frame and scrollbar.
+const HEX_FIELD_WIDTH = Math.ceil(hexWidth(hexLayout(4, 8), HEX_CHAR_WIDTH)) + SCROLLBAR_WIDTH + 2;
 const FIELD_HEIGHT = 120;
 
 /** What a port may carry (bitsmixer-chains.md 1.1): no `any` */
@@ -175,7 +181,7 @@ function BytesConstant({
           key={refused}
           nodeId={nodeId}
           sourceId={id}
-          width={FIELD_WIDTH}
+          width={HEX_FIELD_WIDTH}
           maxHeight={FIELD_HEIGHT}
         />
       )}
@@ -383,7 +389,11 @@ function ChainPortNodeComponent(props: BmNodeProps<ChainBoundaryNode>) {
       icon={<ChainMark />}
       accent={chainColor({})}
       textColor="rgba(0, 0, 0, 0.82)"
-      width={WIDTH}
+      width={
+        open && input && (type === 'bytes' || type === 'text')
+          ? HEX_FIELD_WIDTH + BODY_PADDING
+          : WIDTH
+      }
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
       onHeaderDoubleClick={e => {
@@ -414,31 +424,18 @@ function ChainPortNodeComponent(props: BmNodeProps<ChainBoundaryNode>) {
           </div>
           {input && type !== 'record' && (
             <>
-              <Button
-                size="sm"
-                variant="plain"
-                color="neutral"
-                className={styles.portFold}
-                aria-expanded={open}
-                data-bm-chain-fold={node.id}
-                onClick={() => setOpen(o => !o)}
-              >
-                <span>{t('tools.bitsmixer.chainEdit.port.values')}</span>
-                {!open && (node.raw.default || node.raw.test) && (
-                  <span className={styles.portFoldSet}>
-                    {[
-                      node.raw.default && t('tools.bitsmixer.chainEdit.port.default'),
-                      node.raw.test && t('tools.bitsmixer.chainEdit.port.test'),
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </span>
-                )}
-                <LuChevronDown
-                  className={cc([styles.portChevron, !open && styles.portChevronFolded])}
-                  aria-hidden
-                />
-              </Button>
+              <NodeFold
+                id={node.id}
+                open={open}
+                label={t('tools.bitsmixer.chainEdit.port.values')}
+                summary={[
+                  node.raw.default && t('tools.bitsmixer.chainEdit.port.default'),
+                  node.raw.test && t('tools.bitsmixer.chainEdit.port.testSummary'),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                onToggle={() => setOpen(o => !o)}
+              />
               {open && (
                 <>
                   <ConstantRow node={node} field="default" />

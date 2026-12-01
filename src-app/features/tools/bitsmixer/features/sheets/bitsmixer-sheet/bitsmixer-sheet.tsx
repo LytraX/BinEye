@@ -76,7 +76,7 @@ import { HostNotice } from './host-notice';
 import { BypassNotice } from './bypass-notice';
 import { isBypassKey, toggleBypassOf } from '@/bitsmixer/features/nodes/bypass-toggle';
 import { isCollapseKey } from '@/bitsmixer/features/nodes/node-menu';
-import { collapse } from '@/bitsmixer/stores/chain-actions';
+import { collapse, undoCollapse } from '@/bitsmixer/stores/chain-actions';
 import { onPageCommand } from '@/bitsmixer/stores/page-commands';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
@@ -306,6 +306,15 @@ function useSelectionKeys() {
         if (store.selected.length > 0) toggleBypassOf(store.selected);
       } else if (isCollapseKey(e)) {
         if (!isVSCode && collapseByKey(e.target)) e.preventDefault();
+      } else if (
+        (e.ctrlKey || e.metaKey) &&
+        !e.altKey &&
+        !e.shiftKey &&
+        e.code === 'KeyZ' &&
+        !popupOpen() &&
+        undoCollapse()
+      ) {
+        e.preventDefault();
       } else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyR') {
         // Alt+R: the quarter turn (the menu's *Turn a quarter*); Alt is what the webview leaves
         const dots = store.selected.filter(

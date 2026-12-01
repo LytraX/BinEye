@@ -279,6 +279,7 @@ export default {
     // A setting that would hide a wired parameter's row
     hidesWired: '{{params}} is wired; remove the wire first',
     fewerOptions: 'Fewer options',
+    header: { more: 'More', close: 'Close' },
     // A node's menu: its More button and a right-click on its header
     menu: {
       // Bypass and Repeat on a chain whose definition has no pair (bitsmixer-chains.md 3.3)
@@ -1517,6 +1518,9 @@ export default {
   },
   // A chain's definition opened and edited (bitsmixer-chains.md 1.6, 5.3)
   chainEdit: {
+    duplicate: 'Duplicate chain',
+    copySuffix: ' copy',
+    noPorts: 'No inputs or outputs yet',
     // The breadcrumb's stepper, on a definition opened from an instance run per item or repeating
     step: {
       item: 'item {{at}}',
@@ -1564,6 +1568,7 @@ export default {
       values: 'Default and test value',
       default: 'Default',
       test: 'Test value',
+      testSummary: 'Test',
       set: 'Set',
       clear: 'No {{field}}',
       false: 'false',
@@ -1596,9 +1601,9 @@ export default {
   collapse: {
     selection: 'Collapse selection into a chain',
     all: 'Collapse all into a chain',
+    saveAsChain: 'Save as a chain in the library…',
     expand: 'Expand',
     expandHint: 'The chain’s nodes in its place, its values unchanged',
-    // The new chain's name, renamed in place in the node's title
     name: 'Chain {{n}}',
     rename: 'Rename',
     // Refused, nothing changed: said in the toolbar's message (and the bar inside a definition)

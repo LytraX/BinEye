@@ -403,6 +403,7 @@ export type AddFrom =
    * takes a copy, and a change of what's written meanwhile stops the add
    */
   | { document: { picked?: InstancePicker } }
+  | { sheet: { versions: readonly ChainDoc[] } }
   /**
    * A file's (an import): every chain listed, the user ticking what goes; the document isn't
    * touched. `versions`: every version the file holds; `name`: the file's
@@ -425,14 +426,19 @@ export type AddFrom =
 export async function addVersions(roots: readonly ChainDoc[], from: AddFrom): Promise<void> {
   if (!roots.length) return;
   const inDocument = 'document' in from;
+  const importing = 'file' in from;
   const picked = 'document' in from ? from.document.picked : undefined;
   const library = getLibrary();
   await readLibrary(library);
   const { entries, failed } = useLibraryStore.getState();
   if (failed !== null) return say(i18n.t(`${ADD}.libraryUnreadable`, { reason: failed }), 'error');
-  const own = 'document' in from ? useChainsStore.getState().versions : from.file.versions;
+  const own = importing
+    ? from.file.versions
+    : 'sheet' in from
+      ? from.sheet.versions
+      : useChainsStore.getState().versions;
   const version = roots[0];
-  const name = 'document' in from ? chainTitle(version) : from.file.name;
+  const name = importing ? from.file.name : chainTitle(version);
   const pool = [...own, ...builtInVersions().values()];
   const sides = librarySides(entries);
   const planFor = (v: ChainDoc): Planned => {
@@ -468,7 +474,7 @@ export async function addVersions(roots: readonly ChainDoc[], from: AddFrom): Pr
       presentationDiffers(version, p.entry.chain));
   const holdsOf = (v: ChainDoc) => new Set(nestedVersions(v, pool).map(n => n.id));
   const wanted = (p: Planned, plan: readonly Planned[]) => {
-    if (inDocument || ticked.has(rowOf(p))) return true;
+    if (!importing || ticked.has(rowOf(p))) return true;
     // Held by a ticked one: it goes with its holder, as a document's nested chain does
     return plan.some(h => h !== p && ticked.has(rowOf(h)) && holdsOf(h.version).has(p.version.id));
   };
@@ -476,7 +482,7 @@ export async function addVersions(roots: readonly ChainDoc[], from: AddFrom): Pr
   const selections = new Map<string, string>();
   const choices = new Map<string, 'replace' | 'keepBoth'>();
   const needsList =
-    !inDocument || groups.slice(1).some(group => group.length > 1 || group.some(writes));
+    importing || groups.slice(1).some(group => group.length > 1 || group.some(writes));
   const planOf = () =>
     groups.map(group => {
       const selected = selections.get(versionKey(group[0].version));
@@ -553,8 +559,8 @@ export async function addVersions(roots: readonly ChainDoc[], from: AddFrom): Pr
         card: first.version.card,
         case: first.case,
         holder:
-          first === root && inDocument ? undefined : holdersOf(first.version, all) || undefined,
-        ...(inDocument
+          first === root && !importing ? undefined : holdersOf(first.version, all) || undefined,
+        ...(!importing
           ? {}
           : {
               tick: {
@@ -578,9 +584,9 @@ export async function addVersions(roots: readonly ChainDoc[], from: AddFrom): Pr
           : {}),
       };
     });
-    if (!inDocument) for (const r of rows) if (r.tick?.can) ticked.add(r.key);
+    if (importing) for (const r of rows) if (r.tick?.can) ticked.add(r.key);
     const listed = await ask({
-      title: inDocument
+      title: !importing
         ? i18n.t(`${ADD}.title`, { name })
         : i18n.t('tools.bitsmixer.library.importing.title', { name }),
       content: createElement(AddList, {
@@ -594,7 +600,7 @@ export async function addVersions(roots: readonly ChainDoc[], from: AddFrom): Pr
       }),
       buttons: [
         {
-          label: inDocument
+          label: !importing
             ? i18n.t(`${ADD}.confirm`)
             : i18n.t('tools.bitsmixer.library.importing.confirm'),
           value: true,

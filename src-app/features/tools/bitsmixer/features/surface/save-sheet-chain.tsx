@@ -1,0 +1,54 @@
+import { useState } from 'react';
+import i18n from 'i18next';
+import { useDialogStore } from '@shared/ui/dialog-system/store';
+import type { ChainDoc } from '@shared/format/bitsmixer/schema';
+import { chainFromSheet } from '@/bitsmixer/stores/chain-actions';
+import { useChainsStore } from '@/bitsmixer/stores/chains';
+import { addVersions } from '@/bitsmixer/features/library/library-actions';
+import { CardFields } from './chain-properties';
+
+function SheetChainCard({
+  initial,
+  onChange,
+}: {
+  initial: ChainDoc['card'];
+  onChange: (card: ChainDoc['card']) => void;
+}) {
+  const [card, setCard] = useState(initial);
+  return (
+    <div data-bm-sheet-chain-card>
+      <CardFields
+        card={card}
+        readOnly={false}
+        onChange={next => {
+          setCard(next);
+          onChange(next);
+        }}
+        onHeld={field => problem => {
+          if (field === 'name')
+            useDialogStore.setState({ confirmButtonProps: { disabled: problem !== null } });
+        }}
+      />
+    </div>
+  );
+}
+
+/** Name the snapshot before giving it to the library's add workflow. */
+export function saveSheetChain(tabId: string): void {
+  const chain = chainFromSheet(tabId);
+  if (!chain) return;
+  const { openDialog, closeDialog } = useDialogStore.getState();
+  const versions = useChainsStore.getState().versions;
+  let card = chain.card;
+  openDialog({
+    title: i18n.t('tools.bitsmixer.collapse.saveAsChain'),
+    content: <SheetChainCard initial={card} onChange={next => (card = next)} />,
+    confirmText: i18n.t('tools.bitsmixer.library.action.add'),
+    cancelText: i18n.t('tools.bitsmixer.picker.chains.cancel'),
+    onCancel: () => undefined,
+    onConfirm: () => {
+      closeDialog();
+      void addVersions([{ ...chain, card }], { sheet: { versions } });
+    },
+  });
+}

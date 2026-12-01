@@ -1718,6 +1718,21 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         liftFacts[st.runKey] = f;
     }
 
+    bool failUnavailableGroupOutput(Stage& st, const GroupProgram& prog, const LiftJob& lj,
+                                    size_t p) {
+        const auto& out = st.outs[p];
+        if (out->failed || out->complete) return true;
+        if (prog.outputs[p].second < 0) {
+            failRun(out, unwiredOutput(prog, st, p));
+        } else if (!lj.builders[p]) {
+            out->outputBudgetFailed = true;
+            failRun(out, groupOutputLimit(prog, st.node));
+        } else {
+            return false;
+        }
+        return true;
+    }
+
     // Budget failures are terminal even when a sibling needs more items.
     bool stopAfterGroupBudget(Job& j, uint64_t done) {
         auto& lj = *j.lift;
@@ -1733,16 +1748,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         groupLiftFacts(st, lj, done);
         bool wanted = false;
         for (size_t p = 0; p < st.outs.size(); ++p) {
-            const auto& out = st.outs[p];
-            if (out->failed || out->complete) continue;
-            if (prog.outputs[p].second < 0) {
-                failRun(out, unwiredOutput(prog, st, p));
-            } else if (!lj.builders[p]) {
-                out->outputBudgetFailed = true;
-                failRun(out, groupOutputLimit(prog, st.node));
-            } else {
-                wanted = wanted || out->want != 0;
-            }
+            if (!failUnavailableGroupOutput(st, prog, lj, p))
+                wanted = wanted || st.outs[p]->want != 0;
         }
         if (!wanted) abandon(j, 0, false);
         return !wanted;
@@ -1844,16 +1851,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             keepMemo(lj.base, lj.memo);
         }
         for (size_t p = 0; p < st.outs.size(); ++p) {
-            if (st.outs[p]->failed || st.outs[p]->complete) continue;
-            if (prog.outputs.at(p).second < 0) {
-                failRun(st.outs[p], unwiredOutput(prog, st, p));
-                continue;
-            }
-            if (!lj.builders[p]) {
-                st.outs[p]->outputBudgetFailed = true;
-                failRun(st.outs[p], groupOutputLimit(prog, st.node));
-                continue;
-            }
+            if (failUnavailableGroupOutput(st, prog, lj, p)) continue;
             st.outs[p]->produced = std::move(outs[p]);
             finishRun(st.outs[p], nullptr);
         }

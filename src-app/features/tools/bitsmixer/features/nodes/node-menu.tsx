@@ -27,88 +27,10 @@ import { BYPASS_KEYS, toggleBypassOf } from './bypass-toggle';
 import { openAlone, openInstance } from '@/bitsmixer/stores/open-chain';
 import { requestRename } from '@/bitsmixer/stores/rename-request';
 import { collapse, expand } from '@/bitsmixer/stores/chain-actions';
-import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
-import { presentationDiffers, type Lineage } from '@shared/tools/bitsmixer/chain-lineage';
-import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
-import { useLibraryStore, useLineage } from '@/bitsmixer/stores/library-store';
-import {
-  addToLibrary,
-  allowedActions,
-  copyInstance,
-  keepHere,
-  openUpdateDialog,
-  pushToLibrary,
-} from '@/bitsmixer/features/library/library-actions';
-import { exportChains } from '@/bitsmixer/features/library/chain-files';
-import { versionOf, useChainsStore } from '@/bitsmixer/stores/chains';
-import { builtInVersions, nestedVersions } from '@/bitsmixer/stores/builtin-versions';
-
-/** *Export…* on an instance: its version, from the document, with the versions it holds */
-function exportInstance(definition: ChainDoc): void {
-  const version = versionOf(definition) ?? definition;
-  const pool = [...useChainsStore.getState().versions, ...builtInVersions().values()];
-  void exportChains([version], nestedVersions(version, pool));
-}
-
-/** An instance's library actions in its menu, by its lineage's case */
-export function libraryItems(
-  t: (key: string) => string,
-  nodeId: string,
-  lineage: Lineage | null,
-  version: ChainDoc
-): { key: string; label: string; run: () => void }[] {
-  if (!lineage) return [];
-  const K = 'tools.bitsmixer.library.action';
-  const source = lineage.origin === 'builtIn' ? 'builtIn' : 'library';
-  const review = (label: string) => ({
-    key: 'review',
-    label: t(`${K}.${label}`),
-    run: () => void openUpdateDialog(nodeId, 'update'),
-  });
-  const revert = {
-    key: 'revert',
-    label: t(`${K}.revert.${source}`),
-    run: () => void openUpdateDialog(nodeId, 'revert'),
-  };
-  const add = (label: 'add' | 'push') => ({
-    key: label,
-    label: t(`${K}.${label}`),
-    run: () => void (label === 'push' ? pushToLibrary(nodeId) : addToLibrary(nodeId)),
-  });
-  switch (lineage.case) {
-    case 'newerAtSource':
-      return [review('reviewUpdate')];
-    case 'bothChanged':
-      return lineage.origin === 'builtIn' ? [review('review')] : [review('review'), add('add')];
-    case 'changedHere':
-      return lineage.origin === 'builtIn'
-        ? [{ key: 'copy', label: t(`${K}.useCopy`), run: () => copyInstance(nodeId) }, revert]
-        : [
-            add('push'),
-            { key: 'keep', label: t(`${K}.keep`), run: () => keepHere(nodeId) },
-            revert,
-          ];
-    case 'kept':
-      return [add('push'), revert];
-    case 'notInLibrary':
-      return [add('add')];
-    case 'same':
-      // The same version with other names, layout or card: those go to the library (8.11)
-      return lineage.origin === 'library' &&
-        lineage.source &&
-        presentationDiffers(version, lineage.source)
-        ? [add('push')]
-        : [];
-    case 'unknown':
-      // The library can't be read: *Add to library* is still offered, and says why it can't write
-      return lineage.origin !== 'builtIn' && useLibraryStore.getState().failed !== null
-        ? [add('add')]
-        : [];
-    default:
-      return [];
-  }
-}
+import { useLineage } from '@/bitsmixer/stores/library-store';
+import { chainActions } from '@/bitsmixer/features/library/chain-menu';
+import { asTr } from '@/bitsmixer/utils/tr';
 
 /** Collapse's keys: the selection's shortcut */
 export const COLLAPSE_KEYS = ['Ctrl', 'G'];
@@ -157,10 +79,6 @@ export function NodeMenu({
   const selected = useSheetStore(s => s.selected);
   const lineage = useLineage(node?.kind === 'chain' ? node.definition : undefined);
   const readOnly = useOpenChain(shownReadOnly);
-  const library =
-    node?.kind === 'chain'
-      ? allowedActions(libraryItems(t, nodeId, lineage, node.definition), readOnly)
-      : [];
   if (!at || !node) return null;
   const anchorEl =
     at.anchor instanceof HTMLElement ? at.anchor : (virtualAt(at.anchor) as unknown as HTMLElement);
@@ -289,18 +207,6 @@ export function NodeMenu({
           }}
         />
         <ContextMenu.Item
-          label={t('tools.bitsmixer.collapse.rename')}
-          keys={['F2']}
-          disabled={isBuiltInChainId(node.definition.id)}
-          {...(isBuiltInChainId(node.definition.id)
-            ? { detail: t('tools.bitsmixer.chainEdit.builtIn') }
-            : {})}
-          onAction={() => {
-            onClose();
-            requestRename(nodeId);
-          }}
-        />
-        <ContextMenu.Item
           label={t('tools.bitsmixer.collapse.expand')}
           detail={t('tools.bitsmixer.collapse.expandHint')}
           onAction={() => {
@@ -309,24 +215,23 @@ export function NodeMenu({
           }}
         />
         {collapseItem}
-        {library.length > 0 && <ContextMenu.Divider />}
-        {library.map(item => (
+        <ContextMenu.Divider />
+        {chainActions(asTr(t), {
+          place: 'instance',
+          version: node.definition,
+          nodeId,
+          lineage,
+          readOnly,
+        }).map(({ key, run, ...item }) => (
           <ContextMenu.Item
-            key={item.key}
-            label={item.label}
+            key={key}
+            {...item}
             onAction={() => {
               onClose();
-              item.run();
+              run();
             }}
           />
         ))}
-        <ContextMenu.Item
-          label={t('tools.bitsmixer.picker.chains.export')}
-          onAction={() => {
-            onClose();
-            exportInstance(node.definition);
-          }}
-        />
         <ContextMenu.Divider />
         {bypassItem}
         {repeatItem}

@@ -8,7 +8,7 @@
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import React, { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuChevronDown, LuChevronUp } from 'react-icons/lu';
+import { NodeFold } from './node-fold';
 import { UnknownNode } from '@features/node-canvas/nodes/unknown-node';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
@@ -520,17 +520,15 @@ function OpBody({
         ))}
         {basic.map(row)}
         {advanced.length > 0 && (
-          <button
-            type="button"
-            className={styles.moreOptions}
-            onMouseDown={e => e.stopPropagation()}
-            onClick={() => useSheetStore.getState().setAdvanced(node.id, !node.advanced)}
-          >
-            {node.advanced ? <LuChevronUp /> : <LuChevronDown />}
-            {node.advanced
-              ? t('tools.bitsmixer.nodes.fewerOptions')
-              : t('tools.bitsmixer.nodes.moreOptions')}
-          </button>
+          <NodeFold
+            open={!!node.advanced}
+            label={t(
+              node.advanced
+                ? 'tools.bitsmixer.nodes.fewerOptions'
+                : 'tools.bitsmixer.nodes.moreOptions'
+            )}
+            onToggle={() => useSheetStore.getState().setAdvanced(node.id, !node.advanced)}
+          />
         )}
         {node.advanced && advanced.map(row)}
       </div>

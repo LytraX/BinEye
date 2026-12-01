@@ -6,15 +6,22 @@
  */
 import i18n from 'i18next';
 import type { TranslationKey } from '@i18n';
-import type { ChainDoc, InlineDataDoc, SourceDoc } from '@shared/format/bitsmixer/schema';
-import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
+import type {
+  ChainDoc,
+  ChainInputNodeDoc,
+  InlineDataDoc,
+  SourceDoc,
+} from '@shared/format/bitsmixer/schema';
+import { InlineDataSchema, isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { hashChain } from '@shared/format/bitsmixer/chains';
 import {
   chainReadOf,
   chainRefusal,
   commitDefinition,
+  copyChain,
   newChainId,
   nextParamId,
+  withoutDocumentFlags,
   type ChainRef,
 } from '@shared/tools/bitsmixer/chain-edit';
 import { bytesToHex, inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
@@ -29,26 +36,31 @@ import { useSourceStore } from './source-store';
 import { useChainsStore, versionOf } from './chains';
 import { definitionBody, definitionSheet } from './chain-sheet';
 import { chainPortLabel } from './chain-interface';
-import { outputTypeOf } from './ports';
+import { outputTypeOf, portsOf } from './ports';
 import { useDocStore } from './doc-store';
 import {
   applyQuietly,
   commitPendingTyping,
   commitShownNow,
+  documentTabs,
   editShown,
   editShownWith,
   editVersion,
+  bringVersions,
+  goTo,
   isOpen,
+  openAlone,
+  openInstance,
   refuse,
   settle,
   shownChain,
   shownLocalIds,
   shownReadOnly,
   tellChainsChanged,
+  collapseCheckpoint,
   useOpenChain,
 } from './open-chain';
-import { collapseAllIds, collapseSelection, expandInstance } from './collapse';
-import { requestRenameWhenDrawn } from './rename-request';
+import { collapseAllIds, collapseSelection, expandInstance, type CollapseSheet } from './collapse';
 import { expandEnvOf } from './expand-env';
 
 const isEffectOp = (op: string) => specOf(op)?.purity === 'effect';
@@ -138,11 +150,70 @@ export function newDefinition(
   return { ...body, hash: hashChain(body), history: [] };
 }
 
-/**
- * *Collapse selection into a chain* (the node menu, Ctrl+G): the selected nodes become a new
- * chain of the document, an instance in their place, its name renamed in place in its title. One
- * edit; a refusal is said in words and changes nothing
- */
+function prepareCollapse(
+  sheet: CollapseSheet,
+  ids: readonly string[],
+  inDefinition: boolean,
+  name: string
+) {
+  const sources = useSourceStore.getState().sources;
+  const localIds = inDefinition ? shownLocalIds() : new Map<string, string>();
+  const taken = new Set(sheet.nodes.map(n => n.id));
+  let nextId = useSheetStore.getState().nextId;
+  while (taken.has(`n${nextId}`)) nextId++;
+  const result = collapseSelection(sheet, ids, {
+    outputTypeOf,
+    portLabel: outputLabel,
+    nodeTitle,
+    instanceId: `n${nextId}`,
+    promoted: inDefinition ? promotedTargets() : undefined,
+    define: inner => newDefinition(inner, name, sources, localIds),
+    infer: {
+      inputValue(node): ChainInputNodeDoc['default'] | null {
+        const source = sources[node.source];
+        if (!source) return undefined;
+        const inline = InlineDataSchema.safeParse(source.ref);
+        if (!inline.success) return null;
+        const { form, value, encoding } = inline.data;
+        if (form === 'text' && (!encoding || encoding === 'utf-8')) return { form, value };
+        if (source.value && 'hex' in source.value) return { form: 'hex', value: source.value.hex };
+        const bytes = inlineBytes(inline.data);
+        return bytes ? { form: 'hex', value: bytesToHex(bytes) } : null;
+      },
+      outputPorts: node =>
+        node.kind === 'op' || node.kind === 'chain'
+          ? portsOf(node)
+              .filter(p => p.direction === 'out')
+              .map(p => p.id)
+          : [],
+    },
+  });
+  if ('refusal' in result) {
+    sayRefused(wordsOf(result.refusal));
+    return null;
+  }
+  const own = chainRefusal(result.definition, useChainsStore.getState().versions, { isEffectOp });
+  if (own) {
+    sayRefused(wordsOf(own));
+    return null;
+  }
+  return { ...result, nextId: nextId + 1 };
+}
+
+let undoLastCollapse: (() => boolean) | undefined;
+
+useSheetsStore.subscribe((state, prev) => {
+  if (state.documentLoad !== prev.documentLoad) undoLastCollapse = undefined;
+});
+
+/** Undo one collapse as a unit, including the definition and its instance. */
+export function undoCollapse(): boolean {
+  const undone = undoLastCollapse?.() ?? false;
+  if (undone) undoLastCollapse = undefined;
+  return undone;
+}
+
+/** Move the selection into a new definition and open its instance for editing. */
 export function collapse(ids: readonly string[] = useSheetStore.getState().selected): boolean {
   if (shownReadOnly()) {
     refuse();
@@ -150,28 +221,10 @@ export function collapse(ids: readonly string[] = useSheetStore.getState().selec
   }
   commitPendingTyping();
   const store = useSheetStore.getState();
-  const sources = useSourceStore.getState().sources;
-  // Inside a definition, its own sources keep their ids in it; on a tab, a source's id is its own
-  const localIds = isOpen() ? shownLocalIds() : new Map<string, string>();
-  const name = newChainName();
-  const result = collapseSelection(store, ids, {
-    outputTypeOf,
-    portLabel: outputLabel,
-    nodeTitle,
-    instanceId: `n${store.nextId}`,
-    promoted: isOpen() ? promotedTargets() : new Map(),
-    define: inner => newDefinition(inner, name, sources, localIds),
-  });
-  if ('refusal' in result) {
-    sayRefused(wordsOf(result.refusal));
-    return false;
-  }
+  const result = prepareCollapse(store, ids, isOpen(), newChainName());
+  if (!result) return false;
+  const checkpoint = collapseCheckpoint();
   const chains = useChainsStore.getState();
-  const own = chainRefusal(result.definition, chains.versions, { isEffectOp });
-  if (own) {
-    sayRefused(wordsOf(own));
-    return false;
-  }
   const before = { versions: chains.versions, bases: chains.bases };
   const commit = commitDefinition(chains, null, result.definition);
   chains.setVersions(commit.state);
@@ -181,7 +234,7 @@ export function collapse(ids: readonly string[] = useSheetStore.getState().selec
     edges: result.outer.edges,
     selected: [result.instance.id],
     zStack: [...store.zStack.filter(id => !moved.has(id)), result.instance.id],
-    nextId: store.nextId + 1,
+    nextId: result.nextId,
   };
   if (isOpen()) {
     // The definition shown gets a new version holding the instance (the history rule); refused
@@ -197,11 +250,12 @@ export function collapse(ids: readonly string[] = useSheetStore.getState().selec
     }
   } else {
     useSheetStore.setState(next);
-    dropMovedSources(result.inner.nodes);
+    dropMovedSources(store.nodes.filter(n => moved.has(n.id)));
     settle();
     tellChainsChanged();
   }
-  requestRenameWhenDrawn(result.instance.id);
+  openInstance(result.instance.id);
+  undoLastCollapse = checkpoint(result.instance.id);
   return true;
 }
 
@@ -209,6 +263,29 @@ export function collapse(ids: readonly string[] = useSheetStore.getState().selec
 export function collapseAll(): boolean {
   const store = useSheetStore.getState();
   return collapse(collapseAllIds(store));
+}
+
+/** A sheet's copy uses the same boundary inference and leaves the document graph alone. */
+export function chainFromSheet(tabId: string): ChainDoc | null {
+  const tab = documentTabs().find(s => s.id === tabId);
+  if (!tab) return null;
+  const sheet = { nodes: [...tab.nodes], edges: [...tab.edges] };
+  const name = [...tab.place].slice(0, 64).join('').trim() || newChainName();
+  return prepareCollapse(sheet, collapseAllIds(sheet), false, name)?.definition ?? null;
+}
+
+/** Open a duplicate under its own id, with the versions its definition uses. */
+export function duplicateChain(version: ChainDoc, uses: readonly ChainDoc[] = []): boolean {
+  commitPendingTyping();
+  const copy = copyChain(
+    withoutDocumentFlags(version),
+    newChainId(),
+    i18n.t('tools.bitsmixer.chainEdit.copySuffix')
+  );
+  goTo(0);
+  if (!bringVersions(copy, uses)) return false;
+  tellChainsChanged();
+  return openAlone(copy);
 }
 
 /** The document's sources the moved Inputs read, now that no sheet reads them, go */

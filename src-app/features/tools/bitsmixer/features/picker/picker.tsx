@@ -765,6 +765,7 @@ export function Picker() {
                                 : undefined
                             }
                             onKeyDown={e => {
+                              if (e.target !== e.currentTarget) return;
                               if (e.key === 'Enter' || e.key === ' ') {
                                 e.preventDefault();
                                 add(entry);
@@ -819,42 +820,17 @@ export function Picker() {
                                 <Glyph key={`o${i}`} port={port} />
                               ))}
                             </span>
-                            {/* The pin: on the row's hover, and always on a pinned row (its mark) */}
-                            <button
-                              type="button"
-                              tabIndex={-1}
-                              className={cc([styles.pin, isPinned && styles.pinOn])}
-                              aria-pressed={isPinned}
-                              aria-label={t(
-                                isPinned
-                                  ? 'tools.bitsmixer.picker.unpin'
-                                  : 'tools.bitsmixer.picker.pin'
-                              )}
-                              title={
-                                chain
-                                  ? undefined
-                                  : t(
-                                      isPinned
-                                        ? 'tools.bitsmixer.picker.unpin'
-                                        : 'tools.bitsmixer.picker.pin'
-                                    )
-                              }
-                              data-picker-pin={entry.key}
-                              onMouseDown={e => e.stopPropagation()}
-                              onClick={e => {
-                                e.stopPropagation();
-                                togglePin(entry.key);
-                              }}
-                            >
-                              <LuPin aria-hidden />
-                            </button>
-                            {/* A chain's menu: on the row's hover, beside the pin */}
-                            {chain && (
+                            {chain ? (
                               <button
                                 type="button"
                                 tabIndex={-1}
-                                className={styles.entryMenu}
+                                className={cc([
+                                  styles.rowAction,
+                                  styles.entryMenu,
+                                  isPinned && styles.pinOn,
+                                ])}
                                 aria-label={t('tools.bitsmixer.picker.chains.menu')}
+                                aria-expanded={menu?.entry.key === entry.key}
                                 data-picker-menu={entry.key}
                                 onMouseDown={e => e.stopPropagation()}
                                 onClick={e => {
@@ -863,6 +839,35 @@ export function Picker() {
                                 }}
                               >
                                 <LuEllipsis aria-hidden />
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                tabIndex={-1}
+                                className={cc([
+                                  styles.rowAction,
+                                  styles.pin,
+                                  isPinned && styles.pinOn,
+                                ])}
+                                aria-pressed={isPinned}
+                                aria-label={t(
+                                  isPinned
+                                    ? 'tools.bitsmixer.picker.unpin'
+                                    : 'tools.bitsmixer.picker.pin'
+                                )}
+                                title={t(
+                                  isPinned
+                                    ? 'tools.bitsmixer.picker.unpin'
+                                    : 'tools.bitsmixer.picker.pin'
+                                )}
+                                data-picker-pin={entry.key}
+                                onMouseDown={e => e.stopPropagation()}
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  togglePin(entry.key);
+                                }}
+                              >
+                                <LuPin aria-hidden />
                               </button>
                             )}
                             {chain && (

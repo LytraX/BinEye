@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { themeColor } from '@shared/theme/theme';
 import { BaseNode } from './base-node';
+import { LuX } from 'react-icons/lu';
 import { NodeHeader } from './node-header';
 import { NodeShell } from './node-shell';
 import type { NodeProps } from './types';
@@ -48,7 +49,15 @@ const UnknownNodeComponent: React.FC<UnknownNodeProps> = ({
         textColor="var(--node-text-color)"
         spacePressed={baseProps.spacePressed}
         onDragStart={baseProps.onDragStart}
-        onDeletePress={onDelete}
+        actions={
+          onDelete
+            ? {
+                right: [
+                  { id: 'close', icon: <LuX />, hint: 'Close', onClick: e => onDelete(e, node.id) },
+                ],
+              }
+            : undefined
+        }
       >
         {kindName}
       </NodeHeader>

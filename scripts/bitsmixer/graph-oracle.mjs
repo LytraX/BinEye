@@ -259,6 +259,18 @@ out.cancel = {
   const changed = Buffer.from('wxyz');
   const unit2 = Buffer.concat([changed.subarray(2), changed.subarray(0, 2)]);
   const passes = Array.from({ length: 3 }).reduce(value => rev(value), Buffer.from('abcd'));
+  const pairFirstPass = Buffer.concat([Buffer.from('abcd'), Buffer.from('efgh')]);
+  const pairSecondPass = Buffer.concat([pairFirstPass, Buffer.from('efgh')]);
+  const liftedDone =
+    indexed.findIndex((_, i) => {
+      const prefix = indexed.slice(0, i + 1);
+      const overhead = prefix.every(item => item.length === prefix[0].length)
+        ? 0
+        : prefix.length * 16;
+      return 64 + overhead + prefix.reduce((n, item) => n + item.length, 0) > budget;
+    }) + 1;
+  if (pairFirstPass.length > 10 || pairSecondPass.length <= 10)
+    throw new Error('the nested Repeat pair must cross its budget on the second pass');
   out.chainGroupLimits = {
     packed,
     constant: 'abcd',
@@ -268,6 +280,8 @@ out.cancel = {
     unit2: unit2.toString(),
     early: { items: itemCount, done: firstOver },
     nestedThirdPass: passes.toString(),
+    nestedPairFirstPass: pairFirstPass.toString(),
+    liftedDone,
   };
 }
 

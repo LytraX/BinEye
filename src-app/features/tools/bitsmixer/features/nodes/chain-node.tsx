@@ -1,7 +1,7 @@
+import Button from '@mui/joy/Button';
 import { memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuComponent, LuSquareArrowOutUpRight } from 'react-icons/lu';
-import IconButton from '@mui/joy/IconButton';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { openInstance } from '@/bitsmixer/stores/open-chain';
 import { useEditPopper } from '@ui/edit-popper';
@@ -47,40 +47,13 @@ export function ChainMark({ hint }: { hint?: () => string }) {
   );
 }
 
-/**
- * The corner button on an instance's header, on hover: opens its definition. Beside the header's
- * Delete button, in room the title keeps clear, so it covers neither the title nor its status icon
- */
-function OpenCorner({ nodeId }: { nodeId: string }) {
-  const { t } = useTranslation();
-  return (
-    <IconButton
-      size="sm"
-      variant="plain"
-      className={styles.headerCorner}
-      aria-label={t('tools.bitsmixer.chainEdit.open')}
-      data-bm-chain-open={nodeId}
-      data-export="skip"
-      // Not the header's drag
-      onMouseDown={e => e.stopPropagation()}
-      onClick={e => {
-        e.stopPropagation();
-        openInstance(nodeId);
-      }}
-    >
-      <LuSquareArrowOutUpRight aria-hidden />
-      <HoverHint hint={() => t('tools.bitsmixer.chainEdit.open')} placement="top" />
-    </IconButton>
-  );
-}
-
 function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
   const { node } = props;
   const { definition } = node;
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
   const { openEditPopper, closeEditPopper } = useEditPopper();
-  // The chain's name, renamed in place in the title (its menu's Rename, F2, a new Collapse's)
+  // The chain's name, renamed in place in the title from its menu or with F2.
   const rename = useCallback(() => {
     // A built-in chain's name is fixed: said in words, as its menu item says
     if (isBuiltInChainId(definition.id)) {
@@ -200,7 +173,16 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
           <PassLine fromRef={anchorRefs.get(pair.from)} toRef={anchorRefs.get(pair.to)} />
         ) : undefined;
       })()}
-      corner={<OpenCorner nodeId={node.id} />}
+      actions={{
+        right: [
+          {
+            id: 'open',
+            icon: <LuSquareArrowOutUpRight />,
+            hint: t('tools.bitsmixer.chainEdit.open'),
+            onClick: () => openInstance(node.id),
+          },
+        ],
+      }}
       onHeaderDoubleClick={e => {
         e.stopPropagation();
         openInstance(node.id);
@@ -236,6 +218,22 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
               lockedBy={locks.get(p.id) ?? null}
             />
           ))}
+        </div>
+      )}
+      {!inputs.length && !outputs.length && (
+        <div className={styles.emptyChain}>
+          <div>{t('tools.bitsmixer.chainEdit.noPorts')}</div>
+          <Button
+            size="sm"
+            variant="plain"
+            onMouseDown={e => e.stopPropagation()}
+            onClick={e => {
+              e.stopPropagation();
+              openInstance(node.id);
+            }}
+          >
+            {t('tools.bitsmixer.chainEdit.open')}
+          </Button>
         </div>
       )}
       {outputs.map(p => (

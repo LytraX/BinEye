@@ -31,7 +31,7 @@ import type {
   SourceDoc,
 } from '@shared/format/bitsmixer/schema';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
-import { hashChain, nestedRefs } from '@shared/format/bitsmixer/chains';
+import { canonicalJson, hashChain, nestedRefs } from '@shared/format/bitsmixer/chains';
 import { chainInputDefaultEnd } from '@shared/tools/bitsmixer/projection';
 import {
   chainReadOf,
@@ -58,6 +58,7 @@ import { specOf } from '@/bitsmixer/engine/ops';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import {
   flushShownSheet,
+  movedPositionsOnly,
   setBoundaryMaker,
   setChainBringer,
   setEditGuard,
@@ -862,6 +863,105 @@ export function commitShownNow(): boolean {
   return reverts === before;
 }
 
+const withoutView = (chain: ChainDoc) => ({ ...chain, view: undefined });
+
+/** A viewport commit can refresh an instance with the same definition and a different viewport. */
+function sameCollapseNodes(now: BmUiNode[], then: BmUiNode[]): boolean {
+  if (now === then) return true;
+  return (
+    now.length === then.length &&
+    now.every((node, i) => {
+      const previous = then[i];
+      if (node === previous) return true;
+      if (node.kind !== 'chain' || previous?.kind !== 'chain') return false;
+      return (
+        canonicalJson({ ...node, definition: withoutView(node.definition) }) ===
+        canonicalJson({ ...previous, definition: withoutView(previous.definition) })
+      );
+    })
+  );
+}
+
+/** Capture one collapse across the sheet and chain stores, including the parent of a nested collapse. */
+export function collapseCheckpoint(): (instance: string) => () => boolean {
+  const chainState = useChainsStore.getState();
+  const sheet = heldShown();
+  const { selected } = useSheetStore.getState();
+  const { tabs, activeId, documentLoad, held } = useSheetsStore.getState();
+  const { levels, above } = useOpenChain.getState();
+  const { sources } = snapshot();
+  const depth = levels.length;
+  return instance => {
+    const collapsed = useChainsStore.getState();
+    const after = useOpenChain.getState();
+    const parent = after.above[depth] ?? heldShown();
+    const child = useSheetStore.getState();
+    const otherTabs = useSheetsStore.getState().held;
+    return () => {
+      commitPendingTyping();
+      const current = useSheetsStore.getState();
+      const open = useOpenChain.getState();
+      const inside = open.levels.length === depth + 1 && open.levels[depth]?.instance === instance;
+      const here = inside ? open.above[depth] : useSheetStore.getState();
+      const chains = useChainsStore.getState();
+      // The inverse applies while the collapsed sheet and its versions are still current.
+      if (
+        current.documentLoad !== documentLoad ||
+        current.tabs !== tabs ||
+        current.activeId !== activeId ||
+        (!inside && open.levels.length !== depth) ||
+        here?.edges !== parent.edges ||
+        !sameCollapseNodes(here.nodes, parent.nodes) ||
+        (inside && !sameCollapseNodes(useSheetStore.getState().nodes, child.nodes))
+      )
+        return false;
+      if (
+        current.held !== otherTabs &&
+        Object.entries(otherTabs).some(([id, tab]) => {
+          const now = current.held[id];
+          return (
+            !now ||
+            now.viewport !== tab.viewport ||
+            now.edges !== tab.edges ||
+            !sameCollapseNodes(now.nodes, tab.nodes)
+          );
+        })
+      )
+        return false;
+      if (
+        chains.revision !== collapsed.revision &&
+        (canonicalJson(chains.versions.map(withoutView)) !==
+          canonicalJson(collapsed.versions.map(withoutView)) ||
+          canonicalJson(chains.bases) !== canonicalJson(collapsed.bases))
+      )
+        return false;
+      if (inside) goTo(depth);
+      quietly(() => {
+        for (const [id, source] of Object.entries(sources)) {
+          if (source && !useSourceStore.getState().sources[id])
+            useSourceStore.getState().put(id, source);
+        }
+        useChainsStore.setState({
+          versions: chainState.versions,
+          bases: chainState.bases,
+          superseded: chainState.superseded,
+          remembered: chainState.remembered,
+          edited: chainState.edited,
+          revision: useChainsStore.getState().revision + 1,
+        });
+        useSheetsStore.setState({ held });
+        useOpenChain.setState({ levels, above, refusal: null });
+        showHeld(sheet);
+        useSheetStore.setState({ selected });
+      });
+      settle();
+      if (isOpen()) markCommitted();
+      chainsChanged();
+      return true;
+    };
+  };
+}
+
 /** The version shown, when a definition is */
 export function shownChain(): ChainRef | null {
   return shownLevel()?.chain ?? null;
@@ -883,6 +983,12 @@ export function applyQuietly<T>(fn: () => T): T {
  */
 const TYPING_COMMIT_MS = 500;
 let typingTimer: ReturnType<typeof setTimeout> | null = null;
+let committingPositions = false;
+
+/** Definition commits for a drag refresh instance layout without changing the engine graph. */
+export function positionCommitInProgress(): boolean {
+  return committingPositions;
+}
 
 export function commitPendingTyping(): void {
   if (!typingTimer) return;
@@ -911,7 +1017,12 @@ useSheetStore.subscribe((s, prev) => {
     quietly(() => useSheetStore.setState(now));
   }
   holdBefore(prev);
-  commitShown();
+  committingPositions = s.edges === prev.edges && movedPositionsOnly(s.nodes, prev.nodes);
+  try {
+    commitShown();
+  } finally {
+    committingPositions = false;
+  }
 });
 useSheetsStore.subscribe((s, prev) => {
   if (!applying && (s.held !== prev.held || s.tabs !== prev.tabs)) queueSettle();

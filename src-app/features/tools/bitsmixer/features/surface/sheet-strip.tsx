@@ -18,6 +18,7 @@ import { SheetTabs, tabColor } from '@ui/sheet-tabs/sheet-tabs';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { saveSheetChain } from './save-sheet-chain';
 import { BreadcrumbBar, BreadcrumbParts } from './breadcrumb';
 
 const ACCENT = themeColor('tools.bitsmixer.sheet.accent');
@@ -132,6 +133,15 @@ export function SheetStrip({ children }: { children?: React.ReactNode }) {
               if (id !== useSheetsStore.getState().activeId || open)
                 useSheetsStore.getState().select(id);
               collapseAll();
+            }}
+          />
+          <ContextMenu.Item
+            label={t('tools.bitsmixer.collapse.saveAsChain')}
+            disabled={nodeCountOf(menu.id) === 0}
+            onAction={() => {
+              const { id } = menu;
+              setMenu(null);
+              saveSheetChain(id);
             }}
           />
         </ContextMenu>

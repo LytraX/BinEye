@@ -3,6 +3,8 @@
  * pink and outputs blue, always at full strength, a list's outline, each glyph's hover in the
  * port's words. And the canvas's legend, drawn with the same component.
  */
+import type { ChainDoc } from '@shared/format/bitsmixer/schema';
+import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { fireEvent, render } from '@testing-library/react';
 import { i18n } from '@i18n';
 import { portColor } from '@features/node-canvas/ui/connection-dot';
@@ -12,6 +14,11 @@ import { PortLegend } from '@/bitsmixer/features/sheets/bitsmixer-sheet/port-leg
 import { hoverType } from '@/bitsmixer/features/nodes/port-hover';
 
 void i18n;
+
+jest.mock('./picker.module.scss', () => ({
+  __esModule: true,
+  default: new Proxy({}, { get: (_target, key) => (typeof key === 'string' ? key : undefined) }),
+}));
 
 jest.mock('@features/node-canvas/engine/engine-context', () => ({
   useNodeCanvasEngine: () => new Proxy({}, { get: () => () => undefined }),
@@ -87,6 +94,69 @@ describe('the picker’s glyphs', () => {
     }
     // No CSS copy of the shapes is left
     expect(container.querySelector('[class*="hollowSquare"],[class*="framedSquare"]')).toBeNull();
+  });
+
+  it('gives a chain and an op the same glyph column and one row-action slot', () => {
+    const chain = {
+      id: 'ch-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      defVersion: 1,
+      hash: 'sha256:example',
+      history: [],
+      card: { name: 'Byte chain' },
+      inputs: [{ port: 'i1', node: 'in' }],
+      outputs: [{ port: 'o1', node: 'out' }],
+      params: [],
+      pair: null,
+      sources: [],
+      view: { zoom: 1, pan: { x: 0, y: 0 } },
+      sheet: {
+        nodes: [
+          {
+            id: 'in',
+            type: 'chainInput',
+            port: 'i1',
+            name: 'In',
+            order: 0,
+            valueType: 'bytes',
+            x: 0,
+            y: 0,
+          },
+          {
+            id: 'out',
+            type: 'chainOutput',
+            port: 'o1',
+            name: 'Out',
+            order: 0,
+            valueType: 'bytes',
+            x: 400,
+            y: 0,
+          },
+        ],
+        edges: [{ from: { node: 'in', port: 'out' }, to: { node: 'out', port: 'in' } }],
+      },
+    } as ChainDoc;
+    useChainsStore.getState().setVersions({ versions: [chain], bases: {} });
+    const view = render(<Picker />);
+    try {
+      const row = (key: string) => {
+        const element = view.container.querySelector(`[data-picker-entry="${key}"]`);
+        if (!element) throw new Error(`no picker entry ${key}`);
+        return element;
+      };
+      const op = row('bytes.order.reverse');
+      const listed = row(`chain:${chain.id}`);
+      const opPorts = op.querySelector('[data-picker-glyph]')?.parentElement;
+      const chainPorts = listed.querySelector('[data-picker-glyph]')?.parentElement;
+      expect(opPorts?.nextElementSibling).toBe(op.querySelector('[data-picker-pin]'));
+      expect(chainPorts?.nextElementSibling).toBe(listed.querySelector('[data-picker-menu]'));
+      expect(opPorts?.nextElementSibling).toHaveClass('rowAction');
+      expect(chainPorts?.nextElementSibling).toHaveClass('rowAction');
+      expect(op.querySelectorAll('button')).toHaveLength(1);
+      expect(listed.querySelectorAll('button')).toHaveLength(1);
+    } finally {
+      view.unmount();
+      useChainsStore.getState().reset();
+    }
   });
 
   it('lists get their outline; a type that follows the input says both', () => {

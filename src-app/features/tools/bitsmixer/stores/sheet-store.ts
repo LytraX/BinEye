@@ -83,6 +83,14 @@ export interface Viewport {
   zoom: number;
 }
 
+// A drag replaces the array for observers of layout. The graph's consumers can skip that update.
+const positionGroup = new WeakMap<BmUiNode[], symbol>();
+
+export function movedPositionsOnly(nodes: BmUiNode[], previous: BmUiNode[]): boolean {
+  const group = positionGroup.get(previous);
+  return group !== undefined && positionGroup.get(nodes) === group;
+}
+
 /** What a new node is: an op by its id, a file, an input (typed bytes), or the hex monitor */
 export type NewNode =
   // `params`: set over the op's defaults (the picker's Math entries, ADD for Arithmetic)
@@ -321,7 +329,15 @@ export const useSheetStore = create<SheetState>()((set, get) => ({
 
   moveNode(id, x, y) {
     if (!editable('moveNode')) return;
-    set(s => ({ nodes: mapNode(s.nodes, id, n => ({ ...n, x, y })) }));
+    set(s => {
+      const nodes = mapNode(s.nodes, id, n => ({ ...n, x, y }));
+      if (nodes !== s.nodes) {
+        const group = positionGroup.get(s.nodes) ?? Symbol();
+        positionGroup.set(s.nodes, group);
+        positionGroup.set(nodes, group);
+      }
+      return { nodes };
+    });
   },
 
   resizeNode(id, width, height) {

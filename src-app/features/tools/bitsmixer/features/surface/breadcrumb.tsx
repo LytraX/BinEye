@@ -3,7 +3,7 @@
  * row shows where it is, `Sheet 1 › Strip PEM and decode › Base64 part` (`BreadcrumbParts`, before
  * the document's other sheets, which stay its tabs), each part a button back to that level (Escape
  * outside a field goes up one, bitsmixer-sheet.tsx). The last part has the chain's menu (its `⋯`, or
- * a right-click on it): *Properties…* (chain-properties.tsx). Its bar at the row's right end
+ * a right-click on it), with the actions for the open chain. Its bar at the row's right end
  * (`BreadcrumbBar`) says what an edit does here:
  * - "Used 3 times in this document: edits change every use", with *Use a copy here*;
  * - "Built in: read-only", with *Use a copy here*, or, inside another built-in chain, "Copy the
@@ -30,6 +30,9 @@ import {
 import Button from '@mui/joy/Button';
 import IconButton from '@mui/joy/IconButton';
 import { ContextMenu } from '@ui/menu';
+import { chainActions, usePropertiesRequest } from '@/bitsmixer/features/library/chain-menu';
+import { useLineage } from '@/bitsmixer/stores/library-store';
+import { asTr } from '@/bitsmixer/utils/tr';
 import { ChainProperties } from './chain-properties';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { TranslationKey } from '@i18n';
@@ -94,6 +97,15 @@ export function BreadcrumbParts() {
   const [menuAt, setMenuAt] = useState<HTMLElement | null>(null);
   const [propertiesAt, setPropertiesAt] = useState<HTMLElement | null>(null);
   const lastRef = useRef<HTMLLIElement>(null);
+  const level = levels.at(-1);
+  const version = level && versionOf(level.chain);
+  const lineage = useLineage(version);
+  const requested = usePropertiesRequest(s => s.pending);
+  useEffect(() => {
+    if (!requested || !lastRef.current) return;
+    usePropertiesRequest.setState({ pending: false });
+    setPropertiesAt(lastRef.current);
+  }, [requested]);
   if (!levels.length) return null;
   const parts = [
     { name: tabName, chain: false, colour: undefined as string | undefined },
@@ -163,32 +175,44 @@ export function BreadcrumbParts() {
                   color="neutral"
                   className={styles.more}
                   aria-label={t('tools.bitsmixer.properties.more')}
+                  aria-expanded={!!menuAt}
                   data-bm-breadcrumb-more
                   onClick={e => setMenuAt(e.currentTarget.parentElement)}
                 >
                   <LuEllipsis aria-hidden />
-                  <HoverHint hint={() => t('tools.bitsmixer.properties.more')} placement="bottom" />
+                  <HoverHint
+                    hint={() => t('tools.bitsmixer.properties.more')}
+                    placement="bottom"
+                    disabled={!!menuAt || !!propertiesAt}
+                  />
                 </IconButton>
               )}
             </li>
           );
         })}
       </ol>
-      {menuAt && (
+      {menuAt && version && (
         <ContextMenu
           open
           anchorEl={menuAt}
           placement="bottom-start"
           onClose={() => setMenuAt(null)}
         >
-          <ContextMenu.Item
-            label={t('tools.bitsmixer.properties.open')}
-            onAction={() => {
-              const at = menuAt;
-              setMenuAt(null);
-              setPropertiesAt(at);
-            }}
-          />
+          {chainActions(asTr(t), {
+            place: 'breadcrumb',
+            version,
+            lineage,
+            properties: () => setPropertiesAt(menuAt),
+          }).map(({ key, run, ...item }) => (
+            <ContextMenu.Item
+              key={key}
+              {...item}
+              onAction={() => {
+                setMenuAt(null);
+                run();
+              }}
+            />
+          ))}
         </ContextMenu>
       )}
       {propertiesAt && (

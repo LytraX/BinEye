@@ -40,6 +40,7 @@ import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { documentTabs } from '@/bitsmixer/stores/open-chain';
 import { getLibrary, type LibraryEntry, type ReadableEntry, type RemovedEntry } from './index';
+import { chainActions } from './chain-menu';
 import { ChainRow } from './chain-row';
 import { checksLine, useChainChecks } from './use-chain-checks';
 import { asTr, type Tr } from '@/bitsmixer/utils/tr';
@@ -161,19 +162,6 @@ function Detail({
           size="sm"
           variant="outlined"
           color="neutral"
-          data-bm-library-action="rename"
-          disabled={!!draft}
-          onClick={() => {
-            editedFrom.current = entry;
-            setDraft(entry.chain.card);
-          }}
-        >
-          {t(`${K}.rename`)}
-        </Button>
-        <Button
-          size="sm"
-          variant="outlined"
-          color="neutral"
           data-bm-library-action="checks"
           loading={checks.state === 'running'}
           onClick={() => {
@@ -183,24 +171,33 @@ function Detail({
         >
           {t(`${K}.runChecks`)}
         </Button>
-        <Button
-          size="sm"
-          variant="outlined"
-          color="neutral"
-          data-bm-library-action="export"
-          onClick={() => void exportChains([entry.chain], entry.uses)}
-        >
-          {t(`${K}.export`)}
-        </Button>
-        <Button
-          size="sm"
-          variant="plain"
-          color="danger"
-          data-bm-library-action="remove"
-          onClick={() => void removeChain(entry.id, name, entry.revision)}
-        >
-          {t(`${K}.remove`)}
-        </Button>
+        {chainActions(asTr(t), {
+          place: 'library',
+          version: entry.chain,
+          uses: entry.uses,
+          editing: !!draft,
+          rename: () => {
+            editedFrom.current = entry;
+            setDraft(entry.chain.card);
+          },
+          remove: () => void removeChain(entry.id, name, entry.revision),
+          beforeDuplicate: run =>
+            void onLeave().then(go => {
+              if (go && run()) closeLibraryPlace();
+            }),
+        }).map(({ key, label, disabled, run }) => (
+          <Button
+            key={key}
+            size="sm"
+            variant={key === 'remove' ? 'plain' : 'outlined'}
+            color={key === 'remove' ? 'danger' : 'neutral'}
+            data-bm-library-action={key}
+            disabled={disabled}
+            onClick={run}
+          >
+            {label}
+          </Button>
+        ))}
       </div>
       {draft && (
         <div className={styles.card} data-bm-library-card>

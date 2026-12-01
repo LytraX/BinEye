@@ -1,5 +1,5 @@
 {
-  "source": "made: time stops, per-output list budgets and probe recipes",
+  "source": "made: time stops, per-output list budgets and probe recipes (graph-oracle.mjs, chainGroupLimits)",
   "graph": {
     "chains": {
       "slice": {
@@ -340,6 +340,81 @@
           "from": "i1",
           "to": "o1"
         }
+      },
+      "growPair": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "suffix": {
+            "type": "input",
+            "value": {
+              "text": "efgh"
+            }
+          },
+          "grow": {
+            "type": "op",
+            "op": "bytes.join.concat"
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "grow.a"
+          },
+          {
+            "from": "suffix.out",
+            "to": "grow.b"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "grow.out",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      },
+      "pairStopWrapper": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "loop": {
+            "type": "chain",
+            "chain": "growPair",
+            "repeat": {
+              "until": "count",
+              "max": 3
+            },
+            "limits": {
+              "outputBudget": {
+                "absolute": 10
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "loop.i1"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "loop.o1",
+            "valueType": "bytes"
+          }
+        ]
       }
     },
     "nodes": {
@@ -540,6 +615,10 @@
           "until": "count",
           "max": 1
         }
+      },
+      "pairStop": {
+        "type": "chain",
+        "chain": "pairStopWrapper"
       }
     },
     "wires": [
@@ -602,6 +681,10 @@
       {
         "from": "repeatInput.out",
         "to": "siblingRepeat.i1"
+      },
+      {
+        "from": "repeatInput.out",
+        "to": "pairStop.i1"
       }
     ]
   },
@@ -659,7 +742,7 @@
       }
     },
     {
-      "name": "A lifted output includes the list index in its budget",
+      "name": "A request for one lifted output stops at the first over-budget item",
       "request": {
         "node": "lifted",
         "port": "long"
@@ -670,11 +753,15 @@
         "errorNode": "lifted",
         "errorValues": {
           "budget": "90"
+        },
+        "lift": {
+          "items": 6,
+          "done": 2
         }
       }
     },
     {
-      "name": "A lifted sibling keeps its packed list",
+      "name": "A later request for the lifted sibling returns its full packed list",
       "request": {
         "node": "lifted",
         "port": "short"
@@ -703,6 +790,21 @@
               "text": "x"
             }
           ]
+        }
+      }
+    },
+    {
+      "name": "The first output keeps its budget failure after the sibling completes",
+      "request": {
+        "node": "lifted",
+        "port": "long"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.limitOutput",
+        "errorNode": "lifted",
+        "errorValues": {
+          "budget": "90"
         }
       }
     },
@@ -987,6 +1089,34 @@
         "errorValues": {
           "budget": "16",
           "pass": "1"
+        }
+      }
+    },
+    {
+      "name": "A nested Repeat stops when the second pair output exceeds budget",
+      "request": {
+        "node": "pairStop",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.limitOutput",
+        "errorNode": "pairStop/loop",
+        "errorValues": {
+          "budget": "10"
+        }
+      }
+    },
+    {
+      "name": "A probe reads the selected pass before the nested Repeat pair exceeds budget",
+      "request": {
+        "node": "pairStop/loop/grow",
+        "pass": 1
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "abcdefgh"
         }
       }
     }

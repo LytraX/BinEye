@@ -24,7 +24,7 @@ import {
 } from '@/bitsmixer/features/library/library-place-actions';
 import { readLibrary } from './library-store';
 import * as builtinVersionsModule from './builtin-versions';
-import { libraryItems } from '@/bitsmixer/features/nodes/node-menu';
+import { libraryItems } from '@/bitsmixer/features/library/chain-menu';
 import { lineageOf } from '@shared/tools/bitsmixer/chain-lineage';
 import * as libraryModule from '@/bitsmixer/features/library';
 import * as checkModule from '@/bitsmixer/features/library/chain-checks';

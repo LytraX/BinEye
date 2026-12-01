@@ -165,6 +165,14 @@
   }
 }
 
+.foldSummary {
+  margin-inline-start: 4px;
+}
+
+.portBody .moreOptions {
+  margin-inline: -4px 0;
+}
+
 // The result strip: the size chip and the first bytes, over a hairline
 .strip {
   display: flex;
@@ -818,24 +826,16 @@
   display: contents;
 }
 
-// A header with a corner button: the title keeps clear of it on both sides (it stays centred), so
-// the button covers no text, whatever the title's length
-.headerHitCorner > div {
-  padding-left: 52px;
-  padding-right: 52px;
+.headerTitle {
+  display: inline-block;
 }
 
-// Its title cut letter by letter, leaving room for the chain mark and the status icon beside it
-.headerHitCorner .headerTitle {
+.headerHit[data-bm-header-actions] .headerTitle {
   max-width: calc(100% - 44px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   vertical-align: bottom;
-}
-
-.headerTitle {
-  display: inline-block;
 }
 
 // The header's mark or icon before the title (a monitor's, the chain mark), for every kind: its
@@ -846,7 +846,7 @@
   display: inline-flex;
   align-items: center;
   height: 1em;
-  vertical-align: -0.2em;
+  vertical-align: -0.1em;
   line-height: 0;
 
   // The hover text's marker stays hidden
@@ -906,48 +906,6 @@
 // values folded under one quiet line; inside the body's padding, so their rows have none of their own
 .portBody .row {
   padding-inline: 0;
-}
-
-.portFold {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 26px;
-  margin: 2px 0;
-  padding: 0;
-  border: 0;
-  border-top: 1px solid var(--joy-palette-neutral-800);
-  background: none;
-  color: var(--joy-palette-text-secondary);
-  font: inherit;
-  font-size: 0.8125rem;
-  text-align: left;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--joy-palette-text-primary);
-  }
-
-  &:focus-visible {
-    outline: 1px solid var(--joy-palette-primary-400);
-    outline-offset: 2px;
-  }
-}
-
-.portFoldSet {
-  color: var(--joy-palette-text-tertiary);
-  font-size: 0.75rem;
-}
-
-.portChevron {
-  margin-left: auto;
-  font-size: 14px;
-  transition: transform 0.15s;
-}
-
-.portChevronFolded {
-  transform: rotate(-90deg);
 }
 
 .portConstant {
@@ -1012,34 +970,11 @@
   font-size: 0.75rem;
 }
 
-// A chain instance's corner button: its Open, in the header's text colour, shown while the node
-// is hovered or the button has the focus. At the header's left, beside its More button, so it takes
-// no room in the title's line and never covers the status icon after the title
-.headerCorner {
-  --IconButton-size: 20px;
-  position: absolute;
-  top: 50%;
-  // Beside Delete, in the room the title keeps clear (`.headerHitCorner`)
-  right: 28px;
-  transform: translateY(-50%);
-  min-width: 20px;
-  min-height: 20px;
-  padding: 0;
-  border-radius: 4px;
-  color: var(--node-text-color);
-  font-size: 13px;
-  opacity: 0;
-  transition: opacity 0.12s;
-
-  :global([data-node-canvas-node]:hover) &,
-  &:focus-visible {
-    opacity: 0.75;
-  }
-
-  &:hover {
-    opacity: 1;
-    background: rgba(0, 0, 0, 0.14);
-  }
+.emptyChain {
+  padding: 12px 16px 8px;
+  color: var(--joy-palette-text-secondary);
+  font-size: 0.8125rem;
+  text-align: center;
 }
 
 // A parameter row shown on the chain (inside its definition): the chain mark after the label,

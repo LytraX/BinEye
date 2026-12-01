@@ -30,7 +30,7 @@ import {
   steppedInstance,
   useChainStep,
 } from '@/bitsmixer/stores/chain-step';
-import { useSheetStore, currentSheet } from '@/bitsmixer/stores/sheet-store';
+import { useSheetStore, currentSheet, movedPositionsOnly } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 
 /** A linked source whose file failed a read: changed (the web's files throw once they change) */
@@ -67,6 +67,7 @@ import {
   chainInputEnd,
   chainInputHasValue,
   engineScope,
+  positionCommitInProgress,
   setWireSource,
   useOpenChain,
   type EngineScope,
@@ -144,6 +145,8 @@ export function downstreamOf(sheet: BmSheet, id: string): string[] {
  * with a view of its own (a Text view's item or encoding, a copy's probe, kept by `versionViewKey`)
  * is projected with it, whatever level is shown: the engine computes one definition per version,
  * so the view is the same inside every instance, and leaving a level changes nothing the engine has
+ * to compute. With `withViews=false`, the projection omits view choices so a change of what is
+ * shown cannot restart cancelled upstream work.
  */
 export function scopeGraph(scope: EngineScope, withViews = true): BmGraph {
   if (!withViews)
@@ -485,12 +488,25 @@ class Runtime {
         this.sync?.reload(combined(lastGraph), lastGraph);
         return;
       }
-      if (state.nodes === last.nodes && state.edges === last.edges && state.chains === last.chains)
+      const current = currentSheet();
+      if (
+        current.nodes === last.nodes &&
+        current.edges === last.edges &&
+        current.chains === last.chains
+      )
         return;
-      last = currentSheet();
+      const previous = last;
+      last = current;
+      if (
+        positionCommitInProgress() ||
+        (last.edges === previous.edges &&
+          last.chains === previous.chains &&
+          movedPositionsOnly(last.nodes, previous.nodes))
+      )
+        return;
       // A pin's hidden op keeps its result while its pin is there
-      const kept = new Set(state.nodes.map(n => n.id));
-      for (const n of state.nodes) {
+      const kept = new Set(last.nodes.map(n => n.id));
+      for (const n of last.nodes) {
         if (n.kind === 'monitor.tree') for (const p of n.pins) kept.add(pinNodeId(n.id, p.id));
         // A Text view's item of a list, and its Auto's Detect encoding
         if (n.kind === 'monitor.text') {
@@ -515,13 +531,14 @@ class Runtime {
     // The levels above a definition shown (the tab's sheet, its instances' versions) change
     // with its edits
     useOpenChain.subscribe((state, prev) => {
+      if (positionCommitInProgress()) return;
       if (state.above === prev.above && state.levels === prev.levels) return;
       // A level opened or left: the sheet shown is loaded right after, and that sync follows it
       if (state.levels.length !== prev.levels.length) return;
       changed();
     });
     useChainsStore.subscribe((state, prev) => {
-      if (state.revision !== prev.revision) changed();
+      if (state.revision !== prev.revision && !positionCommitInProgress()) changed();
     });
     // Another item or pass in the stepper: what's under the instance is asked for again; another
     // instance stepped (or none) starts at its first
@@ -602,7 +619,6 @@ class Runtime {
     useEngineStore.getState().forgetNodes();
   }
 
-  /** A change upstream of a cancelled node is a Run (4.5: typing upstream runs again) */
   /** Every engine node's status of the graph, asked once */
   private async tabStatus(): Promise<void> {
     if (!this.client) return;
@@ -624,8 +640,7 @@ class Runtime {
   }
 
   /**
-   * A change upstream of a cancelled node is a Run: the shown sheet's nodes compared with
-   * themselves (inside an instance, the shown version's, which the cancelled ids name)
+   * Merge status for this generation and refresh result strips whose cancellation just cleared.
    */
   private mergeStatus(nodes: Record<string, BmNodeStatus>, generation: number): void {
     const engine = useEngineStore.getState();
