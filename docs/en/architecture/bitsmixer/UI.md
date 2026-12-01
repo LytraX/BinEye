@@ -4035,8 +4035,8 @@ wire, a parameter, a value, a pin, a sheet added, renamed, reordered or closed, 
 setting.
 
 **In VS Code** (task 113, [VSCODE.md](VSCODE.md)) VS Code owns the file: its tab and dirty dot,
-Save, Save As and Revert. The toolbar shows Undo, Redo, progress and document messages. Open and
-New use VS Code's dialogs.
+Save, Save As and Revert. Progress and document messages appear as needed. Open and New use VS
+Code's dialogs.
 
 ### Undo and redo
 
@@ -4054,9 +4054,8 @@ version created by the undone edit.
 
 Use **Undo** and **Redo** next to **Save As**, or press **Ctrl+Z** to undo and **Ctrl+Shift+Z**
 or **Ctrl+Y** to redo on Windows and Linux. On macOS press **Cmd+Z** or **Cmd+Shift+Z**.
-The buttons show the action and shortcut on hover. Text fields handle their own typing history
-while focused. VS Code also handles document history through its **Edit** menu and shows the
-history buttons in the editor. The macOS desktop **Edit** menu follows the sheet when the canvas
+The web and desktop buttons show the action and shortcut on hover. Text fields handle their own
+typing history while focused. VS Code uses its **Edit** menu and keybindings for document history. The macOS desktop **Edit** menu follows the sheet when the canvas
 has focus and the text field when it has focus. Rebuild the desktop app to update its bindings.
 
 Library writes are independent of document history. Undo restores the document's own copy of a

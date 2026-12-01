@@ -48,8 +48,8 @@ src-app/features/tools/bitsmixer/features/document/
   counted 29 files) to 1,745,761 bytes (33): the `.wasm` (1,683,674 bytes; 640 KB gzipped), the
   glue (14,050), the worker (11,947) and BitsMixer's icon (121,799).
 - **VS Code owns the file:** the tab, its dirty dot, Save, Save As, Revert, backups and hot exit.
-  The page's toolbar provides Undo and Redo and shows progress and document messages.
-- **Document history:** Edit › Undo and Edit › Redo act on the same steps as the page's toolbar.
+  Progress and document messages appear as needed.
+- **Document history:** Edit › Undo and Edit › Redo act on the document history.
   Ctrl+Z undoes and Ctrl+Y or Ctrl+Shift+Z redoes. On macOS use Cmd+Z and Cmd+Shift+Z. A focused
   text field continues to handle its own typing history.
 
@@ -60,7 +60,7 @@ which doesn't change. Every message is a `{ type, ... }` object:
 
 | Kind | Shape | |
 | --- | --- | --- |
-| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }` | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `edit` (step ID and label), `historyCommand`, `pick` and `pickSave` (each with `document`, the dialog filter's name in the page's words, for a chain import or export, task 175), `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal` (task 114 fix 1), `library` (task 171) |
+| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }` | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `edit` (step ID and label), `pick` and `pickSave` (each with `document`, the dialog filter's name in the page's words, for a chain import or export, task 175), `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal` (task 114 fix 1), `library` (task 171) |
 | ask (extension → page) | `{ type: 'bmAsk', id, op, ... }`, answered by `{ type: 'bmAnswer', id, ok, ... }` | `save`, `saved`, `backup`, `revert`, `history` (step ID and direction), `pull` (a piece of a file the page serves), `release` |
 | event (extension → page) | `{ type: 'bmEvent', event, ... }` | `trust`, `focus`, `sweep`, `library` (task 171) |
 
