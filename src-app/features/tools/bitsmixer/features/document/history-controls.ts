@@ -5,13 +5,11 @@ import type { DesktopBindings } from '@shared/host/bindings';
 import {
   applyHistory,
   finishHistoryTyping,
-  flushHistory,
   historyTyping,
   useHistoryStore,
   type HistoryDirection,
 } from '@/bitsmixer/stores/history';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
-import * as vs from './vscode-host';
 
 const mac = isMacOS || (typeof navigator !== 'undefined' && /Mac/.test(navigator.platform));
 
@@ -21,14 +19,9 @@ export function historyKeys(direction: HistoryDirection): string {
 }
 
 export function runHistory(direction: HistoryDirection): void {
-  if (useDocStore.getState().busy || useDocStore.getState().reopen) return;
-  flushHistory();
-  if (!useHistoryStore.getState()[direction]) return;
-  if (isVSCode) {
-    void vs.request({ op: 'historyCommand', direction }).catch(console.error);
-  } else {
-    applyHistory(direction);
-  }
+  const { busy, reopen } = useDocStore.getState();
+  if (isVSCode || busy || reopen) return;
+  applyHistory(direction);
 }
 
 function textField(target: EventTarget | null): target is HTMLElement {

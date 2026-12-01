@@ -12,6 +12,7 @@ import { registerOpTexts } from '@/bitsmixer/engine/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { prefetchEngine } from '@/bitsmixer/engine/engine-client';
 import { documents } from '@/bitsmixer/features/document/document';
+import { useHistoryControls } from '@/bitsmixer/features/document/history-controls';
 import { listenForOpenRequests } from '@/bitsmixer/features/document/open';
 import { Surface } from '@/bitsmixer/features/surface/surface';
 import { markLoad } from '@utils/load-marks';
@@ -27,6 +28,7 @@ markLoad('bm-ops');
 installE2eHandle();
 
 export function BitsMixer() {
+  useHistoryControls();
   useEffect(() => {
     runtime.start();
     documents.start();

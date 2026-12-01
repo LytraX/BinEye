@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { LuRedo2, LuUndo2 } from 'react-icons/lu';
 import { historyLabel, useHistoryStore } from '@/bitsmixer/stores/history';
-import { historyKeys, runHistory, useHistoryControls } from './history-controls';
+import { historyKeys, runHistory } from './history-controls';
 import { Box, Tooltip, Typography } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
 import { useDialogSystem } from '@shared/ui/dialog-system';
@@ -63,7 +63,6 @@ export function DocBar() {
   // (features/sheets/bitsmixer-sheet/host-notice.tsx)
   const hostOff = useDocStore(s => s.hostMatch !== 'same');
   const confirmLeave = useConfirmLeave();
-  useHistoryControls();
   const undo = useHistoryStore(s => s.undo);
   const redo = useHistoryStore(s => s.redo);
   const historyButtons = (['undo', 'redo'] as const).map(direction => {
@@ -113,11 +112,11 @@ export function DocBar() {
     </>
   );
 
-  // VS Code owns the file (its tab, Save, Save As, Revert): only a long copy or save's progress and
-  // a message show, and the bar takes no room otherwise (VSCODE.md)
+  // VS Code owns the document commands. Job progress and messages appear in place as needed.
   if (documents.host === 'vscode') {
+    if (!progress && !message && !libraryWarning) return null;
     return (
-      <FileToolbar className={styles.root} data={{ 'data-bm-docbar': '' }} buttons={historyButtons}>
+      <div className={styles.root}>
         {progress && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1, py: 0.25 }}>
             <Typography level="body-xs" sx={{ color: 'text.tertiary' }} data-bm-doc-busy={busy}>
@@ -131,7 +130,7 @@ export function DocBar() {
           </Box>
         )}
         {below}
-      </FileToolbar>
+      </div>
     );
   }
 

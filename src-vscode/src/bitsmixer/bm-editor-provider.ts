@@ -233,9 +233,6 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
         });
         return {};
       }
-      case 'historyCommand':
-        if (this.active === doc) await vscode.commands.executeCommand(req.direction);
-        return {};
       case 'pick': {
         const picked = await vscode.window.showOpenDialog({
           title: req.title,

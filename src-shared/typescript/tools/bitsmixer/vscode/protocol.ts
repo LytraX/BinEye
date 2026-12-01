@@ -69,7 +69,6 @@ export type BmRequest =
   | { op: 'close'; token: string }
   /** The sheet changed: VS Code marks the document dirty */
   | { op: 'edit'; step: number; label: string }
-  | { op: 'historyCommand'; direction: HistoryDirection }
   /**
    * The open dialog: a file for a File node, an Input node, or a link's Locate…; with `document`,
    * a BitsMixer document (a chain import), the dialog's filter named `document` (the app's words
@@ -234,8 +233,6 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
         return isBmToken(v.token);
       case 'edit':
         return isBmId(v.step) && typeof v.label === 'string' && v.label.length <= 2048;
-      case 'historyCommand':
-        return v.direction === 'undo' || v.direction === 'redo';
       case 'pick':
         return typeof v.title === 'string' && v.title.length <= 200 && isFilterName(v.document);
       case 'pickSave':
