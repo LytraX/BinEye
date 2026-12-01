@@ -1046,8 +1046,13 @@ offers, an export's flags, the card's write, scenario 4's update, where a chain 
   values and node; `stale` (an edit made it so) and `cancelled` are left for the next sync.
 - **Cancel** (`runtime.cancel(node)`, the ring's ×) marks the node and every node after it
   cancelled, and cancels their requests; the monitors after it cancel theirs. Nothing is asked for
-  them again until **Run** (the strip's button) or a change upstream of them, which is the same
-  as Run (4.5: typing upstream runs again).
+  them again until **Run** (the strip's button), a change to their engine inputs or parameters,
+  or a terminal result from work that finished as the node was cancelled. A cancellation belongs
+  to the loaded document and the level where it happened. Opening, creating or reloading a document
+  clears them. Switching levels keeps them for nodes whose engine work stays the same. Run on an
+  instance clears the cancellations below it. An edit that changes an instance's version clears
+  cancellations downstream of it, including on a parked tab level. Text detection, stepping a
+  view and editing a pin draft leave cancellations in place.
 
 ## Ports (task 138)
 
