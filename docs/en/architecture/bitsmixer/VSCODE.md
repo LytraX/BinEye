@@ -113,26 +113,35 @@ bookkeeping to find the cases where they could differ:
   first key, for the fields that keep a draft apart), so VS Code's top is always the page's top;
   its label is the one it opened with, on both sides; the page's undo of it first ends the typing. Typing that ends
   with no change leaves no step on the page, and a request for it is answered as done.
-- **A step made while a save runs** waits: the page holds the steps made after it took the saved
-  content until it has answered the extension's Save request, and the extension reports them after
-  the save has resolved, so VS Code's save point doesn't cover them.
+- **A step made while a save runs** is reported at once like any other, so the two lists stay the
+  same. VS Code's save point is its place in its list when the save resolves, so it names that
+  step, which the file lacks: the page gives, with its answer to the Save request, the step it
+  stood on, the next one a redo would make and the last one made, and the extension keeps the
+  document modified when VS Code's place is not between them. (An undo during a save is applied at
+  once, in the order the user made it with the edits beside it.)
 - **Revert keeps the steps up to the save point** and drops the rest, as VS Code does, so later
   undo and redo find their steps, whether they are in the undo list or, after undos below the save
-  point, in the redo list. Their embedded bytes stay in the history's archive.
-- **A request that arrives while the page is busy** (saving, loading, reading a document again)
-  waits and runs when the page is free, in the order it came; VS Code has moved its index already,
-  so turning it away would leave the lists apart. Only a request the page can never honour is
-  refused. A step undone while a save runs leaves the file without it, so the document stays
-  modified after that save.
+  point, in the redo list. The save point is the step the page stood on when it took the saved
+  content. Their embedded bytes stay in the history's archive. When VS Code's save point names a
+  step made while the save ran, the page cannot stand there (the file lacks it): the lists differ
+  from then on, and the document stays modified.
+- **A revert holds the requests.** VS Code sets its place in its list to the save point when the
+  revert ends, so the extension asks the page for nothing it undoes or redoes meanwhile, and a
+  request the page already had, asked before the revert, is answered as done without being
+  applied. The page holds the requests for the whole load.
+- **A request that arrives while the page is busy** (loading, reading a document again) waits
+  and runs when the page is free, in the order it came; VS Code has moved its index already, so
+  turning it away would leave the lists apart. A busy page is work that ends by itself, so a
+  request waits as long as it takes. Only a request the page can never honour is refused.
 - **Two saves that overlap:** VS Code cancels the save running when another starts and ignores the
-  first one's result (`saveCustomEditor` keeps the latest promise and sets the save point only if it
-  is still the latest; Save As has no such check). The extension counts saves when VS Code asks and
-  moves its mirror's save point only for the latest one.
+  first one's result (`saveCustomEditor` keeps the latest promise and sets the save point only if
+  it is still the latest). A Save As (`saveCustomEditorAs`) neither replaces nor cancels it, and
+  sets the save point whatever else is running. The extension counts saves when VS Code asks and
+  moves its mirror's save point for the latest plain save and for every Save As.
 - **A restored backup is a step** over the file's content (its undo leaves the file's content,
   clean). When the file changed since the backup, the page says so (`unsaved`) and the document
   stays modified.
-- **A request the page can't honour** (a step past its 200 steps or its bytes bound, or a page that is
-  busy or reading another document) is logged, tells the user in words, and keeps the document
+- **A request the page can't honour** (a step past its 200 steps or its bytes bound) is logged, tells the user in words, and keeps the document
   modified until a save or a revert. A new edit that lands on the save point's index does the same.
   These two cases are the only content changes the extension sends; VS Code's API names one kind of
   event for an editor, and these are the only way to keep a document modified that no edit
