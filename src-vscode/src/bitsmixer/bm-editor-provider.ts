@@ -33,7 +33,14 @@ import { getBinEyeContent, appRoot } from '../view';
 import { bmLog } from './bm-log';
 import { BmChannel, BmHostError } from './channel';
 import { OpenFiles, statFile, writeAtomically, writeBackup } from './files';
-import { newSideName, readRecord, RECORD_KIND, sweepSides, writeRecord } from './backups';
+import {
+  localBackupFile,
+  newSideName,
+  readRecord,
+  RECORD_KIND,
+  sweepSides,
+  writeRecord,
+} from './backups';
 import { LinksHost, platform } from './links-host';
 import { LibraryHost } from './library-host';
 import { changesLibrary, parseLibraryOp } from '@shared/tools/bitsmixer/library/store';
@@ -94,13 +101,30 @@ export class BmDocument implements vscode.CustomDocument {
   }
 }
 
+/** A backup location's file on this machine, or null when it has none */
+function backupPath(uri: vscode.Uri): string | null {
+  return localBackupFile(
+    uri.scheme,
+    () => uri.with({ scheme: 'file' }).fsPath,
+    vscode.env.remoteName !== undefined
+  );
+}
+
 function baseName(uri: vscode.Uri): string {
   return path.posix.basename(uri.path) || uri.path;
 }
 
 export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument> {
-  private readonly changes = new vscode.EventEmitter<vscode.CustomDocumentEditEvent<BmDocument>>();
-  readonly onDidChangeCustomDocument = this.changes.event;
+  private readonly changes = new vscode.EventEmitter<
+    vscode.CustomDocumentEditEvent<BmDocument> | vscode.CustomDocumentContentChangeEvent<BmDocument>
+  >();
+  /**
+   * Edits with undo and redo, plus one content change for a document restored from a backup.
+   * VS Code tells the two apart at run time by the event's callbacks; the API's type names one.
+   */
+  readonly onDidChangeCustomDocument = this.changes.event as vscode.Event<
+    vscode.CustomDocumentEditEvent<BmDocument>
+  >;
   private readonly documents = new Set<BmDocument>();
   private readonly links: LinksHost;
   private readonly library: LibraryHost;
@@ -212,6 +236,9 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
         const p = req.what === 'document' ? doc.file : doc.restoreFrom;
         if (!p) throw new BmHostError('missing', `no ${req.what} file`);
         const { token, size, mtime } = await files.open(p);
+        // A restored backup differs from the file whatever later edits are undone: VS Code keeps
+        // it dirty until a save or a revert
+        if (req.what === 'backup') this.changes.fire({ document: doc });
         return { token, size, mtime };
       }
       case 'read':
@@ -355,8 +382,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
   private backupFile(doc: BmDocument): string | null {
     if (!doc.backupId) return null;
     try {
-      const uri = vscode.Uri.parse(doc.backupId);
-      return uri.scheme === 'file' ? uri.fsPath : null;
+      return backupPath(vscode.Uri.parse(doc.backupId));
     } catch {
       return null;
     }
@@ -539,9 +565,10 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
   ): Thenable<vscode.CustomDocumentBackup> {
     return document.run(async () => {
       const dest = context.destination;
-      if (dest.scheme !== 'file') throw new Error(`a backup to ${dest.scheme} isn't supported`);
-      const file = dest.fsPath;
+      const file = backupPath(dest);
+      if (!file) throw new Error(`a backup to ${dest.scheme} isn't supported`);
       const folder = path.dirname(file);
+      await fs.promises.mkdir(folder, { recursive: true });
       await this.sweep(folder);
       const channel = this.channelOf(document);
       // What the side file already holds of the same working copy (VSCODE.md, "Backups")

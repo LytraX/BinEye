@@ -4,6 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import {
   isSideName,
+  localBackupFile,
   newSideName,
   parseRecord,
   readRecord,
@@ -69,5 +70,21 @@ describe('the sweep', () => {
     const removed = await sweepSides(dir, new Set([path.join(dir, used)]));
     expect(removed).toEqual([orphan]);
     expect(fs.readdirSync(dir).sort()).toEqual(['1', named, 'other-extension-file', used].sort());
+  });
+});
+
+describe('a backup location', () => {
+  const asFile = () => '/profile/Backups/1234/bineye.bitsmixer/17563774311';
+
+  it('is a local file for file and, on a local host, the user data scheme', () => {
+    expect(localBackupFile('file', asFile, false)).toBe(asFile());
+    expect(localBackupFile('file', asFile, true)).toBe(asFile());
+    expect(localBackupFile('vscode-userdata', asFile, false)).toBe(asFile());
+  });
+
+  it('has no local file on a remote host or with another scheme', () => {
+    expect(localBackupFile('vscode-userdata', asFile, true)).toBeNull();
+    expect(localBackupFile('vscode-remote', asFile, false)).toBeNull();
+    expect(localBackupFile('untitled', asFile, false)).toBeNull();
   });
 });

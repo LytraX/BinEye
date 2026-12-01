@@ -42,6 +42,22 @@ export function isSideName(name: string): boolean {
   return SIDE.test(name);
 }
 
+/**
+ * The file on this machine of a backup location VS Code names. VS Code names its backup folder
+ * with `file:` or, inside its user data folder, `vscode-userdata:`; the latter is the same disk
+ * only when the extension host runs locally. `asFile` gives the location's path with the `file`
+ * scheme.
+ */
+export function localBackupFile(
+  scheme: string,
+  asFile: () => string,
+  remote: boolean
+): string | null {
+  if (scheme === 'file') return asFile();
+  if (scheme === 'vscode-userdata' && !remote) return asFile();
+  return null;
+}
+
 /** A record's fields checked: the side file is a name in its folder, never a path */
 export function parseRecord(text: string): BackupRecord | null {
   let v: unknown;
